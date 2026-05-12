@@ -56,6 +56,9 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       setLoading(true);
       setError(null);
       
+      // Single cacheKey declaration for the entire function
+      const cacheKey = `exams_${slug}_page_${page}`;
+      
       try {
         console.log('Fetching exams for slug:', slug, 'page:', page);
         
@@ -64,7 +67,30 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
           throw new Error('Invalid slug parameter');
         }
         
-        const res = await apiClient.student.getExamsByCategory(slug, page);
+        // Add cache-busting with timeout for better UX
+        const cached = localStorage.getItem(cacheKey);
+        const cacheTime = localStorage.getItem(`${cacheKey}_time`);
+        const now = Date.now();
+        
+        // Use cached data if available and less than 5 minutes old
+        if (cached && cacheTime && (now - parseInt(cacheTime)) < 300000) {
+          console.log('Using cached data');
+          const cachedData = JSON.parse(cached);
+          setExams(cachedData.exams);
+          setPagination(cachedData.pagination);
+          setLoading(false);
+          return;
+        }
+        
+        // Add timeout to prevent hanging
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Request timeout')), 10000)
+        );
+        
+        const res = await Promise.race([
+          apiClient.student.getExamsByCategory(slug, page),
+          timeoutPromise
+        ]) as any;
         console.log('API response:', res);
         
         // Validate API response
@@ -105,6 +131,14 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         console.log('Mapped exams:', mappedExams);
         setExams(mappedExams);
         
+        // Cache the successful response
+        const cacheData = {
+          exams: mappedExams,
+          pagination: res.pagination || { current_page: 1, last_page: 1, total: 0, per_page: 12 }
+        };
+        localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+        localStorage.setItem(`${cacheKey}_time`, Date.now().toString());
+        
         if (res.pagination && typeof res.pagination === 'object') {
           try {
             setPagination({
@@ -123,8 +157,21 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         }
       } catch (err) {
         console.error('Failed to fetch exams for category', err);
-        setError(`Failed to load exams: ${err instanceof Error ? err.message : 'Unknown error'}. Please try again.`);
-        setExams([]);
+        const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+        
+        // Check if we have cached data to fallback to
+        const cached = localStorage.getItem(cacheKey);
+        
+        if (cached) {
+          console.log('API failed, using cached data as fallback');
+          const cachedData = JSON.parse(cached);
+          setExams(cachedData.exams);
+          setPagination(cachedData.pagination);
+          setError(`Using cached data. ${errorMessage === 'Request timeout' ? 'Server is slow to respond' : 'Network error occurred'}. Some data may be outdated.`);
+        } else {
+          setError(`Failed to load exams: ${errorMessage}. Please try again.`);
+          setExams([]);
+        }
       } finally {
         setLoading(false);
       }
@@ -171,12 +218,26 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="text-center py-20 bg-red-50 rounded-2xl border border-red-200">
           <p className="text-xl text-red-600 mb-4">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-          >
-            Try Again
-          </button>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => {
+                // Clear cache and retry
+                const clearCacheKey = `exams_${slug}_page_${page}`;
+                localStorage.removeItem(clearCacheKey);
+                localStorage.removeItem(`${clearCacheKey}_time`);
+                window.location.reload();
+              }}
+              className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+            >
+              Clear Cache & Retry
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition"
+            >
+              Refresh Page
+            </button>
+          </div>
         </div>
       </div>
     );
