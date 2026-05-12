@@ -35,11 +35,18 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
 
   useTrafficTracker('exam', slug);
 
   useEffect(() => {
     const fetchExams = async () => {
+      if (!hasMounted) return;
+      
       if (!slug) {
         setError('No category specified');
         setLoading(false);
@@ -51,35 +58,49 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       
       try {
         console.log('Fetching exams for slug:', slug, 'page:', page);
+        
+        // Validate inputs
+        if (!slug || typeof slug !== 'string') {
+          throw new Error('Invalid slug parameter');
+        }
+        
         const res = await apiClient.student.getExamsByCategory(slug, page);
         console.log('API response:', res);
         
+        // Validate API response
+        if (!res || typeof res !== 'object') {
+          throw new Error('Invalid API response');
+        }
+        
         // Map API response to ExamCard format
-        const rawData = res.data || [];
+        const rawData = Array.isArray(res.data) ? res.data : [];
         console.log('Raw data from API:', rawData);
         
-        const mappedExams = rawData.filter((exam: any) => exam != null).map((exam: any) => {
-          try {
-            const examRecord = exam as unknown as Record<string, unknown>;
-            const categoryData = examRecord.category as Record<string, unknown> | string;
-            
-            return {
-              id: String(examRecord.id || examRecord.exam_id || ''),
-              name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
-              category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
-              topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
-              totalQuestions: Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 10),
-              duration: Number(examRecord.duration || examRecord.total_time || 60),
-              hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
-              isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
-              preferences: (examRecord.preferences as string[]) || [],
-              examPassword: String(examRecord.examPassword || examRecord.password || '')
-            } as ExamCard;
-          } catch (mappingError) {
-            console.error('Error mapping exam:', exam, mappingError);
-            return null;
-          }
-        }).filter(Boolean);
+        const mappedExams = rawData
+          .filter((exam: any): exam is object => exam !== null && typeof exam === 'object')
+          .map((exam: any, index: number) => {
+            try {
+              const examRecord = exam as unknown as Record<string, unknown>;
+              const categoryData = examRecord.category as Record<string, unknown> | string;
+              
+              return {
+                id: String(examRecord.id || examRecord.exam_id || `exam-${index}`),
+                name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
+                category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
+                topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
+                totalQuestions: Math.max(1, Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 0)),
+                duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
+                hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
+                isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
+                preferences: Array.isArray(examRecord.preferences) ? examRecord.preferences : [],
+                examPassword: String(examRecord.examPassword || examRecord.password || '')
+              } as ExamCard;
+            } catch (mappingError) {
+              console.error('Error mapping exam:', exam, mappingError);
+              return null;
+            }
+          })
+          .filter((exam: ExamCard | null): exam is ExamCard => exam !== null); // Type guard
         
         console.log('Mapped exams:', mappedExams);
         setExams(mappedExams);
@@ -87,10 +108,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         if (res.pagination && typeof res.pagination === 'object') {
           try {
             setPagination({
-              current_page: res.pagination.current_page || 1,
-              last_page: res.pagination.last_page || 1,
-              total: res.pagination.total || 0,
-              per_page: res.pagination.per_page || 12
+              current_page: Math.max(1, Number(res.pagination.current_page || 1)),
+              last_page: Math.max(1, Number(res.pagination.last_page || 1)),
+              total: Math.max(0, Number(res.pagination.total || 0)),
+              per_page: Math.max(1, Number(res.pagination.per_page || 12))
             });
           } catch (paginationError) {
             console.error('Error setting pagination:', paginationError);
@@ -102,7 +123,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         }
       } catch (err) {
         console.error('Failed to fetch exams for category', err);
-        setError('Failed to load exams. Please try again.');
+        setError(`Failed to load exams: ${err instanceof Error ? err.message : 'Unknown error'}. Please try again.`);
         setExams([]);
       } finally {
         setLoading(false);
@@ -111,51 +132,37 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     fetchExams();
   }, [slug, page]);
 
-  const filteredExams = exams.filter(exam => {
-    try {
-      // Primary Category Match (Strict check)
-      if (!slug || !exam) return true;
-
-      const examCategory = (exam.category || '').toLowerCase();
-      const targetSlug = slug.toLowerCase();
-      const targetDisplay = slug.toLowerCase().replace(/-/g, ' ');
-
-      // Special Case: Grade 12 tracks (Must be very strict to separate Natural/Social)
-      if (targetSlug.includes('grade-12')) {
-        const isNaturalPage = targetSlug.includes('natural');
-        const isSocialPage = targetSlug.includes('social');
+  const getFilteredExams = () => {
+    let filtered = exams;
+    
+    // Apply category filtering for Grade 12
+    if (slug && slug.includes('grade-12')) {
+      const isNaturalPage = slug.includes('natural');
+      const isSocialPage = slug.includes('social');
+      
+      filtered = filtered.filter((exam: ExamCard) => {
+        const examCategory = (exam.category || '').toLowerCase();
         const isNaturalExam = examCategory.includes('natural');
         const isSocialExam = examCategory.includes('social');
-
+        
         if (isNaturalPage && isSocialExam && !isNaturalExam) return false;
         if (isSocialPage && isNaturalExam && !isSocialExam) return false;
-        
-        // If we are on natural page, and it's explicitly social, hide it.
-        // Otherwise, if it's a general grade 12 exam or matches to track, show it.
         return true;
-      }
-
-      // For other categories like COC, Exit Exam, etc., we trust API result 
-      // but do a loose check if name is available.
-      // If API returned it for this slug, it's most likely correct.
-      return true;
-    } catch (filterError) {
-      console.error('Error filtering exam:', exam, filterError);
-      return true; // Show exam if there's an error in filtering
+      });
     }
-  }).filter(exam => {
-    try {
-      // Apply search query separately
-      if (!searchQuery || !exam) return true;
-      const examName = (exam.name || '').toLowerCase();
-      const examTopic = (exam.topic || '').toLowerCase();
-      const searchLower = searchQuery.toLowerCase();
-      return examName.includes(searchLower) || examTopic.includes(searchLower);
-    } catch (searchError) {
-      console.error('Error in search filter:', exam, searchError);
-      return true; // Show exam if there's an error in search
+    
+    // Apply search filtering
+    if (searchQuery) {
+      filtered = filtered.filter((exam: ExamCard) => {
+        const examName = (exam.name || '').toLowerCase();
+        const examTopic = (exam.topic || '').toLowerCase();
+        const searchLower = searchQuery.toLowerCase();
+        return examName.includes(searchLower) || examTopic.includes(searchLower);
+      });
     }
-  });
+    
+    return filtered;
+  };
 
   if (loading) return <Loader />;
 
@@ -212,17 +219,17 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </div>
       </div>
 
-      {filteredExams.length > 0 ? (
+      {getFilteredExams().length > 0 ? (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredExams.map((exam) => (
+            {getFilteredExams().map((exam) => (
               <ExamCard key={exam.id} exam={exam} />
             ))}
           </div>
           
           {/* Results count */}
           <div className="mt-8 text-center text-gray-600">
-            Showing {filteredExams.length} of {pagination.total} exams
+            Showing {getFilteredExams().length} of {pagination.total} exams
           </div>
         </>
       ) : (
