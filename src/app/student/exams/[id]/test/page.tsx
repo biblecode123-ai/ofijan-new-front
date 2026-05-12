@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Clock, FileText, AlertCircle, CheckCircle } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 
@@ -141,9 +142,7 @@ const TestMode: React.FC = () => {
         answer_text: answers[q.id]
       }));
 
-      for (const ans of answerData) {
-        await apiClient.student.submitAnswers(ans);
-      }
+      await apiClient.student.submitAnswers(attempt.id, answerData);
 
       // Complete the exam
       await apiClient.student.finishExamAttempt(attempt.id, {
@@ -151,7 +150,7 @@ const TestMode: React.FC = () => {
           question_id: q.id,
           answer_text: answers[q.id]
         })),
-        time_taken: (examData?.duration || 0) * 60 - timeRemaining
+        time_taken: (exam?.duration || 0) * 60 - timeRemaining
       });
       
       // Redirect to results

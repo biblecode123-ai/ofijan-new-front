@@ -7,7 +7,6 @@ import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
-import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 
 interface Question {
   id: number;
@@ -166,9 +165,7 @@ const RealExamMode: React.FC = () => {
         answer_text: answers[q.id]
       }));
 
-      for (const ans of answerData) {
-        await apiClient.student.submitAnswers(ans);
-      }
+      await apiClient.student.submitAnswers(attempt.id, answerData);
 
       // Complete the exam
       await apiClient.student.finishExamAttempt(attempt.id, {
