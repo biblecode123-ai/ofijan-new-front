@@ -1957,7 +1957,7 @@ export const paymentAPI = {
    * Initialize payment
    * POST /api/payments/initialize
    */
-  initialize: async (data: PaymentData): Promise<{ success: boolean; data?: { payment_url: string; reference: string } }> => {
+  initialize: async (data: PaymentInitiateRequest): Promise<{ success: boolean; data?: { payment_url: string; reference: string } }> => {
     try {
       const res = await fetchAPI<{ authorization_url?: string; reference?: string }>('/payments/initialize', {
         method: 'POST',

@@ -40,8 +40,9 @@ export default function PaymentPage() {
 
     try {
       const res = await apiClient.payment.initialize({
-        payment_type: "premium_subscription",
-        callback_url: window.location.origin + "/student/exam"
+        plan_id: 1, // Default plan ID for premium subscription
+        payment_method: "premium_subscription",
+        return_url: window.location.origin + "/student/exam"
       });
 
       if (res.success && res.data?.payment_url) {
