@@ -2154,7 +2154,18 @@ export const apiClient = {
        }
      },
      getExamAttempts: attemptAPI.getMyAttempts,
-    submitAnswers: attemptAPI.submitAnswer,
+    submitAnswers: async (attemptId: string | number, answers: unknown) => {
+      try {
+        const res = await fetchAPI('/student/answers/submit', {
+          method: 'POST',
+          body: JSON.stringify({ attempt_id: attemptId, answers })
+        });
+        return { data: res, success: true };
+      } catch (e) {
+        console.warn("Failed to submit answers", e);
+        return { success: false, error: e };
+      }
+    },
     startExamAttempt: attemptAPI.start,
     finishExamAttempt: attemptAPI.submitExam,
     submitFeedback: feedbackAPI.submit,
