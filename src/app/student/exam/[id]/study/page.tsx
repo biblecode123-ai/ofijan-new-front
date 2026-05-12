@@ -154,7 +154,7 @@ const StudyMode: React.FC = () => {
         })),
         time_taken: 0
       });
-      router.push(`/student/exams/${examId}/results`);
+      router.push(`/student/exam/${examId}/results`);
     } catch (error) {
       console.error('Error completing study session:', error);
       setSubmitting(false);

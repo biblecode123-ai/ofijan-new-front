@@ -217,7 +217,7 @@ const GamingMode: React.FC = () => {
       });
       
       // Redirect to results
-      router.push(`/student/exams/${examId}/results`);
+      router.push(`/student/exam/${examId}/results`);
     } catch (error) {
       console.error('Error completing gaming session:', error);
     }

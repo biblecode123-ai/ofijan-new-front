@@ -154,7 +154,7 @@ const handleSubmitExam = async () => {
       });
 
       // Redirect to results
-      router.push(`/student/exams/${examId}/results`);
+      router.push(`/student/exam/${examId}/results`);
       
     } catch (error) {
       console.error('Error submitting exam:', error);

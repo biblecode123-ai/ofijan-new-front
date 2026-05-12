@@ -126,7 +126,7 @@ const ExamModeSelection: React.FC = () => {
 
   const handleModeSelect = (modeId: string) => {
     // Navigate to the appropriate exam page with mode
-    router.push(`/student/exams/${examId}/${modeId}`);
+    router.push(`/student/exam/${examId}/${modeId}`);
   };
 
   if (loading) {
@@ -151,19 +151,19 @@ const ExamModeSelection: React.FC = () => {
             </div>
             <h2 className="text-2xl font-bold text-red-600 mb-4">Exam Not Found</h2>
             <p className="text-gray-600 mb-6">
-              {error || `Exam with ID ${examId} could not be found in our database.`}
+              {error || `Exam with ID ${examId} not found in our database.`}
             </p>
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <p className="text-blue-800 text-sm mb-2">
                 <strong>Looking for available exams?</strong>
               </p>
               <p className="text-blue-700 text-sm">
-                Try browsing our <Link href="/student/exams" className="text-blue-600 underline hover:text-blue-800">exam catalog</Link> to find the exam you're looking for.
+                Try browsing our <Link href="/student/exam" className="text-blue-600 underline hover:text-blue-800">exam catalog</Link> to find the exam you're looking for.
               </p>
             </div>
             <div className="flex gap-3 justify-center">
               <Link 
-                href="/student/exams" 
+                href="/student/exam" 
                 className="inline-block px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
                 Browse All Exams
