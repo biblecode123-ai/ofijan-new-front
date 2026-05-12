@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import { ArrowLeft, Search } from 'lucide-react';
+import { Link } from 'react-router';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import Loader from '@shared/components/Loader';
@@ -53,7 +53,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         const res = await apiClient.student.getExamsByCategory(slug, page);
         
         // Map API response to ExamCard format
-        const mappedExams = (res.data || []).map((exam: any) => {
+        const mappedExams = (res.data || []).filter((exam: any) => exam != null).map((exam: any) => {
           const examRecord = exam as unknown as Record<string, unknown>;
           const categoryData = examRecord.category as Record<string, unknown> | string;
           
@@ -94,7 +94,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   const filteredExams = exams.filter(exam => {
     // Primary Category Match (Strict check)
-    if (!slug) return true;
+    if (!slug || !exam) return true;
 
     const examCategory = (exam.category || '').toLowerCase();
     const targetSlug = slug.toLowerCase();
@@ -121,7 +121,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     return true;
   }).filter(exam => {
     // Apply search query separately
-    if (!searchQuery) return true;
+    if (!searchQuery || !exam) return true;
     return (exam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
            (exam.topic || '').toLowerCase().includes(searchQuery.toLowerCase());
   });
@@ -147,7 +147,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link 
-        href="/exams" 
+        to="/exams" 
         className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-8 transition"
       >
         <ArrowLeft className="w-4 h-4" />
