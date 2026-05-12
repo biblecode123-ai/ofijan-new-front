@@ -1,0 +1,795 @@
+"use client";
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { BookOpen, Search, ArrowLeft, ArrowRight, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, Clock, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon } from 'lucide-react';
+import { indexAPI } from '../../../shared/lib/apiClient';
+import StatsSection from '../components/StatsSection';
+
+
+interface Category {
+  id?: string | number;
+  name: string;
+  category_name?: string;
+  description?: string;
+  icon?: React.ReactNode;
+  exam_count?: number;
+  total_questions?: number;
+  avg_duration?: number;
+}
+
+type ExamData = {
+  id: string | number;
+  exam_title?: string;
+  name?: string;
+  title?: string;
+  description?: string;
+  total_time?: number;
+  duration?: number;
+  category?: string;
+  category_name?: string;
+  exam_type?: string;
+  question_count?: number;
+  totalQuestions?: number;
+  has_gaming_mode?: boolean;
+  hasGamingMode?: boolean;
+  is_premium?: boolean;
+  isPremium?: boolean;
+  topic?: string;
+};
+
+type TestimonialData = {
+  id?: string | number;
+  studentName?: string;
+  student_name?: string;
+  name?: string;
+  studentId?: string;
+  student_id?: string;
+  title?: string;
+  testimony?: string;
+  testimonial?: string;
+  content?: string;
+  message?: string;
+  rating?: number;
+  exam_name?: string;
+  examTitle?: string;
+  created_at?: string;
+  grade?: string;
+  student_grade?: string;
+  avatar?: string;
+  photo?: string;
+  image?: string;
+  status?: 'pending' | 'rejected' | 'published';
+  isPublished?: boolean;
+  createdAt?: string;
+  publishedAt?: string;
+  published_at?: string;
+  created?: string;
+};
+
+// UX Rule: Only show public academic categories here
+const FALLBACK_CATEGORIES: Category[] = []; // Removed hardcoded data
+
+
+type Exam = {
+  id: string;
+  name: string;
+  category: string;
+  topic: string;
+  totalQuestions: number;
+  duration: number;
+  hasGamingMode: boolean;
+  isPremium: boolean;
+  preferences?: string[];
+  examPassword?: string;
+}
+
+type Testimonial = {
+  id: number;
+  studentName: string;
+  studentId: string;
+  title: string;
+  testimony: string;
+  rating?: number;
+  grade?: string;
+  avatar?: string;
+  status: 'pending' | 'published' | 'rejected';
+  isPublished: boolean;
+  createdAt: string;
+  publishedAt?: string;
+}
+
+type Post = {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  featured_image?: string;
+  author?: string;
+  published_at: string;
+}
+
+interface Scholarship {
+  id: number;
+  title: string;
+  description: string;
+  deadline: string;
+  type: string;
+  amount?: string;
+}
+
+export default function HomeEnhanced() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [allExams, setAllExams] = useState<Exam[]>([]);
+  const [filteredExams, setFilteredExams] = useState<Exam[]>([]);
+  const [featuredPosts, setFeaturedPosts] = useState<Post[]>([]);
+  const [scholarships, setScholarships] = useState<Scholarship[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [testimonialsLoading, setTestimonialsLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedExam, setSelectedExam] = useState<Exam | null>(null);
+  const [examError, setExamError] = useState<string | null>(null);
+  const [showModeModal, setShowModeModal] = useState(false);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        console.log('Fetching data from API...');
+        
+        // Use the comprehensive indexAPI to fetch all data at once
+        const indexData = await indexAPI.getIndexData();
+        console.log('API Response:', indexData);
+        
+        // Process categories
+        if (indexData.categories && indexData.categories.length > 0) {
+          console.log('Processing categories from API:', indexData.categories.length);
+          const mergedCategories = (indexData.categories as Category[])
+            .filter((cat: Category) => {
+              const name = (cat.name || cat.category_name || '').toLowerCase();
+              return !name.includes('quiz') && !name.includes('real exam') && !name.includes('realexam');
+            })
+            .map((cat: Category) => ({
+              id: cat.id,
+              name: cat.name || cat.category_name || 'Unknown Category',
+              description: cat.description || `Explore ${cat.name || cat.category_name} exams and assessments`,
+              exam_count: cat.exam_count || 0,
+              total_questions: cat.total_questions || 0,
+              avg_duration: cat.avg_duration || 0,
+              icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
+            }));
+          setCategories(mergedCategories);
+          console.log('Categories set from API:', mergedCategories);
+        } else {
+          console.log('No categories from API, using fallback data');
+          setCategories(FALLBACK_CATEGORIES);
+        }
+        
+        // Process exams
+        if (indexData.exams && indexData.exams.length > 0) {
+          console.log('Processing exams from API:', indexData.exams.length);
+          const mappedExams = (indexData.exams as ExamData[]).map((exam: ExamData) => ({
+            id: String(exam.id),
+            name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
+            category: exam.category || exam.category_name || exam.exam_type || 'Uncategorized',
+            topic: exam.topic || exam.exam_type || 'General',
+            totalQuestions: exam.totalQuestions || exam.question_count || 10,
+            duration: exam.duration || exam.total_time || 60,
+            hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
+            isPremium: exam.isPremium === true || exam.is_premium === true,
+          }));
+          setAllExams(mappedExams);
+          setFilteredExams(mappedExams);
+          console.log('Exams set from API:', mappedExams.length);
+        } else {
+          console.log('No exams from API, trying direct API call');
+          // Fallback to direct API call if indexAPI doesn't return exams
+          try {
+            const examsData = await indexAPI.getPublicExams();
+            console.log('Direct exams API response:', examsData);
+            if (examsData.data && examsData.data.length > 0) {
+              const mappedExams = (examsData.data as ExamData[]).map((exam: ExamData) => ({
+                id: String(exam.id),
+                name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
+                category: exam.category || exam.category_name || exam.exam_type || 'Uncategorized',
+                topic: exam.topic || exam.exam_type || 'General',
+                totalQuestions: exam.totalQuestions || exam.question_count || 10,
+                duration: exam.duration || exam.total_time || 60,
+                hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
+                isPremium: exam.isPremium === true || exam.is_premium === true,
+              }));
+              setAllExams(mappedExams);
+              setFilteredExams(mappedExams);
+              console.log('Exams set from direct API:', mappedExams.length);
+            } else {
+              console.log('No exams from direct API either');
+            }
+          } catch (error) {
+            console.error('Failed to fetch exams separately:', error);
+          }
+        }
+        
+        // Process testimonials
+        if (indexData.testimonials && indexData.testimonials.length > 0) {
+          console.log('Processing testimonials from API:', indexData.testimonials.length);
+          const mappedTestimonials: Testimonial[] = (indexData.testimonials as TestimonialData[]).map((item: TestimonialData) => ({
+            id: Number(item.id) || 0,
+            studentName: item.studentName || item.student_name || item.name || 'Anonymous Student',
+            studentId: item.studentId || item.student_id || '',
+            title: item.title || 'Happy Student',
+            testimony: item.testimony || item.testimonial || item.content || item.message || 'Great experience!',
+            rating: item.rating || 5,
+            grade: item.grade || item.student_grade || 'Student',
+            avatar: item.avatar || item.photo || item.image,
+            status: item.status || 'published',
+            isPublished: item.isPublished !== false,
+            createdAt: item.createdAt || item.created_at || item.created || new Date().toISOString(),
+            publishedAt: item.publishedAt || item.published_at || new Date().toISOString()
+          }));
+          setTestimonials(mappedTestimonials);
+          console.log('Testimonials set from API:', mappedTestimonials.length);
+        } else {
+          console.log('No testimonials from API');
+          setTestimonials([]);
+        }
+        
+        // Process featured posts
+        if (indexData.posts && indexData.posts.length > 0) {
+          console.log('Processing posts from API:', indexData.posts.length);
+          setFeaturedPosts((indexData.posts as Post[]).slice(0, 2));
+          console.log('Posts set from API:', Math.min(2, indexData.posts.length));
+        } else {
+          console.log('No posts from API');
+        }
+        
+        // Process scholarships
+        if (indexData.scholarships && indexData.scholarships.length > 0) {
+          console.log('Processing scholarships from API:', indexData.scholarships.length);
+          setScholarships((indexData.scholarships as Scholarship[]).slice(0, 3));
+          console.log('Scholarships set from API:', Math.min(3, indexData.scholarships.length));
+        } else {
+          console.log('No scholarships from API');
+        }
+        
+      } catch(e) {
+        console.error("Error fetching landing data", e);
+        // Fallback to predefined categories on error
+        setCategories(FALLBACK_CATEGORIES);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  // Helper function to get icon for category
+  function getCategoryIcon(categoryName: string) {
+    const lowerName = categoryName.toLowerCase();
+    if (lowerName.includes('grade 6')) return <GraduationCap className="w-10 h-10" />;
+    if (lowerName.includes('grade 8')) return <GraduationCap className="w-10 h-10" />;
+    if (lowerName.includes('grade 12')) return <GraduationCap className="w-10 h-10" />;
+    if (lowerName.includes('coc')) return <Building2 className="w-10 h-10" />;
+    if (lowerName.includes('exit')) return <PenTool className="w-10 h-10" />;
+    if (lowerName.includes('job')) return <Briefcase className="w-10 h-10" />;
+    if (lowerName.includes('gat')) return <Globe className="w-10 h-10" />;
+    return <BookOpen className="w-10 h-10" />;
+  }
+
+  // Category Card Component
+  const CategoryCard = ({ category }: { category: Category }) => (
+    <div
+      onClick={() => handleCategoryClick(category.name)}
+      className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all cursor-pointer border border-gray-200 hover:border-[#594fb6] hover:scale-105 duration-300 relative overflow-hidden"
+    >
+      {/* Background Pattern */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+      
+      <div className="relative z-10">
+        <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+          {category.icon && (
+            <div className="w-8 h-8 text-[#594fb6] flex items-center justify-center">
+              {React.isValidElement(category.icon) ? category.icon : null}
+            </div>
+          )}
+        </div>
+        
+        <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-3 group-hover:text-[#594fb6] transition-colors">
+          {category.name}
+        </h3>
+        
+        <p className="text-gray-600 text-sm sm:text-base mb-6 leading-relaxed line-clamp-2">
+          {category.description}
+        </p>
+        
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-[#594fb6]">
+                {category.exam_count || 0}
+              </div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide">Exams</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold text-purple-600">
+                {category.total_questions || 0}
+              </div>
+              <div className="text-xs text-gray-500 uppercase tracking-wide">Questions</div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+          <span className="text-sm text-gray-500">
+            {category.avg_duration ? `Avg: ${category.avg_duration} min` : 'Various durations'}
+          </span>
+          <div className="flex items-center gap-2 text-[#594fb6] group-hover:translate-x-2 transition-transform">
+            <span className="text-sm font-semibold">Start Practice</span>
+            <div className="w-6 h-6 bg-[#594fb6] rounded-full flex items-center justify-center group-hover:bg-[#4a409d] transition-colors">
+              <ArrowLeft className="w-3 h-3 rotate-180 text-white" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  useEffect(() => {
+    if (selectedCategory) {
+      const filtered = allExams.filter(exam => 
+        exam.category.toLowerCase() === selectedCategory.toLowerCase()
+      );
+      
+      // Apply search filter if exists
+      const finalFiltered = searchTerm 
+        ? filtered.filter(exam => 
+            exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            exam.topic.toLowerCase().includes(searchTerm.toLowerCase())
+          )
+        : filtered;
+      
+      setFilteredExams(finalFiltered);
+    } else {
+      const finalFiltered = searchTerm 
+        ? allExams.filter(exam => 
+            exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            exam.topic.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            exam.category.toLowerCase().includes(searchTerm.toLowerCase())
+          )
+        : allExams;
+      
+      setFilteredExams(finalFiltered);
+    }
+  }, [selectedCategory, searchTerm, allExams]);
+
+  const handleCategoryClick = (categoryName: string) => {
+    const slug = categoryName.toLowerCase().replace(/\s+/g, '-').replace(/exams?$/, '').replace(/-$/, '');
+    
+    // Special cases for slugs
+    let path = `/${slug}`;
+    if (slug === 'grade-6') path = '/grade-6';
+    if (slug === 'grade-8') path = '/grade-8';
+    if (slug === 'grade-12') path = '/grade-12';
+    if (slug === 'coc') path = '/coc';
+    if (slug === 'exit') path = '/exit-exams';
+    if (slug === 'job') path = '/job-exams';
+    if (slug === 'gat') path = '/gat';
+    
+    window.location.href = path;
+  };
+
+  const handleBackToCategories = () => {
+    setSelectedCategory(null);
+    setSearchTerm('');
+    setExamError(null);
+    // Reset to all exams
+    setFilteredExams(allExams);
+  };
+
+  const handleExamClick = (exam: Exam) => {
+    setSelectedExam(exam);
+    setShowModeModal(true);
+  };
+
+  const handleModeSelect = (mode: 'study' | 'test' | 'game') => {
+    if (selectedExam) {
+      // Navigate to exam page with selected mode
+      window.location.href = `/exam/${selectedExam.id}?mode=${mode}`;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#594fb6] to-[#4a409d]">
+        <div className="text-white text-center">
+          <div className="w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-lg">Loading amazing content...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+      <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
+        {!selectedCategory ? (
+          // Categories View
+          <div>
+            <div className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20">
+              <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-gray-900 mb-6 sm:mb-8 bg-gradient-to-r from-gray-900 via-[#594fb6] to-gray-900 bg-clip-text text-transparent leading-tight">
+                Choose Your Exam Category
+              </h1>
+              <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-gray-600 max-w-4xl sm:max-w-5xl lg:max-w-6xl mx-auto leading-relaxed px-4 font-normal">
+                Select a category to explore available exams and start your preparation journey with <span className="font-bold text-[#594fb6]">confidence</span>
+              </p>
+                          </div>
+
+            <StatsSection />
+
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 md:gap-8 lg:gap-10 mb-12 sm:mb-16 md:mb-20">
+              {categories.map((category) => (
+                <CategoryCard key={category.id || category.name} category={category} />
+              ))}
+            </div>
+
+            {/* Quick Actions */}
+            <div className="mb-20">
+              <div className="text-center mb-12">
+                <h2 className="text-4xl font-extrabold text-gray-900 mb-4 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Get Started Now</h2>
+                <p className="text-gray-600 text-xl font-medium">Choose your path to academic excellence</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <Link href="/exams" className="group relative bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-center mb-6">
+                      <StudyIcon className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
+                    </div>
+                    <h3 className="text-2xl font-bold mb-3">Practice Now</h3>
+                    <p className="text-blue-100 mb-6 text-lg leading-relaxed">Access thousands of questions across all categories</p>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Start Learning</span>
+                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
+                    </div>
+                  </div>
+                  <div className="absolute -right-8 -bottom-8 opacity-20 group-hover:scale-150 transition-transform duration-500">
+                    <StudyIcon className="w-40 h-40" />
+                  </div>
+                </Link>
+                
+                <Link href="/scholarships" className="group relative bg-gradient-to-br from-green-600 via-green-700 to-green-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-center mb-6">
+                      <GraduationCap className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
+                    </div>
+                    <h3 className="text-2xl font-bold mb-3">Scholarships</h3>
+                    <p className="text-green-100 mb-6 text-lg leading-relaxed">Find latest opportunities for your higher education</p>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Explore Now</span>
+                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
+                    </div>
+                  </div>
+                  <div className="absolute -right-8 -bottom-8 opacity-20 group-hover:scale-150 transition-transform duration-500">
+                    <GraduationCap className="w-40 h-40" />
+                  </div>
+                </Link>
+                
+                <Link href="/blog" className="group relative bg-gradient-to-br from-purple-600 via-purple-700 to-purple-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-center mb-6">
+                      <FileText className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
+                    </div>
+                    <h3 className="text-2xl font-bold mb-3">Study Blog</h3>
+                    <p className="text-purple-100 mb-6 text-lg leading-relaxed">Read expert tips and success stories from top students</p>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Read Articles</span>
+                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
+                    </div>
+                  </div>
+                  <div className="absolute -right-8 -bottom-8 opacity-20 group-hover:scale-150 transition-transform duration-500">
+                    <FileText className="w-40 h-40" />
+                  </div>
+                </Link>
+              </div>
+            </div>
+
+            {/* Featured Exams */}
+            <div className="mb-20">
+              <div className="text-center mb-12">
+                <h2 className="text-4xl font-extrabold text-gray-900 mb-4 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Featured Exams</h2>
+                <p className="text-gray-600 text-xl font-medium">Most attempted and recommended for your level</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                {allExams.slice(0, 8).map((exam) => (
+                  <div
+                    key={exam.id}
+                    onClick={() => handleExamClick(exam)}
+                    className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all cursor-pointer border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
+                  >
+                    {/* Background Pattern */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    
+                    <div className="relative z-10">
+                      <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <TestIcon className="w-7 h-7 text-[#594fb6]" />
+                      </div>
+                      <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2 group-hover:text-[#594fb6] transition-colors">{exam.name}</h3>
+                      <div className="flex items-center gap-4 text-sm text-gray-500 mb-6">
+                        <span className="bg-gray-100 px-3 py-1 rounded-full">{exam.category}</span>
+                        <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">{exam.totalQuestions} Questions</span>
+                        <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">{exam.duration} min</span>
+                      </div>
+                      <div className="flex items-center justify-between mt-auto pt-6 border-t border-gray-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[#594fb6] font-bold text-lg">Practice Now</span>
+                          <div className="w-8 h-8 bg-[#594fb6] rounded-full flex items-center justify-center group-hover:bg-[#4a409d] transition-colors">
+                            <ArrowRight className="w-4 h-4 text-white" />
+                          </div>
+                        </div>
+                        {exam.hasGamingMode && (
+                          <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-medium">Gaming Mode</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="text-center mt-8">
+                <Link href="/exams" className="inline-flex items-center gap-2 bg-[#594fb6] text-white px-8 py-4 rounded-2xl font-bold hover:bg-[#4a409d] transition-colors shadow-lg">
+                  <span>View All Exams</span>
+                  <ArrowRight className="w-5 h-5" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Scholarships Preview */}
+            <div className="mb-20">
+              <div className="flex items-center justify-between mb-10">
+                <div>
+                  <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-green-600 bg-clip-text text-transparent">Latest Scholarships</h2>
+                  <p className="text-gray-600 mt-1 text-lg font-medium">Don&apos;t miss out on these opportunities</p>
+                </div>
+                <Link href="/scholarships" className="text-[#594fb6] font-bold hover:underline text-lg">View All Scholarships</Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {scholarships.map((scholarship) => (
+                  <div key={scholarship.id} className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                    <div className="h-48 bg-gray-100 relative overflow-hidden">
+                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10"></div>
+                       <div className="absolute bottom-4 left-4 z-20 text-white">
+                         <span className="text-xs font-bold bg-[#594fb6] px-2 py-1 rounded mb-2 inline-block">{scholarship.type}</span>
+                         <h4 className="font-bold">{scholarship.title}</h4>
+                       </div>
+                    </div>
+                    <div className="p-6">
+                      <p className="text-gray-600 text-sm mb-4 line-clamp-2">{scholarship.description}</p>
+                      <div className="flex items-center justify-between text-xs text-gray-500">
+                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Deadline: {new Date(scholarship.deadline).toLocaleDateString()}</span>
+                        <Link href="/scholarships" className="text-[#594fb6] font-bold">Apply Now</Link>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Blog Preview */}
+            <div className="mb-20">
+              <div className="flex items-center justify-between mb-10">
+                <div>
+                  <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-purple-600 bg-clip-text text-transparent">Study Tips & News</h2>
+                  <p className="text-gray-600 mt-1 text-lg font-medium">Insights to help you succeed in your exams</p>
+                </div>
+                <Link href="/blog" className="text-[#594fb6] font-bold hover:underline text-lg">Read Our Blog</Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {featuredPosts.map((post) => (
+                  <div key={post.id} className="flex gap-6 items-center p-6 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                    <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-xl flex-shrink-0">
+                      {post.featured_image && <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover rounded-xl" />}
+                    </div>
+                    <div>
+                      <h4 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">{post.title}</h4>
+                      <p className="text-gray-500 text-sm line-clamp-2 mb-4">{post.excerpt}</p>
+                      <Link href={`/blog/${post.slug}`} className="text-[#594fb6] text-sm font-bold flex items-center gap-2">Read More <ArrowRight className="w-4 h-4" /></Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Student Testimonials */}
+            <div className="bg-gradient-to-r from-[#594fb6]/10 to-[#594fb6]/5 rounded-3xl p-8 border border-[#594fb6]/20">
+              <div className="text-center mb-8">
+                <h2 className="text-3xl font-extrabold text-gray-900 mb-4 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">
+                  What Our Students Say
+                </h2>
+                <p className="text-gray-600 max-w-2xl mx-auto text-lg font-medium">
+                  Join thousands of students who have improved their grades and confidence with our platform
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
+                {testimonialsLoading ? (
+                  // Loading skeleton
+                  [1,2,3].map((i) => (
+                    <div key={i} className="bg-white rounded-xl p-4 sm:p-6 shadow-sm">
+                      <div className="animate-pulse">
+                        <div className="flex items-center mb-4">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-200 rounded-full mr-3"></div>
+                          <div className="flex-1">
+                            <div className="h-3 sm:h-4 bg-gray-200 rounded mb-2"></div>
+                            <div className="h-2 sm:h-3 bg-gray-200 rounded w-16 sm:w-20"></div>
+                          </div>
+                        </div>
+                        <div className="h-2 sm:h-3 bg-gray-200 rounded mb-3 w-20 sm:w-24"></div>
+                        <div className="space-y-1 sm:space-y-2">
+                          <div className="h-2 sm:h-3 bg-gray-200 rounded"></div>
+                          <div className="h-2 sm:h-3 bg-gray-200 rounded"></div>
+                          <div className="h-2 sm:h-3 bg-gray-200 rounded w-3/4"></div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  testimonials.map((testimonial) => (
+                    <div key={testimonial.id} className="bg-white rounded-xl p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                      <div className="flex items-center mb-4">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#594fb6]/10 rounded-full flex items-center justify-center mr-3">
+                          <span className="text-[#594fb6] font-bold text-lg">
+                            {testimonial.studentName.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-gray-900">{testimonial.studentName}</h4>
+                          <p className="text-sm text-gray-500">{testimonial.title}</p>
+                        </div>
+                      </div>
+                      <div className="flex mb-3">
+                        {[...Array(testimonial.rating || 5)].map((_, i) => (
+                          <span key={i} className="text-yellow-400">⭐</span>
+                        ))}
+                      </div>
+                      <p className="text-gray-700 text-sm leading-relaxed">&ldquo;{testimonial.testimony}&rdquo;</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          // Exams View (when category is selected)
+          <div>
+            <button
+              onClick={handleBackToCategories}
+              className="flex items-center gap-2 text-[#594fb6] hover:text-[#4a409d] mb-6 font-medium transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Categories
+            </button>
+
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">{selectedCategory} Exams</h2>
+              <p className="text-gray-600">Choose an exam to start practicing</p>
+            </div>
+
+            {/* Search Bar */}
+            <div className="max-w-2xl mx-auto mb-8">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input
+                  type="text"
+                  placeholder="Search exams..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            {/* Exams Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredExams.map((exam) => (
+                <div
+                  key={exam.id}
+                  onClick={() => handleExamClick(exam)}
+                  className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all cursor-pointer border border-gray-100 hover:border-[#594fb6] group"
+                >
+                  <div className="w-12 h-12 bg-[#594fb6]/5 rounded-xl flex items-center justify-center mb-4 text-[#594fb6] group-hover:bg-[#594fb6] group-hover:text-white transition-colors">
+                    <TestIcon className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-1">{exam.name}</h3>
+                  <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
+                    <span>{exam.category}</span>
+                    <span>•</span>
+                    <span>{exam.totalQuestions} Questions</span>
+                    <span>•</span>
+                    <span>{exam.duration} min</span>
+                  </div>
+                  <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+                    <span className="text-[#594fb6] font-bold text-sm">Start Practice</span>
+                    <ArrowRight className="w-4 h-4 text-[#594fb6] group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {filteredExams.length === 0 && (
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Search className="w-8 h-8 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No exams found</h3>
+                <p className="text-gray-600">Try adjusting your search or browse all categories</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Mode Selection Modal */}
+        {showModeModal && selectedExam && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-bold text-gray-900">Choose Study Mode</h3>
+                <button
+                  onClick={() => setShowModeModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="mb-6">
+                <h4 className="font-semibold text-gray-900 mb-2">{selectedExam.name}</h4>
+                <p className="text-sm text-gray-600">{selectedExam.totalQuestions} Questions • {selectedExam.duration} minutes</p>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  onClick={() => handleModeSelect('study')}
+                  className="w-full p-4 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-100 transition-colors text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    <StudyIcon className="w-5 h-5" />
+                    <div>
+                      <div className="font-semibold">Study Mode</div>
+                      <div className="text-sm opacity-80">Learn with immediate feedback</div>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => handleModeSelect('test')}
+                  className="w-full p-4 bg-green-50 text-green-700 rounded-xl hover:bg-green-100 transition-colors text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    <TestIcon className="w-5 h-5" />
+                    <div>
+                      <div className="font-semibold">Test Mode</div>
+                      <div className="text-sm opacity-80">Exam simulation with timer</div>
+                    </div>
+                  </div>
+                </button>
+
+                {selectedExam.hasGamingMode && (
+                  <button
+                    onClick={() => handleModeSelect('game')}
+                    className="w-full p-4 bg-purple-50 text-purple-700 rounded-xl hover:bg-purple-100 transition-colors text-left"
+                  >
+                    <div className="flex items-center gap-3">
+                      <GameIcon className="w-5 h-5" />
+                      <div>
+                        <div className="font-semibold">Gaming Mode</div>
+                        <div className="text-sm opacity-80">Gamified learning experience</div>
+                      </div>
+                    </div>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

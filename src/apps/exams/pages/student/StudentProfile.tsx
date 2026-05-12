@@ -1,0 +1,492 @@
+"use client";
+
+import { useState, useRef } from 'react';
+import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X } from 'lucide-react';
+import StudentLayout from '@shared/components/StudentLayout';
+import AdBanner from '@shared/components/AdBanner';
+import { apiClient } from '@shared/lib/apiClient';
+import { useEffect } from 'react';
+
+export default function StudentProfile() {
+  const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '0912345678',
+    telegramId: '@abebe_k',
+    preferredCategories: [] as string[],
+  });
+
+  const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    apiClient.student.getProfile().then((res: any) => {
+      if (res.data) {
+        setFormData({
+          name: res.data.name,
+          email: res.data.email,
+          phone: res.data.phone || '0912345678',
+          telegramId: res.data.telegramId || '@abebe_k',
+          preferredCategories: res.data.preferences || [],
+        });
+      }
+      setIsLoading(false);
+    });
+  }, []);
+
+  const allCategories = [
+    'General Knowledge',
+    'Grade 6',
+    'Grade 8',
+    'Grade 12',
+    'Mock Exam',
+    'Exit Exam',
+    'Model Exam',
+    'CoC',
+  ];
+
+  const handleCategoryToggle = (category: string) => {
+    if (formData.preferredCategories.includes(category)) {
+      setFormData({
+        ...formData,
+        preferredCategories: formData.preferredCategories.filter(c => c !== category),
+      });
+    } else {
+      setFormData({
+        ...formData,
+        preferredCategories: [...formData.preferredCategories, category],
+      });
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+    }
+  };
+
+  const handleUploadProof = async () => {
+    if (!selectedFile) return;
+
+    setIsUploading(true);
+    setUploadStatus('idle');
+
+    try {
+      const formData = new FormData();
+      formData.append('proof', selectedFile);
+      formData.append('payment_type', 'premium_subscription');
+
+      await apiClient.payment.submitProof(formData);
+      setUploadStatus('success');
+      setTimeout(() => {
+        setIsPremiumModalOpen(false);
+        setUploadStatus('idle');
+        setSelectedFile(null);
+        setPreviewUrl(null);
+      }, 2000);
+    } catch (err) {
+      console.error(err);
+      setUploadStatus('error');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiClient.student.updateProfile({
+        name: formData.name,
+        email: formData.email,
+        preferences: formData.preferredCategories,
+        preferredCategories: formData.preferredCategories,
+        preferred_categories: formData.preferredCategories
+      });
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('preferredCategories', JSON.stringify(formData.preferredCategories));
+      }
+      setIsEditing(false);
+      alert('Profile updated and saved successfully! Your exam dashboard preferences have been updated.');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to update profile.');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <StudentLayout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <StudentLayout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  return (
+    <StudentLayout>
+      <div className="space-y-6">
+        {/* Top Banner Ad */}
+        <AdBanner position="top" />
+
+        {/* Page Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-black">My Profile</h1>
+            <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>
+          </div>
+          {!isEditing && (
+          <button
+            onClick={() => setIsEditing(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
+          >
+              <Edit2 className="w-4 h-4" />
+              Edit Profile
+            </button>
+          )}
+        </div>
+
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Profile Form */}
+          <div className="lg:col-span-2">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Basic Information */}
+              <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
+                <h2 className="text-xl font-bold text-black mb-6">Basic Information</h2>
+                
+                <div className="space-y-4">
+                  {/* Name */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Full Name
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        disabled={!isEditing}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Email */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        disabled={!isEditing}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Phone */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Phone Number
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        disabled={!isEditing}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Telegram ID */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Telegram Username
+                    </label>
+                    <div className="relative">
+                      <MessageCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={formData.telegramId}
+                        onChange={(e) => setFormData({ ...formData, telegramId: e.target.value })}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        disabled={!isEditing}
+                        required
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">
+                      We'll send you exam updates and notifications via Telegram
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Exam Preferences */}
+              <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
+                <div className="flex items-center gap-2 mb-6">
+                  <BookOpen className="w-6 h-6 text-primary" />
+                  <h2 className="text-xl font-bold text-black">Exam Category Preferences</h2>
+                </div>
+                
+                <p className="text-sm text-gray-600 mb-4">
+                  Select the exam categories you're interested in. You'll receive notifications about new content in these categories.
+                </p>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {allCategories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => isEditing && handleCategoryToggle(category)}
+                      disabled={!isEditing}
+                      className={`p-4 rounded-lg border-2 font-medium text-sm transition ${
+                        formData.preferredCategories.includes(category)
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-gray-300 bg-card-bg text-gray-700 hover:border-primary'
+                      } ${!isEditing ? 'cursor-default' : 'cursor-pointer'}`}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-4 p-4 bg-primary/10 border border-primary/20 rounded-lg">
+                  <p className="text-sm text-primary">
+                    <strong>{formData.preferredCategories.length}</strong> categories selected
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              {isEditing && (
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(false)}
+                    className="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-black rounded-lg font-semibold transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                  >
+                    <Save className="w-5 h-5" />
+                    Save Changes
+                  </button>
+                </div>
+              )}
+            </form>
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="space-y-6">
+            <AdBanner position="sidebar" />
+
+            {/* Premium Status */}
+            <div className="bg-linear-to-br from-primary/10 to-indigo-500/10 rounded-xl p-6 border border-primary/20 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
+                <ShieldCheck className="w-20 h-20 text-primary" />
+              </div>
+              <h3 className="font-bold text-black mb-2 relative z-10 flex items-center gap-2">
+                Premium Status
+                <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded uppercase">Free Plan</span>
+              </h3>
+              <p className="text-sm text-gray-600 mb-4 relative z-10">
+                Unlock all exams, gaming modes, and AI-powered performance insights.
+              </p>
+              <button 
+                onClick={() => setIsPremiumModalOpen(true)}
+                className="w-full py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg text-sm font-bold transition shadow-lg shadow-primary/20 relative z-10"
+              >
+                Upgrade to Premium
+              </button>
+            </div>
+            
+            {/* Account Stats */}
+            <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
+              <h3 className="font-bold text-black mb-4">Account Statistics</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Member Since</span>
+                  <span className="text-sm font-semibold text-black">Jan 2026</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Total Exams</span>
+                  <span className="text-sm font-semibold text-black">23</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Gaming Points</span>
+                  <span className="text-sm font-semibold text-primary">1,250</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Current Rank</span>
+                   <span className="text-sm font-semibold text-primary">#12</span>
+                </div>
+              </div>
+            </div>
+
+            <AdBanner position="sidebar" />
+
+            {/* Security Info */}
+            <div className="bg-linear-to-br from-green-50 to-blue-50 rounded-xl p-6 border border-green-200">
+              <h3 className="font-bold text-black mb-2">Account Security</h3>
+              <p className="text-sm text-gray-700 mb-4">
+                Your account is secure. Last login was today at 10:30 AM.
+              </p>
+              <button className="text-sm font-medium text-primary hover:underline">
+                Change Password →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Premium Upgrade Modal */}
+      {isPremiumModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-slate-900">Premium Upgrade</h3>
+              <button 
+                onClick={() => setIsPremiumModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full transition"
+              >
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            
+            <div className="p-8">
+              {uploadStatus === 'success' ? (
+                <div className="text-center py-10">
+                  <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <CheckCircle className="w-10 h-10 text-green-600" />
+                  </div>
+                  <h4 className="text-2xl font-bold text-slate-900 mb-2">Proof Submitted!</h4>
+                  <p className="text-slate-500">
+                    Your payment proof has been sent to our team. We'll notify you once it's verified.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                    <h4 className="font-bold text-indigo-900 mb-2">Payment Instructions</h4>
+                    <p className="text-sm text-indigo-800 leading-relaxed">
+                      Please transfer <strong>200 ETB</strong> to any of the following accounts and upload a screenshot of the transaction.
+                    </p>
+                    <ul className="mt-3 space-y-1 text-sm text-indigo-800 font-medium">
+                      <li>• Telebirr: 0912345678 (Ofijan PLC)</li>
+                      <li>• CBE: 1000123456789 (Ofijan PLC)</li>
+                    </ul>
+                  </div>
+
+                  <div 
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`relative border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
+                      previewUrl ? 'border-primary bg-primary/5' : 'border-slate-200 hover:border-primary hover:bg-slate-50'
+                    }`}
+                  >
+                    <input 
+                      type="file" 
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                    
+                    {previewUrl ? (
+                      <div className="space-y-4">
+                        <img 
+                          src={previewUrl} 
+                          alt="Proof preview" 
+                          className="max-h-48 mx-auto rounded-lg shadow-md border border-white"
+                        />
+                        <p className="text-sm text-primary font-bold">Screenshot Selected</p>
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedFile(null);
+                            setPreviewUrl(null);
+                          }}
+                          className="text-xs text-rose-500 hover:underline"
+                        >
+                          Change Image
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto">
+                          <Upload className="w-8 h-8 text-slate-400" />
+                        </div>
+                        <div>
+                          <p className="text-slate-900 font-bold">Click to upload screenshot</p>
+                          <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 5MB</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {uploadStatus === 'error' && (
+                    <div className="flex items-center gap-2 p-3 bg-rose-50 text-rose-600 rounded-lg text-sm">
+                      <AlertCircle className="w-4 h-4" />
+                      Failed to upload. Please try again.
+                    </div>
+                  )}
+
+                  <button 
+                    disabled={!selectedFile || isUploading}
+                    onClick={handleUploadProof}
+                    className="w-full py-4 bg-primary hover:bg-primary-dark disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-xl font-bold transition flex items-center justify-center gap-3"
+                  >
+                    {isUploading ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-5 h-5" />
+                        Submit for Verification
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </StudentLayout>
+  );
+}

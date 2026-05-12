@@ -1,0 +1,376 @@
+"use client";
+
+import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus } from 'lucide-react';
+import { apiClient } from '@shared/lib/apiClient';
+import AdBanner from '@/shared/components/AdBanner';
+
+export default function PublicExamBrowser() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isStudent = pathname.startsWith("/student");
+  const basePath = isStudent ? "/student/exams" : "/exams";
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Automatically select category from URL query if it exists
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
+
+  // Update selected category when query parameter changes
+  useEffect(() => {
+    const qCat = searchParams.get('category');
+    if (qCat) {
+      setSelectedCategory(qCat);
+    }
+  }, [searchParams]);
+
+  // Real API state
+  const [exams, setExams] = useState<any[]>([]);
+  const [apiCategories, setApiCategories] = useState<string[]>(['All']);
+  const [isLoading, setIsLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState<any>(null);
+
+  const normalizeCategory = (value: string) =>
+    (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  const extractPreferences = (profile: any): string[] => {
+    if (!profile || typeof profile !== 'object') return [];
+    const raw = profile.preferences || profile.preferredCategories || profile.preferred_categories || profile.exam_preferences;
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    if (typeof raw === 'string' && raw.trim()) {
+      return raw.split(',').map((p) => p.trim()).filter(Boolean);
+    }
+    return [];
+  };
+
+  const categoryMatchesPreference = (category: string, preference: string) => {
+    const cat = normalizeCategory(category);
+    const pref = normalizeCategory(preference);
+    if (!cat || !pref) return false;
+    if (cat === pref || cat.includes(pref) || pref.includes(cat)) return true;
+    if (pref === 'coc') return cat.includes('coc');
+    if (pref === 'exitexam') return cat.includes('exit');
+    if (pref === 'modelexam') return cat.includes('model');
+    if (pref === 'mockexam') return cat.includes('mock');
+    if (pref === 'generalknowledge') return cat.includes('general');
+    return false;
+  };
+
+  const fetchData = useCallback(async (categoryName: string = 'All') => {
+    try {
+      setIsLoading(true);
+      // Fetch exams and categories separately to handle partial failures
+      let examsData: any[] = [];
+      let categoriesData: any[] = [];
+      
+      try {
+        // Use server-side filtering if a specific category is selected
+        const categoryParam = categoryName === 'All' ? null : categoryName;
+        const examsRes = await apiClient.index.getPublicExams(1, categoryParam);
+        examsData = examsRes.data || [];
+      } catch (e) {
+        console.warn('Failed to fetch exams:', e);
+      }
+      
+      try {
+        // Use index API for public category listing
+        const categoriesRes = await apiClient.index.getCategories();
+        categoriesData = categoriesRes.data || [];
+      } catch (e) {
+        console.warn('Failed to fetch categories:', e);
+      }
+      
+      setExams(examsData);
+
+      if (categoriesData.length > 0) {
+        const catNames = categoriesData
+          .filter((c: any) => {
+            const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+            return !['real-exam', 'quiz', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+          })
+          .map((c: any) => c.name)
+          .filter(Boolean);
+        setApiCategories(['All', ...catNames]);
+      }
+
+      if (isStudent) {
+        try {
+          const profileRes = await apiClient.student.getProfile();
+          if (profileRes.data) setUserProfile(profileRes.data);
+        } catch (e) {
+          console.warn('Failed to fetch profile:', e);
+        }
+      }
+    } catch (error) {
+      console.error('Error in fetchData:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isStudent]);
+
+  useEffect(() => {
+    fetchData(selectedCategory);
+  }, [selectedCategory, fetchData]);
+
+  useEffect(() => {
+    const handleProfileUpdated = () => {
+      fetchData(selectedCategory);
+    };
+
+    const handleWindowFocus = () => {
+      fetchData(selectedCategory);
+    };
+
+    window.addEventListener('profile-updated', handleProfileUpdated);
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      window.removeEventListener('profile-updated', handleProfileUpdated);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, [fetchData, selectedCategory]);
+
+  const profilePreferences = extractPreferences(userProfile);
+  const localPreferences = typeof window !== 'undefined'
+    ? JSON.parse(localStorage.getItem('preferredCategories') || '[]')
+    : [];
+  const userPreferences = profilePreferences.length > 0 ? profilePreferences : localPreferences;
+
+  const categories = isStudent && userPreferences.length > 0
+    ? ['All', ...apiCategories.filter((c) => c !== 'All' && userPreferences.some((pref: string) => categoryMatchesPreference(c, pref)))]
+    : apiCategories;
+
+  useEffect(() => {
+    if (!categories.includes(selectedCategory)) {
+      setSelectedCategory('All');
+    }
+  }, [categories, selectedCategory]);
+
+  const safeExams = Array.isArray(exams) ? exams : [];
+
+  const filteredExams = safeExams.filter((exam) => {
+    const isPreferredCategory = isStudent && userPreferences.length > 0
+      ? userPreferences.some((pref: string) => categoryMatchesPreference(exam.category, pref))
+      : true;
+
+    const matchesSearch = exam.name?.toLowerCase()?.includes(searchQuery.toLowerCase()) ||
+                         exam.topic?.toLowerCase()?.includes(searchQuery.toLowerCase()) ||
+                         false;
+
+    const matchesCategory = selectedCategory === 'All' || exam.category === selectedCategory;
+
+    return isPreferredCategory && matchesSearch && matchesCategory;
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Top Banner Ad */}
+        <AdBanner position="top" className="mb-8" />
+
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-black mb-3">Browse Exams</h1>
+          <p className="text-lg text-gray-600">
+            Explore our comprehensive exam library.
+          </p>
+        </div>
+
+        {/* Search Bar */}
+        <div className="mb-8 max-w-2xl mx-auto">
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search exams..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+               className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-primary text-lg"
+            />
+          </div>
+        </div>
+
+        {/* Category Filter */}
+        <div className="mb-8">
+          <div className="flex flex-wrap gap-2 justify-center">
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                className={`px-4 py-2 rounded-lg font-medium transition ${
+                  selectedCategory === category
+                    ? 'bg-primary text-white'
+                    : 'bg-card-bg text-gray-700 border border-gray-300 hover:border-primary'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          {/* Exam List */}
+          <div className="lg:col-span-3">
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-gray-600">
+                Showing <span className="font-semibold text-black">{filteredExams.length}</span> exams
+              </p>
+            </div>
+
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
+                <p className="text-xl text-gray-500 font-medium">Loading exams...</p>
+              </div>
+            ) : filteredExams.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {filteredExams.map((exam) => (
+                  <div key={exam.id} className="bg-card-bg rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition">
+                    {/* Exam Header */}
+                    <div className="p-6">
+                      <div className="flex items-start justify-between mb-3">
+                        <span className="px-3 py-1 bg-blue-100 text-primary text-xs font-semibold rounded-full">
+                          {exam.category}
+                        </span>
+                        {exam.isPremium && (
+                          <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-full flex items-center gap-1">
+                            <Lock className="w-3 h-3" />
+                            Premium
+                          </span>
+                        )}
+                      </div> 
+
+                      <h3 className="text-xl font-bold text-black mb-2">{exam.name}</h3>
+                      <p className="text-sm text-gray-600 mb-4 line-clamp-2">{exam.topic}</p>
+
+                      {/* Exam Stats */}
+                      <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
+                        <div className="flex items-center gap-1">
+                          <FileText className="w-4 h-4" />
+                          <span>{exam.totalQuestions} questions</span>
+                        </div> 
+                        <div className="flex items-center gap-1">
+                          <Clock className="w-4 h-4" />
+                          <span>{exam.duration} min</span>
+                        </div> 
+                      </div> 
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-2">
+                        <Link
+                          href={`${basePath}/${exam.id}`}
+                          className="flex-1 py-2 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold text-center transition"
+                        >
+                          Try For Free
+                        </Link>
+                        <Link
+                          href={`${basePath}/${exam.id}`}
+                          className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:border-primary hover:text-primary transition flex items-center justify-center"
+                          title="View Details"
+                        >
+                          Details
+                        </Link>
+                      </div>
+                    </div>
+
+                    {!isStudent && (
+                      <div className="px-6 pb-4">
+                        <div className="bg-[#f4f3ff] border border-[#d8d5fb] rounded-lg p-3">
+                          <p className="text-xs text-[#302773]">
+                            Take exam for free, <Link href="/login" className="font-semibold hover:underline">Login</Link> or{' '}
+                            <Link href="/register" className="font-semibold hover:underline">Sign up</Link> to save progress
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-card-bg rounded-xl border border-gray-200 p-12 text-center">
+                <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-xl font-bold text-black mb-2">No exams found</h3>
+                <p className="text-gray-600">Try adjusting your search or filter criteria</p>
+              </div>
+            )}
+
+            {/* In-Content Ad */}
+            <div className="mt-8">
+              <AdBanner position="in-content" />
+            </div>
+
+            {/* Call to Action */}
+            {!isStudent && (
+              <div className="mt-8 bg-linear-to-br from-blue-600 to-primary rounded-xl p-8 text-white text-center">
+                <h2 className="text-2xl font-bold mb-3">Ready to Start Learning?</h2>
+                <p className="text-blue-100 mb-6">
+                  Join thousands of students preparing for exams with Ofijan
+                </p>
+                <Link
+                  href="/register"
+                  className="inline-block px-8 py-3 bg-card-bg text-primary rounded-lg font-bold hover:bg-primary/10 transition"
+                >
+                  Create Free Account
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Right Sidebar - Ads & Info */}
+          <div className="space-y-6">
+            <AdBanner position="sidebar" />
+
+            {/* Platform Features */}
+            <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
+              <h3 className="font-bold text-black mb-4">Why Choose Ofijan?</h3>
+              <ul className="space-y-3 text-sm text-gray-700">
+                <li className="flex items-start gap-2">
+                  <span className="text-primary">✓</span>
+                  <span>Comprehensive exam preparation</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary">✓</span>
+                  <span>Multiple exam modes (Study, Test, Gaming)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary">✓</span>
+                  <span>Track your progress</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary">✓</span>
+                  <span>Compete on leaderboards</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary">✓</span>
+                  <span>Instant results & feedback</span>
+                </li>
+              </ul>
+            </div>
+
+            <AdBanner position="sidebar" />
+
+            {/* Quick Stats */}
+            <div className="bg-linear-to-br from-blue-50 to-primary/10 rounded-xl p-6 border border-primary/20">
+              <h3 className="font-bold text-black mb-4">Platform Stats</h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-700">Total Exams</span>
+                  <span className="text-xl font-bold text-primary">{exams.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-700">Categories</span>
+                  <span className="text-xl font-bold text-primary">{Math.max(0, categories.length - 1)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+

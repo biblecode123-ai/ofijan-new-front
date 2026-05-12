@@ -1,0 +1,643 @@
+/**
+ * API Type Definitions
+ * Based on Ofijan Backend API Analysis
+ */
+
+// ==================== AUTHENTICATION ====================
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterUserData {
+  name: string;
+  email: string;
+  password: string;
+  telegram_username?: string;
+  telegram_chat_id?: string;
+}
+
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role?: 'student' | 'teacher' | 'encoder' | 'admin';
+  is_active?: boolean;
+  preferences?: string[];
+  must_change_password?: boolean;
+  telegram_username?: string;
+  premium_expires_at?: string;
+}
+
+export interface Student {
+  id: string;
+  name: string;
+  email: string;
+  totalExams: number;
+  averageScore: number;
+  gamingPoints: number;
+  rank: number;
+  isPremium: boolean;
+  preferences?: string[];
+}
+
+export interface AuthResponse {
+  success: boolean;
+  user: User;
+  token: string;
+  token_type: 'Bearer';
+  must_change_password?: boolean;
+}
+
+export interface UpdateProfileData {
+  name?: string;
+  email?: string;
+  bio?: string;
+  telegram?: string;
+  telegram_username?: string;
+  preferences?: string[];
+  preferredCategories?: string[];
+  preferred_categories?: string[];
+}
+
+// ==================== EXAMS ====================
+
+export interface ExamCategory {
+  id: number;
+  name: string;
+  category_name?: string;
+  description?: string;
+  slug?: string;
+  is_active?: boolean;
+  posts_count?: number;
+}
+
+export interface Exam {
+  id: number;
+  exam_title: string;
+  name?: string; // mapped from exam_title
+  description?: string;
+  total_time: number;
+  duration?: number; // mapped from total_time
+  category?: ExamCategory;
+  category_id?: number;
+  question_count?: number;
+  totalQuestions?: number; // mapped
+  questions_count?: number;
+  is_active?: boolean;
+  is_premium?: boolean;
+  password?: string;
+  exam_type?: string;
+  created_at?: string;
+  createdBy?: User;
+}
+
+export interface QuestionOption {
+  id: number;
+  option_text: string;
+  option_label?: string;
+  is_correct?: boolean;
+}
+
+export interface Question {
+  id: number;
+  question_text: string;
+  question?: string; // mapped
+  question_type: 'multiple_choice' | 'true_false' | 'essay' | 'blank' | 'matching' | 'mcq';
+  type?: string; // mapped
+  options?: QuestionOption[];
+  topic?: {
+    id: number;
+    topic_name: string;
+  };
+  passage?: {
+    id: number;
+    title: string;
+    content: string;
+  };
+  points?: number;
+  explanation?: string;
+  answer?: string;
+  approved?: boolean;
+  order_number?: number;
+  examId?: string;
+  correctAnswer?: number;
+}
+
+export interface ExamQuestionItem {
+  id: number;
+  order_number: number;
+  points: number;
+  question: Question;
+}
+
+export interface ExamWithQuestions {
+  exam: Exam;
+  questions: ExamQuestionItem[];
+  limit_info?: {
+    question_limit: number;
+    total_questions: number;
+    showing_questions: number;
+    has_limit: boolean;
+    message: string;
+  };
+  remaining_attempts?: number;
+}
+
+// ==================== EXAM ATTEMPTS ====================
+
+export type ExamMode = 'study' | 'test' | 'gaming';
+export type AttemptStatus = 'started' | 'in_progress' | 'completed' | 'expired' | 'abandoned';
+
+export interface ExamAttempt {
+  id: number;
+  exam_id: number;
+  user_id?: number;
+  student_id?: number;
+  start_time: string;
+  end_time?: string;
+  status: AttemptStatus;
+  total_questions: number;
+  score?: number;
+  correct_answers?: number;
+  wrong_answers?: number;
+  skipped_answers?: number;
+  time_taken?: number;
+  exam_mode_id?: number;
+  mode?: ExamMode;
+  exam?: Exam;
+  studentAnswers?: StudentAnswer[];
+}
+
+export interface StartAttemptRequest {
+  mode?: ExamMode;
+  password?: string;
+}
+
+export interface StartAttemptResponse {
+  attempt: {
+    id: number;
+    exam_id: number;
+    total_questions: number;
+    status: AttemptStatus;
+    exam_mode_id?: number;
+    mode?: ExamMode;
+    start_time: string;
+  };
+  remaining_attempts: number;
+  access_info: {
+    question_limit: number;
+    questions_accessible: number;
+    total_questions: number;
+  };
+}
+
+export interface StudentAnswer {
+  id?: number;
+  attempt_id: number;
+  question_id: number;
+  selected_option?: string;
+  selected_option_id?: number;
+  answer_text?: string;
+  is_correct?: boolean;
+  points?: number;
+  answered_at?: string;
+}
+
+export interface SubmitAnswerRequest {
+  attempt_id: number;
+  question_id: number;
+  selected_option?: string;
+  selected_option_id?: number;
+  answer_text?: string;
+}
+
+export interface SubmitAnswerResponse {
+  message: string;
+  feedback?: {
+    is_correct: boolean;
+    correct_answer: string;
+    explanation: string;
+    points_earned: number;
+    total_points: number;
+  };
+  answer?: StudentAnswer;
+}
+
+export interface SubmitExamRequest {
+  answers: {
+    question_id: number;
+    selected_option_id?: number;
+    answer_text?: string;
+  }[];
+  time_taken?: number;
+}
+
+export interface SubmitExamResponse {
+  message: string;
+  result: {
+    score: number;
+    correct_answers: number;
+    wrong_answers: number;
+    skipped_answers: number;
+    total_questions: number;
+  };
+  remaining_attempts?: number;
+}
+
+// ==================== DASHBOARD & STATS ====================
+
+export interface DashboardStats {
+  total_exams_taken?: number;
+  totalExamsTaken?: number;
+  average_score?: number;
+  averageScore?: number;
+  time_spent?: string;
+  timeSpent?: string;
+  rank?: string | number;
+  current_rank?: number;
+}
+
+export interface StudentDashboard {
+  stats: DashboardStats;
+  recent_attempts?: ExamAttempt[];
+  recommended_exams?: Exam[];
+}
+
+// ==================== SCHOLARSHIPS ====================
+
+export interface ScholarshipType {
+  id: number;
+  name: string;
+  type_name?: string; // some backend endpoints use this
+  description?: string;
+}
+
+export interface Scholarship {
+  id: number;
+  title: string;
+  description: string;
+  deadline: string;
+  application_deadline?: string; // backend often uses this
+  application_link: string;
+  scholarship_type?: ScholarshipType;
+  scholarship_type_id?: number;
+  type?: {
+    id: number;
+    type_name: string;
+  };
+  country?: string;
+  target_countries?: string;
+  amount?: number;
+  currency?: string;
+  education_level?: string;
+  requirements?: string;
+  benefits?: string;
+  is_active?: boolean;
+  status?: string;
+  created_by?: User;
+  urgency_level?: 'low' | 'medium' | 'high' | 'critical' | 'expired';
+  is_expired?: boolean;
+  is_upcoming_deadline?: boolean;
+  days_until_deadline?: number;
+  amount_formatted?: string;
+  image_url?: string;
+}
+
+// ==================== BLOG/POSTS ====================
+
+export interface Post {
+  id: number;
+  title: string;
+  slug: string;
+  content: string;
+  excerpt?: string;
+  author?: User;
+  created_at: string;
+  updated_at?: string;
+  is_featured?: boolean;
+  media?: PostMedia[];
+  likes_count?: number;
+  comments_count?: number;
+  is_liked?: boolean;
+}
+
+export interface PostMedia {
+  id: number;
+  media_url: string;
+  media_type?: 'image' | 'video' | 'document';
+  url?: string; // fallback
+  caption?: string;
+  order?: number;
+}
+
+export interface Comment {
+  id: number;
+  comment: string;
+  content?: string; // fallback
+  user?: User;
+  created_at: string;
+  replies?: Comment[];
+}
+
+// ==================== LEADERBOARD ====================
+
+export interface LeaderboardEntry {
+  id: string;
+  rank: number;
+  name: string;
+  points: number;
+  badge?: string;
+  user?: User;
+  score?: number;
+}
+
+// ==================== NOTIFICATIONS ====================
+
+export interface Notification {
+  id: number;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+  type?: string;
+}
+
+// ==================== PAYMENTS & SUBSCRIPTIONS ====================
+
+export interface Plan {
+  id: number;
+  name: string;
+  description?: string;
+  price: number;
+  currency?: string;
+  duration_days?: number;
+  features?: string[];
+  is_active?: boolean;
+}
+
+export interface PaymentData {
+  plan_id?: number;
+  amount?: number;
+  payment_method?: string;
+  payment_type?: string;
+  exam_id?: number;
+  callback_url?: string;
+}
+
+export interface Subscription {
+  id: number;
+  plan?: Plan;
+  status: 'active' | 'expired' | 'cancelled' | 'pending';
+  start_date?: string;
+  end_date?: string;
+}
+
+// ==================== ACTIVITY LOGS ====================
+
+export interface ActivityLog {
+  id: number;
+  activity_type: string;
+  description: string;
+  reference_id?: number;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
+
+// ==================== FEEDBACK ====================
+
+export interface FeedbackData {
+  title?: string;
+  description?: string;
+  comment?: string;
+  message?: string;
+  category?: string;
+  feedback_type?: string;
+  rating?: number;
+  examId?: number;
+  exam_id?: number;
+  user_id?: number;
+  status?: string;
+}
+
+// ==================== MESSAGING ====================
+
+export interface MessageData {
+  recipient_id?: number;
+  content: string;
+  subject?: string;
+}
+
+export interface TutorMessage {
+  id: number;
+  sender?: User;
+  recipient?: User;
+  content: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+// ==================== API RESPONSES ====================
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+  code?: string;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  current_page?: number;
+  last_page?: number;
+  per_page?: number;
+  total?: number;
+  pagination?: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+}
+
+// ==================== STUDENT DASHBOARD SPECIFIC ====================
+
+export interface StudentPerformanceStats {
+  total_exams_taken: number;
+  total_exams_taken_this_month?: number;
+  average_score: number;
+  highest_score?: number;
+  lowest_score?: number;
+  total_time_spent_minutes: number;
+  correct_answers_count: number;
+  wrong_answers_count: number;
+  skipped_answers_count: number;
+  accuracy_rate: number;
+  improvement_rate?: number;
+  current_rank?: number;
+  total_students?: number;
+  percentile?: number;
+}
+
+export interface TopicPerformance {
+  topic_id: number;
+  topic_name: string;
+  total_questions: number;
+  correct_answers: number;
+  accuracy_rate: number;
+  average_time_per_question?: number;
+  strength_level: 'strong' | 'moderate' | 'weak';
+}
+
+export interface QuestionTypeAnalysis {
+  question_type: string;
+  total_attempted: number;
+  correct_count: number;
+  accuracy_rate: number;
+  average_time_seconds?: number;
+}
+
+export interface StudentExamPreference {
+  id: number;
+  category_id: number;
+  category?: ExamCategory;
+  department_id?: number;
+  preferred_difficulty?: 'easy' | 'medium' | 'hard' | 'mixed';
+  preferred_topics?: number[];
+  preferred_time_limit?: number;
+  notification_settings?: {
+    email?: boolean;
+    push?: boolean;
+    telegram?: boolean;
+  };
+}
+
+export interface StudyMaterial {
+  id: number;
+  title: string;
+  description?: string;
+  file_path: string;
+  material_type: 'pdf' | 'video' | 'audio' | 'document';
+  category?: string;
+  download_count?: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface DailyQuiz {
+  id: number;
+  title: string;
+  exam_title?: string; // Alias for compatibility
+  name?: string; // Alias for compatibility
+  description?: string;
+  quiz_date: string;
+  total_questions: number;
+  time_limit_minutes: number;
+  is_active: boolean;
+  category_id?: number;
+}
+
+export interface DailyQuizAnswer {
+  id: number;
+  daily_quiz_id: number;
+  question_id: number;
+  selected_option_id?: number;
+  answer_text?: string;
+  is_correct?: boolean;
+  points_earned?: number;
+  answered_at: string;
+}
+
+export interface ChallengeQuestion {
+  question: Question;
+  difficulty_level: 'easy' | 'medium' | 'hard';
+  recommended_reason: string;
+  previous_attempts?: {
+    was_correct: boolean;
+    attempt_count: number;
+  };
+}
+
+export interface StudentActivitySummary {
+  total_logins_this_week: number;
+  total_logins_this_month: number;
+  exams_completed_today: number;
+  exams_completed_this_week: number;
+  study_time_today_minutes: number;
+  study_time_this_week_minutes: number;
+  current_streak_days: number;
+  longest_streak_days: number;
+  last_activity_at: string;
+}
+
+export interface TutorProfile {
+  id: number;
+  user_id: number;
+  user?: User;
+  bio: string;
+  subjects: string[];
+  hourly_rate: number;
+  currency?: string;
+  education_level?: string;
+  experience_years?: number;
+  is_verified: boolean;
+  rating_average?: number;
+  total_reviews?: number;
+  availability_schedule?: Record<string, string[]>;
+}
+
+export interface TemplateDownload {
+  id: number;
+  template_id: number;
+  template?: {
+    id: number;
+    title: string;
+    thumbnail?: string;
+    category?: string;
+  };
+  downloaded_at: string;
+}
+
+export interface StudentDashboardData {
+  user: User;
+  stats: StudentPerformanceStats;
+  recent_attempts: ExamAttempt[];
+  recommended_exams: Exam[];
+  topic_performance: TopicPerformance[];
+  question_type_analysis: QuestionTypeAnalysis[];
+  activity_summary: StudentActivitySummary;
+  unread_notifications_count: number;
+  subscription_status: {
+    is_active: boolean;
+    plan_name?: string;
+    expires_at?: string;
+    days_remaining?: number;
+  };
+  daily_quiz_available: boolean;
+  challenge_questions: ChallengeQuestion[];
+}
+
+// ==================== ERROR CODES ====================
+
+export type ApiErrorCode =
+  | 'QUIZ_REQUIRES_LOGIN'
+  | 'QUIZ_REQUIRES_PREMIUM'
+  | 'GAMING_REQUIRES_LOGIN'
+  | 'GAMING_REQUIRES_PREMIUM'
+  | 'PASSWORD_REQUIRED'
+  | 'EXAM_LIMIT_EXCEEDED'
+  | 'ATTEMPT_ALREADY_EXISTS'
+  | 'EXAM_ALREADY_COMPLETED';
+
+export interface ApiError {
+  success: false;
+  message: string;
+  error?: string;
+  code?: ApiErrorCode;
+  require_login?: boolean;
+  require_premium?: boolean;
+  limit?: number;
+  remaining_attempts?: number;
+}
