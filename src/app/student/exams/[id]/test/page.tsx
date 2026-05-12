@@ -128,21 +128,23 @@ const TestMode: React.FC = () => {
     }
   };
 
-  const handleSubmitExam = async () => {
+const handleSubmitExam = async () => {
     if (!attempt || submitting) return;
     
     try {
       setSubmitting(true);
       
       // Submit all answers
-      const answerData: SubmitAnswerRequest[] = questions.map((q) => ({
+      const answerData = questions.map((q) => ({
         attempt_id: attempt.id,
         question_id: q.id,
         selected_option: answers[q.id],
         answer_text: answers[q.id]
       }));
 
-      await apiClient.student.submitAnswers(attempt.id, answerData);
+      for (const ans of answerData) {
+        await apiClient.student.submitAnswers(ans);
+      }
 
       // Complete the exam
       await apiClient.student.finishExamAttempt(attempt.id, {
@@ -152,7 +154,7 @@ const TestMode: React.FC = () => {
         })),
         time_taken: (exam?.duration || 0) * 60 - timeRemaining
       });
-      
+
       // Redirect to results
       router.push(`/student/exams/${examId}/results`);
       

@@ -198,14 +198,16 @@ const GamingMode: React.FC = () => {
     
     try {
       // Submit all answers
-      const answerData: SubmitAnswerRequest[] = questions.map((q) => ({
+      const answerData = questions.map((q) => ({
         attempt_id: attempt.id,
         question_id: q.id,
         selected_option: answers[q.id],
         answer_text: answers[q.id]
       }));
 
-      await apiClient.student.submitAnswers(attempt.id, answerData);
+      for (const ans of answerData) {
+        await apiClient.student.submitAnswers(ans);
+      }
 
       // Complete the exam
       await apiClient.student.finishExamAttempt(attempt.id, {

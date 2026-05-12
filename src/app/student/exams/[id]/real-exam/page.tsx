@@ -158,7 +158,7 @@ const RealExamMode: React.FC = () => {
       setSubmitting(true);
       
       // Submit all answers
-      const answerData: SubmitAnswerRequest[] = questions.map((q) => ({
+      const answerData = questions.map((q) => ({
         attempt_id: attempt.id,
         question_id: q.id,
         selected_option: answers[q.id],
