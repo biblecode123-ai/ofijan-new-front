@@ -1,8 +1,8 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { BookOpen, Search, ArrowLeft, ArrowRight, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, Clock, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon } from 'lucide-react';
-import { indexAPI } from '../../../shared/lib/apiClient';
+import { BookOpen, Search, ArrowLeft, ArrowRight, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, Clock, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon, Crown, Lock } from 'lucide-react';
+import { indexAPI, authAPI } from '../../../shared/lib/apiClient';
 import StatsSection from '../components/StatsSection';
 
 
@@ -15,6 +15,9 @@ interface Category {
   exam_count?: number;
   total_questions?: number;
   avg_duration?: number;
+  slug?: string;
+  is_real_exam?: boolean;
+  is_premium?: boolean;
 }
 
 type ExamData = {
@@ -66,17 +69,6 @@ type TestimonialData = {
   created?: string;
 };
 
-// UX Rule: Only show public academic categories here
-const FALLBACK_CATEGORIES: Category[] = [
-  { name: 'Grade 8', description: 'Grade 8 category', exam_count: 0, total_questions: 0 },
-  { name: 'COC', description: 'COC category', exam_count: 0, total_questions: 0 },
-  { name: 'Exit Exam', description: 'Exit Exam category', exam_count: 0, total_questions: 0 },
-  { name: 'Job Exam', description: 'Job Exam category', exam_count: 0, total_questions: 0 },
-  { name: 'GAT', description: 'GAT category', exam_count: 0, total_questions: 0 },
-  { name: 'Grade 12 Social', description: 'Grade 12 Social Studies Examinations', exam_count: 0, total_questions: 0 },
-  { name: 'Grade 12 Natural', description: 'Grade 12 Natural Sciences Examinations', exam_count: 0, total_questions: 0 },
-  { name: 'Grade 6', description: 'Grade 6 Exams', exam_count: 0, total_questions: 0 },
-];
 
 
 type Exam = {
@@ -140,6 +132,39 @@ export default function HomeEnhanced() {
   const [selectedExam, setSelectedExam] = useState<Exam | null>(null);
   const [examError, setExamError] = useState<string | null>(null);
   const [showModeModal, setShowModeModal] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [userLoading, setUserLoading] = useState(true);
+
+  // Fetch user data for premium access control
+  useEffect(() => {
+    async function fetchUser() {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        if (token) {
+          const userData = await authAPI.getProfile();
+          setUser(userData.user);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user data:', error);
+      } finally {
+        setUserLoading(false);
+      }
+    }
+    fetchUser();
+  }, []);
+
+  // Check if user has premium access
+  const isUserPremium = () => {
+    if (!user) return false;
+    
+    // Check various premium indicators from backend
+    return (
+      user.is_premium ||
+      user.premium_expires_at && new Date(user.premium_expires_at) > new Date() ||
+      user.subscription?.status === 'active' ||
+      user.has_premium_access
+    );
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -151,7 +176,7 @@ export default function HomeEnhanced() {
         const indexData = await indexAPI.getIndexData();
         console.log('API Response:', indexData);
         
-        // Process categories
+        // Process categories with premium access control
         let baseCategories: Category[] = [];
 
         if (indexData.categories && indexData.categories.length > 0) {
@@ -159,19 +184,18 @@ export default function HomeEnhanced() {
           baseCategories = (indexData.categories as any[]).map((cat: any) => ({
             id: cat.id,
             name: cat.name || cat.category_name || 'Unknown Category',
+            slug: cat.slug || cat.name?.toLowerCase().replace(/\s+/g, '-') || 'unknown',
             description: cat.description || cat.description_text || `Explore ${cat.name || cat.category_name} exams and assessments`,
             exam_count: Number(cat.exam_count || cat.exams_count || cat.total_exams || 0),
             total_questions: Number(cat.total_questions || cat.questions_count || cat.total_questions_count || 0),
             avg_duration: Number(cat.avg_duration || cat.average_duration || 0),
+            is_real_exam: Boolean(cat.is_real_exam || false),
+            is_premium: Boolean(cat.is_premium || false),
             icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
           }));
         } else {
-          console.log('No categories from API, using fallback data base');
-          baseCategories = FALLBACK_CATEGORIES.map(cat => ({ 
-            ...cat, 
-            id: Math.random() * 1000, // Temporary ID
-            icon: getCategoryIcon(cat.name) 
-          }));
+          console.log('No categories from API, showing empty state');
+          baseCategories = [];
         }
 
         // DYNAMIC COUNT CALCULATION (Apply to both API and Fallback)
@@ -219,10 +243,22 @@ export default function HomeEnhanced() {
           });
         }
 
-        // Final filtering and state update
+        // Apply premium access control and filter categories
         const finalCategories = baseCategories.filter(cat => {
           const name = cat.name.toLowerCase();
-          return !name.includes('quiz') && !name.includes('real exam') && !name.includes('realexam');
+          const slug = cat.slug?.toLowerCase() || '';
+          
+          // Hide quiz categories from non-premium users
+          if ((name.includes('quiz') || slug.includes('quiz')) && !isUserPremium()) {
+            return false;
+          }
+          
+          // Hide real exam categories from general listing (they should only be accessed directly)
+          if (name.includes('real exam') || slug.includes('real-exam') || slug.includes('realexam')) {
+            return false;
+          }
+          
+          return true;
         });
 
         setCategories(finalCategories);
@@ -353,8 +389,8 @@ export default function HomeEnhanced() {
         
       } catch(e) {
         console.error("Error fetching landing data", e);
-        // Fallback to predefined categories on error
-        setCategories(FALLBACK_CATEGORIES);
+        // Show empty state on error
+        setCategories([]);
       } finally {
         setLoading(false);
         setTestimonialsLoading(false);
