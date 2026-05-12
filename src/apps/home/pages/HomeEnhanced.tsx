@@ -183,6 +183,18 @@ export default function HomeEnhanced() {
               const catName = String(cat.name || '').toLowerCase().trim();
               
               // Multi-strategy matching
+              const hasNatural = examCat.includes('natural');
+              const hasSocial = examCat.includes('social');
+              const catHasNatural = catName.includes('natural');
+              const catHasSocial = catName.includes('social');
+
+              // Strict qualifier matching for Grade 12
+              if (catName.includes('12')) {
+                if (catHasNatural && !hasNatural) return false;
+                if (catHasSocial && !hasSocial) return false;
+                if (!catHasNatural && !catHasSocial && (hasNatural || hasSocial)) return false;
+              }
+
               return (
                 examCat === catName ||
                 examCat.includes(catName) || 
@@ -356,7 +368,7 @@ export default function HomeEnhanced() {
     const lowerName = categoryName.toLowerCase();
     if (lowerName.includes('grade 6')) return <GraduationCap className="w-10 h-10" />;
     if (lowerName.includes('grade 8')) return <GraduationCap className="w-10 h-10" />;
-    if (lowerName.includes('grade 12')) return <GraduationCap className="w-10 h-10" />;
+    if (lowerName.includes('grade 12') || lowerName.includes('natural') || lowerName.includes('social')) return <GraduationCap className="w-10 h-10" />;
     if (lowerName.includes('coc')) return <Building2 className="w-10 h-10" />;
     if (lowerName.includes('exit')) return <PenTool className="w-10 h-10" />;
     if (lowerName.includes('job')) return <Briefcase className="w-10 h-10" />;
