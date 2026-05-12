@@ -27,7 +27,10 @@ export async function POST(request: Request) {
     const data = await response.json();
 
     if (!response.ok) {
-      return NextResponse.json({ error: data.message || "Registration failed" }, { status: response.status });
+      return NextResponse.json({ 
+        error: data.message || "Registration failed",
+        errors: data.errors // Pass through the validation errors object
+      }, { status: response.status });
     }
 
     const nextResponse = NextResponse.json({ user: data.user, token: data.token }, { status: 201 });

@@ -172,7 +172,7 @@ export default function RegisterPage() {
           email: email.trim().toLowerCase(),
           password,
           phone,
-          telegramUsername: telegramId,
+          telegramUsername: telegramId.replace(/^@/, ''),
           preferredCategories,
           profileImage,
           referralCode,
