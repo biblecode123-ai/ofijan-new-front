@@ -2262,6 +2262,7 @@ export const apiClient = {
     startExamAttempt: attemptAPI.start,
     finishExamAttempt: attemptAPI.submitExam,
     submitFeedback: feedbackAPI.submit,
+    getDashboardStats: indexAPI.getDashboardStats,
     getExamModes: async (examId: string | number): Promise<{ data: string[] }> => {
       try {
         return fetchAPI<{ data: string[]}>(`/exams/${examId}/modes`);

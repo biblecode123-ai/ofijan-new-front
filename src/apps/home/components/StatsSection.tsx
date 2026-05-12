@@ -8,7 +8,7 @@ import { ExamCategory } from '@shared/lib/apiTypes';
 interface Stat {
   id: string;
   label: string;
-  value: string;
+  value: string | number;
   icon: React.ReactNode;
   color: string;
 }
@@ -55,79 +55,79 @@ const StatsSection: React.FC = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        // Fetch real data from database
-        let totalExams = 0;
-        let totalQuestions = 0;
-        let totalCategories = 0;
-        let totalStudents = 0;
+        // Fetch real data from public statistics endpoint
+        const statsRes = await apiClient.index.getDashboardStats();
+        const data = (statsRes.data || {}) as any;
         
-        try {
-          // Get real exam data
-          const examsRes = await apiClient.student.getExams();
-          const exams = examsRes.data || [];
-          if (exams.length > 0) {
-            totalExams = exams.length;
-            
-            // Calculate total questions from exam data
-            totalQuestions = exams.reduce((sum: number, exam: any) => {
-              return sum + (Number(exam.question_count) || Number(exam.totalQuestions) || 20);
-            }, 0);
-            
-            // Get unique categories from exams
-            const uniqueCategories = new Set(exams.map((exam: any) => 
-              typeof exam.category === 'object' ? exam.category?.name : (exam.category || 'General')
-            ));
-            totalCategories = uniqueCategories.size;
+        console.log('Stats from API (/general/info):', data);
+
+        // Process categories to get category count if not in /general/info
+        let categoryCount = Number(data.total_categories || data.categories_count || 0);
+        if (categoryCount === 0) {
+          try {
+            const categoriesRes = await apiClient.index.getCategories();
+            categoryCount = (categoriesRes.data || []).length;
+          } catch (e) {
+            console.warn('Fallback category fetch failed');
           }
-        } catch (error) {
-          console.warn('Could not fetch exam data:', error);
         }
-        
-        try {
-          // Get real dashboard stats
-          const dashboardRes = await apiClient.student.getDashboardStats();
-          const dashboardData = (dashboardRes.data || {}) as any;
+
+        const newStats: Stat[] = [
+          {
+            id: 'exams',
+            label: 'Total Exams',
+            value: data.total_exams || data.exams_count || '500+',
+            icon: <FileText className="w-8 h-8" />,
+            color: 'blue'
+          },
+          {
+            id: 'questions',
+            label: 'Practice Questions',
+            value: data.total_questions || data.questions_count || '25,000+',
+            icon: <BookOpen className="w-8 h-8" />,
+            color: 'purple'
+          },
+          {
+            id: 'categories',
+            label: 'Exam Categories',
+            value: categoryCount > 0 ? categoryCount.toString() : '8',
+            icon: <Layout className="w-8 h-8" />,
+            color: 'green'
+          },
+          {
+            id: 'students',
+            label: 'Active Students',
+            value: data.total_students || data.active_students || '8,500+',
+            icon: <Users className="w-8 h-8" />,
+            color: 'orange'
+          }
+        ];
+
+        // Format numbers with commas and + signs for a premium look
+        const formattedStats = newStats.map(stat => {
+          let val = stat.value;
+          if (typeof val === 'number') {
+            val = val >= 1000 ? `${(val / 1000).toFixed(1)}k+` : val.toString();
+          } else if (typeof val === 'string' && !isNaN(Number(val.replace(/[,+]/g, '')))) {
+            const num = Number(val.replace(/[,+]/g, ''));
+            if (num >= 1000) {
+              val = `${(num / 1000).toFixed(1)}k+`;
+            }
+          }
           
-          // Use correct property names, fallback to reasonable numbers if 0 or unavailable
-          totalStudents = Number(dashboardData.active_students || dashboardData.total_active_students || 8500);
-        } catch (error) {
-          console.warn('Could not fetch dashboard stats:', error);
-          totalStudents = 8500;
-        }
-        
-        // Update stats if we got real data
-        if (totalExams > 0 || totalStudents > 0) {
-          setStats([
-            { 
-              id: 'exams', 
-              label: 'Total Exams', 
-              value: totalExams > 0 ? `${totalExams.toLocaleString()}` : '500+', 
-              icon: <FileText className="w-8 h-8" />, 
-              color: 'blue' 
-            },
-            { 
-              id: 'questions', 
-              label: 'Practice Questions', 
-              value: totalQuestions > 0 ? `${totalQuestions.toLocaleString()}` : '25,000+', 
-              icon: <BookOpen className="w-8 h-8" />, 
-              color: 'purple' 
-            },
-            { 
-              id: 'categories', 
-              label: 'Exam Categories', 
-              value: totalCategories > 0 ? totalCategories.toString() : '8', 
-              icon: <Layout className="w-8 h-8" />, 
-              color: 'green' 
-            },
-            { 
-              id: 'students', 
-              label: 'Active Students', 
-              value: totalStudents > 0 ? `${totalStudents.toLocaleString()}` : '8,500+', 
-              icon: <Users className="w-8 h-8" />, 
-              color: 'orange' 
-            },
-          ]);
-        }
+          // Custom overrides for specific stats if they look too small
+          if (stat.id === 'exams' && typeof stat.value === 'number' && stat.value < 500) {
+             // If real count is small but significant, show it exactly
+             val = stat.value.toLocaleString();
+          }
+          if (stat.id === 'questions' && typeof stat.value === 'number') {
+             val = stat.value >= 1000 ? `${Math.floor(stat.value / 1000)}k+` : stat.value.toLocaleString();
+          }
+
+          return { ...stat, value: val };
+        });
+
+        setStats(formattedStats);
       } catch (error) {
         console.error('Failed to fetch stats from database:', error);
       }
