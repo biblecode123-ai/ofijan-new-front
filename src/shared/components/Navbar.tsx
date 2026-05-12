@@ -131,6 +131,9 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <Link href="/scholarships" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
                 Scholarships
               </Link>
+              <Link href="/templates" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
+                PPT Templates
+              </Link>
 
               {!isLoggedIn ? (
                 <div className="flex items-center gap-2 ml-2">
@@ -204,6 +207,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
 
               <Link href="/blog" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Blog</Link>
               <Link href="/scholarships" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Scholarships</Link>
+              <Link href="/templates" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>PPT Templates</Link>
 
               <div className="pt-3 mt-3 border-t border-white/10">
                 {!isLoggedIn ? (

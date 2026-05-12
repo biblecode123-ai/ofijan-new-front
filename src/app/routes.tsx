@@ -26,6 +26,9 @@ import BlogPostPage from '@apps/blog/pages/BlogPostPage';
 import ScholarshipsPage from '@apps/scholarships/pages/ScholarshipPage';
 import ScholarshipPreferences from '@apps/scholarships/pages/ScholarshipPreferences';
 
+// Templates
+import TemplatesPage from '@apps/home/pages/TemplatesPage';
+
 // Admin Pages
 import AdminDashboard from '@apps/admin/pages/AdminDashboard';
 import AdminExams from '@apps/admin/pages/AdminExams';
@@ -152,6 +155,10 @@ export const router = createBrowserRouter([
         element: <AdminPayments />,
       },
 
+      {
+        path: 'templates',
+        element: <TemplatesPage />,
+      },
       {
         path: '*',
         element: <NotFound />,

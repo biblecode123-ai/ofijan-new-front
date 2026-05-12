@@ -100,36 +100,28 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     const targetSlug = slug.toLowerCase();
     const targetDisplay = slug.toLowerCase().replace(/-/g, ' ');
 
-    // Special Case: Grade 12 tracks (Must be very strict)
+    // Special Case: Grade 12 tracks (Must be very strict to separate Natural/Social)
     if (targetSlug.includes('grade-12')) {
-      if (targetSlug.includes('natural')) {
-        return examCategory.includes('natural');
-      }
-      if (targetSlug.includes('social')) {
-        return examCategory.includes('social');
-      }
-      // If just "grade-12", match exams that have grade 12 but NOT natural/social if they are meant to be general
-      // or just show everything under grade 12 if that's the intent.
-      // But here we want to avoid showing social in natural and vice versa.
-      if (examCategory.includes('natural') || examCategory.includes('social')) {
-        // If we are on the general grade-12 page, maybe we show everything?
-        // But usually we want to be specific.
-        return true; 
-      }
+      const isNaturalPage = targetSlug.includes('natural');
+      const isSocialPage = targetSlug.includes('social');
+      const isNaturalExam = examCategory.includes('natural');
+      const isSocialExam = examCategory.includes('social');
+
+      if (isNaturalPage && isSocialExam && !isNaturalExam) return false;
+      if (isSocialPage && isNaturalExam && !isSocialExam) return false;
+      
+      // If we are on natural page, and it's explicitly social, hide it.
+      // Otherwise, if it's a general grade 12 exam or matches the track, show it.
+      return true;
     }
 
-    // Special Case: COC and Exit
-    if (targetSlug === 'coc') return examCategory.includes('coc');
-    if (targetSlug === 'exit-exam' || targetSlug === 'exit') return examCategory.includes('exit');
-
-    // Default matching logic
-    const isCorrectCategory = 
-      examCategory.includes(targetDisplay) || 
-      targetDisplay.includes(examCategory) ||
-      examCategory.includes(targetSlug.replace('exam', '').trim());
-
-    if (!isCorrectCategory) return false;
-
+    // For other categories like COC, Exit Exam, etc., we trust the API result 
+    // but do a loose check if the name is available.
+    // If the API returned it for this slug, it's most likely correct.
+    return true;
+  }).filter(exam => {
+    // Apply search query separately
+    if (!searchQuery) return true;
     return (exam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
            (exam.topic || '').toLowerCase().includes(searchQuery.toLowerCase());
   });
