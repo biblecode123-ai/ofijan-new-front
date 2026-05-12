@@ -72,7 +72,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
   const [liked, setLiked] = useState(post.is_liked || false);
   const [likesCount, setLikesCount] = useState(post.likes_count || 0);
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState<Comment[]>([]);
+  const [comments, setComments] = useState<any[]>([]);
   const [commentText, setCommentText] = useState('');
   const [saved, setSaved] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -96,7 +96,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
     if (!showComments && comments.length === 0) {
       try {
         const data = await apiClient.blog.getComments(post.id);
-        if (Array.isArray(data)) setComments(data);
+        if (Array.isArray(data)) {
+          setComments(data);
+        }
       } catch { /* silent */ }
     }
   };
@@ -105,7 +107,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
     if (!commentText.trim()) return;
     try {
       const comment = await apiClient.blog.addComment(post.id, commentText);
-      if (comment) setComments(prev => [...prev, comment]);
+      if (comment) {
+        setComments(prev => [...prev, comment]);
+      }
       setCommentText('');
     } catch { alert('Please login to comment'); }
   };
