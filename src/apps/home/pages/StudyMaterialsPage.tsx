@@ -17,15 +17,30 @@ export default function StudyMaterialsPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        console.log('Fetching study materials...');
         setLoading(true);
         setError(null);
+        
         const response = await apiClient.studyMaterials.list();
+        console.log('Study materials API response:', response);
+        
         // Handle both { data: [] } and direct [] formats
-        const data = Array.isArray(response) ? response : (response?.data || []);
-        setMaterials(Array.isArray(data) ? data : []);
+        let data: StudyMaterial[];
+        if (Array.isArray(response)) {
+          data = response;
+        } else if (response && response.data && Array.isArray(response.data)) {
+          data = response.data;
+        } else {
+          console.warn('Unexpected API response format:', response);
+          data = [];
+        }
+        
+        console.log('Processed study materials data:', data);
+        setMaterials(data);
         
         // Extract unique categories
-        const uniqueCategories = ['All', ...new Set((data || []).map((m: StudyMaterial) => m?.category).filter(Boolean) as string[])];
+        const uniqueCategories = ['All', ...new Set(data.map((m: StudyMaterial) => m?.category).filter(Boolean) as string[])];
+        console.log('Extracted categories:', uniqueCategories);
         setCategories(uniqueCategories);
       } catch (err) {
         console.error('Failed to fetch study materials', err);
