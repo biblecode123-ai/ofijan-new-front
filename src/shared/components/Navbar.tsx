@@ -99,6 +99,18 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                         </div>
                         Exit Exam
                       </Link>
+                      <Link href="/job-exam" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
+                        <div className="w-8 h-8 bg-cyan-500/20 rounded-lg flex items-center justify-center">
+                          <span className="text-xs font-bold">JOB</span>
+                        </div>
+                        Job Exam
+                      </Link>
+                      <Link href="/gat" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
+                        <div className="w-8 h-8 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+                          <span className="text-xs font-bold">GAT</span>
+                        </div>
+                        GAT
+                      </Link>
                     </div>
                     
                     <div className="mt-3 pt-3 border-t border-white/10">
@@ -186,7 +198,9 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <Link href="/grade-12-social" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12 Social</Link>
               <Link href="/grade-12-natural" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12 Natural</Link>
               <Link href="/coc" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>COC</Link>
-              <Link href="/exit-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Exit Exam</Link>
+               <Link href="/exit-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Exit Exam</Link>
+              <Link href="/job-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Job Exam</Link>
+              <Link href="/gat" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>GAT</Link>
 
               <Link href="/blog" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Blog</Link>
               <Link href="/scholarships" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Scholarships</Link>
