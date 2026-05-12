@@ -134,16 +134,25 @@ const TestMode: React.FC = () => {
       setSubmitting(true);
       
       // Submit all answers
-      const answersData = Object.entries(answers).map(([questionId, answer]) => ({
-        question_id: parseInt(questionId),
-        answer,
-        time_taken: 0 // Would need to track actual time per question
+      const answerData: SubmitAnswerRequest[] = questions.map((q) => ({
+        attempt_id: attempt.id,
+        question_id: q.id,
+        selected_option: answers[q.id],
+        answer_text: answers[q.id]
       }));
-      
-      await apiClient.student.submitAnswers(attempt.id);
-      
+
+      for (const ans of answerData) {
+        await apiClient.student.submitAnswers(ans);
+      }
+
       // Complete the exam
-      await apiClient.student.finishExamAttempt(attempt.id);
+      await apiClient.student.finishExamAttempt(attempt.id, {
+        answers: questions.map((q) => ({
+          question_id: q.id,
+          answer_text: answers[q.id]
+        })),
+        time_taken: (examData?.duration || 0) * 60 - timeRemaining
+      });
       
       // Redirect to results
       router.push(`/student/exams/${examId}/results`);

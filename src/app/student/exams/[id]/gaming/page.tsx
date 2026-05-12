@@ -1,0 +1,470 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { Gamepad2, Trophy, Zap, Target, Star, Timer } from 'lucide-react';
+import { apiClient } from '@shared/lib/apiClient';
+import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
+import StudentLayout from '@shared/components/StudentLayout';
+import Loader from '@shared/components/Loader';
+
+interface Question {
+  id: number;
+  type: 'multiple_choice' | 'true_false' | 'essay' | 'matching';
+  question: string;
+  options?: string[];
+  correct_answer?: string;
+  explanation?: string;
+  points: number;
+}
+
+interface Exam {
+  id: number;
+  name: string;
+  category: string;
+  topic: string;
+  totalQuestions: number;
+  duration: number;
+  hasGamingMode: boolean;
+  isPremium: boolean;
+}
+
+interface ExamAttempt {
+  id: number;
+  exam_id: number;
+  start_time: string;
+  end_time?: string;
+  score?: number;
+  status: 'started' | 'completed' | 'expired';
+}
+
+interface GameState {
+  score: number;
+  streak: number;
+  level: number;
+  timeBonus: number;
+  achievements: string[];
+}
+
+const GamingMode: React.FC = () => {
+  const params = useParams();
+  const router = useRouter();
+  const examId = params.id as string;
+  
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [gameState, setGameState] = useState<GameState>({
+    score: 0,
+    streak: 0,
+    level: 1,
+    timeBonus: 0,
+    achievements: []
+  });
+  const [timeRemaining, setTimeRemaining] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [showResult, setShowResult] = useState(false);
+  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const initializeGamingExam = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch exam details
+        const examRes = await apiClient.student.getExam(examId);
+        if (!examRes.data) {
+          router.push('/student/exams');
+          return;
+        }
+        
+        const examData = examRes.data as Exam;
+        setExam(examData);
+        
+        // Start exam attempt
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'gaming' });
+        if (attemptRes) {
+          setAttempt(attemptRes.attempt as ExamAttempt);
+          setTimeRemaining(examData.duration * 60); // Convert to seconds
+          
+          // Fetch questions
+          const questionsRes = await apiClient.student.getExamQuestions(examId);
+          setQuestions(questionsRes.data as Question[]);
+        }
+        
+      } catch (error) {
+        console.error('Error initializing gaming exam:', error);
+        router.push('/student/exams');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (examId) {
+      initializeGamingExam();
+    }
+  }, [examId, router]);
+
+  useEffect(() => {
+    if (timeRemaining > 0 && attempt?.status === 'started') {
+      const timer = setTimeout(() => {
+        setTimeRemaining(prev => prev - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (timeRemaining === 0 && attempt) {
+      handleCompleteGaming();
+    }
+  }, [timeRemaining, attempt]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const handleAnswerSelect = (questionId: number, answer: string) => {
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: answer
+    }));
+  };
+
+  const calculateScore = () => {
+    const currentQuestion = questions[currentQuestionIndex];
+    if (!currentQuestion) return { isCorrect: false, basePoints: 0, timeBonus: 0, streakBonus: 0, totalPoints: 0 };
+    
+    const userAnswer = answers[currentQuestion.id];
+    const isAnswerCorrect = userAnswer === currentQuestion.correct_answer;
+    
+    let points = currentQuestion.points || 1;
+    let timeBonus = 0;
+    
+    // Time bonus for quick answers
+    if (timeRemaining > (exam?.duration || 60) * 0.8) {
+      timeBonus = Math.floor(points * 0.2);
+    }
+    
+    // Streak bonus
+    const streakBonus = gameState.streak > 2 ? Math.floor(points * 0.1 * gameState.streak) : 0;
+    
+    const totalPoints = points + timeBonus + streakBonus;
+    
+    return {
+      isCorrect: isAnswerCorrect,
+      basePoints: points,
+      timeBonus,
+      streakBonus,
+      totalPoints
+    };
+  };
+
+  const handleSubmitAnswer = () => {
+    const scoreResult = calculateScore();
+    setIsCorrect(scoreResult.isCorrect);
+    
+    // Update game state
+    setGameState(prev => {
+      const newStreak = scoreResult.isCorrect ? prev.streak + 1 : 0;
+      const newScore = prev.score + scoreResult.totalPoints;
+      const newLevel = Math.floor(newScore / 100) + 1;
+      
+      return {
+        ...prev,
+        score: newScore,
+        streak: newStreak,
+        level: newLevel,
+        timeBonus: prev.timeBonus + scoreResult.timeBonus
+      };
+    });
+    
+    setShowResult(true);
+  };
+
+  const handleNextQuestion = () => {
+    setShowResult(false);
+    setIsCorrect(null);
+    
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+    } else {
+      handleCompleteGaming();
+    }
+  };
+
+  const handleCompleteGaming = async () => {
+    if (!attempt) return;
+    
+    try {
+      // Submit all answers
+      const answerData: SubmitAnswerRequest[] = questions.map((q) => ({
+        attempt_id: attempt.id,
+        question_id: q.id,
+        selected_option: answers[q.id],
+        answer_text: answers[q.id]
+      }));
+
+      for (const ans of answerData) {
+        await apiClient.student.submitAnswers(ans);
+      }
+
+      // Complete the exam
+      await apiClient.student.finishExamAttempt(attempt.id, {
+        answers: questions.map((q) => ({
+          question_id: q.id,
+          answer_text: answers[q.id]
+        })),
+        time_taken: exam?.duration ? exam.duration * 60 - timeRemaining : 0
+      });
+      
+      // Redirect to results
+      router.push(`/student/exams/${examId}/results`);
+    } catch (error) {
+      console.error('Error completing gaming session:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <StudentLayout>
+        <div className="flex justify-center items-center min-h-96">
+          <Loader />
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  if (!exam || !attempt) {
+    return (
+      <StudentLayout>
+        <div className="text-center py-12">
+          <Gamepad2 className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Gaming Mode Not Available</h2>
+          <p className="text-gray-600 mb-6">Unable to load gaming session. Please try again.</p>
+          <button 
+            onClick={() => router.push('/student/exams')}
+            className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+          >
+            Back to Exams
+          </button>
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  const currentQuestion = questions[currentQuestionIndex];
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+
+  return (
+    <StudentLayout>
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        {/* Gaming Header */}
+        <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-xl shadow-lg p-6 mb-6 text-white">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-2xl font-bold mb-1">{exam.name}</h1>
+              <p className="text-purple-100">Gaming Mode - Level {gameState.level}</p>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="text-center">
+                <Timer className="w-5 h-5 mx-auto mb-1" />
+                <div className={`font-mono font-semibold ${
+                  timeRemaining < 60 ? 'text-red-300' : 'text-white'
+                }`}>
+                  {formatTime(timeRemaining)}
+                </div>
+              </div>
+              <div className="text-center">
+                <Trophy className="w-5 h-5 mx-auto mb-1" />
+                <div className="font-bold">{gameState.score.toLocaleString()}</div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Game Stats Bar */}
+          <div className="grid grid-cols-4 gap-4">
+            <div className="bg-white/20 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold">{gameState.streak}</div>
+              <div className="text-sm text-purple-100">Streak</div>
+            </div>
+            <div className="bg-white/20 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold">{gameState.level}</div>
+              <div className="text-sm text-purple-100">Level</div>
+            </div>
+            <div className="bg-white/20 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold">+{gameState.timeBonus}</div>
+              <div className="text-sm text-purple-100">Time Bonus</div>
+            </div>
+            <div className="bg-white/20 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold">{gameState.achievements.length}</div>
+              <div className="text-sm text-purple-100">Achievements</div>
+            </div>
+          </div>
+          
+          {/* Progress Bar */}
+          <div className="w-full bg-white/30 rounded-full h-3 mt-4">
+            <div 
+              className="bg-yellow-400 h-3 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            ></div>
+          </div>
+          <div className="flex justify-between mt-2 text-sm text-purple-100">
+            <span>Question {currentQuestionIndex + 1} of {questions.length}</span>
+            <span>{Math.round(progress)}% Complete</span>
+          </div>
+        </div>
+
+        {/* Question */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <div className="mb-6">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-full flex items-center justify-center font-bold">
+                {currentQuestionIndex + 1}
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  {currentQuestion?.question}
+                </h3>
+                <div className="flex items-center gap-4 text-sm">
+                  <span className="text-gray-600">Points: {currentQuestion?.points || 1}</span>
+                  {timeRemaining > (exam?.duration || 60) * 0.8 && (
+                    <span className="text-green-600 font-semibold">
+                      <Zap className="w-4 h-4 inline mr-1" />
+                      Time Bonus Active!
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Answer Options */}
+            {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
+              <div className="space-y-3 ml-13">
+                {currentQuestion.options.map((option, index) => (
+                  <label 
+                    key={index}
+                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all transform hover:scale-105 ${
+                      answers[currentQuestion.id] === option.toString()
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    } ${showResult ? 'pointer-events-none' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`question-${currentQuestion.id}`}
+                      value={option}
+                      checked={answers[currentQuestion.id] === option.toString()}
+                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                      className="mr-3"
+                      disabled={showResult}
+                    />
+                    <span className="text-gray-900 font-medium">{option}</span>
+                    {showResult && answers[currentQuestion.id] === option.toString() && (
+                      <div className="ml-auto">
+                        {isCorrect ? (
+                          <Star className="w-6 h-6 text-yellow-500" />
+                        ) : (
+                          <div className="w-6 h-6 text-red-500">✗</div>
+                        )}
+                      </div>
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {currentQuestion?.type === 'true_false' && (
+              <div className="space-y-3 ml-13">
+                {['true', 'false'].map((option) => (
+                  <label 
+                    key={option}
+                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all transform hover:scale-105 ${
+                      answers[currentQuestion.id] === option
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    } ${showResult ? 'pointer-events-none' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`question-${currentQuestion.id}`}
+                      value={option}
+                      checked={answers[currentQuestion.id] === option}
+                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                      className="mr-3"
+                      disabled={showResult}
+                    />
+                    <span className="text-gray-900 font-medium capitalize">{option}</span>
+                    {showResult && answers[currentQuestion.id] === option && (
+                      <div className="ml-auto">
+                        {isCorrect ? (
+                          <Star className="w-6 h-6 text-yellow-500" />
+                        ) : (
+                          <div className="w-6 h-6 text-red-500">✗</div>
+                        )}
+                      </div>
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Result Animation */}
+          {showResult && (
+            <div className={`mt-6 p-6 rounded-xl text-center ${
+              isCorrect 
+                ? 'bg-green-50 border-2 border-green-200' 
+                : 'bg-red-50 border-2 border-red-200'
+            }`}>
+              <div className="text-4xl mb-2">
+                {isCorrect ? '🎉' : '😔'}
+              </div>
+              <h3 className={`text-xl font-bold mb-2 ${
+                isCorrect ? 'text-green-800' : 'text-red-800'
+              }`}>
+                {isCorrect ? 'Correct!' : 'Wrong!'}
+              </h3>
+              
+              {isCorrect && (
+                <div className="space-y-2 text-green-700">
+                  <p>Base Points: +{calculateScore().basePoints}</p>
+                  {calculateScore().timeBonus > 0 && (
+                    <p>Time Bonus: +{calculateScore().timeBonus}</p>
+                  )}
+                  {calculateScore().streakBonus > 0 && (
+                    <p>Streak Bonus: +{calculateScore().streakBonus}</p>
+                  )}
+                  <p className="font-bold text-lg">Total: +{calculateScore().totalPoints}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Action Button */}
+        <div className="text-center">
+          {!showResult ? (
+            <button
+              onClick={handleSubmitAnswer}
+              disabled={!answers[currentQuestion.id]}
+              className="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-bold text-lg hover:from-purple-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105"
+            >
+              <Target className="w-5 h-5 inline mr-2" />
+              Submit Answer
+            </button>
+          ) : (
+            <button
+              onClick={handleNextQuestion}
+              className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-bold text-lg hover:from-green-700 hover:to-emerald-700 transition-all transform hover:scale-105"
+            >
+              {currentQuestionIndex === questions.length - 1 ? 'Complete Game' : 'Next Question'}
+            </button>
+          )}
+        </div>
+      </div>
+    </StudentLayout>
+  );
+};
+
+export default GamingMode;

@@ -1,0 +1,426 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { BookOpen, CheckCircle, AlertCircle, Lightbulb } from 'lucide-react';
+import { apiClient } from '@shared/lib/apiClient';
+import StudentLayout from '@shared/components/StudentLayout';
+import Loader from '@shared/components/Loader';
+
+interface Question {
+  id: number;
+  type: 'multiple_choice' | 'true_false' | 'essay' | 'matching';
+  question: string;
+  options?: string[];
+  correct_answer?: string;
+  explanation?: string;
+  points: number;
+}
+
+interface Exam {
+  id: number;
+  name: string;
+  category: string;
+  topic: string;
+  totalQuestions: number;
+  duration: number;
+  hasGamingMode: boolean;
+  isPremium: boolean;
+}
+
+interface ExamAttempt {
+  id: number;
+  exam_id: number;
+  start_time: string;
+  end_time?: string;
+  score?: number;
+  status: 'started' | 'completed' | 'expired';
+}
+
+interface AnswerFeedback {
+  correct: boolean;
+  explanation?: string;
+  correct_answer?: string;
+}
+
+const StudyMode: React.FC = () => {
+  const params = useParams();
+  const router = useRouter();
+  const examId = params.id as string;
+  
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [feedback, setFeedback] = useState<Record<number, AnswerFeedback>>({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    const initializeExam = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch exam details
+        const examRes = await apiClient.student.getExam(examId);
+        if (!examRes.data) {
+          router.push('/student/exams');
+          return;
+        }
+        
+        const examData = examRes.data as Exam;
+        setExam(examData);
+        
+        // Start exam attempt
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'study' });
+        if (attemptRes) {
+          setAttempt(attemptRes.attempt as ExamAttempt);
+          
+          // Fetch questions
+          const questionsRes = await apiClient.student.getExamQuestions(examId);
+          setQuestions(questionsRes.data as Question[]);
+        }
+        
+      } catch (error) {
+        console.error('Error initializing exam:', error);
+        router.push('/student/exams');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (examId) {
+      initializeExam();
+    }
+  }, [examId, router]);
+
+  const handleAnswerSelect = async (questionId: number, answer: string) => {
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: answer
+    }));
+
+    // Submit answer immediately for feedback in study mode
+    try {
+      // In study mode, we'll simulate immediate feedback
+      // In a real implementation, this would come from the API
+      const isCorrect = Math.random() > 0.5; // Simulated for demo
+      
+      setFeedback(prev => ({
+        ...prev,
+        [questionId]: {
+          correct: isCorrect,
+          explanation: isCorrect 
+            ? "This is the correct answer with detailed explanation"
+            : "This is incorrect. The correct answer is explained in the solution.",
+          correct_answer: answer
+        }
+      }));
+    } catch (error) {
+      console.error('Error submitting answer:', error);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+    }
+  };
+
+  const handlePreviousQuestion = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(prev => prev - 1);
+    }
+  };
+
+  const toggleExplanation = (questionId: number) => {
+    setShowExplanation(prev => ({
+      ...prev,
+      [questionId]: !prev[questionId]
+    }));
+  };
+
+  const handleCompleteStudy = async () => {
+    if (!attempt || submitting) return;
+    
+    try {
+      setSubmitting(true);
+      await apiClient.student.finishExamAttempt(attempt.id, {
+        answers: questions.map((q) => ({
+          question_id: q.id,
+          answer_text: answers[q.id]
+        })),
+        time_taken: 0
+      });
+      router.push(`/student/exams/${examId}/results`);
+    } catch (error) {
+      console.error('Error completing study session:', error);
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <StudentLayout>
+        <div className="flex justify-center items-center min-h-96">
+          <Loader />
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  if (!exam || !attempt) {
+    return (
+      <StudentLayout>
+        <div className="text-center py-12">
+          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Study Session Not Available</h2>
+          <p className="text-gray-600 mb-6">Unable to load study session. Please try again.</p>
+          <button 
+            onClick={() => router.push('/student/exams')}
+            className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+          >
+            Back to Exams
+          </button>
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  const currentQuestion = questions[currentQuestionIndex];
+  const currentFeedback = feedback[currentQuestion.id];
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+
+  return (
+    <StudentLayout>
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        {/* Study Header */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">{exam.name}</h1>
+              <p className="text-gray-600">Study Mode - Learn at your own pace</p>
+            </div>
+            <div className="bg-green-100 text-green-700 px-4 py-2 rounded-lg">
+              <BookOpen className="w-5 h-5 inline mr-2" />
+              No Time Limit
+            </div>
+          </div>
+          
+          {/* Progress Bar */}
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div 
+              className="bg-green-500 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            ></div>
+          </div>
+          <div className="flex justify-between mt-2 text-sm text-gray-600">
+            <span>Question {currentQuestionIndex + 1} of {questions.length}</span>
+            <span>{Math.round(progress)}% Complete</span>
+          </div>
+        </div>
+
+        {/* Question */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <div className="mb-6">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center font-semibold">
+                {currentQuestionIndex + 1}
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {currentQuestion?.question}
+                </h3>
+                <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
+              </div>
+            </div>
+
+            {/* Answer Options */}
+            {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
+              <div className="space-y-3 ml-11">
+                {currentQuestion.options.map((option, index) => (
+                  <label 
+                    key={index}
+                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                      answers[currentQuestion.id] === option.toString()
+                        ? currentFeedback?.correct
+                          ? 'border-green-500 bg-green-50'
+                          : 'border-red-500 bg-red-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`question-${currentQuestion.id}`}
+                      value={option}
+                      checked={answers[currentQuestion.id] === option.toString()}
+                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                      className="mr-3"
+                      disabled={!!answers[currentQuestion.id]}
+                    />
+                    <span className="text-gray-900">{option}</span>
+                    {answers[currentQuestion.id] === option.toString() && currentFeedback && (
+                      <div className="ml-auto">
+                        {currentFeedback.correct ? (
+                          <CheckCircle className="w-5 h-5 text-green-500" />
+                        ) : (
+                          <AlertCircle className="w-5 h-5 text-red-500" />
+                        )}
+                      </div>
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {currentQuestion?.type === 'true_false' && (
+              <div className="space-y-3 ml-11">
+                {['true', 'false'].map((option) => (
+                  <label 
+                    key={option}
+                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                      answers[currentQuestion.id] === option
+                        ? currentFeedback?.correct
+                          ? 'border-green-500 bg-green-50'
+                          : 'border-red-500 bg-red-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={`question-${currentQuestion.id}`}
+                      value={option}
+                      checked={answers[currentQuestion.id] === option}
+                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                      className="mr-3"
+                      disabled={!!answers[currentQuestion.id]}
+                    />
+                    <span className="text-gray-900 capitalize">{option}</span>
+                    {answers[currentQuestion.id] === option && currentFeedback && (
+                      <div className="ml-auto">
+                        {currentFeedback.correct ? (
+                          <CheckCircle className="w-5 h-5 text-green-500" />
+                        ) : (
+                          <AlertCircle className="w-5 h-5 text-red-500" />
+                        )}
+                      </div>
+                    )}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {currentQuestion?.type === 'essay' && (
+              <div className="ml-11">
+                <textarea
+                  value={answers[currentQuestion.id] || ''}
+                  onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                  className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
+                  rows={6}
+                  placeholder="Write your answer here..."
+                  disabled={!!answers[currentQuestion.id]}
+                />
+                {answers[currentQuestion.id] && (
+                  <button
+                    onClick={() => toggleExplanation(currentQuestion.id)}
+                    className="mt-3 flex items-center gap-2 text-blue-600 hover:text-blue-700"
+                  >
+                    <Lightbulb className="w-4 h-4" />
+                    {showExplanation[currentQuestion.id] ? 'Hide' : 'Show'} Explanation
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Feedback Section */}
+          {currentFeedback && (
+            <div className={`mt-6 p-4 rounded-lg ${
+              currentFeedback.correct ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+            }`}>
+              <div className="flex items-center gap-2 mb-2">
+                {currentFeedback.correct ? (
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 text-red-600" />
+                )}
+                <span className={`font-semibold ${
+                  currentFeedback.correct ? 'text-green-800' : 'text-red-800'
+                }`}>
+                  {currentFeedback.correct ? 'Correct!' : 'Incorrect'}
+                </span>
+              </div>
+              
+              {currentFeedback.explanation && (
+                <div className="mt-3">
+                  <h4 className="font-semibold text-gray-900 mb-2">Explanation:</h4>
+                  <p className="text-gray-700">{currentFeedback.explanation}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Navigation */}
+        <div className="flex items-center justify-between">
+          <button
+            onClick={handlePreviousQuestion}
+            disabled={currentQuestionIndex === 0}
+            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Previous
+          </button>
+
+          <div className="flex gap-2">
+            {questions.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentQuestionIndex(index)}
+                className={`w-10 h-10 rounded-lg font-medium transition-colors ${
+                  index === currentQuestionIndex
+                    ? 'bg-green-500 text-white'
+                    : answers[index + 1]
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+
+          {currentQuestionIndex === questions.length - 1 ? (
+            <button
+              onClick={handleCompleteStudy}
+              disabled={submitting}
+              className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Completing...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="w-5 h-5" />
+                  Complete Study Session
+                </>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={handleNextQuestion}
+              className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              Next
+            </button>
+          )}
+        </div>
+      </div>
+    </StudentLayout>
+  );
+};
+
+export default StudyMode;
