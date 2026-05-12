@@ -272,7 +272,7 @@ export function useExamAttempt() {
       const response = await attemptAPI.submitAnswer({
         attempt_id: Number(attemptId),
         question_id: Number(questionId),
-        selected_option: selectedOption,
+        selected_option_id: selectedOption ? Number(selectedOption) : undefined,
         answer_text: answerText,
       });
       return response;

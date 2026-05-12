@@ -47,7 +47,7 @@ interface DashboardStats {
   total_exams_taken: number;
   average_score: number;
   time_spent: string;
-  current_rank?: string;
+  current_rank?: number;
 }
 
 interface LeaderboardEntry {
@@ -79,11 +79,15 @@ interface SubmitExamRequest {
 }
 
 interface SubmitExamResponse {
-  success: boolean;
-  data?: any;
-  score?: number;
-  total_points?: number;
-  percentage?: number;
+  message: string;
+  result: {
+    score: number;
+    correct_answers: number;
+    wrong_answers: number;
+    skipped_answers: number;
+    total_questions: number;
+  };
+  remaining_attempts?: number;
 }
 
 // Additional missing types
