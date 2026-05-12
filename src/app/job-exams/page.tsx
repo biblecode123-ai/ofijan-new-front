@@ -10,7 +10,7 @@ export const metadata = {
 export default function JobExamsPage() {
   return (
     <Suspense fallback={<Loader />}>
-      <CategoryExamsPage slug="job" />
+      <CategoryExamsPage slug="job-exam" />
     </Suspense>
   );
 }
