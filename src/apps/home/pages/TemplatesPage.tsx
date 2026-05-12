@@ -6,11 +6,12 @@ import Loader from '@shared/components/Loader';
 interface Template {
   id: number;
   title: string;
-  description: string;
-  category: string;
-  preview_images: string[];
-  is_premium: boolean;
-  downloads_count: number;
+  description?: string;
+  category?: string;
+  preview_images?: string[];
+  thumbnail?: string;
+  is_premium?: boolean;
+  downloads_count?: number;
 }
 
 export default function TemplatesPage() {
@@ -27,16 +28,17 @@ export default function TemplatesPage() {
       setLoading(true);
       try {
         const response = await apiClient.templates.list(currentPage);
-        const data = response.data as unknown as Template[];
+        // Handle both { data: [] } and direct [] formats
+        const data = Array.isArray(response) ? response : (response?.data || []);
         setTemplates(data || []);
         
-        if (response.pagination) {
-          setTotalPages(response.pagination.last_page);
+        if (response?.pagination) {
+          setTotalPages(Math.max(1, Number(response.pagination.last_page || 1)));
         }
 
-        // Extract unique categories (ideally this should be a separate API call, but we can keep it here for now)
-        if (categories.length <= 1) {
-          const uniqueCategories = ['All', ...new Set((data || []).map(t => t.category))];
+        // Extract unique categories
+        if (categories.length <= 1 && data.length > 0) {
+          const uniqueCategories = ['All', ...new Set(data.map((t: any) => t?.category).filter(Boolean) as string[])];
           setCategories(uniqueCategories);
         }
       } catch (error) {
@@ -48,9 +50,9 @@ export default function TemplatesPage() {
     fetchData();
   }, [currentPage]);
 
-  const filteredTemplates = templates.filter(t => {
-    const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         t.description.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredTemplates = (templates || []).filter(t => {
+    const matchesSearch = (t.title || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                         (t.description || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === 'All' || t.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
@@ -83,7 +85,7 @@ export default function TemplatesPage() {
         {/* Filters and Search */}
         <div className="flex flex-col md:flex-row gap-6 mb-12 items-center justify-between bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
           <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto no-scrollbar">
-            {categories.map(cat => (
+            {(categories || []).map(cat => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
@@ -116,9 +118,9 @@ export default function TemplatesPage() {
             {filteredTemplates.map(template => (
               <div key={template.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 group">
                 <div className="aspect-video relative overflow-hidden bg-gray-100">
-                  {template.preview_images?.[0] ? (
+                  {template.preview_images?.[0] || template.thumbnail ? (
                     <img 
-                      src={template.preview_images[0]} 
+                      src={template.preview_images?.[0] || template.thumbnail} 
                       alt={template.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -146,14 +148,14 @@ export default function TemplatesPage() {
                 
                 <div className="p-6">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-primary uppercase tracking-wider">{template.category}</span>
+                    <span className="text-xs font-semibold text-primary uppercase tracking-wider">{template.category || 'General'}</span>
                     <span className="text-xs text-gray-400 flex items-center gap-1">
                       <Download className="w-3 h-3" />
-                      {template.downloads_count} downloads
+                      {template.downloads_count || 0} downloads
                     </span>
                   </div>
                   <h3 className="text-xl font-bold text-gray-900 mb-2">{template.title}</h3>
-                  <p className="text-gray-600 text-sm line-clamp-2">{template.description}</p>
+                  <p className="text-gray-600 text-sm line-clamp-2">{template.description || 'No description available.'}</p>
                 </div>
               </div>
             ))}
@@ -177,7 +179,7 @@ export default function TemplatesPage() {
               Previous
             </button>
             <div className="flex gap-2">
-              {[...Array(totalPages)].map((_, i) => (
+              {[...Array(Math.max(0, Math.min(10, totalPages)))].map((_, i) => (
                 <button
                   key={i + 1}
                   onClick={() => setCurrentPage(i + 1)}

@@ -15,11 +15,12 @@ export default function StudyMaterialsPage() {
     const fetchData = async () => {
       try {
         const response = await apiClient.studyMaterials.list();
-        const data = response.data || [];
+        // Handle both { data: [] } and direct [] formats
+        const data = Array.isArray(response) ? response : (response?.data || []);
         setMaterials(data);
         
         // Extract unique categories
-        const uniqueCategories = ['All', ...new Set(data.map(m => m.category).filter(Boolean) as string[])];
+        const uniqueCategories = ['All', ...new Set(data.map(m => m?.category).filter(Boolean) as string[])];
         setCategories(uniqueCategories);
       } catch (error) {
         console.error('Failed to fetch study materials', error);
@@ -30,8 +31,8 @@ export default function StudyMaterialsPage() {
     fetchData();
   }, []);
 
-  const filteredMaterials = materials.filter(m => {
-    const matchesSearch = m.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const filteredMaterials = (materials || []).filter(m => {
+    const matchesSearch = (m.title || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
                          (m.description?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
     const matchesCategory = selectedCategory === 'All' || m.category === selectedCategory;
     return matchesSearch && matchesCategory;
@@ -43,7 +44,7 @@ export default function StudyMaterialsPage() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${title}.pdf`); // Assuming PDF for now, should ideally check mime type
+      link.setAttribute('download', `${title || 'resource'}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -69,7 +70,7 @@ export default function StudyMaterialsPage() {
         {/* Filters and Search */}
         <div className="flex flex-col md:flex-row gap-6 mb-12 items-center justify-between bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
           <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto no-scrollbar">
-            {categories.map(cat => (
+            {(categories || []).map(cat => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
@@ -118,7 +119,7 @@ export default function StudyMaterialsPage() {
 
                   <div className="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-primary flex items-center gap-1 shadow-sm">
                     <FileType className="w-3 h-3" />
-                    {material.material_type.toUpperCase()}
+                    {(material.material_type || 'PDF').toUpperCase()}
                   </div>
                 </div>
                 
