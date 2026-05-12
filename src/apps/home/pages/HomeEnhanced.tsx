@@ -152,53 +152,69 @@ export default function HomeEnhanced() {
         console.log('API Response:', indexData);
         
         // Process categories
-        let finalCategories: Category[] = [];
+        let baseCategories: Category[] = [];
 
         if (indexData.categories && indexData.categories.length > 0) {
           console.log('Processing categories from API:', indexData.categories.length);
-          const apiCategories = (indexData.categories as any[]).map((cat: any) => ({
+          baseCategories = (indexData.categories as any[]).map((cat: any) => ({
             id: cat.id,
             name: cat.name || cat.category_name || 'Unknown Category',
-            description: cat.description || `Explore ${cat.name || cat.category_name} exams and assessments`,
+            description: cat.description || cat.description_text || `Explore ${cat.name || cat.category_name} exams and assessments`,
             exam_count: Number(cat.exam_count || cat.exams_count || cat.total_exams || 0),
             total_questions: Number(cat.total_questions || cat.questions_count || cat.total_questions_count || 0),
             avg_duration: Number(cat.avg_duration || cat.average_duration || 0),
             icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
           }));
-
-          // If counts are zero, try to calculate them from the exams array
-          if (indexData.exams && indexData.exams.length > 0) {
-            apiCategories.forEach(cat => {
-              if (cat.exam_count === 0) {
-                const matchedExams = (indexData.exams as any[]).filter((e: any) => {
-                  const examCat = (e.category || e.category_name || '').toLowerCase();
-                  const catName = (cat.name || '').toLowerCase();
-                  return examCat === catName || examCat.includes(catName) || catName.includes(examCat);
-                });
-                
-                if (matchedExams.length > 0) {
-                  cat.exam_count = matchedExams.length;
-                  cat.total_questions = matchedExams.reduce((sum, e) => sum + Number(e.question_count || e.totalQuestions || e.total_questions || 0), 0);
-                  if (cat.avg_duration === 0) {
-                    cat.avg_duration = Math.round(matchedExams.reduce((sum, e) => sum + Number(e.duration || e.total_time || 0), 0) / matchedExams.length);
-                  }
-                }
-              }
-            });
-          }
-
-          // Filter out excluded categories
-          finalCategories = apiCategories.filter(cat => {
-            const name = cat.name.toLowerCase();
-            return !name.includes('quiz') && !name.includes('real exam') && !name.includes('realexam');
-          });
-
-          setCategories(finalCategories);
-          console.log('Categories set from API:', finalCategories.length);
         } else {
-          console.log('No categories from API, using fallback data');
-          setCategories(FALLBACK_CATEGORIES.map(cat => ({ ...cat, icon: getCategoryIcon(cat.name) })));
+          console.log('No categories from API, using fallback data base');
+          baseCategories = FALLBACK_CATEGORIES.map(cat => ({ 
+            ...cat, 
+            id: Math.random() * 1000, // Temporary ID
+            icon: getCategoryIcon(cat.name) 
+          }));
         }
+
+        // DYNAMIC COUNT CALCULATION (Apply to both API and Fallback)
+        if (indexData.exams && indexData.exams.length > 0) {
+          console.log('Performing cross-reference calculation for', baseCategories.length, 'categories');
+          baseCategories.forEach(cat => {
+            const matchedExams = (indexData.exams as any[]).filter((e: any) => {
+              const examCat = String(e.category || e.category_name || e.exam_type || '').toLowerCase().trim();
+              const catName = String(cat.name || '').toLowerCase().trim();
+              
+              // Multi-strategy matching
+              return (
+                examCat === catName ||
+                examCat.includes(catName) || 
+                catName.includes(examCat) ||
+                examCat.replace(/-/g, ' ').includes(catName) ||
+                catName.replace(/-/g, ' ').includes(examCat) ||
+                (examCat.includes('grade') && catName.includes('grade') && examCat.match(/\d+/) && catName.match(/\d+/) && examCat.match(/\d+/)![0] === catName.match(/\d+/)![0])
+              );
+            });
+            
+            if (matchedExams.length > 0) {
+              // Update counts if they are currently 0 or smaller than calculated
+              cat.exam_count = Math.max(cat.exam_count || 0, matchedExams.length);
+              const calculatedQuestions = matchedExams.reduce((sum, e) => sum + Number(e.question_count || e.totalQuestions || e.total_questions || e.questions_count || 0), 0);
+              cat.total_questions = Math.max(cat.total_questions || 0, calculatedQuestions);
+              
+              if ((cat.avg_duration || 0) === 0) {
+                const totalDur = matchedExams.reduce((sum, e) => sum + Number(e.duration || e.total_time || e.average_time || 0), 0);
+                cat.avg_duration = Math.round(totalDur / matchedExams.length) || 60;
+              }
+            }
+          });
+        }
+
+        // Final filtering and state update
+        const finalCategories = baseCategories.filter(cat => {
+          const name = cat.name.toLowerCase();
+          return !name.includes('quiz') && !name.includes('real exam') && !name.includes('realexam');
+        });
+
+        setCategories(finalCategories);
+        console.log('Categories set successfully:', finalCategories.length);
         
         // Process exams
         if (indexData.exams && indexData.exams.length > 0) {
