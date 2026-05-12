@@ -58,7 +58,7 @@ export default function StudyMode() {
             <p className="text-gray-600 mb-6">You have exhausted your daily practice limit. Upgrade to premium for unlimited access.</p>
             <div className="space-y-3">
               <Link href="/student/dashboard" className="block w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition font-medium">Upgrade to Premium</Link>
-              <Link href="/student/exams" className="block w-full py-3 bg-card-bg border-2 border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg transition font-medium">Back to Exams</Link>
+              <Link href="/student/exam" className="block w-full py-3 bg-card-bg border-2 border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg transition font-medium">Back to Exams</Link>
             </div>
           </div>
         </div>
@@ -85,7 +85,7 @@ export default function StudyMode() {
           <div className="text-center">
             <p className="text-xl text-gray-600 mb-4">No questions available for this exam</p>
             <Link
-              href="/student/exams"
+              href="/student/exam"
               className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition"
             >
               Browse Exams
@@ -127,7 +127,7 @@ export default function StudyMode() {
           {/* Header */}
           <div className="mb-6">
             <Link
-              href="/student/exams"
+              href="/student/exam"
               className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-4"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -301,7 +301,7 @@ export default function StudyMode() {
           {currentQuestionIndex === questions.length - 1 && showFeedback && (
             <div className="mt-6 text-center">
               <Link
-                href="/student/exams"
+                href="/student/exam"
                 className="inline-block px-6 py-3 bg-black hover:bg-gray-800 text-white rounded-lg font-semibold transition"
               >
                 Back to Exams

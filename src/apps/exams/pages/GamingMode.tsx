@@ -176,7 +176,7 @@ const [exam, setExam] = useState<Exam | null>(null);
                 : 'No questions available'}
             </p>
             <Link
-              href="/student/exams"
+              href="/student/exam"
               className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition"
             >
               Browse Exams

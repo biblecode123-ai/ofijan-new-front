@@ -16,7 +16,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isStudent = pathname.startsWith("/student");
-  const basePath = isStudent ? "/student/exams" : "/exams";
+  const basePath = isStudent ? "/student/exam" : "/exams";
   
   // Get examId: from React Router params (routes.tsx) -> from Next.js dynamic route props -> undefined
   const params = useParams() as any;

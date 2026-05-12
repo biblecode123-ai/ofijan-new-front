@@ -11,7 +11,7 @@ export default function PublicExamBrowser() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isStudent = pathname.startsWith("/student");
-  const basePath = isStudent ? "/student/exams" : "/exams";
+  const basePath = isStudent ? "/student/exam" : "/exams";
   const [searchQuery, setSearchQuery] = useState('');
   
   // Automatically select category from URL query if it exists

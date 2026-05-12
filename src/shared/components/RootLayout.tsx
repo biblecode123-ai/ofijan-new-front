@@ -8,7 +8,7 @@ export default function RootLayout() {
   // Check if current page is using StudentLayout, AdminLayout, or EncoderLayout
   // These layouts have their own navigation, so we skip the Navbar
   const isStudentPage = location.pathname.startsWith('/student/dashboard') ||
-                        location.pathname.startsWith('/student/exams') ||
+                        location.pathname.startsWith('/student/exam') ||
                         location.pathname.startsWith('/student/profile') ||
                         location.pathname.startsWith('/student/feedback') ||
                         location.pathname.startsWith('/student/testimony') ||

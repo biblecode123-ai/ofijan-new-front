@@ -222,7 +222,7 @@ export default function StudentDashboard() {
               </p>
               <div className="flex flex-wrap items-center gap-4 justify-center lg:justify-start">
                 <Link
-                  href="/student/exams"
+                  href="/student/exam"
                   className="px-8 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-100 transition shadow-xl shadow-white/10 inline-flex items-center gap-2 group"
                 >
                   Start Practice
@@ -271,9 +271,9 @@ export default function StudentDashboard() {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { label: 'Exams Available', value: availableExams, icon: BookOpen, color: 'blue', link: '/student/exams' },
+            { label: 'Exams Available', value: availableExams, icon: BookOpen, color: 'blue', link: '/student/exam' },
             { label: 'Gaming Points', value: gamingPoints, icon: Award, color: 'amber', link: '/student/gaming' },
-            { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, color: 'emerald', link: '/student/exams' },
+            { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, color: 'emerald', link: '/student/exam' },
             { label: 'Active Streak', value: '5 Days', icon: Zap, color: 'orange', link: '#' },
           ].map((stat, i) => (
             <motion.div
@@ -355,7 +355,7 @@ export default function StudentDashboard() {
             <motion.div variants={itemVariants} className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-slate-50 flex items-center justify-between">
                 <h2 className="text-xl font-bold text-slate-900">Recent Activity</h2>
-                <Link href="/student/exams" className="text-primary text-sm font-bold hover:underline">View All</Link>
+                <Link href="/student/exam" className="text-primary text-sm font-bold hover:underline">View All</Link>
               </div>
               <div className="divide-y divide-slate-50">
                 {recentExams.length > 0 ? recentExams.map((exam) => (
@@ -500,7 +500,7 @@ export default function StudentDashboard() {
         <motion.div variants={itemVariants} className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-slate-900">Recommended for You</h2>
-            <Link href="/student/exams" className="text-primary font-bold text-sm hover:underline">Explore More</Link>
+            <Link href="/student/exam" className="text-primary font-bold text-sm hover:underline">Explore More</Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {recommendedExams.map((exam, i) => (

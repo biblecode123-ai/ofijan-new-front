@@ -62,7 +62,7 @@ const RealExamMode: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
-          router.push('/student/exams');
+          router.push('/student/exam');
           return;
         }
         
@@ -82,7 +82,7 @@ const RealExamMode: React.FC = () => {
         
       } catch (error) {
         console.error('Error initializing real exam:', error);
-        router.push('/student/exams');
+        router.push('/student/exam');
       } finally {
         setLoading(false);
       }
@@ -203,7 +203,7 @@ const RealExamMode: React.FC = () => {
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Real Exam Not Available</h2>
           <p className="text-gray-600 mb-6">Unable to load real exam session. Please try again.</p>
           <button 
-            onClick={() => router.push('/student/exams')}
+            onClick={() => router.push('/student/exam')}
             className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
           >
             Back to Exams

@@ -79,7 +79,7 @@ export default function TestMode() {
                 Upgrade to Premium
               </Link>
               <Link
-                href="/student/exams"
+                href="/student/exam"
                 className="block w-full py-3 bg-card-bg border-2 border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg transition font-medium"
               >
                 Back to Exams
@@ -110,7 +110,7 @@ export default function TestMode() {
           <div className="text-center">
             <p className="text-xl text-gray-600 mb-4">No questions available for this exam</p>
             <Link
-              href="/student/exams"
+              href="/student/exam"
               className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition"
             >
               Browse Exams
@@ -191,7 +191,7 @@ export default function TestMode() {
                   Download Results
                 </button>
                 <Link
-                  href="/student/exams"
+                  href="/student/exam"
                   className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
                 >
                   Back to Exams
@@ -216,7 +216,7 @@ export default function TestMode() {
               {/* Header */}
               <div>
                 <Link
-                  href="/student/exams"
+                  href="/student/exam"
                   className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-4"
                 >
                   <ArrowLeft className="w-4 h-4" />
