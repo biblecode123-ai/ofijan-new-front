@@ -152,6 +152,8 @@ export default function HomeEnhanced() {
         console.log('API Response:', indexData);
         
         // Process categories
+        let finalCategories: Category[] = [];
+
         if (indexData.categories && indexData.categories.length > 0) {
           console.log('Processing categories from API:', indexData.categories.length);
           const apiCategories = (indexData.categories as any[]).map((cat: any) => ({
@@ -164,38 +166,35 @@ export default function HomeEnhanced() {
             icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
           }));
 
-          // Merge API categories with fallback categories to ensure all requested ones are shown
-          const mergedCategories = [...FALLBACK_CATEGORIES].map(fallback => {
-            const apiMatch = apiCategories.find(api => 
-              api.name.toLowerCase().includes(fallback.name.toLowerCase()) || 
-              fallback.name.toLowerCase().includes(api.name.toLowerCase())
-            );
-            if (apiMatch) {
-              return {
-                ...fallback,
-                ...apiMatch,
-                icon: getCategoryIcon(apiMatch.name)
-              };
-            }
-            return {
-              ...fallback,
-              icon: getCategoryIcon(fallback.name)
-            };
+          // If counts are zero, try to calculate them from the exams array
+          if (indexData.exams && indexData.exams.length > 0) {
+            apiCategories.forEach(cat => {
+              if (cat.exam_count === 0) {
+                const matchedExams = (indexData.exams as any[]).filter((e: any) => {
+                  const examCat = (e.category || e.category_name || '').toLowerCase();
+                  const catName = (cat.name || '').toLowerCase();
+                  return examCat === catName || examCat.includes(catName) || catName.includes(examCat);
+                });
+                
+                if (matchedExams.length > 0) {
+                  cat.exam_count = matchedExams.length;
+                  cat.total_questions = matchedExams.reduce((sum, e) => sum + Number(e.question_count || e.totalQuestions || e.total_questions || 0), 0);
+                  if (cat.avg_duration === 0) {
+                    cat.avg_duration = Math.round(matchedExams.reduce((sum, e) => sum + Number(e.duration || e.total_time || 0), 0) / matchedExams.length);
+                  }
+                }
+              }
+            });
+          }
+
+          // Filter out excluded categories
+          finalCategories = apiCategories.filter(cat => {
+            const name = cat.name.toLowerCase();
+            return !name.includes('quiz') && !name.includes('real exam') && !name.includes('realexam');
           });
 
-          // Add any API categories that weren't in fallback (except quizzes/real exams)
-          apiCategories.forEach(api => {
-            const name = api.name.toLowerCase();
-            const isExcluded = name.includes('quiz') || name.includes('real exam') || name.includes('realexam');
-            const alreadyAdded = mergedCategories.some(m => m.name.toLowerCase() === api.name.toLowerCase());
-            
-            if (!isExcluded && !alreadyAdded) {
-              mergedCategories.push(api);
-            }
-          });
-
-          setCategories(mergedCategories);
-          console.log('Categories set and merged:', mergedCategories.length);
+          setCategories(finalCategories);
+          console.log('Categories set from API:', finalCategories.length);
         } else {
           console.log('No categories from API, using fallback data');
           setCategories(FALLBACK_CATEGORIES.map(cat => ({ ...cat, icon: getCategoryIcon(cat.name) })));
