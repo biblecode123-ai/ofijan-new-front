@@ -67,7 +67,16 @@ type TestimonialData = {
 };
 
 // UX Rule: Only show public academic categories here
-const FALLBACK_CATEGORIES: Category[] = []; // Removed hardcoded data
+const FALLBACK_CATEGORIES: Category[] = [
+  { name: 'Grade 8', description: 'Grade 8 category', exam_count: 0, total_questions: 0 },
+  { name: 'COC', description: 'COC category', exam_count: 0, total_questions: 0 },
+  { name: 'Exit Exam', description: 'Exit Exam category', exam_count: 0, total_questions: 0 },
+  { name: 'Job Exam', description: 'Job Exam category', exam_count: 0, total_questions: 0 },
+  { name: 'GAT', description: 'GAT category', exam_count: 0, total_questions: 0 },
+  { name: 'Grade 12 Social', description: 'Grade 12 Social Studies Examinations', exam_count: 0, total_questions: 0 },
+  { name: 'Grade 12 Natural', description: 'Grade 12 Natural Sciences Examinations', exam_count: 0, total_questions: 0 },
+  { name: 'Grade 6', description: 'Grade 6 Exams', exam_count: 0, total_questions: 0 },
+];
 
 
 type Exam = {
@@ -145,25 +154,51 @@ export default function HomeEnhanced() {
         // Process categories
         if (indexData.categories && indexData.categories.length > 0) {
           console.log('Processing categories from API:', indexData.categories.length);
-          const mergedCategories = (indexData.categories as Category[])
-            .filter((cat: Category) => {
-              const name = (cat.name || cat.category_name || '').toLowerCase();
-              return !name.includes('quiz') && !name.includes('real exam') && !name.includes('realexam');
-            })
-            .map((cat: Category) => ({
-              id: cat.id,
-              name: cat.name || cat.category_name || 'Unknown Category',
-              description: cat.description || `Explore ${cat.name || cat.category_name} exams and assessments`,
-              exam_count: cat.exam_count || 0,
-              total_questions: cat.total_questions || 0,
-              avg_duration: cat.avg_duration || 0,
-              icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
-            }));
+          const apiCategories = (indexData.categories as any[]).map((cat: any) => ({
+            id: cat.id,
+            name: cat.name || cat.category_name || 'Unknown Category',
+            description: cat.description || `Explore ${cat.name || cat.category_name} exams and assessments`,
+            exam_count: Number(cat.exam_count || cat.exams_count || cat.total_exams || 0),
+            total_questions: Number(cat.total_questions || cat.questions_count || cat.total_questions_count || 0),
+            avg_duration: Number(cat.avg_duration || cat.average_duration || 0),
+            icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
+          }));
+
+          // Merge API categories with fallback categories to ensure all requested ones are shown
+          const mergedCategories = [...FALLBACK_CATEGORIES].map(fallback => {
+            const apiMatch = apiCategories.find(api => 
+              api.name.toLowerCase().includes(fallback.name.toLowerCase()) || 
+              fallback.name.toLowerCase().includes(api.name.toLowerCase())
+            );
+            if (apiMatch) {
+              return {
+                ...fallback,
+                ...apiMatch,
+                icon: getCategoryIcon(apiMatch.name)
+              };
+            }
+            return {
+              ...fallback,
+              icon: getCategoryIcon(fallback.name)
+            };
+          });
+
+          // Add any API categories that weren't in fallback (except quizzes/real exams)
+          apiCategories.forEach(api => {
+            const name = api.name.toLowerCase();
+            const isExcluded = name.includes('quiz') || name.includes('real exam') || name.includes('realexam');
+            const alreadyAdded = mergedCategories.some(m => m.name.toLowerCase() === api.name.toLowerCase());
+            
+            if (!isExcluded && !alreadyAdded) {
+              mergedCategories.push(api);
+            }
+          });
+
           setCategories(mergedCategories);
-          console.log('Categories set from API:', mergedCategories);
+          console.log('Categories set and merged:', mergedCategories.length);
         } else {
           console.log('No categories from API, using fallback data');
-          setCategories(FALLBACK_CATEGORIES);
+          setCategories(FALLBACK_CATEGORIES.map(cat => ({ ...cat, icon: getCategoryIcon(cat.name) })));
         }
         
         // Process exams

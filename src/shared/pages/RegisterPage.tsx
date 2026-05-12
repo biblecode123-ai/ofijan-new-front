@@ -47,14 +47,14 @@ export default function RegisterPage() {
   }, [preferredCategories]);
 
   const examCategories = [
-    { name: 'General Knowledge', icon: '📚', description: 'Test your general knowledge' },
     { name: 'Grade 6', icon: '🎒', description: 'Elementary school level exams' },
     { name: 'Grade 8', icon: '📖', description: 'Middle school level exams' },
-    { name: 'Grade 12', icon: '🎓', description: 'High school level exams' },
-    { name: 'Mock Exam', icon: '📝', description: 'Practice mock exams' },
-    { name: 'Exit Exam', icon: '🚪', description: 'University entrance exams' },
-    { name: 'Model Exam', icon: '📋', description: 'Model examination papers' },
+    { name: 'Grade 12 Social', icon: '🌍', description: 'Grade 12 Social Studies' },
+    { name: 'Grade 12 Natural', icon: '🔬', description: 'Grade 12 Natural Sciences' },
+    { name: 'Exit Exam', icon: '🎓', description: 'University entrance exams' },
     { name: 'CoC', icon: '🏢', description: 'Certificate of Competence' },
+    { name: 'Job Exam', icon: '💼', description: 'Employment & Career exams' },
+    { name: 'GAT', icon: '🌐', description: 'General Aptitude Test' },
   ];
 
   const handleCategoryToggle = (category: { name: string; icon: string; description: string }) => {
