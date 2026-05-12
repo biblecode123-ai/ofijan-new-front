@@ -1,5 +1,5 @@
 import { Clock, FileText, Gamepad2, Lock } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 
 interface Exam {
   id: string;
@@ -78,7 +78,7 @@ export default function ExamCard({
       {/* Actions */}
       {showActions && (
         <Link
-          href={`/student/exam/${exam.id}/select-mode`}
+          to={`/student/exam/${exam.id}/select-mode`}
           className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition"
         >
           Start Exam
