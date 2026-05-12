@@ -94,11 +94,39 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   const filteredExams = exams.filter(exam => {
     // Primary Category Match (Strict check)
-    const isCorrectCategory = !slug || 
-      exam.category.toLowerCase().includes(slug.toLowerCase().replace(/-/g, ' ')) || 
-      slug.toLowerCase().replace(/-/g, ' ').includes(exam.category.toLowerCase()) ||
-      (slug.toLowerCase() === 'exit' && exam.category.toLowerCase().includes('exit')) ||
-      (slug.toLowerCase() === 'coc' && exam.category.toLowerCase().includes('coc'));
+    if (!slug) return true;
+
+    const examCategory = (exam.category || '').toLowerCase();
+    const targetSlug = slug.toLowerCase();
+    const targetDisplay = slug.toLowerCase().replace(/-/g, ' ');
+
+    // Special Case: Grade 12 tracks (Must be very strict)
+    if (targetSlug.includes('grade-12')) {
+      if (targetSlug.includes('natural')) {
+        return examCategory.includes('natural');
+      }
+      if (targetSlug.includes('social')) {
+        return examCategory.includes('social');
+      }
+      // If just "grade-12", match exams that have grade 12 but NOT natural/social if they are meant to be general
+      // or just show everything under grade 12 if that's the intent.
+      // But here we want to avoid showing social in natural and vice versa.
+      if (examCategory.includes('natural') || examCategory.includes('social')) {
+        // If we are on the general grade-12 page, maybe we show everything?
+        // But usually we want to be specific.
+        return true; 
+      }
+    }
+
+    // Special Case: COC and Exit
+    if (targetSlug === 'coc') return examCategory.includes('coc');
+    if (targetSlug === 'exit-exam' || targetSlug === 'exit') return examCategory.includes('exit');
+
+    // Default matching logic
+    const isCorrectCategory = 
+      examCategory.includes(targetDisplay) || 
+      targetDisplay.includes(examCategory) ||
+      examCategory.includes(targetSlug.replace('exam', '').trim());
 
     if (!isCorrectCategory) return false;
 

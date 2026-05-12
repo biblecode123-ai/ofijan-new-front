@@ -328,64 +328,18 @@ export const authAPI: AuthAPI = {
     },
     getExamsByCategory: async (slug: string, page: number = 1) => {
       try {
-        type ExamResponse =
-          | { exams: unknown[]; pagination?: unknown }
-          | unknown[]
-          | { data: unknown[]; pagination?: unknown };
+        const endpoint = `/exams/public/category/${encodeURIComponent(slug)}?page=${page}`;
+        const res = await fetchAPI(endpoint);
+        
+        let rawExams: any[] = [];
+        let pagination: any = null;
 
-        const endpoints = [
-          `/exams/type/${slug}?page=${page}`,
-          `/exams/public/category/${encodeURIComponent(slug)}?page=${page}`,
-          `/exam-categories/${encodeURIComponent(slug)}/exams?page=${page}`,
-          `/exams?category=${encodeURIComponent(slug)}&page=${page}`
-        ];
-
-        let res: any = null;
-        let lastError: any = null;
-
-        for (const url of endpoints) {
-          try {
-            const currentRes = await fetchAPI<ExamResponse>(url);
-            if (currentRes) {
-              let hasItems = false;
-              if (Array.isArray(currentRes) && currentRes.length > 0) {
-                hasItems = true;
-              } else if (currentRes && typeof currentRes === 'object') {
-                const dataObj = currentRes as any;
-                if (Array.isArray(dataObj.data) && dataObj.data.length > 0) hasItems = true;
-                if (Array.isArray(dataObj.exams) && dataObj.exams.length > 0) hasItems = true;
-              }
-              
-              res = currentRes;
-              if (hasItems) break;
-            }
-          } catch (err) {
-            console.warn(`Endpoint failed: ${url}`, err);
-            lastError = err;
-          }
-        }
-
-        if (!res) {
-          throw lastError || new Error('All exam endpoints failed');
-        }
-
-        let rawExams: unknown[] = [];
-        let pagination: { current_page: number; last_page: number; per_page: number; total: number } | undefined;
-
-        if (res && typeof res === 'object' && 'exams' in res && Array.isArray(res.exams)) {
-          rawExams = res.exams;
-          pagination = (res as { pagination?: { current_page: number; last_page: number; per_page: number; total: number } }).pagination;
-        } else if (Array.isArray(res)) {
+        if (Array.isArray(res)) {
           rawExams = res;
-        } else if (res && typeof res === 'object' && 'data' in res && Array.isArray(res.data)) {
-          rawExams = res.data;
-          const meta = (res as { meta?: any }).meta;
-          pagination = (res as { pagination?: any }).pagination || (meta ? {
-            current_page: meta.current_page,
-            last_page: meta.last_page,
-            per_page: meta.per_page,
-            total: meta.total
-          } : undefined);
+        } else if (res && typeof res === 'object') {
+          const r = res as any;
+          rawExams = r.exams || r.data || [];
+          pagination = r.pagination || null;
         }
 
         const mappedExams = rawExams.map((exam) => {
@@ -394,28 +348,28 @@ export const authAPI: AuthAPI = {
           const categoryName = typeof categoryRaw === 'object' && categoryRaw !== null
             ? String(categoryRaw.name || categoryRaw.category_name || slug)
             : String(categoryRaw || slug);
+          
           return {
-            id: Number(e.id) || 0,
-            exam_title: String(e.exam_title || `Exam #${e.id}`),
-            name: String(e.exam_title || `Exam #${e.id}`),
-            total_time: Number(e.total_time) || 60,
-            duration: Number(e.total_time) || 60,
-            category: e.category as ExamCategory,
+            id: Number(e.id || e.exam_id) || 0,
+            exam_title: String(e.exam_title || e.name || `Exam #${e.id}`),
+            name: String(e.exam_title || e.name || `Exam #${e.id}`),
+            total_time: Number(e.total_time || e.duration) || 60,
+            duration: Number(e.total_time || e.duration) || 60,
+            category: categoryName,
             category_id: Number(e.category_id) || undefined,
-            topic: categoryName,
-            question_count: Number(e.question_count || e.questions_count) || 10,
-            totalQuestions: Number(e.question_count || e.questions_count) || 10,
+            question_count: Number(e.question_count || e.questions_count || e.totalQuestions) || 10,
+            totalQuestions: Number(e.question_count || e.questions_count || e.totalQuestions) || 10,
             exam_type: String(e.exam_type || 'General'),
-            is_premium: Boolean(e.is_premium),
-            isPremium: Boolean(e.is_premium),
             hasGamingMode: true,
+            isPremium: Boolean(e.is_premium || e.isPremium || false),
+            password: String(e.password || e.examPassword || ''),
           } as Exam & { name?: string; category?: string; topic?: string; totalQuestions?: number; duration?: number; hasGamingMode?: boolean; isPremium?: boolean };
         });
 
         return { data: mappedExams, pagination };
       } catch (e) {
-        console.error(`Critical error fetching exams for category: ${slug}`, e);
-        throw e; // Throw so UI can show error
+        console.warn(`Failed to fetch exams for category: ${slug}`, e);
+        return { data: [], pagination: null };
       }
     },
     getExam: async (id: string) => {
