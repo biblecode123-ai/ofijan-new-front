@@ -2,7 +2,7 @@ import StudentLayout from "@shared/components/StudentLayout";
 import { useState, useEffect } from "react";
 import { Crown, CheckCircle, Clock, Users, Star, Zap, Shield, BookOpen, Gamepad2, FileText, TrendingUp } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
-import { PaymentProofRequest } from "@shared/lib/apiTypes";
+import { Plan } from "@shared/lib/apiTypes";
 import Loader from "@shared/components/Loader";
 
 export default function PremiumUpgradePage() {
@@ -37,7 +37,12 @@ export default function PremiumUpgradePage() {
     if (!selectedPlan) return;
 
     try {
-      const response = await apiClient.payment.initiate(selectedPlan.id);
+      const response = await apiClient.payment.initiate({
+        plan_id: selectedPlan.id,
+        payment_method: 'telebirr', // Default payment method
+        amount: selectedPlan.price,
+        currency: 'ETB'
+      });
       if (response.success && response.data?.payment_url) {
         // Redirect to payment URL
         window.location.href = response.data.payment_url;
@@ -187,6 +192,7 @@ export default function PremiumUpgradePage() {
                         Popular
                       </span>
                     </div>
+                  )}
                   
                   <div className="text-center mb-6">
                     <h3 className="text-2xl font-bold text-gray-900 mb-2">

@@ -171,7 +171,21 @@ export default function PaymentProofPage() {
             'Select "Send Money" option',
             'Enter Ofijan account details',
             'Complete payment with your Student ID as reference',
-            'Save the transaction confirmation'
+            'Save transaction confirmation'
+          ]
+        };
+      case 'chapa':
+        return {
+          name: 'Chapa',
+          accountName: 'Chapa',
+          accountNumber: '123456789012',
+          accountHolder: 'Your Name',
+          instructions: [
+            'Open Chapa app or website',
+            'Select "Send Money" option',
+            'Enter Ofijan account details',
+            'Complete payment with your Student ID as reference',
+            'Save transaction confirmation'
           ]
         };
       default:
