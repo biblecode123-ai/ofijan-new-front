@@ -3,8 +3,8 @@ import CategoryExamsPage from '@apps/exams/pages/CategoryExamsPage';
 import Loader from '@shared/components/Loader';
 
 export const metadata = {
-  title: 'Job Exam | Ofijan',
-  description: 'Practice job recruitment exams and employment tests on Ofijan.',
+  title: 'Job Exams | Ofijan',
+  description: 'Practice professional and employment entrance exams on Ofijan.',
 };
 
 export default function JobExamPage() {

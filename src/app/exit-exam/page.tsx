@@ -3,8 +3,8 @@ import CategoryExamsPage from '@apps/exams/pages/CategoryExamsPage';
 import Loader from '@shared/components/Loader';
 
 export const metadata = {
-  title: 'Exit Exam | Ofijan',
-  description: 'Practice exit exams and final assessments on Ofijan.',
+  title: 'Exit Exams | Ofijan',
+  description: 'Practice University Exit Exams on Ofijan.',
 };
 
 export default function ExitExamPage() {

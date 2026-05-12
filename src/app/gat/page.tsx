@@ -4,10 +4,10 @@ import Loader from '@shared/components/Loader';
 
 export const metadata = {
   title: 'GAT Exams | Ofijan',
-  description: 'Practice Graduate Aptitude Test (GAT) exams on Ofijan.',
+  description: 'Practice Graduate Admission Test (GAT) on Ofijan.',
 };
 
-export default function GatPage() {
+export default function GATPage() {
   return (
     <Suspense fallback={<Loader />}>
       <CategoryExamsPage slug="gat" />
