@@ -166,6 +166,13 @@ export default function PaymentProofPage() {
           accountName: 'Bole',
           accountNumber: '1000000000001',
           accountHolder: 'Your Name',
+          instructions: [
+            'Open Chapa app or website',
+            'Select "Send Money" option',
+            'Enter Ofijan account details',
+            'Complete payment with your Student ID as reference',
+            'Save the transaction confirmation'
+          ]
         };
       default:
         return null;
