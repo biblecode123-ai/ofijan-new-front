@@ -464,7 +464,7 @@ export default function HomeEnhanced() {
 
   const handleModeSelect = (mode: 'study' | 'test' | 'game') => {
     if (selectedExam) {
-      // Navigate to exam page with selected mode
+      // Navigate to public exam page which handles both guests and students
       window.location.href = `/exam/${selectedExam.id}?mode=${mode}`;
     }
   };

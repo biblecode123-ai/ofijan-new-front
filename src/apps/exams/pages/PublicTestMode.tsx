@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Clock, CheckCircle, Flag, AlertCircle } from 'lucide-react';
 import { mockExams, mockQuestions } from '@/app/data/mockData';
-import { useRouter, usePathname, useParams } from 'next/navigation';
+import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 
 interface PublicTestModeProps {
@@ -15,6 +15,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const propExamId = examId;
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isStudent = pathname.startsWith("/student");
   const basePath = isStudent ? "/student/exam" : "/exams";
   
@@ -36,7 +37,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [authMessage, setAuthMessage] = useState('');
   const [limitExceeded, setLimitExceeded] = useState(false);
 
-  const [examState, setExamState] = useState<'details' | 'testing' | 'results'>('details');
+  const [examState, setExamState] = useState<'details' | 'testing' | 'results'>(
+    searchParams.get('mode') === 'test' || searchParams.get('mode') === 'study' || searchParams.get('mode') === 'game' 
+      ? 'testing' 
+      : 'details'
+  );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
