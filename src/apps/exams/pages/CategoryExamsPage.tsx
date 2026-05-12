@@ -50,36 +50,55 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       setError(null);
       
       try {
+        console.log('Fetching exams for slug:', slug, 'page:', page);
         const res = await apiClient.student.getExamsByCategory(slug, page);
+        console.log('API response:', res);
         
         // Map API response to ExamCard format
-        const mappedExams = (res.data || []).filter((exam: any) => exam != null).map((exam: any) => {
-          const examRecord = exam as unknown as Record<string, unknown>;
-          const categoryData = examRecord.category as Record<string, unknown> | string;
-          
-          return {
-            id: String(examRecord.id || examRecord.exam_id || ''),
-            name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
-            category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
-            topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
-            totalQuestions: Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 10),
-            duration: Number(examRecord.duration || examRecord.total_time || 60),
-            hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
-            isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
-            preferences: (examRecord.preferences as string[]) || [],
-            examPassword: String(examRecord.examPassword || examRecord.password || '')
-          } as ExamCard;
-        });
+        const rawData = res.data || [];
+        console.log('Raw data from API:', rawData);
         
+        const mappedExams = rawData.filter((exam: any) => exam != null).map((exam: any) => {
+          try {
+            const examRecord = exam as unknown as Record<string, unknown>;
+            const categoryData = examRecord.category as Record<string, unknown> | string;
+            
+            return {
+              id: String(examRecord.id || examRecord.exam_id || ''),
+              name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
+              category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
+              topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
+              totalQuestions: Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 10),
+              duration: Number(examRecord.duration || examRecord.total_time || 60),
+              hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
+              isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
+              preferences: (examRecord.preferences as string[]) || [],
+              examPassword: String(examRecord.examPassword || examRecord.password || '')
+            } as ExamCard;
+          } catch (mappingError) {
+            console.error('Error mapping exam:', exam, mappingError);
+            return null;
+          }
+        }).filter(Boolean);
+        
+        console.log('Mapped exams:', mappedExams);
         setExams(mappedExams);
         
-        if (res.pagination) {
-          setPagination({
-            current_page: res.pagination.current_page || 1,
-            last_page: res.pagination.last_page || 1,
-            total: res.pagination.total || 0,
-            per_page: res.pagination.per_page || 12
-          });
+        if (res.pagination && typeof res.pagination === 'object') {
+          try {
+            setPagination({
+              current_page: res.pagination.current_page || 1,
+              last_page: res.pagination.last_page || 1,
+              total: res.pagination.total || 0,
+              per_page: res.pagination.per_page || 12
+            });
+          } catch (paginationError) {
+            console.error('Error setting pagination:', paginationError);
+            setPagination({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
+          }
+        } else {
+          console.log('No pagination data in response');
+          setPagination({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
         }
       } catch (err) {
         console.error('Failed to fetch exams for category', err);
@@ -93,37 +112,49 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   }, [slug, page]);
 
   const filteredExams = exams.filter(exam => {
-    // Primary Category Match (Strict check)
-    if (!slug || !exam) return true;
+    try {
+      // Primary Category Match (Strict check)
+      if (!slug || !exam) return true;
 
-    const examCategory = (exam.category || '').toLowerCase();
-    const targetSlug = slug.toLowerCase();
-    const targetDisplay = slug.toLowerCase().replace(/-/g, ' ');
+      const examCategory = (exam.category || '').toLowerCase();
+      const targetSlug = slug.toLowerCase();
+      const targetDisplay = slug.toLowerCase().replace(/-/g, ' ');
 
-    // Special Case: Grade 12 tracks (Must be very strict to separate Natural/Social)
-    if (targetSlug.includes('grade-12')) {
-      const isNaturalPage = targetSlug.includes('natural');
-      const isSocialPage = targetSlug.includes('social');
-      const isNaturalExam = examCategory.includes('natural');
-      const isSocialExam = examCategory.includes('social');
+      // Special Case: Grade 12 tracks (Must be very strict to separate Natural/Social)
+      if (targetSlug.includes('grade-12')) {
+        const isNaturalPage = targetSlug.includes('natural');
+        const isSocialPage = targetSlug.includes('social');
+        const isNaturalExam = examCategory.includes('natural');
+        const isSocialExam = examCategory.includes('social');
 
-      if (isNaturalPage && isSocialExam && !isNaturalExam) return false;
-      if (isSocialPage && isNaturalExam && !isSocialExam) return false;
-      
-      // If we are on natural page, and it's explicitly social, hide it.
-      // Otherwise, if it's a general grade 12 exam or matches the track, show it.
+        if (isNaturalPage && isSocialExam && !isNaturalExam) return false;
+        if (isSocialPage && isNaturalExam && !isSocialExam) return false;
+        
+        // If we are on natural page, and it's explicitly social, hide it.
+        // Otherwise, if it's a general grade 12 exam or matches to track, show it.
+        return true;
+      }
+
+      // For other categories like COC, Exit Exam, etc., we trust API result 
+      // but do a loose check if name is available.
+      // If API returned it for this slug, it's most likely correct.
       return true;
+    } catch (filterError) {
+      console.error('Error filtering exam:', exam, filterError);
+      return true; // Show exam if there's an error in filtering
     }
-
-    // For other categories like COC, Exit Exam, etc., we trust the API result 
-    // but do a loose check if the name is available.
-    // If the API returned it for this slug, it's most likely correct.
-    return true;
   }).filter(exam => {
-    // Apply search query separately
-    if (!searchQuery || !exam) return true;
-    return (exam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-           (exam.topic || '').toLowerCase().includes(searchQuery.toLowerCase());
+    try {
+      // Apply search query separately
+      if (!searchQuery || !exam) return true;
+      const examName = (exam.name || '').toLowerCase();
+      const examTopic = (exam.topic || '').toLowerCase();
+      const searchLower = searchQuery.toLowerCase();
+      return examName.includes(searchLower) || examTopic.includes(searchLower);
+    } catch (searchError) {
+      console.error('Error in search filter:', exam, searchError);
+      return true; // Show exam if there's an error in search
+    }
   });
 
   if (loading) return <Loader />;
