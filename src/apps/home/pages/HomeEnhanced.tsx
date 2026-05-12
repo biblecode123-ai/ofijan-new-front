@@ -345,6 +345,7 @@ export default function HomeEnhanced() {
         setCategories(FALLBACK_CATEGORIES);
       } finally {
         setLoading(false);
+        setTestimonialsLoading(false);
       }
     }
     fetchData();

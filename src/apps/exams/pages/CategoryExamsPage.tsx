@@ -92,10 +92,19 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     fetchExams();
   }, [slug, page]);
 
-  const filteredExams = exams.filter(exam => 
-    (exam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (exam.topic || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredExams = exams.filter(exam => {
+    // Primary Category Match (Strict check)
+    const isCorrectCategory = !slug || 
+      exam.category.toLowerCase().includes(slug.toLowerCase().replace(/-/g, ' ')) || 
+      slug.toLowerCase().replace(/-/g, ' ').includes(exam.category.toLowerCase()) ||
+      (slug.toLowerCase() === 'exit' && exam.category.toLowerCase().includes('exit')) ||
+      (slug.toLowerCase() === 'coc' && exam.category.toLowerCase().includes('coc'));
+
+    if (!isCorrectCategory) return false;
+
+    return (exam.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+           (exam.topic || '').toLowerCase().includes(searchQuery.toLowerCase());
+  });
 
   if (loading) return <Loader />;
 
