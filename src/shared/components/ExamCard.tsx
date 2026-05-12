@@ -1,4 +1,4 @@
-import { Clock, FileText, Gamepad2, Lock } from "lucide-react";
+import { Clock, FileText, Lock } from "lucide-react";
 import { Link } from "react-router";
 
 interface Exam {
@@ -41,12 +41,6 @@ export default function ExamCard({
         >
           {exam.category}
         </span>
-        {exam.hasGamingMode && (
-          <div className="flex items-center gap-1 text-primary text-xs">
-            <Gamepad2 className="w-4 h-4" />
-            <span>Gaming</span>
-          </div>
-        )}
       </div>
 
       {/* Exam Info */}
