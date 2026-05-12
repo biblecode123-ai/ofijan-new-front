@@ -63,17 +63,17 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 <div className="absolute top-full left-0 mt-2 w-80 bg-gray-900/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/10 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-2">
                   <div className="p-4">
                     <div className="grid grid-cols-2 gap-2">
+                      <Link href="/grade-6" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
+                        <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                          <span className="text-xs font-bold">G6</span>
+                        </div>
+                        Grade 6
+                      </Link>
                       <Link href="/grade-8" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
                         <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
                           <span className="text-xs font-bold">G8</span>
                         </div>
                         Grade 8
-                      </Link>
-                      <Link href="/grade-12" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">G12</span>
-                        </div>
-                        Grade 12
                       </Link>
                       <Link href="/grade-12-social" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
                         <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
@@ -181,12 +181,12 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               </Link>
               
               <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Exams</div>
+              <Link href="/grade-6" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 6</Link>
               <Link href="/grade-8" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 8</Link>
-              <Link href="/grade-12" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12</Link>
+              <Link href="/grade-12-social" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12 Social</Link>
+              <Link href="/grade-12-natural" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12 Natural</Link>
               <Link href="/coc" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>COC</Link>
               <Link href="/exit-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Exit Exam</Link>
-              <Link href="/job-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Job Exam</Link>
-              <Link href="/gat" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>GAT</Link>
 
               <Link href="/blog" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Blog</Link>
               <Link href="/scholarships" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Scholarships</Link>

@@ -11,6 +11,7 @@ import { scholarshipAPI, apiClient, scholarshipTypeAPI } from '@shared/lib/apiCl
 import type { Scholarship, ScholarshipType } from '@shared/lib/apiTypes';
 import Loader from '@shared/components/Loader';
 import '../scholarships.css';
+import '../facebook_feed.css';
 
 type SortOption = 'deadline' | 'amount' | 'newest' | 'relevant';
 
@@ -24,16 +25,15 @@ export default function ScholarshipPage() {
   const [savedScholarships, setSavedScholarships] = useState<number[]>([]);
   const [selectedScholarship, setSelectedScholarship] = useState<Scholarship | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // Fetch scholarships
         const res = await scholarshipAPI.list({ per_page: 50 });
         setScholarships(res.data || []);
 
-        // Fetch categories (types)
         const typesRes = await scholarshipTypeAPI.list();
         if (typesRes.data && Array.isArray(typesRes.data)) {
           const typeNames = typesRes.data
@@ -42,7 +42,6 @@ export default function ScholarshipPage() {
           setCategories(['All', ...typeNames]);
         }
 
-        // Unread count
         try {
           const countRes = await apiClient.notification.getUnreadCount();
           setUnreadCount(countRes.count || 0);
@@ -56,7 +55,6 @@ export default function ScholarshipPage() {
     };
     fetchData();
 
-    // Load saved from localStorage
     const saved = localStorage.getItem('saved_scholarships');
     if (saved) setSavedScholarships(JSON.parse(saved));
   }, []);
@@ -87,82 +85,93 @@ export default function ScholarshipPage() {
       });
   }, [scholarships, selectedCategory, searchQuery, sortBy]);
 
+  const trendingScholarships = useMemo(() => {
+    return scholarships.slice(0, 4);
+  }, [scholarships]);
+
   if (loading) return <Loader />;
 
   return (
-    <div className="scholarship-portal">
-      {/* Hero Section */}
-      <section className="scholarship-hero">
-        <div className="max-w-7xl mx-auto px-4">
-          <h1>Find Your Future</h1>
-          <p>Explore thousands of verified scholarships and funding opportunities tailored for your academic goals.</p>
-          
-          <div className="mt-8 flex justify-center gap-4">
-            <Link href="/student/scholarship-preferences" className="btn btn-primary flex items-center gap-2">
-              <Settings size={18} />
-              Customize Matches
+    <div className="fb-portal">
+      <div className="fb-container">
+        {/* Left Sidebar */}
+        <aside className="fb-left-sidebar">
+          <div className="sidebar-section">
+            <Link href="/" className="sidebar-item">
+              <div className="sidebar-item-icon"><GraduationCap size={20} /></div>
+              <span>Ofijan Home</span>
             </Link>
-            {savedScholarships.length > 0 && (
-              <button className="btn flex items-center gap-2 bg-white/20 text-white hover:bg-white/30 backdrop-blur-md">
-                <BookmarkCheck size={18} />
-                Saved ({savedScholarships.length})
-              </button>
-            )}
+            <div className={`sidebar-item ${selectedCategory === 'All' ? 'active' : ''}`} onClick={() => setSelectedCategory('All')}>
+              <div className="sidebar-item-icon"><Globe size={20} /></div>
+              <span>All Scholarships</span>
+            </div>
+            <div className="sidebar-item" onClick={() => setSortBy('relevant')}>
+              <div className="sidebar-item-icon"><TrendingUp size={20} /></div>
+              <span>Relevant for You</span>
+            </div>
+            <div className={`sidebar-item ${savedScholarships.length > 0 ? 'active' : ''}`}>
+              <div className="sidebar-item-icon"><Bookmark size={20} /></div>
+              <span>Saved ({savedScholarships.length})</span>
+            </div>
           </div>
-        </div>
-      </section>
-
-      {/* Main Content */}
-      <div className="scholarship-container">
-        {/* Filter Bar */}
-        <div className="filter-bar">
-          <div className="search-input-wrapper">
-            <Search className="search-icon" size={20} />
-            <input 
-              type="text" 
-              className="search-input" 
-              placeholder="Search by title, field, or keyword..." 
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div className="flex items-center gap-3 ml-auto">
-             <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
-               <ArrowUpDown size={16} />
-               Sort:
-             </div>
-             <select 
-               className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-primary/20"
-               value={sortBy}
-               onChange={e => setSortBy(e.target.value as SortOption)}
-             >
-               <option value="deadline">Deadline</option>
-               <option value="amount">Amount</option>
-               <option value="newest">Newest</option>
-             </select>
-          </div>
-        </div>
-
-        {/* Categories */}
-        <div className="mb-10">
-          <div className="category-pills">
-            {categories.map(cat => (
-              <button 
+          
+          <div className="sidebar-divider" />
+          
+          <div className="sidebar-section">
+            <h3 className="sidebar-title">Categories</h3>
+            {categories.slice(1).map(cat => (
+              <div 
                 key={cat} 
-                className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
+                className={`sidebar-item ${selectedCategory === cat ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat)}
               >
-                {cat}
-              </button>
+                <div className="sidebar-item-icon"><Award size={18} /></div>
+                <span>{cat}</span>
+              </div>
             ))}
           </div>
-        </div>
 
-        {/* Grid */}
-        <div className="scholarship-grid">
+          <div className="sidebar-divider" />
+          
+          <div className="sidebar-section">
+            <Link href="/student/scholarship-preferences" className="sidebar-item">
+              <div className="sidebar-item-icon"><Settings size={18} /></div>
+              <span>Preferences</span>
+            </Link>
+          </div>
+        </aside>
+
+        {/* Main Feed */}
+        <main className="fb-main-feed">
+          {/* Search Card */}
+          <div className="fb-search-card">
+            <div className="search-row">
+              <div className="user-avatar-circle">
+                <Search size={20} />
+              </div>
+              <div className="search-mock-input" onClick={() => setIsSearchOpen(true)}>
+                {searchQuery || "Search scholarships, countries, or fields..."}
+              </div>
+            </div>
+            <div className="action-row">
+              <div className="action-button" onClick={() => setSortBy('deadline')}>
+                <Clock size={20} className="text-orange-500" />
+                <span>Deadline</span>
+              </div>
+              <div className="action-button" onClick={() => setSortBy('amount')}>
+                <DollarSign size={20} className="text-green-500" />
+                <span>Amount</span>
+              </div>
+              <div className="action-button" onClick={() => setIsSearchOpen(true)}>
+                <SlidersHorizontal size={20} className="text-blue-500" />
+                <span>Filters</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Feed Items */}
           {filteredScholarships.map(s => (
-            <ScholarshipCard 
+            <ScholarshipPost 
               key={s.id} 
               scholarship={s} 
               isSaved={savedScholarships.includes(s.id)}
@@ -170,23 +179,88 @@ export default function ScholarshipPage() {
               onOpen={() => setSelectedScholarship(s)}
             />
           ))}
-        </div>
 
-        {filteredScholarships.length === 0 && (
-          <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200">
-            <GraduationCap size={64} className="mx-auto text-slate-200 mb-4" />
-            <h3 className="text-xl font-bold text-slate-400">No scholarships matching your criteria</h3>
-            <button 
-              className="mt-4 text-primary font-bold hover:underline"
-              onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
-            >
-              Clear all filters
-            </button>
+          {filteredScholarships.length === 0 && (
+            <div className="fb-post-card p-10 text-center text-slate-500">
+              <GraduationCap size={48} className="mx-auto mb-4 opacity-20" />
+              <p className="font-semibold">No scholarships found in this feed</p>
+              <button 
+                className="mt-2 text-blue-500 font-bold hover:underline"
+                onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
+              >
+                Reset Feed
+              </button>
+            </div>
+          )}
+        </main>
+
+        {/* Right Sidebar */}
+        <aside className="fb-right-sidebar">
+          <div className="right-card">
+            <h3 className="right-card-title">Trending Now</h3>
+            {trendingScholarships.map(s => (
+              <div key={s.id} className="trending-item" onClick={() => setSelectedScholarship(s)}>
+                <img src={s.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} alt="" className="trending-thumb" />
+                <div className="trending-info">
+                  <h4>{s.title}</h4>
+                  <p>{s.country || 'Global'} • {new Date(s.deadline).toLocaleDateString()}</p>
+                </div>
+              </div>
+            ))}
           </div>
-        )}
+
+          <div className="right-card">
+            <h3 className="right-card-title">Suggested Groups</h3>
+            <div className="sidebar-item">
+              <div className="sidebar-item-icon bg-blue-100 text-blue-600"><Globe size={18} /></div>
+              <span>International Students</span>
+            </div>
+            <div className="sidebar-item">
+              <div className="sidebar-item-icon bg-purple-100 text-purple-600"><Award size={18} /></div>
+              <span>STEM Opportunities</span>
+            </div>
+          </div>
+
+          <div className="px-4 py-2 text-[13px] text-slate-500 flex flex-wrap gap-x-2">
+            <span>Privacy</span> · <span>Terms</span> · <span>Advertising</span> · <span>Ad Choices</span> · <span>Cookies</span> · <span>Ofijan © 2026</span>
+          </div>
+        </aside>
       </div>
 
-      {/* Modal */}
+      {/* Modal / Search Overlay */}
+      {isSearchOpen && (
+        <div className="search-overlay" onClick={() => setIsSearchOpen(false)}>
+          <div className="search-modal" onClick={e => e.stopPropagation()}>
+            <div className="search-modal-header">
+              <Search size={20} className="text-slate-400" />
+              <input 
+                autoFocus
+                className="search-modal-input" 
+                placeholder="Search scholarships..." 
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+              />
+              <button onClick={() => setIsSearchOpen(false)}><X size={24} className="text-slate-500" /></button>
+            </div>
+            <div className="p-4">
+              <h4 className="text-sm font-bold text-slate-500 uppercase mb-3">Sort Results</h4>
+              <div className="flex gap-2">
+                {(['deadline', 'amount', 'newest'] as SortOption[]).map(opt => (
+                  <button 
+                    key={opt}
+                    className={`px-4 py-2 rounded-full text-sm font-semibold border ${sortBy === opt ? 'bg-blue-50 border-blue-500 text-blue-600' : 'border-slate-200 text-slate-600'}`}
+                    onClick={() => setSortBy(opt)}
+                  >
+                    {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Details Modal */}
       {selectedScholarship && (
         <ScholarshipModal 
           scholarship={selectedScholarship} 
@@ -199,49 +273,68 @@ export default function ScholarshipPage() {
   );
 }
 
-function ScholarshipCard({ scholarship, isSaved, onToggleSave, onOpen }: { scholarship: Scholarship, isSaved: boolean, onToggleSave: () => void, onOpen: () => void }) {
-  const urgency = scholarship.urgency_level || 'low';
-  
+function ScholarshipPost({ scholarship, isSaved, onToggleSave, onOpen }: any) {
   return (
-    <div className="scholarship-card" onClick={onOpen}>
-      <div className="card-image-area">
-        <img 
-          src={scholarship.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} 
-          className="card-image" 
-          alt={scholarship.title} 
-        />
-        <div className="card-overlay" />
-        
-        <div className="badge-container">
-          <div className="badge badge-primary">{scholarship.education_level || 'General'}</div>
-          {urgency !== 'low' && <div className={`badge ${urgency === 'critical' ? 'badge-urgent' : 'badge-accent'}`}>⏰ {urgency.toUpperCase()}</div>}
+    <div className="fb-post-card">
+      <div className="post-header">
+        <div className="provider-avatar">
+          {scholarship.type?.type_name?.charAt(0) || 'S'}
         </div>
-
-        <button 
-          className="absolute top-4 right-4 p-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/40 transition"
-          onClick={e => { e.stopPropagation(); onToggleSave(); }}
-        >
-          <Heart size={18} fill={isSaved ? "white" : "none"} />
-        </button>
+        <div className="post-header-info">
+          <span className="provider-name" onClick={onOpen}>{scholarship.type?.type_name || 'Scholarship'}</span>
+          <span className="post-timestamp">
+            {scholarship.country || 'Global'} • <Globe size={12} />
+          </span>
+        </div>
+        <div className="ml-auto text-slate-400">
+          <Settings size={18} className="cursor-pointer" />
+        </div>
       </div>
 
-      <div className="card-content">
-        <h3 className="card-title">{scholarship.title}</h3>
-        
-        <div className="card-meta">
-          <div className="meta-item"><MapPin size={14} /> {scholarship.country || 'Global'}</div>
-          <div className="meta-item"><Calendar size={14} /> {new Date(scholarship.deadline).toLocaleDateString()}</div>
-        </div>
+      <div className="post-content">
+        <h3 className="post-title" onClick={onOpen}>{scholarship.title}</h3>
+        <p className="post-description">{scholarship.description}</p>
+      </div>
 
-        <p className="card-description">{scholarship.description}</p>
+      <div className="post-image-container" onClick={onOpen}>
+        <img 
+          src={scholarship.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} 
+          className="post-image" 
+          alt="" 
+        />
+      </div>
 
-        <div className="card-footer">
-          <div className="card-amount">
-            <span className="amount-label">Value</span>
-            <span className="amount-value">{scholarship.amount ? `${scholarship.currency || '$'}${scholarship.amount.toLocaleString()}` : 'Full Funding'}</span>
+      <div className="post-engagement-stats">
+        <div className="flex items-center gap-1">
+          <div className="flex -space-x-1">
+             <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center text-white border-2 border-white scale-90"><DollarSign size={10} /></div>
+             <div className="w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center text-white border-2 border-white scale-90"><Clock size={10} /></div>
           </div>
-          <button className="btn btn-primary">Details</button>
+          <span>Deadline: {new Date(scholarship.deadline).toLocaleDateString()}</span>
         </div>
+        <div className="flex gap-3">
+          <span>{scholarship.amount ? `${scholarship.currency || '$'}${scholarship.amount.toLocaleString()}` : 'Full Funding'}</span>
+        </div>
+      </div>
+
+      <div className="post-actions">
+        <div className={`post-action ${isSaved ? 'active' : ''}`} onClick={onToggleSave}>
+          <Heart size={20} fill={isSaved ? "currentColor" : "none"} />
+          <span>{isSaved ? 'Saved' : 'Save'}</span>
+        </div>
+        <div className="post-action" onClick={onOpen}>
+          <Info size={20} />
+          <span>Details</span>
+        </div>
+        <a 
+          href={scholarship.application_link} 
+          target="_blank" 
+          className="post-action text-blue-600 no-underline"
+          onClick={e => e.stopPropagation()}
+        >
+          <ExternalLink size={20} />
+          <span>Apply</span>
+        </a>
       </div>
     </div>
   );
@@ -257,13 +350,13 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
             className="w-full h-full object-cover" 
             alt={scholarship.title} 
           />
-          <div className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
           <button className="modal-close" onClick={onClose}><X size={24} /></button>
           
           <div className="absolute bottom-8 left-8 right-8 text-white">
             <div className="flex gap-2 mb-4">
-              <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold">{scholarship.education_level}</span>
-              <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold">{scholarship.type?.type_name || 'Scholarship'}</span>
+              <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold">{scholarship.education_level || 'General'}</span>
+              <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold uppercase">{scholarship.type?.type_name || 'Scholarship'}</span>
             </div>
             <h2 className="text-3xl font-extrabold">{scholarship.title}</h2>
           </div>
@@ -295,17 +388,17 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
           </div>
 
           <div className="prose max-w-none text-slate-600 leading-relaxed">
-            <h3 className="section-title"><Info size={20} className="text-primary" /> Overview</h3>
-            <p>{scholarship.description}</p>
+            <h3 className="section-title text-slate-900"><Info size={20} className="text-blue-500" /> Overview</h3>
+            <p className="text-lg">{scholarship.description}</p>
 
             {scholarship.requirements && (
               <>
-                <h3 className="section-title"><CheckCircle size={20} className="text-primary" /> Requirements</h3>
-                <div className="requirement-list">
+                <h3 className="section-title text-slate-900 mt-8"><CheckCircle size={20} className="text-green-500" /> Requirements</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {scholarship.requirements.split('\n').filter((l: string) => l.trim()).map((req: string, i: number) => (
-                    <div key={i} className="list-item">
-                      <CheckCircle className="item-icon" size={16} />
-                      {req.replace(/^[•\-\*]\s*/, '')}
+                    <div key={i} className="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                      <CheckCircle className="text-green-500 shrink-0 mt-1" size={16} />
+                      <span className="text-sm font-medium">{req.replace(/^[•\-\*]\s*/, '')}</span>
                     </div>
                   ))}
                 </div>
@@ -314,12 +407,12 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
 
             {scholarship.benefits && (
               <>
-                <h3 className="section-title"><Award size={20} className="text-primary" /> Benefits</h3>
-                <div className="benefit-list">
+                <h3 className="section-title text-slate-900 mt-8"><Award size={20} className="text-amber-500" /> Benefits</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {scholarship.benefits.split('\n').filter((l: string) => l.trim()).map((ben: string, i: number) => (
-                    <div key={i} className="list-item">
-                      <Award className="item-icon text-amber-500" size={16} />
-                      {ben.replace(/^[•\-\*]\s*/, '')}
+                    <div key={i} className="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                      <Award className="text-amber-500 shrink-0 mt-1" size={16} />
+                      <span className="text-sm font-medium">{ben.replace(/^[•\-\*]\s*/, '')}</span>
                     </div>
                   ))}
                 </div>
@@ -327,21 +420,22 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
             )}
           </div>
 
-          <div className="mt-12 flex gap-4">
+          <div className="mt-12 pt-8 border-t border-slate-100 flex gap-4">
             <a 
               href={scholarship.application_link} 
               target="_blank" 
-              className="btn btn-primary flex-1 text-center flex items-center justify-center gap-2 py-4"
+              className="flex-1 bg-blue-600 text-white font-bold py-4 rounded-xl text-center flex items-center justify-center gap-2 hover:bg-blue-700 transition"
             >
               Apply Now <ExternalLink size={18} />
             </a>
             <button 
-              className="btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-6"
+              className={`px-6 rounded-xl border transition flex items-center gap-2 font-bold ${isSaved ? 'bg-red-50 border-red-200 text-red-500' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}`}
               onClick={onToggleSave}
             >
-              <Heart size={20} fill={isSaved ? "currentColor" : "none"} className={isSaved ? "text-red-500" : ""} />
+              <Heart size={20} fill={isSaved ? "currentColor" : "none"} />
+              {isSaved ? 'Saved' : 'Save'}
             </button>
-            <button className="btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-6">
+            <button className="px-6 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
               <Share2 size={20} />
             </button>
           </div>

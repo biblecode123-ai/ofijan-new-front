@@ -257,6 +257,8 @@ export interface DashboardStats {
   timeSpent?: string;
   rank?: string | number;
   current_rank?: number;
+  active_students?: number;
+  total_active_students?: number;
 }
 
 export interface StudentDashboard {

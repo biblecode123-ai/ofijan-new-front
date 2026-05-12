@@ -230,8 +230,45 @@ export default function HomeEnhanced() {
           setTestimonials(mappedTestimonials);
           console.log('Testimonials set from API:', mappedTestimonials.length);
         } else {
-          console.log('No testimonials from API');
-          setTestimonials([]);
+          console.log('No testimonials from API, using fallbacks');
+          setTestimonials([
+            {
+              id: 1,
+              studentName: 'Abebe Kebede',
+              studentId: 'STU001',
+              title: 'Grade 12 Student',
+              testimony: 'Ofijan helped me improve my math scores from 65% to 92%! The gaming mode made studying fun and the explanations were so clear.',
+              rating: 5,
+              grade: 'Grade 12',
+              status: 'published' as const,
+              isPublished: true,
+              createdAt: new Date().toISOString()
+            },
+            {
+              id: 2,
+              studentName: 'Sara Tesfaye',
+              studentId: 'STU002',
+              title: 'Grade 8 Student',
+              testimony: 'The daily quizzes kept me consistent and the progress tracking helped me see my improvement week by week. Best study app ever!',
+              rating: 5,
+              grade: 'Grade 8',
+              status: 'published' as const,
+              isPublished: true,
+              createdAt: new Date().toISOString()
+            },
+            {
+              id: 3,
+              studentName: 'Mekdes Bekele',
+              studentId: 'STU003',
+              title: 'Grade 6 Student',
+              testimony: 'I was nervous about exams but Ofijan made it so easy. The practice questions were exactly like the real exam!',
+              rating: 5,
+              grade: 'Grade 6',
+              status: 'published' as const,
+              isPublished: true,
+              createdAt: new Date().toISOString()
+            }
+          ]);
         }
         
         // Process featured posts

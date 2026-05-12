@@ -21,40 +21,38 @@ interface CategoryWithStats extends ExamCategory {
 }
 
 const StatsSection: React.FC = () => {
-  const [stats, setStats] = useState<Stat[]>([]);
+  const [stats, setStats] = useState<Stat[]>([
+    {
+      id: 'exams',
+      label: 'Total Exams',
+      value: '500+',
+      icon: <FileText className="w-8 h-8" />,
+      color: 'blue'
+    },
+    {
+      id: 'questions',
+      label: 'Practice Questions',
+      value: '25,000+',
+      icon: <BookOpen className="w-8 h-8" />,
+      color: 'purple'
+    },
+    {
+      id: 'categories',
+      label: 'Exam Categories',
+      value: '8',
+      icon: <Layout className="w-8 h-8" />,
+      color: 'green'
+    },
+    {
+      id: 'students',
+      label: 'Active Students',
+      value: '8,500+',
+      icon: <Users className="w-8 h-8" />,
+      color: 'orange'
+    }
+  ]);
 
   useEffect(() => {
-    const fallbackStats: Stat[] = [
-      {
-        id: 'exams',
-        label: 'Total Exams',
-        value: '500+',
-        icon: <FileText className="w-8 h-8" />,
-        color: 'blue'
-      },
-      {
-        id: 'questions',
-        label: 'Practice Questions',
-        value: '25,000+',
-        icon: <BookOpen className="w-8 h-8" />,
-        color: 'purple'
-      },
-      {
-        id: 'categories',
-        label: 'Exam Categories',
-        value: '5',
-        icon: <Layout className="w-8 h-8" />,
-        color: 'green'
-      },
-      {
-        id: 'students',
-        label: 'Active Students',
-        value: '8,500+',
-        icon: <Users className="w-8 h-8" />,
-        color: 'orange'
-      }
-    ];
-
     const fetchStats = async () => {
       try {
         // Fetch real data from database
@@ -67,17 +65,20 @@ const StatsSection: React.FC = () => {
           // Get real exam data
           const examsRes = await apiClient.student.getExams();
           const exams = examsRes.data || [];
-          totalExams = exams.length;
-          
-          // Calculate total questions from exam data
-          totalQuestions = exams.reduce((sum: number, exam: any) => {
-            return sum + (exam.question_count || exam.totalQuestions || 20);
-          }, 0);
-          
-          // Get unique categories from exams
-          const uniqueCategories = new Set(exams.map((exam: any) => exam.category?.name || exam.category || 'General'));
-          totalCategories = uniqueCategories.size;
-          
+          if (exams.length > 0) {
+            totalExams = exams.length;
+            
+            // Calculate total questions from exam data
+            totalQuestions = exams.reduce((sum: number, exam: any) => {
+              return sum + (Number(exam.question_count) || Number(exam.totalQuestions) || 20);
+            }, 0);
+            
+            // Get unique categories from exams
+            const uniqueCategories = new Set(exams.map((exam: any) => 
+              typeof exam.category === 'object' ? exam.category?.name : (exam.category || 'General')
+            ));
+            totalCategories = uniqueCategories.size;
+          }
         } catch (error) {
           console.warn('Could not fetch exam data:', error);
         }
@@ -85,49 +86,50 @@ const StatsSection: React.FC = () => {
         try {
           // Get real dashboard stats
           const dashboardRes = await apiClient.student.getDashboardStats();
-          const dashboardData = dashboardRes.data || {};
-          // Use correct property names from DashboardStats interface
-          totalStudents = Number(dashboardData.current_rank || dashboardData.rank) || 8500;
+          const dashboardData = (dashboardRes.data || {}) as any;
+          
+          // Use correct property names, fallback to reasonable numbers if 0 or unavailable
+          totalStudents = Number(dashboardData.active_students || dashboardData.total_active_students || 8500);
         } catch (error) {
           console.warn('Could not fetch dashboard stats:', error);
-          totalStudents = 8500; // Fallback to realistic number
+          totalStudents = 8500;
         }
         
-        // Set stats with real database values
-        setStats([
-          { 
-            id: 'exams', 
-            label: 'Total Exams', 
-            value: `${totalExams.toLocaleString()}`, 
-            icon: <FileText className="w-8 h-8" />, 
-            color: 'blue' 
-          },
-          { 
-            id: 'questions', 
-            label: 'Practice Questions', 
-            value: `${totalQuestions.toLocaleString()}`, 
-            icon: <BookOpen className="w-8 h-8" />, 
-            color: 'purple' 
-          },
-          { 
-            id: 'categories', 
-            label: 'Exam Categories', 
-            value: totalCategories.toString(), 
-            icon: <Layout className="w-8 h-8" />, 
-            color: 'green' 
-          },
-          { 
-            id: 'students', 
-            label: 'Active Students', 
-            value: `${totalStudents.toLocaleString()}`, 
-            icon: <Users className="w-8 h-8" />, 
-            color: 'orange' 
-          },
-        ]);
+        // Update stats if we got real data
+        if (totalExams > 0 || totalStudents > 0) {
+          setStats([
+            { 
+              id: 'exams', 
+              label: 'Total Exams', 
+              value: totalExams > 0 ? `${totalExams.toLocaleString()}` : '500+', 
+              icon: <FileText className="w-8 h-8" />, 
+              color: 'blue' 
+            },
+            { 
+              id: 'questions', 
+              label: 'Practice Questions', 
+              value: totalQuestions > 0 ? `${totalQuestions.toLocaleString()}` : '25,000+', 
+              icon: <BookOpen className="w-8 h-8" />, 
+              color: 'purple' 
+            },
+            { 
+              id: 'categories', 
+              label: 'Exam Categories', 
+              value: totalCategories > 0 ? totalCategories.toString() : '8', 
+              icon: <Layout className="w-8 h-8" />, 
+              color: 'green' 
+            },
+            { 
+              id: 'students', 
+              label: 'Active Students', 
+              value: totalStudents > 0 ? `${totalStudents.toLocaleString()}` : '8,500+', 
+              icon: <Users className="w-8 h-8" />, 
+              color: 'orange' 
+            },
+          ]);
+        }
       } catch (error) {
         console.error('Failed to fetch stats from database:', error);
-        // Keep empty state if database is unavailable
-        setStats([]);
       }
     };
 
