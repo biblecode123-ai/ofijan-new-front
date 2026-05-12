@@ -53,7 +53,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         const res = await apiClient.student.getExamsByCategory(slug, page);
         
         // Map API response to ExamCard format
-        const mappedExams = (res.data || []).map((exam) => {
+        const mappedExams = (res.data || []).map((exam: any) => {
           const examRecord = exam as unknown as Record<string, unknown>;
           const categoryData = examRecord.category as Record<string, unknown> | string;
           
