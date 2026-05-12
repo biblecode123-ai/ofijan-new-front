@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '@shared/lib/apiClient';
 import { Download, Search, BookOpen, FileText, Lock, Layout, FileType } from 'lucide-react';
@@ -7,6 +9,7 @@ import { StudyMaterial } from '@shared/lib/apiTypes';
 export default function StudyMaterialsPage() {
   const [materials, setMaterials] = useState<StudyMaterial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [categories, setCategories] = useState<string[]>(['All']);
@@ -14,16 +17,20 @@ export default function StudyMaterialsPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true);
+        setError(null);
         const response = await apiClient.studyMaterials.list();
         // Handle both { data: [] } and direct [] formats
         const data = Array.isArray(response) ? response : (response?.data || []);
-        setMaterials(data);
+        setMaterials(Array.isArray(data) ? data : []);
         
         // Extract unique categories
-        const uniqueCategories = ['All', ...new Set(data.map(m => m?.category).filter(Boolean) as string[])];
+        const uniqueCategories = ['All', ...new Set((data || []).map((m: StudyMaterial) => m?.category).filter(Boolean) as string[])];
         setCategories(uniqueCategories);
-      } catch (error) {
-        console.error('Failed to fetch study materials', error);
+      } catch (err) {
+        console.error('Failed to fetch study materials', err);
+        setError('Unable to load study materials. Please try again later.');
+        setMaterials([]);
       } finally {
         setLoading(false);
       }
@@ -38,9 +45,12 @@ export default function StudyMaterialsPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const handleDownload = async (id: number, title: string) => {
+  const handleDownload = async (id: number | string, title: string) => {
     try {
       const blob = await apiClient.studyMaterials.download(id);
+      if (!blob || blob.size === 0) {
+        throw new Error('Empty file');
+      }
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -49,12 +59,23 @@ export default function StudyMaterialsPage() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    } catch (error: any) {
+    } catch (err) {
+      console.error('Download failed:', err);
       alert('Failed to download material. You might need a premium subscription.');
     }
   };
 
   if (loading) return <Loader />;
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 pt-24 pb-12 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 font-medium">{error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 pt-24 pb-12">
