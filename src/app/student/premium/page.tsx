@@ -1,3 +1,5 @@
+"use client";
+
 import StudentLayout from "@shared/components/StudentLayout";
 import { useState, useEffect } from "react";
 import { Crown, CheckCircle, Clock, Users, Star, Zap, Shield, BookOpen, Gamepad2, FileText, TrendingUp } from "lucide-react";
