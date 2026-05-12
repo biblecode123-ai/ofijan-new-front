@@ -92,6 +92,7 @@ export default function RegisterPage() {
     const errors: Record<string, string> = {};
     
     if (!name.trim()) errors.name = 'Full name is required';
+    else if (!/^[\p{L}\s\-\.]+$/u.test(name)) errors.name = 'Name can only contain letters, spaces, hyphens, and periods';
     if (!email.trim()) errors.email = 'Email is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Invalid email format';
     
@@ -100,7 +101,9 @@ export default function RegisterPage() {
     
     if (!telegramId.trim()) errors.telegramId = 'Telegram username is required';
     if (password.length < 8) errors.password = 'Password must be at least 8 characters';
-    else if (passwordStrength < 3) errors.password = 'Password is too weak';
+    else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/.test(password)) {
+      errors.password = 'Password must include uppercase, lowercase, number, and a special character (@$!%*?&)';
+    }
     if (password !== confirmPassword) errors.confirmPassword = 'Passwords do not match';
     
     if (!agreeToTerms) errors.agreeToTerms = 'You must agree to the terms and conditions';
@@ -177,10 +180,16 @@ export default function RegisterPage() {
         }),
       });
 
-      const data = (await response.json()) as { error?: string, token?: string };
+      const data = (await response.json()) as { error?: string, message?: string, errors?: Record<string, string[]>, token?: string };
 
       if (!response.ok) {
-        setError(data.error ?? 'Registration failed. Please try again.');       
+        // Handle Laravel validation errors specifically
+        if (data.errors) {
+          const firstError = Object.values(data.errors)[0][0];
+          setError(firstError);
+        } else {
+          setError(data.error ?? data.message ?? 'Registration failed. Please try again.');
+        }
         return;
       }
 

@@ -15,6 +15,8 @@ interface Template {
 
 export default function TemplatesPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -22,14 +24,21 @@ export default function TemplatesPage() {
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
       try {
-        const response = await apiClient.templates.list();
+        const response = await apiClient.templates.list(currentPage);
         const data = response.data as unknown as Template[];
         setTemplates(data || []);
         
-        // Extract unique categories
-        const uniqueCategories = ['All', ...new Set((data || []).map(t => t.category))];
-        setCategories(uniqueCategories);
+        if (response.pagination) {
+          setTotalPages(response.pagination.last_page);
+        }
+
+        // Extract unique categories (ideally this should be a separate API call, but we can keep it here for now)
+        if (categories.length <= 1) {
+          const uniqueCategories = ['All', ...new Set((data || []).map(t => t.category))];
+          setCategories(uniqueCategories);
+        }
       } catch (error) {
         console.error('Failed to fetch templates', error);
       } finally {
@@ -37,7 +46,7 @@ export default function TemplatesPage() {
       }
     };
     fetchData();
-  }, []);
+  }, [currentPage]);
 
   const filteredTemplates = templates.filter(t => {
     const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -154,6 +163,41 @@ export default function TemplatesPage() {
             <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">No templates found</h2>
             <p className="text-gray-600">Try adjusting your search or category filters.</p>
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="mt-12 flex justify-center items-center gap-4">
+            <button
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="px-6 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 font-medium disabled:opacity-50 hover:bg-gray-50 transition-all shadow-sm"
+            >
+              Previous
+            </button>
+            <div className="flex gap-2">
+              {[...Array(totalPages)].map((_, i) => (
+                <button
+                  key={i + 1}
+                  onClick={() => setCurrentPage(i + 1)}
+                  className={`w-10 h-10 rounded-xl font-bold transition-all ${
+                    currentPage === i + 1
+                      ? 'bg-primary text-white shadow-lg'
+                      : 'bg-white text-gray-400 border border-gray-100 hover:border-primary'
+                  }`}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="px-6 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 font-medium disabled:opacity-50 hover:bg-gray-50 transition-all shadow-sm"
+            >
+              Next
+            </button>
           </div>
         )}
       </div>

@@ -2111,11 +2111,12 @@ export const templateAPI = {
   },
 
   /**
-   * List templates
-   * GET /api/templates
+   * List templates with pagination
+   * GET /api/templates?page={page}
    */
-  list: async (): Promise<{ data: { id: number; title: string; thumbnail?: string; category?: string; is_premium?: boolean }[] }> => {
-    return fetchAPI<{ data: { id: number; title: string; thumbnail?: string; category?: string; is_premium?: boolean }[] }>('/templates');
+  list: async (page?: number): Promise<{ data: { id: number; title: string; thumbnail?: string; category?: string; is_premium?: boolean }[]; pagination?: { current_page: number; last_page: number; per_page: number; total: number } }> => {
+    const url = page ? `/templates?page=${page}` : '/templates';
+    return fetchAPI<{ data: { id: number; title: string; thumbnail?: string; category?: string; is_premium?: boolean }[]; pagination?: { current_page: number; last_page: number; per_page: number; total: number } }>(url);
   },
 
   /**
@@ -2136,14 +2137,14 @@ export const templateAPI = {
     });
   },
 
-/**
-    * Get my template downloads
-    * GET /api/my-template-downloads
-    */
-    getMyDownloads: async (): Promise<{ data: import('./apiTypes').TemplateDownload[] }> => {
-      return fetchAPI<{ data: import('./apiTypes').TemplateDownload[] }>('/my-template-downloads');
-    },
-  };
+  /**
+   * Get my template downloads
+   * GET /api/my-template-downloads
+   */
+  getMyDownloads: async (): Promise<{ data: import('./apiTypes').TemplateDownload[] }> => {
+    return fetchAPI<{ data: import('./apiTypes').TemplateDownload[] }>('/my-template-downloads');
+  },
+};
 
 
 // ============================================================================

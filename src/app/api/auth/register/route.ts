@@ -18,6 +18,8 @@ export async function POST(request: Request) {
         email,
         password,
         password_confirmation: password,
+        telegram_username: telegramUsername,
+        phone_number: phone,
         role: "student"
       }),
     });
