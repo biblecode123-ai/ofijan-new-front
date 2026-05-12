@@ -156,23 +156,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               </>
             ) : (
               <>
-                <p className="text-xl text-gray-600 mb-4">
-                  {authRequired ? authMessage : 'No questions available for this exam'}
+                <p className="text-xl text-gray-600 mb-6">
+                  {authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
                 </p>
                  {authRequired && (
-                   <div className="mb-6 flex items-center justify-center gap-3">
-                     <Link href="/login" className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition">
-                       Login to continue
+                   <div className="flex flex-col items-center gap-4 mb-8">
+                     <Link href="/login" className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg">
+                       Login to Continue
                      </Link>
-                     <Link href="/register" className="inline-block px-6 py-3 bg-card-bg border border-primary text-primary hover:bg-gray-50 rounded-lg transition">
-                       Create account
+                     <Link href="/register" className="px-8 py-3 bg-white border-2 border-primary text-primary hover:bg-gray-50 font-bold rounded-xl transition">
+                       Create Free Account
                      </Link>
                    </div>
                  )}
-                <div className="text-xs text-red-500 mb-4 bg-red-50 p-4 border border-red-200 text-left overflow-auto max-h-64 mb-6 whitespace-pre-wrap">
-                   DEBUG LOG:<br/>
-                   {debugLog}
-                </div>
               </>
             )}
             
