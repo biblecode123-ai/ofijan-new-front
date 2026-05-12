@@ -291,6 +291,7 @@ const BlogListingPage: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'latest' | 'trending' | 'featured'>('latest');
+  const [ads, setAds] = useState<any[]>([]);
 
   useTrafficTracker('blog');
 
@@ -303,7 +304,7 @@ const BlogListingPage: React.FC = () => {
       if (data.length === 0) { 
         setHasMore(false); 
       }
-      setPosts(prev => append ? [...prev, ...data] : data);
+      setPosts((prev: Post[]) => append ? [...prev, ...data] : data);
       setHasMore(data.length >= 10);
     } catch (err) {
       console.error('Error fetching posts:', err);
@@ -314,7 +315,20 @@ const BlogListingPage: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { fetchPosts(1); }, [fetchPosts]);
+  const fetchAds = useCallback(async () => {
+    try {
+      // Fetch active ads from the backend
+      const res = await apiClient.ads.getActiveAds();
+      if (res?.data) setAds(res.data);
+    } catch (e) {
+      console.warn('Ads API fetch failed or not reachable:', e);
+    }
+  }, []);
+
+  useEffect(() => { 
+    fetchPosts(1); 
+    fetchAds();
+  }, [fetchPosts, fetchAds]);
 
   const loadMore = () => {
     const next = page + 1;
@@ -322,14 +336,64 @@ const BlogListingPage: React.FC = () => {
     fetchPosts(next, true);
   };
 
-  const filtered = posts.filter(p =>
+  const filtered = posts.filter((p: Post) =>
     !searchQuery || p.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
-    <div style={styles.pageWrap}>
-      {/* CSS animations */}
+    <div className="blog-page-container">
       <style>{`
+        .blog-page-container {
+          min-height: 100vh;
+          background: #f0f2f5;
+          padding-top: 20px;
+          padding-bottom: 40px;
+        }
+        .blog-layout {
+          max-width: 1200px;
+          margin: 0 auto;
+          display: grid;
+          grid-template-columns: 280px 1fr 320px;
+          gap: 32px;
+          padding: 0 16px;
+        }
+        .blog-nav-column { display: block; }
+        .blog-feed-column { width: 100%; max-width: 680px; margin: 0 auto; }
+        .blog-ads-column { display: block; }
+
+        @media (max-width: 1100px) {
+          .blog-layout { grid-template-columns: 240px 1fr; }
+          .blog-ads-column { display: none; }
+        }
+        @media (max-width: 768px) {
+          .blog-layout { grid-template-columns: 1fr; }
+          .blog-nav-column { display: none; }
+          .blog-page-container { padding-top: 10px; }
+        }
+
+        .ad-container {
+          background: #fff;
+          border-radius: 12px;
+          padding: 16px;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+          margin-bottom: 16px;
+          position: sticky;
+          top: 80px;
+        }
+        .ad-title { font-size: 13px; font-weight: 600; color: #65676b; margin-bottom: 12px; text-transform: uppercase; }
+        .ad-content { border-radius: 8px; overflow: hidden; background: #f0f2f5; }
+        .ad-placeholder { 
+          aspect-ratio: 16/9; 
+          display: flex; 
+          align-items: center; 
+          justify-content: center; 
+          flex-direction: column;
+          color: #999;
+          font-size: 12px;
+          text-align: center;
+          padding: 20px;
+        }
+
         @keyframes fadeSlideUp {
           from { opacity: 0; transform: translateY(20px); }
           to { opacity: 1; transform: translateY(0); }
@@ -345,81 +409,148 @@ const BlogListingPage: React.FC = () => {
         .tab-btn:hover { background: rgba(89,79,182,0.06) !important; }
       `}</style>
 
-      <div style={styles.feedContainer}>
-        {/* Header card */}
-        <div style={styles.headerCard}>
-          <div style={styles.headerTop}>
-            <div>
-              <h1 style={styles.pageTitle}>
-                <Sparkles size={24} style={{ color: '#594fb6' }} /> Ofijan Feed
-              </h1>
-              <p style={styles.pageSubtitle}>Study tips, exam strategies & campus news</p>
+      <div className="blog-layout">
+        {/* Left Nav (Navigation/Filters) */}
+        <aside className="blog-nav-column">
+           <div style={{ position: 'sticky', top: 80 }}>
+             <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+               <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Navigation</h3>
+               <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                 <button onClick={() => setActiveTab('latest')} style={{ ...styles.navItem, color: activeTab === 'latest' ? '#594fb6' : '#65676b', background: activeTab === 'latest' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><Clock size={18} /> Recent Activity</button>
+                 <button onClick={() => setActiveTab('trending')} style={{ ...styles.navItem, color: activeTab === 'trending' ? '#594fb6' : '#65676b', background: activeTab === 'trending' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><TrendingUp size={18} /> Trending Now</button>
+                 <button onClick={() => setActiveTab('featured')} style={{ ...styles.navItem, color: activeTab === 'featured' ? '#594fb6' : '#65676b', background: activeTab === 'featured' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><Sparkles size={18} /> Featured Stories</button>
+               </nav>
+             </div>
+           </div>
+        </aside>
+
+        {/* Center Feed */}
+        <main className="blog-feed-column">
+          {/* Header card */}
+          <div style={styles.headerCard}>
+            <div style={styles.headerTop}>
+              <div>
+                <h1 style={styles.pageTitle}>
+                  <Sparkles size={24} style={{ color: '#594fb6' }} /> Ofijan Feed
+                </h1>
+                <p style={styles.pageSubtitle}>Study tips, exam strategies & campus news</p>
+              </div>
+            </div>
+
+            {/* Search */}
+            <div style={styles.searchWrap}>
+              <Search size={18} style={{ color: '#65676b', flexShrink: 0 }} />
+              <input
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search posts..."
+                style={styles.searchInput}
+              />
+            </div>
+
+            {/* Tabs (Hidden on Desktop, shown on Mobile) */}
+            <div className="md:hidden" style={styles.tabRow}>
+              {(['latest', 'trending', 'featured'] as const).map(tab => (
+                <button
+                  key={tab}
+                  className="tab-btn"
+                  onClick={() => setActiveTab(tab)}
+                  style={{
+                    ...styles.tabBtn,
+                    color: activeTab === tab ? '#594fb6' : '#65676b',
+                    borderBottom: activeTab === tab ? '3px solid #594fb6' : '3px solid transparent',
+                    fontWeight: activeTab === tab ? 600 : 400,
+                  }}
+                >
+                  {tab === 'trending' && <TrendingUp size={16} />}
+                  {tab === 'latest' && <Clock size={16} />}
+                  {tab === 'featured' && <Sparkles size={16} />}
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Search */}
-          <div style={styles.searchWrap}>
-            <Search size={18} style={{ color: '#65676b', flexShrink: 0 }} />
-            <input
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search posts..."
-              style={styles.searchInput}
-            />
-          </div>
+          {/* Posts feed */}
+          {loading ? (
+            <>
+              <PostSkeleton />
+              <PostSkeleton />
+              <PostSkeleton />
+            </>
+          ) : filtered.length === 0 ? (
+            <div style={styles.emptyState}>
+              <Search size={48} style={{ color: '#bbb' }} />
+              <p style={{ fontSize: 18, color: '#65676b', marginTop: 12 }}>No posts found</p>
+              <p style={{ color: '#999', fontSize: 14 }}>Try a different search term</p>
+            </div>
+          ) : (
+            <>
+              {filtered.map((post: Post, i: number) => (
+                <React.Fragment key={post.id}>
+                  <PostCard post={post} index={i} />
+                  {/* Inline Ad Slot every 3 posts */}
+                  {i % 3 === 2 && (
+                    <div className="fb-post-card" style={{ ...styles.card, padding: 16 }}>
+                      <div className="ad-title">Sponsored</div>
+                      <div className="ad-content">
+                        <div className="ad-placeholder">
+                          <TrendingUp size={24} style={{ marginBottom: 8, opacity: 0.5 }} />
+                          <strong>Boost your grades with Ofijan Premium</strong>
+                          <span>Get unlimited access to all exams and gaming modes.</span>
+                          <Link href="/pricing" style={{ marginTop: 12, padding: '8px 16px', background: '#594fb6', color: '#fff', borderRadius: 8, textDecoration: 'none', fontWeight: 600 }}>Upgrade Now</Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+              {hasMore && (
+                <button onClick={loadMore} disabled={loadingMore} style={styles.loadMoreBtn}>
+                  {loadingMore ? (
+                    <span style={styles.spinner} />
+                  ) : (
+                    <><ChevronDown size={18} /> Load more posts</>
+                  )}
+                </button>
+              )}
+            </>
+          )}
+        </main>
 
-          {/* Tabs */}
-          <div style={styles.tabRow}>
-            {(['latest', 'trending', 'featured'] as const).map(tab => (
-              <button
-                key={tab}
-                className="tab-btn"
-                onClick={() => setActiveTab(tab)}
-                style={{
-                  ...styles.tabBtn,
-                  color: activeTab === tab ? '#594fb6' : '#65676b',
-                  borderBottom: activeTab === tab ? '3px solid #594fb6' : '3px solid transparent',
-                  fontWeight: activeTab === tab ? 600 : 400,
-                }}
-              >
-                {tab === 'trending' && <TrendingUp size={16} />}
-                {tab === 'latest' && <Clock size={16} />}
-                {tab === 'featured' && <Sparkles size={16} />}
-                {tab.charAt(0).toUpperCase() + tab.slice(1)}
-              </button>
-            ))}
+        {/* Right Sidebar (Ads) */}
+        <aside className="blog-ads-column">
+          <div className="ad-container">
+            <div className="ad-title">Promoted</div>
+            <div className="ad-content">
+              {ads.length > 0 ? (
+                ads.map((ad: any) => (
+                  <div key={ad.id} style={{ marginBottom: 12 }}>
+                    <img src={ad.image_url} alt={ad.title} style={{ width: '100%', borderRadius: 8 }} />
+                    <p style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>{ad.title}</p>
+                    <a href={ad.link} style={{ fontSize: 12, color: '#594fb6' }}>Learn More</a>
+                  </div>
+                ))
+              ) : (
+                <div className="ad-placeholder" style={{ minHeight: 200 }}>
+                  <Sparkles size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
+                  <p>Your Custom Ad Here</p>
+                  <p style={{ fontSize: 11, opacity: 0.7 }}>Advertise with Ofijan to reach thousands of students.</p>
+                  <button style={{ marginTop: 12, border: '1px solid #594fb6', color: '#594fb6', background: 'transparent', padding: '6px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600 }}>Contact Us</button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-
-        {/* Posts feed */}
-        {loading ? (
-          <>
-            <PostSkeleton />
-            <PostSkeleton />
-            <PostSkeleton />
-          </>
-        ) : filtered.length === 0 ? (
-          <div style={styles.emptyState}>
-            <Search size={48} style={{ color: '#bbb' }} />
-            <p style={{ fontSize: 18, color: '#65676b', marginTop: 12 }}>No posts found</p>
-            <p style={{ color: '#999', fontSize: 14 }}>Try a different search term</p>
+          
+          <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', marginTop: 16 }}>
+            <h4 style={{ fontSize: 14, fontWeight: 700, color: '#65676b', marginBottom: 12 }}>Trending Categories</h4>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {['Entrance Exams', 'Scholarships', 'Job Tips', 'Study Hacks', 'University News'].map(tag => (
+                <span key={tag} style={{ background: '#f0f2f5', padding: '6px 12px', borderRadius: 16, fontSize: 12, color: '#1c1e21', fontWeight: 500 }}>{tag}</span>
+              ))}
+            </div>
           </div>
-        ) : (
-          <>
-            {filtered.map((post, i) => (
-              <PostCard key={post.id} post={post} index={i} />
-            ))}
-            {hasMore && (
-              <button onClick={loadMore} disabled={loadingMore} style={styles.loadMoreBtn}>
-                {loadingMore ? (
-                  <span style={styles.spinner} />
-                ) : (
-                  <><ChevronDown size={18} /> Load more posts</>
-                )}
-              </button>
-            )}
-          </>
-        )}
+        </aside>
       </div>
     </div>
   );
@@ -501,8 +632,6 @@ const styles: Record<string, React.CSSProperties> = {
   // Empty
   emptyState: { textAlign: 'center' as const, padding: '60px 20px', background: '#fff', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' },
 
-  // Skeleton
-  skeletonCircle: { borderRadius: '50%', background: 'linear-gradient(90deg,#e4e6eb 25%,#f0f2f5 50%,#e4e6eb 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite' },
-  skeletonLine: { height: 14, borderRadius: 6, background: 'linear-gradient(90deg,#e4e6eb 25%,#f0f2f5 50%,#e4e6eb 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite' },
-  skeletonBlock: { height: 200, borderRadius: 8, background: 'linear-gradient(90deg,#e4e6eb 25%,#f0f2f5 50%,#e4e6eb 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite' },
+  // Navigation
+  navItem: { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, fontSize: 15, fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s', width: '100%' },
 };

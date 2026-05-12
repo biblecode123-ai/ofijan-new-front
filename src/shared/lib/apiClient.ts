@@ -2221,6 +2221,27 @@ export const adminAPI = {
 
 
 // ============================================================================
+// ADS API
+// ============================================================================
+
+export const adsAPI = {
+  /**
+   * Get active advertisements
+   * GET /api/ads/active
+   */
+  getActiveAds: async (): Promise<{ data: any[] }> => {
+    try {
+      const res = await fetchAPI('/ads/active');
+      return { data: (res as any).data || [] };
+    } catch (e) {
+      console.error('Failed to fetch active ads:', e);
+      return { data: [] };
+    }
+  }
+};
+
+
+// ============================================================================
 // LEGACY API CLIENT (Backward Compatibility)
 // ============================================================================
 
@@ -2294,6 +2315,7 @@ blog: blogAPI,
    academic: academicAPI,
    sync: syncAPI,
    admin: adminAPI,
+   ads: adsAPI,
 };
 
 // Default export
