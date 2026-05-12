@@ -204,13 +204,13 @@ export default function HomeEnhanced() {
         // Process exams
         if (indexData.exams && indexData.exams.length > 0) {
           console.log('Processing exams from API:', indexData.exams.length);
-          const mappedExams = (indexData.exams as ExamData[]).map((exam: ExamData) => ({
+          const mappedExams = (indexData.exams as any[]).map((exam: any) => ({
             id: String(exam.id),
             name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
             category: exam.category || exam.category_name || exam.exam_type || 'Uncategorized',
             topic: exam.topic || exam.exam_type || 'General',
-            totalQuestions: exam.totalQuestions || exam.question_count || 10,
-            duration: exam.duration || exam.total_time || 60,
+            totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0),
+            duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
             hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
             isPremium: exam.isPremium === true || exam.is_premium === true,
           }));
@@ -224,13 +224,13 @@ export default function HomeEnhanced() {
             const examsData = await indexAPI.getPublicExams();
             console.log('Direct exams API response:', examsData);
             if (examsData.data && examsData.data.length > 0) {
-              const mappedExams = (examsData.data as ExamData[]).map((exam: ExamData) => ({
+              const mappedExams = (examsData.data as any[]).map((exam: any) => ({
                 id: String(exam.id),
                 name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
                 category: exam.category || exam.category_name || exam.exam_type || 'Uncategorized',
                 topic: exam.topic || exam.exam_type || 'General',
-                totalQuestions: exam.totalQuestions || exam.question_count || 10,
-                duration: exam.duration || exam.total_time || 60,
+                totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0),
+                duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
                 hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
                 isPremium: exam.isPremium === true || exam.is_premium === true,
               }));
