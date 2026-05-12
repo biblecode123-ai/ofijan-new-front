@@ -44,7 +44,7 @@ const ExamModeSelection: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
-          setError('Exam not found');
+          setError(`Exam with ID ${examId} not found`);
           return;
         }
         
@@ -143,14 +143,39 @@ const ExamModeSelection: React.FC = () => {
     return (
       <StudentLayout>
         <div className="text-center py-12">
-          <h2 className="text-2xl font-bold text-red-600 mb-4">Error</h2>
-          <p className="text-gray-600">{error || 'Exam not found'}</p>
-          <Link 
-            href="/student/exams" 
-            className="inline-block mt-6 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-          >
-            Back to Exams
-          </Link>
+          <div className="max-w-md mx-auto">
+            <div className="mb-6">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <FileText className="w-8 h-8 text-red-600" />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-red-600 mb-4">Exam Not Found</h2>
+            <p className="text-gray-600 mb-6">
+              {error || `Exam with ID ${examId} could not be found in our database.`}
+            </p>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <p className="text-blue-800 text-sm mb-2">
+                <strong>Looking for available exams?</strong>
+              </p>
+              <p className="text-blue-700 text-sm">
+                Try browsing our <Link href="/student/exams" className="text-blue-600 underline hover:text-blue-800">exam catalog</Link> to find the exam you're looking for.
+              </p>
+            </div>
+            <div className="flex gap-3 justify-center">
+              <Link 
+                href="/student/exams" 
+                className="inline-block px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+              >
+                Browse All Exams
+              </Link>
+              <Link 
+                href="/student/dashboard" 
+                className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+              >
+                Back to Dashboard
+              </Link>
+            </div>
+          </div>
         </div>
       </StudentLayout>
     );
