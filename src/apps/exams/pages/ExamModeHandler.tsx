@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Clock, BookOpen, Gamepad2, FileText, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Flag } from 'lucide-react';
-import { apiClient } from '@shared/lib/apiClient';
+import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Flag } from 'lucide-react';
+import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/lib/apiTypes";
+import { apiClient } from "@shared/lib/apiClient";
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 
@@ -78,9 +79,9 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         }
         
         // Start exam attempt
-        const attemptRes = await apiClient.student.startExamAttempt(examId, mode);
-        if (attemptRes.success && attemptRes.data) {
-          setAttemptId(String(attemptRes.data.attempt.id));
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: mode as 'study' | 'test' | 'gaming' });
+        if ((attemptRes as any).success && (attemptRes as any).data) {
+          setAttemptId(String((attemptRes as any).data));
         }
         
         setExamState('instructions');

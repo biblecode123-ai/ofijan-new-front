@@ -13,28 +13,47 @@ import type {
   ExamCategory,
   ExamWithQuestions,
   ExamAttempt,
+  ExamMode,
   StartAttemptRequest,
   StartAttemptResponse,
+  StudentAnswer,
   SubmitAnswerRequest,
   SubmitAnswerResponse,
-  SubmitExamRequest,
-  SubmitExamResponse,
-  DashboardStats,
-  Scholarship,
-  ScholarshipType,
-  Post,
-  Comment,
-  LeaderboardEntry,
-  Notification,
-  Plan,
-  Subscription,
-  PaymentData,
-  ActivityLog,
   FeedbackData,
+  Question,
+  DailyQuiz,
+  DailyQuizAnswer,
+  ChallengeQuestion,
+  StudentPerformanceStats,
+  TopicPerformance,
+  QuestionTypeAnalysis,
+  StudentDashboardData,
+  StudentActivitySummary,
+  TutorProfile,
+  TemplateDownload,
+  StudentExamPreference,
+  StudyMaterial,
+  NotificationData,
   MessageData,
   TutorMessage,
-  PaginatedResponse,
+  Scholarship,
+  ScholarshipType,
+  AcademicLevel,
+  Department,
+  Topic,
+  Student,
+  Subscription,
+  Plan,
+  SubscriptionPayment,
+  PaymentInitiateRequest,
+  PaymentInitiateResponse,
+  PaymentProofRequest,
+  PaymentProofResponse,
+  PaymentData,
+  PaymentResponse,
   ApiError,
+  ApiResponse,
+  PaginatedResponse,
 } from './apiTypes';
 
 import { currentUser, mockQuestions, mockExams, type Student } from '../../app/data/mockData';
@@ -1823,6 +1842,61 @@ export const paymentAPI = {
       };
     } catch {
       return { success: false };
+    }
+  },
+
+  /**
+   * Initiate payment (matches backend endpoint)
+   * POST /api/payments/initiate
+   */
+  initiate: async (data: PaymentInitiateRequest): Promise<PaymentInitiateResponse> => {
+    try {
+      const res = await fetchAPI<{ message: string; payment: SubscriptionPayment; plan: Plan }>('/payments/initiate', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+      return {
+        success: true,
+        message: res.message,
+        payment: res.payment,
+        plan: res.plan
+      };
+    } catch (e) {
+      console.error('Failed to initiate payment:', e);
+      return { success: false, message: 'Failed to initiate payment' };
+    }
+  },
+
+  /**
+   * Submit payment proof (matches backend endpoint)
+   * POST /api/payments/submit-proof
+   */
+  submitPaymentProof: async (data: PaymentProofRequest): Promise<PaymentProofResponse> => {
+    try {
+      const formData = new FormData();
+      formData.append('plan_id', String(data.plan_id));
+      formData.append('amount', String(data.amount));
+      formData.append('transaction_id', data.transaction_id);
+      formData.append('payment_method', data.payment_method);
+      formData.append('screenshot', data.screenshot);
+      if (data.notes) {
+        formData.append('notes', data.notes);
+      }
+
+      const res = await fetchAPI<{ message: string; payment: SubscriptionPayment }>('/payments/submit-proof', {
+        method: 'POST',
+        body: formData,
+        headers: {}, // Let browser set Content-Type for FormData
+      });
+
+      return {
+        success: true,
+        message: res.message,
+        payment: res.payment
+      };
+    } catch (e) {
+      console.error('Failed to submit payment proof:', e);
+      return { success: false, message: 'Failed to submit payment proof' };
     }
   },
 
