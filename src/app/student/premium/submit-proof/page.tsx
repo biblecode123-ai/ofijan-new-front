@@ -1,10 +1,34 @@
+"use client";
+
 import StudentLayout from "@shared/components/StudentLayout";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Upload, FileText, Camera, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
-import { PaymentProofRequest } from "@shared/lib/apiTypes";
+
+// Define PaymentProofRequest interface inline since it's not exported from apiTypes
+interface PaymentProofRequest {
+  payment_id: number;
+  proof_file_path?: string;
+  proof_description?: string;
+  additional_notes?: string;
+  plan_id?: number;
+  amount?: number;
+  transaction_id?: string;
+  payment_method?: string;
+  screenshot?: any;
+  notes?: string;
+}
+
+// Define payment method info interface
+interface PaymentMethodInfo {
+  name: string;
+  accountName: string;
+  accountNumber: string;
+  accountHolder: string;
+  instructions?: string[];
+}
 
 export default function PaymentProofPage() {
   const router = useRouter();
@@ -12,19 +36,17 @@ export default function PaymentProofPage() {
   const planId = params.id as string;
   
   const [plan, setPlan] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [uploading, setUploading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   
   // Form state
   const [formData, setFormData] = useState<PaymentProofRequest>({
-    plan_id: parseInt(planId),
-    amount: 0,
-    transaction_id: '',
-    payment_method: '',
-    screenshot: null as any,
-    notes: ''
+    payment_id: parseInt(planId),
+    proof_file_path: '',
+    proof_description: '',
+    additional_notes: ''
   });
 
   useEffect(() => {
@@ -94,83 +116,56 @@ export default function PaymentProofPage() {
       return;
     }
     
-    if (!formData.transaction_id.trim()) {
-      setError('Please enter a transaction ID');
-      return;
-    }
-    
-    if (!formData.payment_method.trim()) {
-      setError('Please select a payment method');
-      return;
-    }
-
     setUploading(true);
     setError(null);
 
     try {
       const response = await apiClient.payment.submitPaymentProof(formData);
-      
       if (response.success) {
         setSuccess(true);
-        setFormData({
-          plan_id: parseInt(planId),
-          amount: 0,
-          transaction_id: '',
-          payment_method: '',
-          screenshot: null as any,
-          notes: ''
-        });
+        setTimeout(() => {
+          router.push('/student/premium');
+        }, 2000);
       } else {
         setError(response.message || 'Failed to submit payment proof');
       }
     } catch (err) {
-      console.error('Failed to submit payment proof:', err);
+      console.error('Error submitting payment proof:', err);
       setError('Failed to submit payment proof. Please try again.');
     } finally {
-      setUploading(false);
+      setLoading(false);
     }
   };
 
-  const getPaymentMethodInfo = () => {
-    switch (formData.payment_method.toLowerCase()) {
+  const getPaymentMethodInfo = (): PaymentMethodInfo | null => {
+    switch (formData.payment_method?.toLowerCase()) {
       case 'telebirr':
         return {
           name: 'Telebirr',
           accountName: 'Ofijan Official',
           accountNumber: '+251900123456',
-          instructions: [
-            'Open your Telebirr app',
-            'Send payment to Ofijan Official account',
-            'Include your Student ID in the payment note',
-            'Take screenshot of payment confirmation',
-            'Keep the transaction receipt'
-          ]
+          accountHolder: 'Your Name',
         };
-      case 'cbe':
+      case 'cbebirr':
         return {
-          name: 'CBE (Commercial Bank of Ethiopia)',
-          accountName: 'Ofijan Technologies PLC',
-          accountNumber: '1000123456789',
-          instructions: [
-            'Visit any CBE branch',
-            'Deposit payment to Ofijan account',
-            'Include your Student ID in the deposit slip',
-            'Keep the deposit receipt',
-            'Payment may take 1-2 business days to process'
-          ]
+          name: 'CBE Birr',
+          accountName: 'Commercial Bank of Ethiopia',
+          accountNumber: '100012345678',
+          accountHolder: 'Your Name',
         };
-      case 'chapa':
+      case 'awash':
         return {
-          name: 'Chapa',
-          accountName: 'Ofijan Technologies',
-          accountNumber: 'Available in Chapa app',
-          instructions: [
-            'Open Chapa app or website',
-            'Select "Send Money" option',
-            'Enter Ofijan account details',
-            'Complete payment with your Student ID as reference',
-            'Save the transaction confirmation'
-          ]
+          name: 'Awash Bank',
+          accountName: 'Awash Bank',
+          accountNumber: '123456789012',
+          accountHolder: 'Your Name',
+        };
+      case 'bole':
+        return {
+          name: 'Bank of Abyssinia',
+          accountName: 'Bole',
+          accountNumber: '1000000000001',
+          accountHolder: 'Your Name',
         };
       default:
         return null;
@@ -435,7 +430,7 @@ export default function PaymentProofPage() {
                       Payment Instructions
                     </h3>
                     <ol className="list-decimal list-inside space-y-3 text-blue-800">
-                      {paymentMethodInfo.instructions.map((instruction, index) => (
+                      {paymentMethodInfo.instructions?.map((instruction: any, index: number) => (
                         <li key={index} className="flex items-start gap-3">
                           <span className="font-medium text-blue-900">{index + 1}.</span>
                           <span>{instruction}</span>
