@@ -142,9 +142,7 @@ const handleSubmitExam = async () => {
         answer_text: answers[q.id]
       }));
 
-      for (const ans of answerData) {
-        await apiClient.student.submitAnswers(ans);
-      }
+      await apiClient.student.submitAnswers(attempt.id, answerData);
 
       // Complete the exam
       await apiClient.student.finishExamAttempt(attempt.id, {
