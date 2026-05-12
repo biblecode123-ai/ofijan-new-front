@@ -2226,17 +2226,83 @@ export const adminAPI = {
 
 export const adsAPI = {
   /**
-   * Get active advertisements
-   * GET /api/ads/active
+   * Get active advertisements by placement
+   * GET /api/ads/active/{placement}
    */
-  getActiveAds: async (): Promise<{ data: any[] }> => {
+  getActiveAds: async (placement: 'header' | 'sidebar' | 'footer' | 'content' = 'sidebar'): Promise<{ data: any[] }> => {
     try {
-      const res = await fetchAPI('/ads/active');
+      const res = await fetchAPI(`/ads/active/${placement}`);
       return { data: (res as any).data || [] };
     } catch (e) {
-      console.error('Failed to fetch active ads:', e);
+      console.error(`Failed to fetch active ads for ${placement}:`, e);
       return { data: [] };
     }
+  },
+
+  /**
+   * Admin: Get all ads
+   */
+  getAll: async (page: number = 1): Promise<{ data: any[], pagination?: any }> => {
+    const res = await fetchAPI(`/ads?page=${page}`);
+    return res as any;
+  },
+
+  /**
+   * Admin: Get ad by ID
+   */
+  getById: async (id: number | string): Promise<{ data: any }> => {
+    const res = await fetchAPI(`/ads/${id}`);
+    return res as any;
+  },
+
+  /**
+   * Admin: Create new ad
+   */
+  create: async (adData: any): Promise<{ data: any }> => {
+    const res = await fetchAPI('/ads', {
+      method: 'POST',
+      body: JSON.stringify(adData)
+    });
+    return res as any;
+  },
+
+  /**
+   * Admin: Update ad
+   */
+  update: async (id: number | string, adData: any): Promise<{ data: any }> => {
+    const res = await fetchAPI(`/ads/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(adData)
+    });
+    return res as any;
+  },
+
+  /**
+   * Admin: Delete ad
+   */
+  delete: async (id: number | string): Promise<{ success: boolean }> => {
+    await fetchAPI(`/ads/${id}`, {
+      method: 'DELETE'
+    });
+    return { success: true };
+  },
+
+  /**
+   * Admin: Toggle ad active status
+   */
+  toggleActive: async (id: number | string): Promise<{ data: any }> => {
+    const res = await fetchAPI(`/ads/${id}/toggle-active`, {
+      method: 'POST'
+    });
+    return res as any;
+  },
+
+  /**
+   * Admin: Get ads statistics
+   */
+  getStatistics: async (): Promise<any> => {
+    const res = await fetchAPI('/ads/statistics');
+    return res;
   }
 };
 
