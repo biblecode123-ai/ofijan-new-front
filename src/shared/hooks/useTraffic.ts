@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '../lib/apiClient';
 
-export const useTrafficTracker = (contentType: 'exam' | 'blog' | 'scholarship', categorySlug?: string) => {
+export const useTrafficTracker = (contentType: 'exam' | 'blog' | 'scholarship' | 'static', categorySlug?: string) => {
   useEffect(() => {
     const track = async () => {
       const searchParams = new URLSearchParams(window.location.search);

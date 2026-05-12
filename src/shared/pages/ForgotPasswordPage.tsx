@@ -4,7 +4,10 @@ import Link from 'next/link';
 import { Trophy, Mail, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 
+import { useTrafficTracker } from '../hooks/useTraffic';
+
 export default function ForgotPasswordPage() {
+  useTrafficTracker('static', 'forgot-password');
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');

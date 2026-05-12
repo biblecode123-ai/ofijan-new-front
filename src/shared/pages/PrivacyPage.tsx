@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { Trophy, Shield, Lock, Eye, FileText } from 'lucide-react';
 
+import { useTrafficTracker } from '../hooks/useTraffic';
+
 export default function PrivacyPage() {
+  useTrafficTracker('static', 'privacy');
   return (
     <div className="min-h-screen bg-white relative overflow-hidden font-sans">
       <div className="absolute inset-0 z-0">
