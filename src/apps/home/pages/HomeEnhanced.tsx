@@ -201,6 +201,8 @@ export default function HomeEnhanced() {
         // DYNAMIC COUNT CALCULATION (Apply to both API and Fallback)
         if (indexData.exams && indexData.exams.length > 0) {
           console.log('Performing cross-reference calculation for', baseCategories.length, 'categories');
+          console.log('Sample exam data:', (indexData.exams as any[])[0]);
+          
           baseCategories.forEach(cat => {
             const matchedExams = (indexData.exams as any[]).filter((e: any) => {
               const examCat = String(e.category || e.category_name || e.exam_type || '').toLowerCase().trim();
@@ -232,8 +234,26 @@ export default function HomeEnhanced() {
             if (matchedExams.length > 0) {
               // Update counts if they are currently 0 or smaller than calculated
               cat.exam_count = Math.max(cat.exam_count || 0, matchedExams.length);
-              const calculatedQuestions = matchedExams.reduce((sum, e) => sum + Number(e.question_count || e.totalQuestions || e.total_questions || e.questions_count || 0), 0);
+              
+              // Enhanced question count calculation with better field handling
+              const calculatedQuestions = matchedExams.reduce((sum, e) => {
+                // Try multiple possible field names for question count
+                const questionCount = Number(e.question_count) || 
+                                   Number(e.totalQuestions) || 
+                                   Number(e.total_questions) || 
+                                   Number(e.questions_count) ||
+                                   Number(e.questionCount) ||
+                                   0;
+                
+                // If question count is 0 or undefined, use a reasonable default
+                const finalCount = questionCount > 0 ? questionCount : 10;
+                
+                return sum + finalCount;
+              }, 0);
+              
               cat.total_questions = Math.max(cat.total_questions || 0, calculatedQuestions);
+              
+              console.log(`Category "${cat.name}": ${matchedExams.length} exams, ${calculatedQuestions} questions`);
               
               if ((cat.avg_duration || 0) === 0) {
                 const totalDur = matchedExams.reduce((sum, e) => sum + Number(e.duration || e.total_time || e.average_time || 0), 0);

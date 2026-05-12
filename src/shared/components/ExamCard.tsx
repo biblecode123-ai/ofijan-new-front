@@ -78,11 +78,7 @@ export default function ExamCard({
       {/* Actions */}
       {showActions && (
         <Link
-          href={
-            typeof document !== 'undefined' && document.cookie.includes('ofijan_token')
-              ? `/student/exam/${exam.id}/select-mode`
-              : `/exam/${exam.id}`
-          }
+          href={`/student/exam/${exam.id}/select-mode`}
           className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition"
         >
           Start Exam
