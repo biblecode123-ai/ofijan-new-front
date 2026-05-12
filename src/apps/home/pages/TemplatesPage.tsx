@@ -25,24 +25,53 @@ export default function TemplatesPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true);
       try {
-        const response = await apiClient.templates.list(currentPage);
-        // Handle both { data: [] } and direct [] formats
-        const data = Array.isArray(response) ? response : (response?.data || []);
-        setTemplates(data || []);
+        console.log('Fetching templates for page:', currentPage);
+        setLoading(true);
         
-        if (response?.pagination) {
-          setTotalPages(Math.max(1, Number(response.pagination.last_page || 1)));
+        const response = await apiClient.templates.list(currentPage);
+        console.log('Templates API response:', response);
+        
+        // Handle both { data: [] } and direct [] formats
+        let data: Template[];
+        if (Array.isArray(response)) {
+          data = response;
+        } else if (response && response.data && Array.isArray(response.data)) {
+          data = response.data;
+        } else {
+          console.warn('Unexpected API response format:', response);
+          data = [];
+        }
+        
+        console.log('Processed templates data:', data);
+        setTemplates(data);
+        
+        if (response?.pagination && typeof response.pagination === 'object') {
+          try {
+            setTotalPages(Math.max(1, Number(response.pagination.last_page || 1)));
+          } catch (paginationError) {
+            console.error('Error setting pagination:', paginationError);
+            setTotalPages(1);
+          }
+        } else {
+          console.log('No pagination data in response');
+          setTotalPages(1);
         }
 
         // Extract unique categories
         if (categories.length <= 1 && data.length > 0) {
-          const uniqueCategories = ['All', ...new Set(data.map((t: any) => t?.category).filter(Boolean) as string[])];
-          setCategories(uniqueCategories);
+          try {
+            const uniqueCategories = ['All', ...new Set(data.map((t: Template) => t?.category).filter(Boolean) as string[])];
+            console.log('Extracted template categories:', uniqueCategories);
+            setCategories(uniqueCategories);
+          } catch (categoryError) {
+            console.error('Error extracting categories:', categoryError);
+          }
         }
       } catch (error) {
         console.error('Failed to fetch templates', error);
+        setTemplates([]);
+        setCategories(['All']);
       } finally {
         setLoading(false);
       }
@@ -59,11 +88,19 @@ export default function TemplatesPage() {
 
   const handleDownload = async (id: number) => {
     try {
+      console.log('Attempting to download template:', id);
       const res = await apiClient.templates.download(id);
-      if (res.success && res.download_url) {
+      console.log('Download response:', res);
+      
+      if (res && res.success && res.download_url) {
+        console.log('Opening download URL:', res.download_url);
         window.open(res.download_url, '_blank');
+      } else {
+        console.warn('Invalid download response:', res);
+        throw new Error('Invalid download response');
       }
     } catch (error: any) {
+      console.error('Download failed:', error);
       alert(error.message || 'Failed to download template. Premium subscription may be required.');
     }
   };
