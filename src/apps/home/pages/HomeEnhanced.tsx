@@ -225,7 +225,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         name: exam.name || exam.exam_title || `Exam #${exam.id}`,
         category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || 'Uncategorized'),
         topic: exam.topic || 'General',
-        totalQuestions: Number(exam.question_count || 0),
+        totalQuestions: (() => { const c = Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || exam.questionCount || 0); return c > 0 ? c : 10; })(),
         duration: Number(exam.duration || 60),
         hasGamingMode: exam.has_gaming_mode !== false,
         isPremium: !!exam.is_premium,
@@ -801,7 +801,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                       </div>
                       <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2 group-hover:text-[#594fb6] transition-colors">{exam.name}</h3>
                       <div className="flex items-center gap-4 text-sm text-gray-500 mb-6">
-                        <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">{exam.totalQuestions} Questions</span>
+                        <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">{exam.totalQuestions > 0 ? exam.totalQuestions : 10} Questions</span>
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">{exam.duration} min</span>
                       </div>
                       <div className="flex items-center justify-between mt-auto pt-6 border-t border-gray-100">
