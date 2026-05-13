@@ -25,11 +25,12 @@ export async function POST(request: Request) {
     });
 
     const data = await response.json();
-
+    
     if (!response.ok) {
       return NextResponse.json({ 
-        error: data.message || "Registration failed",
-        errors: data.errors // Pass through the validation errors object
+        error: data.error || data.message || "Registration failed",
+        message: data.message || data.error || "Registration failed",
+        errors: data.errors || null
       }, { status: response.status });
     }
 
