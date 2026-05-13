@@ -24,12 +24,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       <div className="w-64 bg-black text-white flex flex-col fixed h-full">
         {/* Logo */}
         <div className="p-6 border-b border-white/10">
-          <Link to="/admin/dashboard" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Trophy className="w-5 h-5 text-white" />
+          <Link to="/admin/dashboard" className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
+              <img 
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                alt="Ofijan Logo" 
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
-              <p className="font-bold text-lg">Ofijan</p>
+              <p className="font-bold text-lg text-white">Ofijan</p>
               <p className="text-xs text-gray-400">Admin Panel</p>
             </div>
           </Link>
