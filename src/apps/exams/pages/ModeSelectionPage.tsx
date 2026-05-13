@@ -15,29 +15,57 @@ export default function ModeSelectionPage() {
     const loadExam = async () => {
       if (!examId) return;
       try {
-        const [examResult, modesResult] = await Promise.allSettled([
-          apiClient.exam.getById(String(examId)),
-          apiClient.student.getExamModes(String(examId))
-        ]);
+        setLoading(true);
         
-        // Handle exam response — getById returns { id, exam_title, ... } directly
-        if (examResult.status === 'fulfilled') {
-          const examRes = examResult.value;
-          const examData = (examRes as any)?.data || (examRes as any)?.exam || examRes;
-          if (examData) {
-            setExam(examData);
+        let examData: any = null;
+        let modesData: string[] = ['study', 'test', 'gaming'];
+
+        // 1. Fetch Exam Details (Student API first, then Public API fallback)
+        try {
+          const examRes = await apiClient.student.getExam(String(examId));
+          if (examRes.data && examRes.data.id) {
+            examData = examRes.data;
+          }
+        } catch (e) {
+          console.warn('Student exam fetch failed, trying public...', e);
+        }
+
+        if (!examData) {
+          try {
+            const publicRes = await apiClient.exam.getById(String(examId));
+            if (publicRes.exam && publicRes.exam.id) {
+              examData = publicRes.exam;
+            }
+          } catch (e2) {
+            console.warn('Public exam fetch failed', e2);
           }
         }
-        
-        // Handle modes response — gracefully default if it failed
-        if (modesResult.status === 'fulfilled') {
-          const modesRes = modesResult.value;
-          const modesData = (modesRes as any)?.data || modesRes;
-          if (Array.isArray(modesData)) {
-            setAvailableModes(modesData);
-          } else if (modesData && Array.isArray((modesData as any).modes)) {
-            setAvailableModes((modesData as any).modes);
+
+        // 2. Fetch Available Modes
+        try {
+          const modesRes = await apiClient.student.getExamModes(String(examId));
+          const mData = (modesRes as any)?.data || modesRes;
+          if (Array.isArray(mData)) {
+            modesData = mData;
+          } else if (mData && Array.isArray((mData as any).modes)) {
+            modesData = (mData as any).modes;
           }
+        } catch (e3) {
+          console.warn('Failed to fetch modes, using defaults', e3);
+        }
+
+        // 3. Set State
+        if (examData) {
+          // Normalize for this page's needs
+          const normalized = {
+            ...examData,
+            name: examData.name || examData.exam_title || `Exam #${examId}`,
+            totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
+            duration: examData.duration || examData.total_time || 60,
+            category: typeof examData.category === 'object' ? examData.category?.name : (examData.category_name || examData.category || 'General'),
+          };
+          setExam(normalized);
+          setAvailableModes(modesData);
         }
       } catch (err) {
         console.error('Failed to load exam data', err);
