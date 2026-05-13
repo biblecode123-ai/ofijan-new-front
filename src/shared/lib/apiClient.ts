@@ -999,7 +999,7 @@ export const dailyQuizAPI = {
 };
 
 export const templateAPI = {
-  list: async (page = 1): Promise<any> => fetchAPI(`/templates?page=${page}`),
+  list: async (page: number = 1): Promise<any> => fetchAPI(`/templates?page=${page}`),
   getById: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}`),
   download: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}/download`, { method: 'POST' }),
   getMyDownloads: async (): Promise<any> => fetchAPI('/my-template-downloads')
