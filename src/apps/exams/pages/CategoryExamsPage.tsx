@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Search } from 'lucide-react';
-import { Link } from 'react-router';
+import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import Loader from '@shared/components/Loader';
@@ -27,8 +27,8 @@ interface CategoryExamsPageProps {
 }
 
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
-  const params = useParams<{ slug: string }>();
-  const slug = slugProp || params?.slug;
+  const params = useParams<any>();
+  const slug = slugProp || params?.slug || params?.category;
   const [exams, setExams] = useState<ExamCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +177,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       }
     };
     fetchExams();
-  }, [slug, page]);
+  }, [slug, page, hasMounted]);
 
   const getFilteredExams = () => {
     let filtered = exams;
@@ -246,7 +246,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link 
-        to="/exams" 
+        href="/exams" 
         className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-8 transition"
       >
         <ArrowLeft className="w-4 h-4" />
