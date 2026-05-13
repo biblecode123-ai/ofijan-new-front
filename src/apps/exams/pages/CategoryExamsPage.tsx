@@ -55,7 +55,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
             category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
             topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
-            totalQuestions: Math.max(1, Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 0)),
+            totalQuestions: Number(examRecord.questions_count || examRecord.question_count || examRecord.totalQuestions || 0),
             duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
             hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
             isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
@@ -91,20 +91,23 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             const allData = Array.isArray(allRes.data) ? allRes.data : [];
             setAllPublicExams(allData);
             
-            // Filter all exams by category name/slug with better matching
+            // Filter all exams by category name/slug with strict matching
             const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').trim();
             const filtered = allData.filter((exam: any) => {
-              const examCat = String(exam.category?.name || exam.category || exam.category_name || '').toLowerCase();
+              const examCat = String(exam.category?.name || exam.category?.category_name || exam.category || exam.category_name || '').toLowerCase();
               const examName = String(exam.name || exam.exam_title || '').toLowerCase();
               
-              const isMatch = examCat.includes(normalizedSlug) || 
-                             normalizedSlug.includes(examCat) || 
-                             (normalizedSlug.includes('exit') && (examCat.includes('exit') || examName.includes('exit'))) ||
-                             (normalizedSlug.includes('grade 12') && (examCat.includes('grade 12') || examCat.includes('grade-12'))) ||
-                             (normalizedSlug.includes('grade 8') && (examCat.includes('grade 8') || examCat.includes('grade-8'))) ||
-                             (normalizedSlug.includes('coc') && (examCat.includes('coc') || examName.includes('coc')));
+              // Only match if category name contains slug OR slug contains category name
+              // This handles "Exit Exam" vs "Exit Exams"
+              const isCatMatch = examCat.includes(normalizedSlug) || 
+                                normalizedSlug.includes(examCat) ||
+                                (normalizedSlug === 'exit exam' && examCat === 'exit exams') ||
+                                (normalizedSlug === 'exit exams' && examCat === 'exit exam');
               
-              return isMatch;
+              // Also allow title matches if they contain the specific category name
+              const isTitleMatch = examName.includes(normalizedSlug);
+              
+              return isCatMatch || isTitleMatch;
             });
             
             processData(filtered);
