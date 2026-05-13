@@ -97,6 +97,7 @@ export default function ModeSelectionPage() {
     );
   }
 
+  const isQuizCategory = (exam.category || '').toLowerCase().includes('quiz');
   const modes = [
     {
       id: 'study',
@@ -144,7 +145,7 @@ export default function ModeSelectionPage() {
       available: availableModes.includes('gaming') || availableModes.includes('game'),
       isPremium: exam.isPremium,
     },
-  ];
+  ].filter(mode => mode.id !== 'gaming' || isQuizCategory);
 
   const colorClasses = {
     blue: {
@@ -279,8 +280,9 @@ export default function ModeSelectionPage() {
               <h3 className="text-xl font-bold mb-2">Pro Tip!</h3>
               <p className="text-white/90 text-sm mb-4">
                 Start with <strong>Study Mode</strong> to learn the material, then use{' '}
-                <strong>Test Mode</strong> to assess your knowledge. Once you're confident, 
-                try <strong>Gaming Mode</strong> to compete with others and earn rewards!
+                <strong>Test Mode</strong> to assess your knowledge.{isQuizCategory && (
+                  <> Once you're confident, try <strong>Gaming Mode</strong> to compete with others and earn rewards!</>
+                )}
               </p>
               <div className="flex flex-wrap gap-4 text-sm">
                 <div className="flex items-center gap-2">
@@ -291,10 +293,12 @@ export default function ModeSelectionPage() {
                   <FileCheck className="w-4 h-4" />
                   <span>Then Test</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Gamepad2 className="w-4 h-4" />
-                  <span>Finally Compete</span>
-                </div>
+                {isQuizCategory && (
+                  <div className="flex items-center gap-2">
+                    <Gamepad2 className="w-4 h-4" />
+                    <span>Finally Compete</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
