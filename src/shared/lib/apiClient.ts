@@ -865,9 +865,17 @@ export const paymentAPI = {
     }
   },
   submitPaymentProof: async (data: any): Promise<any> => {
-    const formData = new FormData();
-    Object.keys(data).forEach(key => formData.append(key, data[key]));
-    return fetchAPI('/payments/submit-proof', { method: 'POST', body: formData });
+    let body: FormData;
+    if (data instanceof FormData) {
+      body = data;
+    } else {
+      body = new FormData();
+      Object.keys(data).forEach(key => body.append(key, data[key]));
+    }
+    return fetchAPI('/payments/submit-proof', { method: 'POST', body });
+  },
+  submitProof: async (data: any): Promise<any> => {
+    return paymentAPI.submitPaymentProof(data);
   },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
   getMySubscription: async (): Promise<any> => fetchAPI('/subscriptions/my'),
