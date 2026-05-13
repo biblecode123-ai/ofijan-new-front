@@ -984,7 +984,7 @@ export const adminAPI = {
 // ============================================================================
 
 export const studyMaterialAPI = {
-  list: async (): Promise<any> => fetchAPI('/study-materials'),
+  list: async (page = 1): Promise<any> => fetchAPI(`/study-materials?page=${page}`),
   getById: async (id: number | string): Promise<any> => fetchAPI(`/study-materials/${id}`),
   download: async (id: number | string): Promise<Blob> => {
     const res = await fetch(`${BASE_URL}/study-materials/${id}/download`);
@@ -999,7 +999,7 @@ export const dailyQuizAPI = {
 };
 
 export const templateAPI = {
-  list: async (): Promise<any> => fetchAPI('/templates'),
+  list: async (page = 1): Promise<any> => fetchAPI(`/templates?page=${page}`),
   getById: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}`),
   download: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}/download`, { method: 'POST' }),
   getMyDownloads: async (): Promise<any> => fetchAPI('/my-template-downloads')
@@ -1007,7 +1007,7 @@ export const templateAPI = {
 
 export const tutorAPI = {
   getMarketplace: async (): Promise<any> => fetchAPI('/tutors/marketplace'),
-  list: async (): Promise<any> => fetchAPI('/tutors')
+  list: async (page = 1): Promise<any> => fetchAPI(`/tutors?page=${page}`)
 };
 
 export const feedbackAPI = {
