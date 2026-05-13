@@ -8,11 +8,16 @@ import Loader from '@shared/components/Loader';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 
 const iconMap: Record<string, any> = {
+  'grade-6': <GraduationCap className="w-8 h-8" />,
   'grade-8': <GraduationCap className="w-8 h-8" />,
   'grade-12-natural': <GraduationCap className="w-8 h-8" />,
   'grade-12-social': <GraduationCap className="w-8 h-8" />,
   'coc': <Building2 className="w-8 h-8" />,
   'exit-exam': <PenTool className="w-8 h-8" />,
+  'exit-exams': <PenTool className="w-8 h-8" />,
+  'gat': <Award className="w-8 h-8" />,
+  'job-exam': <Award className="w-8 h-8" />,
+  'job-exams': <Award className="w-8 h-8" />,
   'default': <Award className="w-8 h-8" />
 };
 
@@ -65,27 +70,34 @@ const ExamsCategoriesPage: React.FC = () => {
         // Process categories: filter allowed ones and split Grade 12
         const processedCategories: Category[] = [];
         
-        // Allowed slugs (excluding quiz, real-exam, gat, job-exam, etc.)
-        const ALLOWED_SLUGS = ['grade-8', 'grade-12', 'coc', 'exit-exam', 'exit-exams'];
+        // Allowed slugs (including Grade 6, Grade 8, Grade 12 streams, COC, Exit Exams, GAT, Job Exams)
+        const ALLOWED_SLUGS = [
+          'grade-6', 'grade-8', 'grade-12', 'grade-12-natural', 'grade-12-social', 
+          'coc', 'exit-exam', 'exit-exams', 'gat', 'job-exam', 'job-exams'
+        ];
         
         let grade12Processed = false;
         
         for (const cat of data) {
+          const catName = (cat.name || '').toLowerCase();
           const slug = (cat.slug || getCategorySlug(cat.name || '')).toLowerCase();
           
+          // Mark as processed if we encounter an explicit stream category from API
+          if (slug.includes('grade-12-natural') || slug.includes('grade-12-social')) {
+            grade12Processed = true;
+          }
+
           // Skip disallowed categories
           if (!ALLOWED_SLUGS.includes(slug)) {
-            // Check if this is Grade 12 variant and should be split
-            const catName = (cat.name || '').toLowerCase();
+            // Check if this is a generic Grade 12 variant that needs splitting
             if (catName.includes('grade') && catName.includes('12') && !grade12Processed) {
-              // Add split subcategories once
               processedCategories.push(...(GRADE12_MAP['Grade 12'] || []));
               grade12Processed = true;
             }
             continue;
           }
           
-          // Skip base Grade 12 entry if we're splitting it
+          // If we find the base Grade 12 entry, split it only if not already handled
           if (slug === 'grade-12') {
             if (!grade12Processed) {
               processedCategories.push(...(GRADE12_MAP['Grade 12'] || []));
