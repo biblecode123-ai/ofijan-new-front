@@ -33,10 +33,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const slug = slugProp || params?.slug || params?.category;
   const [page, setPage] = useState(1);
   
-  // Use a more stable slug for API calls to avoid backend database errors on specific sub-categories
-  const apiSlug = (slug as string)?.includes('grade-12') ? 'grade-12' : (slug as string);
-  
-  const { res, loading, error: swrError, validating } = useExamsByCategory(apiSlug, page);
+  const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
   const [exams, setExams] = useState<ExamCard[]>([]);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,12 +66,13 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       
       setExams(mappedExams);
       
-      if (res.pagination) {
+      if ((res as any).pagination) {
+        const pag = (res as any).pagination;
         setPagination({
-          current_page: Number(res.pagination.current_page || 1),
-          last_page: Number(res.pagination.last_page || 1),
-          total: Number(res.pagination.total || 0),
-          per_page: Number(res.pagination.per_page || 12)
+          current_page: Number(pag.current_page || 1),
+          last_page: Number(pag.last_page || 1),
+          total: Number(pag.total || 0),
+          per_page: Number(pag.per_page || 12)
         });
       }
     }

@@ -1011,7 +1011,7 @@ interface IndexAPI {
     testimonials: unknown[];
   }>;
   getCategories: () => Promise<{ data: unknown[] }>;
-  getPublicExams: (page?: number, category?: string | null) => Promise<{ data: unknown[] }>;
+  getPublicExams: (page?: number, category?: string | null) => Promise<{ data: unknown[], pagination?: any }>;
   getFeaturedPosts: (limit?: number) => Promise<{ data: unknown[] }>;
   getScholarships: (limit?: number) => Promise<{ data: unknown[] }>;
   getTestimonials: (limit?: number) => Promise<{ data: unknown[] }>;

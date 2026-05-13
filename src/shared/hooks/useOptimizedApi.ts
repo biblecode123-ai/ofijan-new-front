@@ -1,5 +1,5 @@
 import useSWR, { mutate } from 'swr';
-import { studentAPI, leaderboardAPI, studyMaterialAPI, dailyQuizAPI, examAPI } from '../lib/apiClient';
+import { studentAPI, leaderboardAPI, studyMaterialAPI, dailyQuizAPI, examAPI, indexAPI } from '../lib/apiClient';
 import type { 
   StudentDashboardData, 
   StudentPerformanceStats, 
@@ -138,7 +138,7 @@ export function useMaterials() {
 export function useExamsByCategory(slug: string, page = 1) {
   const { data, error, isLoading, isValidating } = useSWR(
     slug ? `exams/category/${slug}/page/${page}` : null,
-    () => examAPI.getByCategory(slug, page),
+    () => indexAPI.getPublicExams(page, slug),
     {
       revalidateOnFocus: false,
       dedupingInterval: 300000, // 5 minute cache
