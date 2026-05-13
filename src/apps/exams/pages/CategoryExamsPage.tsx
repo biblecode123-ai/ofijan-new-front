@@ -35,15 +35,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   
   const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
   const [exams, setExams] = useState<ExamCard[]>([]);
+  const [allPublicExams, setAllPublicExams] = useState<any[] | null>(null);
+  const [isFallbackLoading, setIsFallbackLoading] = useState(false);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
 
   useTrafficTracker('exam', slug as string);
 
   useEffect(() => {
-    if (res) {
-      const rawData = Array.isArray(res.data) ? res.data : [];
-      const mappedExams = rawData
+    const processData = (data: any[]) => {
+      const mappedExams = data
         .filter((exam: any): exam is object => exam !== null && typeof exam === 'object')
         .map((exam: any, index: number) => {
           const examRecord = exam as unknown as Record<string, unknown>;
@@ -65,18 +66,50 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         .filter((exam: ExamCard | null): exam is ExamCard => exam !== null);
       
       setExams(mappedExams);
+    };
+
+    if (res) {
+      const rawData = Array.isArray(res.data) ? res.data : [];
       
-      if ((res as any).pagination) {
-        const pag = (res as any).pagination;
-        setPagination({
-          current_page: Number(pag.current_page || 1),
-          last_page: Number(pag.last_page || 1),
-          total: Number(pag.total || 0),
-          per_page: Number(pag.per_page || 12)
-        });
+      if (rawData.length > 0) {
+        processData(rawData);
+        if ((res as any).pagination) {
+          const pag = (res as any).pagination;
+          setPagination({
+            current_page: Number(pag.current_page || 1),
+            last_page: Number(pag.last_page || 1),
+            total: Number(pag.total || 0),
+            per_page: Number(pag.per_page || 12)
+          });
+        }
+      } else if (!loading && !validating && !allPublicExams && !isFallbackLoading) {
+        // FALLBACK: If category-specific fetch returns nothing, try fetching ALL exams and filter
+        console.log(`No results for category "${slug}", triggering broad fallback fetch...`);
+        setIsFallbackLoading(true);
+        apiClient.index.getPublicExams(1, null)
+          .then(allRes => {
+            const allData = Array.isArray(allRes.data) ? allRes.data : [];
+            setAllPublicExams(allData);
+            
+            // Filter all exams by category name/slug
+            const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ');
+            const filtered = allData.filter((exam: any) => {
+              const examCat = String(exam.category?.name || exam.category || exam.category_name || '').toLowerCase();
+              return examCat.includes(normalizedSlug) || 
+                     normalizedSlug.includes(examCat) || 
+                     (normalizedSlug.includes('exit') && examCat.includes('exit')) ||
+                     (normalizedSlug.includes('grade-12') && examCat.includes('grade 12')) ||
+                     (normalizedSlug.includes('grade-8') && examCat.includes('grade 8'));
+            });
+            
+            processData(filtered);
+            setPagination(prev => ({ ...prev, total: filtered.length }));
+          })
+          .catch(err => console.error('Fallback fetch failed:', err))
+          .finally(() => setIsFallbackLoading(false));
       }
     }
-  }, [res, slug]);
+  }, [res, slug, loading, validating]);
 
   const error = swrError ? (swrError as Error).message : null;
 
