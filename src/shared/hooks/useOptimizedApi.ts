@@ -138,7 +138,7 @@ export function useMaterials() {
 export function useExamsByCategory(slug: string, page = 1) {
   const { data, error, isLoading, isValidating } = useSWR(
     slug ? `exams/category/${slug}/page/${page}` : null,
-    () => indexAPI.getPublicExams(page, slug),
+    () => examAPI.getByCategory(slug, page),
     {
       revalidateOnFocus: false,
       dedupingInterval: 300000, // 5 minute cache
