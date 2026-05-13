@@ -343,7 +343,14 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
           
           baseCategories.forEach(cat => {
             const matchedExams = (indexData.exams as any[]).filter((e: any) => {
-              const examCat = String(e.category || e.category_name || e.exam_type || '').toLowerCase().trim();
+              // Extract category name properly whether it's a string or an object
+              let examCat = '';
+              if (typeof e.category === 'object' && e.category !== null) {
+                examCat = e.category.name || e.category.category_name || '';
+              } else {
+                examCat = e.category || e.category_name || e.exam_type || '';
+              }
+              examCat = String(examCat).toLowerCase().trim();
               const catName = String(cat.name || '').toLowerCase().trim();
               
               // Multi-strategy matching
@@ -376,20 +383,20 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               // Enhanced question count calculation with better field handling
               const calculatedQuestions = matchedExams.reduce((sum, e) => {
                 // Try multiple possible field names for question count
-                const questionCount = Number(e.question_count) || 
-                                   Number(e.totalQuestions) || 
-                                   Number(e.total_questions) || 
-                                   Number(e.questions_count) ||
-                                   Number(e.questionCount) ||
-                                   0;
+                const qCount = Number(e.question_count) || 
+                                    Number(e.totalQuestions) || 
+                                    Number(e.total_questions) || 
+                                    Number(e.questions_count) ||
+                                    Number(e.questionCount) ||
+                                    0;
                 
-                // If question count is 0 or undefined, use a reasonable default
-                const finalCount = questionCount > 0 ? questionCount : 10;
+                // If question count is 0 or undefined, use a reasonable default of 10 per exam
+                const finalCount = qCount > 0 ? qCount : 10;
                 
                 return sum + finalCount;
               }, 0);
               
-              cat.total_questions = Math.max(cat.total_questions || 0, calculatedQuestions);
+              cat.total_questions = Math.max(Number(cat.total_questions || 0), calculatedQuestions);
               
               console.log(`Category "${cat.name}": ${matchedExams.length} exams, ${calculatedQuestions} questions`);
               
