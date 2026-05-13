@@ -54,44 +54,68 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     const fetchExamData = async () => {
       if (!resolvedExamId) return;
       try {
-        const [examRes, questionsRes] = await Promise.all([
+        setIsLoading(true);
+        
+        const [examRes, questionsRes] = await Promise.allSettled([
            apiClient.exam.getById(resolvedExamId),
            apiClient.exam.getQuestions(resolvedExamId)
         ]);
         
-        const examData = (examRes as any)?.exam || (examRes as any)?.data || examRes;
-        setExam(examData);
-        
-        const questionsData = (questionsRes as any)?.questions || (questionsRes as any)?.data || questionsRes;
-        setQuestions(Array.isArray(questionsData) ? questionsData : []);
-        
-        if (examData?.duration) {
-           setTimeLeft(examData.duration * 60);
+        // 1. Handle Exam Response
+        if (examRes.status === 'fulfilled') {
+          const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
+          setExam(examData);
+          if (examData?.duration || examData?.total_time) {
+            setTimeLeft((examData.duration || examData.total_time) * 60);
+          }
         }
+        
+        // 2. Handle Questions Response
+        if (questionsRes.status === 'fulfilled') {
+          const qValue = questionsRes.value as any;
+          const questionsData = qValue?.questions || qValue?.data || (Array.isArray(qValue) ? qValue : []);
+          
+          if (Array.isArray(questionsData)) {
+            // Robust mapping of questions
+            const mappedQuestions = questionsData.map((qItem: any, index: number) => {
+              // The question object might be nested or flat
+              const q = qItem.question || qItem;
+              
+              // Handle options (might be strings or objects)
+              const rawOptions = q.options || qItem.options || [];
+              const normalizedOptions = Array.isArray(rawOptions) 
+                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
+                : ['Option A', 'Option B', 'Option C', 'Option D'];
 
-        if ((questionsRes as any)?.error) {
-          setDebugLog(JSON.stringify({
-            examName: (examRes as any)?.exam?.name || (examRes as any)?.data?.name,
-            examDataRaw: examRes,
-            questionsDataRaw: questionsRes
-          }, null, 2));
-          if (String((questionsRes as any).error).toLowerCase().includes('unauthenticated')) {
-            setAuthRequired(true);
-            setAuthMessage('Login is required to access real exam questions.');
-          } else if (String((questionsRes as any).error).toLowerCase().includes('limit') || String((questionsRes as any).error).toLowerCase().includes('403') || String((questionsRes as any).error).toLowerCase().includes('payment') || String((questionsRes as any).error).toLowerCase().includes('forbidden') || String((questionsRes as any).error).toLowerCase().includes('unauthorized')) {
-            setLimitExceeded(true);
+              return {
+                id: q.id || qItem.id || index,
+                question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
+                options: normalizedOptions,
+                correctAnswer: typeof q.correct_answer !== 'undefined' ? q.correct_answer : (q.correctAnswer || 0),
+                explanation: q.explanation || qItem.explanation || 'No explanation provided.',
+                points: Number(q.points || qItem.points || 1)
+              };
+            });
+            
+            setQuestions(mappedQuestions);
+          }
+
+          if (qValue?.error) {
+            const errorStr = String(qValue.error).toLowerCase();
+            if (errorStr.includes('unauthenticated')) {
+              setAuthRequired(true);
+              setAuthMessage('Login is required to access real exam questions.');
+            } else if (errorStr.includes('limit') || errorStr.includes('403') || errorStr.includes('payment') || errorStr.includes('forbidden')) {
+              setLimitExceeded(true);
             }
           }
-          if (!(questionsRes as any).questions && !(questionsRes as any).data && (!Array.isArray(questionsRes) || questionsRes.length === 0)) { 
-             setDebugLog(JSON.stringify({
-                examName: (examRes as any)?.exam?.name || (examRes as any)?.data?.name,
-                examDataRaw: examRes,
-                questionsDataRaw: questionsRes
-             }, null, 2));
-          }
+        } else {
+          console.warn('Questions fetch rejected:', questionsRes.reason);
+          setDebugLog(String(questionsRes.reason));
+        }
 
       } catch (error: any) {
-        console.error("Error fetching exam details", error);
+        console.error("Error in fetchExamData:", error);
         setDebugLog(error.message || String(error));
       } finally {
         setIsLoading(false);
@@ -367,31 +391,40 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         {/* Middle Col - Question Content */}
         <div className="lg:col-span-7 bg-[#E8F4F8] p-8 rounded min-h-[500px]">
-          <h3 className="text-lg text-gray-800 mb-8 whitespace-pre-wrap">{currentQuestion.question}</h3>
-          
-          <div className="space-y-4 max-w-2xl">
-            {currentQuestion.options?.map((option: any, index: number) => {
-              const letter = String.fromCharCode(65 + index); // A, B, C, D
-              return (
-                <button
-                  key={index}
-                  onClick={() => handleAnswer(index)}
-                  className="w-full text-left flex items-start gap-2 group"
-                >
-                  <div className={`w-5 h-5 rounded-full border border-gray-400 mt-1 flex-shrink-0 flex items-center justify-center ${
-                    answers[currentQuestionIndex] === index ? 'border-primary-dark bg-card-bg p-0.5' : ''
-                  }`}>
-                    {answers[currentQuestionIndex] === index && (
-                      <div className="w-2.5 h-2.5 rounded-full bg-primary-dark" />
-                    )}
-                  </div>
-                  <span className={`text-lg text-gray-700 hover:text-black ${answers[currentQuestionIndex] === index ? 'font-medium' : ''}`}>
-                    {letter}. {option}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {currentQuestion ? (
+            <>
+              <h3 className="text-lg text-gray-800 mb-8 whitespace-pre-wrap">{String(currentQuestion.question || 'No question text')}</h3>
+              
+              <div className="space-y-4 max-w-2xl">
+                {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
+                  const letter = String.fromCharCode(65 + index); // A, B, C, D
+                  return (
+                    <button
+                      key={index}
+                      onClick={() => handleAnswer(index)}
+                      className="w-full text-left flex items-start gap-2 group"
+                    >
+                      <div className={`w-5 h-5 rounded-full border border-gray-400 mt-1 flex-shrink-0 flex items-center justify-center ${
+                        answers[currentQuestionIndex] === index ? 'border-primary-dark bg-card-bg p-0.5' : ''
+                      }`}>
+                        {answers[currentQuestionIndex] === index && (
+                          <div className="w-2.5 h-2.5 rounded-full bg-primary-dark" />
+                        )}
+                      </div>
+                      <span className={`text-lg text-gray-700 hover:text-black ${answers[currentQuestionIndex] === index ? 'font-medium' : ''}`}>
+                        {letter}. {String(option)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 text-gray-500">
+               <AlertCircle className="w-12 h-12 mb-4 opacity-20" />
+               <p>Question content is unavailable.</p>
+            </div>
+          )}
 
           {/* Navigation Buttons inside Middle pane */}
           <div className="mt-12 flex justify-between">

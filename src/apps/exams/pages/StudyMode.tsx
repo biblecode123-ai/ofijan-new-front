@@ -23,29 +23,58 @@ export default function StudyMode() {
 
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true);
-      if (examId) {
-        try {
-          const [examRes, questionsRes] = await Promise.all([
-            apiClient.student.getExam(examId),
-            apiClient.student.getExamQuestions(examId)
-          ]);
-          if (questionsRes?.error && String(questionsRes.error).toLowerCase().includes("limit exceeded")) { 
-              setLimitExceeded(true); 
-              // let the preview fallback load!
-            }
-            const examData = (examRes as any)?.data || (examRes as any)?.exam || examRes;
-            setExam(examData);
-            const questionsData = (questionsRes as any)?.data || (questionsRes as any)?.questions || questionsRes;
-            setQuestions(Array.isArray(questionsData) ? questionsData : []);
-        } catch (e) {
-          console.error("Failed to fetch exam data", e);
+      if (!examId) return;
+      try {
+        setLoading(true);
+        const [examRes, questionsRes] = await Promise.allSettled([
+          apiClient.student.getExam(examId),
+          apiClient.student.getExamQuestions(examId)
+        ]);
+
+        // 1. Handle Exam
+        if (examRes.status === 'fulfilled') {
+          const eVal = examRes.value as any;
+          const examData = eVal?.data || eVal?.exam || eVal;
+          setExam(examData);
         }
+
+        // 2. Handle Questions
+        if (questionsRes.status === 'fulfilled') {
+          const qVal = questionsRes.value as any;
+          if (qVal?.error && String(qVal.error).toLowerCase().includes("limit exceeded")) { 
+            setLimitExceeded(true); 
+          }
+          
+          const rawQuestions = qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
+          if (Array.isArray(rawQuestions)) {
+            const mapped = rawQuestions.map((qItem: any, index: number) => {
+              const q = qItem.question || qItem;
+              const rawOptions = q.options || qItem.options || [];
+              const normalizedOptions = Array.isArray(rawOptions)
+                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
+                : [];
+                
+              return {
+                id: q.id || qItem.id || index,
+                question: String(q.question_text || q.question || 'No question text'),
+                options: normalizedOptions,
+                type: q.question_type || q.type || 'multiple-choice',
+                correctAnswer: q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0),
+                explanation: q.explanation || qItem.explanation || 'No explanation provided.',
+                points: q.points || 1
+              };
+            });
+            setQuestions(mapped);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch exam data", e);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchData();
-  }, [id]);
+  }, [examId]);
 
   if (limitExceeded && currentQuestionIndex >= 10) {
     return (
@@ -171,7 +200,7 @@ export default function StudyMode() {
             </h2>
 
             {/* Multiple Choice Options */}
-            {currentQuestion.type === 'multiple-choice' && currentQuestion.options && (
+            {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') && currentQuestion.options && (
               <div className="space-y-3">
                 {currentQuestion.options.map((option: any, index: number) => (
                   <button
@@ -195,7 +224,7 @@ export default function StudyMode() {
                     } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-black">{option}</span>
+                      <span className="text-black">{String(option)}</span>
                       {showFeedback && index === currentQuestion.correctAnswer && (
                         <CheckCircle className="w-5 h-5 text-green-500" />
                       )}
@@ -211,7 +240,7 @@ export default function StudyMode() {
             )}
 
             {/* True/False Options */}
-            {currentQuestion.type === 'true-false' && (
+            {(currentQuestion.type === 'true-false' || currentQuestion.type === 'true_false') && (
               <div className="space-y-3">
                 {['true', 'false'].map((option) => (
                   <button
@@ -235,7 +264,7 @@ export default function StudyMode() {
                     } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-black capitalize">{option}</span>
+                      <span className="text-black capitalize">{String(option)}</span>
                       {showFeedback && option === currentQuestion.correctAnswer && (
                         <CheckCircle className="w-5 h-5 text-green-500" />
                       )}

@@ -19,7 +19,7 @@ interface Exam {
 interface Question {
   id: string;
   question: string;
-  type: 'multiple-choice' | 'true-false';
+  type: 'multiple-choice' | 'true-false' | 'multiple_choice' | 'mcq' | 'true_false';
   options?: string[];
   correctAnswer: number | string;
   points: number;
@@ -89,35 +89,61 @@ const [exam, setExam] = useState<Exam | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true);
-      if (id) {
-        try {
-          const [examRes, questionsRes] = await Promise.all([
-            apiClient.student.getExam(id),
-            apiClient.student.getExamQuestions(id)
-          ]) as any;
-          
-          // Handle flexible response structures (data, exam, or direct)
-          const rawExam = examRes?.data || examRes?.exam || examRes;
-          
+      if (!id) return;
+      try {
+        setLoading(true);
+        const [examRes, questionsRes] = await Promise.allSettled([
+          apiClient.student.getExam(id),
+          apiClient.student.getExamQuestions(id)
+        ]);
+        
+        // 1. Handle Exam
+        if (examRes.status === 'fulfilled') {
+          const eVal = examRes.value as any;
+          const rawExam = eVal?.data || eVal?.exam || eVal;
           const mappedExam = { 
             ...rawExam,
             id: rawExam?.id || id, 
             name: rawExam?.name || rawExam?.exam_title || 'Unknown Exam',
             hasGamingMode: rawExam?.hasGamingMode !== undefined ? rawExam.hasGamingMode : true 
           };
-                    if (questionsRes?.error && String(questionsRes.error).toLowerCase().includes("limit exceeded")) { 
-              setLimitExceeded(true); 
-              // let the preview fallback load!
-            }
-            setExam(mappedExam);
-          const questionsData = (questionsRes as any)?.data || (questionsRes as any)?.questions || questionsRes;
-          setQuestions(Array.isArray(questionsData) ? questionsData : []);
-        } catch (e) {
-          console.error("Failed to fetch exam data", e);
+          setExam(mappedExam);
         }
+
+        // 2. Handle Questions
+        if (questionsRes.status === 'fulfilled') {
+          const qVal = questionsRes.value as any;
+          if (qVal?.error && String(qVal.error).toLowerCase().includes("limit exceeded")) { 
+            setLimitExceeded(true); 
+          }
+          
+          const rawQuestions = qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
+          if (Array.isArray(rawQuestions)) {
+            const mapped = rawQuestions.map((qItem: any, index: number) => {
+              const q = qItem.question || qItem;
+              const rawOptions = q.options || qItem.options || [];
+              const normalizedOptions = Array.isArray(rawOptions)
+                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
+                : [];
+                
+              return {
+                id: q.id || qItem.id || index,
+                question: String(q.question_text || q.question || 'No question text'),
+                options: normalizedOptions,
+                type: q.question_type || q.type || 'multiple-choice',
+                correctAnswer: q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0),
+                explanation: q.explanation || qItem.explanation || 'No explanation provided.',
+                points: Number(q.points || 1)
+              };
+            });
+            setQuestions(mapped);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch exam data", e);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchData();
   }, [id]);
@@ -359,7 +385,7 @@ const [exam, setExam] = useState<Exam | null>(null);
 
                 {/* Options */}
                 <div className="space-y-3">
-                  {currentQuestion.type === 'multiple-choice' &&
+                  {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') &&
                     currentQuestion.options &&
                      currentQuestion.options.map((option: string, index: number) => (
                       <motion.button
@@ -380,11 +406,11 @@ const [exam, setExam] = useState<Exam | null>(null);
                             : 'border-gray-300 hover:border-primary'
                         } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <span className="text-black">{option}</span>
+                        <span className="text-black">{String(option)}</span>
                       </motion.button>
                     ))}
 
-                  {currentQuestion.type === 'true-false' &&
+                  {(currentQuestion.type === 'true-false' || currentQuestion.type === 'true_false') &&
                     ['true', 'false'].map((option) => (
                       <motion.button
                         key={option}
@@ -404,7 +430,7 @@ const [exam, setExam] = useState<Exam | null>(null);
                             : 'border-gray-300 hover:border-primary'
                         } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <span className="text-black capitalize">{option}</span>
+                        <span className="text-black capitalize">{String(option)}</span>
                       </motion.button>
                     ))}
                 </div>

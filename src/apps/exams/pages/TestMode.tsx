@@ -24,21 +24,50 @@ export default function TestMode() {
     const fetchExam = async () => {
       try {
         if (!examId) return;
-        const [examRes, questionsRes] = await Promise.all([
+        setIsLoading(true);
+        
+        const [examRes, questionsRes] = await Promise.allSettled([
           apiClient.student.getExam(examId),
           apiClient.student.getExamQuestions(examId)
         ]);
         
-        if (questionsRes?.error) {
-            setLimitExceeded(true);
-            // Do NOT return early. Let the fallback public preview questions load!
+        // 1. Handle Exam
+        if (examRes.status === 'fulfilled') {
+          const eVal = examRes.value as any;
+          const examData = eVal?.data || eVal?.exam || eVal;
+          setExam(examData);
+          if (examData?.duration || examData?.total_time) {
+            setTimeLeft((examData.duration || examData.total_time) * 60);
           }
-
-        const examData = (examRes as any)?.data || (examRes as any)?.exam || examRes;
-        setExam(examData);
-        setQuestions(questionsRes.data || []);
-        if (examData?.duration) {
-          setTimeLeft(examData.duration * 60);
+        }
+        
+        // 2. Handle Questions
+        if (questionsRes.status === 'fulfilled') {
+          const qVal = questionsRes.value as any;
+          if (qVal?.error) {
+            setLimitExceeded(true);
+          }
+          
+          const rawQuestions = qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
+          if (Array.isArray(rawQuestions)) {
+            const mapped = rawQuestions.map((qItem: any, index: number) => {
+              const q = qItem.question || qItem;
+              const rawOptions = q.options || qItem.options || [];
+              const normalizedOptions = Array.isArray(rawOptions)
+                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
+                : [];
+                
+              return {
+                id: q.id || qItem.id || index,
+                question: String(q.question_text || q.question || 'No question text'),
+                options: normalizedOptions,
+                type: q.question_type || q.type || 'multiple-choice',
+                correctAnswer: q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0),
+                points: q.points || 1
+              };
+            });
+            setQuestions(mapped);
+          }
         }
       } catch (e) {
         console.error('Failed to load exam', e);
@@ -251,7 +280,7 @@ export default function TestMode() {
                 </div>
 
                 {/* Multiple Choice */}
-                {currentQuestion.type === 'multiple-choice' && currentQuestion.options && (
+                {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') && currentQuestion.options && (
                   <div className="space-y-3">
                     {currentQuestion.options.map((option: any, index: number) => (
                       <button
@@ -263,14 +292,14 @@ export default function TestMode() {
                             : 'border-gray-300 hover:border-primary'
                         }`}
                       >
-                        <span className="text-black">{option}</span>
+                        <span className="text-black">{String(option)}</span>
                       </button>
                     ))}
                   </div>
                 )}
 
                 {/* True/False */}
-                {currentQuestion.type === 'true-false' && (
+                {(currentQuestion.type === 'true-false' || currentQuestion.type === 'true_false') && (
                   <div className="space-y-3">
                     {['true', 'false'].map((option) => (
                       <button
@@ -282,7 +311,7 @@ export default function TestMode() {
                             : 'border-gray-300 hover:border-primary'
                         }`}
                       >
-                        <span className="text-black capitalize">{option}</span>
+                        <span className="text-black capitalize">{String(option)}</span>
                       </button>
                     ))}
                   </div>
