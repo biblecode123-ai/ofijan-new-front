@@ -151,7 +151,8 @@ export default function RegisterPage() {
       }
       
       // Redirect to dashboard
-      router.push('/student/dashboard');
+      // Redirect to dashboard with hard reload to ensure cookies are processed
+      window.location.href = '/student/dashboard';
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Google registration failed. Please try again.');
     } finally {
@@ -198,7 +199,7 @@ export default function RegisterPage() {
 
       setSuccessMessage('Registration successful! Welcome to Ofijan!');
       setTimeout(() => {
-        router.push('/student/dashboard');
+        window.location.href = '/student/dashboard';
       }, 2000);
     } catch {
       setError('Network error. Please try again.');

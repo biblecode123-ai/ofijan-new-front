@@ -62,7 +62,8 @@ export default function LoginPage() {
       }
       
       // Redirect to dashboard
-      router.push('/student/dashboard');
+      // Redirect to dashboard with hard reload to ensure cookies are processed
+      window.location.href = '/student/dashboard';
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Google login failed. Please try again.');
     } finally {
@@ -121,17 +122,9 @@ export default function LoginPage() {
         }
         setSuccessMessage('Login successful! Redirecting...');
         
-        // Dynamic redirect based on role
+        // Hard redirect to ensure Server Components see the new cookie
         setTimeout(() => {
-          const role = data.user?.role?.toLowerCase();
-          
-          if (role === 'admin' || role === 'teacher') {
-            router.push('/admin/dashboard');
-          } else if (role === 'encoder') {
-            router.push('/admin/exams'); // Encoders usually go straight to content
-          } else {
-            router.push('/student/dashboard');
-          }
+          window.location.href = '/student/dashboard';
         }, 1000);
       }
     } catch {
@@ -169,7 +162,7 @@ export default function LoginPage() {
         {/* Login Card - Clean and White */}
         <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
           <div className="text-center mb-10">
-            <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Welcome Back</h1>
+            <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Student Login</h1>
             <p className="text-gray-500 font-medium">Continue your learning journey</p>
           </div>
 

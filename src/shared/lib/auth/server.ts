@@ -34,7 +34,9 @@ export async function getUserBySessionToken(token: string): Promise<PublicUser |
     }
 
     const data = await response.json();
-    return data.data || data;
+    // Support both direct user object and wrapped user/data objects
+    const user = data.user || data.data || data;
+    return user;
   } catch (error) {
     console.error("Error fetching user:", error);
     return null;
