@@ -532,8 +532,14 @@ export const authAPI: AuthAPI = {
           | { exam?: Record<string, unknown> }
           | Record<string, unknown>;
         
-        const res = await fetchAPI<ExamResponse>(`/exams/${id}`);
-        // Endpoint returns either `{ ...exam }` or `{ exam: {...} }`  
+        let res;
+        try {
+          res = await fetchAPI<ExamResponse>(`/exams/${id}`);
+        } catch (err) {
+          console.warn(`Private exam fetch failed for ${id}, trying public...`);
+          res = await fetchAPI<ExamResponse>(`/exams/public/${id}`);
+        }
+
         const response = res;
         const exam = (response as { data?: Record<string, unknown> }).data || 
                      (response as { exam?: Record<string, unknown> }).exam || 
@@ -543,23 +549,23 @@ export const authAPI: AuthAPI = {
            return {
              data: {
                 id: Number(exam.id) || 0,
-                exam_title: String(exam.exam_title || `Exam #${exam.id}`),
-                name: String(exam.exam_title || `Exam #${exam.id}`),
-                total_time: Number(exam.total_time) || 60,
-                duration: Number(exam.total_time) || 60,
-                category: exam.category as ExamCategory,
+                exam_title: String(exam.exam_title || exam.name || `Exam #${exam.id}`),
+                name: String(exam.exam_title || exam.name || `Exam #${exam.id}`),
+                total_time: Number(exam.total_time || exam.duration) || 60,
+                duration: Number(exam.total_time || exam.duration) || 60,
+                category: typeof exam.category === 'object' ? (exam.category as any).name : exam.category,
                 category_id: Number(exam.category_id) || undefined,
-                question_count: Number(exam.question_count) || 10,
-                totalQuestions: Number(exam.question_count) || 10,
+                question_count: Number(exam.question_count || exam.questions_count) || 10,
+                totalQuestions: Number(exam.question_count || exam.questions_count) || 10,
                 exam_type: String(exam.exam_type || 'General'),
-                hasGamingMode: false,
-                isPremium: false,
+                hasGamingMode: true,
+                isPremium: Boolean(exam.is_premium || exam.isPremium || false),
              } as Exam & { name?: string; category?: string; topic?: string; totalQuestions?: number; duration?: number; hasGamingMode?: boolean; isPremium?: boolean }
            };
         }
         return { data: null, error: "Not found" };
       } catch (e: unknown) {
-        console.warn(`Failed to fetch exam ${id}`, e);
+        console.warn(`Failed to fetch exam ${id} even from public endpoint`, e);
         return { data: null, error: e instanceof Error ? e.message : 'Unknown error' };
       }
     },
