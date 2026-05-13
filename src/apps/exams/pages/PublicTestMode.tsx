@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 
@@ -125,6 +125,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       return;
     }
     setCurrentQuestionIndex(targetIndex);
+    if (isStudyMode) {
+      setShowFeedback(answers[targetIndex] !== undefined);
+    }
   };
 
   useEffect(() => {
@@ -199,7 +202,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const currentQuestion = questions[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
-    setAnswers({ ...answers, [currentQuestionIndex]: answer });
+    const newAnswers = { ...answers, [currentQuestionIndex]: answer };
+    setAnswers(newAnswers);
+    
+    if (isStudyMode) {
+      setShowFeedback(true);
+    }
   };
 
   const toggleFlag = () => {
@@ -423,6 +431,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   );
                 })}
               </div>
+
+              {/* Explanation Block for Study Mode */}
+              {isStudyMode && showFeedback && currentQuestion.explanation && (
+                <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
+                  <div className="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl">
+                    <div className="flex items-center gap-2 mb-3 text-blue-800">
+                      <BookOpen className="w-5 h-5" />
+                      <h4 className="font-bold text-lg">Explanation</h4>
+                    </div>
+                    <p className="text-blue-900 leading-relaxed text-lg">
+                      {currentQuestion.explanation}
+                    </p>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 text-gray-500">
