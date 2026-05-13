@@ -252,12 +252,14 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
 
     // Process posts
     if (data.posts) {
-      setFeaturedPosts(data.posts.slice(0, 2));
+      const postsRaw = Array.isArray(data.posts) ? data.posts : (data.posts.data || []);
+      setFeaturedPosts(Array.isArray(postsRaw) ? postsRaw.slice(0, 2) : []);
     }
 
     // Process scholarships
     if (data.scholarships) {
-      setScholarships(data.scholarships.slice(0, 3));
+      const scholarshipsRaw = Array.isArray(data.scholarships) ? data.scholarships : (data.scholarships.data || []);
+      setScholarships(Array.isArray(scholarshipsRaw) ? scholarshipsRaw.slice(0, 3) : []);
     }
   };
 
