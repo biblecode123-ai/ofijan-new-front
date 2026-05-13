@@ -1,5 +1,8 @@
+"use client";
+
 import { Clock, FileText, Lock } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 interface Exam {
   id: string;
@@ -23,6 +26,9 @@ export default function ExamCard({
   exam,
   showActions = true,
 }: ExamCardProps) {
+  const pathname = usePathname();
+  const isStudent = pathname.startsWith("/student");
+  
   const categoryColors: Record<string, string> = {
     "Grade 6": "bg-blue-100 text-primary",
     "Grade 8": "bg-green-100 text-green-800",
@@ -32,12 +38,16 @@ export default function ExamCard({
     "Mock Exam": "bg-pink-100 text-pink-800",
   };
 
+  const startExamUrl = isStudent 
+    ? `/student/exam/${exam.id}/select-mode`
+    : `/exam/${exam.id}/select-mode`;
+
   return (
     <div className="bg-card-bg border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all hover:border-primary">
       {/* Category Badge */}
       <div className="flex items-center justify-between mb-4">
         <span
-          className={`px-3 py-1 rounded-full text-xs font-medium ${categoryColors[exam.category]}`}
+          className={`px-3 py-1 rounded-full text-xs font-medium ${categoryColors[exam.category] || "bg-gray-100 text-gray-800"}`}
         >
           {exam.category}
         </span>
@@ -72,7 +82,7 @@ export default function ExamCard({
       {/* Actions */}
       {showActions && (
         <Link
-          href={`/student/exam/${exam.id}/select-mode`}
+          href={startExamUrl}
           className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition"
         >
           Start Exam

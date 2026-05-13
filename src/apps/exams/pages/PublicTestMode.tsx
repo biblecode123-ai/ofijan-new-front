@@ -55,36 +55,36 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       if (!resolvedExamId) return;
       try {
         const [examRes, questionsRes] = await Promise.all([
-           apiClient.student.getExam(resolvedExamId),
-           apiClient.student.getExamQuestions(resolvedExamId)
+           apiClient.exam.getById(resolvedExamId),
+           apiClient.exam.getQuestions(resolvedExamId)
         ]);
         
-        const examData = (examRes as any)?.data || (examRes as any)?.exam || examRes;
+        const examData = (examRes as any)?.exam || (examRes as any)?.data || examRes;
         setExam(examData);
         
-        const questionsData = (questionsRes as any)?.data || (questionsRes as any)?.questions || questionsRes;
+        const questionsData = (questionsRes as any)?.questions || (questionsRes as any)?.data || questionsRes;
         setQuestions(Array.isArray(questionsData) ? questionsData : []);
         
         if (examData?.duration) {
            setTimeLeft(examData.duration * 60);
         }
 
-        if (questionsRes?.error) {
+        if ((questionsRes as any)?.error) {
           setDebugLog(JSON.stringify({
-            examName: examRes.data?.name,
+            examName: (examRes as any)?.exam?.name || (examRes as any)?.data?.name,
             examDataRaw: examRes,
             questionsDataRaw: questionsRes
           }, null, 2));
-          if (String(questionsRes.error).toLowerCase().includes('unauthenticated')) {
+          if (String((questionsRes as any).error).toLowerCase().includes('unauthenticated')) {
             setAuthRequired(true);
             setAuthMessage('Login is required to access real exam questions.');
-          } else if (String(questionsRes.error).toLowerCase().includes('limit') || String(questionsRes.error).toLowerCase().includes('403') || String(questionsRes.error).toLowerCase().includes('payment') || String(questionsRes.error).toLowerCase().includes('forbidden') || String(questionsRes.error).toLowerCase().includes('unauthorized')) {
+          } else if (String((questionsRes as any).error).toLowerCase().includes('limit') || String((questionsRes as any).error).toLowerCase().includes('403') || String((questionsRes as any).error).toLowerCase().includes('payment') || String((questionsRes as any).error).toLowerCase().includes('forbidden') || String((questionsRes as any).error).toLowerCase().includes('unauthorized')) {
             setLimitExceeded(true);
             }
           }
-          if (!questionsRes.data || questionsRes.data.length === 0) { 
+          if (!(questionsRes as any).questions && !(questionsRes as any).data && (!Array.isArray(questionsRes) || questionsRes.length === 0)) { 
              setDebugLog(JSON.stringify({
-                examName: examRes.data?.name,
+                examName: (examRes as any)?.exam?.name || (examRes as any)?.data?.name,
                 examDataRaw: examRes,
                 questionsDataRaw: questionsRes
              }, null, 2));

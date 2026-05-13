@@ -1,0 +1,284 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { BookOpen, Gamepad2, FileText, Clock, Trophy, AlertCircle } from 'lucide-react';
+import { apiClient } from '@shared/lib/apiClient';
+import Loader from '@shared/components/Loader';
+
+interface Exam {
+  id: number;
+  name: string;
+  category: string;
+  topic: string;
+  totalQuestions: number;
+  duration: number;
+  hasGamingMode: boolean;
+  isPremium: boolean;
+  description?: string;
+}
+
+interface ExamCategory {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+const PublicExamModeSelection: React.FC = () => {
+  const params = useParams();
+  const router = useRouter();
+  const examId = params.id as string;
+  
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [category, setCategory] = useState<ExamCategory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchExamDetails = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch exam details using public endpoint
+        const examRes = await apiClient.exam.getById(examId);
+        if (!examRes.exam) {
+          setError(`Exam with ID ${examId} not found`);
+          return;
+        }
+        
+        const examData = examRes.exam as any;
+        // Map backend fields to frontend interface
+        const mappedExam: Exam = {
+          id: Number(examData.id),
+          name: examData.exam_title || examData.name || `Exam #${examId}`,
+          category: examData.category?.name || examData.category_name || 'General',
+          topic: examData.topic?.topic_name || 'General',
+          totalQuestions: examData.questions_count || 0,
+          duration: examData.total_time || 60,
+          hasGamingMode: true, // Default to true or check backend
+          isPremium: Boolean(examData.is_premium),
+          description: examData.description
+        };
+        
+        setExam(mappedExam);
+        
+        // Fetch categories to get the slug
+        const categoriesRes = await apiClient.index.getCategories();
+        const categories = categoriesRes.data as any[];
+        const examCategory = categories.find(cat => 
+          cat.name.toLowerCase() === mappedExam.category.toLowerCase()
+        );
+        setCategory(examCategory || null);
+        
+      } catch (err) {
+        console.error('Error fetching exam details:', err);
+        setError('Failed to load exam details');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (examId) {
+      fetchExamDetails();
+    }
+  }, [examId]);
+
+  const getAvailableModes = () => {
+    if (!exam) return [];
+    
+    const modes = [];
+    const categorySlug = category?.slug?.toLowerCase() || '';
+    
+    // Quiz category - Gaming mode only
+    if (categorySlug === 'quiz') {
+      modes.push({
+        id: 'game',
+        name: 'Gaming Mode',
+        description: 'Fun, interactive quiz experience with points and achievements',
+        icon: <Gamepad2 className="w-8 h-8" />,
+        color: 'purple',
+        features: ['Points system', 'Achievements', 'Leaderboards', 'Fun interactions']
+      });
+    }
+    // Real-exam category - Real Exam mode only
+    else if (categorySlug === 'real-exam' || categorySlug === 'real-exams') {
+      modes.push({
+        id: 'real-exam',
+        name: 'Real Exam Mode',
+        description: 'Official exam simulation with strict timing and conditions',
+        icon: <FileText className="w-8 h-8" />,
+        color: 'red',
+        features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only']
+      });
+    }
+    // Other categories - Test Mode and Study Mode
+    else {
+      modes.push({
+        id: 'test',
+        name: 'Test Mode',
+        description: 'Standard exam experience with timed conditions',
+        icon: <Clock className="w-8 h-8" />,
+        color: 'blue',
+        features: ['Timed questions', 'Immediate results', 'Score tracking', 'Review answers']
+      });
+      
+      modes.push({
+        id: 'study',
+        name: 'Study Mode',
+        description: 'Learn at your own pace with detailed feedback',
+        icon: <BookOpen className="w-8 h-8" />,
+        color: 'green',
+        features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time']
+      });
+    }
+    
+    return modes;
+  };
+
+  const handleModeSelect = (modeId: string) => {
+    // Navigate to the public exam page with mode
+    router.push(`/exam/${examId}?mode=${modeId}`);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-gray-50">
+        <Loader />
+      </div>
+    );
+  }
+
+  if (error || !exam) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="mb-6">
+            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-10 h-10 text-red-600" />
+            </div>
+          </div>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Exam Not Found</h2>
+          <p className="text-gray-600 mb-8">
+            {error || `Exam with ID ${examId} not found.`}
+          </p>
+          <Link 
+            href="/exams" 
+            className="inline-block px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition shadow-lg"
+          >
+            Browse All Exams
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const availableModes = getAvailableModes();
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto">
+        {/* Breadcrumbs */}
+        <nav className="flex mb-8 text-sm text-gray-500" aria-label="Breadcrumb">
+          <Link href="/" className="hover:text-primary">Home</Link>
+          <span className="mx-2">/</span>
+          <Link href="/exams" className="hover:text-primary">Exams</Link>
+          <span className="mx-2">/</span>
+          <span className="text-gray-900 font-medium">{exam.name}</span>
+        </nav>
+
+        {/* Exam Header */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <div className="flex items-center gap-3 mb-3">
+                <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full uppercase tracking-wider">
+                  {exam.category}
+                </span>
+                {exam.isPremium && (
+                  <span className="px-3 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full uppercase tracking-wider">
+                    Premium
+                  </span>
+                )}
+              </div>
+              <h1 className="text-3xl font-extrabold text-gray-900 mb-3">{exam.name}</h1>
+              <p className="text-gray-600 max-w-2xl">{exam.description || `Prepare for your ${exam.category} exam with our comprehensive practice questions.`}</p>
+            </div>
+            
+            <div className="flex flex-row md:flex-col gap-4 text-center">
+              <div className="bg-gray-50 rounded-xl p-4 flex-1 md:w-32">
+                <div className="text-2xl font-bold text-gray-900">{exam.totalQuestions}</div>
+                <div className="text-xs text-gray-500 uppercase font-semibold">Questions</div>
+              </div>
+              <div className="bg-gray-50 rounded-xl p-4 flex-1 md:w-32">
+                <div className="text-2xl font-bold text-gray-900">{exam.duration}</div>
+                <div className="text-xs text-gray-500 uppercase font-semibold">Minutes</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Mode Selection Grid */}
+        <div className="mb-10">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Practice Mode</h2>
+          <p className="text-gray-600">Choose how you want to experience this exam</p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          {availableModes.map((mode) => (
+            <div
+              key={mode.id}
+              className="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all p-8 cursor-pointer border-2 border-transparent hover:border-primary/20 group relative overflow-hidden"
+              onClick={() => handleModeSelect(mode.id)}
+            >
+              <div className={`absolute top-0 right-0 w-32 h-32 bg-${mode.color}-500/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500`} />
+              
+              <div className="flex flex-col h-full relative z-10">
+                <div className={`w-16 h-16 bg-${mode.color}-50 rounded-2xl flex items-center justify-center mb-6 text-${mode.color}-600 group-hover:scale-110 transition-transform`}>
+                  {mode.icon}
+                </div>
+                
+                <h3 className="text-2xl font-bold text-gray-900 mb-3 group-hover:text-primary transition-colors">
+                  {mode.name}
+                </h3>
+                <p className="text-gray-600 mb-6 flex-grow">{mode.description}</p>
+                
+                <ul className="space-y-3 mb-8">
+                  {mode.features.map((feature, index) => (
+                    <li key={index} className="flex items-center gap-3 text-sm text-gray-600 font-medium">
+                      <div className="w-2 h-2 bg-green-500 rounded-full" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                
+                <button className="w-full bg-primary text-white py-4 rounded-xl hover:bg-primary-dark transition-all font-bold text-lg shadow-lg shadow-primary/20 group-hover:shadow-primary/40">
+                  Start {mode.name}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Help Tip */}
+        <div className="mt-12 bg-white rounded-2xl border border-gray-100 p-8 flex items-start gap-4 shadow-sm">
+          <div className="bg-blue-50 p-3 rounded-xl">
+            <Trophy className="w-6 h-6 text-blue-600" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Quick Tip</h3>
+            <p className="text-gray-600 text-sm leading-relaxed">
+              If you want to save your progress and see detailed explanations for each question, we recommend creating a free account. This allows you to track your improvement over time!
+            </p>
+            <div className="mt-4 flex gap-4">
+              <Link href="/register" className="text-primary font-bold text-sm hover:underline">Create Free Account</Link>
+              <Link href="/login" className="text-gray-500 font-bold text-sm hover:underline">Sign In</Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default PublicExamModeSelection;
