@@ -362,7 +362,7 @@ export function useStudentDashboard() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getDashboard();
+      const response = await apiClient.student.getDashboard();
       setStats(response.stats);
       setRecentAttempts(response.recent_attempts || []);
     } catch (err) {
@@ -686,7 +686,7 @@ export function useFullStudentDashboard() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getFullDashboard();
+      const response = await apiClient.student.getFullDashboard();
       setDashboardData(response);
     } catch (err) {
       setError(err as Error);
@@ -716,7 +716,7 @@ export function useStudentPerformance() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getMyPerformance();
+      const response = await apiClient.student.getMyPerformance();
       setPerformance(response.data);
     } catch (err) {
       setError(err as Error);
@@ -746,7 +746,7 @@ export function useTopicPerformance() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getTopicPerformance();
+      const response = await apiClient.student.getTopicPerformance();
       setTopics(response.data || []);
     } catch (err) {
       setError(err as Error);
@@ -776,7 +776,7 @@ export function useQuestionTypeAnalysis() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getQuestionTypeAnalysis();
+      const response = await apiClient.student.getQuestionTypeAnalysis();
       setAnalysis(response.data || []);
     } catch (err) {
       setError(err as Error);
@@ -806,7 +806,7 @@ export function useChallengeQuestions() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getChallengeQuestions();
+      const response = await apiClient.student.getChallengeQuestions();
       setQuestions(response.data || []);
     } catch (err) {
       setError(err as Error);
@@ -836,7 +836,7 @@ export function useActivitySummary() {
     setLoading(true);
     setError(null);
     try {
-      const response = await studentAPI.getActivitySummary();
+      const response = await apiClient.student.getActivitySummary();
       setSummary(response.data);
     } catch (err) {
       setError(err as Error);
