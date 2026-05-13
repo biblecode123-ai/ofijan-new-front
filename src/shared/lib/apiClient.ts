@@ -1040,7 +1040,7 @@ export const indexAPI: IndexAPI = {
 
       return {
         categories: categoriesRes.status === 'fulfilled' ? (categoriesRes.value as { data: unknown[] }).data || [] : [],
-        exams: examsRes.status === 'fulfilled' ? (examsRes.value as { data: unknown[] }).data || [] : [],
+        exams: examsRes.status === 'fulfilled' ? (((examsRes.value as any).exams || (examsRes.value as any).data || (Array.isArray(examsRes.value) ? examsRes.value : [])).map((e: any) => ({ ...e, totalQuestions: Number(e.question_count || e.total_questions || e.questions_count || e.totalQuestions || 0) || 10 }))) : [],
         posts: postsRes.status === 'fulfilled' ? (postsRes.value as { data: unknown[] }).data || [] : [],
         scholarships: scholarshipsRes.status === 'fulfilled' ? (scholarshipsRes.value as { data: unknown[] }).data || [] : [],
         testimonials: testimonialsRes.status === 'fulfilled' ? (testimonialsRes.value as { data: unknown[] }).data || [] : []
@@ -1088,8 +1088,11 @@ export const indexAPI: IndexAPI = {
         
       const res = await fetchAPI(endpoint) as any;
       
-      // Backend returns 'exams' key for data in these endpoints
-      const data = res.exams || res.data || [];
+      const dataRaw = res.exams || res.data || [];
+      const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => ({
+        ...e,
+        totalQuestions: Number(e.question_count || e.total_questions || e.questions_count || e.totalQuestions || 0) || 10
+      }));
       const pagination = res.pagination || null;
       
       return { data, pagination };
@@ -1098,10 +1101,12 @@ export const indexAPI: IndexAPI = {
       try {
         // Broad fallback
         const res = await fetchAPI(`/exams?page=${page}`) as any;
-        return { 
-          data: res.exams || res.data || [], 
-          pagination: res.pagination || null 
-        };
+        const dataRaw = res.exams || res.data || [];
+        const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => ({
+          ...e,
+          totalQuestions: Number(e.question_count || e.total_questions || e.questions_count || e.totalQuestions || 0) || 10
+        }));
+        return { data, pagination: res.pagination || null };
       } catch (fallbackErr) {
         console.error('Failed to fetch exams completely:', fallbackErr);
         return { data: [], pagination: null };
