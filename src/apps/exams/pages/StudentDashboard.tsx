@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import dynamic from 'next/dynamic';
 import { 
   BookOpen, 
   Gamepad2, 
@@ -22,31 +22,36 @@ import {
   TrendingUp as ImprovementIcon,
   BarChart3
 } from 'lucide-react';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Cell
-} from 'recharts';
+
+// Dynamic imports for heavy libraries
+const motion = dynamic(() => import('framer-motion').then(mod => mod.motion), { ssr: true });
+const AnimatePresence = dynamic(() => import('framer-motion').then(mod => mod.AnimatePresence), { ssr: false });
+
+const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false });
+const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false });
+const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
+const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
+const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
+const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
+const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
+const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false });
+const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false });
+const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false });
 import StudentLayout from '@shared/components/StudentLayout';
 import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
 import type { ExamAttempt, LeaderboardEntry, User, StudentPerformanceStats, TopicPerformance } from '@shared/lib/apiTypes';
 import { 
-  useFullStudentDashboard, 
-  useStudentPerformance, 
-  useTopicPerformance,
-  useQuestionTypeAnalysis,
-  useActivitySummary,
-  useDailyQuizzes,
-  useStudyMaterials
-} from '@shared/hooks/useApi';
+  useDashboardStats, 
+  usePerformance, 
+  useTopics, 
+  useQuestionAnalysis, 
+  useActivity, 
+  useDailyQuizzes, 
+  useMaterials,
+  useTopPlayers
+} from '@shared/hooks/useOptimizedApi';
+import { StatsSkeleton, ChartSkeleton, ListSkeleton } from '@shared/components/Skeleton';
 
 // Extended interface for dashboard data
 interface StudentDashboardData {
@@ -82,83 +87,55 @@ const activityData = [
 ];
 
 export default function StudentDashboard() {
-  // Use new hooks for data fetching
-  const { dashboardData, loading: dashboardLoading, refetch: refetchDashboard } = useFullStudentDashboard();
-  const { performance, loading: performanceLoading } = useStudentPerformance();
-  const { topics, loading: topicsLoading } = useTopicPerformance();
-  const { analysis, loading: analysisLoading } = useQuestionTypeAnalysis();
-  const { summary, loading: summaryLoading } = useActivitySummary();
-  const { quizzes: dailyQuizzes, loading: quizzesLoading } = useDailyQuizzes();
-  const { materials: studyMaterials, loading: materialsLoading } = useStudyMaterials();
+  // Use optimized hooks with SWR
+  const { dashboardData, loading: dashboardLoading } = useDashboardStats();
+  const { performance, loading: performanceLoading } = usePerformance();
+  const { topics, loading: topicsLoading } = useTopics();
+  const { analysis, loading: analysisLoading } = useQuestionAnalysis();
+  const { summary, loading: summaryLoading } = useActivity();
+  const { quizzes: dailyQuizzes = [], loading: quizzesLoading } = useDailyQuizzes();
+  const { topPlayers = [], loading: leaderboardLoading } = useTopPlayers(3);
   
-  // Legacy state for backward compatibility
-  const [stats, setStats] = useState<StudentDashboardData | null>(null);
-  const [recentExams, setRecentExams] = useState<RecentExam[]>([]);
-  const [recommendedExams, setRecommendedExams] = useState<any[]>([]);
-  const [topPlayers, setTopPlayers] = useState<LeaderboardEntry[]>([]);
-  const [userProfile, setUserProfile] = useState<User | null>(null);
-  const [topicPerformanceData, setTopicPerformanceData] = useState<TopicPerformance[]>([]);
+  // Transform logic memoized or derived
+  const userProfile = dashboardData?.user || null;
+  const recommendedExams = dashboardData?.recommended_exams || [];
   
-  const isLoading = dashboardLoading || performanceLoading || topicsLoading || 
-                    analysisLoading || summaryLoading || quizzesLoading || materialsLoading;
+  const stats: StudentDashboardData | null = dashboardData ? {
+    stats: {
+      totalExamsTaken: dashboardData.stats.total_exams_taken || 0,
+      averageScore: dashboardData.stats.average_score || 0,
+      gamingPoints: dashboardData.stats.current_rank || 0,
+      availableExams: dashboardData.recommended_exams?.length || 0,
+    },
+    recent_attempts: dashboardData.recent_attempts
+  } : null;
 
-  useEffect(() => {
-    if (dashboardData) {
-      // Transform dashboard data
-      setStats({
-        stats: {
-          totalExamsTaken: dashboardData.stats.total_exams_taken || 0,
-          averageScore: dashboardData.stats.average_score || 0,
-          gamingPoints: dashboardData.stats.current_rank || 0,
-          availableExams: dashboardData.recommended_exams?.length || 0,
-        },
-        recent_attempts: dashboardData.recent_attempts
-      });
-      
-      setUserProfile(dashboardData.user);
-      setRecommendedExams(dashboardData.recommended_exams || []);
-      
-      // Transform recent attempts
-      const recentAttempts = dashboardData.recent_attempts || [];
-      const transformedRecentExams: RecentExam[] = recentAttempts.map((attempt: ExamAttempt) => ({
-        id: attempt.id,
-        name: attempt.exam?.exam_title || `Exam #${attempt.exam_id}`,
-        date: new Date(attempt.start_time).toLocaleDateString(),
-        status: attempt.status,
-        score: attempt.score || 0
-      }));
-      setRecentExams(transformedRecentExams);
-    }
-  }, [dashboardData]);
+  const recentExams: RecentExam[] = (dashboardData?.recent_attempts || []).map((attempt: ExamAttempt) => ({
+    id: attempt.id,
+    name: attempt.exam?.exam_title || `Exam #${attempt.exam_id}`,
+    date: new Date(attempt.start_time).toLocaleDateString(),
+    status: attempt.status,
+    score: attempt.score || 0
+  }));
 
-  useEffect(() => {
-    if (topics && topics.length > 0) {
-      setTopicPerformanceData(topics);
-    }
-  }, [topics]);
-
-  // Fetch leaderboard data separately
-  useEffect(() => {
-    const fetchLeaderboard = async () => {
-      try {
-        const lbData = await apiClient.leaderboard.getTop();
-        setTopPlayers(lbData.data || []);
-      } catch (error) {
-        console.warn("Failed to fetch leaderboard:", error);
-      }
-    };
-    fetchLeaderboard();
-  }, []);
-
+  const isLoading = dashboardLoading && !dashboardData; // Only show full loader on first load without cache
+  
   if (isLoading) {
     return (
       <StudentLayout>
-        <div className="flex flex-col justify-center items-center h-[60vh] gap-4">
-          <div className="relative w-16 h-16">
-            <div className="absolute inset-0 rounded-full border-4 border-primary/20 animate-ping"></div>
-            <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin"></div>
+        <div className="space-y-8 pb-10">
+          <div className="h-64 bg-slate-900 rounded-3xl animate-pulse" />
+          <StatsSkeleton />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-8">
+              <ChartSkeleton />
+              <ListSkeleton count={5} />
+            </div>
+            <div className="space-y-8">
+              <div className="h-48 bg-slate-100 rounded-3xl animate-pulse" />
+              <ListSkeleton count={3} />
+            </div>
           </div>
-          <p className="text-lg font-medium text-gray-500">Preparing your personalized dashboard...</p>
         </div>
       </StudentLayout>
     );

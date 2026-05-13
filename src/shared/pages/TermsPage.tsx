@@ -1,14 +1,11 @@
-"use client";
-
 import Link from 'next/link';
 import { Trophy, FileText, Shield, Users, AlertCircle } from 'lucide-react';
-
-import { useTrafficTracker } from '../hooks/useTraffic';
+import TrafficTracker from '../components/TrafficTracker';
 
 export default function TermsPage() {
-  useTrafficTracker('static', 'terms');
   return (
     <div className="min-h-screen bg-white relative overflow-hidden font-sans">
+      <TrafficTracker type="static" slug="terms" />
       <div className="absolute inset-0 z-0">
         <div className="absolute -top-48 -left-48 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl"></div>
         <div className="absolute -bottom-48 -right-48 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl"></div>

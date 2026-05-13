@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
       exclude: ['error-*'],
     },
   },
+  turbopack: {},
   webpack: (config, { isServer }) => ({
     ...config,
     optimization: {

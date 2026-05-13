@@ -7,7 +7,9 @@ import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import Loader from '@shared/components/Loader';
+import { ListSkeleton } from '@shared/components/Skeleton';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
+import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
 
 interface ExamCard {
   id: string;
@@ -29,163 +31,60 @@ interface CategoryExamsPageProps {
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
-  const [exams, setExams] = useState<ExamCard[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
+  const [exams, setExams] = useState<ExamCard[]>([]);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
-  const [hasMounted, setHasMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useTrafficTracker('exam', slug as string);
 
   useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
-  useTrafficTracker('exam', slug);
-
-  useEffect(() => {
-    const fetchExams = async () => {
-      if (!hasMounted) return;
+    if (res) {
+      const rawData = Array.isArray(res.data) ? res.data : [];
+      const mappedExams = rawData
+        .filter((exam: any): exam is object => exam !== null && typeof exam === 'object')
+        .map((exam: any, index: number) => {
+          const examRecord = exam as unknown as Record<string, unknown>;
+          const categoryData = examRecord.category as Record<string, unknown> | string;
+          
+          return {
+            id: String(examRecord.id || examRecord.exam_id || `exam-${index}`),
+            name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
+            category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
+            topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
+            totalQuestions: Math.max(1, Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 0)),
+            duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
+            hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
+            isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
+            preferences: Array.isArray(examRecord.preferences) ? examRecord.preferences : [],
+            examPassword: String(examRecord.examPassword || examRecord.password || '')
+          } as ExamCard;
+        })
+        .filter((exam: ExamCard | null): exam is ExamCard => exam !== null);
       
-      if (!slug) {
-        setError('No category specified');
-        setLoading(false);
-        return;
+      setExams(mappedExams);
+      
+      if (res.pagination) {
+        setPagination({
+          current_page: Number(res.pagination.current_page || 1),
+          last_page: Number(res.pagination.last_page || 1),
+          total: Number(res.pagination.total || 0),
+          per_page: Number(res.pagination.per_page || 12)
+        });
       }
-      
-      setLoading(true);
-      setError(null);
-      
-      // Single cacheKey declaration for the entire function
-      const cacheKey = `exams_${slug}_page_${page}`;
-      
-      try {
-        console.log('Fetching exams for slug:', slug, 'page:', page);
-        
-        // Validate inputs
-        if (!slug || typeof slug !== 'string') {
-          throw new Error('Invalid slug parameter');
-        }
-        
-        // Add cache-busting with timeout for better UX
-        const cached = localStorage.getItem(cacheKey);
-        const cacheTime = localStorage.getItem(`${cacheKey}_time`);
-        const now = Date.now();
-        
-        // Use cached data if available and less than 5 minutes old
-        if (cached && cacheTime && (now - parseInt(cacheTime)) < 300000) {
-          console.log('Using cached data');
-          const cachedData = JSON.parse(cached);
-          setExams(cachedData.exams);
-          setPagination(cachedData.pagination);
-          setLoading(false);
-          return;
-        }
-        
-        // Add timeout to prevent hanging
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('Request timeout')), 10000)
-        );
-        
-        const res = await Promise.race([
-          apiClient.student.getExamsByCategory(slug, page),
-          timeoutPromise
-        ]) as any;
-        console.log('API response:', res);
-        
-        // Validate API response
-        if (!res || typeof res !== 'object') {
-          throw new Error('Invalid API response');
-        }
-        
-        // Map API response to ExamCard format
-        const rawData = Array.isArray(res.data) ? res.data : [];
-        console.log('Raw data from API:', rawData);
-        
-        const mappedExams = rawData
-          .filter((exam: any): exam is object => exam !== null && typeof exam === 'object')
-          .map((exam: any, index: number) => {
-            try {
-              const examRecord = exam as unknown as Record<string, unknown>;
-              const categoryData = examRecord.category as Record<string, unknown> | string;
-              
-              return {
-                id: String(examRecord.id || examRecord.exam_id || `exam-${index}`),
-                name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
-                category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
-                topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
-                totalQuestions: Math.max(1, Number(examRecord.totalQuestions || examRecord.question_count || examRecord.questions_count || 0)),
-                duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
-                hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
-                isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
-                preferences: Array.isArray(examRecord.preferences) ? examRecord.preferences : [],
-                examPassword: String(examRecord.examPassword || examRecord.password || '')
-              } as ExamCard;
-            } catch (mappingError) {
-              console.error('Error mapping exam:', exam, mappingError);
-              return null;
-            }
-          })
-          .filter((exam: ExamCard | null): exam is ExamCard => exam !== null); // Type guard
-        
-        console.log('Mapped exams:', mappedExams);
-        setExams(mappedExams);
-        
-        // Cache the successful response
-        const cacheData = {
-          exams: mappedExams,
-          pagination: res.pagination || { current_page: 1, last_page: 1, total: 0, per_page: 12 }
-        };
-        localStorage.setItem(cacheKey, JSON.stringify(cacheData));
-        localStorage.setItem(`${cacheKey}_time`, Date.now().toString());
-        
-        if (res.pagination && typeof res.pagination === 'object') {
-          try {
-            setPagination({
-              current_page: Math.max(1, Number(res.pagination.current_page || 1)),
-              last_page: Math.max(1, Number(res.pagination.last_page || 1)),
-              total: Math.max(0, Number(res.pagination.total || 0)),
-              per_page: Math.max(1, Number(res.pagination.per_page || 12))
-            });
-          } catch (paginationError) {
-            console.error('Error setting pagination:', paginationError);
-            setPagination({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
-          }
-        } else {
-          console.log('No pagination data in response');
-          setPagination({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
-        }
-      } catch (err) {
-        console.error('Failed to fetch exams for category', err);
-        const errorMessage = err instanceof Error ? err.message : 'Unknown error';
-        
-        // Check if we have cached data to fallback to
-        const cached = localStorage.getItem(cacheKey);
-        
-        if (cached) {
-          console.log('API failed, using cached data as fallback');
-          const cachedData = JSON.parse(cached);
-          setExams(cachedData.exams);
-          setPagination(cachedData.pagination);
-          setError(`Using cached data. ${errorMessage === 'Request timeout' ? 'Server is slow to respond' : 'Network error occurred'}. Some data may be outdated.`);
-        } else {
-          setError(`Failed to load exams: ${errorMessage}. Please try again.`);
-          setExams([]);
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchExams();
-  }, [slug, page, hasMounted]);
+    }
+  }, [res, slug]);
+
+  const error = swrError ? (swrError as Error).message : null;
 
   const getFilteredExams = () => {
     let filtered = exams;
     
     // Apply category filtering for Grade 12
-    if (slug && slug.includes('grade-12')) {
-      const isNaturalPage = slug.includes('natural');
-      const isSocialPage = slug.includes('social');
+    if (slug && (slug as string).includes('grade-12')) {
+      const isNaturalPage = (slug as string).includes('natural');
+      const isSocialPage = (slug as string).includes('social');
       
       filtered = filtered.filter((exam: ExamCard) => {
         const examCategory = (exam.category || '').toLowerCase();
@@ -211,7 +110,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     return filtered;
   };
 
-  if (loading) return <Loader />;
+  if (loading && !res) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="h-8 w-48 bg-slate-100 rounded animate-pulse mb-8" />
+        <div className="h-12 w-full bg-slate-100 rounded-xl animate-pulse mb-12" />
+        <ListSkeleton count={6} />
+      </div>
+    );
+  }
 
   if (error) {
     return (

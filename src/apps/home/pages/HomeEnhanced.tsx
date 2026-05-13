@@ -118,15 +118,15 @@ interface Scholarship {
   amount?: string;
 }
 
-export default function HomeEnhanced() {
+export default function HomeEnhanced({ initialData }: { initialData?: any }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allExams, setAllExams] = useState<Exam[]>([]);
   const [filteredExams, setFilteredExams] = useState<Exam[]>([]);
   const [featuredPosts, setFeaturedPosts] = useState<Post[]>([]);
   const [scholarships, setScholarships] = useState<Scholarship[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [testimonialsLoading, setTestimonialsLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialData);
+  const [testimonialsLoading, setTestimonialsLoading] = useState(!initialData);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedExam, setSelectedExam] = useState<Exam | null>(null);
@@ -134,6 +134,77 @@ export default function HomeEnhanced() {
   const [showModeModal, setShowModeModal] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [userLoading, setUserLoading] = useState(true);
+
+  // Helper function to process all data
+  const processData = (data: any) => {
+    if (!data) return;
+    
+    // Process categories
+    if (data.categories) {
+      const processedCats = data.categories.map((cat: any) => ({
+        id: cat.id,
+        name: cat.name || cat.category_name || 'Unknown',
+        slug: cat.slug || '',
+        description: cat.description || '',
+        exam_count: Number(cat.exam_count || 0),
+        total_questions: Number(cat.total_questions || 0),
+        avg_duration: Number(cat.avg_duration || 0),
+        icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
+      }));
+      setCategories(processedCats);
+    }
+
+    // Process exams
+    if (data.exams) {
+      const mappedExams = data.exams.map((exam: any) => ({
+        id: String(exam.id),
+        name: exam.name || exam.exam_title || `Exam #${exam.id}`,
+        category: exam.category || exam.category_name || 'Uncategorized',
+        topic: exam.topic || 'General',
+        totalQuestions: Number(exam.question_count || 0),
+        duration: Number(exam.duration || 60),
+        hasGamingMode: exam.has_gaming_mode !== false,
+        isPremium: !!exam.is_premium,
+      }));
+      setAllExams(mappedExams);
+      setFilteredExams(mappedExams);
+    }
+
+    // Process testimonials
+    if (data.testimonials && data.testimonials.length > 0) {
+      setTestimonials(data.testimonials.map((item: any) => ({
+        id: item.id,
+        studentName: item.student_name || item.name || 'Anonymous',
+        studentId: item.student_id || '',
+        title: item.title || 'Student',
+        testimony: item.testimony || item.content || '',
+        rating: item.rating || 5,
+        grade: item.grade || 'Student',
+        status: 'published',
+        isPublished: true,
+        createdAt: item.created_at || new Date().toISOString()
+      })));
+    }
+
+    // Process posts
+    if (data.posts) {
+      setFeaturedPosts(data.posts.slice(0, 2));
+    }
+
+    // Process scholarships
+    if (data.scholarships) {
+      setScholarships(data.scholarships.slice(0, 3));
+    }
+  };
+
+  // Initial data processing
+  useEffect(() => {
+    if (initialData) {
+      processData(initialData);
+      setLoading(false);
+      setTestimonialsLoading(false);
+    }
+  }, [initialData]);
 
   // Fetch user data for premium access control
   useEffect(() => {
@@ -168,6 +239,7 @@ export default function HomeEnhanced() {
 
   useEffect(() => {
     async function fetchData() {
+      if (initialData) return; // Skip fetching if we already have server-side data
       try {
         setLoading(true);
         console.log('Fetching data from API...');
