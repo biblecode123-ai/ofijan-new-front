@@ -1042,7 +1042,7 @@ export const indexAPI: IndexAPI = {
         categories: categoriesRes.status === 'fulfilled' ? (categoriesRes.value as { data: unknown[] }).data || [] : [],
         exams: examsRes.status === 'fulfilled' ? (((examsRes.value as any).exams || (examsRes.value as any).data || (Array.isArray(examsRes.value) ? examsRes.value : [])).map((e: any) => {
           const count = Number(e.question_count || e.total_questions || e.questions_count || e.totalQuestions || 0);
-          return { ...e, totalQuestions: count > 0 ? count : 10 };
+          return { ...e, totalQuestions: count };
         })) : [],
         posts: postsRes.status === 'fulfilled' ? (postsRes.value as { data: unknown[] }).data || [] : [],
         scholarships: scholarshipsRes.status === 'fulfilled' ? (scholarshipsRes.value as { data: unknown[] }).data || [] : [],
@@ -1094,7 +1094,7 @@ export const indexAPI: IndexAPI = {
       const dataRaw = res.exams || res.data || [];
       const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => {
         const count = Number(e.question_count || e.total_questions || e.questions_count || e.totalQuestions || 0);
-        return { ...e, totalQuestions: count > 0 ? count : 10 };
+        return { ...e, totalQuestions: count };
       });
       const pagination = res.pagination || null;
       
@@ -1107,7 +1107,7 @@ export const indexAPI: IndexAPI = {
         const dataRaw = res.exams || res.data || [];
         const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => {
           const count = Number(e.question_count || e.total_questions || e.questions_count || e.totalQuestions || 0);
-          return { ...e, totalQuestions: count > 0 ? count : 10 };
+          return { ...e, totalQuestions: count };
         });
         return { data, pagination: res.pagination || null };
       } catch (fallbackErr) {
