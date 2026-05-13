@@ -839,7 +839,11 @@ export const studentAPI = {
   updateExamPreferences: async (data: any): Promise<any> => fetchAPI('/student/exam-preferences', { method: 'POST', body: JSON.stringify(data) }),
   getScholarshipPreferences: async (): Promise<any> => fetchAPI('/student/scholarship-preferences'),
   getActivities: async (): Promise<any> => fetchAPI('/student/activities'),
-  getActivitySummary: async (): Promise<any> => fetchAPI('/student/activities/summary')
+  getActivitySummary: async (): Promise<any> => fetchAPI('/student/activities/summary'),
+  getMyPerformance: async (): Promise<any> => fetchAPI('/student/performance'),
+  getTopicPerformance: async (): Promise<any> => fetchAPI('/student/topic-performance'),
+  getQuestionTypeAnalysis: async (): Promise<any> => fetchAPI('/student/question-type-analysis'),
+  getChallengeQuestions: async (): Promise<any> => fetchAPI('/student/challenge-questions')
 };
 
 // ============================================================================
