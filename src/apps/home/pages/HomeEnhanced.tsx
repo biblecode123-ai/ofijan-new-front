@@ -480,6 +480,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         }
         
         // Process testimonials
+        setTestimonialsLoading(true);
         if (indexData.testimonials && indexData.testimonials.length > 0) {
           console.log('Processing testimonials from API:', indexData.testimonials.length);
           const mappedTestimonials: Testimonial[] = (indexData.testimonials as TestimonialData[]).map((item: TestimonialData) => ({
@@ -488,7 +489,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             studentId: item.studentId || item.student_id || '',
             title: item.title || 'Happy Student',
             testimony: item.testimony || item.testimonial || item.content || item.message || 'Great experience!',
-            rating: item.rating || 5,
+            rating: Number(item.rating) || 5,
             grade: item.grade || item.student_grade || 'Student',
             avatar: item.avatar || item.photo || item.image,
             status: item.status || 'published',
@@ -499,46 +500,31 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
           setTestimonials(mappedTestimonials);
           console.log('Testimonials set from API:', mappedTestimonials.length);
         } else {
-          console.log('No testimonials from API, using fallbacks');
-          setTestimonials([
-            {
-              id: 1,
-              studentName: 'Abebe Kebede',
-              studentId: 'STU001',
-              title: 'Grade 12 Student',
-              testimony: 'Ofijan helped me improve my math scores from 65% to 92%! The gaming mode made studying fun and the explanations were so clear.',
-              rating: 5,
-              grade: 'Grade 12',
-              status: 'published' as const,
-              isPublished: true,
-              createdAt: new Date().toISOString()
-            },
-            {
-              id: 2,
-              studentName: 'Sara Tesfaye',
-              studentId: 'STU002',
-              title: 'Grade 8 Student',
-              testimony: 'The daily quizzes kept me consistent and the progress tracking helped me see my improvement week by week. Best study app ever!',
-              rating: 5,
-              grade: 'Grade 8',
-              status: 'published' as const,
-              isPublished: true,
-              createdAt: new Date().toISOString()
-            },
-            {
-              id: 3,
-              studentName: 'Mekdes Bekele',
-              studentId: 'STU003',
-              title: 'Grade 6 Student',
-              testimony: 'I was nervous about exams but Ofijan made it so easy. The practice questions were exactly like the real exam!',
-              rating: 5,
-              grade: 'Grade 6',
-              status: 'published' as const,
-              isPublished: true,
-              createdAt: new Date().toISOString()
+          console.log('No testimonials from API, checking direct endpoint');
+          try {
+            const testimonialsRes = await indexAPI.getTestimonials(3);
+            if (testimonialsRes.data && testimonialsRes.data.length > 0) {
+              const directMapped: Testimonial[] = (testimonialsRes.data as any[]).map((item: any) => ({
+                id: Number(item.id) || 0,
+                studentName: item.studentName || item.student_name || item.name || 'Anonymous Student',
+                studentId: item.studentId || item.student_id || '',
+                title: item.title || 'Happy Student',
+                testimony: item.testimony || item.testimonial || item.content || item.message || 'Great experience!',
+                rating: Number(item.rating) || 5,
+                grade: item.grade || item.student_grade || 'Student',
+                avatar: item.avatar || item.photo || item.image,
+                status: item.status || 'published',
+                isPublished: item.isPublished !== false,
+                createdAt: item.createdAt || item.created_at || item.created || new Date().toISOString(),
+                publishedAt: item.publishedAt || item.published_at || new Date().toISOString()
+              }));
+              setTestimonials(directMapped);
             }
-          ]);
+          } catch (e) {
+            console.warn('Failed to fetch testimonials separately:', e);
+          }
         }
+        setTestimonialsLoading(false);
         
         // Process featured posts
         if (indexData.posts && indexData.posts.length > 0) {
