@@ -1274,61 +1274,11 @@ export const examAPI = {
    * Get single exam details
    * Tries /exams/{id} first, then /exams/public/{id} as fallback
    */
-  getById: async (id: number | string): Promise<{ exam: Exam }> => {
-    type ExamResponse =
-      | { data?: Record<string, unknown> }
-      | { exam?: Record<string, unknown> }
-      | Record<string, unknown>;
-
-    let res: ExamResponse | null = null;
-
-    // Try /exams/{id} first (works for both auth and public contexts)
-    try {
-      res = await fetchAPI<ExamResponse>(`/exams/${id}`);
-    } catch {
-      // Fallback to /exams/public/{id}
-      try {
-        res = await fetchAPI<ExamResponse>(`/exams/public/${id}`);
-      } catch (e2) {
-        console.warn(`Failed to fetch exam ${id} from both endpoints`, e2);
-      }
-    }
-
-    if (!res) {
-      return { exam: null as unknown as Exam };
-    }
-
-    // Extract exam data from multiple response shapes
-    const raw =
-      (res as { data?: Record<string, unknown> }).data ||
-      (res as { exam?: Record<string, unknown> }).exam ||
-      (res as Record<string, unknown>);
-
-    if (raw && typeof raw === 'object' && (raw.id || raw.exam_title || raw.name)) {
-      const mapped: Record<string, unknown> = {
-        id: Number(raw.id) || 0,
-        exam_title: String(raw.exam_title || raw.name || `Exam #${raw.id}`),
-        name: String(raw.exam_title || raw.name || `Exam #${raw.id}`),
-        total_time: Number(raw.total_time || raw.duration) || 60,
-        duration: Number(raw.total_time || raw.duration) || 60,
-        category: typeof raw.category === 'object' ? (raw.category as any)?.name : raw.category,
-        category_name: typeof raw.category === 'object' ? (raw.category as any)?.name : String(raw.category_name || raw.category || ''),
-        category_id: Number(raw.category_id) || undefined,
-        question_count: Number(raw.question_count || raw.questions_count) || 10,
-        questions_count: Number(raw.question_count || raw.questions_count) || 10,
-        totalQuestions: Number(raw.question_count || raw.questions_count) || 10,
-        exam_type: String(raw.exam_type || 'General'),
-        hasGamingMode: true,
-        is_premium: Boolean(raw.is_premium || raw.isPremium || false),
-        isPremium: Boolean(raw.is_premium || raw.isPremium || false),
-        description: raw.description || '',
-        topic: raw.topic,
-      };
-      return { exam: mapped as unknown as Exam };
-    }
-
-    return { exam: null as unknown as Exam };
-  },
+getById: async (id: number | string): Promise<{ exam: Exam }> => {
+     const res = await fetchAPI<{ data?: Record<string, unknown>; exam?: Exam }>(`/exams/public/${id}`);
+     const exam = (res as { data?: Record<string, unknown> }).data || (res as { exam?: Exam }).exam || res as Record<string, unknown>;
+     return { exam: exam as Exam };
+   },
 
   /**
    * Get exam questions with options
