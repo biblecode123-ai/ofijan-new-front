@@ -97,14 +97,17 @@ export default function ModeSelectionPage() {
     );
   }
 
-  const isQuizCategory = (exam.category || '').toLowerCase().includes('quiz');
+  // Determine if this is a quiz category to show/hide gaming mode
+  const categoryStr = String(exam.category || '').toLowerCase();
+  const isQuizCategory = categoryStr.includes('quiz');
+  
   const modes = [
     {
       id: 'study',
       name: 'Study Mode',
       icon: BookOpen,
       color: 'blue',
-      description: 'Learn at your own pace with instant feedback',
+      description: 'Learn at your own pace with immediate feedback',
       features: [
         'See correct answers immediately',
         'Detailed explanations for each question',
@@ -112,7 +115,7 @@ export default function ModeSelectionPage() {
         'Track your progress',
       ],
       path: `/student/exam/${examId}/study`,
-      available: availableModes.includes('study') || availableModes.includes('practice'),
+      available: availableModes.includes('study') || availableModes.includes('practice') || availableModes.includes('guest'),
     },
     {
       id: 'test',
@@ -127,7 +130,7 @@ export default function ModeSelectionPage() {
         'Certificate upon completion',
       ],
       path: `/student/exam/${examId}/test`,
-      available: availableModes.includes('test') || availableModes.includes('exam'),
+      available: availableModes.includes('test') || availableModes.includes('exam') || availableModes.includes('standard'),
     },
     {
       id: 'gaming',
@@ -142,10 +145,14 @@ export default function ModeSelectionPage() {
         'Unlock achievements',
       ],
       path: exam.isPremium ? `/student/payment/${examId}` : `/student/exam/${examId}/gaming`,
-      available: availableModes.includes('gaming') || availableModes.includes('game'),
+      available: (availableModes.includes('gaming') || availableModes.includes('game') || availableModes.includes('premium')) && isQuizCategory,
       isPremium: exam.isPremium,
     },
-  ].filter(mode => mode.id !== 'gaming' || isQuizCategory);
+  ].filter(mode => {
+    // Force hide gaming mode if not a quiz category
+    if (mode.id === 'gaming' && !isQuizCategory) return false;
+    return true;
+  });
 
   const colorClasses = {
     blue: {
