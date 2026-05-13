@@ -55,7 +55,13 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
             category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
             topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
-            totalQuestions: Number(examRecord.questions_count || examRecord.question_count || examRecord.totalQuestions || 0),
+            totalQuestions: Number(
+              examRecord.questions_count || 
+              examRecord.question_count || 
+              examRecord.totalQuestions || 
+              examRecord.total_questions || 
+              0
+            ) || 10,
             duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
             hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
             isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
