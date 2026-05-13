@@ -134,7 +134,8 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
   const getInitialStats = () => {
     if (!initialData) return { cats: [], exams: [], posts: [], scholarships: [], testimonials: [] };
     
-    const cats = (initialData.categories || []).map((cat: any) => ({
+    const catsRaw = Array.isArray(initialData.categories) ? initialData.categories : (initialData.categories?.data || []);
+    const cats = Array.isArray(catsRaw) ? catsRaw.map((cat: any) => ({
       id: cat.id,
       name: cat.name || cat.category_name || 'Unknown',
       slug: cat.slug || '',
@@ -143,9 +144,10 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       total_questions: Number(cat.total_questions || 0),
       avg_duration: Number(cat.avg_duration || 0),
       icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
-    }));
+    })) : [];
 
-    const exams = (initialData.exams || []).map((exam: any) => ({
+    const examsRaw = Array.isArray(initialData.exams) ? initialData.exams : (initialData.exams?.data || []);
+    const exams = Array.isArray(examsRaw) ? examsRaw.map((exam: any) => ({
       id: String(exam.id),
       name: exam.name || exam.exam_title || `Exam #${exam.id}`,
       category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || 'Uncategorized'),
@@ -154,12 +156,16 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       duration: Number(exam.duration || 60),
       hasGamingMode: exam.has_gaming_mode !== false,
       isPremium: !!exam.is_premium,
-    }));
+    })) : [];
 
-    const posts = (initialData.posts || []).slice(0, 2);
-    const scholarships = (initialData.scholarships || []).slice(0, 3);
+    const postsRaw = Array.isArray(initialData.posts) ? initialData.posts : (initialData.posts?.data || []);
+    const posts = Array.isArray(postsRaw) ? postsRaw.slice(0, 2) : [];
     
-    const testimonials = (initialData.testimonials || []).map((item: any) => ({
+    const scholarshipsRaw = Array.isArray(initialData.scholarships) ? initialData.scholarships : (initialData.scholarships?.data || []);
+    const scholarships = Array.isArray(scholarshipsRaw) ? scholarshipsRaw.slice(0, 3) : [];
+    
+    const testimonialsRaw = Array.isArray(initialData.testimonials) ? initialData.testimonials : (initialData.testimonials?.data || []);
+    const testimonials = Array.isArray(testimonialsRaw) ? testimonialsRaw.map((item: any) => ({
       id: item.id,
       studentName: item.student_name || item.name || 'Anonymous',
       studentId: item.student_id || '',
@@ -167,10 +173,10 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       testimony: item.testimony || item.content || '',
       rating: item.rating || 5,
       grade: item.grade || 'Student',
-      status: 'published',
+      status: 'published' as const,
       isPublished: true,
       createdAt: item.created_at || new Date().toISOString()
-    }));
+    })) : [];
 
     return { cats, exams, posts, scholarships, testimonials };
   };
@@ -420,7 +426,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
           const mappedExams = (indexData.exams as any[]).map((exam: any) => ({
             id: String(exam.id),
             name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
-            category: exam.category || exam.category_name || exam.exam_type || 'Uncategorized',
+            category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || exam.exam_type || 'Uncategorized'),
             topic: exam.topic || exam.exam_type || 'General',
             totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0),
             duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
@@ -440,7 +446,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               const mappedExams = (examsData.data as any[]).map((exam: any) => ({
                 id: String(exam.id),
                 name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
-                category: exam.category || exam.category_name || exam.exam_type || 'Uncategorized',
+                category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || exam.exam_type || 'Uncategorized'),
                 topic: exam.topic || exam.exam_type || 'General',
                 totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0),
                 duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
