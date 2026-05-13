@@ -98,22 +98,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             const errorStr = String(qValue.error).toLowerCase();
             if (errorStr.includes('unauthenticated')) {
               setAuthRequired(true);
-              setAuthMessage('Login is required to access real exam questions.');
             } else if (errorStr.includes('limit') || errorStr.includes('403') || errorStr.includes('payment') || errorStr.includes('forbidden')) {
               setLimitExceeded(true);
             }
           }
         } else {
           console.warn('Questions fetch rejected:', questionsRes.reason);
-          setDebugLog(String(questionsRes.reason));
         }
 
       } catch (error: any) {
         console.error("Error in fetchExamData:", error);
-        setDebugLog(error.message || String(error));
       } finally {
         setIsLoading(false);
-        setIsInitialized(true);
       }
     };
     fetchExamData();
@@ -400,33 +396,29 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               <div className="space-y-4 max-w-2xl">
                 {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
                   const letter = String.fromCharCode(65 + index);
+                  const isSelected = answers[currentQuestionIndex] === index;
+                  const isCorrect = index === currentQuestion.correctAnswer;
+                  let optionClass = `w-full text-left flex items-center gap-4 p-4 border-2 rounded-xl transition-all `;
+                  if (showFeedback && isStudyMode) {
+                    if (isCorrect) optionClass += 'border-green-500 bg-green-50 ';
+                    else if (isSelected) optionClass += 'border-red-500 bg-red-50 ';
+                    else optionClass += 'border-gray-200 opacity-60 ';
+                  } else {
+                    optionClass += isSelected ? 'border-primary bg-primary/5 ' : 'border-gray-200 hover:border-primary/60 bg-white ';
+                  }
                   return (
                     <button
                       key={index}
                       onClick={() => handleAnswer(index)}
-                      disabled={showFeedback}
-                      className={`w-full text-left flex items-start gap-2 group p-4 border-2 rounded-lg transition ${
-                        selectedAnswer === index
-                          ? showFeedback
-                            ? index === currentQuestion.correctAnswer
-                              ? 'border-green-500 bg-green-50'
-                              : 'border-red-500 bg-red-50'
-                            : 'border-primary bg-primary/5'
-                          : showFeedback && index === currentQuestion.correctAnswer
-                          ? 'border-green-500 bg-green-50'
-                          : 'border-gray-300 hover:border-primary'
-                      } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                      disabled={showFeedback && isStudyMode}
+                      className={optionClass}
                     >
-                      <div className={`w-5 h-5 rounded-full border border-gray-400 mt-1 flex-shrink-0 flex items-center justify-center ${
-                        selectedAnswer === index ? 'border-primary-dark bg-card-bg p-0.5' : ''
-                      }`}>
-                        {selectedAnswer === index && (
-                          <div className="w-2.5 h-2.5 rounded-full bg-primary-dark" />
-                        )}
-                      </div>
-                      <span className={`text-lg text-gray-700 hover:text-black ${selectedAnswer === index ? 'font-medium' : ''}`}>
-                        {letter}. {String(option)}
+                      <span className="w-8 h-8 rounded-full border-2 border-current flex items-center justify-center font-bold text-sm flex-shrink-0">{letter}</span>
+                      <span className={`flex-1 text-lg ${isSelected ? 'font-medium' : 'text-gray-700'}`}>
+                        {String(option)}
                       </span>
+                      {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
+                      {showFeedback && isStudyMode && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
                     </button>
                   );
                 })}
