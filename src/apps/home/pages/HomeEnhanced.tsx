@@ -443,7 +443,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
             category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || exam.exam_type || 'Uncategorized'),
             topic: exam.topic || exam.exam_type || 'General',
-            totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0),
+            totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0) || 10,
             duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
             hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
             isPremium: exam.isPremium === true || exam.is_premium === true,
@@ -463,7 +463,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                 name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
                 category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || exam.exam_type || 'Uncategorized'),
                 topic: exam.topic || exam.exam_type || 'General',
-                totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0),
+                totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0) || 10,
                 duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
                 hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
                 isPremium: exam.isPremium === true || exam.is_premium === true,
@@ -815,7 +815,6 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                       </div>
                       <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2 group-hover:text-[#594fb6] transition-colors">{exam.name}</h3>
                       <div className="flex items-center gap-4 text-sm text-gray-500 mb-6">
-                        <span className="bg-gray-100 px-3 py-1 rounded-full">{exam.category}</span>
                         <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">{exam.totalQuestions} Questions</span>
                         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">{exam.duration} min</span>
                       </div>
@@ -826,9 +825,6 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                             <ArrowRight className="w-4 h-4 text-white" />
                           </div>
                         </div>
-                        {exam.hasGamingMode && (
-                          <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-medium">Gaming Mode</span>
-                        )}
                       </div>
                     </div>
                   </div>
