@@ -121,9 +121,17 @@ export default function LoginPage() {
         }
         setSuccessMessage('Login successful! Redirecting...');
         
-        // Smooth redirect with delay
+        // Dynamic redirect based on role
         setTimeout(() => {
-          router.push('/student/dashboard');
+          const role = data.user?.role?.toLowerCase();
+          
+          if (role === 'admin' || role === 'teacher') {
+            router.push('/admin/dashboard');
+          } else if (role === 'encoder') {
+            router.push('/admin/exams'); // Encoders usually go straight to content
+          } else {
+            router.push('/student/dashboard');
+          }
         }, 1000);
       }
     } catch {
