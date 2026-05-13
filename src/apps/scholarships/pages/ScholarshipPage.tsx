@@ -93,50 +93,73 @@ export default function ScholarshipPage() {
 
   return (
     <div className="fb-portal">
+      {/* Premium Hero Section */}
+      <div className="scholarship-hero-enhanced">
+        <div className="hero-content">
+          <div className="hero-badge">
+            <Award size={14} className="text-amber-400" />
+            <span>Opportunities for Excellence</span>
+          </div>
+          <h1>Discover Your Future <br/><span className="text-gradient">Scholarships & Awards</span></h1>
+          <p>Ofijan connects you with thousands of funding opportunities worldwide. Practice, apply, and succeed.</p>
+          <div className="hero-stats">
+            <div className="hero-stat-item">
+              <span className="stat-val">{scholarships.length}+</span>
+              <span className="stat-lbl">Active Listings</span>
+            </div>
+            <div className="stat-divider" />
+            <div className="hero-stat-item">
+              <span className="stat-val">Global</span>
+              <span className="stat-lbl">Reach</span>
+            </div>
+          </div>
+        </div>
+        <div className="hero-shapes">
+          <div className="shape shape-1" />
+          <div className="shape shape-2" />
+        </div>
+      </div>
+
       <div className="fb-container">
         {/* Left Sidebar */}
         <aside className="fb-left-sidebar">
-          <div className="sidebar-section">
-            <Link href="/" className="sidebar-item">
-              <div className="sidebar-item-icon"><GraduationCap size={20} /></div>
+          <div className="sidebar-section-card">
+            <Link href="/" className="sidebar-item-new">
+              <div className="sidebar-icon-box bg-slate-100 text-slate-600"><GraduationCap size={20} /></div>
               <span>Ofijan Home</span>
             </Link>
-            <div className={`sidebar-item ${selectedCategory === 'All' ? 'active' : ''}`} onClick={() => setSelectedCategory('All')}>
-              <div className="sidebar-item-icon"><Globe size={20} /></div>
-              <span>All Scholarships</span>
+            <div className={`sidebar-item-new ${selectedCategory === 'All' ? 'active' : ''}`} onClick={() => setSelectedCategory('All')}>
+              <div className="sidebar-icon-box bg-blue-100 text-blue-600"><Globe size={20} /></div>
+              <span>Global Feed</span>
             </div>
-            <div className="sidebar-item" onClick={() => setSortBy('relevant')}>
-              <div className="sidebar-item-icon"><TrendingUp size={20} /></div>
-              <span>Relevant for You</span>
+            <div className="sidebar-item-new" onClick={() => setSortBy('relevant')}>
+              <div className="sidebar-icon-box bg-purple-100 text-purple-600"><TrendingUp size={20} /></div>
+              <span>Smart Match</span>
             </div>
-            <div className={`sidebar-item ${savedScholarships.length > 0 ? 'active' : ''}`}>
-              <div className="sidebar-item-icon"><Bookmark size={20} /></div>
-              <span>Saved ({savedScholarships.length})</span>
+            <div className={`sidebar-item-new ${savedScholarships.length > 0 ? 'active' : ''}`}>
+              <div className="sidebar-icon-box bg-pink-100 text-pink-600"><Bookmark size={20} /></div>
+              <span>My Collection ({savedScholarships.length})</span>
             </div>
           </div>
           
-          <div className="sidebar-divider" />
-          
-          <div className="sidebar-section">
-            <h3 className="sidebar-title">Categories</h3>
+          <div className="sidebar-section-card mt-6">
+            <h3 className="section-subtitle">Academic Levels</h3>
             {categories.slice(1).map(cat => (
               <div 
                 key={cat} 
-                className={`sidebar-item ${selectedCategory === cat ? 'active' : ''}`}
+                className={`sidebar-item-new ${selectedCategory === cat ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat)}
               >
-                <div className="sidebar-item-icon"><Award size={18} /></div>
+                <div className="sidebar-icon-box bg-slate-50 text-slate-500"><Award size={18} /></div>
                 <span>{cat}</span>
               </div>
             ))}
           </div>
 
-          <div className="sidebar-divider" />
-          
-          <div className="sidebar-section">
-            <Link href="/student/scholarship-preferences" className="sidebar-item">
-              <div className="sidebar-item-icon"><Settings size={18} /></div>
-              <span>Preferences</span>
+          <div className="sidebar-section-card mt-6">
+            <Link href="/student/scholarship-preferences" className="sidebar-item-new">
+              <div className="sidebar-icon-box bg-orange-50 text-orange-600"><Settings size={18} /></div>
+              <span>Application Tracker</span>
             </Link>
           </div>
         </aside>
