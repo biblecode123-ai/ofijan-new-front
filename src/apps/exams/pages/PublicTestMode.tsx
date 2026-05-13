@@ -16,6 +16,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const mode = searchParams.get('mode');
+  const isStudyMode = mode === 'study';
+  
   const isStudent = pathname.startsWith("/student");
   const basePath = isStudent ? "/student/exam" : "/exams";
   
@@ -32,20 +35,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [debugLog, setDebugLog] = useState<string>('');
   const [authRequired, setAuthRequired] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
   const [limitExceeded, setLimitExceeded] = useState(false);
 
   const [examState, setExamState] = useState<'details' | 'testing' | 'results'>(
-    searchParams.get('mode') === 'test' || searchParams.get('mode') === 'study' || searchParams.get('mode') === 'game' 
+    mode === 'test' || mode === 'study' || mode === 'game' 
       ? 'testing' 
       : 'details'
   );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
-  const [timeLeft, setTimeLeft] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(isStudyMode ? 9999 : 0);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const QUESTION_LIMIT = 10;
@@ -65,8 +69,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
           setExam(examData);
-          if (examData?.duration || examData?.total_time) {
+          if (!isStudyMode && (examData?.duration || examData?.total_time)) {
             setTimeLeft((examData.duration || examData.total_time) * 60);
+          } else if (isStudyMode) {
+            setTimeLeft(9999); // Large time for study mode
           }
         }
         
@@ -137,13 +143,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   };
 
   useEffect(() => {
-    if (examState === 'testing' && timeLeft > 0) {
+    if (examState === 'testing' && timeLeft > 0 && !isStudyMode) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
-    } else if (examState === 'testing' && timeLeft === 0) {
+    } else if (examState === 'testing' && timeLeft === 0 && !isStudyMode && exam) {
       handleSubmit();
     }
-  }, [timeLeft, examState]);
+  }, [timeLeft, examState, isStudyMode, exam]);
 
   if (isLoading) {
     return (
@@ -245,14 +251,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   };
 
   const calculateScore = () => {
+    if (!questions || questions.length === 0) return 0;
     return questions.reduce((score, q, index) => {
-      return answers[index] === q.correctAnswer ? score + q.points : score;
+      return answers[index] === q.correctAnswer ? score + (q.points || 1) : score;
     }, 0);
   };
 
-  const totalPoints = questions.reduce((sum, q) => sum + q.points, 0);
+  const totalPoints = questions && questions.length > 0 ? questions.reduce((sum, q) => sum + (q.points || 1), 0) : 0;
   const score = calculateScore();
-  const percentage = Math.round((score / totalPoints) * 100);
+  const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -371,12 +378,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       )}
 
       {/* Timer Bar */}
-      <div className="bg-card-bg border-b py-3 text-center sticky top-0 z-10">
-        <div className="inline-flex items-center gap-2 border border-gray-300 rounded px-4 py-1.5 text-gray-800 font-medium">
-          <Clock className="w-4 h-4 text-gray-600" />
-          Time left {formatTime(timeLeft)} sec
+      {!isStudyMode && (
+        <div className="bg-card-bg border-b py-3 text-center sticky top-0 z-10">
+          <div className="inline-flex items-center gap-2 border border-gray-300 rounded px-4 py-1.5 text-gray-800 font-medium">
+            <Clock className="w-4 h-4 text-gray-600" />
+            Time left {formatTime(timeLeft)} sec
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
