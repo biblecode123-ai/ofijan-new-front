@@ -154,7 +154,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       topic: exam.topic || 'General',
       totalQuestions: Number(exam.question_count || 0),
       duration: Number(exam.duration || 60),
-      hasGamingMode: exam.has_gaming_mode !== false,
+      hasGamingMode: !!exam.has_gaming_mode && String(exam.category?.name || exam.category || '').toLowerCase().includes('quiz'),
       isPremium: !!exam.is_premium,
     })) : [];
 
@@ -227,7 +227,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         topic: exam.topic || 'General',
         totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || exam.questionCount || 0),
         duration: Number(exam.duration || 60),
-        hasGamingMode: exam.has_gaming_mode !== false,
+        hasGamingMode: !!exam.has_gaming_mode && String(exam.category || '').toLowerCase().includes('quiz'),
         isPremium: !!exam.is_premium,
       }));
       setAllExams(mappedExams);
@@ -445,7 +445,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             topic: exam.topic || exam.exam_type || 'General',
             totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0) || 10,
             duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
-            hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
+            hasGamingMode: !!(exam.hasGamingMode || exam.has_gaming_mode) && String(exam.category?.name || exam.category || '').toLowerCase().includes('quiz'),
             isPremium: exam.isPremium === true || exam.is_premium === true,
           }));
           setAllExams(mappedExams);
@@ -465,7 +465,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                 topic: exam.topic || exam.exam_type || 'General',
                 totalQuestions: Number(exam.totalQuestions || exam.question_count || exam.total_questions || exam.questions_count || 0) || 10,
                 duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
-                hasGamingMode: exam.hasGamingMode !== false && exam.has_gaming_mode !== false,
+                hasGamingMode: !!(exam.hasGamingMode || exam.has_gaming_mode) && String(exam.category?.name || exam.category || '').toLowerCase().includes('quiz'),
                 isPremium: exam.isPremium === true || exam.is_premium === true,
               }));
               setAllExams(mappedExams);
