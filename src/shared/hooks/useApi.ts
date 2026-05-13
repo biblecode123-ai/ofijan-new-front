@@ -208,7 +208,8 @@ export function useExam(examId: string | number | null) {
         examAPI.getById(examId),
         examAPI.getQuestions(examId),
       ]);
-      setExam(examRes.exam);
+      const examData = examRes.exam || (examRes as any).data;
+       setExam(examData);
       setQuestions(questionsRes);
     } catch (err) {
       setError(err as Error);
