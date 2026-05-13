@@ -222,8 +222,12 @@ export default function RegisterPage() {
         {/* Brand Header */}
         <div className="text-center mb-10">
           <Link href="/" className="inline-flex items-center gap-3 group">
-            <div className="w-10 h-10 bg-[#594fb6] rounded-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300">
-              <Trophy className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300 overflow-hidden">
+              <img 
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                alt="Ofijan Logo" 
+                className="w-full h-full object-contain"
+              />
             </div>
             <span className="text-2xl font-bold text-gray-900 tracking-tight">Ofijan</span>
           </Link>
@@ -626,7 +630,16 @@ export default function RegisterPage() {
             <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
             <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-yellow-500" /> Instant Access</span>
             <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
-            <span className="flex items-center gap-1.5"><Trophy className="w-3.5 h-3.5 text-blue-500" /> 10K+ Happy Users</span>
+            <span className="flex items-center gap-1.5">
+              <div className="w-3.5 h-3.5 rounded-sm overflow-hidden flex items-center justify-center">
+                <img 
+                  src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                  alt="Logo" 
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              10K+ Happy Users
+            </span>
           </div>
         </div>
       </div>
