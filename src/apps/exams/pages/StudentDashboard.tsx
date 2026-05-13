@@ -24,19 +24,18 @@ import {
 } from 'lucide-react';
 
 // Dynamic imports for heavy libraries
-const motion = dynamic(() => import('framer-motion').then(mod => mod.motion), { ssr: true });
-const AnimatePresence = dynamic(() => import('framer-motion').then(mod => mod.AnimatePresence), { ssr: false });
+import { motion, AnimatePresence } from 'framer-motion';
 
-const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false });
-const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
-const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
-const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false });
-const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false });
-const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false });
+const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false }) as any;
+const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false }) as any;
+const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false }) as any;
+const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false }) as any;
+const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false }) as any;
+const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false }) as any;
+const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false }) as any;
+const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false }) as any;
+const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false }) as any;
+const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false }) as any;
 import StudentLayout from '@shared/components/StudentLayout';
 import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
@@ -488,11 +487,11 @@ export default function StudentDashboard() {
               >
                 <div className="flex justify-between items-start mb-4">
                   <div className="px-3 py-1 bg-primary/5 text-primary text-[10px] font-bold uppercase tracking-wider rounded-full">
-                    {exam.category || 'General'}
+                    {typeof exam.category === 'object' ? (exam.category as any).name : (exam.category || 'General')}
                   </div>
-                  {exam.isPremium && <Star className="w-4 h-4 text-amber-400 fill-amber-400" />}
+                  {(exam.is_premium || (exam as any).isPremium) && <Star className="w-4 h-4 text-amber-400 fill-amber-400" />}
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-primary transition">{exam.name}</h3>
+                <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-primary transition">{exam.exam_title || (exam as any).name || 'Untitled Exam'}</h3>
                 <div className="flex items-center gap-4 text-slate-400 text-xs mb-6">
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {exam.duration || 60}m</span>
                   <span className="flex items-center gap-1"><Target className="w-3 h-3" /> {exam.totalQuestions || 20} Qs</span>
