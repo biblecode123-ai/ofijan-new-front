@@ -1073,26 +1073,32 @@ export const indexAPI: IndexAPI = {
   /**
    * Get public exams with pagination
    */
-  getPublicExams: async (page = 1, category = null) => {
+  getPublicExams: async (page = 1, category: string | number | null = null) => {
     try {
-      let endpoint = `/exams/public?page=${page}`;
-      if (category) {
-        endpoint += `&category=${category}`;
-      }
-      const res = await fetchAPI(endpoint);
-      return { data: (res as { data?: unknown[] }).data || [] };
-    } catch {
-      console.warn('Failed to fetch public exams, trying general endpoint');
+      // Backend uses a specific route for category-based public exams
+      const endpoint = category 
+        ? `/exams/public/category/${category}?page=${page}`
+        : `/exams/public?page=${page}`;
+        
+      const res = await fetchAPI(endpoint) as any;
+      
+      // Backend returns 'exams' key for data in these endpoints
+      const data = res.exams || res.data || [];
+      const pagination = res.pagination || null;
+      
+      return { data, pagination };
+    } catch (err) {
+      console.warn('Failed to fetch public exams using preferred endpoint:', err);
       try {
-        let endpoint = `/exams?page=${page}`;
-        if (category) {
-          endpoint += `&category=${category}`;
-        }
-        const res = await fetchAPI(endpoint);
-        return { data: (res as { data?: unknown[] }).data || [] };
+        // Broad fallback
+        const res = await fetchAPI(`/exams?page=${page}`) as any;
+        return { 
+          data: res.exams || res.data || [], 
+          pagination: res.pagination || null 
+        };
       } catch (fallbackErr) {
         console.error('Failed to fetch exams completely:', fallbackErr);
-        return { data: [] };
+        return { data: [], pagination: null };
       }
     }
   },
