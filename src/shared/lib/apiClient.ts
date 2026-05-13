@@ -1284,9 +1284,10 @@ getById: async (id: number | string): Promise<{ exam: Exam }> => {
    * Get exam questions with options
    * GET /api/exams/public/{id}/questions
    */
-  getQuestions: async (id: number | string): Promise<ExamWithQuestions> => {
-    return fetchAPI<ExamWithQuestions>(`/exams/public/${id}/questions`);
-  },
+getQuestions: async (id: number | string): Promise<ExamWithQuestions> => {
+     const res = await fetchAPI<ExamWithQuestions | { data: ExamWithQuestions }>(`/exams/public/${id}/questions`);
+     return (res as { data: ExamWithQuestions }).data || (res as ExamWithQuestions);
+   },
 
   /**
    * Get daily quizzes
