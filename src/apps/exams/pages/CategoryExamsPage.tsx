@@ -91,19 +91,28 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             const allData = Array.isArray(allRes.data) ? allRes.data : [];
             setAllPublicExams(allData);
             
-            // Filter all exams by category name/slug
-            const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ');
+            // Filter all exams by category name/slug with better matching
+            const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').trim();
             const filtered = allData.filter((exam: any) => {
               const examCat = String(exam.category?.name || exam.category || exam.category_name || '').toLowerCase();
-              return examCat.includes(normalizedSlug) || 
-                     normalizedSlug.includes(examCat) || 
-                     (normalizedSlug.includes('exit') && examCat.includes('exit')) ||
-                     (normalizedSlug.includes('grade-12') && examCat.includes('grade 12')) ||
-                     (normalizedSlug.includes('grade-8') && examCat.includes('grade 8'));
+              const examName = String(exam.name || exam.exam_title || '').toLowerCase();
+              
+              const isMatch = examCat.includes(normalizedSlug) || 
+                             normalizedSlug.includes(examCat) || 
+                             (normalizedSlug.includes('exit') && (examCat.includes('exit') || examName.includes('exit'))) ||
+                             (normalizedSlug.includes('grade 12') && (examCat.includes('grade 12') || examCat.includes('grade-12'))) ||
+                             (normalizedSlug.includes('grade 8') && (examCat.includes('grade 8') || examCat.includes('grade-8'))) ||
+                             (normalizedSlug.includes('coc') && (examCat.includes('coc') || examName.includes('coc')));
+              
+              return isMatch;
             });
             
             processData(filtered);
-            setPagination(prev => ({ ...prev, total: filtered.length }));
+            setPagination(prev => ({ 
+              ...prev, 
+              total: filtered.length,
+              last_page: Math.ceil(filtered.length / prev.per_page) || 1
+            }));
           })
           .catch(err => console.error('Fallback fetch failed:', err))
           .finally(() => setIsFallbackLoading(false));
@@ -145,7 +154,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     return filtered;
   };
 
-  if (loading && !res) {
+  if ((loading || isFallbackLoading) && !res && exams.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="h-8 w-48 bg-slate-100 rounded animate-pulse mb-8" />
