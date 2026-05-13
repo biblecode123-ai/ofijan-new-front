@@ -41,23 +41,64 @@ const ExamModeSelection: React.FC = () => {
       try {
         setLoading(true);
         
-        // Fetch exam details
-        const examRes = await apiClient.student.getExam(examId);
-        if (!examRes.data) {
+        let examData: any = null;
+        
+        // Fetch exam details via student API
+        try {
+          const examRes = await apiClient.student.getExam(examId);
+          if (examRes.data && examRes.data.id) {
+            examData = examRes.data;
+          }
+        } catch (e) {
+          console.warn('Student exam fetch failed, trying public API...', e);
+        }
+        
+        // Fallback to public exam API
+        if (!examData) {
+          try {
+            const fallbackRes = await apiClient.exam.getById(examId);
+            if (fallbackRes.exam && fallbackRes.exam.id) {
+              examData = fallbackRes.exam;
+            }
+          } catch (e2) {
+            console.warn('Public exam fallback also failed', e2);
+          }
+        }
+
+        if (!examData) {
           setError(`Exam with ID ${examId} not found`);
           return;
         }
         
-        const examData = examRes.data as Exam;
-        setExam(examData);
+        // Normalize category
+        const categoryName = typeof examData.category === 'object'
+          ? examData.category?.name
+          : (examData.category_name || examData.category || 'General');
+
+        const normalizedExam: Exam = {
+          id: Number(examData.id),
+          name: examData.name || examData.exam_title || `Exam #${examId}`,
+          category: String(categoryName),
+          topic: typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
+          totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
+          duration: examData.duration || examData.total_time || 60,
+          hasGamingMode: true,
+          isPremium: Boolean(examData.isPremium || examData.is_premium),
+          description: examData.description,
+        };
+        setExam(normalizedExam);
         
         // Fetch category details to determine available modes
-        const categoriesRes = await apiClient.index.getCategories();
-        const categories = categoriesRes.data as ExamCategory[];
-        const examCategory = categories.find(cat => 
-          cat.name.toLowerCase() === examData.category.toLowerCase()
-        );
-        setCategory(examCategory || null);
+        try {
+          const categoriesRes = await apiClient.index.getCategories();
+          const categories = categoriesRes.data as ExamCategory[];
+          const examCategory = categories.find(cat => 
+            cat.name?.toLowerCase() === normalizedExam.category?.toLowerCase()
+          );
+          setCategory(examCategory || null);
+        } catch {
+          console.warn('Failed to fetch categories');
+        }
         
       } catch (err) {
         console.error('Error fetching exam details:', err);

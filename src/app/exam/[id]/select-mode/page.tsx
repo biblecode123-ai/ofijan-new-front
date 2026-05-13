@@ -40,36 +40,65 @@ const PublicExamModeSelection: React.FC = () => {
       try {
         setLoading(true);
         
-        // Fetch exam details using public endpoint
-        const examRes = await apiClient.exam.getById(examId);
-        if (!examRes.exam) {
+        let examData: any = null;
+        
+        // Try primary exam API (tries /exams/{id} then /exams/public/{id})
+        try {
+          const examRes = await apiClient.exam.getById(examId);
+          if (examRes.exam && examRes.exam.id) {
+            examData = examRes.exam;
+          }
+        } catch (e) {
+          console.warn('Primary exam fetch failed, trying student API...', e);
+        }
+        
+        // Fallback: use the student getExam which has additional fallback logic
+        if (!examData) {
+          try {
+            const fallbackRes = await apiClient.student.getExam(examId);
+            if (fallbackRes.data && fallbackRes.data.id) {
+              examData = fallbackRes.data;
+            }
+          } catch (e2) {
+            console.warn('Student exam fallback also failed', e2);
+          }
+        }
+
+        if (!examData) {
           setError(`Exam with ID ${examId} not found`);
           return;
         }
         
-        const examData = examRes.exam as any;
-        // Map backend fields to frontend interface
+        // Map to frontend interface — examData is already normalized
+        const categoryName = typeof examData.category === 'object' 
+          ? examData.category?.name 
+          : (examData.category_name || examData.category || 'General');
+        
         const mappedExam: Exam = {
           id: Number(examData.id),
-          name: examData.exam_title || examData.name || `Exam #${examId}`,
-          category: examData.category?.name || examData.category_name || 'General',
-          topic: examData.topic?.topic_name || 'General',
-          totalQuestions: examData.questions_count || 0,
-          duration: examData.total_time || 60,
-          hasGamingMode: true, // Default to true or check backend
-          isPremium: Boolean(examData.is_premium),
+          name: examData.name || examData.exam_title || `Exam #${examId}`,
+          category: String(categoryName),
+          topic: typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
+          totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
+          duration: examData.duration || examData.total_time || 60,
+          hasGamingMode: true,
+          isPremium: Boolean(examData.isPremium || examData.is_premium),
           description: examData.description
         };
         
         setExam(mappedExam);
         
         // Fetch categories to get the slug
-        const categoriesRes = await apiClient.index.getCategories();
-        const categories = categoriesRes.data as any[];
-        const examCategory = categories.find(cat => 
-          cat.name.toLowerCase() === mappedExam.category.toLowerCase()
-        );
-        setCategory(examCategory || null);
+        try {
+          const categoriesRes = await apiClient.index.getCategories();
+          const categories = categoriesRes.data as any[];
+          const examCategory = categories.find(cat => 
+            cat.name?.toLowerCase() === mappedExam.category?.toLowerCase()
+          );
+          setCategory(examCategory || null);
+        } catch {
+          console.warn('Failed to fetch categories');
+        }
         
       } catch (err) {
         console.error('Error fetching exam details:', err);
