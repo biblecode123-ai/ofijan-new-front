@@ -118,13 +118,71 @@ interface Scholarship {
   amount?: string;
 }
 
+const getCategoryIcon = (name: string) => {
+  const n = name.toLowerCase();
+  if (n.includes('math')) return <PenTool className="w-6 h-6" />;
+  if (n.includes('science') || n.includes('phys') || n.includes('chem') || n.includes('bio')) return <GraduationCap className="w-6 h-6" />;
+  if (n.includes('business') || n.includes('econ') || n.includes('accounting')) return <Briefcase className="w-6 h-6" />;
+  if (n.includes('social') || n.includes('history') || n.includes('geog')) return <Globe className="w-6 h-6" />;
+  if (n.includes('grade 12') || n.includes('grade 8')) return <FileText className="w-6 h-6" />;
+  if (n.includes('university') || n.includes('exit')) return <Building2 className="w-6 h-6" />;
+  return <BookOpen className="w-6 h-6" />;
+};
+
 export default function HomeEnhanced({ initialData }: { initialData?: any }) {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [allExams, setAllExams] = useState<Exam[]>([]);
-  const [filteredExams, setFilteredExams] = useState<Exam[]>([]);
-  const [featuredPosts, setFeaturedPosts] = useState<Post[]>([]);
-  const [scholarships, setScholarships] = useState<Scholarship[]>([]);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  // Helper to parse data for initial state
+  const getInitialStats = () => {
+    if (!initialData) return { cats: [], exams: [], posts: [], scholarships: [], testimonials: [] };
+    
+    const cats = (initialData.categories || []).map((cat: any) => ({
+      id: cat.id,
+      name: cat.name || cat.category_name || 'Unknown',
+      slug: cat.slug || '',
+      description: cat.description || '',
+      exam_count: Number(cat.exam_count || 0),
+      total_questions: Number(cat.total_questions || 0),
+      avg_duration: Number(cat.avg_duration || 0),
+      icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
+    }));
+
+    const exams = (initialData.exams || []).map((exam: any) => ({
+      id: String(exam.id),
+      name: exam.name || exam.exam_title || `Exam #${exam.id}`,
+      category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || 'Uncategorized'),
+      topic: exam.topic || 'General',
+      totalQuestions: Number(exam.question_count || 0),
+      duration: Number(exam.duration || 60),
+      hasGamingMode: exam.has_gaming_mode !== false,
+      isPremium: !!exam.is_premium,
+    }));
+
+    const posts = (initialData.posts || []).slice(0, 2);
+    const scholarships = (initialData.scholarships || []).slice(0, 3);
+    
+    const testimonials = (initialData.testimonials || []).map((item: any) => ({
+      id: item.id,
+      studentName: item.student_name || item.name || 'Anonymous',
+      studentId: item.student_id || '',
+      title: item.title || 'Student',
+      testimony: item.testimony || item.content || '',
+      rating: item.rating || 5,
+      grade: item.grade || 'Student',
+      status: 'published',
+      isPublished: true,
+      createdAt: item.created_at || new Date().toISOString()
+    }));
+
+    return { cats, exams, posts, scholarships, testimonials };
+  };
+
+  const initial = getInitialStats();
+
+  const [categories, setCategories] = useState<Category[]>(initial.cats);
+  const [allExams, setAllExams] = useState<Exam[]>(initial.exams);
+  const [filteredExams, setFilteredExams] = useState<Exam[]>(initial.exams);
+  const [featuredPosts, setFeaturedPosts] = useState<Post[]>(initial.posts);
+  const [scholarships, setScholarships] = useState<Scholarship[]>(initial.scholarships);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(initial.testimonials);
   const [loading, setLoading] = useState(!initialData);
   const [testimonialsLoading, setTestimonialsLoading] = useState(!initialData);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -159,7 +217,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       const mappedExams = data.exams.map((exam: any) => ({
         id: String(exam.id),
         name: exam.name || exam.exam_title || `Exam #${exam.id}`,
-        category: exam.category || exam.category_name || 'Uncategorized',
+        category: typeof exam.category === 'object' ? (exam.category?.name || 'General') : (exam.category || exam.category_name || 'Uncategorized'),
         topic: exam.topic || 'General',
         totalQuestions: Number(exam.question_count || 0),
         duration: Number(exam.duration || 60),
