@@ -15,22 +15,29 @@ export default function ModeSelectionPage() {
     const loadExam = async () => {
       if (!examId) return;
       try {
-        const [examRes, modesRes] = await Promise.all([
-          apiClient.student.getExam(String(examId)),
+        const [examResult, modesResult] = await Promise.allSettled([
+          apiClient.exam.getById(String(examId)),
           apiClient.student.getExamModes(String(examId))
         ]);
         
-        // Handle flexible response structures (data, exam, or direct)
-        const examData = (examRes as any)?.data || (examRes as any)?.exam || examRes;
-        if (examData) {
-          setExam(examData);
+        // Handle exam response — getById returns { id, exam_title, ... } directly
+        if (examResult.status === 'fulfilled') {
+          const examRes = examResult.value;
+          const examData = (examRes as any)?.data || (examRes as any)?.exam || examRes;
+          if (examData) {
+            setExam(examData);
+          }
         }
         
-        const modesData = (modesRes as any)?.data || modesRes;
-        if (Array.isArray(modesData)) {
-          setAvailableModes(modesData);
-        } else if (modesData && Array.isArray((modesData as any).modes)) {
-          setAvailableModes((modesData as any).modes);
+        // Handle modes response — gracefully default if it failed
+        if (modesResult.status === 'fulfilled') {
+          const modesRes = modesResult.value;
+          const modesData = (modesRes as any)?.data || modesRes;
+          if (Array.isArray(modesData)) {
+            setAvailableModes(modesData);
+          } else if (modesData && Array.isArray((modesData as any).modes)) {
+            setAvailableModes((modesData as any).modes);
+          }
         }
       } catch (err) {
         console.error('Failed to load exam data', err);

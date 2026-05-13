@@ -2515,7 +2515,7 @@ export const apiClient = {
     getDashboardStats: indexAPI.getDashboardStats,
     getExamModes: async (examId: string | number): Promise<{ data: string[] }> => {
       try {
-        return fetchAPI<{ data: string[]}>(`/exams/${examId}/modes`);
+        return await fetchAPI<{ data: string[]}>(`/exams/${examId}/modes`);
       } catch {
         return { data: ['study', 'test', 'gaming'] };
       }
