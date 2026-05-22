@@ -25,6 +25,38 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
+  const parseCorrectAnswerIndex = (rawAnswer: any, options: any[]): number => {
+    if (typeof rawAnswer === 'number' && Number.isInteger(rawAnswer)) {
+      return rawAnswer;
+    }
+
+    if (typeof rawAnswer === 'string') {
+      const normalized = rawAnswer.trim().toLowerCase();
+      if (/^\d+$/.test(normalized)) {
+        return Number(normalized);
+      }
+
+      const letterMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
+      const letterMatch = normalized.match(/option\s*([a-d])|^([a-d])$/);
+      if (letterMatch) {
+        return letterMap[letterMatch[1] || letterMatch[2]] ?? 0;
+      }
+
+      const optionIndex = options.findIndex((opt: any) => {
+        const text = typeof opt === 'string'
+          ? opt
+          : String(opt.option_text || opt.text || opt.label || opt.value || '');
+        return text.trim().toLowerCase() === normalized;
+      });
+
+      if (optionIndex >= 0) {
+        return optionIndex;
+      }
+    }
+
+    return 0;
+  };
+
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -91,11 +123,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
                 : ['Option A', 'Option B', 'Option C', 'Option D'];
 
+              if (correctIndex < 0) {
+                const fallback = typeof q.correct_answer !== 'undefined'
+                  ? q.correct_answer
+                  : (q.correctAnswer ?? 0);
+                correctIndex = parseCorrectAnswerIndex(fallback, normalizedOptions);
+              }
+
               return {
                 id: q.id || qItem.id || index,
                 question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
                 options: normalizedOptions,
-                correctAnswer: correctIndex >= 0 ? correctIndex : (typeof q.correct_answer !== 'undefined' ? q.correct_answer : (q.correctAnswer || 0)),
+                correctAnswer: correctIndex,
                 explanation: q.explanation || qItem.explanation || 'No explanation provided.',
                 points: Number(q.points || qItem.points || 1)
               };
@@ -425,19 +464,23 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     optionClass += isSelected ? 'border-primary bg-primary/5 ' : 'border-gray-200 hover:border-primary/60 bg-white ';
                   }
                   return (
-                    <button
-                      key={index}
-                      onClick={() => handleAnswer(index)}
-                      disabled={showFeedback && isStudyMode}
-                      className={optionClass}
-                    >
+                    <label key={index} className={`${optionClass} cursor-pointer`}>
+                      <input
+                        type="radio"
+                        name={`question-${currentQuestionIndex}`}
+                        value={index}
+                        checked={isSelected}
+                        onChange={() => handleAnswer(index)}
+                        disabled={showFeedback && isStudyMode}
+                        className="mt-0.5 h-5 w-5 text-primary border-gray-300 focus:ring-primary"
+                      />
                       <span className="w-8 h-8 rounded-full border-2 border-current flex items-center justify-center font-bold text-sm flex-shrink-0">{letter}</span>
                       <span className={`flex-1 text-lg ${isSelected ? 'font-medium' : 'text-gray-700'}`}>
                         {String(option)}
                       </span>
                       {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
                       {showFeedback && isStudyMode && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
-                    </button>
+                    </label>
                   );
                 })}
               </div>

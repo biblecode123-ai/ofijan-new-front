@@ -13,6 +13,38 @@ export default function TestMode() {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const parseCorrectAnswerIndex = (rawAnswer: any, options: any[]): number => {
+    if (typeof rawAnswer === 'number' && Number.isInteger(rawAnswer)) {
+      return rawAnswer;
+    }
+
+    if (typeof rawAnswer === 'string') {
+      const normalized = rawAnswer.trim().toLowerCase();
+      if (/^\d+$/.test(normalized)) {
+        return Number(normalized);
+      }
+
+      const letterMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
+      const letterMatch = normalized.match(/option\s*([a-d])|^([a-d])$/);
+      if (letterMatch) {
+        return letterMap[letterMatch[1] || letterMatch[2]] ?? 0;
+      }
+
+      const optionIndex = options.findIndex((opt: any) => {
+        const text = typeof opt === 'string'
+          ? opt
+          : String(opt.option_text || opt.text || opt.label || opt.value || '');
+        return text.trim().toLowerCase() === normalized;
+      });
+
+      if (optionIndex >= 0) {
+        return optionIndex;
+      }
+    }
+
+    return 0;
+  };
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
@@ -62,7 +94,10 @@ export default function TestMode() {
                 question: String(q.question_text || q.question || 'No question text'),
                 options: normalizedOptions,
                 type: q.question_type || q.type || 'multiple-choice',
-                correctAnswer: q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0),
+                correctAnswer: parseCorrectAnswerIndex(
+                  q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer ?? 0),
+                  normalizedOptions
+                ),
                 points: q.points || 1
               };
             });
@@ -283,17 +318,24 @@ export default function TestMode() {
                 {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') && currentQuestion.options && (
                   <div className="space-y-3">
                     {currentQuestion.options.map((option: any, index: number) => (
-                      <button
+                      <label
                         key={index}
-                        onClick={() => handleSelectAnswer(index)}
-                        className={`w-full p-4 text-left border-2 rounded-lg transition ${
+                        className={`w-full p-4 text-left border-2 rounded-lg transition flex items-center gap-4 ${
                           answers[currentQuestionIndex] === index
                             ? 'border-primary bg-primary/5'
                             : 'border-gray-300 hover:border-primary'
                         }`}
                       >
+                        <input
+                          type="radio"
+                          name={`question-${currentQuestionIndex}`}
+                          value={index}
+                          checked={answers[currentQuestionIndex] === index}
+                          onChange={() => handleSelectAnswer(index)}
+                          className="h-5 w-5 text-primary border-gray-300 focus:ring-primary"
+                        />
                         <span className="text-black">{String(option)}</span>
-                      </button>
+                      </label>
                     ))}
                   </div>
                 )}
