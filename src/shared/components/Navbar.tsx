@@ -43,7 +43,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 overflow-hidden rounded-xl">
                   <img 
-                    src="/ofijan_logo.png" 
+                    src="/ofijan-logo.svg" 
                     alt="Ofijan Logo" 
                     className="w-full h-full object-contain"
                   />

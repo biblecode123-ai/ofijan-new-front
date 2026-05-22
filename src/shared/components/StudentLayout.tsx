@@ -71,7 +71,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
             <Link href="/" className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center">
                 <img 
-                  src="/ofijan_logo.png" 
+                  src="/ofijan-logo.svg" 
                   alt="Ofijan Logo" 
                   className="w-full h-full object-contain"
                 />

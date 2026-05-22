@@ -407,7 +407,7 @@ const BlogListingPage: React.FC = () => {
         .blog-page-container {
           min-height: 100vh;
           background: #f0f2f5;
-          padding-top: 20px;
+          padding-top: 100px;
           padding-bottom: 40px;
         }
         .blog-layout {
@@ -429,7 +429,7 @@ const BlogListingPage: React.FC = () => {
         @media (max-width: 768px) {
           .blog-layout { grid-template-columns: 1fr; }
           .blog-nav-column { display: none; }
-          .blog-page-container { padding-top: 10px; }
+          .blog-page-container { padding-top: 84px; }
         }
 
         .ad-container {

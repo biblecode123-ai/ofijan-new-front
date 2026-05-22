@@ -27,7 +27,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           <Link to="/admin/dashboard" className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
               <img 
-                src="/ofijan_logo.png" 
+                src="/ofijan-logo.svg" 
                 alt="Ofijan Logo" 
                 className="w-full h-full object-contain"
               />

@@ -35,7 +35,7 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg overflow-hidden">
                 <img 
-                  src="/ofijan_logo.png" 
+                  src="/ofijan-logo.svg" 
                   alt="Ofijan Logo" 
                   className="w-full h-full object-contain"
                 />

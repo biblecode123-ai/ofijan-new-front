@@ -149,7 +149,7 @@ export default function LoginPage() {
           <Link href="/" className="inline-flex items-center gap-3 group">
             <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300 overflow-hidden">
               <img 
-                src="/ofijan_logo.png" 
+                src="/ofijan-logo.svg" 
                 alt="Ofijan Logo" 
                 className="w-full h-full object-contain"
               />
