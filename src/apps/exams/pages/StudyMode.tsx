@@ -45,11 +45,31 @@ export default function StudyMode() {
             setLimitExceeded(true); 
           }
           
-          const rawQuestions = qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
+          const rawQuestions = qVal?.data?.questions || qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
           if (Array.isArray(rawQuestions)) {
             const mapped = rawQuestions.map((qItem: any, index: number) => {
+              // qItem might already be mapped by apiClient.student.getExamQuestions
+              if (qItem.correctAnswer !== undefined && Array.isArray(qItem.options) && typeof qItem.options[0] === 'string') {
+                return {
+                  ...qItem,
+                  correctAnswer: qItem.correctAnswer || 0
+                };
+              }
+              
               const q = qItem.question || qItem;
               const rawOptions = q.options || qItem.options || [];
+              
+              let correctIndex = -1;
+              if (Array.isArray(rawOptions)) {
+                correctIndex = rawOptions.findIndex((opt: any) => {
+                  if (!opt || typeof opt !== 'object') return false;
+                  return opt.is_correct === true || 
+                         opt.is_correct === 1 || 
+                         opt.is_correct === '1' || 
+                         String(opt.is_correct).toLowerCase() === 'true';
+                });
+              }
+
               const normalizedOptions = Array.isArray(rawOptions)
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
                 : [];
@@ -59,7 +79,7 @@ export default function StudyMode() {
                 question: String(q.question_text || q.question || 'No question text'),
                 options: normalizedOptions,
                 type: q.question_type || q.type || 'multiple-choice',
-                correctAnswer: q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0),
+                correctAnswer: correctIndex >= 0 ? correctIndex : (q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0)),
                 explanation: q.explanation || qItem.explanation || 'No explanation provided.',
                 points: q.points || 1
               };

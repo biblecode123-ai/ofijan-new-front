@@ -464,16 +464,30 @@ export const authAPI: AuthAPI = {
     getExamQuestions: async (id: string) => {
       try {
         const res = await fetchAPI<any>(`/exams/${id}/questions`);   
-        if (res && res.questions && Array.isArray(res.questions)) {
-           const mappedQuestions = res.questions.map((qItem: any, index: number) => {
+        const rawQuestions = res?.data?.questions || res?.questions || res?.data || [];
+        if (Array.isArray(rawQuestions) && rawQuestions.length > 0) {
+           const mappedQuestions = rawQuestions.map((qItem: any, index: number) => {
               const q = qItem.question || qItem;
+              
+              const rawOptions = q.options || qItem.options || [];
+              let correctIndex = -1;
+              if (Array.isArray(rawOptions)) {
+                correctIndex = rawOptions.findIndex((opt: any) => {
+                  if (!opt || typeof opt !== 'object') return false;
+                  return opt.is_correct === true || 
+                         opt.is_correct === 1 || 
+                         opt.is_correct === '1' || 
+                         String(opt.is_correct).toLowerCase() === 'true';
+                });
+              }
+
               return {
                  id: String(qItem.id || q.id || index),
                  examId: String(id),
                  type: q.question_type || 'multiple-choice',
                  question: q.question_text || 'No question text provided',
-                 options: (q.options as any[])?.map(opt => opt.option_text || opt) || [],
-                 correctAnswer: (q.options as any[])?.findIndex(opt => opt.is_correct) ?? 0,
+                 options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => opt.option_text || opt) : [],
+                 correctAnswer: correctIndex >= 0 ? correctIndex : 0,
                  explanation: qItem.explanation || q.explanation || 'No explanation provided.',
                  points: Number(qItem.points || q.points) || 1
               };
@@ -775,14 +789,24 @@ export const examAPI = {
   listPublic: async (page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public?page=${page}`),
   getCategories: async (): Promise<{ categories: ExamCategory[] }> => fetchAPI('/exam-categories'),
   getCategoriesWithExams: async (): Promise<{ data: unknown[] }> => fetchAPI('/exam-categories/available-exams'),
-  getByCategory: async (categoryId: number | string, page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public/category/${categoryId}?page=${page}`),
+  getByCategory: async (categoryId: number | string, page = 1): Promise<PaginatedResponse<Exam>> => {
+    try {
+      return await fetchAPI(`/exams/public/category/${categoryId}?page=${page}`);
+    } catch (e: any) {
+      if (e.message?.toLowerCase().includes('not found') || e.status === 404) {
+        return { data: [], pagination: null } as unknown as PaginatedResponse<Exam>;
+      }
+      throw e;
+    }
+  },
   getById: async (id: number | string): Promise<{ exam: Exam }> => {
     const res = await fetchAPI<any>(`/exams/public/${id}`);
     const exam = res.data || res.exam || res;
     return { exam: exam as Exam };
   },
-  getQuestions: async (id: number | string): Promise<ExamWithQuestions> => {
-    const res = await fetchAPI<any>(`/exams/public/${id}/questions`);
+  getQuestions: async (id: number | string, mode?: string): Promise<ExamWithQuestions> => {
+    const url = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
+    const res = await fetchAPI<any>(url);
     return res.data || res;
   },
   getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => fetchAPI('/exams/daily-quizzes')
@@ -916,9 +940,18 @@ export const scholarshipPreferenceAPI = {
 // ============================================================================
 
 export const blogAPI = {
-  list: async (page = 1): Promise<PaginatedResponse<Post>> => {
-    const res = await fetchAPI<any>(`/posts?page=${page}`);
+  list: async (page = 1, categorySlug?: string): Promise<PaginatedResponse<Post>> => {
+    const url = categorySlug ? `/posts?page=${page}&category=${encodeURIComponent(categorySlug)}` : `/posts?page=${page}`;
+    const res = await fetchAPI<any>(url);
     return res.data;
+  },
+  getCategories: async (): Promise<any[]> => {
+    try {
+      const res = await fetchAPI<any>('/categories?per_page=100');
+      return res?.data?.data || res?.data || [];
+    } catch {
+      return [];
+    }
   },
   getFeatured: async (): Promise<Post[]> => {
     const res = await fetchAPI<any>('/posts/featured');

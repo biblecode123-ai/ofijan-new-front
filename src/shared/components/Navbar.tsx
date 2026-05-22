@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { apiClient } from '../lib/apiClient';
+import { useAuth } from '../contexts/AuthContext';
 
 
 interface NavbarProps {
@@ -14,6 +14,7 @@ interface NavbarProps {
 export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -42,7 +43,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 overflow-hidden rounded-xl">
                   <img 
-                    src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                    src="/ofijan_logo.png" 
                     alt="Ofijan Logo" 
                     className="w-full h-full object-contain"
                   />
@@ -167,10 +168,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                     <UserIcon className="w-4 h-4" />
                   </Link>
                   <button 
-                    onClick={() => {
-                      apiClient.auth.logout();
-                      window.location.href = '/';
-                    }}
+                    onClick={() => logout()}
                     className="p-2 hover:text-red-400 hover:bg-white/10 rounded-lg transition"
                     title="Logout"
                   >
@@ -226,7 +224,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 ) : (
                   <div className="space-y-2">
                     <Link href={`/${userRole}/dashboard`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Dashboard</Link>
-                    <button onClick={() => { apiClient.auth.logout(); window.location.href = '/'; }} className="w-full py-2.5 bg-white/5 rounded-xl text-red-400 font-medium hover:bg-white/10 transition text-sm">Logout</button>
+                    <button onClick={() => logout()} className="w-full py-2.5 bg-white/5 rounded-xl text-red-400 font-medium hover:bg-white/10 transition text-sm">Logout</button>
                   </div>
                 )}
               </div>

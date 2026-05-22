@@ -10,7 +10,7 @@ export const metadata = {
 export default function Grade12NaturalPage() {
   return (
     <Suspense fallback={<Loader />}>
-      <CategoryExamsPage slug="grade-12" />
+      <CategoryExamsPage slug="grade-12-natural" />
     </Suspense>
   );
 }

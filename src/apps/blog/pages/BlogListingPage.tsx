@@ -289,6 +289,8 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
 /* ------------------------------------------------------------------ */
 const BlogListingPage: React.FC = () => {
   const [posts, setPosts] = useState<Post[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -299,10 +301,60 @@ const BlogListingPage: React.FC = () => {
 
   useTrafficTracker('blog');
 
-  const fetchPosts = useCallback(async (pageNum: number, append = false) => {
+  const fetchCategories = useCallback(async () => {
+    try {
+      const data = await apiClient.blog.getCategories();
+      if (data && data.length > 0) {
+        setCategories(data);
+      } else {
+        // Fallback to the exact list of categories requested by the user
+        const fallbacks = [
+          { id: 'academics', name: 'Academics', slug: 'academics', posts_count: 0 },
+          { id: 'english', name: 'English Language', slug: 'english-language', posts_count: 0 },
+          { id: 'exam-tips', name: 'Exam Tips', slug: 'exam-tips', posts_count: 0 },
+          { id: 'exit-exam', name: 'Exit Exam Tips', slug: 'exit-exam-tips', posts_count: 0 },
+          { id: 'finance', name: 'Finance', slug: 'finance', posts_count: 0 },
+          { id: 'grade-12', name: 'Grade 12 Study Materials', slug: 'grade-12-study-materials', posts_count: 0 },
+          { id: 'healthy', name: 'Healthy', slug: 'healthy', posts_count: 0 },
+          { id: 'jobs', name: 'Jobs', slug: 'jobs', posts_count: 0 },
+          { id: 'maths', name: 'Mathematics', slug: 'mathematics', posts_count: 0 },
+          { id: 'news', name: 'News', slug: 'news', posts_count: 0 },
+          { id: 'past-exams', name: 'Past Exam Questions', slug: 'past-exam-questions', posts_count: 0 },
+          { id: 'scholarships-ops', name: 'Scholarship Opportunities', slug: 'scholarship-opportunities', posts_count: 0 },
+          { id: 'scholarships', name: 'Scholarships', slug: 'scholarships', posts_count: 0 },
+          { id: 'science', name: 'Science', slug: 'science', posts_count: 0 },
+          { id: 'science-subjects', name: 'Science Subjects', slug: 'science-subjects', posts_count: 0 }
+        ];
+        setCategories(fallbacks);
+      }
+    } catch (err) {
+      console.error('Error fetching categories:', err);
+      const fallbacks = [
+        { id: 'academics', name: 'Academics', slug: 'academics', posts_count: 0 },
+        { id: 'english', name: 'English Language', slug: 'english-language', posts_count: 0 },
+        { id: 'exam-tips', name: 'Exam Tips', slug: 'exam-tips', posts_count: 0 },
+        { id: 'exit-exam', name: 'Exit Exam Tips', slug: 'exit-exam-tips', posts_count: 0 },
+        { id: 'finance', name: 'Finance', slug: 'finance', posts_count: 0 },
+        { id: 'grade-12', name: 'Grade 12 Study Materials', slug: 'grade-12-study-materials', posts_count: 0 },
+        { id: 'healthy', name: 'Healthy', slug: 'healthy', posts_count: 0 },
+        { id: 'jobs', name: 'Jobs', slug: 'jobs', posts_count: 0 },
+        { id: 'maths', name: 'Mathematics', slug: 'mathematics', posts_count: 0 },
+        { id: 'news', name: 'News', slug: 'news', posts_count: 0 },
+        { id: 'past-exams', name: 'Past Exam Questions', slug: 'past-exam-questions', posts_count: 0 },
+        { id: 'scholarships-ops', name: 'Scholarship Opportunities', slug: 'scholarship-opportunities', posts_count: 0 },
+        { id: 'scholarships', name: 'Scholarships', slug: 'scholarships', posts_count: 0 },
+        { id: 'science', name: 'Science', slug: 'science', posts_count: 0 },
+        { id: 'science-subjects', name: 'Science Subjects', slug: 'science-subjects', posts_count: 0 }
+      ];
+      setCategories(fallbacks);
+    }
+  }, []);
+
+  const fetchPosts = useCallback(async (pageNum: number, append = false, categorySlug?: string | null) => {
     if (append) setLoadingMore(true); else setLoading(true);
     try {
-      const res = await apiClient.blog.list(pageNum);
+      const activeCat = categorySlug !== undefined ? categorySlug : selectedCategory;
+      const res = await apiClient.blog.list(pageNum, activeCat || undefined);
       const data = res?.data || [];
       
       if (data.length === 0) { 
@@ -317,7 +369,7 @@ const BlogListingPage: React.FC = () => {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, []);
+  }, [selectedCategory]);
 
   const fetchAds = useCallback(async () => {
     try {
@@ -330,14 +382,19 @@ const BlogListingPage: React.FC = () => {
   }, []);
 
   useEffect(() => { 
-    fetchPosts(1); 
+    fetchCategories();
     fetchAds();
-  }, [fetchPosts, fetchAds]);
+  }, [fetchCategories, fetchAds]);
+
+  useEffect(() => {
+    setPage(1);
+    fetchPosts(1, false, selectedCategory);
+  }, [selectedCategory, fetchPosts]);
 
   const loadMore = () => {
     const next = page + 1;
     setPage(next);
-    fetchPosts(next, true);
+    fetchPosts(next, true, selectedCategory);
   };
 
   const filtered = posts.filter((p: Post) =>
@@ -418,12 +475,43 @@ const BlogListingPage: React.FC = () => {
         <aside className="blog-nav-column">
            <div style={{ position: 'sticky', top: 80 }}>
              <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-               <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Navigation</h3>
-               <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                 <button onClick={() => setActiveTab('latest')} style={{ ...styles.navItem, color: activeTab === 'latest' ? '#594fb6' : '#65676b', background: activeTab === 'latest' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><Clock size={18} /> Recent Activity</button>
-                 <button onClick={() => setActiveTab('trending')} style={{ ...styles.navItem, color: activeTab === 'trending' ? '#594fb6' : '#65676b', background: activeTab === 'trending' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><TrendingUp size={18} /> Trending Now</button>
-                 <button onClick={() => setActiveTab('featured')} style={{ ...styles.navItem, color: activeTab === 'featured' ? '#594fb6' : '#65676b', background: activeTab === 'featured' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><Sparkles size={18} /> Featured Stories</button>
-               </nav>
+                <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Navigation</h3>
+                <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <button onClick={() => setActiveTab('latest')} style={{ ...styles.navItem, color: activeTab === 'latest' ? '#594fb6' : '#65676b', background: activeTab === 'latest' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><Clock size={18} /> Recent Activity</button>
+                  <button onClick={() => setActiveTab('trending')} style={{ ...styles.navItem, color: activeTab === 'trending' ? '#594fb6' : '#65676b', background: activeTab === 'trending' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><TrendingUp size={18} /> Trending Now</button>
+                  <button onClick={() => setActiveTab('featured')} style={{ ...styles.navItem, color: activeTab === 'featured' ? '#594fb6' : '#65676b', background: activeTab === 'featured' ? 'rgba(89,79,182,0.08)' : 'transparent' }}><Sparkles size={18} /> Featured Stories</button>
+                </nav>
+             </div>
+
+             <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', marginTop: 16 }}>
+                <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Categories</h3>
+                <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: '350px', overflowY: 'auto' }}>
+                  <button 
+                    onClick={() => setSelectedCategory(null)} 
+                    style={{ 
+                      ...styles.navItem, 
+                      color: !selectedCategory ? '#594fb6' : '#65676b', 
+                      background: !selectedCategory ? 'rgba(89,79,182,0.08)' : 'transparent',
+                      fontWeight: !selectedCategory ? 600 : 500
+                    }}
+                  >
+                    All Topics
+                  </button>
+                  {categories.map((cat: any) => (
+                    <button 
+                      key={cat.id}
+                      onClick={() => setSelectedCategory(cat.slug)} 
+                      style={{ 
+                        ...styles.navItem, 
+                        color: selectedCategory === cat.slug ? '#594fb6' : '#65676b', 
+                        background: selectedCategory === cat.slug ? 'rgba(89,79,182,0.08)' : 'transparent',
+                        fontWeight: selectedCategory === cat.slug ? 600 : 500
+                      }}
+                    >
+                      {cat.name} {cat.posts_count !== undefined && <span style={{ fontSize: 12, opacity: 0.6, marginLeft: 'auto' }}>({cat.posts_count})</span>}
+                    </button>
+                  ))}
+                </nav>
              </div>
            </div>
         </aside>
@@ -549,8 +637,23 @@ const BlogListingPage: React.FC = () => {
           <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', marginTop: 16 }}>
             <h4 style={{ fontSize: 14, fontWeight: 700, color: '#65676b', marginBottom: 12 }}>Trending Categories</h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {['Entrance Exams', 'Scholarships', 'Job Tips', 'Study Hacks', 'University News'].map(tag => (
-                <span key={tag} style={{ background: '#f0f2f5', padding: '6px 12px', borderRadius: 16, fontSize: 12, color: '#1c1e21', fontWeight: 500 }}>{tag}</span>
+              {categories.slice(0, 10).map((cat: any) => (
+                <span 
+                  key={cat.id} 
+                  onClick={() => setSelectedCategory(cat.slug)}
+                  style={{ 
+                    background: selectedCategory === cat.slug ? 'rgba(89,79,182,0.1)' : '#f0f2f5', 
+                    padding: '6px 12px', 
+                    borderRadius: 16, 
+                    fontSize: 12, 
+                    color: selectedCategory === cat.slug ? '#594fb6' : '#1c1e21', 
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  {cat.name}
+                </span>
               ))}
             </div>
           </div>

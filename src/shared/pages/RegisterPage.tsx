@@ -225,7 +225,7 @@ export default function RegisterPage() {
           <Link href="/" className="inline-flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300 overflow-hidden">
               <img 
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                src="/ofijan_logo.png" 
                 alt="Ofijan Logo" 
                 className="w-full h-full object-contain"
               />
@@ -634,7 +634,7 @@ export default function RegisterPage() {
             <span className="flex items-center gap-1.5">
               <div className="w-3.5 h-3.5 rounded-sm overflow-hidden flex items-center justify-center">
                 <img 
-                  src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                  src="/ofijan_logo.png" 
                   alt="Logo" 
                   className="w-full h-full object-contain"
                 />

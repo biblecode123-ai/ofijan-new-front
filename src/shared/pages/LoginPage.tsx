@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { Trophy, Mail, Lock, Eye, EyeOff, Shield, CheckCircle, ArrowRight, Sparkles, BookOpen, Fingerprint, AlertCircle, Github, Twitter } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { initiateGoogleAuth } from '../lib/googleAuth';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -54,16 +56,9 @@ export default function LoginPage() {
       const response = await initiateGoogleAuth();
       
       // Store token and user data
-      if (response.token) {
-        localStorage.setItem('token', response.token);
-        if (response.user) {
-          localStorage.setItem('user', JSON.stringify(response.user));
-        }
+      if (response.token && response.user) {
+        login(response.token, response.user);
       }
-      
-      // Redirect to dashboard
-      // Redirect to dashboard with hard reload to ensure cookies are processed
-      window.location.href = '/student/dashboard';
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Google login failed. Please try again.');
     } finally {
@@ -112,19 +107,15 @@ export default function LoginPage() {
         return;
       }
 
-      if (data.token) {
-        localStorage.setItem('token', data.token);
-        if (data.user) {
-          localStorage.setItem('user', JSON.stringify(data.user));
-        }
+      if (data.token && data.user) {
         if (rememberMe) {
           localStorage.setItem('remembered_email', email);
         }
         setSuccessMessage('Login successful! Redirecting...');
         
-        // Hard redirect to ensure Server Components see the new cookie
+        // Use auth context login
         setTimeout(() => {
-          window.location.href = '/student/dashboard';
+          login(data.token as string, data.user as any);
         }, 1000);
       }
     } catch {
@@ -150,7 +141,7 @@ export default function LoginPage() {
           <Link href="/" className="inline-flex items-center gap-3 group">
             <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300 overflow-hidden">
               <img 
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/ofijan-logo-pD6vXy8yXy8yXy8y.png" 
+                src="/ofijan_logo.png" 
                 alt="Ofijan Logo" 
                 className="w-full h-full object-contain"
               />

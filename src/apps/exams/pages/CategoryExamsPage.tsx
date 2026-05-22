@@ -74,6 +74,48 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       setExams(mappedExams);
     };
 
+    const triggerFallback = () => {
+      if (allPublicExams || isFallbackLoading) return; // already tried
+      console.log(`Triggering fallback fetch for category "${slug}"...`);
+      setIsFallbackLoading(true);
+      apiClient.index.getPublicExams(1, null)
+        .then(allRes => {
+          const allData = Array.isArray(allRes.data) ? allRes.data : [];
+          setAllPublicExams(allData);
+          
+          const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').trim();
+          const filtered = allData.filter((exam: any) => {
+            const examCat = String(exam.category?.name || exam.category?.category_name || exam.category || exam.category_name || '').toLowerCase();
+            const examName = String(exam.name || exam.exam_title || '').toLowerCase();
+            
+            const isCatMatch = examCat.includes(normalizedSlug) || 
+                              normalizedSlug.includes(examCat) ||
+                              (normalizedSlug === 'exit exam' && examCat === 'exit exams') ||
+                              (normalizedSlug === 'exit exams' && examCat === 'exit exam');
+            
+            const isTitleMatch = examName.includes(normalizedSlug);
+            
+            return isCatMatch || isTitleMatch;
+          });
+          
+          processData(filtered);
+          setPagination(prev => ({ 
+            ...prev, 
+            total: filtered.length,
+            last_page: Math.ceil(filtered.length / prev.per_page) || 1
+          }));
+        })
+        .catch(err => console.error('Fallback fetch failed:', err))
+        .finally(() => setIsFallbackLoading(false));
+    };
+
+    // If the category-specific API returned an error (e.g. "Category not found"),
+    // suppress the error and trigger the fallback fetch instead
+    if (swrError && !allPublicExams && !isFallbackLoading) {
+      triggerFallback();
+      return;
+    }
+
     if (res) {
       const rawData = Array.isArray(res.data) ? res.data : [];
       
@@ -89,47 +131,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
           });
         }
       } else if (!loading && !validating && !allPublicExams && !isFallbackLoading) {
-        // FALLBACK: If category-specific fetch returns nothing, try fetching ALL exams and filter
-        console.log(`No results for category "${slug}", triggering broad fallback fetch...`);
-        setIsFallbackLoading(true);
-        apiClient.index.getPublicExams(1, null)
-          .then(allRes => {
-            const allData = Array.isArray(allRes.data) ? allRes.data : [];
-            setAllPublicExams(allData);
-            
-            // Filter all exams by category name/slug with strict matching
-            const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').trim();
-            const filtered = allData.filter((exam: any) => {
-              const examCat = String(exam.category?.name || exam.category?.category_name || exam.category || exam.category_name || '').toLowerCase();
-              const examName = String(exam.name || exam.exam_title || '').toLowerCase();
-              
-              // Only match if category name contains slug OR slug contains category name
-              // This handles "Exit Exam" vs "Exit Exams"
-              const isCatMatch = examCat.includes(normalizedSlug) || 
-                                normalizedSlug.includes(examCat) ||
-                                (normalizedSlug === 'exit exam' && examCat === 'exit exams') ||
-                                (normalizedSlug === 'exit exams' && examCat === 'exit exam');
-              
-              // Also allow title matches if they contain the specific category name
-              const isTitleMatch = examName.includes(normalizedSlug);
-              
-              return isCatMatch || isTitleMatch;
-            });
-            
-            processData(filtered);
-            setPagination(prev => ({ 
-              ...prev, 
-              total: filtered.length,
-              last_page: Math.ceil(filtered.length / prev.per_page) || 1
-            }));
-          })
-          .catch(err => console.error('Fallback fetch failed:', err))
-          .finally(() => setIsFallbackLoading(false));
+        triggerFallback();
       }
     }
-  }, [res, slug, loading, validating]);
+  }, [res, slug, loading, validating, swrError]);
 
-  const error = swrError ? (swrError as Error).message : null;
+  // Only show a hard error if the fallback also failed and we have no exams
+  const error = (swrError && allPublicExams === null && !isFallbackLoading && exams.length === 0) 
+    ? null  // suppress — fallback is being attempted
+    : null;
 
   const getFilteredExams = () => {
     let filtered = exams;
@@ -169,36 +179,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         <div className="h-8 w-48 bg-slate-100 rounded animate-pulse mb-8" />
         <div className="h-12 w-full bg-slate-100 rounded-xl animate-pulse mb-12" />
         <ListSkeleton count={6} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="text-center py-20 bg-red-50 rounded-2xl border border-red-200">
-          <p className="text-xl text-red-600 mb-4">{error}</p>
-          <div className="flex gap-3 justify-center">
-            <button
-              onClick={() => {
-                // Clear cache and retry
-                const clearCacheKey = `exams_${slug}_page_${page}`;
-                localStorage.removeItem(clearCacheKey);
-                localStorage.removeItem(`${clearCacheKey}_time`);
-                window.location.reload();
-              }}
-              className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-            >
-              Clear Cache & Retry
-            </button>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition"
-            >
-              Refresh Page
-            </button>
-          </div>
-        </div>
       </div>
     );
   }

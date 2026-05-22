@@ -54,7 +54,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         const [examRes, questionsRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
-          apiClient.exam.getQuestions(resolvedExamId)
+          apiClient.exam.getQuestions(resolvedExamId, 'study') // Always request study mode to get correct answers for local scoring
         ]);
 
         // 1. Handle Exam Response
@@ -77,6 +77,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             const mappedQuestions = questionsData.map((qItem: any, index: number) => {
               const q = qItem.question || qItem;
               const rawOptions = q.options || qItem.options || [];
+              let correctIndex = -1;
+              if (Array.isArray(rawOptions)) {
+                correctIndex = rawOptions.findIndex((opt: any) => {
+                  if (!opt || typeof opt !== 'object') return false;
+                  return opt.is_correct === true || 
+                         opt.is_correct === 1 || 
+                         opt.is_correct === '1' || 
+                         String(opt.is_correct).toLowerCase() === 'true';
+                });
+              }
               const normalizedOptions = Array.isArray(rawOptions)
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
                 : ['Option A', 'Option B', 'Option C', 'Option D'];
@@ -85,7 +95,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 id: q.id || qItem.id || index,
                 question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
                 options: normalizedOptions,
-                correctAnswer: typeof q.correct_answer !== 'undefined' ? q.correct_answer : (q.correctAnswer || 0),
+                correctAnswer: correctIndex >= 0 ? correctIndex : (typeof q.correct_answer !== 'undefined' ? q.correct_answer : (q.correctAnswer || 0)),
                 explanation: q.explanation || qItem.explanation || 'No explanation provided.',
                 points: Number(q.points || qItem.points || 1)
               };
