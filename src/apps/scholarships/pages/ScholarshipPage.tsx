@@ -11,7 +11,7 @@ import { scholarshipAPI, apiClient, scholarshipTypeAPI } from '@shared/lib/apiCl
 import type { Scholarship, ScholarshipType } from '@shared/lib/apiTypes';
 import Loader from '@shared/components/Loader';
 import '../scholarships.css';
-import '../facebook_feed.css';
+// REMOVED facebook_feed.css
 
 type SortOption = 'deadline' | 'amount' | 'newest' | 'relevant';
 
@@ -92,25 +92,25 @@ export default function ScholarshipPage() {
   if (loading) return <Loader />;
 
   return (
-    <div className="fb-portal">
+    <div className="min-h-screen bg-gray-50 pb-20 font-sans">
       {/* Premium Hero Section */}
       <div className="scholarship-hero-enhanced">
         <div className="hero-content">
-          <div className="hero-badge">
-            <Award size={14} className="text-amber-400" />
+          <div className="hero-badge shadow-lg shadow-primary/20 border border-primary/30 text-primary-light">
+            <Award size={14} className="text-primary-light" />
             <span>Opportunities for Excellence</span>
           </div>
-          <h1>Discover Your Future <br/><span className="text-gradient">Scholarships & Awards</span></h1>
-          <p>Ofijan connects you with thousands of funding opportunities worldwide. Practice, apply, and succeed.</p>
-          <div className="hero-stats">
+          <h1 className="drop-shadow-lg">Discover Your Future <br/><span className="text-gradient drop-shadow-md">Scholarships & Awards</span></h1>
+          <p className="drop-shadow-sm">Ofijan connects you with thousands of funding opportunities worldwide. Practice, apply, and succeed.</p>
+          <div className="hero-stats shadow-2xl shadow-primary/10">
             <div className="hero-stat-item">
-              <span className="stat-val">{scholarships.length}+</span>
-              <span className="stat-lbl">Active Listings</span>
+              <span className="stat-val text-white">{scholarships.length}+</span>
+              <span className="stat-lbl text-primary-light">Active Listings</span>
             </div>
-            <div className="stat-divider" />
+            <div className="stat-divider bg-primary/20" />
             <div className="hero-stat-item">
-              <span className="stat-val">Global</span>
-              <span className="stat-lbl">Reach</span>
+              <span className="stat-val text-white">Global</span>
+              <span className="stat-lbl text-primary-light">Reach</span>
             </div>
           </div>
         </div>
@@ -120,158 +120,197 @@ export default function ScholarshipPage() {
         </div>
       </div>
 
-      <div className="fb-container">
-        {/* Left Sidebar */}
-        <aside className="fb-left-sidebar">
-          <div className="sidebar-section-card">
-            <Link href="/" className="sidebar-item-new">
-              <div className="sidebar-icon-box bg-slate-100 text-slate-600"><GraduationCap size={20} /></div>
-              <span>Ofijan Home</span>
-            </Link>
-            <div className={`sidebar-item-new ${selectedCategory === 'All' ? 'active' : ''}`} onClick={() => setSelectedCategory('All')}>
-              <div className="sidebar-icon-box bg-blue-100 text-blue-600"><Globe size={20} /></div>
-              <span>Global Feed</span>
-            </div>
-            <div className="sidebar-item-new" onClick={() => setSortBy('relevant')}>
-              <div className="sidebar-icon-box bg-purple-100 text-purple-600"><TrendingUp size={20} /></div>
-              <span>Smart Match</span>
-            </div>
-            <div className={`sidebar-item-new ${savedScholarships.length > 0 ? 'active' : ''}`}>
-              <div className="sidebar-icon-box bg-pink-100 text-pink-600"><Bookmark size={20} /></div>
-              <span>My Collection ({savedScholarships.length})</span>
-            </div>
-          </div>
-          
-          <div className="sidebar-section-card mt-6">
-            <h3 className="section-subtitle">Academic Levels</h3>
-            {categories.slice(1).map(cat => (
-              <div 
-                key={cat} 
-                className={`sidebar-item-new ${selectedCategory === cat ? 'active' : ''}`}
-                onClick={() => setSelectedCategory(cat)}
-              >
-                <div className="sidebar-icon-box bg-slate-50 text-slate-500"><Award size={18} /></div>
-                <span>{cat}</span>
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-[-60px] relative z-20">
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Left Sidebar */}
+          <aside className="w-full lg:w-72 flex-shrink-0 space-y-6 hidden md:block">
+            <div className="bg-white rounded-3xl p-6 shadow-xl shadow-gray-200/50 border border-gray-100">
+              <Link href="/" className="sidebar-item-new group">
+                <div className="sidebar-icon-box bg-gray-100 text-gray-600 group-hover:bg-primary/10 group-hover:text-primary"><GraduationCap size={20} /></div>
+                <span>Ofijan Home</span>
+              </Link>
+              <div className={`sidebar-item-new group ${selectedCategory === 'All' ? 'active' : ''}`} onClick={() => setSelectedCategory('All')}>
+                <div className={`sidebar-icon-box ${selectedCategory === 'All' ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-blue-50 text-blue-600 group-hover:bg-primary/10 group-hover:text-primary'}`}>
+                  <Globe size={20} />
+                </div>
+                <span>Global Feed</span>
               </div>
-            ))}
-          </div>
+              <div className="sidebar-item-new group" onClick={() => setSortBy('relevant')}>
+                <div className="sidebar-icon-box bg-purple-50 text-purple-600 group-hover:bg-primary/10 group-hover:text-primary"><TrendingUp size={20} /></div>
+                <span>Smart Match</span>
+              </div>
+              <div className={`sidebar-item-new group ${savedScholarships.length > 0 ? 'active' : ''}`}>
+                <div className="sidebar-icon-box bg-pink-50 text-pink-600 group-hover:bg-primary/10 group-hover:text-primary"><Bookmark size={20} /></div>
+                <span>My Collection ({savedScholarships.length})</span>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-3xl p-6 shadow-xl shadow-gray-200/50 border border-gray-100">
+              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 px-2">Academic Levels</h3>
+              {categories.slice(1).map(cat => (
+                <div 
+                  key={cat} 
+                  className={`sidebar-item-new group ${selectedCategory === cat ? 'active' : ''}`}
+                  onClick={() => setSelectedCategory(cat)}
+                >
+                  <div className={`sidebar-icon-box ${selectedCategory === cat ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-gray-50 text-gray-500 group-hover:bg-primary/10 group-hover:text-primary'}`}>
+                    <Award size={18} />
+                  </div>
+                  <span>{cat}</span>
+                </div>
+              ))}
+            </div>
 
-          <div className="sidebar-section-card mt-6">
-            <Link href="/student/scholarship-preferences" className="sidebar-item-new">
-              <div className="sidebar-icon-box bg-orange-50 text-orange-600"><Settings size={18} /></div>
-              <span>Application Tracker</span>
-            </Link>
-          </div>
-        </aside>
-
-        {/* Main Feed */}
-        <main className="fb-main-feed">
-          {/* Search Card */}
-          <div className="fb-search-card">
-            <div className="search-row">
-              <div className="user-avatar-circle">
-                <Search size={20} />
-              </div>
-              <div className="search-mock-input" onClick={() => setIsSearchOpen(true)}>
-                {searchQuery || "Search scholarships, countries, or fields..."}
-              </div>
+            <div className="bg-white rounded-3xl p-6 shadow-xl shadow-gray-200/50 border border-gray-100">
+              <Link href="/student/scholarship-preferences" className="sidebar-item-new group">
+                <div className="sidebar-icon-box bg-orange-50 text-orange-600 group-hover:bg-primary/10 group-hover:text-primary"><Settings size={18} /></div>
+                <span>Application Tracker</span>
+              </Link>
             </div>
-            <div className="action-row">
-              <div className="action-button" onClick={() => setSortBy('deadline')}>
-                <Clock size={20} className="text-orange-500" />
-                <span>Deadline</span>
-              </div>
-              <div className="action-button" onClick={() => setSortBy('amount')}>
-                <DollarSign size={20} className="text-green-500" />
-                <span>Amount</span>
-              </div>
-              <div className="action-button" onClick={() => setIsSearchOpen(true)}>
-                <SlidersHorizontal size={20} className="text-blue-500" />
-                <span>Filters</span>
-              </div>
-            </div>
-          </div>
+          </aside>
 
-          {/* Feed Items */}
-          {filteredScholarships.map(s => (
-            <ScholarshipPost 
-              key={s.id} 
-              scholarship={s} 
-              isSaved={savedScholarships.includes(s.id)}
-              onToggleSave={() => toggleSave(s.id)}
-              onOpen={() => setSelectedScholarship(s)}
-            />
-          ))}
-
-          {filteredScholarships.length === 0 && (
-            <div className="fb-post-card p-10 text-center text-slate-500">
-              <GraduationCap size={48} className="mx-auto mb-4 opacity-20" />
-              <p className="font-semibold">No scholarships found in this feed</p>
-              <button 
-                className="mt-2 text-blue-500 font-bold hover:underline"
-                onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
-              >
-                Reset Feed
-              </button>
-            </div>
-          )}
-        </main>
-
-        {/* Right Sidebar */}
-        <aside className="fb-right-sidebar">
-          <div className="right-card">
-            <h3 className="right-card-title">Trending Now</h3>
-            {trendingScholarships.map(s => (
-              <div key={s.id} className="trending-item" onClick={() => setSelectedScholarship(s)}>
-                <img src={s.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} alt="" className="trending-thumb" />
-                <div className="trending-info">
-                  <h4>{s.title}</h4>
-                  <p>{s.country || 'Global'} • {new Date(s.deadline).toLocaleDateString()}</p>
+          {/* Main Feed */}
+          <main className="flex-1 max-w-3xl w-full mx-auto space-y-6">
+            {/* Search Card */}
+            <div className="bg-white rounded-3xl p-4 shadow-xl shadow-gray-200/50 border border-gray-100 backdrop-blur-md">
+              <div className="flex gap-4 items-center pb-4 border-b border-gray-100 px-2">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center shadow-md shadow-primary/20 shrink-0">
+                  <Search size={20} />
+                </div>
+                <div 
+                  className="flex-1 bg-gray-50 hover:bg-gray-100 transition-colors rounded-2xl py-3 px-5 text-gray-500 cursor-text flex items-center text-sm md:text-base border border-gray-100" 
+                  onClick={() => setIsSearchOpen(true)}
+                >
+                  {searchQuery || "Search scholarships, countries, or fields..."}
                 </div>
               </div>
-            ))}
-          </div>
-
-          <div className="right-card">
-            <h3 className="right-card-title">Suggested Groups</h3>
-            <div className="sidebar-item">
-              <div className="sidebar-item-icon bg-blue-100 text-blue-600"><Globe size={18} /></div>
-              <span>International Students</span>
+              <div className="flex pt-2">
+                <div className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer transition-all font-semibold text-sm ${sortBy === 'deadline' ? 'bg-primary/10 text-primary' : 'text-gray-500 hover:bg-gray-50'}`} onClick={() => setSortBy('deadline')}>
+                  <Clock size={18} className={sortBy === 'deadline' ? 'text-primary' : 'text-orange-500'} />
+                  <span>Deadline</span>
+                </div>
+                <div className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer transition-all font-semibold text-sm ${sortBy === 'amount' ? 'bg-primary/10 text-primary' : 'text-gray-500 hover:bg-gray-50'}`} onClick={() => setSortBy('amount')}>
+                  <DollarSign size={18} className={sortBy === 'amount' ? 'text-primary' : 'text-green-500'} />
+                  <span>Amount</span>
+                </div>
+                <div className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl cursor-pointer transition-all font-semibold text-sm text-gray-500 hover:bg-gray-50" onClick={() => setIsSearchOpen(true)}>
+                  <SlidersHorizontal size={18} className="text-blue-500" />
+                  <span>Filters</span>
+                </div>
+              </div>
             </div>
-            <div className="sidebar-item">
-              <div className="sidebar-item-icon bg-purple-100 text-purple-600"><Award size={18} /></div>
-              <span>STEM Opportunities</span>
-            </div>
-          </div>
 
-          <div className="px-4 py-2 text-[13px] text-slate-500 flex flex-wrap gap-x-2">
-            <span>Privacy</span> · <span>Terms</span> · <span>Advertising</span> · <span>Ad Choices</span> · <span>Cookies</span> · <span>Ofijan © 2026</span>
-          </div>
-        </aside>
+            {/* Feed Items */}
+            <div className="space-y-6">
+              {filteredScholarships.map(s => (
+                <ScholarshipPost 
+                  key={s.id} 
+                  scholarship={s} 
+                  isSaved={savedScholarships.includes(s.id)}
+                  onToggleSave={() => toggleSave(s.id)}
+                  onOpen={() => setSelectedScholarship(s)}
+                />
+              ))}
+
+              {filteredScholarships.length === 0 && (
+                <div className="bg-white rounded-3xl p-12 text-center text-gray-400 border border-dashed border-gray-300 shadow-sm">
+                  <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <GraduationCap size={40} className="text-gray-300" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-700 mb-2">No matches found</h3>
+                  <p className="text-gray-500 mb-6 max-w-sm mx-auto">We couldn't find any scholarships matching your current filters and search terms.</p>
+                  <button 
+                    className="px-6 py-3 bg-primary/10 text-primary font-bold rounded-xl hover:bg-primary hover:text-white transition-all shadow-sm"
+                    onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              )}
+            </div>
+          </main>
+
+          {/* Right Sidebar */}
+          <aside className="w-full xl:w-80 flex-shrink-0 space-y-6 hidden xl:block">
+            <div className="bg-white rounded-3xl p-6 shadow-xl shadow-gray-200/50 border border-gray-100">
+              <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <TrendingUp size={20} className="text-primary" /> Trending Now
+              </h3>
+              <div className="space-y-4">
+                {trendingScholarships.map(s => (
+                  <div key={s.id} className="flex gap-4 items-center group cursor-pointer p-2 rounded-xl hover:bg-gray-50 transition-colors" onClick={() => setSelectedScholarship(s)}>
+                    <img src={s.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} alt="" className="w-16 h-16 rounded-2xl object-cover shadow-sm group-hover:shadow-md transition-shadow" />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-sm font-bold text-gray-900 line-clamp-2 group-hover:text-primary transition-colors">{s.title}</h4>
+                      <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                        <Globe size={10} className="text-gray-400" /> {s.country || 'Global'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 shadow-xl shadow-gray-200/50 border border-gray-100">
+              <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <Globe size={20} className="text-primary" /> Suggested Focus
+              </h3>
+              <div className="space-y-2">
+                <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 cursor-pointer group transition-colors border border-transparent hover:border-gray-100">
+                  <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform"><Globe size={18} /></div>
+                  <span className="font-semibold text-sm text-gray-700 group-hover:text-gray-900">International Students</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 cursor-pointer group transition-colors border border-transparent hover:border-gray-100">
+                  <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform"><Award size={18} /></div>
+                  <span className="font-semibold text-sm text-gray-700 group-hover:text-gray-900">STEM Opportunities</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-4 py-2 text-xs text-gray-400 flex flex-wrap gap-x-3 gap-y-1 justify-center xl:justify-start">
+              <span className="hover:text-primary cursor-pointer transition-colors">Privacy</span>
+              <span className="hover:text-primary cursor-pointer transition-colors">Terms</span>
+              <span className="hover:text-primary cursor-pointer transition-colors">Advertising</span>
+              <span className="hover:text-primary cursor-pointer transition-colors">Cookies</span>
+              <span>Ofijan © 2026</span>
+            </div>
+          </aside>
+        </div>
       </div>
 
-      {/* Modal / Search Overlay */}
+      {/* Search Modal / Overlay */}
       {isSearchOpen && (
-        <div className="search-overlay" onClick={() => setIsSearchOpen(false)}>
-          <div className="search-modal" onClick={e => e.stopPropagation()}>
-            <div className="search-modal-header">
-              <Search size={20} className="text-slate-400" />
+        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100] flex justify-center items-start pt-20 px-4 animate-in fade-in duration-200" onClick={() => setIsSearchOpen(false)}>
+          <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-top-10 duration-300" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-4 p-4 border-b border-gray-100 bg-gray-50/50">
+              <div className="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center shrink-0">
+                <Search size={20} />
+              </div>
               <input 
                 autoFocus
-                className="search-modal-input" 
+                className="flex-1 bg-transparent border-none text-xl font-medium text-gray-800 focus:outline-none placeholder:text-gray-400" 
                 placeholder="Search scholarships..." 
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
               />
-              <button onClick={() => setIsSearchOpen(false)}><X size={24} className="text-slate-500" /></button>
+              <button 
+                onClick={() => setIsSearchOpen(false)}
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-200 text-gray-500 transition-colors"
+              >
+                <X size={20} />
+              </button>
             </div>
-            <div className="p-4">
-              <h4 className="text-sm font-bold text-slate-500 uppercase mb-3">Sort Results</h4>
-              <div className="flex gap-2">
+            <div className="p-6">
+              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Sort Results By</h4>
+              <div className="flex flex-wrap gap-3">
                 {(['deadline', 'amount', 'newest'] as SortOption[]).map(opt => (
                   <button 
                     key={opt}
-                    className={`px-4 py-2 rounded-full text-sm font-semibold border ${sortBy === opt ? 'bg-blue-50 border-blue-500 text-blue-600' : 'border-slate-200 text-slate-600'}`}
+                    className={`px-6 py-2.5 rounded-xl text-sm font-bold border transition-all ${
+                      sortBy === opt 
+                        ? 'bg-primary text-white border-primary shadow-md shadow-primary/20' 
+                        : 'bg-white border-gray-200 text-gray-600 hover:border-primary/50 hover:bg-primary/5'
+                    }`}
                     onClick={() => setSortBy(opt)}
                   >
                     {opt.charAt(0).toUpperCase() + opt.slice(1)}
@@ -298,65 +337,79 @@ export default function ScholarshipPage() {
 
 function ScholarshipPost({ scholarship, isSaved, onToggleSave, onOpen }: any) {
   return (
-    <div className="fb-post-card">
-      <div className="post-header">
-        <div className="provider-avatar">
+    <div className="bg-white rounded-3xl shadow-xl shadow-gray-200/40 border border-gray-100 overflow-hidden hover:shadow-2xl hover:shadow-primary/5 hover:border-primary/20 transition-all duration-300 group">
+      <div className="p-5 flex items-center gap-4">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 text-primary flex items-center justify-center font-bold text-lg shadow-inner">
           {scholarship.type?.type_name?.charAt(0) || 'S'}
         </div>
-        <div className="post-header-info">
-          <span className="provider-name" onClick={onOpen}>{scholarship.type?.type_name || 'Scholarship'}</span>
-          <span className="post-timestamp">
-            {scholarship.country || 'Global'} • <Globe size={12} />
-          </span>
+        <div className="flex-1">
+          <div className="font-bold text-gray-900 cursor-pointer hover:text-primary transition-colors text-[15px]" onClick={onOpen}>
+            {scholarship.type?.type_name || 'Scholarship'}
+          </div>
+          <div className="text-xs font-medium text-gray-500 flex items-center gap-1.5 mt-0.5">
+            <Globe size={12} className="text-primary/60" /> {scholarship.country || 'Global'}
+          </div>
         </div>
-        <div className="ml-auto text-slate-400">
-          <Settings size={18} className="cursor-pointer" />
-        </div>
+        <button className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 transition-colors">
+          <Settings size={18} />
+        </button>
       </div>
 
-      <div className="post-content">
-        <h3 className="post-title" onClick={onOpen}>{scholarship.title}</h3>
-        <p className="post-description">{scholarship.description}</p>
+      <div className="px-5 pb-4 cursor-pointer" onClick={onOpen}>
+        <h3 className="text-xl font-bold text-gray-900 mb-2 leading-tight group-hover:text-primary transition-colors">{scholarship.title}</h3>
+        <p className="text-gray-600 text-[15px] leading-relaxed line-clamp-3">{scholarship.description}</p>
       </div>
 
-      <div className="post-image-container" onClick={onOpen}>
+      <div className="relative cursor-pointer overflow-hidden" onClick={onOpen}>
         <img 
           src={scholarship.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} 
-          className="post-image" 
+          className="w-full h-[320px] object-cover group-hover:scale-105 transition-transform duration-700" 
           alt="" 
         />
-      </div>
-
-      <div className="post-engagement-stats">
-        <div className="flex items-center gap-1">
-          <div className="flex -space-x-1">
-             <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center text-white border-2 border-white scale-90"><DollarSign size={10} /></div>
-             <div className="w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center text-white border-2 border-white scale-90"><Clock size={10} /></div>
-          </div>
-          <span>Deadline: {new Date(scholarship.deadline).toLocaleDateString()}</span>
-        </div>
-        <div className="flex gap-3">
-          <span>{scholarship.amount ? `${scholarship.currency || '$'}${scholarship.amount.toLocaleString()}` : 'Full Funding'}</span>
+        <div className="absolute inset-0 bg-gradient-to-t from-gray-900/60 to-transparent opacity-60"></div>
+        <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
+           <span className="px-3 py-1 bg-white/20 backdrop-blur-md border border-white/30 text-white rounded-lg text-xs font-bold uppercase shadow-sm">
+             {scholarship.education_level || 'General'}
+           </span>
         </div>
       </div>
 
-      <div className="post-actions">
-        <div className={`post-action ${isSaved ? 'active' : ''}`} onClick={onToggleSave}>
-          <Heart size={20} fill={isSaved ? "currentColor" : "none"} />
-          <span>{isSaved ? 'Saved' : 'Save'}</span>
+      <div className="px-5 py-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center shadow-sm"><Clock size={14} /></div>
+          <span className="text-sm font-bold text-gray-700">Due {new Date(scholarship.deadline).toLocaleDateString()}</span>
         </div>
-        <div className="post-action" onClick={onOpen}>
-          <Info size={20} />
-          <span>Details</span>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center shadow-sm"><DollarSign size={14} /></div>
+          <span className="text-sm font-bold text-gray-700">{scholarship.amount ? `${scholarship.currency || '$'}${scholarship.amount.toLocaleString()}` : 'Full Funding'}</span>
         </div>
+      </div>
+
+      <div className="p-2 flex gap-2">
+        <button 
+          className={`flex-1 flex justify-center items-center gap-2 py-3 rounded-2xl font-semibold text-sm transition-all ${
+            isSaved ? 'bg-primary/10 text-primary' : 'hover:bg-gray-100 text-gray-600'
+          }`} 
+          onClick={onToggleSave}
+        >
+          <Heart size={18} fill={isSaved ? "currentColor" : "none"} className={isSaved ? "text-primary scale-110 transition-transform" : ""} />
+          {isSaved ? 'Saved' : 'Save'}
+        </button>
+        <button 
+          className="flex-1 flex justify-center items-center gap-2 py-3 rounded-2xl font-semibold text-sm hover:bg-gray-100 text-gray-600 transition-all" 
+          onClick={onOpen}
+        >
+          <Info size={18} />
+          Details
+        </button>
         <a 
           href={scholarship.application_link} 
           target="_blank" 
-          className="post-action text-blue-600 no-underline"
+          className="flex-1 flex justify-center items-center gap-2 py-3 rounded-2xl font-bold text-sm bg-primary text-white hover:bg-primary-dark shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 transition-all"
           onClick={e => e.stopPropagation()}
         >
-          <ExternalLink size={20} />
-          <span>Apply</span>
+          <ExternalLink size={18} />
+          Apply
         </a>
       </div>
     </div>
@@ -365,63 +418,75 @@ function ScholarshipPost({ scholarship, isSaved, onToggleSave, onOpen }: any) {
 
 function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()}>
-        <div className="modal-header-image">
+    <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-[200] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200" onClick={onClose}>
+      <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[2rem] overflow-hidden flex flex-col shadow-2xl relative animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
+        <div className="h-64 sm:h-80 relative shrink-0">
           <img 
             src={scholarship.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} 
             className="w-full h-full object-cover" 
             alt={scholarship.title} 
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-          <button className="modal-close" onClick={onClose}><X size={24} /></button>
+          <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent" />
+          
+          <button 
+            className="absolute top-6 right-6 w-10 h-10 bg-black/20 hover:bg-black/40 backdrop-blur-md border border-white/20 text-white rounded-full flex items-center justify-center transition-all hover:rotate-90 z-10" 
+            onClick={onClose}
+          >
+            <X size={20} />
+          </button>
           
           <div className="absolute bottom-8 left-8 right-8 text-white">
-            <div className="flex gap-2 mb-4">
-              <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold">{scholarship.education_level || 'General'}</span>
-              <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold uppercase">{scholarship.type?.type_name || 'Scholarship'}</span>
+            <div className="flex flex-wrap gap-2 mb-4">
+              <span className="px-3 py-1.5 bg-white/20 backdrop-blur-md border border-white/30 rounded-xl text-xs font-bold shadow-sm">{scholarship.education_level || 'General'}</span>
+              <span className="px-3 py-1.5 bg-primary/80 backdrop-blur-md border border-primary/50 rounded-xl text-xs font-bold uppercase shadow-sm">{scholarship.type?.type_name || 'Scholarship'}</span>
             </div>
-            <h2 className="text-3xl font-extrabold">{scholarship.title}</h2>
+            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight text-white drop-shadow-md">{scholarship.title}</h2>
           </div>
         </div>
 
-        <div className="modal-body">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-               <div className="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center"><DollarSign size={24} /></div>
+        <div className="p-6 sm:p-10 overflow-y-auto flex-1 bg-white">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+            <div className="flex items-center gap-4 bg-gray-50 hover:bg-green-50/50 p-5 rounded-3xl border border-gray-100 transition-colors">
+               <div className="w-14 h-14 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center shadow-sm shrink-0"><DollarSign size={28} /></div>
                <div>
-                 <p className="text-xs font-bold text-slate-400 uppercase">Amount</p>
-                 <p className="font-extrabold text-slate-900">{scholarship.amount ? `${scholarship.currency || '$'}${scholarship.amount.toLocaleString()}` : 'Fully Funded'}</p>
+                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wide">Amount</p>
+                 <p className="font-extrabold text-gray-900 text-lg">{scholarship.amount ? `${scholarship.currency || '$'}${scholarship.amount.toLocaleString()}` : 'Fully Funded'}</p>
                </div>
             </div>
-            <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-               <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center"><Calendar size={24} /></div>
+            <div className="flex items-center gap-4 bg-gray-50 hover:bg-orange-50/50 p-5 rounded-3xl border border-gray-100 transition-colors">
+               <div className="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center shadow-sm shrink-0"><Calendar size={28} /></div>
                <div>
-                 <p className="text-xs font-bold text-slate-400 uppercase">Deadline</p>
-                 <p className="font-extrabold text-slate-900">{new Date(scholarship.deadline).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wide">Deadline</p>
+                 <p className="font-extrabold text-gray-900 text-lg">{new Date(scholarship.deadline).toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
                </div>
             </div>
-            <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-               <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center"><MapPin size={24} /></div>
+            <div className="flex items-center gap-4 bg-gray-50 hover:bg-blue-50/50 p-5 rounded-3xl border border-gray-100 transition-colors">
+               <div className="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center shadow-sm shrink-0"><MapPin size={28} /></div>
                <div>
-                 <p className="text-xs font-bold text-slate-400 uppercase">Location</p>
-                 <p className="font-extrabold text-slate-900">{scholarship.country || 'Global'}</p>
+                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wide">Location</p>
+                 <p className="font-extrabold text-gray-900 text-lg">{scholarship.country || 'Global'}</p>
                </div>
             </div>
           </div>
 
-          <div className="prose max-w-none text-slate-600 leading-relaxed">
-            <h3 className="section-title text-slate-900"><Info size={20} className="text-blue-500" /> Overview</h3>
-            <p className="text-lg">{scholarship.description}</p>
+          <div className="prose prose-lg max-w-none text-gray-600 leading-relaxed">
+            <h3 className="text-xl font-extrabold text-gray-900 flex items-center gap-3 mb-4">
+              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center"><Info size={16} /></div> 
+              Overview
+            </h3>
+            <p className="text-[17px] mb-10">{scholarship.description}</p>
 
             {scholarship.requirements && (
               <>
-                <h3 className="section-title text-slate-900 mt-8"><CheckCircle size={20} className="text-green-500" /> Requirements</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <h3 className="text-xl font-extrabold text-gray-900 flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center"><CheckCircle size={16} /></div>
+                  Requirements
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
                   {scholarship.requirements.split('\n').filter((l: string) => l.trim()).map((req: string, i: number) => (
-                    <div key={i} className="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <CheckCircle className="text-green-500 shrink-0 mt-1" size={16} />
-                      <span className="text-sm font-medium">{req.replace(/^[•\-\*]\s*/, '')}</span>
+                    <div key={i} className="flex items-start gap-3 bg-gray-50 hover:bg-white p-4 rounded-2xl border border-gray-100 hover:border-gray-200 transition-colors shadow-sm">
+                      <div className="w-6 h-6 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0 mt-0.5"><CheckCircle size={12} /></div>
+                      <span className="text-[15px] font-medium text-gray-700">{req.replace(/^[•\-\*]\s*/, '')}</span>
                     </div>
                   ))}
                 </div>
@@ -430,36 +495,43 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
 
             {scholarship.benefits && (
               <>
-                <h3 className="section-title text-slate-900 mt-8"><Award size={20} className="text-amber-500" /> Benefits</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <h3 className="text-xl font-extrabold text-gray-900 flex items-center gap-3 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center"><Award size={16} /></div>
+                  Benefits
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                   {scholarship.benefits.split('\n').filter((l: string) => l.trim()).map((ben: string, i: number) => (
-                    <div key={i} className="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <Award className="text-amber-500 shrink-0 mt-1" size={16} />
-                      <span className="text-sm font-medium">{ben.replace(/^[•\-\*]\s*/, '')}</span>
+                    <div key={i} className="flex items-start gap-3 bg-gray-50 hover:bg-white p-4 rounded-2xl border border-gray-100 hover:border-gray-200 transition-colors shadow-sm">
+                      <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center shrink-0 mt-0.5"><Award size={12} /></div>
+                      <span className="text-[15px] font-medium text-gray-700">{ben.replace(/^[•\-\*]\s*/, '')}</span>
                     </div>
                   ))}
                 </div>
               </>
             )}
           </div>
-
-          <div className="mt-12 pt-8 border-t border-slate-100 flex gap-4">
-            <a 
-              href={scholarship.application_link} 
-              target="_blank" 
-              className="flex-1 bg-blue-600 text-white font-bold py-4 rounded-xl text-center flex items-center justify-center gap-2 hover:bg-blue-700 transition"
-            >
-              Apply Now <ExternalLink size={18} />
-            </a>
+        </div>
+        
+        <div className="p-6 bg-white border-t border-gray-100 flex flex-col sm:flex-row gap-4 shrink-0">
+          <a 
+            href={scholarship.application_link} 
+            target="_blank" 
+            className="flex-1 bg-gradient-to-r from-primary to-primary-dark text-white font-extrabold py-4 rounded-2xl text-lg text-center flex items-center justify-center gap-2 hover:opacity-90 shadow-lg shadow-primary/30 transition-all hover:-translate-y-0.5"
+          >
+            Apply Now <ExternalLink size={20} />
+          </a>
+          <div className="flex gap-4">
             <button 
-              className={`px-6 rounded-xl border transition flex items-center gap-2 font-bold ${isSaved ? 'bg-red-50 border-red-200 text-red-500' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}`}
+              className={`flex-1 sm:flex-none px-8 py-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2 font-bold text-lg ${
+                isSaved ? 'bg-primary/5 border-primary text-primary' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'
+              }`}
               onClick={onToggleSave}
             >
-              <Heart size={20} fill={isSaved ? "currentColor" : "none"} />
-              {isSaved ? 'Saved' : 'Save'}
+              <Heart size={22} fill={isSaved ? "currentColor" : "none"} className={isSaved ? "scale-110 transition-transform" : ""} />
+              <span className="sm:hidden lg:inline">{isSaved ? 'Saved' : 'Save'}</span>
             </button>
-            <button className="px-6 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
-              <Share2 size={20} />
+            <button className="px-6 py-4 rounded-2xl border-2 border-gray-200 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-all flex items-center justify-center">
+              <Share2 size={22} />
             </button>
           </div>
         </div>
@@ -467,3 +539,4 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
     </div>
   );
 }
+

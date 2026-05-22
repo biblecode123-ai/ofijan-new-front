@@ -54,10 +54,18 @@ export default function LoginPage() {
 
     try {
       const response = await initiateGoogleAuth();
-      
-      // Store token and user data
+
       if (response.token && response.user) {
-        login(response.token, response.user);
+        const rawUser = {
+          id: response.user.id,
+          name: response.user.name,
+          email: response.user.email,
+          role: 'student',
+          is_premium: response.user.is_premium,
+          avatar: response.user.avatar,
+        };
+
+        login(response.token, rawUser);
       }
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Google login failed. Please try again.');
