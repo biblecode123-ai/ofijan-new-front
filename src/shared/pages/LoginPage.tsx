@@ -66,6 +66,11 @@ export default function LoginPage() {
         };
 
         login(response.token, rawUser);
+        
+        // Redirect to student dashboard
+        setTimeout(() => {
+          router.push('/student/dashboard');
+        }, 500);
       }
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Google login failed. Please try again.');
@@ -121,10 +126,13 @@ export default function LoginPage() {
         }
         setSuccessMessage('Login successful! Redirecting...');
         
-        // Use auth context login
+        // Login to context and redirect
+        login(data.token as string, data.user as any);
+        
+        // Redirect to student dashboard after brief delay to allow context update
         setTimeout(() => {
-          login(data.token as string, data.user as any);
-        }, 1000);
+          router.push('/student/dashboard');
+        }, 500);
       }
     } catch {
       setLoginAttempts(prev => prev + 1);

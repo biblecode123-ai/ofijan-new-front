@@ -9,32 +9,52 @@ export function useIsMobile() {
 
   React.useEffect(() => {
     // Check if window and matchMedia are available (SSR safety)
-    if (typeof window === "undefined" || !window.matchMedia) {
+    if (typeof window === "undefined") {
       return;
     }
 
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
+    // Safely check if matchMedia is available and supported
+    if (!window.matchMedia) {
       setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
-    
-    // Use addEventListener if available, fallback to deprecated addListener for older browsers
-    if (mql.addEventListener) {
-      mql.addEventListener("change", onChange);
-    } else if (mql.addListener) {
-      mql.addListener(onChange);
+      return;
     }
-    
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    
-    return () => {
-      if (mql.removeEventListener) {
-        mql.removeEventListener("change", onChange);
-      } else if (mql.removeListener) {
-        mql.removeListener(onChange);
+
+    try {
+      const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+      
+      // Ensure mql is a valid object with methods
+      if (!mql) {
+        setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+        return;
       }
-    };
+
+      const onChange = () => {
+        setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+      };
+      
+      // Use addEventListener if available, fallback to deprecated addListener for older browsers
+      if (typeof mql.addEventListener === "function") {
+        mql.addEventListener("change", onChange);
+      } else if (typeof mql.addListener === "function") {
+        mql.addListener(onChange);
+      }
+      
+      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+      
+      return () => {
+        // Clean up event listeners
+        if (typeof mql.removeEventListener === "function") {
+          mql.removeEventListener("change", onChange);
+        } else if (typeof mql.removeListener === "function") {
+          mql.removeListener(onChange);
+        }
+      };
+    } catch (error) {
+      // If anything goes wrong, fall back to innerWidth check
+      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+    }
   }, []);
 
   return !!isMobile;
 }
+
