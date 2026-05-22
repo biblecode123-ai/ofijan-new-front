@@ -36,7 +36,7 @@ export async function POST(request: Request) {
         name: "ofijan_token",
         value: tokenPayload,
         httpOnly: true,
-        secure: true, // Always secure for better cross-subdomain support
+        secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         maxAge: 60 * 60 * 24 * 7, // 7 days
         path: "/",
