@@ -4,43 +4,43 @@
  */
 
 import type {
-  LoginCredentials,
-  RegisterUserData,
-  AuthResponse,
-  User,
-  UpdateProfileData,
-  Exam,
-  ExamCategory,
-  ExamWithQuestions,
-  ExamAttempt,
-  ExamMode,
-  StartAttemptRequest,
-  StartAttemptResponse,
-  StudentAnswer,
-  FeedbackData,
-  Question,
-  DailyQuiz,
-  DailyQuizAnswer,
-  ChallengeQuestion,
-  StudentPerformanceStats,
-  TopicPerformance,
-  QuestionTypeAnalysis,
-  StudentDashboardData,
-  StudentActivitySummary,
-  TutorProfile,
-  TemplateDownload,
-  StudentExamPreference,
-  StudyMaterial,
-  MessageData,
-  TutorMessage,
-  Scholarship,
-  Subscription,
-  Plan,
-  ApiError,
-  ApiResponse,
-  PaginatedResponse,
-  ActivityLog,
-} from './apiTypes';
+   LoginCredentials,
+   RegisterUserData,
+   AuthResponse,
+   User,
+   UpdateProfileData,
+   Exam,
+   ExamCategory,
+   ExamWithQuestions,
+   ExamAttempt,
+   ExamMode,
+   StartAttemptRequest,
+   StartAttemptResponse,
+   StudentAnswer,
+   FeedbackData,
+   Question,
+   DailyQuiz,
+   DailyQuizAnswer,
+   ChallengeQuestion,
+   StudentPerformanceStats,
+   TopicPerformance,
+   QuestionTypeAnalysis,
+   StudentDashboardData,
+   StudentActivitySummary,
+   TutorProfile,
+   TemplateDownload,
+   StudentExamPreference,
+   StudyMaterial,
+   MessageData,
+   TutorMessage,
+   Scholarship,
+   Subscription,
+   Plan,
+   ApiError,
+   ApiResponse,
+   PaginatedResponse,
+   ActivityLog,
+ } from './apiTypes';
 
 // Define missing types inline for now
 interface DashboardStats {
@@ -194,24 +194,24 @@ import { currentUser, mockQuestions, mockExams, type Student } from '../../app/d
 
 // Helper functions for user preferences
 const extractPreferences = (userData: Record<string, unknown>): string[] => {
-  if (!userData || typeof userData !== 'object') return [];
+   if (!userData || typeof userData !== 'object') return [];
 
-  const direct = userData.preferences || userData.preferredCategories || userData.preferred_categories || userData.exam_preferences;
-  if (Array.isArray(direct)) {
-    return direct.map(String).filter(Boolean);
-  }
+   const direct = userData.preferences || userData.preferredCategories || userData.preferred_categories || userData.exam_preferences;
+   if (Array.isArray(direct)) {
+      return direct.map(String).filter(Boolean);
+   }
 
-  if (typeof direct === 'string') {
-    return direct.split(',').map(s => s.trim()).filter(Boolean);
-  }
+   if (typeof direct === 'string') {
+      return direct.split(',').map(s => s.trim()).filter(Boolean);
+   }
 
-  return [];
+   return [];
 };
 
 const persistPreferences = (preferences: string[]) => {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('preferredCategories', JSON.stringify(preferences || []));
-  }
+   if (typeof window !== 'undefined') {
+      localStorage.setItem('preferredCategories', JSON.stringify(preferences || []));
+   }
 };
 
 const BASE_URL = 'https://ofijan.barakaagroplc.com/api';
@@ -224,45 +224,45 @@ type ApiErrorWithProps = Error & Partial<ApiError>;
  * Core fetch function with authentication and error handling
  */
 async function fetchAPI<T = unknown>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  
-  const headers: Record<string, string> = {
-    'Accept': 'application/json',
-    ...(token && { 'Authorization': `Bearer ${token}` }),
-    ...((options.headers as Record<string, string>) || {}),
-  };
+   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+   
+   const headers: Record<string, string> = {
+     'Accept': 'application/json',
+     ...(token && { 'Authorization': `Bearer ${token}` }),
+     ...((options.headers as Record<string, string>) || {}),
+   };
 
-  // Only set Content-Type to application/json if it's not FormData
-  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json';
-  }
+   // Only set Content-Type to application/json if it's not FormData
+   if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+     headers['Content-Type'] = 'application/json';
+   }
 
-  try {
-    const res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
-    const data = (await res.json()) as T;
+   try {
+     const res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+     const data = (await res.json()) as T;
 
-    if (!res.ok) {
-      const errorData = data as unknown as ApiError;
-      const message = errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`;
-      const error = new Error(message) as ApiErrorWithProps;
-      
-      // Attach API error properties
-      error.code = errorData?.code;
-      error.require_login = errorData?.require_login;
-      error.require_premium = errorData?.require_premium;
-      error.limit = errorData?.limit;
-      error.remaining_attempts = errorData?.remaining_attempts;
-      
-      throw error;
-    }
+     if (!res.ok) {
+       const errorData = data as unknown as ApiError;
+       const message = errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`;
+       const error = new Error(message) as ApiErrorWithProps;
+       
+       // Attach API error properties
+       error.code = errorData?.code;
+       error.require_login = errorData?.require_login;
+       error.require_premium = errorData?.require_premium;
+       error.limit = errorData?.limit;
+       error.remaining_attempts = errorData?.remaining_attempts;
+       
+       throw error;
+     }
 
-    return data as T;
-  } catch (err) {
-    // Use warn instead of error for public pages to reduce console noise
-    console.warn(`API Error - ${endpoint}:`, err instanceof Error ? err.message : 'Unknown error');
-    throw err;
-  }
-}
+     return data as T;
+   } catch (err) {
+     // Use warn instead of error for public pages to reduce console noise
+     console.warn(`API Error - ${endpoint}:`, err instanceof Error ? err.message : 'Unknown error');
+     throw err;
+   }
+ }
 
 // ============================================================================
 // AUTHENTICATION API
