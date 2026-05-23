@@ -12,7 +12,42 @@ interface BlogPostPageProps {
   slug?: string;
 }
 
+const vsCodeContent = `<p>Whether you are just starting out or have years of experience, the right extensions change how fast and confidently you write code.</p>
+<h2>1. Prettier – Code Formatter</h2>
+<p>Auto-formats your files on save. Supports JS, TS, HTML, CSS, JSON, Markdown. Never manually indent code again.</p>
+<h2>2. ESLint</h2>
+<p>Catches bugs before you run your code — unused variables, undefined references, accessibility violations — right in the editor.</p>
+<h2>3. GitLens</h2>
+<p>See exactly <em>who</em> changed a line, <em>why</em>, and <em>when</em> — all inline without leaving your file.</p>
+<h2>4. GitHub Copilot</h2>
+<p>AI-powered code completion that suggests entire functions, writes boilerplate, and drafts tests based on context.</p>
+<h2>5. Thunder Client</h2>
+<p>A lightweight REST client built into VS Code. Test APIs, inspect responses, and save request collections — no Postman needed.</p>
+<h2>6. Auto Rename Tag</h2>
+<p>Rename an HTML/JSX opening tag and the matching closing tag updates automatically.</p>
+<h2>7. Error Lens</h2>
+<p>Displays error messages inline next to the problem line instead of making you hover over underlines.</p>
+<h2>8. Path Intellisense</h2>
+<p>Autocompletes file paths as you type import statements. No more <code>../../utils</code> typos.</p>
+<h2>9. Tailwind CSS IntelliSense</h2>
+<p>Class name autocomplete, hover CSS previews, and lint warnings for invalid Tailwind classes.</p>
+<h2>10. Better Comments</h2>
+<p>Color-codes comments by type: <code>!</code> important, <code>?</code> question, <code>TODO</code> task. Makes scanning code for notes much faster.</p>
+<h2>Start here</h2>
+<p>Install <strong>Prettier + ESLint</strong> first — clean, consistent, bug-free code is the foundation. Add GitLens next. Happy coding! 🚀</p>`;
+
 const mockPosts: Record<string, any> = {
+  '10-vs-code-extensions-every-developer-needs': {
+    id: 4,
+    title: '10 VS Code Extensions Every Developer Needs',
+    slug: '10-vs-code-extensions-every-developer-needs',
+    content: vsCodeContent,
+    author: 'Ofijan Team',
+    created_at: '2026-05-07T10:00:00Z',
+    image: null,
+    likes_count: 19,
+    comments_count: 4
+  },
   'understanding-react-server-components': {
     id: 1,
     title: 'Understanding React Server Components in 5 Minutes',

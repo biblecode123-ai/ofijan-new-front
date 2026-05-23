@@ -100,7 +100,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // 2. Server validation via /api/auth/me (uses the httpOnly cookie)
     try {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         const data = await res.json();
         const rawUser = data.user ?? null;
@@ -145,10 +149,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Update context
       setUser(normalized);
 
-      // Always redirect to the student dashboard
-      window.location.href = "/student/dashboard";
+      // Always redirect to the student dashboard using push for navigation
+      router.push("/student/dashboard");
     },
-    [],
+    [router],
   );
 
   // ── logout ────────────────────────────────────────────────────────────
@@ -166,14 +170,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setUser(null);
 
-    // Redirect to home
-    window.location.href = "/";
-  }, []);
+    // Redirect to home using router.push for navigation
+    router.push("/");
+  }, [router]);
 
   // ── refreshUser ───────────────────────────────────────────────────────
   const refreshUser = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         const data = await res.json();
         const rawUser = data.user ?? null;

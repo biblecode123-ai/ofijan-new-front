@@ -121,8 +121,10 @@ export default function LoginPage() {
         }
         setSuccessMessage('Login successful! Redirecting...');
         
-        // AuthContext.login() handles persistence + redirect itself
+        // AuthContext.login() handles persistence + redirect itself, but ensure navigation
         login(data.token as string, data.user as any);
+        // Explicit client-side navigation to dashboard
+        router.replace('/student/dashboard');
       }
     } catch {
       setLoginAttempts(prev => prev + 1);
