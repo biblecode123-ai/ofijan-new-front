@@ -362,7 +362,8 @@ const StudyMode: React.FC = () => {
                 onFetch={(level) => fetchExplanation({
                   questionId: qId,
                   questionText: currentQuestion.question,
-                  correctAnswer: answer,
+                  correctAnswer: currentQuestion.correct_answer || 'Not specified',
+                  studentAnswer: answer,
                   options: currentQuestion.options,
                   level,
                 })}
