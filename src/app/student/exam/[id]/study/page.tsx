@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { BookOpen, CheckCircle, AlertCircle, Lightbulb } from 'lucide-react';
-import { apiClient } from '@shared/lib/apiClient';
+import { useAIExplanation } from '@shared/hooks/useAIExplanation';
+import AIExplanationCard from '@shared/components/AIExplanationCard';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 
@@ -57,6 +58,8 @@ const StudyMode: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
+  // AI explanation hook
+  const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
 
   useEffect(() => {
     const initializeExam = async () => {
@@ -99,27 +102,19 @@ const StudyMode: React.FC = () => {
   const handleAnswerSelect = async (questionId: number, answer: string) => {
     setAnswers(prev => ({
       ...prev,
-      [questionId]: answer
+      [questionId]: answer,
     }));
 
-    // Submit answer immediately for feedback in study mode
-    try {
-      // In study mode, we'll simulate immediate feedback
-      // In a real implementation, this would come from the API
-      const isCorrect = Math.random() > 0.5; // Simulated for demo
-      
-      setFeedback(prev => ({
-        ...prev,
-        [questionId]: {
-          correct: isCorrect,
-          explanation: isCorrect 
-            ? "This is the correct answer with detailed explanation"
-            : "This is incorrect. The correct answer is explained in the solution.",
-          correct_answer: answer
-        }
-      }));
-    } catch (error) {
-      console.error('Error submitting answer:', error);
+    // Find the question data
+    const q = questions.find(q => q.id === questionId);
+    if (q) {
+      fetchExplanation({
+        questionId: String(questionId),
+        questionText: q.question,
+        correctAnswer: answer,
+        options: q.options,
+        level: 'detailed',
+      });
     }
   };
 
@@ -335,32 +330,33 @@ const StudyMode: React.FC = () => {
             )}
           </div>
 
-          {/* Feedback Section */}
-          {currentFeedback && (
-            <div className={`mt-6 p-4 rounded-lg ${
-              currentFeedback.correct ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-            }`}>
-              <div className="flex items-center gap-2 mb-2">
-                {currentFeedback.correct ? (
-                  <CheckCircle className="w-5 h-5 text-green-600" />
-                ) : (
-                  <AlertCircle className="w-5 h-5 text-red-600" />
-                )}
-                <span className={`font-semibold ${
-                  currentFeedback.correct ? 'text-green-800' : 'text-red-800'
-                }`}>
-                  {currentFeedback.correct ? 'Correct!' : 'Incorrect'}
-                </span>
-              </div>
-              
-              {currentFeedback.explanation && (
-                <div className="mt-3">
-                  <h4 className="font-semibold text-gray-900 mb-2">Explanation:</h4>
-                  <p className="text-gray-700">{currentFeedback.explanation}</p>
-                </div>
-              )}
-            </div>
-          )}
+          {/* AI Explanation Section */}
+          {(() => {
+            const qId = String(currentQuestion.id);
+            const aiExp = explanations[qId];
+            const aiLoading = loadingIds[qId];
+            const aiError = errors[qId];
+            const answer = answers[currentQuestion.id] ?? '';
+            return (aiExp || aiLoading || aiError) ? (
+              <AIExplanationCard
+                questionId={qId}
+                questionText={currentQuestion.question}
+                correctAnswer={answer}
+                options={currentQuestion.options}
+                explanation={aiExp}
+                isLoading={!!aiLoading}
+                error={aiError}
+                onFetch={(level) => fetchExplanation({
+                  questionId: qId,
+                  questionText: currentQuestion.question,
+                  correctAnswer: answer,
+                  options: currentQuestion.options,
+                  level,
+                })}
+                onClearError={() => clearError(qId)}
+              />
+            ) : null;
+          })()}
         </div>
 
         {/* Navigation */}

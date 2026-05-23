@@ -1142,3 +1142,34 @@ export const apiClient = {
 };
 
 export default apiClient;
+
+// ============================================================================
+// AI API — reuses existing /ai/explain-question backend route (GeminiService)
+// ============================================================================
+
+export interface AIExplainRequest {
+  question: string;
+  answer: string;
+  options?: string[];
+  level?: 'brief' | 'detailed' | 'comprehensive';
+}
+
+export interface AIExplainResponse {
+  success: boolean;
+  data?: { explanation: string };
+  message?: string;
+}
+
+export const aiAPI = {
+  explainQuestion: async (params: AIExplainRequest): Promise<AIExplainResponse> => {
+    try {
+      const res = await fetchAPI<AIExplainResponse>('/ai/explain-question', {
+        method: 'POST',
+        body: JSON.stringify(params),
+      });
+      return res;
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Failed to fetch explanation.' };
+    }
+  },
+};

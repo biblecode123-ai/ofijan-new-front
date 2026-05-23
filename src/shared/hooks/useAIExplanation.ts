@@ -1,0 +1,104 @@
+import { useState, useRef, useCallback } from 'react';
+import { aiAPI } from '../lib/apiClient';
+
+export type ExplanationLevel = 'brief' | 'detailed' | 'comprehensive';
+
+interface FetchExplanationParams {
+  questionId: string;
+  questionText: string;
+  correctAnswer: string;
+  options?: string[];
+  level?: ExplanationLevel;
+}
+
+interface UseAIExplanationReturn {
+  /** Map of questionId → explanation markdown string (cached) */
+  explanations: Record<string, string>;
+  /** Map of questionId → loading boolean */
+  loadingIds: Record<string, boolean>;
+  /** Map of questionId → error message */
+  errors: Record<string, string>;
+  /**
+   * Fetch an AI explanation for a question.
+   * No-ops if already cached or a request is in-flight.
+   */
+  fetchExplanation: (params: FetchExplanationParams) => Promise<void>;
+  /** Clear error for a specific question (e.g. to allow retry) */
+  clearError: (questionId: string) => void;
+}
+
+export function useAIExplanation(): UseAIExplanationReturn {
+  const [explanations, setExplanations] = useState<Record<string, string>>({});
+  const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Track in-flight requests to prevent duplicate calls
+  const inFlight = useRef<Set<string>>(new Set());
+
+  const fetchExplanation = useCallback(
+    async ({
+      questionId,
+      questionText,
+      correctAnswer,
+      options,
+      level = 'detailed',
+    }: FetchExplanationParams): Promise<void> => {
+      // Cache hit — already have this explanation
+      if (explanations[questionId]) return;
+      // Already fetching this question
+      if (inFlight.current.has(questionId)) return;
+
+      inFlight.current.add(questionId);
+      setLoadingIds((prev) => ({ ...prev, [questionId]: true }));
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[questionId];
+        return next;
+      });
+
+      try {
+        const res = await aiAPI.explainQuestion({
+          question: questionText,
+          answer: correctAnswer,
+          options,
+          level,
+        });
+
+        if (res.success && res.data?.explanation) {
+          setExplanations((prev) => ({
+            ...prev,
+            [questionId]: res.data!.explanation,
+          }));
+        } else {
+          setErrors((prev) => ({
+            ...prev,
+            [questionId]: res.message || 'Could not generate explanation. Please try again.',
+          }));
+        }
+      } catch (err: any) {
+        setErrors((prev) => ({
+          ...prev,
+          [questionId]: err?.message || 'Network error. Please check your connection.',
+        }));
+      } finally {
+        inFlight.current.delete(questionId);
+        setLoadingIds((prev) => {
+          const next = { ...prev };
+          delete next[questionId];
+          return next;
+        });
+      }
+    },
+    [explanations]
+  );
+
+  const clearError = useCallback((questionId: string) => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+  }, []);
+
+  return { explanations, loadingIds, errors, fetchExplanation, clearError };
+}
