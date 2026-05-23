@@ -66,7 +66,7 @@ function ExamContent({ id }: { id: string }) {
       <RealExamMode
         examId={id}
         duration={exam?.duration ? exam.duration * 60 : 3600}
-        questions={questions}
+        questions={questions as any}
         onSubmit={(answers) => {
           console.log('Exam submitted', answers);
           alert('Exam submitted successfully! Score tracking requires a free account.');
