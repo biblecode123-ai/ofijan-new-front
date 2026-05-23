@@ -161,6 +161,27 @@ const ExamModeSelection: React.FC = () => {
         features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time']
       });
     }
+
+    if (examId === "10025") {
+      modes.push({
+        id: "real-mode",
+        name: "Real Mode",
+        description: "Official exam simulation with strict anti-cheating controls",
+        icon: <FileText className="w-8 h-8" />,
+        color: "red",
+        features: ["Strict timing", "Fullscreen required", "No tab switching", "Auto-submit on violations"]
+      });
+    } else {
+       // Also add Real Mode to all exams per user's general request "add the third exam mod e [real mode]"
+       modes.push({
+        id: "real-mode",
+        name: "Real Mode",
+        description: "Official exam simulation with strict anti-cheating controls",
+        icon: <FileText className="w-8 h-8" />,
+        color: "red",
+        features: ["Strict timing", "Fullscreen required", "No tab switching", "Auto-submit on violations"]
+      });
+    }
     
     return modes;
   };

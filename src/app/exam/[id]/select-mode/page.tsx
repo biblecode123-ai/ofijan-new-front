@@ -175,6 +175,15 @@ const PublicExamModeSelection: React.FC = () => {
       });
     }
 
+    // Third mode: Real Mode (always available)
+    modes.push({
+      id: 'real-mode',
+      name: 'Real Mode',
+      description: 'Official exam simulation with strict timing and conditions',
+      icon: <FileText className="w-8 h-8" />, // using existing import
+      color: 'red',
+      features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only']
+    });
     return modes;  };
 
   const handleModeSelect = (modeId: string) => {
