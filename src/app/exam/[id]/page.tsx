@@ -72,6 +72,9 @@ function ExamContent({ id }: { id: string }) {
           alert('Exam submitted successfully! Score tracking requires a free account.');
           window.location.href = `/exam/${id}`;
         }}
+        onAutoSave={(answers) => {
+          console.log('Auto-saved answers', answers);
+        }}
       />
     );
   }
