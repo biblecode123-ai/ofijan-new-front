@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { BookOpen, CheckCircle, AlertCircle, Lightbulb } from 'lucide-react';
+import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import AIExplanationCard from '@shared/components/AIExplanationCard';
 import StudentLayout from '@shared/components/StudentLayout';
