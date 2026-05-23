@@ -1148,15 +1148,13 @@ export default apiClient;
 // ============================================================================
 
 export interface AIExplainRequest {
-  question: string;
-  answer: string;
-  options?: string[];
-  level?: 'brief' | 'detailed' | 'comprehensive';
+  question_id: number;
+  student_answer: string;
 }
 
 export interface AIExplainResponse {
   success: boolean;
-  data?: { explanation: string };
+  ai_explanation?: string;
   message?: string;
 }
 

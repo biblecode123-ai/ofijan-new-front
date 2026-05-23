@@ -109,10 +109,22 @@ const StudyMode: React.FC = () => {
     // Find the question data
     const q = questions.find(q => q.id === questionId);
     if (q) {
+      const isCorrect = q.correct_answer ? answer === q.correct_answer : false;
+      
+      setFeedback(prev => ({
+        ...prev,
+        [questionId]: {
+          correct: isCorrect,
+          explanation: q.explanation,
+          correct_answer: q.correct_answer
+        }
+      }));
+
       fetchExplanation({
         questionId: String(questionId),
         questionText: q.question,
-        correctAnswer: answer,
+        correctAnswer: q.correct_answer || 'Not specified',
+        studentAnswer: answer,
         options: q.options,
         level: 'detailed',
       });

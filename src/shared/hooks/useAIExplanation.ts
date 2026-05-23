@@ -7,6 +7,7 @@ interface FetchExplanationParams {
   questionId: string;
   questionText: string;
   correctAnswer: string;
+  studentAnswer: string;
   options?: string[];
   level?: ExplanationLevel;
 }
@@ -40,6 +41,7 @@ export function useAIExplanation(): UseAIExplanationReturn {
       questionId,
       questionText,
       correctAnswer,
+      studentAnswer,
       options,
       level = 'detailed',
     }: FetchExplanationParams): Promise<void> => {
@@ -58,16 +60,14 @@ export function useAIExplanation(): UseAIExplanationReturn {
 
       try {
         const res = await aiAPI.explainQuestion({
-          question: questionText,
-          answer: correctAnswer,
-          options,
-          level,
+          question_id: Number(questionId),
+          student_answer: studentAnswer,
         });
 
-        if (res.success && res.data?.explanation) {
+        if (res.success && res.ai_explanation) {
           setExplanations((prev) => ({
             ...prev,
-            [questionId]: res.data!.explanation,
+            [questionId]: res.ai_explanation!,
           }));
         } else {
           setErrors((prev) => ({
