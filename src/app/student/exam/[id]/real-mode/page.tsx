@@ -420,7 +420,7 @@ const RealExamMode: React.FC = () => {
         ) : (
           <>
             {/* Question */}
-            <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="bg-white rounded-xl shadow-sm p-6 mb-6 select-none">
               <div className="mb-6">
                 <div className="flex items-start gap-3 mb-4">
                   <div className="w-8 h-8 bg-red-600 text-white rounded-full flex items-center justify-center font-semibold">

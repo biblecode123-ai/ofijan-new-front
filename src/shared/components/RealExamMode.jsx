@@ -225,7 +225,7 @@ export default function RealExamMode({ examId, duration = 3600, questions = [], 
         className="space-y-6"
       >
         {shuffledQuestions.map((q) => (
-          <div key={q.id} className="bg-white p-4 rounded shadow">
+          <div key={q.id} className="bg-white p-4 rounded shadow select-none">
             <p className="mb-2 font-medium text-gray-900">{q.text}</p>
             {/* Simple input – replace with your UI (radio, textarea, etc.) */}
             <input

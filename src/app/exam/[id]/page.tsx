@@ -25,7 +25,7 @@ function ExamContent({ id }: { id: string }) {
     const loadExam = async () => {
       try {
         setLoading(true);
-        const examRes = await apiClient.exam.getById(id);
+        const examRes: any = await apiClient.exam.getById(id);
         const examData = examRes?.exam || examRes?.data || examRes;
         
         if (examData) {
