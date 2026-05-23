@@ -67,12 +67,12 @@ function ExamContent({ id }: { id: string }) {
         examId={id}
         duration={exam?.duration ? exam.duration * 60 : 3600}
         questions={questions as any}
-        onSubmit={(answers) => {
+        onSubmit={(answers: any) => {
           console.log('Exam submitted', answers);
           alert('Exam submitted successfully! Score tracking requires a free account.');
           window.location.href = `/exam/${id}`;
         }}
-        onAutoSave={(answers) => {
+        onAutoSave={(answers: any) => {
           console.log('Auto-saved answers', answers);
         }}
       />
