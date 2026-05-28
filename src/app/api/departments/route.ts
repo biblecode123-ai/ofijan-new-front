@@ -7,26 +7,29 @@ export async function GET(request: Request) {
   const id = searchParams.get('id');
 
   try {
-    const endpoint = id ? `/departments/${id}` : '/departments';
+    // Use the public endpoint first (returns array format)
+    const endpoint = id ? `/departments/public/${id}` : '/departments/public';
     const res = await fetch(`${BASE_URL}${endpoint}`, {
       headers: { Accept: 'application/json' },
     });
 
-    if (!res.ok) {
-      // Try alternative: public endpoint
-      const altEndpoint = id ? `/departments/${id}` : '/departments/public';
-      const alt = await fetch(`${BASE_URL}${altEndpoint}`, {
-        headers: { Accept: 'application/json' },
-      });
-      if (alt.ok) {
-        const data = await alt.json();
-        return NextResponse.json(data);
-      }
-      return NextResponse.json({ data: [] });
+    if (res.ok) {
+      const data = await res.json();
+      return NextResponse.json(data);
     }
 
-    const data = await res.json();
-    return NextResponse.json(data);
+    // Fallback to regular departments endpoint
+    const fallbackEndpoint = id ? `/departments/${id}` : '/departments';
+    const fallback = await fetch(`${BASE_URL}${fallbackEndpoint}`, {
+      headers: { Accept: 'application/json' },
+    });
+
+    if (fallback.ok) {
+      const data = await fallback.json();
+      return NextResponse.json(data);
+    }
+
+    return NextResponse.json({ data: [] });
   } catch {
     return NextResponse.json({ data: [] });
   }
