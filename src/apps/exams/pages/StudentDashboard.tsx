@@ -207,11 +207,11 @@ export default function StudentDashboard() {
                   <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition" />
                 </Link>
                 <Link
-                  href="/student/gaming"
+                  href="/student/leaderboard"
                   className="px-8 py-3 bg-white/10 backdrop-blur-md border border-white/20 text-white rounded-xl font-bold hover:bg-white/20 transition inline-flex items-center gap-2"
                 >
-                  <Gamepad2 className="w-5 h-5" />
-                  Play Challenge
+                  <Trophy className="w-5 h-5" />
+                  View Leaderboard
                 </Link>
               </div>
             </div>
@@ -250,7 +250,7 @@ export default function StudentDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             { label: 'Exams Available', value: availableExams, icon: BookOpen, bg: 'bg-blue-50', text: 'text-blue-600', link: '/student/exam' },
-            { label: 'Gaming Points', value: gamingPoints, icon: Award, bg: 'bg-amber-50', text: 'text-amber-600', link: '/student/gaming' },
+            { label: 'Gaming Points', value: gamingPoints, icon: Award, bg: 'bg-amber-50', text: 'text-amber-600', link: '/student/leaderboard' },
             { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, bg: 'bg-emerald-50', text: 'text-emerald-600', link: '/student/exam' },
             { label: 'Active Streak', value: '5 Days', icon: Zap, bg: 'bg-orange-50', text: 'text-orange-600', link: '#' },
           ].map((stat, i) => (
@@ -407,10 +407,10 @@ export default function StudentDashboard() {
                  )}
                </div>
                <Link
-                 href="/student/gaming"
+                 href="/student/exam"
                  className="w-full mt-6 py-3 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl text-sm font-bold transition block text-center"
                >
-                 {dailyQuizzes.length > 0 ? 'Start Today\'s Quiz' : 'Claim Daily Reward'}
+                 {dailyQuizzes.length > 0 ? 'Start Today\'s Quiz' : 'Browse Exams'}
                </Link>
             </motion.div>
 
@@ -536,26 +536,6 @@ export default function StudentDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <motion.div 
             variants={itemVariants}
-            className="group relative overflow-hidden rounded-3xl bg-emerald-500 p-6 text-white"
-          >
-            <div className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 opacity-10 group-hover:scale-110 transition duration-500">
-              <MessageSquare className="w-48 h-48" />
-            </div>
-            <h3 className="text-xl font-bold mb-2 relative z-10">Help Us Grow</h3>
-            <p className="text-emerald-50 text-sm mb-6 relative z-10 max-w-xs">
-              Your feedback helps us create a better learning experience for everyone.
-            </p>
-            <Link
-              href="/student/feedback"
-              className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/20 backdrop-blur-md border border-white/20 rounded-xl font-bold text-sm hover:bg-white/30 transition relative z-10"
-            >
-              Share Feedback
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          </motion.div>
-
-          <motion.div 
-            variants={itemVariants}
             className="group relative overflow-hidden rounded-3xl bg-rose-500 p-6 text-white"
           >
             <div className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 opacity-10 group-hover:scale-110 transition duration-500">
@@ -570,6 +550,26 @@ export default function StudentDashboard() {
               className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/20 backdrop-blur-md border border-white/20 rounded-xl font-bold text-sm hover:bg-white/30 transition relative z-10"
             >
               Post Testimony
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </motion.div>
+
+          <motion.div 
+            variants={itemVariants}
+            className="group relative overflow-hidden rounded-3xl bg-blue-600 p-6 text-white"
+          >
+            <div className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 opacity-10 group-hover:scale-110 transition duration-500">
+              <Trophy className="w-48 h-48" />
+            </div>
+            <h3 className="text-xl font-bold mb-2 relative z-10">Leaderboard</h3>
+            <p className="text-blue-50 text-sm mb-6 relative z-10 max-w-xs">
+              See how you rank against other students and climb to the top!
+            </p>
+            <Link
+              href="/student/leaderboard"
+              className="inline-flex items-center gap-2 px-6 py-2.5 bg-white/20 backdrop-blur-md border border-white/20 rounded-xl font-bold text-sm hover:bg-white/30 transition relative z-10"
+            >
+              View Rankings
               <ChevronRight className="w-4 h-4" />
             </Link>
           </motion.div>

@@ -10,9 +10,8 @@ export default function RootLayout() {
   const isStudentPage = location.pathname.startsWith('/student/dashboard') ||
                         location.pathname.startsWith('/student/exam') ||
                         location.pathname.startsWith('/student/profile') ||
-                        location.pathname.startsWith('/student/feedback') ||
                         location.pathname.startsWith('/student/testimony') ||
-                        location.pathname.startsWith('/student/gaming');
+                        location.pathname.startsWith('/student/leaderboard');
   
   const isAdminPage = location.pathname.startsWith('/admin/');
   const isEncoderPage = location.pathname.startsWith('/encoder/');
