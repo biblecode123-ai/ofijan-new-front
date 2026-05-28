@@ -26,13 +26,39 @@ export default function StudentExamsByCategory() {
       try {
         setLoading(true);
         const res = await apiClient.exam.getByCategory(categorySlug);
-        if (res.data && Array.isArray(res.data)) {
-          setExams(res.data);
-          // Try to get category name from first exam or use slug
-          setCategoryName(String(res.data[0]?.category) || categorySlug);
+        
+        // Handle different response structures
+        let examsData = res.data || res;
+        if (!Array.isArray(examsData)) {
+          examsData = [];
+        }
+
+        // Transform data to match ExamCard interface
+        const mappedExams = examsData.map((exam: any) => ({
+          id: String(exam.id || exam.exam_id),
+          name: exam.name || exam.exam_title || exam.title || 'Exam',
+          category: exam.category || categorySlug,
+          topic: exam.topic || exam.description || '',
+          totalQuestions: Number(exam.totalQuestions || exam.total_questions || exam.question_count || 20),
+          duration: Number(exam.duration || exam.total_time || 60),
+          hasGamingMode: exam.hasGamingMode !== false,
+          isPremium: Boolean(exam.isPremium || exam.is_premium),
+          preferences: exam.preferences,
+          examPassword: exam.examPassword || exam.exam_password,
+        }));
+
+        setExams(mappedExams);
+        
+        // Try to get category name from first exam or use slug
+        if (mappedExams.length > 0) {
+          setCategoryName(String(mappedExams[0]?.category) || categorySlug);
+        } else {
+          setCategoryName(categorySlug.replace(/-/g, ' '));
         }
       } catch (error) {
         console.error('Failed to fetch exams by category:', error);
+        setExams([]);
+        setCategoryName(categorySlug.replace(/-/g, ' '));
       } finally {
         setLoading(false);
       }
