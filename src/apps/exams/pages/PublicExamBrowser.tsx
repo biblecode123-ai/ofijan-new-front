@@ -74,7 +74,14 @@ export default function PublicExamBrowser() {
       try {
         const categoryParam = categoryName === 'All' ? null : categoryName;
         console.log('Fetching exams with category:', categoryParam);
-        const examsRes = await apiClient.index.getPublicExams(1, categoryParam);
+        
+        // Try using examAPI instead of index API
+        let examsRes;
+        if (categoryParam) {
+          examsRes = await apiClient.exam.getByCategory(categoryParam, 1);
+        } else {
+          examsRes = await apiClient.exam.listPublic(1);
+        }
         console.log('Exams response:', examsRes);
         examsData = examsRes.data || [];
         console.log('Exams data:', examsData);

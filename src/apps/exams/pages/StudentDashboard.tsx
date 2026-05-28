@@ -135,7 +135,7 @@ export default function StudentDashboard() {
 
         // Fetch featured exams
         try {
-          const examsRes = await apiClient.index.getPublicExams(1, null);
+          const examsRes = await apiClient.exam.listPublic(1);
           const examsData = examsRes.data || [];
           setFeaturedExams(examsData.slice(0, 8));
         } catch (e) {

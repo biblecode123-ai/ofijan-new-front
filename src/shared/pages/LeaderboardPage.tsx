@@ -19,9 +19,16 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
 
   useEffect(() => {
     async function loadLeaderboard() {
-      const res = await apiClient.leaderboard.getTop();
-      setLeaderboard(res.data || []);
-      setLoading(false);
+      try {
+        console.log('Fetching leaderboard data...');
+        const res = await apiClient.leaderboard.getTop();
+        console.log('Leaderboard response:', res);
+        setLeaderboard(res.data || []);
+        setLoading(false);
+      } catch (error) {
+        console.error('Failed to fetch leaderboard:', error);
+        setLoading(false);
+      }
     }
     loadLeaderboard();
   }, []);
@@ -37,44 +44,6 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
     );
   }
 
-  // Premium gate – only premium users can view leaderboard
-  if (useStudentLayout && user && !user.is_premium) {
-    const premiumGateContent = (
-      <main className="py-4">
-        <div className="max-w-2xl mx-auto px-4 text-center py-20">
-          <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Crown className="w-10 h-10 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-3">Premium Feature</h1>
-          <p className="text-slate-600 mb-8 max-w-md mx-auto">
-            The leaderboard is available exclusively for premium members. Upgrade to see how you rank against other students.
-          </p>
-          <div className="space-y-4">
-            <Link
-              href="/student/premium"
-              className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
-            >
-              <Crown className="w-5 h-5" />
-              Upgrade to Premium
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
-              <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Unlimited Exams</span>
-              <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Gaming Mode</span>
-              <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Leaderboard</span>
-            </div>
-          </div>
-        </div>
-      </main>
-    );
-
-    if (useStudentLayout) return premiumGateContent;
-    return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        {premiumGateContent}
-      </div>
-    );
-  }
 
   // Ensure we have at least 3 entries to prevent crashes
   const safeLeaderboard = leaderboard.length >= 3 ? leaderboard : [

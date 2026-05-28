@@ -724,11 +724,26 @@ export const indexAPI: IndexAPI = {
       console.log('Fetching from endpoint:', endpoint);
       const res = await fetchAPI<any>(endpoint);
       console.log('API response:', res);
-      const dataRaw = res.data || res.exams || [];
+      
+      // Try multiple possible data structures
+      let dataRaw = res.data || res.exams || res;
       console.log('Raw data:', dataRaw);
+      
+      // If dataRaw is an object with pagination, extract the array
+      if (dataRaw && typeof dataRaw === 'object' && !Array.isArray(dataRaw)) {
+        if (dataRaw.data) dataRaw = dataRaw.data;
+        else if (dataRaw.exams) dataRaw = dataRaw.exams;
+        else if (dataRaw.items) dataRaw = dataRaw.items;
+      }
+      
       const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => {
-        const count = Number(e.total_questions_count || e.questions_count || e.question_count || 0);
-        return { ...e, totalQuestions: count };
+        const count = Number(e.total_questions_count || e.questions_count || e.question_count || e.total_questions || 0);
+        return { 
+          ...e, 
+          totalQuestions: count,
+          name: e.name || e.exam_title || e.title,
+          duration: e.duration || e.time_limit || 60
+        };
       });
       console.log('Processed data:', data);
       return { data, pagination: res.pagination || null };
