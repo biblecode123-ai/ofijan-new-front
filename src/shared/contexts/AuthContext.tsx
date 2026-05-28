@@ -146,13 +146,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(normalized));
 
-      // Update context
+      // Update context (page handles its own navigation)
       setUser(normalized);
-
-      // Always redirect to the student dashboard using push for navigation
-      router.push("/student/dashboard");
     },
-    [router],
+    [],
   );
 
   // ── logout ────────────────────────────────────────────────────────────
