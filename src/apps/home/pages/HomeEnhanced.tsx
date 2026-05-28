@@ -208,6 +208,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
   const [showModeModal, setShowModeModal] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [userLoading, setUserLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'categories' | 'departments'>('categories');
 
   // Helper function to process all data
   const processData = (data: any) => {
@@ -739,53 +740,78 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
           <div>
             <div className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20">
               <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-gray-900 mb-6 sm:mb-8 bg-gradient-to-r from-gray-900 via-[#594fb6] to-gray-900 bg-clip-text text-transparent leading-tight">
-                Choose Your Exam Category
+                {activeTab === 'categories' ? 'Choose Your Exam Category' : 'Browse by Department'}
               </h1>
               <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-gray-600 max-w-4xl sm:max-w-5xl lg:max-w-6xl mx-auto leading-relaxed px-4 font-normal">
-                Select a category to explore available exams and start your preparation journey with <span className="font-bold text-[#594fb6]">confidence</span>
+                {activeTab === 'categories'
+                  ? <>Select a category to explore available exams and start your preparation journey with <span className="font-bold text-[#594fb6]">confidence</span></>
+                  : 'Find exams tailored to your field of study'}
               </p>
-                          </div>
+
+              <div className="flex items-center justify-center gap-4 mt-8">
+                <button
+                  onClick={() => setActiveTab('categories')}
+                  className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
+                    activeTab === 'categories'
+                      ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
+                      : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
+                  }`}
+                >
+                  <BookOpen className="w-5 h-5 inline-block mr-2 -mt-0.5" />
+                  Categories
+                </button>
+                <button
+                  onClick={() => setActiveTab('departments')}
+                  className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
+                    activeTab === 'departments'
+                      ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
+                      : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
+                  }`}
+                >
+                  <Building2 className="w-5 h-5 inline-block mr-2 -mt-0.5" />
+                  Departments
+                </button>
+              </div>
+            </div>
 
             <StatsSection />
 
-            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 md:gap-8 lg:gap-10 mb-12 sm:mb-16 md:mb-20">
-              {categories.map((category) => (
-                <CategoryCard key={category.id || category.name} category={category} />
-              ))}
-            </div>
+            {activeTab === 'categories' && (
+              <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 md:gap-8 lg:gap-10 mb-12 sm:mb-16 md:mb-20">
+                {categories.map((category) => (
+                  <CategoryCard key={category.id || category.name} category={category} />
+                ))}
+              </div>
+            )}
 
-            {/* Departments */}
-            {departments.length > 0 && (
+            {activeTab === 'departments' && departments.length > 0 && (
               <div className="mb-16">
-                <div className="text-center mb-10">
-                  <h2 className="text-3xl font-extrabold text-gray-900 mb-3 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">
-                    Browse by Department
-                  </h2>
-                  <p className="text-gray-600 text-lg font-medium">
-                    Find exams tailored to your field of study
-                  </p>
-                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                   {departments.map((dept) => (
                     <Link
                       key={dept.id}
-                      href="/exams"
+                      href={`/exams/department/${dept.id}`}
                       className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
                     >
                       <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                       <div className="relative z-10">
-                        <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                          <Building2 className="w-6 h-6 text-[#594fb6]" />
+                        <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                          <Building2 className="w-7 h-7 text-[#594fb6]" />
                         </div>
-                        <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-[#594fb6] transition-colors">
+                        <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-[#594fb6] transition-colors">
                           {dept.name}
                         </h3>
                         {dept.college && (
-                          <p className="text-xs text-gray-500 mb-3">{dept.college.name}</p>
+                          <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>
                         )}
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="font-semibold text-[#594fb6]">{dept.exams_count}</span>
-                          <span className="text-gray-500">Exams</span>
+                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                          <div className="flex items-center gap-2">
+                            <span className="text-2xl font-bold text-[#594fb6]">{dept.exams_count || 0}</span>
+                            <span className="text-gray-500 text-sm">Exam{(dept.exams_count || 0) !== 1 ? 's' : ''}</span>
+                          </div>
+                          <div className="w-8 h-8 bg-[#594fb6]/10 rounded-full flex items-center justify-center group-hover:bg-[#594fb6] group-hover:text-white transition-all">
+                            <ArrowRight className="w-4 h-4 text-[#594fb6] group-hover:text-white" />
+                          </div>
                         </div>
                       </div>
                     </Link>
