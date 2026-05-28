@@ -1,24 +1,89 @@
 "use client";
 
-import { redirect } from 'next/navigation';
-import { useParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { apiClient } from '@shared/lib/apiClient';
+import ExamCard from '@shared/components/ExamCard';
+import Loader from '@shared/components/Loader';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 
 /**
- * Redirect /student/exams/[id] → /student/exam/[id]
- * This handles the plural "exams" route variant.
+ * Display exams by category slug
+ * Handles routes like /student/exams/exit-exam, /student/exams/coc, etc.
  */
-export default function StudentExamsRedirect() {
+export default function StudentExamsByCategory() {
   const params = useParams();
-  const id = params.id as string;
+  const router = useRouter();
+  const categorySlug = params.id as string;
+
+  const [exams, setExams] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [categoryName, setCategoryName] = useState('');
 
   useEffect(() => {
-    window.location.href = `/student/exam/${id}`;
-  }, [id]);
+    const fetchExamsByCategory = async () => {
+      try {
+        setLoading(true);
+        const res = await apiClient.exam.getByCategory(categorySlug);
+        if (res.data && Array.isArray(res.data)) {
+          setExams(res.data);
+          // Try to get category name from first exam or use slug
+          setCategoryName(String(res.data[0]?.category) || categorySlug);
+        }
+      } catch (error) {
+        console.error('Failed to fetch exams by category:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (categorySlug) {
+      fetchExamsByCategory();
+    }
+  }, [categorySlug]);
+
+  if (loading) return <Loader />;
 
   return (
-    <div className="flex justify-center items-center min-h-screen">
-      <p className="text-gray-500">Redirecting...</p>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Link
+          href="/student/exam"
+          className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Exams
+        </Link>
+
+        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
+              <BookOpen className="w-7 h-7 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 capitalize">{categoryName || categorySlug}</h1>
+              <p className="text-gray-500 mt-1">{exams.length} exam{exams.length !== 1 ? 's' : ''} available</p>
+            </div>
+          </div>
+        </div>
+
+        {exams.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <BookOpen className="w-8 h-8 text-gray-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">No Exams Available</h3>
+            <p className="text-gray-500">There are currently no exams in this category.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {exams.map((exam) => (
+              <ExamCard key={exam.id} exam={exam} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
