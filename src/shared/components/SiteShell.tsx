@@ -19,18 +19,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   return (
     <>
       {!isStudentRoute && (
-        <>
-          <AdBanner position="top" />
-          <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
-        </>
+        <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
+      <AdBanner position="top" />
       <div className="grow">{children}</div>
-      {!isStudentRoute && (
-        <>
-          <AdBanner position="in-content" className="mb-0" />
-          <Footer />
-        </>
-      )}
+      <AdBanner position="in-content" className="mb-0" />
+      {!isStudentRoute && <Footer />}
       <AdPopup />
     </>
   );
