@@ -26,7 +26,9 @@ import {
   Facebook,
   Youtube,
   Music,
-  User as UserIcon
+  User as UserIcon,
+  FileText,
+  Download
 } from 'lucide-react';
 
 // Dynamic imports for heavy libraries (currently disabled for debugging)
@@ -105,6 +107,8 @@ export default function StudentDashboard() {
   const [categories, setCategories] = useState<{name: string, count: number}[]>([]);
   const [featuredExams, setFeaturedExams] = useState<any[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [studyMaterials, setStudyMaterials] = useState<any[]>([]);
+  const [materialsLoading, setMaterialsLoading] = useState(true);
 
   useEffect(() => {
     const fetchCategoriesAndExams = async () => {
@@ -140,10 +144,20 @@ export default function StudentDashboard() {
         } catch (e) {
           console.warn('Failed to fetch featured exams:', e);
         }
+
+        // Fetch study materials
+        try {
+          const materialsRes = await apiClient.studyMaterials.list();
+          const materialsData = materialsRes.data || [];
+          setStudyMaterials(materialsData.slice(0, 6));
+        } catch (e) {
+          console.warn('Failed to fetch study materials:', e);
+        }
       } catch (error) {
         console.error('Error fetching categories and exams:', error);
       } finally {
         setCategoriesLoading(false);
+        setMaterialsLoading(false);
       }
     };
 
@@ -411,6 +425,48 @@ export default function StudentDashboard() {
               <div className="col-span-full text-center py-12 text-slate-400">
                 <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-20" />
                 <p>No exams found</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Study Materials Section */}
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-slate-900">Study Materials</h2>
+            <Link href="/study-materials" className="text-primary font-bold text-sm hover:underline">View All Materials</Link>
+          </div>
+          <p className="text-slate-600">Download helpful resources to enhance your learning</p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {materialsLoading ? (
+              <div className="col-span-full text-center py-12">
+                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-slate-600">Loading study materials...</p>
+              </div>
+            ) : studyMaterials.length > 0 ? (
+              studyMaterials.map((material, i) => (
+                <div key={material.id || i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group">
+                  <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-4">
+                    <FileText className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <h3 className="font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-primary transition">{material.title || material.name}</h3>
+                  <p className="text-slate-600 text-sm mb-4 line-clamp-2">{material.description || 'Study resource for exam preparation'}</p>
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <span className="text-slate-500 text-sm">{material.material_type || 'PDF'}</span>
+                    <Link
+                      href={`/study-materials/${material.id}`}
+                      className="text-primary text-sm font-bold hover:underline flex items-center gap-1"
+                    >
+                      Download <Download className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-slate-400">
+                <FileText className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p>No study materials found</p>
               </div>
             )}
           </div>
