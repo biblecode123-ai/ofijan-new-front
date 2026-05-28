@@ -89,13 +89,36 @@ export default function StudentDashboard() {
   const { user } = useAuth();
 
   // Use optimized hooks with SWR
-  const { dashboardData, loading: dashboardLoading } = useDashboardStats();
+  const { dashboardData, loading: dashboardLoading, error: dashboardError } = useDashboardStats();
   const { performance, loading: performanceLoading } = usePerformance();
   const { topics, loading: topicsLoading } = useTopics();
   const { analysis, loading: analysisLoading } = useQuestionAnalysis();
   const { summary, loading: summaryLoading } = useActivity();
   const { quizzes: dailyQuizzes = [], loading: quizzesLoading } = useDailyQuizzes();
   const { topPlayers = [], loading: leaderboardLoading } = useTopPlayers(3);
+  
+  // Show error state if dashboard data fails to load
+  if (dashboardError && !dashboardData) {
+    return (
+      <StudentLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Target className="w-8 h-8 text-red-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Unable to Load Dashboard</h2>
+            <p className="text-gray-500 mb-4">There was a problem loading your dashboard data.</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-6 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </StudentLayout>
+    );
+  }
   
   // Transform logic memoized or derived
   const userProfile = dashboardData?.user || null;
