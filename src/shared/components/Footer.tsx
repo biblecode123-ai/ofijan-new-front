@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Mail, MessageCircle, Facebook, Twitter, Send } from "lucide-react";
+import { Mail, MessageCircle, Facebook, Youtube, Music, Send } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
 
 export default function Footer() {
@@ -44,14 +44,17 @@ export default function Footer() {
               Ethiopia&apos;s Ultimate Online Exam Bank. Prepare with confidence using our expertly curated questions for national exit exams.
             </p>
             <div className="flex items-center gap-3 mt-6">
-              <a href="#" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+              <a href="https://web.facebook.com/ofijanexitexams" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
                 <Facebook className="w-4 h-4 text-gray-500 group-hover:text-white" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
-                <Twitter className="w-4 h-4 text-gray-500 group-hover:text-white" />
+              <a href="https://youtube.com/@OfijanExams" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+                <Youtube className="w-4 h-4 text-gray-500 group-hover:text-white" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+              <a href="https://t.me/ofijanexams" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
                 <Send className="w-4 h-4 text-gray-500 group-hover:text-white" />
+              </a>
+              <a href="https://www.tiktok.com/@ofijan.com" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+                <Music className="w-4 h-4 text-gray-500 group-hover:text-white" />
               </a>
             </div>
           </div>
@@ -60,6 +63,7 @@ export default function Footer() {
             <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-5">Quick Links</h4>
             <ul className="space-y-3">
               <li><Link href="/" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Home</Link></li>
+              <li><Link href="/about" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">About</Link></li>
               <li><Link href="/exams" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Exams</Link></li>
               <li><Link href="/scholarships" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Scholarships</Link></li>
               <li><Link href="/leaderboard" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Leaderboard</Link></li>
@@ -103,7 +107,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <MessageCircle className="w-4 h-4 text-[#594fb6] flex-shrink-0" />
-                <span className="text-sm text-gray-500">@ofijan_telegram</span>
+                <span className="text-sm text-gray-500">@ofijanexams</span>
               </li>
             </ul>
             <div className="mt-6">

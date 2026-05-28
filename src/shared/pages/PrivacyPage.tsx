@@ -1,16 +1,14 @@
 import Link from 'next/link';
 import { Trophy, Shield, Lock, Eye, FileText } from 'lucide-react';
-import TrafficTracker from '../components/TrafficTracker';
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-white relative overflow-hidden font-sans">
-      <TrafficTracker type="static" slug="privacy" />
       <div className="absolute inset-0 z-0">
-        <div className="absolute -top-48 -left-48 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-48 -right-48 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl"></div>
+        <div className="absolute -top-48 -left-48 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl" />
+        <div className="absolute -bottom-48 -right-48 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl" />
       </div>
-      
+
       <div className="relative z-10 max-w-4xl mx-auto px-4 py-20">
         <div className="text-center mb-12">
           <Link href="/" className="inline-flex items-center gap-3 group mb-8">
@@ -20,20 +18,14 @@ export default function PrivacyPage() {
             <span className="text-3xl font-bold text-gray-900 tracking-tight">Ofijan</span>
           </Link>
           <h1 className="text-4xl font-extrabold text-gray-900 mb-4">Privacy Policy</h1>
-          <p className="text-gray-500 font-medium">Last updated: January 2024</p>
+          <p className="text-gray-500 font-medium">Last updated: 03/02/2024</p>
         </div>
 
         <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
           <div className="prose prose-gray max-w-none">
-            <div className="flex items-start gap-4 mb-8">
-              <div className="w-12 h-12 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center shrink-0">
-                <Shield className="w-6 h-6 text-[#594fb6]" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-900 mb-2">Your Privacy Matters</h2>
-                <p className="text-gray-600">We are committed to protecting your personal information and being transparent about how we collect, use, and safeguard your data.</p>
-              </div>
-            </div>
+            <p className="text-gray-600 mb-8">
+              This Privacy Policy describes how Ofijan (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) collects, uses, and discloses your personal information when you use our exam selling platform (the &quot;Service&quot;).
+            </p>
 
             <div className="space-y-8">
               <section>
@@ -42,10 +34,9 @@ export default function PrivacyPage() {
                   Information We Collect
                 </h3>
                 <ul className="text-gray-600 space-y-2">
-                  <li>Personal information (name, email, phone number) you provide during registration</li>
-                  <li>Profile information including Telegram username and profile picture</li>
-                  <li>Usage data including exam performance and learning progress</li>
-                  <li>Technical information like IP address and browser type</li>
+                  <li><strong>Personal Information:</strong> When you create an account, we collect your name, email address, and other information you provide.</li>
+                  <li><strong>Usage Information:</strong> We automatically collect information about how you use the Service, including your interactions with exams and other features.</li>
+                  <li><strong>Device Information:</strong> We may collect information about the device you use to access the Service, including your IP address, browser type, and operating system.</li>
                 </ul>
               </section>
 
@@ -55,24 +46,65 @@ export default function PrivacyPage() {
                   How We Use Your Information
                 </h3>
                 <ul className="text-gray-600 space-y-2">
-                  <li>To create and manage your account</li>
-                  <li>To provide personalized learning recommendations</li>
-                  <li>To communicate with you about updates and features</li>
-                  <li>To improve our services and user experience</li>
+                  <li>To provide, maintain, and improve the Service.</li>
+                  <li>To communicate with you about updates, promotions, and other information related to the Service.</li>
+                  <li>To personalize your experience and tailor content to your preferences.</li>
+                  <li>To detect, prevent, and address technical issues and security concerns.</li>
                 </ul>
               </section>
 
               <section>
                 <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-[#594fb6]" />
-                  Data Protection
+                  Data Sharing and Disclosure
                 </h3>
-                <p className="text-gray-600">We implement industry-standard security measures including encryption, secure servers, and regular security audits to protect your data from unauthorized access.</p>
+                <ul className="text-gray-600 space-y-2">
+                  <li>We may share your personal information with third-party service providers who assist us in operating the Service and conducting our business.</li>
+                  <li>We may disclose your information if required by law or in response to a valid legal request.</li>
+                  <li>We will never sell your personal information to third parties for their marketing purposes without your explicit consent.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-[#594fb6]" />
+                  Data Security
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>We take reasonable measures to protect your personal information from unauthorized access, alteration, disclosure, or destruction.</li>
+                  <li>However, no method of transmission over the Internet or electronic storage is 100% secure, and we cannot guarantee absolute security.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-[#594fb6]" />
+                  Your Choices
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>You can review and update your account information at any time through your account settings.</li>
+                  <li>You can opt out of receiving promotional emails by following the unsubscribe instructions in those emails.</li>
+                  <li>You can request the deletion of your account and associated data by contacting us at <a href="mailto:simemillion@gmail.com" className="text-[#594fb6] font-medium">simemillion@gmail.com</a>.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-[#594fb6]" />
+                  Changes to This Policy
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page.</li>
+                  <li>We will let you know via email and/or a prominent notice on the Service prior to the change becoming effective and update the &quot;Last updated&quot; date at the top of this policy.</li>
+                </ul>
               </section>
             </div>
 
-            <div className="mt-12 pt-8 border-t border-gray-100 text-center">
-              <p className="text-gray-500">© 2024 Ofijan. All rights reserved.</p>
+            <div className="mt-12 pt-8 border-t border-gray-100">
+              <p className="text-gray-600">
+                If you have any questions about this Privacy Policy, please contact us at <a href="mailto:simemillion@gmail.com" className="text-[#594fb6] font-medium">simemillion@gmail.com</a>.
+              </p>
+              <p className="text-gray-500 mt-4">Thank you for trusting Ofijan with your information.</p>
             </div>
           </div>
         </div>

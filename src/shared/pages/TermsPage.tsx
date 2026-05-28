@@ -1,16 +1,14 @@
 import Link from 'next/link';
 import { Trophy, FileText, Shield, Users, AlertCircle } from 'lucide-react';
-import TrafficTracker from '../components/TrafficTracker';
 
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-white relative overflow-hidden font-sans">
-      <TrafficTracker type="static" slug="terms" />
       <div className="absolute inset-0 z-0">
-        <div className="absolute -top-48 -left-48 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-48 -right-48 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl"></div>
+        <div className="absolute -top-48 -left-48 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl" />
+        <div className="absolute -bottom-48 -right-48 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl" />
       </div>
-      
+
       <div className="relative z-10 max-w-4xl mx-auto px-4 py-20">
         <div className="text-center mb-12">
           <Link href="/" className="inline-flex items-center gap-3 group mb-8">
@@ -20,60 +18,100 @@ export default function TermsPage() {
             <span className="text-3xl font-bold text-gray-900 tracking-tight">Ofijan</span>
           </Link>
           <h1 className="text-4xl font-extrabold text-gray-900 mb-4">Terms of Service</h1>
-          <p className="text-gray-500 font-medium">Last updated: January 2024</p>
+          <p className="text-gray-500 font-medium">Last updated: 03/02/2024</p>
         </div>
 
         <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
           <div className="prose prose-gray max-w-none">
-            <div className="flex items-start gap-4 mb-8">
-              <div className="w-12 h-12 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center shrink-0">
-                <FileText className="w-6 h-6 text-[#594fb6]" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-900 mb-2">Welcome to Ofijan</h2>
-                <p className="text-gray-600">By accessing or using our services, you agree to be bound by these Terms of Service.</p>
-              </div>
-            </div>
+            <p className="text-gray-600 mb-8">
+              These Terms of Service (&quot;Terms&quot;) govern your use of the Ofijan Exam Selling Platform provided by Ofijan. By accessing or using the Service, you agree to be bound by these Terms.
+            </p>
 
             <div className="space-y-8">
               <section>
                 <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-[#594fb6]" />
-                  1. Acceptance of Terms
+                  <FileText className="w-5 h-5 text-[#594fb6]" />
+                  1. Use of Service
                 </h3>
-                <p className="text-gray-600">By accessing or using Ofijan services, you acknowledge that you have read, understood, and agree to be bound by these Terms. If you do not agree, you may not access or use our services.</p>
+                <ul className="text-gray-600 space-y-2">
+                  <li>You agree to provide accurate and complete information when creating an account on the Service.</li>
+                  <li>You are responsible for maintaining the security of your account credentials and for all activities that occur under your account.</li>
+                </ul>
               </section>
 
               <section>
                 <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <Users className="w-5 h-5 text-[#594fb6]" />
-                  2. User Accounts
+                  2. User Conduct
                 </h3>
                 <ul className="text-gray-600 space-y-2">
-                  <li>You must be at least 13 years old to use our services</li>
-                  <li>You are responsible for maintaining the security of your account</li>
-                  <li>You must provide accurate and complete information when creating an account</li>
-                  <li>You may not share your account with others</li>
+                  <li>You agree to use the Service in compliance with all applicable laws and regulations.</li>
+                  <li>You may not use the Service for any illegal or unauthorized purpose.</li>
+                  <li>You may not attempt to gain unauthorized access to any portion or feature of the Service.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-[#594fb6]" />
+                  3. Intellectual Property
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>All content and materials available on the Service, including but not limited to text, graphics, logos, images, and software, are the property of Ofijan or its licensors and are protected by copyright, trademark, and other intellectual property laws.</li>
+                  <li>You may not modify, reproduce, distribute, or create derivative works based on any content or materials from the Service without prior written consent from Ofijan.</li>
                 </ul>
               </section>
 
               <section>
                 <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-[#594fb6]" />
-                  3. Prohibited Activities
+                  4. Privacy
                 </h3>
-                <p className="text-gray-600">You may not engage in any activity that interferes with or disrupts our services, including but not limited to:</p>
-                <ul className="text-gray-600 space-y-2 mt-2">
-                  <li>Attempting to gain unauthorized access to any account or system</li>
-                  <li>Scraping or harvesting content from our platform</li>
-                  <li>Using our services for any illegal purpose</li>
-                  <li>Impersonating another person or entity</li>
+                <p className="text-gray-600">
+                  Your use of the Service is subject to our Privacy Policy, which explains how we collect, use, and disclose your information. By using the Service, you consent to the collection, use, and disclosure of your information as described in the Privacy Policy.
+                </p>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-[#594fb6]" />
+                  5. Termination
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>We reserve the right to suspend or terminate your access to the Service at any time without prior notice or liability for any reason, including but not limited to violation of these Terms.</li>
+                  <li>Upon termination, all provisions of these Terms which by their nature should survive termination, including but not limited to warranty disclaimers, indemnity, and limitations of liability, will survive.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-[#594fb6]" />
+                  6. Limitation of Liability
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>In no event shall Ofijan, its officers, directors, employees, or agents, be liable to you for any direct, indirect, incidental, special, consequential, or punitive damages arising out of or in connection with your use of the Service or these Terms.</li>
+                  <li>We make no warranties or representations about the accuracy or completeness of the content or materials available on the Service, and disclaim all warranties and conditions with regard to such content and materials.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-[#594fb6]" />
+                  7. Changes to Terms
+                </h3>
+                <ul className="text-gray-600 space-y-2">
+                  <li>We reserve the right to update and modify these Terms at any time without prior notice. Any changes will be effective immediately upon posting.</li>
+                  <li>It is your responsibility to review these Terms periodically for changes. Your continued use of the Service following the posting of revised Terms constitutes your acceptance of such changes.</li>
                 </ul>
               </section>
             </div>
 
-            <div className="mt-12 pt-8 border-t border-gray-100 text-center">
-              <p className="text-gray-500">© 2024 Ofijan. All rights reserved.</p>
+            <div className="mt-12 pt-8 border-t border-gray-100 space-y-4">
+              <p className="text-gray-600">
+                If you have any questions or concerns about these Terms, please contact us at <a href="mailto:simemillion@gmail.com" className="text-[#594fb6] font-medium">simemillion@gmail.com</a>.
+              </p>
+              <p className="text-gray-500 text-sm">Last updated: 03/02/2024</p>
+              <p className="text-gray-500">Thank you for using our Service.</p>
             </div>
           </div>
         </div>
