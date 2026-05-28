@@ -364,9 +364,6 @@ export default function StudentDashboard() {
                 )}
               </div>
             </motion.div>
-
-            {/* In-Content Ad */}
-            <AdBanner position="in-content" />
           </div>
 
           {/* Right: Sidebar Content */}
@@ -492,7 +489,6 @@ export default function StudentDashboard() {
               </motion.div>
             )}
 
-            <AdBanner position="sidebar" />
           </div>
         </div>
 

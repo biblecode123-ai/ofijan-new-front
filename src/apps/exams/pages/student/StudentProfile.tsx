@@ -308,8 +308,6 @@ export default function StudentProfile() {
 
           {/* Right Sidebar */}
           <div className="space-y-6">
-            <AdBanner position="sidebar" />
-
             {/* Premium Status */}
             <div className="bg-linear-to-br from-primary/10 to-indigo-500/10 rounded-xl p-6 border border-primary/20 relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
@@ -352,8 +350,6 @@ export default function StudentProfile() {
                 </div>
               </div>
             </div>
-
-            <AdBanner position="sidebar" />
 
             {/* Security Info */}
             <div className="bg-linear-to-br from-green-50 to-blue-50 rounded-xl p-6 border border-green-200">

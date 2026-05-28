@@ -449,10 +449,6 @@ export default function PublicExamBrowser() {
               </div>
             )}
 
-            {/* In-Content Ad */}
-            <div className="mt-8">
-              <AdBanner position="in-content" />
-            </div>
 
             {/* Call to Action */}
             {!isStudent && (
@@ -473,7 +469,7 @@ export default function PublicExamBrowser() {
 
           {/* Right Sidebar - Ads & Info */}
           <div className="space-y-6">
-            <AdBanner position="sidebar" />
+
 
             {/* Platform Features */}
             <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
@@ -502,7 +498,7 @@ export default function PublicExamBrowser() {
               </ul>
             </div>
 
-            <AdBanner position="sidebar" />
+
 
             {/* Quick Stats */}
             <div className="bg-linear-to-br from-blue-50 to-primary/10 rounded-xl p-6 border border-primary/20">

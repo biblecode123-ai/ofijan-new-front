@@ -137,8 +137,7 @@ export default function StudentTestimony() {
               </form>
             </div>
 
-            {/* In-Content Ad */}
-            <AdBanner position="in-content" />
+
 
             {/* My Previous Testimonies */}
             <div className="bg-card-bg rounded-xl border border-gray-200">
@@ -207,7 +206,7 @@ export default function StudentTestimony() {
 
           {/* Right Sidebar */}
           <div className="space-y-6">
-            <AdBanner position="sidebar" />
+
 
             {/* Tips for Great Testimony */}
             <div className="bg-linear-to-br from-primary/10 to-primary/5 rounded-xl p-6 border border-primary/20">
@@ -236,7 +235,7 @@ export default function StudentTestimony() {
               </ul>
             </div>
 
-            <AdBanner position="sidebar" />
+
 
             {/* Sample Testimony */}
             <div className="bg-card-bg rounded-xl p-6 border border-gray-200">

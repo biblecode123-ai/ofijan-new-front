@@ -24,7 +24,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <div className={!isStudentRoute ? "pt-16" : ""}>
         <AdBanner position="top" />
         <div className="grow">{children}</div>
-        <AdBanner position="in-content" className="mb-0" />
+
         {!isStudentRoute && <Footer />}
       </div>
       <AdPopup />
