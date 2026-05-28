@@ -650,24 +650,27 @@ interface IndexAPI {
     posts: unknown[];
     scholarships: unknown[];
     testimonials: unknown[];
+    departments: unknown[];
   }>;
   getCategories: () => Promise<{ data: unknown[] }>;
   getPublicExams: (page?: number, category?: string | null) => Promise<{ data: unknown[], pagination?: any }>;
   getFeaturedPosts: (limit?: number) => Promise<{ data: unknown[] }>;
   getScholarships: (limit?: number) => Promise<{ data: unknown[] }>;
   getTestimonials: (limit?: number) => Promise<{ data: unknown[] }>;
+  getDepartments: () => Promise<{ data: unknown[] }>;
   getDashboardStats: () => Promise<{ data: Record<string, unknown> }>;
 }
 
 export const indexAPI: IndexAPI = {
   getIndexData: async () => {
     try {
-      const [categoriesRes, examsRes, postsRes, scholarshipsRes, testimonialsRes] = await Promise.allSettled([
+      const [categoriesRes, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] = await Promise.allSettled([
         fetchAPI('/exam-categories/statistics'),
         fetchAPI('/exams/public'),
         fetchAPI('/posts?featured=true&per_page=6'),
         fetchAPI('/scholarships?status=active&per_page=6'),
-        fetchAPI('/testimonials/published?per_page=3')
+        fetchAPI('/testimonials/published?per_page=3'),
+        fetchAPI('/departments')
       ]);
 
       return {
@@ -678,11 +681,12 @@ export const indexAPI: IndexAPI = {
         }) : [],
         posts: postsRes.status === 'fulfilled' ? (postsRes.value as any).data || [] : [],
         scholarships: scholarshipsRes.status === 'fulfilled' ? (scholarshipsRes.value as any).data || [] : [],
-        testimonials: testimonialsRes.status === 'fulfilled' ? (testimonialsRes.value as any).data || [] : []
+        testimonials: testimonialsRes.status === 'fulfilled' ? (testimonialsRes.value as any).data || [] : [],
+        departments: departmentsRes.status === 'fulfilled' ? (departmentsRes.value as any).data || [] : []
       };
     } catch (error) {
       console.error('Failed to fetch index data:', error);
-      return { categories: [], exams: [], posts: [], scholarships: [], testimonials: [] };
+      return { categories: [], exams: [], posts: [], scholarships: [], testimonials: [], departments: [] };
     }
   },
 
@@ -736,6 +740,15 @@ export const indexAPI: IndexAPI = {
   getTestimonials: async (limit = 3) => {
     try {
       const res = await fetchAPI<any>(`/testimonials/published?per_page=${limit}`);
+      return { data: res.data || [] };
+    } catch {
+      return { data: [] };
+    }
+  },
+
+  getDepartments: async () => {
+    try {
+      const res = await fetchAPI<any>('/departments');
       return { data: res.data || [] };
     } catch {
       return { data: [] };

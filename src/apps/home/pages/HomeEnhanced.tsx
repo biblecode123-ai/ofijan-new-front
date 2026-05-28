@@ -132,7 +132,7 @@ const getCategoryIcon = (name: string) => {
 export default function HomeEnhanced({ initialData }: { initialData?: any }) {
   // Helper to parse data for initial state
   const getInitialStats = () => {
-    if (!initialData) return { cats: [], exams: [], posts: [], scholarships: [], testimonials: [] };
+    if (!initialData) return { cats: [], exams: [], posts: [], scholarships: [], testimonials: [], departments: [] };
     
     const catsRaw = Array.isArray(initialData.categories) ? initialData.categories : (initialData.categories?.data || []);
     const cats = Array.isArray(catsRaw) ? catsRaw.map((cat: any) => ({
@@ -178,7 +178,16 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       createdAt: item.created_at || new Date().toISOString()
     })) : [];
 
-    return { cats, exams, posts, scholarships, testimonials };
+    const departmentsRaw = Array.isArray(initialData.departments) ? initialData.departments : (initialData.departments?.data || []);
+    const departments = Array.isArray(departmentsRaw) ? departmentsRaw.map((item: any) => ({
+      id: item.id,
+      name: item.name,
+      college_id: item.college_id,
+      college: item.college,
+      exams_count: Number(item.exams_count || 0),
+    })) : [];
+
+    return { cats, exams, posts, scholarships, testimonials, departments };
   };
 
   const initial = getInitialStats();
@@ -189,6 +198,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
   const [featuredPosts, setFeaturedPosts] = useState<Post[]>(initial.posts);
   const [scholarships, setScholarships] = useState<Scholarship[]>(initial.scholarships);
   const [testimonials, setTestimonials] = useState<Testimonial[]>(initial.testimonials);
+  const [departments, setDepartments] = useState<any[]>(initial.departments);
   const [loading, setLoading] = useState(!initialData);
   const [testimonialsLoading, setTestimonialsLoading] = useState(!initialData);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -260,6 +270,17 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
     if (data.scholarships) {
       const scholarshipsRaw = Array.isArray(data.scholarships) ? data.scholarships : (data.scholarships.data || []);
       setScholarships(Array.isArray(scholarshipsRaw) ? scholarshipsRaw.slice(0, 3) : []);
+    }
+
+    // Process departments
+    if (data.departments && data.departments.length > 0) {
+      setDepartments(data.departments.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        college_id: item.college_id,
+        college: item.college,
+        exams_count: Number(item.exams_count || 0),
+      })));
     }
   };
 
@@ -543,6 +564,20 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         } else {
           console.log('No scholarships from API');
         }
+
+        // Process departments
+        if (indexData.departments && indexData.departments.length > 0) {
+          console.log('Processing departments from API:', indexData.departments.length);
+          setDepartments(indexData.departments.map((item: any) => ({
+            id: item.id,
+            name: item.name,
+            college_id: item.college_id,
+            college: item.college,
+            exams_count: Number(item.exams_count || 0),
+          })));
+        } else {
+          console.log('No departments from API');
+        }
         
       } catch(e) {
         console.error("Error fetching landing data", e);
@@ -718,6 +753,46 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                 <CategoryCard key={category.id || category.name} category={category} />
               ))}
             </div>
+
+            {/* Departments */}
+            {departments.length > 0 && (
+              <div className="mb-16">
+                <div className="text-center mb-10">
+                  <h2 className="text-3xl font-extrabold text-gray-900 mb-3 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">
+                    Browse by Department
+                  </h2>
+                  <p className="text-gray-600 text-lg font-medium">
+                    Find exams tailored to your field of study
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {departments.map((dept) => (
+                    <Link
+                      key={dept.id}
+                      href="/exams"
+                      className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                      <div className="relative z-10">
+                        <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                          <Building2 className="w-6 h-6 text-[#594fb6]" />
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-[#594fb6] transition-colors">
+                          {dept.name}
+                        </h3>
+                        {dept.college && (
+                          <p className="text-xs text-gray-500 mb-3">{dept.college.name}</p>
+                        )}
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="font-semibold text-[#594fb6]">{dept.exams_count}</span>
+                          <span className="text-gray-500">Exams</span>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Quick Actions */}
             <div className="mb-20">
