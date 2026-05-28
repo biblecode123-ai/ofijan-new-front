@@ -749,8 +749,14 @@ export const indexAPI: IndexAPI = {
 
   getDepartments: async () => {
     try {
-      const res = await fetchAPI<any>('/departments');
-      return { data: res.data || [] };
+      // Use local proxy (no auth required) — falls back to direct backend call
+      const res = await fetch('/api/departments');
+      if (res.ok) {
+        const json = await res.json();
+        return { data: json.data || [] };
+      }
+      const res2 = await fetchAPI<any>('/departments');
+      return { data: res2.data || [] };
     } catch {
       return { data: [] };
     }
@@ -758,8 +764,20 @@ export const indexAPI: IndexAPI = {
 
   getDepartmentExams: async (id: number | string) => {
     try {
-      const res = await fetchAPI<any>(`/departments/${id}`);
-      const dept = res.data || res;
+      const res = await fetch(`/api/departments?id=${id}`);
+      if (res.ok) {
+        const json = await res.json();
+        const dept = json.data || json;
+        return {
+          department: dept,
+          exams: (dept.exams || []).map((e: any) => ({
+            ...e,
+            totalQuestions: Number(e.questions_count || e.question_count || e.total_questions || 0) || 10,
+          }))
+        };
+      }
+      const res2 = await fetchAPI<any>(`/departments/${id}`);
+      const dept = res2.data || res2;
       return {
         department: dept,
         exams: (dept.exams || []).map((e: any) => ({
@@ -1184,17 +1202,23 @@ export interface AIExplainRequest {
 
 export const searchAPI = {
   search: async (query: string, page = 1): Promise<{ exams: any[]; departments: any[]; topics: any[] }> => {
-    const [examsRes, deptsRes, topicsRes] = await Promise.allSettled([
+    // Departments via local proxy (no auth required)
+    let departments: any[] = [];
+    try {
+      const deptRes = await fetch('/api/departments');
+      if (deptRes.ok) {
+        const json = await deptRes.json();
+        departments = json.data || [];
+      }
+    } catch { /* ignore */ }
+
+    const [examsRes, topicsRes] = await Promise.allSettled([
       fetchAPI<any>(`/exams/public?search=${encodeURIComponent(query)}&page=${page}`),
-      fetchAPI<any>('/departments'),
       fetchAPI<any>('/topics')
     ]);
 
     const exams = examsRes.status === 'fulfilled'
       ? (examsRes.value?.data || examsRes.value?.exams || [])
-      : [];
-    const departments = deptsRes.status === 'fulfilled'
-      ? (deptsRes.value?.data || [])
       : [];
     const topics = topicsRes.status === 'fulfilled'
       ? (topicsRes.value?.data || topicsRes.value?.topics || [])
