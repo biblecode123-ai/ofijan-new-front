@@ -42,22 +42,9 @@ export function useIsMobile() {
             mql.removeEventListener("change", onChange);
           }
         };
-      } else if (mql && typeof mql.addListener === "function") {
-        try {
-          mql.addListener(onChange);
-          setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-          
-          return () => {
-            if (mql.removeListener && typeof mql.removeListener === "function") {
-              mql.removeListener(onChange);
-            }
-          };
-        } catch (e) {
-          // If addListener fails, fall back to static check
-          setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-        }
       } else {
-        // Fallback if neither method is available
+        // Fallback if addEventListener is not available - don't use addListener at all
+        // Just set the initial value and don't add a listener
         setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
       }
     } catch (error) {
