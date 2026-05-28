@@ -19,6 +19,7 @@ export default function PublicExamBrowser() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
   const [showDepartmentDropdown, setShowDepartmentDropdown] = useState(false);
+  const [activeTab, setActiveTab] = useState<'categories' | 'departments'>('categories');
   
   const [selectedCategory, setSelectedCategory] = useState(searchParams?.get('category') || 'All');
 
@@ -262,56 +263,74 @@ export default function PublicExamBrowser() {
           </div>
         </div>
 
-        {/* Category Filter */}
-        <div className="mb-4">
-          <div className="flex flex-wrap gap-2 justify-center">
-            {categories.map((category) => (
+        {/* Tabs for Category/Department */}
+        <div className="flex items-center justify-center gap-4 mb-8">
+          <button
+            onClick={() => setActiveTab('categories')}
+            className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
+              activeTab === 'categories'
+                ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
+                : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
+            }`}
+          >
+            <BookOpen className="w-5 h-5 inline-block mr-2 -mt-0.5" />
+            Categories
+          </button>
+          <button
+            onClick={() => setActiveTab('departments')}
+            className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
+              activeTab === 'departments'
+                ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
+                : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
+            }`}
+          >
+            <Building2 className="w-5 h-5 inline-block mr-2 -mt-0.5" />
+            Departments
+          </button>
+        </div>
+
+        {/* Content based on Active Tab */}
+        {activeTab === 'categories' && (
+          <div className="mb-8">
+            <div className="flex flex-wrap gap-2 justify-center">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => {
+                    setSelectedCategory(category);
+                    setSelectedDepartment('All');
+                  }}
+                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                    selectedCategory === category
+                      ? 'bg-primary text-white'
+                      : 'bg-card-bg text-gray-700 border border-gray-300 hover:border-primary'
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'departments' && departmentOptions.length > 0 && (
+          <div className="mb-8 flex justify-center flex-wrap gap-2">
+            {departmentOptions.map((dept) => (
               <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
+                key={dept}
+                onClick={() => {
+                  setSelectedDepartment(dept);
+                  setSelectedCategory('All');
+                }}
                 className={`px-4 py-2 rounded-lg font-medium transition ${
-                  selectedCategory === category
+                  selectedDepartment === dept
                     ? 'bg-primary text-white'
                     : 'bg-card-bg text-gray-700 border border-gray-300 hover:border-primary'
                 }`}
               >
-                {category}
+                {dept === 'All' ? 'All Departments' : dept}
               </button>
             ))}
-          </div>
-        </div>
-
-        {/* Department Filter (student only) */}
-        {isStudent && departmentOptions.length > 1 && (
-          <div className="mb-8 flex justify-center" data-dept-dropdown>
-            <div className="relative inline-block">
-              <button
-                onClick={() => setShowDepartmentDropdown(!showDepartmentDropdown)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-card-bg text-gray-700 border border-gray-300 hover:border-primary transition"
-              >
-                <Building2 className="w-4 h-4" />
-                <span>{selectedDepartment === 'All' ? 'All Departments' : selectedDepartment}</span>
-                <ChevronDown className={`w-4 h-4 transition ${showDepartmentDropdown ? 'rotate-180' : ''}`} />
-              </button>
-              {showDepartmentDropdown && (
-                <div className="absolute top-full mt-1 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 min-w-[220px] max-h-60 overflow-y-auto">
-                  {departmentOptions.map((dept) => (
-                    <button
-                      key={dept}
-                      onClick={() => {
-                        setSelectedDepartment(dept);
-                        setShowDepartmentDropdown(false);
-                      }}
-                      className={`block w-full text-left px-4 py-2.5 text-sm transition hover:bg-gray-50 ${
-                        selectedDepartment === dept ? 'text-primary font-semibold bg-primary/5' : 'text-gray-700'
-                      }`}
-                    >
-                      {dept === 'All' ? 'All Departments' : dept}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         )}
 
