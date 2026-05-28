@@ -5,6 +5,7 @@ import { ArrowLeft, Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
+import SearchBar from '@shared/components/SearchBar';
 import Loader from '@shared/components/Loader';
 
 interface ExamItem {
@@ -87,6 +88,10 @@ export default function DepartmentExamsPage({ id }: { id: string }) {
           <p className="text-gray-600 text-sm">
             {exams.length} exam{exams.length !== 1 ? 's' : ''} available in this department
           </p>
+        </div>
+
+        <div className="max-w-2xl mx-auto mb-8">
+          <SearchBar compact />
         </div>
 
         {exams.length === 0 ? (

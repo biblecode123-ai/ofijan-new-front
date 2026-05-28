@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Building2, ArrowRight } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import SearchBar from '@shared/components/SearchBar';
 import Loader from '@shared/components/Loader';
 
 export default function DepartmentsPage() {
@@ -28,6 +29,10 @@ export default function DepartmentsPage() {
           <p className="text-gray-600 text-lg max-w-2xl mx-auto">
             Browse exams organized by department. Select your department to find relevant exams.
           </p>
+        </div>
+
+        <div className="max-w-2xl mx-auto mb-10">
+          <SearchBar />
         </div>
 
         {departments.length === 0 ? (

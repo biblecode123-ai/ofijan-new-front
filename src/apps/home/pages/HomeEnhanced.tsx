@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BookOpen, Search, ArrowLeft, ArrowRight, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, Clock, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon, Crown, Lock } from 'lucide-react';
 import { indexAPI, authAPI } from '../../../shared/lib/apiClient';
 import StatsSection from '../components/StatsSection';
+import SearchBar from '../../../shared/components/SearchBar';
 
 
 interface Category {
@@ -772,6 +773,10 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                   Departments
                 </button>
               </div>
+            </div>
+
+            <div className="max-w-2xl mx-auto mb-10">
+              <SearchBar />
             </div>
 
             <StatsSection />

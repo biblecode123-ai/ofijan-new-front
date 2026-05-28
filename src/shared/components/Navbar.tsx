@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, Building2, Search } from 'lucide-react';
+import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, Building2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -130,11 +130,6 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 </div>
               </div>
 
-              <Link href="/search" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 flex items-center gap-1.5 transition-all">
-                <Search className="w-3.5 h-3.5" />
-                Search
-              </Link>
-
               <Link href="/departments" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 flex items-center gap-1.5 transition-all">
                 <Building2 className="w-3.5 h-3.5" />
                 Departments
@@ -219,10 +214,6 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                <Link href="/exams/exit-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Exit Exam</Link>
               <Link href="/exams/job-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Job Exam</Link>
               <Link href="/exams/gat" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>GAT</Link>
-
-              <Link href="/search" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>
-                Search
-              </Link>
 
               <Link href="/departments" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>
                 Departments

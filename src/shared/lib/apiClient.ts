@@ -671,7 +671,7 @@ export const indexAPI: IndexAPI = {
         fetchAPI('/posts?featured=true&per_page=6'),
         fetchAPI('/scholarships?status=active&per_page=6'),
         fetchAPI('/testimonials/published?per_page=3'),
-        fetchAPI('/departments')
+        fetch('/api/departments').then(r => r.ok ? r.json() : Promise.reject())
       ]);
 
       return {

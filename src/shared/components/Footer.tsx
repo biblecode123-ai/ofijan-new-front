@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Mail, MessageCircle, Facebook, Youtube, Music, Send } from "lucide-react";
+import { Facebook, Youtube, Music, Send } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
 
 export default function Footer() {
@@ -99,15 +99,39 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-5">Contact</h4>
-            <ul className="space-y-3">
-              <li className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-[#594fb6] flex-shrink-0" />
-                <span className="text-sm text-gray-500">info@ofijan.com</span>
+            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-5">Connect With Us</h4>
+            <ul className="space-y-3.5">
+              <li>
+                <a href="https://t.me/ofijanexams" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-gray-500 hover:text-[#594fb6] transition-colors group">
+                  <span className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#594fb6] flex items-center justify-center transition-colors">
+                    <Send className="w-4 h-4 text-gray-500 group-hover:text-white" />
+                  </span>
+                  <span>Telegram</span>
+                </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <MessageCircle className="w-4 h-4 text-[#594fb6] flex-shrink-0" />
-                <span className="text-sm text-gray-500">@ofijanexams</span>
+              <li>
+                <a href="https://web.facebook.com/ofijanexitexams" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-gray-500 hover:text-[#594fb6] transition-colors group">
+                  <span className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#594fb6] flex items-center justify-center transition-colors">
+                    <Facebook className="w-4 h-4 text-gray-500 group-hover:text-white" />
+                  </span>
+                  <span>Facebook</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://youtube.com/@OfijanExams" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-gray-500 hover:text-[#594fb6] transition-colors group">
+                  <span className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#594fb6] flex items-center justify-center transition-colors">
+                    <Youtube className="w-4 h-4 text-gray-500 group-hover:text-white" />
+                  </span>
+                  <span>YouTube</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.tiktok.com/@ofijan.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-gray-500 hover:text-[#594fb6] transition-colors group">
+                  <span className="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#594fb6] flex items-center justify-center transition-colors">
+                    <Music className="w-4 h-4 text-gray-500 group-hover:text-white" />
+                  </span>
+                  <span>TikTok</span>
+                </a>
               </li>
             </ul>
             <div className="mt-6">
