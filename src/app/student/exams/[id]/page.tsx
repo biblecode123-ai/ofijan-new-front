@@ -1,57 +1,20 @@
 "use client";
 
-import { useEffect, useState, Component, ReactNode } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import Loader from '@shared/components/Loader';
+import StudentLayout from '@shared/components/StudentLayout';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 
-// Error Boundary to catch React rendering errors
-class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: Error | null }> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: any) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Something went wrong</h2>
-            <p className="text-gray-600 mb-4">{this.state.error?.message || 'An error occurred while loading this page.'}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
-            >
-              Reload Page
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
 /**
- * Display exams by category slug
- * Handles routes like /student/exams/exit-exam, /student/exams/coc, etc.
+ * Student exams by category page
+ * Fetches exams for a specific category and displays them
  */
 export default function StudentExamsByCategory() {
   const params = useParams();
-  const router = useRouter();
   const categorySlug = params.id as string;
 
   const [exams, setExams] = useState<any[]>([]);
@@ -62,24 +25,20 @@ export default function StudentExamsByCategory() {
     const fetchExamsByCategory = async () => {
       try {
         setLoading(true);
-        console.log('Fetching exams for category:', categorySlug);
         
+        // Try student API first
         let res;
         try {
-          // Try public API first
-          res = await apiClient.exam.getByCategory(categorySlug);
-          console.log('Public API response:', res);
-        } catch (publicError) {
-          console.warn('Public API failed, trying student API:', publicError);
-          // Fallback to student API
           res = await apiClient.auth.student.getExamsByCategory(categorySlug, 1);
-          console.log('Student API response:', res);
+        } catch (studentError) {
+          console.warn('Student API failed, trying public API:', studentError);
+          // Fallback to public API
+          res = await apiClient.exam.getByCategory(categorySlug);
         }
         
         // Handle different response structures
         let examsData = res.data || res.exams || res;
         if (!Array.isArray(examsData)) {
-          console.warn('Response data is not an array:', examsData);
           examsData = [];
         }
 
@@ -97,12 +56,11 @@ export default function StudentExamsByCategory() {
           examPassword: exam.examPassword || exam.exam_password,
         }));
 
-        console.log('Mapped exams:', mappedExams);
         setExams(mappedExams);
         
-        // Try to get category name from first exam or use slug
+        // Set category name
         if (mappedExams.length > 0) {
-          setCategoryName(String(mappedExams[0]?.category) || categorySlug);
+          setCategoryName(String(mappedExams[0]?.category) || categorySlug.replace(/-/g, ' '));
         } else {
           setCategoryName(categorySlug.replace(/-/g, ' '));
         }
@@ -120,23 +78,16 @@ export default function StudentExamsByCategory() {
     }
   }, [categorySlug]);
 
-  if (loading) return <Loader />;
-
-  // Add safety check for exams array
-  if (!exams || !Array.isArray(exams)) {
-    console.error('Exams data is invalid:', exams);
+  if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Error Loading Exams</h2>
-          <p className="text-gray-600">Please try refreshing the page.</p>
-        </div>
-      </div>
+      <StudentLayout>
+        <Loader />
+      </StudentLayout>
     );
   }
 
   return (
-    <ErrorBoundary>
+    <StudentLayout>
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Link
@@ -176,6 +127,6 @@ export default function StudentExamsByCategory() {
           )}
         </div>
       </div>
-    </ErrorBoundary>
+    </StudentLayout>
   );
 }
