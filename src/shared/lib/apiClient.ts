@@ -1191,8 +1191,40 @@ export const apiClient = {
       }
     },
     getExamAttempts: attemptAPI.getMyAttempts,
-    startExamAttempt: attemptAPI.start,
-    finishExamAttempt: attemptAPI.submitExam,
+    startExamAttempt: async (examId: string | number, data?: any) => {
+      try {
+        // Try student-specific endpoint first
+        return await fetchAPI(`/student/exams/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) });
+      } catch (e) {
+        // Fallback to public endpoint
+        return await attemptAPI.start(examId, data);
+      }
+    },
+    finishExamAttempt: async (attemptId: string | number, data?: any) => {
+      try {
+        // Try student-specific endpoint first
+        return await fetchAPI(`/student/exams/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data || {}) });
+      } catch (e) {
+        // Fallback to public endpoint
+        return await attemptAPI.submitExam(attemptId, data);
+      }
+    },
+    submitAnswers: async (attemptId: string | number, answers: any[]) => {
+      try {
+        // Submit each answer individually
+        const results = await Promise.allSettled(
+          answers.map(answer => attemptAPI.submitAnswer(answer))
+        );
+        const failed = results.filter(r => r.status === 'rejected');
+        if (failed.length > 0) {
+          console.warn('Some answers failed to submit:', failed);
+        }
+        return { success: true, submitted: results.length - failed.length, failed: failed.length };
+      } catch (e) {
+        console.error('Failed to submit answers:', e);
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
     submitFeedback: feedbackAPI.submit,
     getDashboardStats: indexAPI.getDashboardStats,
   },
