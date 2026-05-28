@@ -748,34 +748,34 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                   ? <>Select a category to explore available exams and start your preparation journey with <span className="font-bold text-[#594fb6]">confidence</span></>
                   : 'Find exams tailored to your field of study'}
               </p>
-
-              <div className="flex items-center justify-center gap-4 mt-8">
-                <button
-                  onClick={() => setActiveTab('categories')}
-                  className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
-                    activeTab === 'categories'
-                      ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
-                      : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
-                  }`}
-                >
-                  <BookOpen className="w-5 h-5 inline-block mr-2 -mt-0.5" />
-                  Categories
-                </button>
-                <button
-                  onClick={() => setActiveTab('departments')}
-                  className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
-                    activeTab === 'departments'
-                      ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
-                      : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
-                  }`}
-                >
-                  <Building2 className="w-5 h-5 inline-block mr-2 -mt-0.5" />
-                  Departments
-                </button>
-              </div>
             </div>
 
             <StatsSection />
+
+            <div className="flex items-center justify-center gap-4 mb-8">
+              <button
+                onClick={() => setActiveTab('categories')}
+                className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
+                  activeTab === 'categories'
+                    ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
+                }`}
+              >
+                <BookOpen className="w-5 h-5 inline-block mr-2 -mt-0.5" />
+                Categories
+              </button>
+              <button
+                onClick={() => setActiveTab('departments')}
+                className={`px-8 py-3 rounded-2xl font-bold text-lg transition-all ${
+                  activeTab === 'departments'
+                    ? 'bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/30'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]'
+                }`}
+              >
+                <Building2 className="w-5 h-5 inline-block mr-2 -mt-0.5" />
+                Departments
+              </button>
+            </div>
 
             <div className="max-w-2xl mx-auto mb-10">
               <SearchBar />

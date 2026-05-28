@@ -1225,14 +1225,12 @@ export const searchAPI = {
       ? (examsRes.value?.data || examsRes.value?.exams || [])
       : [];
 
-    // If backend returned all exams instead of filtered, filter client-side
-    if (exams.length > 0 && !exams.some((e: any) =>
-      (e.exam_title || e.name || '').toLowerCase().includes(q)
-    )) {
-      exams = exams.filter((e: any) =>
-        (e.exam_title || e.name || '').toLowerCase().includes(q)
-      );
-    }
+    // Filter client-side (backend ?search= parameter may not filter reliably)
+    exams = exams.filter((e: any) =>
+      (e.exam_title || e.name || '').toLowerCase().includes(q) ||
+      (e.category?.name || e.category_name || e.category || '').toLowerCase().includes(q) ||
+      (e.topic || '').toLowerCase().includes(q)
+    );
 
     const topics = topicsRes.status === 'fulfilled'
       ? (topicsRes.value?.data || topicsRes.value?.topics || []).filter((t: any) =>
