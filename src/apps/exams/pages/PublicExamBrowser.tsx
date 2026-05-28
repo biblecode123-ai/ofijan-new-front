@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus } from 'lucide-react';
-import { apiClient } from '@shared/lib/apiClient';
+import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus, Building2, ChevronDown } from 'lucide-react';
+import { apiClient, academicAPI } from '@shared/lib/apiClient';
+import { useAuth } from '@shared/contexts/AuthContext';
 import AdBanner from '@/shared/components/AdBanner';
 
 const GUEST_EXAM_LIMIT = 5;
@@ -12,12 +13,14 @@ const GUEST_EXAM_LIMIT = 5;
 export default function PublicExamBrowser() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const isStudent = pathname.startsWith("/student");
   const basePath = isStudent ? "/student/exam" : "/exams";
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
+  const [showDepartmentDropdown, setShowDepartmentDropdown] = useState(false);
   
-  // Automatically select category from URL query if it exists
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams?.get('category') || 'All');
 
   // Update selected category when query parameter changes
   useEffect(() => {
@@ -30,6 +33,7 @@ export default function PublicExamBrowser() {
   // Real API state
   const [exams, setExams] = useState<any[]>([]);
   const [apiCategories, setApiCategories] = useState<string[]>(['All']);
+  const [departments, setDepartments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [userProfile, setUserProfile] = useState<any>(null);
 
@@ -62,12 +66,11 @@ export default function PublicExamBrowser() {
   const fetchData = useCallback(async (categoryName: string = 'All') => {
     try {
       setIsLoading(true);
-      // Fetch exams and categories separately to handle partial failures
       let examsData: any[] = [];
       let categoriesData: any[] = [];
+      let departmentsData: any[] = [];
       
       try {
-        // Use server-side filtering if a specific category is selected
         const categoryParam = categoryName === 'All' ? null : categoryName;
         const examsRes = await apiClient.index.getPublicExams(1, categoryParam);
         examsData = examsRes.data || [];
@@ -76,20 +79,29 @@ export default function PublicExamBrowser() {
       }
       
       try {
-        // Use index API for public category listing
         const categoriesRes = await apiClient.index.getCategories();
         categoriesData = categoriesRes.data || [];
       } catch (e) {
         console.warn('Failed to fetch categories:', e);
       }
+
+      try {
+        const deptRes = await apiClient.index.getDepartments();
+        departmentsData = deptRes.data || [];
+      } catch (e) {
+        console.warn('Failed to fetch departments:', e);
+      }
       
       setExams(examsData);
+      setDepartments(departmentsData);
 
       if (categoriesData.length > 0) {
+        const isPremium = !!(user?.is_premium);
         const catNames = categoriesData
           .filter((c: any) => {
             const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-            return !['real-exam', 'quiz', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+            if (slug.includes('quiz')) return isPremium;
+            return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
           })
           .map((c: any) => c.name)
           .filter(Boolean);
@@ -109,7 +121,7 @@ export default function PublicExamBrowser() {
     } finally {
       setIsLoading(false);
     }
-  }, [isStudent]);
+  }, [isStudent, user?.is_premium]);
 
   useEffect(() => {
     fetchData(selectedCategory);
@@ -139,15 +151,63 @@ export default function PublicExamBrowser() {
     : [];
   const userPreferences = profilePreferences.length > 0 ? profilePreferences : localPreferences;
 
+  const extractDepartmentPreferences = (profile: any): string[] => {
+    if (!profile || typeof profile !== 'object') return [];
+    const raw = profile.department_preferences || profile.preferred_departments || profile.preferredDepartments;
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    if (typeof raw === 'string' && raw.trim()) {
+      return raw.split(',').map((p: string) => p.trim()).filter(Boolean);
+    }
+    return [];
+  };
+
+  const profileDeptPrefs = extractDepartmentPreferences(userProfile);
+  const localDeptPrefs = typeof window !== 'undefined'
+    ? JSON.parse(localStorage.getItem('preferredDepartments') || '[]')
+    : [];
+  const userDeptPreferences = profileDeptPrefs.length > 0 ? profileDeptPrefs : localDeptPrefs;
+
   const categories = isStudent && userPreferences.length > 0
     ? ['All', ...apiCategories.filter((c) => c !== 'All' && userPreferences.some((pref: string) => categoryMatchesPreference(c, pref)))]
     : apiCategories;
+
+  const filteredDepartments = isStudent && userDeptPreferences.length > 0
+    ? departments.filter((d: any) =>
+        userDeptPreferences.some((pref: string) => {
+          const deptName = (d.name || d.title || '').toLowerCase();
+          const prefLower = pref.toLowerCase();
+          return deptName.includes(prefLower) || prefLower.includes(deptName);
+        })
+      )
+    : departments;
+
+  const departmentOptions = useMemo(() => {
+    const names = filteredDepartments.map((d: any) => d.name || d.title || '').filter(Boolean);
+    return ['All', ...names];
+  }, [filteredDepartments]);
 
   useEffect(() => {
     if (!categories.includes(selectedCategory)) {
       setSelectedCategory('All');
     }
   }, [categories, selectedCategory]);
+
+  useEffect(() => {
+    if (!departmentOptions.includes(selectedDepartment)) {
+      setSelectedDepartment('All');
+    }
+  }, [departmentOptions, selectedDepartment]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('[data-dept-dropdown]')) {
+        setShowDepartmentDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const safeExams = Array.isArray(exams) ? exams : [];
 
@@ -162,7 +222,11 @@ export default function PublicExamBrowser() {
 
     const matchesCategory = selectedCategory === 'All' || exam.category === selectedCategory;
 
-    return isPreferredCategory && matchesSearch && matchesCategory;
+    const matchesDepartment = selectedDepartment === 'All' ||
+      (exam.department_name || exam.department || '').toLowerCase() === selectedDepartment.toLowerCase() ||
+      (exam.department_name || exam.department || '').toLowerCase().includes(selectedDepartment.toLowerCase());
+
+    return isPreferredCategory && matchesSearch && matchesCategory && matchesDepartment;
   });
 
   const hasMoreExams = !isStudent && safeExams.length > GUEST_EXAM_LIMIT;
@@ -197,7 +261,7 @@ export default function PublicExamBrowser() {
         </div>
 
         {/* Category Filter */}
-        <div className="mb-8">
+        <div className="mb-4">
           <div className="flex flex-wrap gap-2 justify-center">
             {categories.map((category) => (
               <button
@@ -214,6 +278,40 @@ export default function PublicExamBrowser() {
             ))}
           </div>
         </div>
+
+        {/* Department Filter (student only) */}
+        {isStudent && departmentOptions.length > 1 && (
+          <div className="mb-8 flex justify-center" data-dept-dropdown>
+            <div className="relative inline-block">
+              <button
+                onClick={() => setShowDepartmentDropdown(!showDepartmentDropdown)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium bg-card-bg text-gray-700 border border-gray-300 hover:border-primary transition"
+              >
+                <Building2 className="w-4 h-4" />
+                <span>{selectedDepartment === 'All' ? 'All Departments' : selectedDepartment}</span>
+                <ChevronDown className={`w-4 h-4 transition ${showDepartmentDropdown ? 'rotate-180' : ''}`} />
+              </button>
+              {showDepartmentDropdown && (
+                <div className="absolute top-full mt-1 left-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 min-w-[220px] max-h-60 overflow-y-auto">
+                  {departmentOptions.map((dept) => (
+                    <button
+                      key={dept}
+                      onClick={() => {
+                        setSelectedDepartment(dept);
+                        setShowDepartmentDropdown(false);
+                      }}
+                      className={`block w-full text-left px-4 py-2.5 text-sm transition hover:bg-gray-50 ${
+                        selectedDepartment === dept ? 'text-primary font-semibold bg-primary/5' : 'text-gray-700'
+                      }`}
+                    >
+                      {dept === 'All' ? 'All Departments' : dept}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">

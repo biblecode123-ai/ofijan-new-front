@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search, Crown, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -10,6 +10,7 @@ import Loader from '@shared/components/Loader';
 import { ListSkeleton } from '@shared/components/Skeleton';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 interface ExamCard {
   id: string;
@@ -31,6 +32,7 @@ interface CategoryExamsPageProps {
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   
   const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
@@ -172,6 +174,36 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     
     return filtered;
   };
+
+  // Premium gate for quiz category
+  const isQuiz = String(slug).toLowerCase().includes('quiz');
+  if (isQuiz && (!user || !user.is_premium)) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
+          <Crown className="w-10 h-10 text-white" />
+        </div>
+        <h1 className="text-3xl font-bold text-slate-900 mb-3">Premium Content</h1>
+        <p className="text-slate-600 mb-8 max-w-md mx-auto">
+          Quiz exams are available exclusively for premium members. Upgrade to access quiz mode and challenge yourself.
+        </p>
+        <div className="space-y-4">
+          <Link
+            href={user ? "/student/premium" : "/register"}
+            className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
+          >
+            <Crown className="w-5 h-5" />
+            {user ? 'Upgrade to Premium' : 'Create Free Account'}
+          </Link>
+          <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
+            <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Quiz Mode</span>
+            <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Gaming Mode</span>
+            <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Leaderboard</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if ((loading || isFallbackLoading) && !res && exams.length === 0) {
     return (

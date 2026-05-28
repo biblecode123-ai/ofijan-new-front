@@ -3,8 +3,10 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Facebook, Youtube, Music, Send } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Footer() {
+  const { user } = useAuth();
   const [categories, setCategories] = useState<any[]>([]);
 
   useEffect(() => {
@@ -12,9 +14,12 @@ export default function Footer() {
       try {
         const catRes = await apiClient.index.getCategories();
         if (catRes.data && Array.isArray(catRes.data)) {
+          const isPremium = !!(user?.is_premium);
           const filtered = catRes.data.filter((c: any) => {
             const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-            return !['real-exam', 'quiz', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+            // Quiz category is premium-only
+            if (slug.includes('quiz')) return isPremium;
+            return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
           });
           setCategories(filtered.slice(0, 6));
         }
@@ -23,7 +28,7 @@ export default function Footer() {
       }
     }
     fetchCategories();
-  }, []);
+  }, [user?.is_premium]);
 
   return (
     <footer className="bg-white border-t border-gray-100">
