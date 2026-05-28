@@ -85,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Hydrate from localStorage first (instant), then validate with the server.
   const bootstrap = useCallback(async () => {
     // 1. Instant hydration from localStorage (avoids flash of logged-out UI)
+    let hasCachedUser = false;
     if (typeof window !== "undefined") {
       const cached = localStorage.getItem("user");
       if (cached) {
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const parsed = JSON.parse(cached);
           // Re-normalise in case an old format was stored
           setUser(normalizeUser(parsed));
+          hasCachedUser = true;
         } catch {
           localStorage.removeItem("user");
         }
@@ -119,15 +121,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           localStorage.removeItem("token");
         }
       } else {
-        // 401 or other error – keep cached user only if we have a token
+        // 401 or other error – keep cached user if we have one and a token
         const hasToken = localStorage.getItem("token");
-        if (!hasToken) {
+        if (!hasToken || !hasCachedUser) {
           setUser(null);
           localStorage.removeItem("user");
+          localStorage.removeItem("token");
         }
+        // If we have both token and cached user, keep them (offline mode)
       }
-    } catch {
-      // Network error – keep cached user so the app works offline-ish
+    } catch (error) {
+      // Network error – keep cached user so the app works offline
+      console.warn('Auth validation failed, keeping cached user:', error);
+      // Only clear if we don't have a cached user
+      if (!hasCachedUser) {
+        setUser(null);
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+      }
     } finally {
       setIsLoading(false);
     }

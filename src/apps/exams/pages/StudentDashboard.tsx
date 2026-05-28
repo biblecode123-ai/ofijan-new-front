@@ -109,6 +109,8 @@ export default function StudentDashboard() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [studyMaterials, setStudyMaterials] = useState<any[]>([]);
   const [materialsLoading, setMaterialsLoading] = useState(true);
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [testimonialsLoading, setTestimonialsLoading] = useState(true);
 
   useEffect(() => {
     const fetchCategoriesAndExams = async () => {
@@ -153,11 +155,21 @@ export default function StudentDashboard() {
         } catch (e) {
           console.warn('Failed to fetch study materials:', e);
         }
+
+        // Fetch testimonials
+        try {
+          const testimonialsRes = await apiClient.index.getTestimonials(3);
+          const testimonialsData = testimonialsRes.data || [];
+          setTestimonials(testimonialsData);
+        } catch (e) {
+          console.warn('Failed to fetch testimonials:', e);
+        }
       } catch (error) {
         console.error('Error fetching categories and exams:', error);
       } finally {
         setCategoriesLoading(false);
         setMaterialsLoading(false);
+        setTestimonialsLoading(false);
       }
     };
 
@@ -248,39 +260,6 @@ export default function StudentDashboard() {
   return (
     <StudentLayout>
       <div className="space-y-8 pb-10">
-        {/* Hero Section - Stats Overview */}
-        <div className="bg-white p-8 lg:p-12 rounded-3xl border border-slate-100 shadow-sm">
-          <div className="max-w-3xl mb-8">
-            <h1 className="text-4xl lg:text-5xl font-extrabold text-slate-900 mb-4">
-              Choose Your Exam Category
-            </h1>
-            <p className="text-slate-600 text-lg">
-              Select a category to explore available exams and start your preparation journey with confidence
-            </p>
-          </div>
-          
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl">
-              <p className="text-4xl font-extrabold text-blue-600 mb-2">271</p>
-              <p className="text-slate-600 font-medium">Total Exams</p>
-            </div>
-            <div className="text-center p-6 bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl">
-              <p className="text-4xl font-extrabold text-emerald-600 mb-2">13k+</p>
-              <p className="text-slate-600 font-medium">Practice Questions</p>
-            </div>
-            <div className="text-center p-6 bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl">
-              <p className="text-4xl font-extrabold text-purple-600 mb-2">10</p>
-              <p className="text-slate-600 font-medium">Exam Categories</p>
-            </div>
-            <div className="text-center p-6 bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl">
-              <p className="text-4xl font-extrabold text-amber-600 mb-2">2.5k+</p>
-              <p className="text-slate-600 font-medium">Active Students</p>
-            </div>
-          </div>
-        </div>
-
-
         {/* Categories Section */}
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -532,94 +511,37 @@ export default function StudentDashboard() {
             <p className="text-slate-300 text-lg">Join thousands of students who have improved their grades and confidence with our platform</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/10">
-                <div className="flex items-center gap-1 mb-4">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star key={star} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <p className="text-white/90 mb-4">Ofijan helped me prepare for my exit exams and I scored excellent grades. The practice questions were very similar to the actual exam!</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                    <UserIcon className="w-5 h-5" />
+            {testimonialsLoading ? (
+              <div className="col-span-full text-center py-12">
+                <div className="w-12 h-12 border-4 border-white/20 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-white/60">Loading testimonials...</p>
+              </div>
+            ) : testimonials.length > 0 ? (
+              testimonials.map((testimonial, i) => (
+                <div key={testimonial.id || i} className="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/10">
+                  <div className="flex items-center gap-1 mb-4">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star key={star} className={`w-4 h-4 ${star <= (testimonial.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-white/30'}`} />
+                    ))}
                   </div>
-                  <div>
-                    <p className="font-bold text-white">Student {i}</p>
-                    <p className="text-white/60 text-sm">Grade 12 Student</p>
+                  <p className="text-white/90 mb-4">{testimonial.content || testimonial.message || testimonial.feedback || 'Great platform!'}</p>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                      <UserIcon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-white">{testimonial.name || testimonial.student_name || `Student ${i + 1}`}</p>
+                      <p className="text-white/60 text-sm">{testimonial.grade || testimonial.category || 'Student'}</p>
+                    </div>
                   </div>
                 </div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-white/40">
+                <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p>No testimonials found</p>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="bg-white p-8 lg:p-12 rounded-3xl border border-slate-100 shadow-sm">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-                  <BookOpen className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-xl font-bold text-slate-900">Ofijan</span>
-              </div>
-              <p className="text-slate-600 text-sm mb-4">Ethiopia's Ultimate Online Exam Bank. Prepare with confidence using our expertly curated questions for national exit exams.</p>
-            </div>
-            
-            <div>
-              <h4 className="font-bold text-slate-900 mb-4">Quick Links</h4>
-              <ul className="space-y-2">
-                <li><Link href="/" className="text-slate-600 hover:text-primary transition text-sm">Home</Link></li>
-                <li><Link href="/about" className="text-slate-600 hover:text-primary transition text-sm">About</Link></li>
-                <li><Link href="/student/exam" className="text-slate-600 hover:text-primary transition text-sm">Exams</Link></li>
-                <li><Link href="/scholarships" className="text-slate-600 hover:text-primary transition text-sm">Scholarships</Link></li>
-                <li><Link href="/student/leaderboard" className="text-slate-600 hover:text-primary transition text-sm">Leaderboard</Link></li>
-                <li><Link href="/pricing" className="text-slate-600 hover:text-primary transition text-sm">Pricing</Link></li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="font-bold text-slate-900 mb-4">Exam Categories</h4>
-              <ul className="space-y-2">
-                <li><Link href="/student/exams/grade-8" className="text-slate-600 hover:text-primary transition text-sm">Grade 8</Link></li>
-                <li><Link href="/student/exams/coc" className="text-slate-600 hover:text-primary transition text-sm">COC</Link></li>
-                <li><Link href="/student/exams/exit-exam" className="text-slate-600 hover:text-primary transition text-sm">Exit Exam</Link></li>
-                <li><Link href="/student/exams/job-exam" className="text-slate-600 hover:text-primary transition text-sm">Job Exam</Link></li>
-                <li><Link href="/student/exams/gat" className="text-slate-600 hover:text-primary transition text-sm">GAT</Link></li>
-                <li><Link href="/student/exams/grade-12-social" className="text-slate-600 hover:text-primary transition text-sm">grade 12 social</Link></li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="font-bold text-slate-900 mb-4">Connect With Us</h4>
-              <div className="flex gap-3">
-                <a href="#" className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center hover:bg-primary hover:text-white transition">
-                  <MessageSquare className="w-5 h-5" />
-                </a>
-                <a href="#" className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center hover:bg-primary hover:text-white transition">
-                  <Facebook className="w-5 h-5" />
-                </a>
-                <a href="#" className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center hover:bg-primary hover:text-white transition">
-                  <Youtube className="w-5 h-5" />
-                </a>
-                <a href="#" className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center hover:bg-primary hover:text-white transition">
-                  <Music className="w-5 h-5" />
-                </a>
-              </div>
-              <div className="mt-6">
-                <h4 className="font-bold text-slate-900 mb-4">Support</h4>
-                <ul className="space-y-2">
-                  <li><Link href="/privacy" className="text-slate-600 hover:text-primary transition text-sm">Privacy Policy</Link></li>
-                  <li><Link href="/terms" className="text-slate-600 hover:text-primary transition text-sm">Terms of Service</Link></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          
-          <div className="pt-8 border-t border-slate-200 text-center">
-            <p className="text-slate-600 text-sm">© 2026 Ofijan. All rights reserved.</p>
-            <p className="text-slate-500 text-xs mt-2">Empowering Ethiopian students through quality exam preparation.</p>
+            )}
           </div>
         </div>
       </div>

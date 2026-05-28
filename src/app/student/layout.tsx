@@ -31,7 +31,7 @@ export default function StudentProtectedLayout({
     }
   }, [mounted, isLoading, isLoggedIn, router]);
 
-  const showLoading = !mounted || isLoading || (!isLoggedIn && typeof window !== "undefined" && localStorage.getItem("token"));
+  const showLoading = !mounted || isLoading;
 
   if (showLoading) {
     return (
