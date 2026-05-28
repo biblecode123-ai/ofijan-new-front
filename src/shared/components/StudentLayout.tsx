@@ -4,14 +4,16 @@ import { ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Footer from '@shared/components/Footer';
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  Trophy, 
-  User, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  Trophy,
+  User,
   LogOut,
   Menu,
-  X
+  X,
+  FileText,
+  Building2
 } from 'lucide-react';
 
 interface StudentLayoutProps {
@@ -22,6 +24,8 @@ const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/student/dashboard' },
   { icon: BookOpen, label: 'Exams', path: '/student/exam' },
   { icon: Trophy, label: 'Leaderboard', path: '/student/leaderboard' },
+  { icon: FileText, label: 'Study Material', path: '/study-materials' },
+  { icon: Building2, label: 'Department', path: '/departments' },
   { icon: User, label: 'Profile', path: '/student/profile' },
 ];
 
