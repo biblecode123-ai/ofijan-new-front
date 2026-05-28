@@ -21,10 +21,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {!isStudentRoute && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
-      <AdBanner position="top" />
-      <div className="grow">{children}</div>
-      <AdBanner position="in-content" className="mb-0" />
-      {!isStudentRoute && <Footer />}
+      <div className={!isStudentRoute ? "pt-16" : ""}>
+        <AdBanner position="top" />
+        <div className="grow">{children}</div>
+        <AdBanner position="in-content" className="mb-0" />
+        {!isStudentRoute && <Footer />}
+      </div>
       <AdPopup />
     </>
   );
