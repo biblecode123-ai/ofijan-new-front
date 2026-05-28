@@ -217,7 +217,7 @@ const persistPreferences = (preferences: string[]) => {
 const BASE_URL = 'https://ofijan.barakaagroplc.com/api';
 
 // Extended Error type with API error properties
-type ApiErrorWithProps = Error & Partial<ApiError>;
+type ApiErrorWithProps = Error & Partial<ApiError> & { status?: number };
 
 
 /**
@@ -252,14 +252,21 @@ async function fetchAPI<T = unknown>(endpoint: string, options: RequestInit = {}
        error.require_premium = errorData?.require_premium;
        error.limit = errorData?.limit;
        error.remaining_attempts = errorData?.remaining_attempts;
+       error.status = res.status;
        
        throw error;
      }
 
      return data as T;
    } catch (err) {
-     // Use warn instead of error for public pages to reduce console noise
-     console.warn(`API Error - ${endpoint}:`, err instanceof Error ? err.message : 'Unknown error');
+     // Suppress console warnings for expected errors (401 auth, 404 not found, 500 server errors)
+     // These are handled gracefully by the UI with fallbacks
+     const error = err as ApiErrorWithProps;
+     const isExpectedError = error?.status === 401 || error?.status === 404 || error?.status === 500;
+     
+     if (!isExpectedError) {
+       console.warn(`API Error - ${endpoint}:`, err instanceof Error ? err.message : 'Unknown error');
+     }
      throw err;
    }
  }

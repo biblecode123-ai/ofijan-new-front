@@ -33,7 +33,7 @@ export default function PublicExamBrowser() {
 
   // Real API state
   const [exams, setExams] = useState<any[]>([]);
-  const [apiCategories, setApiCategories] = useState<string[]>(['All']);
+  const [apiCategories, setApiCategories] = useState<{name: string, count: number}[]>([{name: 'All', count: 0}]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -98,15 +98,20 @@ export default function PublicExamBrowser() {
 
       if (categoriesData.length > 0) {
         const isPremium = !!(user?.is_premium);
-        const catNames = categoriesData
+        const catObjs = categoriesData
           .filter((c: any) => {
             const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
             if (slug.includes('quiz')) return isPremium;
             return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
           })
-          .map((c: any) => c.name)
-          .filter(Boolean);
-        setApiCategories(['All', ...catNames]);
+          .map((c: any) => ({
+            name: c.name,
+            count: Number(c.exam_count || c.exams_count || 0)
+          }))
+          .filter((c: any) => Boolean(c.name));
+          
+        const totalCount = catObjs.reduce((sum, c) => sum + c.count, 0);
+        setApiCategories([{ name: 'All', count: totalCount }, ...catObjs]);
       }
 
       if (isStudent) {
@@ -169,7 +174,7 @@ export default function PublicExamBrowser() {
   const userDeptPreferences = profileDeptPrefs.length > 0 ? profileDeptPrefs : localDeptPrefs;
 
   const categories = isStudent && userPreferences.length > 0
-    ? ['All', ...apiCategories.filter((c) => c !== 'All' && userPreferences.some((pref: string) => categoryMatchesPreference(c, pref)))]
+    ? [{ name: 'All', count: apiCategories[0]?.count || 0 }, ...apiCategories.filter((c) => c.name !== 'All' && userPreferences.some((pref: string) => categoryMatchesPreference(c.name, pref)))]
     : apiCategories;
 
   const filteredDepartments = isStudent && userDeptPreferences.length > 0
@@ -183,18 +188,23 @@ export default function PublicExamBrowser() {
     : departments;
 
   const departmentOptions = useMemo(() => {
-    const names = filteredDepartments.map((d: any) => d.name || d.title || '').filter(Boolean);
-    return ['All', ...names];
+    const opts = filteredDepartments.map((d: any) => ({
+      name: d.name || d.title || '',
+      count: Number(d.exams_count || d.exam_count || 0)
+    })).filter((d) => Boolean(d.name));
+    
+    const totalCount = opts.reduce((sum, d) => sum + d.count, 0);
+    return [{ name: 'All', count: totalCount }, ...opts];
   }, [filteredDepartments]);
 
   useEffect(() => {
-    if (!categories.includes(selectedCategory)) {
+    if (!categories.some(c => c.name === selectedCategory)) {
       setSelectedCategory('All');
     }
   }, [categories, selectedCategory]);
 
   useEffect(() => {
-    if (!departmentOptions.includes(selectedDepartment)) {
+    if (!departmentOptions.some(d => d.name === selectedDepartment)) {
       setSelectedDepartment('All');
     }
   }, [departmentOptions, selectedDepartment]);
@@ -295,18 +305,18 @@ export default function PublicExamBrowser() {
             <div className="flex flex-wrap gap-2 justify-center">
               {categories.map((category) => (
                 <button
-                  key={category}
+                  key={category.name}
                   onClick={() => {
-                    setSelectedCategory(category);
+                    setSelectedCategory(category.name);
                     setSelectedDepartment('All');
                   }}
                   className={`px-4 py-2 rounded-lg font-medium transition ${
-                    selectedCategory === category
+                    selectedCategory === category.name
                       ? 'bg-primary text-white'
                       : 'bg-card-bg text-gray-700 border border-gray-300 hover:border-primary'
                   }`}
                 >
-                  {category}
+                  {category.name} <span className="opacity-70 text-sm ml-1">({category.count})</span>
                 </button>
               ))}
             </div>
@@ -317,18 +327,18 @@ export default function PublicExamBrowser() {
           <div className="mb-8 flex justify-center flex-wrap gap-2">
             {departmentOptions.map((dept) => (
               <button
-                key={dept}
+                key={dept.name}
                 onClick={() => {
-                  setSelectedDepartment(dept);
+                  setSelectedDepartment(dept.name);
                   setSelectedCategory('All');
                 }}
                 className={`px-4 py-2 rounded-lg font-medium transition ${
-                  selectedDepartment === dept
+                  selectedDepartment === dept.name
                     ? 'bg-primary text-white'
                     : 'bg-card-bg text-gray-700 border border-gray-300 hover:border-primary'
                 }`}
               >
-                {dept === 'All' ? 'All Departments' : dept}
+                {dept.name === 'All' ? 'All Departments' : dept.name} <span className="opacity-70 text-sm ml-1">({dept.count})</span>
               </button>
             ))}
           </div>

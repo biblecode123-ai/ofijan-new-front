@@ -143,6 +143,14 @@ export function useExamsByCategory(slug: string, page = 1) {
       revalidateOnFocus: false,
       dedupingInterval: 300000, // 5 minute cache
       keepPreviousData: true,
+      onError: (err) => {
+        // Suppress 404 errors for categories that don't exist on backend
+        // The CategoryExamsPage has a fallback mechanism
+        if (err?.message?.toLowerCase().includes('not found') || err?.status === 404) {
+          return;
+        }
+      },
+      shouldRetryOnError: false, // Don't retry on 404s
     }
   );
 
