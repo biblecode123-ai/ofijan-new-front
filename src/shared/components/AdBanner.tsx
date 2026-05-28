@@ -90,8 +90,11 @@ export default function AdBanner({ position, className = '' }: AdBannerProps) {
 
   const checkPremium = useCallback(() => {
     try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}');
-      if (u.isPremium || u.premium_expires_at) setIsPremium(true);
+      if (typeof window === 'undefined') return;
+      const userStr = localStorage.getItem('user');
+      if (!userStr) return;
+      const u = JSON.parse(userStr);
+      if (u.is_premium || u.premium_expires_at) setIsPremium(true);
     } catch { /* ignore */ }
   }, []);
 

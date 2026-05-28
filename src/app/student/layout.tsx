@@ -19,8 +19,13 @@ export default function StudentProtectedLayout({
 
   useEffect(() => {
     if (mounted && !isLoading && !isLoggedIn) {
-      const hasToken = typeof window !== "undefined" && localStorage.getItem("token");
-      if (!hasToken) {
+      try {
+        const hasToken = typeof window !== "undefined" && localStorage.getItem("token");
+        if (!hasToken) {
+          router.replace("/login");
+        }
+      } catch (error) {
+        console.error('Auth check error:', error);
         router.replace("/login");
       }
     }

@@ -188,33 +188,21 @@ export default function StudentDashboard() {
 
   return (
     <StudentLayout>
-      <motion.div 
-        initial="hidden"
-        animate="visible"
-        variants={containerVariants}
-        className="space-y-8 pb-10"
-      >
+      <div className="space-y-8 pb-10">
         {/* Top Banner Ad */}
         <AdBanner position="top" />
 
         {/* Hero Section - Personalized Welcome */}
-        <motion.div 
-          variants={itemVariants}
-          className="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-8 lg:p-12"
-        >
+        <div className="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-8 lg:p-12">
           {/* Background Decorative Elements */}
           <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-96 h-96 bg-primary/20 blur-3xl rounded-full"></div>
           <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-64 h-64 bg-indigo-500/20 blur-3xl rounded-full"></div>
           
           <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
             <div className="max-w-2xl text-center lg:text-left">
-              <motion.span 
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="inline-block px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-sm font-medium mb-4 border border-white/20"
-              >
+              <span className="inline-block px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-sm font-medium mb-4 border border-white/20">
                 Welcome back, {userProfile?.name?.split(' ')[0] || 'Scholar'}! 👋
-              </motion.span>
+              </span>
               <h1 className="text-4xl lg:text-5xl font-extrabold mb-4 leading-tight">
                 Your Academic Journey <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Continues Here.</span>
               </h1>
@@ -256,18 +244,13 @@ export default function StudentDashboard() {
                     <span className="text-white">75%</span>
                   </div>
                   <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-                    <motion.div 
-                      initial={{ width: 0 }}
-                      animate={{ width: '75%' }}
-                      transition={{ duration: 1.5, ease: "easeOut" }}
-                      className="h-full bg-gradient-to-r from-blue-500 to-emerald-500"
-                    ></motion.div>
+                    <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-500" style={{ width: '75%' }}></div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -277,10 +260,8 @@ export default function StudentDashboard() {
             { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, bg: 'bg-emerald-50', text: 'text-emerald-600', link: '/student/exam' },
             { label: 'Active Streak', value: '5 Days', icon: Zap, bg: 'bg-orange-50', text: 'text-orange-600', link: '#' },
           ].map((stat, i) => (
-            <motion.div
+            <div
               key={i}
-              variants={itemVariants}
-              whileHover={{ y: -5 }}
               className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition duration-300"
             >
               <div className="flex items-start justify-between mb-4">
@@ -295,7 +276,7 @@ export default function StudentDashboard() {
               </div>
               <p className="text-slate-500 text-sm font-medium">{stat.label}</p>
               <h3 className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
-            </motion.div>
+            </div>
           ))}
         </div>
 
@@ -304,7 +285,7 @@ export default function StudentDashboard() {
           {/* Left: Analytics & Recent Activity */}
           <div className="lg:col-span-2 space-y-8">
             {/* Performance Chart */}
-            <motion.div variants={itemVariants} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+            <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900">Weekly Performance</h2>
@@ -315,45 +296,13 @@ export default function StudentDashboard() {
                   <button className="px-3 py-1 text-slate-400 text-xs font-medium rounded-lg hover:bg-slate-50">Gaming</button>
                 </div>
               </div>
-              <div className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={activityData}>
-                    <defs>
-                      <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#594fb6" stopOpacity={0.1}/>
-                        <stop offset="95%" stopColor="#594fb6" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis 
-                      dataKey="name" 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fill: '#64748b', fontSize: 12 }}
-                      dy={10}
-                    />
-                    <YAxis 
-                      hide={true}
-                    />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="score" 
-                      stroke="#594fb6" 
-                      strokeWidth={3}
-                      fillOpacity={1} 
-                      fill="url(#colorScore)" 
-                      animationDuration={2000}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="h-[300px] w-full flex items-center justify-center text-slate-400">
+                <p>Chart temporarily disabled</p>
               </div>
-            </motion.div>
+            </div>
 
             {/* Recent Attempts Table-like UI */}
-            <motion.div variants={itemVariants} className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-slate-50 flex items-center justify-between">
                 <h2 className="text-xl font-bold text-slate-900">Recent Activity</h2>
                 <Link href="/student/exam" className="text-primary text-sm font-bold hover:underline">View All</Link>
@@ -386,13 +335,13 @@ export default function StudentDashboard() {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* Right: Sidebar Content */}
           <div className="space-y-8">
             {/* Quick Actions / Daily Tasks */}
-            <motion.div variants={itemVariants} className="bg-slate-900 rounded-3xl p-6 text-white overflow-hidden relative">
+            <div className="bg-slate-900 rounded-3xl p-6 text-white overflow-hidden relative">
                <div className="absolute top-0 right-0 p-4 opacity-10">
                  <Zap className="w-24 h-24" />
                </div>
@@ -432,11 +381,11 @@ export default function StudentDashboard() {
                >
                  {dailyQuizzes.length > 0 ? 'Start Today\'s Quiz' : 'Browse Exams'}
                </Link>
-            </motion.div>
+            </div>
 
             {/* Leaderboard Preview – Premium only */}
             {user?.is_premium ? (
-              <motion.div variants={itemVariants} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="font-bold text-slate-900">Hall of Fame</h3>
                   <Trophy className="w-5 h-5 text-amber-500" />
