@@ -658,6 +658,7 @@ interface IndexAPI {
   getScholarships: (limit?: number) => Promise<{ data: unknown[] }>;
   getTestimonials: (limit?: number) => Promise<{ data: unknown[] }>;
   getDepartments: () => Promise<{ data: unknown[] }>;
+  getDepartmentExams: (id: number | string) => Promise<{ department: any; exams: any[] }>;
   getDashboardStats: () => Promise<{ data: Record<string, unknown> }>;
 }
 
@@ -752,6 +753,22 @@ export const indexAPI: IndexAPI = {
       return { data: res.data || [] };
     } catch {
       return { data: [] };
+    }
+  },
+
+  getDepartmentExams: async (id: number | string) => {
+    try {
+      const res = await fetchAPI<any>(`/departments/${id}`);
+      const dept = res.data || res;
+      return {
+        department: dept,
+        exams: (dept.exams || []).map((e: any) => ({
+          ...e,
+          totalQuestions: Number(e.questions_count || e.question_count || e.total_questions || 0) || 10,
+        }))
+      };
+    } catch {
+      return { department: null, exams: [] };
     }
   },
 
@@ -1164,6 +1181,28 @@ export interface AIExplainRequest {
   question_id: number;
   student_answer: string;
 }
+
+export const searchAPI = {
+  search: async (query: string, page = 1): Promise<{ exams: any[]; departments: any[]; topics: any[] }> => {
+    const [examsRes, deptsRes, topicsRes] = await Promise.allSettled([
+      fetchAPI<any>(`/exams/public?search=${encodeURIComponent(query)}&page=${page}`),
+      fetchAPI<any>('/departments'),
+      fetchAPI<any>('/topics')
+    ]);
+
+    const exams = examsRes.status === 'fulfilled'
+      ? (examsRes.value?.data || examsRes.value?.exams || [])
+      : [];
+    const departments = deptsRes.status === 'fulfilled'
+      ? (deptsRes.value?.data || [])
+      : [];
+    const topics = topicsRes.status === 'fulfilled'
+      ? (topicsRes.value?.data || topicsRes.value?.topics || [])
+      : [];
+
+    return { exams, departments, topics };
+  }
+};
 
 export interface AIExplainResponse {
   success: boolean;

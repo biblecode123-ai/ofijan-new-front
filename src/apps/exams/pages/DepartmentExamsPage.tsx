@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Building2 } from 'lucide-react';
+import Link from 'next/link';
+import { apiClient } from '@shared/lib/apiClient';
+import ExamCard from '@shared/components/ExamCard';
+import Loader from '@shared/components/Loader';
+
+interface ExamItem {
+  id: string;
+  name: string;
+  category: string;
+  topic: string;
+  totalQuestions: number;
+  duration: number;
+  hasGamingMode: boolean;
+  isPremium: boolean;
+}
+
+export default function DepartmentExamsPage({ id }: { id: string }) {
+  const [department, setDepartment] = useState<any>(null);
+  const [exams, setExams] = useState<ExamItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      const res = await apiClient.index.getDepartmentExams(id);
+      if (res.department) {
+        setDepartment(res.department);
+        const mapped = (res.exams || []).map((e: any) => ({
+          id: String(e.id),
+          name: e.exam_title || e.name || 'Untitled Exam',
+          category: department?.name || e.category || 'General',
+          topic: e.topic || department?.name || 'General',
+          totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 10),
+          duration: Number(e.duration || e.total_time || 60),
+          hasGamingMode: Boolean(e.hasGamingMode ?? true),
+          isPremium: Boolean(e.isPremium || e.is_premium || false),
+        }));
+        setExams(mapped);
+      }
+      setLoading(false);
+    }
+    fetchData();
+  }, [id]);
+
+  if (loading) return <Loader />;
+
+  if (!department) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Department Not Found</h2>
+          <p className="text-gray-500 mb-6">The department you are looking for does not exist.</p>
+          <Link href="/" className="text-primary hover:underline font-medium">Back to Home</Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Home
+        </Link>
+
+        <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
+              <Building2 className="w-7 h-7 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">{department.name}</h1>
+              {department.college && (
+                <p className="text-gray-500 mt-1">{department.college.name}</p>
+              )}
+            </div>
+          </div>
+          <p className="text-gray-600 text-sm">
+            {exams.length} exam{exams.length !== 1 ? 's' : ''} available in this department
+          </p>
+        </div>
+
+        {exams.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Building2 className="w-8 h-8 text-gray-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">No Exams Available</h3>
+            <p className="text-gray-500">There are currently no exams in this department.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {exams.map((exam) => (
+              <ExamCard key={exam.id} exam={exam} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Trophy, Mail, MessageCircle } from "lucide-react";
+import { Mail, MessageCircle, Facebook, Twitter, Send } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
 
 export default function Footer() {
@@ -10,17 +10,15 @@ export default function Footer() {
   useEffect(() => {
     async function fetchCategories() {
       try {
-        // Use index API for public category listing
         const catRes = await apiClient.index.getCategories();
         if (catRes.data && Array.isArray(catRes.data)) {
           const filtered = catRes.data.filter((c: any) => {
             const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
             return !['real-exam', 'quiz', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
           });
-          setCategories(filtered.slice(0, 6)); // Display up to 6 in footer
+          setCategories(filtered.slice(0, 6));
         }
       } catch (err) {
-        // Silently fail - footer will show "No categories found"
         console.warn("Footer categories not available");
       }
     }
@@ -28,67 +26,99 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="bg-[#0a0a0a] text-white border-t border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg overflow-hidden">
+    <footer className="bg-white border-t border-gray-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
+          <div className="lg:col-span-2">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-lg overflow-hidden">
                 <img 
                   src="/ofijan-logo.svg" 
                   alt="Ofijan Logo" 
                   className="w-full h-full object-contain"
                 />
               </div>
-              <span className="text-xl font-bold">Ofijan</span>
+              <span className="text-2xl font-bold" style={{ color: '#594fb6' }}>Ofijan</span>
             </div>
-            <p className="text-sm text-gray-400">Learn. Test. Compete.</p>
+            <p className="text-gray-500 text-sm leading-relaxed max-w-sm">
+              Ethiopia&apos;s Ultimate Online Exam Bank. Prepare with confidence using our expertly curated questions for national exit exams.
+            </p>
+            <div className="flex items-center gap-3 mt-6">
+              <a href="#" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+                <Facebook className="w-4 h-4 text-gray-500 group-hover:text-white" />
+              </a>
+              <a href="#" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+                <Twitter className="w-4 h-4 text-gray-500 group-hover:text-white" />
+              </a>
+              <a href="#" className="w-9 h-9 rounded-full bg-gray-100 hover:bg-[#594fb6] flex items-center justify-center transition-colors group">
+                <Send className="w-4 h-4 text-gray-500 group-hover:text-white" />
+              </a>
+            </div>
           </div>
+
           <div>
-            <h4 className="font-semibold mb-4">Quick Links</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li><Link href="/" className="hover:text-primary transition">Home</Link></li>
-              <li><Link href="/scholarships" className="hover:text-primary transition">Scholarships</Link></li>
-              <li><Link href="/leaderboard" className="hover:text-primary transition">Leaderboard</Link></li>
-              <li><Link href="/login" className="hover:text-primary transition">Login</Link></li>
-              <li><Link href="/register" className="hover:text-primary transition">Register</Link></li>
+            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-5">Quick Links</h4>
+            <ul className="space-y-3">
+              <li><Link href="/" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Home</Link></li>
+              <li><Link href="/exams" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Exams</Link></li>
+              <li><Link href="/scholarships" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Scholarships</Link></li>
+              <li><Link href="/leaderboard" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Leaderboard</Link></li>
+              <li><Link href="/pricing" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">Pricing</Link></li>
             </ul>
           </div>
+
           <div>
-            <h4 className="font-semibold mb-4">Exam Categories</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
+            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-5">Exam Categories</h4>
+            <ul className="space-y-3">
               {categories.length > 0 ? (
                 categories.map((cat) => {
                   const name = cat.name || '';
                   const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/exams?$/, '').replace(/-$/, '');
-                  let path = `/exams/${slug}`;
-
                   return (
                     <li key={cat.id || name}>
-                      <Link href={path} className="hover:text-primary transition">
+                      <Link href={`/exams/${slug}`} className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors">
                         {name}
                       </Link>
                     </li>
                   );
                 })
               ) : (
-                <li className="text-gray-500 italic">No categories found</li>
+                <>
+                  <li><Link href="/exams/grade-8" className="text-sm text-gray-500 hover:text-[#594fb6]">Grade 8</Link></li>
+                  <li><Link href="/exams/grade-12" className="text-sm text-gray-500 hover:text-[#594fb6]">Grade 12</Link></li>
+                  <li><Link href="/exams/coc" className="text-sm text-gray-500 hover:text-[#594fb6]">COC</Link></li>
+                  <li><Link href="/exams/exit-exam" className="text-sm text-gray-500 hover:text-[#594fb6]">Exit Exam</Link></li>
+                  <li><Link href="/exams/gat" className="text-sm text-gray-500 hover:text-[#594fb6]">GAT</Link></li>
+                </>
               )}
             </ul>
           </div>
+
           <div>
-            <h4 className="font-semibold mb-4">Contact Us</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              <li className="flex items-center gap-2"><Mail className="w-4 h-4" /><span>info@ofijan.com</span></li>
-              <li className="flex items-center gap-2"><MessageCircle className="w-4 h-4" /><span>@ofijan_telegram</span></li>
+            <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-5">Contact</h4>
+            <ul className="space-y-3">
+              <li className="flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-[#594fb6] flex-shrink-0" />
+                <span className="text-sm text-gray-500">info@ofijan.com</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <MessageCircle className="w-4 h-4 text-[#594fb6] flex-shrink-0" />
+                <span className="text-sm text-gray-500">@ofijan_telegram</span>
+              </li>
             </ul>
+            <div className="mt-6">
+              <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-3">Support</h4>
+              <Link href="/privacy" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors block mb-2">Privacy Policy</Link>
+              <Link href="/terms" className="text-sm text-gray-500 hover:text-[#594fb6] transition-colors block">Terms of Service</Link>
+            </div>
           </div>
         </div>
-        <div className="mt-8 pt-8 border-t border-white/10 text-center text-sm text-gray-400">
-          <p>&copy; 2026 Ofijan. All rights reserved.</p>
+
+        <div className="mt-12 pt-8 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-sm text-gray-400">&copy; {new Date().getFullYear()} Ofijan. All rights reserved.</p>
+          <p className="text-xs text-gray-400">Empowering Ethiopian students through quality exam preparation.</p>
         </div>
       </div>
     </footer>
   );
 }
-

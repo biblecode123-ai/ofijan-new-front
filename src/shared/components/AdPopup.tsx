@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
-import { X } from 'lucide-react';
+import { X, Sparkles, Clock } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
 
@@ -33,40 +33,70 @@ export default function AdPopup() {
   if (!ad || dismissed || isPremium) return null;
 
   const mediaUrl = ad.media?.[0]?.url || ad.media_url;
+  const isVideo = ad.ad_type === 'video' && mediaUrl;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-      <div className="relative max-w-md w-full bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+      <div className="relative max-w-lg w-full bg-white rounded-3xl shadow-2xl overflow-hidden animate-[fadeIn_0.3s_ease-out,scaleIn_0.3s_ease-out]">
         <button
           onClick={() => setDismissed(true)}
-          className="absolute top-3 right-3 z-10 w-8 h-8 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center transition"
+          className="absolute top-4 right-4 z-20 w-9 h-9 bg-black/30 hover:bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center transition-all hover:scale-105"
           aria-label="Close"
         >
           <X className="w-5 h-5 text-white" />
         </button>
 
-        {ad.ad_type === 'video' && mediaUrl ? (
-          <video src={mediaUrl} autoPlay muted loop playsInline className="w-full h-56 object-cover" />
-        ) : mediaUrl ? (
-          <img src={mediaUrl} alt={ad.title} className="w-full h-56 object-cover" />
-        ) : (
-          <div className="h-24" />
-        )}
-
-        <div className="p-6">
-          <p className="text-xs text-primary font-semibold uppercase tracking-wider">Sponsored</p>
-          <h3 className="text-lg font-bold text-gray-900 mt-1">{ad.title}</h3>
-          {ad.description && (
-            <p className="text-sm text-gray-600 mt-2">{ad.description}</p>
+        <div className="relative">
+          {isVideo ? (
+            <div className="relative h-64 bg-gray-900">
+              <video src={mediaUrl} autoPlay muted loop playsInline className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+            </div>
+          ) : mediaUrl ? (
+            <div className="relative h-64 bg-gray-100">
+              <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+            </div>
+          ) : (
+            <div className="h-20 bg-gradient-to-br from-primary/5 to-primary/10" />
           )}
+
+          <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-black/40 backdrop-blur-sm text-white text-[10px] font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider">
+            <Sparkles className="w-3 h-3 text-yellow-300" />
+            Sponsored
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-gray-900 leading-tight">{ad.title}</h3>
+          {ad.description && (
+            <p className="text-sm text-gray-600 mt-3 leading-relaxed">{ad.description}</p>
+          )}
+
+          <div className="flex items-center gap-2 mt-4 text-xs text-gray-400">
+            <Clock className="w-3.5 h-3.5" />
+            <span>Offer ends {new Date(ad.expiration_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+          </div>
+
           <button
             onClick={() => setDismissed(true)}
-            className="mt-4 w-full py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
+            className="mt-6 w-full py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
-            Continue
+            Continue to Site
           </button>
         </div>
       </div>
+
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes scaleIn {
+          from { transform: scale(0.95); }
+          to { transform: scale(1); }
+        }
+      `}</style>
     </div>
   );
 }
