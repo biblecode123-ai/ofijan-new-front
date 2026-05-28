@@ -73,10 +73,13 @@ export default function PublicExamBrowser() {
       
       try {
         const categoryParam = categoryName === 'All' ? null : categoryName;
+        console.log('Fetching exams with category:', categoryParam);
         const examsRes = await apiClient.index.getPublicExams(1, categoryParam);
+        console.log('Exams response:', examsRes);
         examsData = examsRes.data || [];
+        console.log('Exams data:', examsData);
       } catch (e) {
-        console.warn('Failed to fetch exams:', e);
+        console.error('Failed to fetch exams:', e);
       }
       
       try {

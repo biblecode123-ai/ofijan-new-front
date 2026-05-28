@@ -101,6 +101,55 @@ export default function StudentDashboard() {
   const { summary, loading: summaryLoading } = useActivity();
   const { quizzes: dailyQuizzes = [], loading: quizzesLoading } = useDailyQuizzes();
   const { topPlayers = [], loading: leaderboardLoading } = useTopPlayers(3);
+
+  // Fetch categories and exams from API
+  const [categories, setCategories] = useState<{name: string, count: number}[]>([]);
+  const [featuredExams, setFeaturedExams] = useState<any[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCategoriesAndExams = async () => {
+      try {
+        setCategoriesLoading(true);
+        
+        // Fetch categories
+        try {
+          const categoriesRes = await apiClient.index.getCategories();
+          const categoriesData = categoriesRes.data || [];
+          
+          const catObjs = categoriesData
+            .filter((c: any) => {
+              const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+              return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+            })
+            .map((c: any) => ({
+              name: c.name,
+              count: Number(c.exam_count || c.exams_count || 0)
+            }))
+            .filter((c: any) => Boolean(c.name));
+          
+          setCategories(catObjs);
+        } catch (e) {
+          console.warn('Failed to fetch categories:', e);
+        }
+
+        // Fetch featured exams
+        try {
+          const examsRes = await apiClient.index.getPublicExams(1, null);
+          const examsData = examsRes.data || [];
+          setFeaturedExams(examsData.slice(0, 8));
+        } catch (e) {
+          console.warn('Failed to fetch featured exams:', e);
+        }
+      } catch (error) {
+        console.error('Error fetching categories and exams:', error);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    fetchCategoriesAndExams();
+  }, []);
   
   // Show error state if dashboard data fails to load
   if (dashboardError && !dashboardData) {
@@ -241,39 +290,70 @@ export default function StudentDashboard() {
 
           {/* Categories Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { name: 'Quiz', description: 'Quiz competitions with 24-minute time limit', examCount: 0, icon: Gamepad2, color: 'bg-purple-50 text-purple-600' },
-              { name: 'Grade 8', description: 'Grade 8 category', examCount: 0, icon: BookOpen, color: 'bg-blue-50 text-blue-600' },
-              { name: 'COC', description: 'COC category', examCount: 0, icon: Award, color: 'bg-emerald-50 text-emerald-600' },
-              { name: 'Exit Exam', description: 'Exit Exam category', examCount: 243, icon: Trophy, color: 'bg-amber-50 text-amber-600' },
-              { name: 'Job Exam', description: 'Job Exam category', examCount: 1, icon: Briefcase, color: 'bg-rose-50 text-rose-600' },
-              { name: 'GAT', description: 'GAT category', examCount: 1, icon: Target, color: 'bg-indigo-50 text-indigo-600' },
-              { name: 'Real Exam', description: 'Real Exam category', examCount: 0, icon: Star, color: 'bg-orange-50 text-orange-600' },
-              { name: 'grade 12 social', description: 'Grade 12 Social Studies Examinations', examCount: 16, icon: GraduationCap, color: 'bg-pink-50 text-pink-600' },
-              { name: 'grade 12 natural', description: 'Grade 12 Natural Sciences Examinations', examCount: 10, icon: FlaskConical, color: 'bg-cyan-50 text-cyan-600' },
-              { name: 'grade-6-exam', description: 'grade-6-exam', examCount: 0, icon: BookOpen, color: 'bg-lime-50 text-lime-600' },
-            ].map((category, i) => (
-              <Link
-                key={i}
-                href={`/student/exams/${category.name.toLowerCase().replace(/ /g, '-')}`}
-                className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group"
-              >
-                <div className={`w-12 h-12 rounded-xl ${category.color} flex items-center justify-center mb-4`}>
-                  <category.icon className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-slate-900 mb-1 group-hover:text-primary transition">{category.name}</h3>
-                <p className="text-slate-500 text-sm mb-4 line-clamp-2">{category.description}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-600 text-sm font-medium">{category.examCount} Exams Available</span>
-                  <span className="text-slate-400 text-xs">Various durations</span>
-                </div>
-                <div className="mt-4 pt-4 border-t border-slate-100">
-                  <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
-                    Start Practice <ChevronRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+            {categoriesLoading ? (
+              <div className="col-span-full text-center py-12">
+                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-slate-600">Loading categories...</p>
+              </div>
+            ) : categories.length > 0 ? (
+              categories.map((category, i) => {
+                const iconMap: Record<string, any> = {
+                  'quiz': Gamepad2,
+                  'grade 8': BookOpen,
+                  'coc': Award,
+                  'exit exam': Trophy,
+                  'job exam': Briefcase,
+                  'gat': Target,
+                  'real exam': Star,
+                  'grade 12 social': GraduationCap,
+                  'grade 12 natural': FlaskConical,
+                  'grade-6-exam': BookOpen,
+                };
+                const colorMap: Record<string, string> = {
+                  'quiz': 'bg-purple-50 text-purple-600',
+                  'grade 8': 'bg-blue-50 text-blue-600',
+                  'coc': 'bg-emerald-50 text-emerald-600',
+                  'exit exam': 'bg-amber-50 text-amber-600',
+                  'job exam': 'bg-rose-50 text-rose-600',
+                  'gat': 'bg-indigo-50 text-indigo-600',
+                  'real exam': 'bg-orange-50 text-orange-600',
+                  'grade 12 social': 'bg-pink-50 text-pink-600',
+                  'grade 12 natural': 'bg-cyan-50 text-cyan-600',
+                  'grade-6-exam': 'bg-lime-50 text-lime-600',
+                };
+                const categoryNameLower = category.name.toLowerCase();
+                const Icon = iconMap[categoryNameLower] || BookOpen;
+                const color = colorMap[categoryNameLower] || 'bg-slate-50 text-slate-600';
+                
+                return (
+                  <Link
+                    key={i}
+                    href={`/student/exams/${category.name.toLowerCase().replace(/ /g, '-')}`}
+                    className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group"
+                  >
+                    <div className={`w-12 h-12 rounded-xl ${color} flex items-center justify-center mb-4`}>
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-bold text-slate-900 mb-1 group-hover:text-primary transition">{category.name}</h3>
+                    <p className="text-slate-500 text-sm mb-4">{category.name} category</p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600 text-sm font-medium">{category.count} Exams Available</span>
+                      <span className="text-slate-400 text-xs">Various durations</span>
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-slate-100">
+                      <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
+                        Start Practice <ChevronRight className="w-4 h-4" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })
+            ) : (
+              <div className="col-span-full text-center py-12 text-slate-400">
+                <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p>No categories found</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -310,30 +390,33 @@ export default function StudentDashboard() {
           <p className="text-slate-600">Most attempted and recommended for your level</p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { title: 'Awash Bank Exam', questions: 9, duration: 60 },
-              { title: '2016 E.C. Biology Entrance Examination', questions: 20, duration: 60 },
-              { title: '2017 E.C. Biology Natural Science Entrance Examination', questions: 82, duration: 60 },
-              { title: '2014 Biology Examination', questions: 25, duration: 60 },
-              { title: '2017 Geography Examination', questions: 50, duration: 60 },
-              { title: '2016 E.C. Geography EUEE Examination', questions: 64, duration: 60 },
-              { title: 'Economics 2017 EUEE Examination', questions: 64, duration: 60 },
-              { title: '2015 History EUEE Examination', questions: 61, duration: 60 },
-            ].map((exam, i) => (
-              <div key={i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group">
-                <h3 className="font-bold text-slate-900 mb-3 line-clamp-2 group-hover:text-primary transition">{exam.title}</h3>
-                <div className="flex items-center gap-4 text-slate-500 text-sm mb-4">
-                  <span className="flex items-center gap-1"><Target className="w-4 h-4" /> {exam.questions} Questions</span>
-                  <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {exam.duration} min</span>
-                </div>
-                <Link
-                  href="/student/exam"
-                  className="w-full py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary-dark transition flex items-center justify-center gap-2"
-                >
-                  Practice Now <ChevronRight className="w-4 h-4" />
-                </Link>
+            {categoriesLoading ? (
+              <div className="col-span-full text-center py-12">
+                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-slate-600">Loading exams...</p>
               </div>
-            ))}
+            ) : featuredExams.length > 0 ? (
+              featuredExams.map((exam, i) => (
+                <div key={exam.id || i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group">
+                  <h3 className="font-bold text-slate-900 mb-3 line-clamp-2 group-hover:text-primary transition">{exam.name || exam.exam_title}</h3>
+                  <div className="flex items-center gap-4 text-slate-500 text-sm mb-4">
+                    <span className="flex items-center gap-1"><Target className="w-4 h-4" /> {exam.totalQuestions || exam.total_questions || 20} Questions</span>
+                    <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {exam.duration || 60} min</span>
+                  </div>
+                  <Link
+                    href={`/student/exam/${exam.id}`}
+                    className="w-full py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary-dark transition flex items-center justify-center gap-2"
+                  >
+                    Practice Now <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-slate-400">
+                <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p>No exams found</p>
+              </div>
+            )}
           </div>
         </div>
 

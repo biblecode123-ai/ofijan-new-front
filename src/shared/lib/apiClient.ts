@@ -714,15 +714,26 @@ export const indexAPI: IndexAPI = {
 
   getPublicExams: async (page = 1, category: string | number | null = null) => {
     try {
-      const endpoint = category ? `/exams/public/category/${category}?page=${page}` : `/exams/public?page=${page}`;
+      let endpoint = '/exams/public';
+      if (category) {
+        endpoint = `/exams/public/category/${category}`;
+      }
+      if (page > 1) {
+        endpoint += `?page=${page}`;
+      }
+      console.log('Fetching from endpoint:', endpoint);
       const res = await fetchAPI<any>(endpoint);
+      console.log('API response:', res);
       const dataRaw = res.data || res.exams || [];
+      console.log('Raw data:', dataRaw);
       const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => {
         const count = Number(e.total_questions_count || e.questions_count || e.question_count || 0);
         return { ...e, totalQuestions: count };
       });
+      console.log('Processed data:', data);
       return { data, pagination: res.pagination || null };
-    } catch {
+    } catch (error) {
+      console.error('Error in getPublicExams:', error);
       return { data: [], pagination: null };
     }
   },
