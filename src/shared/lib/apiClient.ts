@@ -1194,10 +1194,25 @@ export const apiClient = {
     startExamAttempt: async (examId: string | number, data?: any) => {
       try {
         // Try student-specific endpoint first
-        return await fetchAPI(`/student/exams/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) });
+        const res = await fetchAPI(`/student/exams/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) });
+        // Normalize response to match expected structure
+        const resAny = res as any;
+        if (resAny.attempt) {
+          return { attempt: resAny.attempt, success: true };
+        }
+        if (resAny.data && resAny.data.attempt) {
+          return { attempt: resAny.data.attempt, success: true };
+        }
+        return res;
       } catch (e) {
         // Fallback to public endpoint
-        return await attemptAPI.start(examId, data);
+        const res = await attemptAPI.start(examId, data);
+        // Normalize response
+        const resAny = res as any;
+        if (resAny.attempt) {
+          return { attempt: resAny.attempt, success: true };
+        }
+        return res;
       }
     },
     finishExamAttempt: async (attemptId: string | number, data?: any) => {
