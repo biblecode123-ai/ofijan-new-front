@@ -211,8 +211,9 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
             </div>
           </div>
 
-        {/* Info Box */}
-        <div className="mt-8 bg-gradient-to-br from-[#594fb6] to-[#4a409d] rounded-xl p-6 text-white">
+        {/* Info Box - Premium Only */}
+        {user?.is_premium && (
+          <div className="mt-8 bg-gradient-to-br from-[#594fb6] to-[#4a409d] rounded-xl p-6 text-white">
             <h3 className="text-xl font-bold mb-2">How to Earn Points</h3>
             <ul className="space-y-2">
               <li className="flex items-start gap-2">
@@ -233,6 +234,7 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
               </li>
             </ul>
           </div>
+        )}
         </div>
       </main>
   );
