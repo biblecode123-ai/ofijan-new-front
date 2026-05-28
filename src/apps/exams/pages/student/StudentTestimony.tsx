@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { MessageCircle, Send, CheckCircle, Heart, Star } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
-import AdBanner from '@shared/components/AdBanner';
 import { currentUser, mockTestimonies } from '@/app/data/mockData';
 
 export default function StudentTestimony() {
@@ -37,9 +36,6 @@ export default function StudentTestimony() {
   return (
     <StudentLayout>
       <div className="space-y-6">
-        {/* Top Banner Ad */}
-        <AdBanner position="top" />
-
         {/* Page Header */}
         <div>
           <h1 className="text-3xl font-bold text-black">Share Your Testimony</h1>

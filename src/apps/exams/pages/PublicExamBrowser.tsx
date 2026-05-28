@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus, Building2, ChevronDown } from 'lucide-react';
 import { apiClient, academicAPI } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
-import AdBanner from '@/shared/components/AdBanner';
 
 const GUEST_EXAM_LIMIT = 5;
 
@@ -258,9 +257,6 @@ export default function PublicExamBrowser() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Top Banner Ad */}
-        <AdBanner position="top" className="mb-8" />
-
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-black mb-3">Browse Exams</h1>

@@ -3,7 +3,6 @@
 import { useState, useRef } from 'react';
 import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
-import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
 import { useEffect } from 'react';
 
@@ -141,9 +140,6 @@ export default function StudentProfile() {
   return (
     <StudentLayout>
       <div className="space-y-6">
-        {/* Top Banner Ad */}
-        <AdBanner position="top" />
-
         {/* Page Header */}
         <div className="flex items-center justify-between">
           <div>

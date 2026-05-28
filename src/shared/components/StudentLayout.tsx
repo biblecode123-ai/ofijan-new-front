@@ -9,7 +9,6 @@ import {
   BookOpen, 
   Trophy, 
   User, 
-  Heart,
   LogOut,
   Menu,
   X
@@ -24,7 +23,6 @@ const navItems = [
   { icon: BookOpen, label: 'Exams', path: '/student/exam' },
   { icon: Trophy, label: 'Leaderboard', path: '/student/leaderboard' },
   { icon: User, label: 'Profile', path: '/student/profile' },
-  { icon: Heart, label: 'Testimony', path: '/student/testimony' },
 ];
 
 export default function StudentLayout({ children }: StudentLayoutProps) {

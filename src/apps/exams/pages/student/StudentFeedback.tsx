@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { Star, Send, MessageSquare, CheckCircle } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
-import AdBanner from '@shared/components/AdBanner';
 import { mockFeedbackRatings, currentUser } from '@/app/data/mockData';
 import { apiClient } from '@shared/lib/apiClient';
 import type { User } from '@shared/lib/apiTypes';
@@ -67,9 +66,6 @@ const profile = await apiClient.student.getProfile();
   return (
     <StudentLayout>
       <div className="space-y-6">
-        {/* Top Banner Ad */}
-        <AdBanner position="top" />
-
         {/* Page Header */}
         <div>
           <h1 className="text-3xl font-bold text-black">Feedback & Rating</h1>
@@ -188,9 +184,6 @@ const profile = await apiClient.student.getProfile();
               </form>
             </div>
 
-            {/* In-Content Ad */}
-            <AdBanner position="in-content" />
-
             {/* My Previous Feedback */}
             <div className="bg-card-bg rounded-xl border border-gray-200">
               <div className="p-6 border-b border-gray-200">
@@ -254,8 +247,6 @@ const profile = await apiClient.student.getProfile();
 
           {/* Right Sidebar */}
           <div className="space-y-6">
-            <AdBanner position="sidebar" />
-
             {/* Why Feedback Matters */}
             <div className="bg-linear-to-br from-blue-50 to-primary/10 rounded-xl p-6 border border-primary/20">
               <h3 className="font-bold text-black mb-3">Why Your Feedback Matters</h3>
@@ -278,8 +269,6 @@ const profile = await apiClient.student.getProfile();
                 </li>
               </ul>
             </div>
-
-            <AdBanner position="sidebar" />
 
             {/* Quick Stats */}
             <div className="bg-card-bg rounded-xl p-6 border border-gray-200">

@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
-import AdBanner from "./AdBanner";
 import AdPopup from "./AdPopup";
 
 function ShellInner({ children }: { children: React.ReactNode }) {
@@ -22,7 +21,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
       <div className={!isStudentRoute ? "pt-16" : ""}>
-        <AdBanner position="top" />
         <div className="grow">{children}</div>
 
         {!isStudentRoute && <Footer />}

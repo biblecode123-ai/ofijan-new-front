@@ -41,7 +41,6 @@ import {
 // const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false }) as any;
 // const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false }) as any;
 import StudentLayout from '@shared/components/StudentLayout';
-import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
 import type { ExamAttempt, LeaderboardEntry, User, StudentPerformanceStats, TopicPerformance } from '@shared/lib/apiTypes';
@@ -235,9 +234,6 @@ export default function StudentDashboard() {
   return (
     <StudentLayout>
       <div className="space-y-8 pb-10">
-        {/* Top Banner Ad */}
-        <AdBanner position="top" />
-
         {/* Hero Section - Stats Overview */}
         <div className="bg-white p-8 lg:p-12 rounded-3xl border border-slate-100 shadow-sm">
           <div className="max-w-3xl mb-8">
