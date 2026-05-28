@@ -22,19 +22,17 @@ import {
   Lock
 } from 'lucide-react';
 
-// Dynamic imports for heavy libraries
-import { motion } from 'framer-motion';
-
-const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false }) as any;
-const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false }) as any;
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false }) as any;
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false }) as any;
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false }) as any;
-const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false }) as any;
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false }) as any;
-const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false }) as any;
-const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false }) as any;
-const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false }) as any;
+// Dynamic imports for heavy libraries (currently disabled for debugging)
+// const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false }) as any;
+// const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false }) as any;
+// const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false }) as any;
+// const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false }) as any;
+// const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false }) as any;
+// const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false }) as any;
+// const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false }) as any;
+// const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false }) as any;
+// const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false }) as any;
+// const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false }) as any;
 import StudentLayout from '@shared/components/StudentLayout';
 import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
@@ -124,14 +122,14 @@ export default function StudentDashboard() {
   const userProfile = dashboardData?.user || null;
   const recommendedExams = dashboardData?.recommended_exams || [];
   
-  const stats: StudentDashboardData | null = dashboardData ? {
+  const stats: StudentDashboardData | null = dashboardData && dashboardData.stats ? {
     stats: {
-      totalExamsTaken: dashboardData.stats.total_exams_taken || 0,
-      averageScore: dashboardData.stats.average_score || 0,
-      gamingPoints: dashboardData.stats.current_rank || 0,
+      totalExamsTaken: dashboardData.stats?.total_exams_taken || 0,
+      averageScore: dashboardData.stats?.average_score || 0,
+      gamingPoints: dashboardData.stats?.current_rank || 0,
       availableExams: dashboardData.recommended_exams?.length || 0,
     },
-    recent_attempts: dashboardData.recent_attempts
+    recent_attempts: dashboardData.recent_attempts || []
   } : null;
 
   const recentExams: RecentExam[] = (dashboardData?.recent_attempts || []).map((attempt: ExamAttempt) => ({
@@ -173,18 +171,10 @@ export default function StudentDashboard() {
   const averageScore = performance?.average_score || stats?.stats?.averageScore || 0;
   const currentStreak = summary?.current_streak_days || 5;
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { 
-      opacity: 1,
-      transition: { staggerChildren: 0.1 }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1 }
-  };
+  // Ensure all values are numbers to prevent errors
+  const safeGamingPoints = typeof gamingPoints === 'number' ? gamingPoints : 0;
+  const safeTotalExamsTaken = typeof totalExamsTaken === 'number' ? totalExamsTaken : 0;
+  const safeAverageScore = typeof averageScore === 'number' ? averageScore : 0;
 
   return (
     <StudentLayout>
@@ -207,7 +197,7 @@ export default function StudentDashboard() {
                 Your Academic Journey <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Continues Here.</span>
               </h1>
               <p className="text-slate-300 text-lg mb-8 max-w-lg">
-                You've completed {totalExamsTaken} exams this week. Keep up the momentum to reach your goal of 1000 gaming points!
+                You've completed {safeTotalExamsTaken} exams this week. Keep up the momentum to reach your goal of 1000 gaming points!
               </p>
               <div className="flex flex-wrap items-center gap-4 justify-center lg:justify-start">
                 <Link
@@ -232,7 +222,7 @@ export default function StudentDashboard() {
               <div className="bg-white/10 backdrop-blur-xl border border-white/20 p-6 rounded-3xl grid grid-cols-2 gap-6 min-w-[300px]">
                 <div className="space-y-1">
                   <p className="text-slate-400 text-sm">Study XP</p>
-                  <p className="text-2xl font-bold">{gamingPoints * 10} XP</p>
+                  <p className="text-2xl font-bold">{safeGamingPoints * 10} XP</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-slate-400 text-sm">Level</p>
@@ -256,8 +246,8 @@ export default function StudentDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             { label: 'Exams Available', value: availableExams, icon: BookOpen, bg: 'bg-blue-50', text: 'text-blue-600', link: '/student/exam' },
-            { label: 'Gaming Points', value: gamingPoints, icon: Award, bg: 'bg-amber-50', text: 'text-amber-600', link: '/student/leaderboard' },
-            { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, bg: 'bg-emerald-50', text: 'text-emerald-600', link: '/student/exam' },
+            { label: 'Gaming Points', value: safeGamingPoints, icon: Award, bg: 'bg-amber-50', text: 'text-amber-600', link: '/student/leaderboard' },
+            { label: 'Avg. Accuracy', value: `${safeAverageScore}%`, icon: Target, bg: 'bg-emerald-50', text: 'text-emerald-600', link: '/student/exam' },
             { label: 'Active Streak', value: '5 Days', icon: Zap, bg: 'bg-orange-50', text: 'text-orange-600', link: '#' },
           ].map((stat, i) => (
             <div
@@ -418,9 +408,9 @@ export default function StudentDashboard() {
                 >
                   Full Leaderboard
                 </Link>
-              </motion.div>
+              </div>
             ) : (
-              <motion.div variants={itemVariants} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+              <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="font-bold text-slate-900">Leaderboard</h3>
                   <Crown className="w-5 h-5 text-amber-500" />
@@ -436,15 +426,12 @@ export default function StudentDashboard() {
                     Go Premium
                   </Link>
                 </div>
-              </motion.div>
+              </div>
             )}
 
             {/* Premium CTA – hide if already premium */}
             {!user?.is_premium && (
-              <motion.div 
-                variants={itemVariants}
-                className="bg-gradient-to-br from-indigo-600 to-primary rounded-3xl p-6 text-white shadow-lg shadow-primary/20"
-              >
+              <div className="bg-gradient-to-br from-indigo-600 to-primary rounded-3xl p-6 text-white shadow-lg shadow-primary/20">
                 <div className="bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4">
                   <Star className="w-5 h-5 fill-white" />
                 </div>
@@ -458,23 +445,22 @@ export default function StudentDashboard() {
                 >
                   Go Premium
                 </Link>
-              </motion.div>
+              </div>
             )}
 
           </div>
         </div>
 
         {/* Recommended Exams */}
-        <motion.div variants={itemVariants} className="space-y-4">
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-slate-900">Recommended for You</h2>
             <Link href="/student/exam" className="text-primary font-bold text-sm hover:underline">Explore More</Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {recommendedExams.map((exam, i) => (
-              <motion.div
+              <div
                 key={exam.id || i}
-                whileHover={{ y: -5 }}
                 className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition duration-300 group"
               >
                 <div className="flex justify-between items-start mb-4">
@@ -495,17 +481,14 @@ export default function StudentDashboard() {
                   Start Now
                   <ChevronRight className="w-4 h-4" />
                 </Link>
-              </motion.div>
+              </div>
             ))}
           </div>
-        </motion.div>
+        </div>
 
         {/* Bottom CTAs */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <motion.div 
-            variants={itemVariants}
-            className="group relative overflow-hidden rounded-3xl bg-rose-500 p-6 text-white"
-          >
+          <div className="group relative overflow-hidden rounded-3xl bg-rose-500 p-6 text-white">
             <div className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 opacity-10 group-hover:scale-110 transition duration-500">
               <Heart className="w-48 h-48" />
             </div>
@@ -520,12 +503,9 @@ export default function StudentDashboard() {
               Post Testimony
               <ChevronRight className="w-4 h-4" />
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div 
-            variants={itemVariants}
-            className="group relative overflow-hidden rounded-3xl bg-blue-600 p-6 text-white"
-          >
+          <div className="group relative overflow-hidden rounded-3xl bg-blue-600 p-6 text-white">
             <div className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 opacity-10 group-hover:scale-110 transition duration-500">
               <Trophy className="w-48 h-48" />
             </div>
@@ -540,9 +520,9 @@ export default function StudentDashboard() {
               View Rankings
               <ChevronRight className="w-4 h-4" />
             </Link>
-          </motion.div>
+          </div>
         </div>
-      </motion.div>
+      </div>
     </StudentLayout>
   );
 }

@@ -42,15 +42,20 @@ export function useIsMobile() {
             mql.removeEventListener("change", onChange);
           }
         };
-      } else if (mql.addListener && typeof mql.addListener === "function") {
-        mql.addListener(onChange);
-        setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-        
-        return () => {
-          if (mql.removeListener && typeof mql.removeListener === "function") {
-            mql.removeListener(onChange);
-          }
-        };
+      } else if (mql && typeof mql.addListener === "function") {
+        try {
+          mql.addListener(onChange);
+          setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+          
+          return () => {
+            if (mql.removeListener && typeof mql.removeListener === "function") {
+              mql.removeListener(onChange);
+            }
+          };
+        } catch (e) {
+          // If addListener fails, fall back to static check
+          setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+        }
       } else {
         // Fallback if neither method is available
         setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
