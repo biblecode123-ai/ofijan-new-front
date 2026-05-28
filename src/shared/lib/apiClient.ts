@@ -238,7 +238,7 @@ async function fetchAPI<T = unknown>(endpoint: string, options: RequestInit = {}
    }
 
    try {
-     const res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers, credentials: 'include' });
+     const res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
      const data = (await res.json()) as T;
 
      if (!res.ok) {
