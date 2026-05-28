@@ -775,11 +775,11 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               </div>
             </div>
 
+            <StatsSection />
+
             <div className="max-w-2xl mx-auto mb-10">
               <SearchBar />
             </div>
-
-            <StatsSection />
 
             {activeTab === 'categories' && (
               <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 md:gap-8 lg:gap-10 mb-12 sm:mb-16 md:mb-20">

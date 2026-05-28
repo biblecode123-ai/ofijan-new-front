@@ -1202,13 +1202,17 @@ export interface AIExplainRequest {
 
 export const searchAPI = {
   search: async (query: string, page = 1): Promise<{ exams: any[]; departments: any[]; topics: any[] }> => {
-    // Departments via local proxy (no auth required)
+    const q = query.trim().toLowerCase();
+
+    // Departments via local proxy (no auth required) — filtered by keyword
     let departments: any[] = [];
     try {
       const deptRes = await fetch('/api/departments');
       if (deptRes.ok) {
         const json = await deptRes.json();
-        departments = json.data || [];
+        departments = (json.data || []).filter((d: any) =>
+          (d.name || '').toLowerCase().includes(q)
+        );
       }
     } catch { /* ignore */ }
 
@@ -1217,11 +1221,23 @@ export const searchAPI = {
       fetchAPI<any>('/topics')
     ]);
 
-    const exams = examsRes.status === 'fulfilled'
+    let exams = examsRes.status === 'fulfilled'
       ? (examsRes.value?.data || examsRes.value?.exams || [])
       : [];
+
+    // If backend returned all exams instead of filtered, filter client-side
+    if (exams.length > 0 && !exams.some((e: any) =>
+      (e.exam_title || e.name || '').toLowerCase().includes(q)
+    )) {
+      exams = exams.filter((e: any) =>
+        (e.exam_title || e.name || '').toLowerCase().includes(q)
+      );
+    }
+
     const topics = topicsRes.status === 'fulfilled'
-      ? (topicsRes.value?.data || topicsRes.value?.topics || [])
+      ? (topicsRes.value?.data || topicsRes.value?.topics || []).filter((t: any) =>
+          (t.topic_name || t.name || '').toLowerCase().includes(q)
+        )
       : [];
 
     return { exams, departments, topics };
