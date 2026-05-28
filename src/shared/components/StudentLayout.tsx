@@ -1,8 +1,6 @@
 "use client";
 
-import { ReactNode, useState, useEffect } from 'react';
-import type { User as UserType } from '@shared/lib/apiTypes';
-import { apiClient } from '@shared/lib/apiClient';
+import { ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -36,13 +34,6 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [userProfile, setUserProfile] = useState<any>(null);
-
-  useEffect(() => {
-    apiClient.student.getProfile().then((res) => {
-      if (res.data) setUserProfile(res.data);
-    });
-  }, []);
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -125,20 +116,15 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="bg-card-bg border-b border-gray-200 sticky top-0 z-30">
-          <div className="px-4 lg:px-6 py-4 flex items-center justify-between">
+        {/* Mobile hamburger */}
+        <header className="lg:hidden bg-white border-b border-gray-200 sticky top-0 z-30">
+          <div className="px-4 py-4">
             <button
-              className="lg:hidden p-2 hover:bg-gray-100 rounded-lg"
+              className="p-2 hover:bg-gray-100 rounded-lg"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu className="w-6 h-6" />
             </button>
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-gray-600">
-                Welcome, <span className="font-semibold text-black">{userProfile ? userProfile.name : 'Student'}</span>
-              </div>
-            </div>
           </div>
         </header>
 
