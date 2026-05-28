@@ -2,7 +2,7 @@
 
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function StudentProtectedLayout({
   children,
@@ -11,14 +11,24 @@ export default function StudentProtectedLayout({
 }) {
   const { user, isLoading, isLoggedIn } = useAuth();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && !isLoggedIn) {
-      router.replace("/login");
-    }
-  }, [isLoading, isLoggedIn, router]);
+    setMounted(true);
+  }, []);
 
-  if (isLoading) {
+  useEffect(() => {
+    if (mounted && !isLoading && !isLoggedIn) {
+      const hasToken = typeof window !== "undefined" && localStorage.getItem("token");
+      if (!hasToken) {
+        router.replace("/login");
+      }
+    }
+  }, [mounted, isLoading, isLoggedIn, router]);
+
+  const showLoading = !mounted || isLoading || (!isLoggedIn && typeof window !== "undefined" && localStorage.getItem("token"));
+
+  if (showLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
