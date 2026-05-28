@@ -6,10 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   BookOpen, 
-  Gamepad2, 
   Trophy, 
   User, 
-  MessageSquare,
   Heart,
   LogOut,
   Menu,
@@ -23,10 +21,8 @@ interface StudentLayoutProps {
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/student/dashboard' },
   { icon: BookOpen, label: 'Exams', path: '/student/exam' },
-  { icon: Gamepad2, label: 'Gaming Mode', path: '/student/gaming' },
   { icon: Trophy, label: 'Leaderboard', path: '/student/leaderboard' },
   { icon: User, label: 'Profile', path: '/student/profile' },
-  { icon: MessageSquare, label: 'Feedback', path: '/student/feedback' },
   { icon: Heart, label: 'Testimony', path: '/student/testimony' },
 ];
 
