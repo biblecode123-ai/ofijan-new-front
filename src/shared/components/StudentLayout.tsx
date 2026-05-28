@@ -3,6 +3,7 @@
 import { ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import Footer from '@shared/components/Footer';
 import { 
   LayoutDashboard, 
   BookOpen, 
@@ -134,6 +135,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
       <main className="flex-1 p-4 lg:p-6">
         {children}
       </main>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }
