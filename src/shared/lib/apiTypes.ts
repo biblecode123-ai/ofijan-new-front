@@ -633,6 +633,44 @@ export type ApiErrorCode =
   | 'ATTEMPT_ALREADY_EXISTS'
   | 'EXAM_ALREADY_COMPLETED';
 
+export type AdType = 'banner' | 'popup' | 'video' | 'text';
+export type AdPlacement = 'header' | 'sidebar' | 'footer' | 'content';
+
+export interface AdMediaItem {
+  id: number;
+  url: string;
+  image_url: string;
+  media_type: 'image' | 'video';
+  caption: string | null;
+  sort_order: number;
+}
+
+export interface Ad {
+  id: number;
+  title: string;
+  description: string;
+  ad_type: AdType;
+  media_url: string | null;
+  placement: AdPlacement;
+  start_date: string;
+  expiration_date: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  slideshow_timer: number;
+  is_slideshow: boolean;
+  creator?: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  media?: AdMediaItem[];
+  has_multiple_media?: boolean;
+  media_count?: number;
+  slideshow_enabled?: boolean;
+  slideshow_duration_seconds?: number;
+}
+
 export interface ApiError {
   success: false;
   message: string;
