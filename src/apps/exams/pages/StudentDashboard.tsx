@@ -17,14 +17,13 @@ import {
   Zap,
   Award,
   Calendar,
-  Search,
   LayoutGrid,
-  TrendingUp as ImprovementIcon,
-  BarChart3
+  Crown,
+  Lock
 } from 'lucide-react';
 
 // Dynamic imports for heavy libraries
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false }) as any;
 const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false }) as any;
@@ -39,6 +38,7 @@ const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: fals
 import StudentLayout from '@shared/components/StudentLayout';
 import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
+import { useAuth } from '@shared/contexts/AuthContext';
 import type { ExamAttempt, LeaderboardEntry, User, StudentPerformanceStats, TopicPerformance } from '@shared/lib/apiTypes';
 import { 
   useDashboardStats, 
@@ -86,6 +86,8 @@ const activityData = [
 ];
 
 export default function StudentDashboard() {
+  const { user } = useAuth();
+
   // Use optimized hooks with SWR
   const { dashboardData, loading: dashboardLoading } = useDashboardStats();
   const { performance, loading: performanceLoading } = usePerformance();
@@ -247,10 +249,10 @@ export default function StudentDashboard() {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { label: 'Exams Available', value: availableExams, icon: BookOpen, color: 'blue', link: '/student/exam' },
-            { label: 'Gaming Points', value: gamingPoints, icon: Award, color: 'amber', link: '/student/gaming' },
-            { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, color: 'emerald', link: '/student/exam' },
-            { label: 'Active Streak', value: '5 Days', icon: Zap, color: 'orange', link: '#' },
+            { label: 'Exams Available', value: availableExams, icon: BookOpen, bg: 'bg-blue-50', text: 'text-blue-600', link: '/student/exam' },
+            { label: 'Gaming Points', value: gamingPoints, icon: Award, bg: 'bg-amber-50', text: 'text-amber-600', link: '/student/gaming' },
+            { label: 'Avg. Accuracy', value: `${averageScore}%`, icon: Target, bg: 'bg-emerald-50', text: 'text-emerald-600', link: '/student/exam' },
+            { label: 'Active Streak', value: '5 Days', icon: Zap, bg: 'bg-orange-50', text: 'text-orange-600', link: '#' },
           ].map((stat, i) => (
             <motion.div
               key={i}
@@ -259,8 +261,8 @@ export default function StudentDashboard() {
               className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition duration-300"
             >
               <div className="flex items-start justify-between mb-4">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${stat.color}-50`}>
-                  <stat.icon className={`w-6 h-6 text-${stat.color}-600`} />
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${stat.bg}`}>
+                  <stat.icon className={`w-6 h-6 ${stat.text}`} />
                 </div>
                 {stat.link !== '#' && (
                   <Link href={stat.link} className="p-2 hover:bg-slate-50 rounded-full transition">
@@ -412,61 +414,83 @@ export default function StudentDashboard() {
                </Link>
             </motion.div>
 
-            {/* Leaderboard Preview */}
-            <motion.div variants={itemVariants} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-slate-900">Hall of Fame</h3>
-                <Trophy className="w-5 h-5 text-amber-500" />
-              </div>
-              <div className="space-y-4">
-                {(topPlayers.length > 0 ? topPlayers.slice(0, 3) : [
-                  { rank: 1, name: 'Abebe Bikila', points: 1250, badge: '🏆' },
-                  { rank: 2, name: 'Sara Jones', points: 1100, badge: '🥈' },
-                  { rank: 3, name: 'Daniel K.', points: 950, badge: '🥉' },
-                ]).map((player, idx) => (
-                  <div key={idx} className="flex items-center gap-4 p-2 rounded-2xl hover:bg-slate-50 transition">
-                    <div className="relative">
-                      <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg">
-                        {idx === 0 ? '🤴' : idx === 1 ? '👩‍🎓' : '👨‍🎓'}
+            {/* Leaderboard Preview – Premium only */}
+            {user?.is_premium ? (
+              <motion.div variants={itemVariants} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-bold text-slate-900">Hall of Fame</h3>
+                  <Trophy className="w-5 h-5 text-amber-500" />
+                </div>
+                <div className="space-y-4">
+                  {(topPlayers.length > 0 ? topPlayers.slice(0, 3) : [
+                    { rank: 1, name: 'Abebe Bikila', points: 1250, badge: '🏆' },
+                    { rank: 2, name: 'Sara Jones', points: 1100, badge: '🥈' },
+                    { rank: 3, name: 'Daniel K.', points: 950, badge: '🥉' },
+                  ]).map((player, idx) => (
+                    <div key={idx} className="flex items-center gap-4 p-2 rounded-2xl hover:bg-slate-50 transition">
+                      <div className="relative">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-lg">
+                          {idx === 0 ? '🤴' : idx === 1 ? '👩‍🎓' : '👨‍🎓'}
+                        </div>
+                        <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white shadow-sm rounded-full flex items-center justify-center text-[10px]">
+                          {player.badge || (idx + 1)}
+                        </div>
                       </div>
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white shadow-sm rounded-full flex items-center justify-center text-[10px]">
-                        {player.badge || (idx + 1)}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-slate-900 text-sm truncate">{player.name}</p>
+                        <p className="text-slate-500 text-xs font-medium">{player.points} Points</p>
                       </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-slate-900 text-sm truncate">{player.name}</p>
-                      <p className="text-slate-500 text-xs font-medium">{player.points} Points</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Link
-                href="/student/leaderboard"
-                className="mt-6 block text-center py-2.5 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-100 transition"
-              >
-                Full Leaderboard
-              </Link>
-            </motion.div>
+                  ))}
+                </div>
+                <Link
+                  href="/student/leaderboard"
+                  className="mt-6 block text-center py-2.5 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-100 transition"
+                >
+                  Full Leaderboard
+                </Link>
+              </motion.div>
+            ) : (
+              <motion.div variants={itemVariants} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-bold text-slate-900">Leaderboard</h3>
+                  <Crown className="w-5 h-5 text-amber-500" />
+                </div>
+                <div className="text-center py-6">
+                  <Lock className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                  <p className="text-sm text-slate-500 mb-4">Premium feature. Upgrade to see the leaderboard.</p>
+                  <Link
+                    href="/student/premium"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dark transition"
+                  >
+                    <Crown className="w-4 h-4" />
+                    Go Premium
+                  </Link>
+                </div>
+              </motion.div>
+            )}
 
-            {/* Community/CTA Section */}
-            <motion.div 
-              variants={itemVariants}
-              className="bg-gradient-to-br from-indigo-600 to-primary rounded-3xl p-6 text-white shadow-lg shadow-primary/20"
-            >
-              <div className="bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4">
-                <Star className="w-5 h-5 fill-white" />
-              </div>
-              <h3 className="text-lg font-bold mb-2">Upgrade to Premium</h3>
-              <p className="text-white/80 text-sm mb-4">
-                Get unlimited attempts, detailed AI explanations, and exclusive gaming modes.
-              </p>
-              <Link
-                href="/student/profile"
-                className="block text-center py-3 bg-white text-primary rounded-xl font-bold text-sm hover:shadow-lg transition"
+            {/* Premium CTA – hide if already premium */}
+            {!user?.is_premium && (
+              <motion.div 
+                variants={itemVariants}
+                className="bg-gradient-to-br from-indigo-600 to-primary rounded-3xl p-6 text-white shadow-lg shadow-primary/20"
               >
-                Go Premium
-              </Link>
-            </motion.div>
+                <div className="bg-white/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4">
+                  <Star className="w-5 h-5 fill-white" />
+                </div>
+                <h3 className="text-lg font-bold mb-2">Upgrade to Premium</h3>
+                <p className="text-white/80 text-sm mb-4">
+                  Get unlimited attempts, detailed AI explanations, and exclusive gaming modes.
+                </p>
+                <Link
+                  href="/student/premium"
+                  className="block text-center py-3 bg-white text-primary rounded-xl font-bold text-sm hover:shadow-lg transition"
+                >
+                  Go Premium
+                </Link>
+              </motion.div>
+            )}
 
             <AdBanner position="sidebar" />
           </div>

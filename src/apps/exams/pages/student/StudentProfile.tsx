@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X } from 'lucide-react';
+import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import AdBanner from '@shared/components/AdBanner';
 import { apiClient } from '@shared/lib/apiClient';
@@ -19,6 +19,12 @@ export default function StudentProfile() {
   });
 
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
+  const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -121,16 +127,6 @@ export default function StudentProfile() {
       alert('Failed to update profile.');
     }
   };
-
-  if (isLoading) {
-    return (
-      <StudentLayout>
-        <div className="flex justify-center items-center h-64">
-          <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
-        </div>
-      </StudentLayout>
-    );
-  }
 
   if (isLoading) {
     return (
@@ -365,7 +361,10 @@ export default function StudentProfile() {
               <p className="text-sm text-gray-700 mb-4">
                 Your account is secure. Last login was today at 10:30 AM.
               </p>
-              <button className="text-sm font-medium text-primary hover:underline">
+              <button
+                onClick={() => { setIsPasswordModalOpen(true); setPasswordError(''); setPasswordSuccess(''); }}
+                className="text-sm font-medium text-primary hover:underline"
+              >
                 Change Password →
               </button>
             </div>
@@ -484,6 +483,128 @@ export default function StudentProfile() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {isPasswordModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Lock className="w-5 h-5 text-primary" />
+                Change Password
+              </h3>
+              <button
+                onClick={() => setIsPasswordModalOpen(false)}
+                className="p-2 hover:bg-slate-100 rounded-full transition"
+              >
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPasswordError('');
+                setPasswordSuccess('');
+
+                if (passwordData.new_password !== passwordData.new_password_confirmation) {
+                  setPasswordError('New passwords do not match.');
+                  return;
+                }
+                if (passwordData.new_password.length < 8) {
+                  setPasswordError('New password must be at least 8 characters.');
+                  return;
+                }
+
+                setIsChangingPassword(true);
+                try {
+                  const res = await fetch('/api/auth/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(passwordData),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setPasswordError(data.error ?? data.message ?? 'Failed to change password.');
+                  } else {
+                    setPasswordSuccess('Password changed successfully!');
+                    setPasswordData({ current_password: '', new_password: '', new_password_confirmation: '' });
+                    setTimeout(() => setIsPasswordModalOpen(false), 1500);
+                  }
+                } catch {
+                  setPasswordError('Network error. Please try again.');
+                } finally {
+                  setIsChangingPassword(false);
+                }
+              }}
+              className="p-6 space-y-4"
+            >
+              {passwordError && (
+                <div className="flex items-center gap-2 p-3 bg-rose-50 text-rose-600 rounded-lg text-sm">
+                  <AlertCircle className="w-4 h-4" />
+                  {passwordError}
+                </div>
+              )}
+              {passwordSuccess && (
+                <div className="flex items-center gap-2 p-3 bg-emerald-50 text-emerald-600 rounded-lg text-sm">
+                  <CheckCircle className="w-4 h-4" />
+                  {passwordSuccess}
+                </div>
+              )}
+
+              {['current_password', 'new_password', 'new_password_confirmation'].map((field) => {
+                const label = field === 'current_password' ? 'Current Password'
+                  : field === 'new_password' ? 'New Password'
+                  : 'Confirm New Password';
+                const showKey = field === 'current_password' ? 'current' : field === 'new_password' ? 'new' : 'confirm';
+                return (
+                  <div key={field}>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
+                    <div className="relative">
+                      <input
+                        type={showPasswordFields[showKey] ? 'text' : 'password'}
+                        value={passwordData[field as keyof typeof passwordData]}
+                        onChange={(e) => setPasswordData({ ...passwordData, [field]: e.target.value })}
+                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        required
+                        minLength={8}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPasswordFields({ ...showPasswordFields, [showKey]: !showPasswordFields[showKey] })}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
+                      >
+                        {showPasswordFields[showKey] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-semibold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isChangingPassword || !passwordData.current_password || !passwordData.new_password || !passwordData.new_password_confirmation}
+                  className="flex-1 py-3 bg-primary hover:bg-primary-dark disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                >
+                  {isChangingPassword ? (
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    'Update Password'
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

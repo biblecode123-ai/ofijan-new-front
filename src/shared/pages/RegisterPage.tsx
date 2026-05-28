@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { login } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,8 +44,12 @@ export default function RegisterPage() {
         return;
       }
 
-      if (data.token && typeof data.token === 'string') localStorage.setItem('token', data.token);
-      router.push('/student/dashboard');
+      if (data.token && typeof data.token === 'string' && data.user) {
+        login(data.token, data.user as any);
+      } else if (data.token && typeof data.token === 'string') {
+        localStorage.setItem('token', data.token);
+      }
+      router.replace('/student/dashboard');
     } catch {
       setError('Network error. Please try again.');
     } finally {

@@ -7,6 +7,8 @@ import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus } from 'lucide
 import { apiClient } from '@shared/lib/apiClient';
 import AdBanner from '@/shared/components/AdBanner';
 
+const GUEST_EXAM_LIMIT = 5;
+
 export default function PublicExamBrowser() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -163,6 +165,9 @@ export default function PublicExamBrowser() {
     return isPreferredCategory && matchesSearch && matchesCategory;
   });
 
+  const hasMoreExams = !isStudent && safeExams.length > GUEST_EXAM_LIMIT;
+  const displayExams = !isStudent ? filteredExams.slice(0, GUEST_EXAM_LIMIT) : filteredExams;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -216,7 +221,8 @@ export default function PublicExamBrowser() {
           <div className="lg:col-span-3">
             <div className="mb-4 flex items-center justify-between">
               <p className="text-gray-600">
-                Showing <span className="font-semibold text-black">{filteredExams.length}</span> exams
+                Showing <span className="font-semibold text-black">{displayExams.length}</span>
+                {hasMoreExams && <span> of <span className="font-semibold text-black">{filteredExams.length}</span></span>} exams
               </p>
             </div>
 
@@ -225,9 +231,9 @@ export default function PublicExamBrowser() {
                 <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
                 <p className="text-xl text-gray-500 font-medium">Loading exams...</p>
               </div>
-            ) : filteredExams.length > 0 ? (
+            ) : displayExams.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {filteredExams.map((exam) => (
+                {displayExams.map((exam) => (
                   <div key={exam.id} className="bg-card-bg rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition">
                     {/* Exam Header */}
                     <div className="p-6">
@@ -294,6 +300,33 @@ export default function PublicExamBrowser() {
                 <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-xl font-bold text-black mb-2">No exams found</h3>
                 <p className="text-gray-600">Try adjusting your search or filter criteria</p>
+              </div>
+            )}
+
+            {/* Guest limit notice */}
+            {hasMoreExams && (
+              <div className="mt-8 bg-gradient-to-br from-indigo-50 to-primary/10 rounded-xl p-8 text-center border border-primary/20">
+                <Lock className="w-12 h-12 text-primary mx-auto mb-4" />
+                <h3 className="text-2xl font-bold text-slate-900 mb-2">Access More Exams</h3>
+                <p className="text-slate-600 mb-6 max-w-md mx-auto">
+                  Create a free account to access all {filteredExams.length} exams and track your progress.
+                </p>
+                <div className="flex items-center justify-center gap-4">
+                  <Link
+                    href="/register"
+                    className="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition inline-flex items-center gap-2"
+                  >
+                    <UserPlus className="w-5 h-5" />
+                    Sign Up Free
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="px-6 py-3 bg-white text-primary border border-primary rounded-xl font-bold hover:bg-primary/5 transition inline-flex items-center gap-2"
+                  >
+                    <LogIn className="w-5 h-5" />
+                    Login
+                  </Link>
+                </div>
               </div>
             )}
 

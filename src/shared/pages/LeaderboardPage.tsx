@@ -1,16 +1,19 @@
 'use client';
 
-import { Trophy, Medal, Award, TrendingUp } from 'lucide-react';
+import { Trophy, Medal, Award, TrendingUp, Crown, Lock, ArrowRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { currentUser } from '../../app/data/mockData';
 import { LeaderboardEntry } from '../lib/apiTypes';
 import { apiClient } from '../lib/apiClient';
+import { useAuth } from '../contexts/AuthContext';
 
 interface LeaderboardPageProps {
   useStudentLayout?: boolean;
 }
 
 export default function LeaderboardPage({ useStudentLayout = false }: LeaderboardPageProps) {
+  const { user } = useAuth();
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,6 +34,45 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
           <p className="mt-4 text-gray-600">Loading rankings...</p>
         </div>
       </main>
+    );
+  }
+
+  // Premium gate – only premium users can view leaderboard
+  if (useStudentLayout && user && !user.is_premium) {
+    const premiumGateContent = (
+      <main className="py-4">
+        <div className="max-w-2xl mx-auto px-4 text-center py-20">
+          <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Crown className="w-10 h-10 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold text-slate-900 mb-3">Premium Feature</h1>
+          <p className="text-slate-600 mb-8 max-w-md mx-auto">
+            The leaderboard is available exclusively for premium members. Upgrade to see how you rank against other students.
+          </p>
+          <div className="space-y-4">
+            <Link
+              href="/student/premium"
+              className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
+            >
+              <Crown className="w-5 h-5" />
+              Upgrade to Premium
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
+              <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Unlimited Exams</span>
+              <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Gaming Mode</span>
+              <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Leaderboard</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+
+    if (useStudentLayout) return premiumGateContent;
+    return (
+      <div className="min-h-screen flex flex-col bg-gray-50">
+        {premiumGateContent}
+      </div>
     );
   }
 
