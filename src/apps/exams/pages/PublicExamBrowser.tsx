@@ -37,8 +37,8 @@ export default function PublicExamBrowser() {
   const [isLoading, setIsLoading] = useState(true);
   const [userProfile, setUserProfile] = useState<any>(null);
 
-  const normalizeCategory = (value: string) =>
-    (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normalizeCategory = (value: unknown) =>
+    String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
   const extractPreferences = (profile: any): string[] => {
     if (!profile || typeof profile !== 'object') return [];
@@ -174,7 +174,7 @@ export default function PublicExamBrowser() {
   const filteredDepartments = isStudent && userDeptPreferences.length > 0
     ? departments.filter((d: any) =>
         userDeptPreferences.some((pref: string) => {
-          const deptName = (d.name || d.title || '').toLowerCase();
+          const deptName = String(d.name || d.title || '').toLowerCase();
           const prefLower = pref.toLowerCase();
           return deptName.includes(prefLower) || prefLower.includes(deptName);
         })
@@ -216,15 +216,17 @@ export default function PublicExamBrowser() {
       ? userPreferences.some((pref: string) => categoryMatchesPreference(exam.category, pref))
       : true;
 
-    const matchesSearch = exam.name?.toLowerCase()?.includes(searchQuery.toLowerCase()) ||
-                         exam.topic?.toLowerCase()?.includes(searchQuery.toLowerCase()) ||
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = String(exam.name || '').toLowerCase().includes(q) ||
+                         String(exam.topic || '').toLowerCase().includes(q) ||
                          false;
 
     const matchesCategory = selectedCategory === 'All' || exam.category === selectedCategory;
 
+    const examDept = String(exam.department_name || exam.department || '');
     const matchesDepartment = selectedDepartment === 'All' ||
-      (exam.department_name || exam.department || '').toLowerCase() === selectedDepartment.toLowerCase() ||
-      (exam.department_name || exam.department || '').toLowerCase().includes(selectedDepartment.toLowerCase());
+      examDept.toLowerCase() === selectedDepartment.toLowerCase() ||
+      examDept.toLowerCase().includes(selectedDepartment.toLowerCase());
 
     return isPreferredCategory && matchesSearch && matchesCategory && matchesDepartment;
   });
