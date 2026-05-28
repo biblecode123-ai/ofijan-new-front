@@ -7,14 +7,28 @@ export async function GET(request: Request) {
   const id = searchParams.get('id');
 
   try {
-    // Use the public endpoint first (returns array format)
-    const endpoint = id ? `/departments/public/${id}` : '/departments/public';
+    // Use the dept-list endpoint first (simpler, no auth needed)
+    const endpoint = id ? `/dept-list` : '/dept-list';
     const res = await fetch(`${BASE_URL}${endpoint}`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store'
     });
 
     if (res.ok) {
       const data = await res.json();
+      // Wrap in data property for consistency
+      return NextResponse.json({ data });
+    }
+
+    // Fallback to departments/public endpoint
+    const publicEndpoint = id ? `/departments/public/${id}` : '/departments/public';
+    const publicRes = await fetch(`${BASE_URL}${publicEndpoint}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+
+    if (publicRes.ok) {
+      const data = await publicRes.json();
       return NextResponse.json(data);
     }
 
@@ -22,6 +36,7 @@ export async function GET(request: Request) {
     const fallbackEndpoint = id ? `/departments/${id}` : '/departments';
     const fallback = await fetch(`${BASE_URL}${fallbackEndpoint}`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store'
     });
 
     if (fallback.ok) {
@@ -30,7 +45,8 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ data: [] });
-  } catch {
+  } catch (error) {
+    console.error('Departments API error:', error);
     return NextResponse.json({ data: [] });
   }
 }
