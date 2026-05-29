@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getIndexDataServer } from "@shared/lib/serverApi";
+import { getHomepageDataServer } from "@shared/lib/serverApi";
 
 export const revalidate = 60;
 
-/** Cached index payload for client revalidation without hitting the remote API directly. */
+/** @deprecated Prefer GET /api/homepage — returns normalized aggregate. */
 export async function GET() {
-  const data = await getIndexDataServer();
+  const data = await getHomepageDataServer();
   return NextResponse.json(data, {
     headers: {
-      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
     },
   });
 }

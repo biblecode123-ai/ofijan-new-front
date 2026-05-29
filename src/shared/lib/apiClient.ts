@@ -672,9 +672,17 @@ interface IndexAPI {
 export const indexAPI: IndexAPI = {
   getIndexData: async () => {
     try {
-      const res = await fetch("/api/index", { cache: "no-store" });
+      const res = await fetch("/api/homepage", { cache: "no-store" });
       if (res.ok) {
-        return (await res.json()) as Awaited<ReturnType<IndexAPI["getIndexData"]>>;
+        const bundle = await res.json();
+        return {
+          categories: bundle.categories ?? [],
+          exams: bundle.exams ?? [],
+          posts: bundle.posts ?? [],
+          scholarships: bundle.scholarships ?? [],
+          testimonials: bundle.testimonials ?? [],
+          departments: bundle.departments ?? [],
+        };
       }
     } catch {
       /* fall through to direct API */

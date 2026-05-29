@@ -1,0 +1,82 @@
+export type CategoryIconKey =
+  | "book"
+  | "pen"
+  | "graduation"
+  | "briefcase"
+  | "globe"
+  | "file"
+  | "building";
+
+export interface HomeCategory {
+  id: string | number;
+  name: string;
+  slug: string;
+  description: string;
+  exam_count: number;
+  attempt_count: number;
+  total_questions: number;
+  avg_duration: number;
+  iconKey: CategoryIconKey;
+  is_premium: boolean;
+  is_real_exam: boolean;
+}
+
+export interface HomeExam {
+  id: string;
+  name: string;
+  category: string;
+  topic: string;
+  totalQuestions: number;
+  duration: number;
+  hasGamingMode: boolean;
+  isPremium: boolean;
+}
+
+export interface HomeTestimonial {
+  id: number;
+  studentName: string;
+  title: string;
+  testimony: string;
+  rating: number;
+}
+
+export interface HomeDepartment {
+  id: string | number;
+  name: string;
+  college?: { name?: string };
+  exams_count: number;
+}
+
+export interface HomePost {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  featured_image?: string;
+  published_at: string;
+}
+
+export interface HomeScholarship {
+  id: number;
+  title: string;
+  description: string;
+  deadline: string;
+  type: string;
+  amount?: string;
+}
+
+export interface HomepageStats {
+  examCount: number;
+  categoryCount: number;
+  questionCount: number;
+}
+
+export interface HomepageViewModel {
+  categories: HomeCategory[];
+  exams: HomeExam[];
+  posts: HomePost[];
+  scholarships: HomeScholarship[];
+  testimonials: HomeTestimonial[];
+  departments: HomeDepartment[];
+  stats: HomepageStats;
+}

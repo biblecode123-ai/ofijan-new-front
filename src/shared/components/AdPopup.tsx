@@ -9,6 +9,7 @@ export default function AdPopup() {
   const [ad, setAd] = useState<Ad | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
+  const [canMount, setCanMount] = useState(false);
 
   const checkPremium = useCallback(() => {
     try {
@@ -19,6 +20,8 @@ export default function AdPopup() {
 
   useEffect(() => {
     checkPremium();
+    const delay = setTimeout(() => setCanMount(true), 5000);
+    return () => clearTimeout(delay);
   }, [checkPremium]);
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export default function AdPopup() {
     });
   }, [isPremium]);
 
-  if (!ad || dismissed || isPremium) return null;
+  if (!canMount || !ad || dismissed || isPremium) return null;
 
   const mediaUrl = ad.media?.[0]?.url || ad.media_url;
   const isVideo = ad.ad_type === 'video' && mediaUrl;

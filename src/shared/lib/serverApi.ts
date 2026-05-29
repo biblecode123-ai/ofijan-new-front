@@ -1,11 +1,17 @@
 import "server-only";
 
 import { cache } from "react";
+import { normalizeHomepage } from "@apps/home/lib/normalizeHomeData";
+import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
 import { buildIndexData, EMPTY_INDEX, type IndexData } from "./indexData";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "https://ofijan.barakaagroplc.com/api";
+
+/** When the Laravel API exposes GET /homepage, use it (one upstream round-trip). */
+const HOMEPAGE_BUNDLE_PATH =
+  process.env.NEXT_PUBLIC_HOMEPAGE_BUNDLE_PATH || "/homepage";
 
 const FETCH_TIMEOUT_MS = 3_500;
 const REVALIDATE_SECONDS = 60;
@@ -44,9 +50,35 @@ async function fetchCategories(): Promise<unknown[]> {
   return all?.data ?? [];
 }
 
+type HomepageApiResponse = Partial<IndexData> & { data?: Partial<IndexData> };
+
+async function fetchHomepageBundle(): Promise<IndexData | null> {
+  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH);
+  if (!raw) return null;
+
+  const payload = raw.data ?? raw;
+  const hasContent =
+    (Array.isArray(payload.categories) && payload.categories.length > 0) ||
+    (Array.isArray(payload.exams) && payload.exams.length > 0);
+
+  if (!hasContent) return null;
+
+  return buildIndexData({
+    categories: payload.categories,
+    exams: payload.exams,
+    posts: payload.posts,
+    scholarships: payload.scholarships,
+    testimonials: payload.testimonials,
+    departments: payload.departments,
+  });
+}
+
 /** Cached server-side index payload — avoids broken /popular endpoint and long 404 waits. */
 export const getIndexDataServer = cache(async (): Promise<IndexData> => {
   try {
+    const bundled = await fetchHomepageBundle();
+    if (bundled) return bundled;
+
     const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
       await Promise.all([
         fetchCategories(),
@@ -76,4 +108,10 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
   } catch {
     return EMPTY_INDEX;
   }
+});
+
+/** Single aggregated, normalized homepage payload for SSR and /api/homepage. */
+export const getHomepageDataServer = cache(async (): Promise<HomepageViewModel> => {
+  const index = await getIndexDataServer();
+  return normalizeHomepage(index);
 });
