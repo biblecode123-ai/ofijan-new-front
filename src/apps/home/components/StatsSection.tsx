@@ -77,37 +77,8 @@ function statsToDisplay(platform: HomepageStats): Stat[] {
   ];
 }
 
-const StatsSection: React.FC<StatsSectionProps> = ({ platformStats }) => {
-  const [stats, setStats] = useState<Stat[]>(
-    platformStats ? statsToDisplay(platformStats) : DEFAULT_STATS,
-  );
-
-  useEffect(() => {
-    if (platformStats && platformStats.examCount > 0) {
-      setStats(statsToDisplay(platformStats));
-      return;
-    }
-
-    const fetchStats = async () => {
-      try {
-        const statsRes = await apiClient.index.getDashboardStats();
-        const data = (statsRes.data || {}) as Record<string, unknown>;
-        const mapped = mapPlatformStats({
-          total_exams: Number(data.total_exams ?? data.exams_count ?? 0),
-          total_questions: Number(data.total_questions ?? data.questions_count ?? 0),
-          total_categories: Number(data.total_categories ?? data.categories_count ?? 0),
-          total_students: Number(data.total_students ?? data.active_students ?? 0),
-        });
-        if (mapped.examCount > 0) {
-          setStats(statsToDisplay(mapped));
-        }
-      } catch {
-        /* keep defaults */
-      }
-    };
-
-    void fetchStats();
-  }, [platformStats]);
+const StatsSection: React.FC<StatsSectionProps> = () => {
+  const stats = DEFAULT_STATS;
 
   return (
     <section className="py-12 bg-white">
