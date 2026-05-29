@@ -10,6 +10,7 @@ interface FetchExplanationParams {
   studentAnswer: string;
   options?: string[];
   level?: ExplanationLevel;
+  promptTemplate?: string;
 }
 
 interface UseAIExplanationReturn {
@@ -44,6 +45,7 @@ export function useAIExplanation(): UseAIExplanationReturn {
       studentAnswer,
       options,
       level = 'detailed',
+      promptTemplate,
     }: FetchExplanationParams): Promise<void> => {
       // Cache hit — already have this explanation
       if (explanations[questionId]) return;
@@ -62,6 +64,7 @@ export function useAIExplanation(): UseAIExplanationReturn {
         const res = await aiAPI.explainQuestion({
           question_id: Number(questionId),
           student_answer: studentAnswer,
+          ...(promptTemplate ? { prompt_template: promptTemplate } : {}),
         });
 
         if (res.success && res.ai_explanation) {

@@ -1338,6 +1338,7 @@ export default apiClient;
 export interface AIExplainRequest {
   question_id: number;
   student_answer: string;
+  prompt_template?: string;
 }
 
 export const searchAPI = {

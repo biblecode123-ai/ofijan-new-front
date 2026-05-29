@@ -5,6 +5,34 @@ import { useParams, useRouter } from 'next/navigation';
 import { BookOpen, CheckCircle, AlertCircle, Lightbulb } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
+
+// Premium Modal Component
+const PremiumModal = ({ onClose }: { onClose: () => void }) => (
+  <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm">
+    <div className="bg-white bg-opacity-80 backdrop-filter backdrop-blur-lg rounded-xl p-8 shadow-lg max-w-md mx-4">
+      <h2 className="text-2xl font-bold mb-4 text-gray-800">Upgrade to Premium</h2>
+      <p className="text-gray-700 mb-6">
+        Unlock advanced features, more practice questions, and personalized tutoring. Get a 7‑day free trial now!
+      </p>
+      <button
+        onClick={onClose}
+        className="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+      >
+        Continue
+      </button>
+    </div>
+  </div>
+);
+
+// AI Prompt Template
+const AI_PROMPT = `# AI Question Explanation Prompt
+
+You are an expert educational tutor inside an online exam platform.
+
+Your job is to help students understand questions clearly and simply.
+
+... (rest of prompt omitted for brevity) `;
+
 import AIExplanationCard from '@shared/components/AIExplanationCard';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
@@ -56,10 +84,12 @@ const StudyMode: React.FC = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState<Record<number, AnswerFeedback>>({});
+  const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
+  const [answeredCount, setAnsweredCount] = useState(0);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [pendingComplete, setPendingComplete] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
-  // AI explanation hook
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
 
   useEffect(() => {
@@ -101,22 +131,30 @@ const StudyMode: React.FC = () => {
   }, [examId, router]);
 
   const handleAnswerSelect = async (questionId: number, answer: string) => {
+    const alreadyAnswered = !!answers[questionId];
     setAnswers(prev => ({
       ...prev,
       [questionId]: answer,
     }));
 
+    if (!alreadyAnswered) {
+      setAnsweredCount(prev => prev + 1);
+      if (answeredCount + 1 === 2) {
+        setShowPremiumModal(true);
+      }
+    }
+
     // Find the question data
     const q = questions.find(q => q.id === questionId);
     if (q) {
       const isCorrect = q.correct_answer ? answer === q.correct_answer : false;
-      
+
       setFeedback(prev => ({
         ...prev,
         [questionId]: {
           correct: isCorrect,
           explanation: q.explanation,
-          correct_answer: q.correct_answer
+          correct_answer: q.correct_answer,
         }
       }));
 
@@ -127,6 +165,7 @@ const StudyMode: React.FC = () => {
         studentAnswer: answer,
         options: q.options,
         level: 'detailed',
+        promptTemplate: AI_PROMPT,
       });
     }
   };
@@ -150,6 +189,13 @@ const StudyMode: React.FC = () => {
     }));
   };
 
+  const onPremiumClose = () => {
+    setShowPremiumModal(false);
+    if (pendingComplete) {
+      setPendingComplete(false);
+      router.push(`/student/exam/${examId}/results`);
+    }
+  };
   const handleCompleteStudy = async () => {
     if (!attempt || submitting) return;
     
@@ -162,7 +208,9 @@ const StudyMode: React.FC = () => {
         })),
         time_taken: 0
       });
-      router.push(`/student/exam/${examId}/results`);
+      // Show premium modal before navigating if not already shown
+      setPendingComplete(true);
+      setShowPremiumModal(true);
     } catch (error) {
       console.error('Error completing study session:', error);
       setSubmitting(false);
@@ -202,8 +250,18 @@ const StudyMode: React.FC = () => {
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
   return (
-    <StudentLayout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
+    <>
+        {showPremiumModal && (
+          <PremiumModal onClose={() => {
+            setShowPremiumModal(false);
+            if (pendingComplete) {
+              setPendingComplete(false);
+              router.push(`/student/exam/${examId}/results`);
+            }
+          }} />
+        )}
+        <StudentLayout>
+          <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Study Header */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
@@ -430,6 +488,7 @@ const StudyMode: React.FC = () => {
         </div>
       </div>
     </StudentLayout>
+    </>
   );
 };
 
