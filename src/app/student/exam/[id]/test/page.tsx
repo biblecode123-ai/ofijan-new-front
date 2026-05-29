@@ -52,6 +52,7 @@ const TestMode: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const initializeExam = async () => {
@@ -61,7 +62,8 @@ const TestMode: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
-          router.push('/student/exam');
+          console.error('Exam not found:', examId);
+          setError('Exam not found');
           return;
         }
         
@@ -69,19 +71,31 @@ const TestMode: React.FC = () => {
         setExam(examData);
         
         // Start exam attempt
-        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'test' });
-        if (attemptRes) {
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'test' }) as any;
+        console.log('Attempt response:', attemptRes);
+        
+        if (attemptRes && attemptRes.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           setTimeRemaining(examData.duration * 60); // Convert to seconds
           
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          setQuestions(questionsRes.data as Question[]);
+          console.log('Questions response:', questionsRes);
+          
+          if (questionsRes.data) {
+            setQuestions(questionsRes.data as Question[]);
+          } else {
+            console.error('No questions data in response');
+            setError('Failed to load exam questions');
+          }
+        } else {
+          console.error('No attempt in response:', attemptRes);
+          setError('Failed to start exam attempt');
         }
         
       } catch (error) {
         console.error('Error initializing exam:', error);
-        router.push('/student/exam');
+        setError('Failed to initialize exam: ' + (error as Error).message);
       } finally {
         setLoading(false);
       }
@@ -90,7 +104,7 @@ const TestMode: React.FC = () => {
     if (examId) {
       initializeExam();
     }
-  }, [examId, router]);
+  }, [examId]);
 
   useEffect(() => {
     if (timeRemaining > 0 && attempt?.status === 'started') {
@@ -167,6 +181,24 @@ const handleSubmitExam = async () => {
       <StudentLayout>
         <div className="flex justify-center items-center min-h-96">
           <Loader />
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <StudentLayout>
+        <div className="text-center py-12">
+          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Exam Error</h2>
+          <p className="text-gray-600 mb-6">{error}</p>
+          <button 
+            onClick={() => router.push('/student/exam')}
+            className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+          >
+            Back to Exams
+          </button>
         </div>
       </StudentLayout>
     );
