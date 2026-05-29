@@ -1,21 +1,23 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  display: "swap",
+  preload: true,
 });
 
 export const metadata: Metadata = {
   title: "Ofijan Exam Platform",
   description: "Ofijan exam learning platform",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com"),
+};
+
+export const viewport: Viewport = {
+  themeColor: "#594fb6",
 };
 
 export default function RootLayout({
@@ -26,7 +28,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-screen`}
+        className={`${geistSans.variable} antialiased flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
         <SiteShell>{children}</SiteShell>

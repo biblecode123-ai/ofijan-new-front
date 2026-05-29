@@ -99,13 +99,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setIsLoading(false);
 
-    // 2. Deferred server validation — runs after render, doesn't block UI
-    setTimeout(async () => {
+    // 2. Deferred server validation — after idle so first paint stays fast
+    const validate = async () => {
       try {
         const token = localStorage.getItem("token");
+        if (!token) return;
+
         const res = await fetch("/api/auth/me", {
           credentials: "include",
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
           const data = await res.json();
@@ -120,18 +122,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             localStorage.removeItem("token");
           }
         } else {
-          const hasToken = localStorage.getItem("token");
           const hasCachedUser = !!localStorage.getItem("user");
-          if (!hasToken || !hasCachedUser) {
+          if (!hasCachedUser) {
             setUser(null);
             localStorage.removeItem("user");
             localStorage.removeItem("token");
           }
         }
       } catch {
-        // Network error – keep cached user so the app works offline
+        /* keep cached user on network errors */
       }
-    }, 0);
+    };
+
+    if (typeof requestIdleCallback !== "undefined") {
+      requestIdleCallback(() => {
+        void validate();
+      });
+    } else {
+      setTimeout(() => {
+        void validate();
+      }, 1500);
+    }
   }, []);
 
   useEffect(() => {

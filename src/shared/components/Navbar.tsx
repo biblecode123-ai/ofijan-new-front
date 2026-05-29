@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, Building2, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
@@ -43,10 +44,13 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
             <Link href="/" className="flex items-center gap-3 group">
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 overflow-hidden rounded-xl">
-                  <img 
-                    src="/ofijan-logo.svg" 
-                    alt="Ofijan Logo" 
+                  <Image
+                    src="/ofijan-logo.svg"
+                    alt="Ofijan Logo"
+                    width={40}
+                    height={40}
                     className="w-full h-full object-contain"
+                    priority
                   />
                 </div>
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse z-10"></div>

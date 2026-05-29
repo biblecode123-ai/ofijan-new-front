@@ -210,7 +210,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
   const [examError, setExamError] = useState<string | null>(null);
   const [showModeModal, setShowModeModal] = useState(false);
   const [user, setUser] = useState<any>(null);
-  const [userLoading, setUserLoading] = useState(true);
+  const [userLoading, setUserLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'categories' | 'departments'>('categories');
 
   // Helper function to process all data
@@ -297,22 +297,27 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
     }
   }, [initialData]);
 
-  // Fetch user data for premium access control
+  // Premium check — deferred so homepage paint is not blocked
   useEffect(() => {
-    async function fetchUser() {
+    const fetchUser = async () => {
       try {
-        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-        if (token) {
-          const userData = await authAPI.getProfile();
-          setUser(userData.user);
-        }
-      } catch (error) {
-        console.error('Failed to fetch user data:', error);
+        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        if (!token) return;
+        setUserLoading(true);
+        const userData = await authAPI.getProfile();
+        setUser(userData.user);
+      } catch {
+        /* guest or offline */
       } finally {
         setUserLoading(false);
       }
+    };
+
+    if (typeof requestIdleCallback !== "undefined") {
+      requestIdleCallback(() => void fetchUser());
+    } else {
+      setTimeout(() => void fetchUser(), 1200);
     }
-    fetchUser();
   }, []);
 
   // Check if user has premium access
@@ -333,17 +338,14 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       if (initialData && (initialData.categories?.length > 0 || initialData.exams?.length > 0)) return; // Skip if SSR already has data
       try {
         setLoading(true);
-        console.log('Fetching data from API...');
         
         // Use the comprehensive indexAPI to fetch all data at once
         const indexData = await indexAPI.getIndexData();
-        console.log('API Response:', indexData);
         
         // Process categories with premium access control
         let baseCategories: Category[] = [];
 
         if (indexData.categories && indexData.categories.length > 0) {
-          console.log('Processing categories from API:', indexData.categories.length);
           baseCategories = (indexData.categories as any[]).map((cat: any) => ({
             id: cat.id,
             name: cat.name || cat.category_name || 'Unknown Category',
@@ -357,14 +359,11 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
           }));
         } else {
-          console.log('No categories from API, showing empty state');
           baseCategories = [];
         }
 
         // DYNAMIC COUNT CALCULATION (Apply to both API and Fallback)
         if (indexData.exams && indexData.exams.length > 0) {
-          console.log('Performing cross-reference calculation for', baseCategories.length, 'categories');
-          console.log('Sample exam data:', (indexData.exams as any[])[0]);
           
           baseCategories.forEach(cat => {
             const matchedExams = (indexData.exams as any[]).filter((e: any) => {
@@ -429,7 +428,6 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                 cat.total_questions = cat.exam_count * 50;
               }
               
-              console.log(`Category "${cat.name}": ${cat.exam_count} exams, ${cat.total_questions} questions (estimated: ${cat.total_questions === calculatedQuestions ? 'no' : 'yes'})`);
               
               if ((cat.avg_duration || 0) === 0) {
                 const totalDur = matchedExams.reduce((sum, e) => sum + Number(e.duration || e.total_time || e.average_time || 0), 0);
@@ -458,11 +456,9 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         });
 
         setCategories(finalCategories);
-        console.log('Categories set successfully:', finalCategories.length);
         
         // Process exams
         if (indexData.exams && indexData.exams.length > 0) {
-          console.log('Processing exams from API:', indexData.exams.length);
           const mappedExams = (indexData.exams as any[]).map((exam: any) => ({
             id: String(exam.id),
             name: exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`,
@@ -475,13 +471,10 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
           }));
           setAllExams(mappedExams);
           setFilteredExams(mappedExams);
-          console.log('Exams set from API:', mappedExams.length);
         } else {
-          console.log('No exams from API, trying direct API call');
           // Fallback to direct API call if indexAPI doesn't return exams
           try {
             const examsData = await indexAPI.getPublicExams();
-            console.log('Direct exams API response:', examsData);
             if (examsData.data && examsData.data.length > 0) {
               const mappedExams = (examsData.data as any[]).map((exam: any) => ({
                 id: String(exam.id),
@@ -495,9 +488,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               }));
               setAllExams(mappedExams);
               setFilteredExams(mappedExams);
-              console.log('Exams set from direct API:', mappedExams.length);
             } else {
-              console.log('No exams from direct API either');
             }
           } catch (error) {
             console.error('Failed to fetch exams separately:', error);
@@ -507,7 +498,6 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         // Process testimonials
         setTestimonialsLoading(true);
         if (indexData.testimonials && indexData.testimonials.length > 0) {
-          console.log('Processing testimonials from API:', indexData.testimonials.length);
           const mappedTestimonials: Testimonial[] = (indexData.testimonials as TestimonialData[]).map((item: TestimonialData) => ({
             id: Number(item.id) || 0,
             studentName: item.studentName || item.student_name || item.name || 'Anonymous Student',
@@ -523,9 +513,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             publishedAt: item.publishedAt || item.published_at || new Date().toISOString()
           }));
           setTestimonials(mappedTestimonials);
-          console.log('Testimonials set from API:', mappedTestimonials.length);
         } else {
-          console.log('No testimonials from API, checking direct endpoint');
           try {
             const testimonialsRes = await indexAPI.getTestimonials(3);
             if (testimonialsRes.data && testimonialsRes.data.length > 0) {
@@ -562,25 +550,18 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
         
         // Process featured posts
         if (indexData.posts && indexData.posts.length > 0) {
-          console.log('Processing posts from API:', indexData.posts.length);
           setFeaturedPosts((indexData.posts as Post[]).slice(0, 2));
-          console.log('Posts set from API:', Math.min(2, indexData.posts.length));
         } else {
-          console.log('No posts from API');
         }
         
         // Process scholarships
         if (indexData.scholarships && indexData.scholarships.length > 0) {
-          console.log('Processing scholarships from API:', indexData.scholarships.length);
           setScholarships((indexData.scholarships as Scholarship[]).slice(0, 3));
-          console.log('Scholarships set from API:', Math.min(3, indexData.scholarships.length));
         } else {
-          console.log('No scholarships from API');
         }
 
         // Process departments
         if (indexData.departments && indexData.departments.length > 0) {
-          console.log('Processing departments from API:', indexData.departments.length);
           setDepartments(indexData.departments.map((item: any) => ({
             id: item.id,
             name: item.name,
@@ -589,7 +570,6 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             exams_count: Number(item.exams_count || 0),
           })));
         } else {
-          console.log('No departments from API');
         }
         
       } catch(e) {
@@ -602,7 +582,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       }
     }
     fetchData();
-  }, []);
+  }, [initialData]);
 
   // Helper function to get icon for category
   function getCategoryIcon(categoryName: string) {
@@ -735,10 +715,19 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#594fb6] to-[#4a409d]">
-        <div className="text-white text-center">
-          <div className="w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-lg">Loading amazing content...</p>
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 animate-pulse">
+        <div className="max-w-7xl mx-auto px-4 py-16 space-y-12">
+          <div className="h-12 bg-gray-200 rounded-xl max-w-2xl mx-auto" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-32 bg-white rounded-2xl border border-gray-100" />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-64 bg-white rounded-3xl border border-gray-100" />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -761,7 +750,13 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               </p>
             </div>
 
-            <StatsSection />
+            <StatsSection
+              derivedCounts={{
+                examCount: allExams.length,
+                categoryCount: categories.length,
+                questionCount: allExams.reduce((sum, e) => sum + (e.totalQuestions || 0), 0),
+              }}
+            />
 
             <div className="flex items-center justify-center gap-4 mb-8">
               <button

@@ -1,31 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
-import AdPopup from "./AdPopup";
+
+const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isLoggedIn, user } = useAuth();
 
   const isStudentRoute = pathname.startsWith("/student");
-
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
+  const showMarketingChrome = !isStudentRoute;
 
   return (
     <>
-      {!isStudentRoute && (
+      {showMarketingChrome && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
-      <div className={!isStudentRoute ? "pt-16" : ""}>
+      <div className={showMarketingChrome ? "pt-16" : ""}>
         <div className="grow">{children}</div>
-
-        {!isStudentRoute && <Footer />}
+        {showMarketingChrome && <Footer />}
       </div>
-      <AdPopup />
+      {showMarketingChrome && <AdPopup />}
     </>
   );
 }

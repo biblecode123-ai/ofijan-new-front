@@ -672,49 +672,54 @@ interface IndexAPI {
 export const indexAPI: IndexAPI = {
   getIndexData: async () => {
     try {
-      const [categoriesRes, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] = await Promise.allSettled([
-        fetchAPI('/exam-categories/popular'),
-        fetchAPI('/exams/public'),
-        fetchAPI('/posts?featured=true&per_page=6'),
-        fetchAPI('/scholarships?status=active&per_page=6'),
-        fetchAPI('/testimonials/published?per_page=3'),
-        fetchAPI<any>('/dept-list').then(r => { const d = (r as any).data || r; return { data: Array.isArray(d) ? d : [] }; })
-      ]);
-
-      let categories = categoriesRes.status === 'fulfilled' ? (categoriesRes.value as any).data || [] : [];
-
-      // Fallback to statistics endpoint if popular endpoint fails/empty
-      if (categories.length === 0) {
-        try {
-          const statsRes = await fetchAPI<any>('/exam-categories/statistics');
-          categories = statsRes.data || [];
-        } catch {
-          try {
-            const allRes = await fetchAPI<any>('/exam-categories');
-            categories = allRes.data || [];
-          } catch {}
-        }
-        // Filter out zero-exam categories and sort by exam_count desc
-        categories = categories
-          .filter((c: any) => Number(c.exam_count || c.exams_count || 0) > 0)
-          .sort((a: any, b: any) => (Number(b.exam_count || b.exams_count || 0)) - (Number(a.exam_count || a.exams_count || 0)))
-          .slice(0, 3);
+      const res = await fetch("/api/index", { cache: "no-store" });
+      if (res.ok) {
+        return (await res.json()) as Awaited<ReturnType<IndexAPI["getIndexData"]>>;
       }
+    } catch {
+      /* fall through to direct API */
+    }
 
-      return {
-        categories,
-        exams: examsRes.status === 'fulfilled' ? ((examsRes.value as any).data || (examsRes.value as any).exams || (Array.isArray(examsRes.value) ? examsRes.value : [])).map((e: any) => {
-          const count = Number(e.total_questions_count || e.questions_count || e.question_count || e.total_questions || e.totalQuestions || 0);
-          return { ...e, totalQuestions: count };
-        }) : [],
-        posts: postsRes.status === 'fulfilled' ? (postsRes.value as any).data || [] : [],
-        scholarships: scholarshipsRes.status === 'fulfilled' ? (scholarshipsRes.value as any).data || [] : [],
-        testimonials: testimonialsRes.status === 'fulfilled' ? (testimonialsRes.value as any).data || [] : [],
-        departments: departmentsRes.status === 'fulfilled' ? (departmentsRes.value as any).data || [] : []
-      };
-    } catch (error) {
-      console.error('Failed to fetch index data:', error);
-      return { categories: [], exams: [], posts: [], scholarships: [], testimonials: [], departments: [] };
+    try {
+      const [categoriesRes, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
+        await Promise.allSettled([
+          fetchAPI<any>("/exam-categories/statistics").catch(() => fetchAPI<any>("/exam-categories")),
+          fetchAPI("/exams/public"),
+          fetchAPI("/posts?featured=true&per_page=6"),
+          fetchAPI("/scholarships?status=active&per_page=6"),
+          fetchAPI("/testimonials/published?per_page=3"),
+          fetchAPI<any>("/dept-list").then((r) => {
+            const d = (r as { data?: unknown }).data ?? r;
+            return { data: Array.isArray(d) ? d : [] };
+          }),
+        ]);
+
+      const { buildIndexData } = await import("./indexData");
+      return buildIndexData({
+        categories:
+          categoriesRes.status === "fulfilled" ? (categoriesRes.value as { data?: unknown[] }).data : [],
+        exams:
+          examsRes.status === "fulfilled"
+            ? (examsRes.value as { data?: unknown[]; exams?: unknown[] }).data ??
+              (examsRes.value as { exams?: unknown[] }).exams
+            : [],
+        posts: postsRes.status === "fulfilled" ? (postsRes.value as { data?: unknown[] }).data : [],
+        scholarships:
+          scholarshipsRes.status === "fulfilled"
+            ? (scholarshipsRes.value as { data?: unknown[] }).data
+            : [],
+        testimonials:
+          testimonialsRes.status === "fulfilled"
+            ? (testimonialsRes.value as { data?: unknown[] }).data
+            : [],
+        departments:
+          departmentsRes.status === "fulfilled"
+            ? (departmentsRes.value as { data?: unknown[] }).data
+            : [],
+      });
+    } catch {
+      const { EMPTY_INDEX } = await import("./indexData");
+      return EMPTY_INDEX;
     }
   },
 
