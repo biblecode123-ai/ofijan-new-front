@@ -825,11 +825,11 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               </div>
             )}
 
-            {/* Quick Actions */}
+            {/* Quick Actions - Exam Modes */}
             <div className="mb-20">
               <div className="text-center mb-12">
-                <h2 className="text-4xl font-extrabold text-gray-900 mb-4 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Get Started Now</h2>
-                <p className="text-gray-600 text-xl font-medium">Choose your path to academic excellence</p>
+                <h2 className="text-4xl font-extrabold text-gray-900 mb-4 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Choose Your Mode</h2>
+                <p className="text-gray-600 text-xl font-medium">Pick the exam style that works best for you</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <Link href="/exams" className="group relative bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
@@ -837,10 +837,10 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                     <div className="flex items-center justify-center mb-6">
                       <StudyIcon className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
                     </div>
-                    <h3 className="text-2xl font-bold mb-3">Practice Now</h3>
-                    <p className="text-blue-100 mb-6 text-lg leading-relaxed">Access thousands of questions across all categories</p>
+                    <h3 className="text-2xl font-bold mb-3">Study Mode</h3>
+                    <p className="text-blue-100 mb-6 text-lg leading-relaxed">Learn at your own pace with instant feedback and detailed explanations</p>
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Start Learning</span>
+                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Start Studying</span>
                       <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
                     </div>
                   </div>
@@ -849,37 +849,37 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                   </div>
                 </Link>
                 
-                <Link href="/scholarships" className="group relative bg-gradient-to-br from-green-600 via-green-700 to-green-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                <Link href="/exams" className="group relative bg-gradient-to-br from-emerald-600 via-emerald-700 to-emerald-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
                   <div className="relative z-10">
                     <div className="flex items-center justify-center mb-6">
-                      <GraduationCap className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
+                      <TestIcon className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
                     </div>
-                    <h3 className="text-2xl font-bold mb-3">Scholarships</h3>
-                    <p className="text-green-100 mb-6 text-lg leading-relaxed">Find latest opportunities for your higher education</p>
+                    <h3 className="text-2xl font-bold mb-3">Test Mode</h3>
+                    <p className="text-emerald-100 mb-6 text-lg leading-relaxed">Timed exams that simulate real test conditions to build your confidence</p>
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Explore Now</span>
+                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Take a Test</span>
                       <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
                     </div>
                   </div>
                   <div className="absolute -right-8 -bottom-8 opacity-20 group-hover:scale-150 transition-transform duration-500">
-                    <GraduationCap className="w-40 h-40" />
+                    <TestIcon className="w-40 h-40" />
                   </div>
                 </Link>
                 
-                <Link href="/blog" className="group relative bg-gradient-to-br from-purple-600 via-purple-700 to-purple-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                <Link href="/exams" className="group relative bg-gradient-to-br from-purple-600 via-purple-700 to-purple-800 p-10 rounded-3xl text-white hover:shadow-2xl transition-all duration-300 overflow-hidden">
                   <div className="relative z-10">
                     <div className="flex items-center justify-center mb-6">
-                      <FileText className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
+                      <GameIcon className="w-16 h-16 opacity-90 group-hover:scale-110 transition-transform duration-300" />
                     </div>
-                    <h3 className="text-2xl font-bold mb-3">Study Blog</h3>
-                    <p className="text-purple-100 mb-6 text-lg leading-relaxed">Read expert tips and success stories from top students</p>
+                    <h3 className="text-2xl font-bold mb-3">Gaming Mode</h3>
+                    <p className="text-purple-100 mb-6 text-lg leading-relaxed">Earn points, build streaks, and unlock achievements while you learn</p>
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Read Articles</span>
+                      <span className="inline-flex items-center gap-2 font-semibold text-lg">Play Now</span>
                       <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
                     </div>
                   </div>
                   <div className="absolute -right-8 -bottom-8 opacity-20 group-hover:scale-150 transition-transform duration-500">
-                    <FileText className="w-40 h-40" />
+                    <GameIcon className="w-40 h-40" />
                   </div>
                 </Link>
               </div>
@@ -930,59 +930,82 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
               </div>
             </div>
 
-            {/* Scholarships Preview */}
-            <div className="mb-20">
-              <div className="flex items-center justify-between mb-10">
-                <div>
-                  <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-green-600 bg-clip-text text-transparent">Latest Scholarships</h2>
-                  <p className="text-gray-600 mt-1 text-lg font-medium">Don&apos;t miss out on these opportunities</p>
+            {/* Top Categories */}
+            {categories.length > 0 && (
+              <div className="mb-20">
+                <div className="text-center mb-12">
+                  <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Popular Exam Categories</h2>
+                  <p className="text-gray-600 mt-1 text-lg font-medium">Most attempted exam categories by our students</p>
                 </div>
-                <Link href="/scholarships" className="text-[#594fb6] font-bold hover:underline text-lg">View All Scholarships</Link>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {categories.slice(0, 4).map((cat) => {
+                    const slug = (cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
+                    return (
+                      <Link
+                        key={cat.id || cat.name}
+                        href={`/exams/${slug}`}
+                        className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center"
+                      >
+                        <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                          {cat.icon && React.isValidElement(cat.icon) ? (
+                            <div className="w-7 h-7 text-[#594fb6]">{cat.icon}</div>
+                          ) : (
+                            <BookOpen className="w-7 h-7 text-[#594fb6]" />
+                          )}
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">{cat.name}</h3>
+                        <div className="flex items-center justify-center gap-3 text-sm text-gray-500">
+                          <span>{cat.exam_count || 0} exams</span>
+                          {(cat.total_questions || 0) > 0 && <span className="w-1 h-1 bg-gray-300 rounded-full" />}
+                          {(cat.total_questions || 0) > 0 && <span>{cat.total_questions} questions</span>}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+                <div className="text-center mt-8">
+                  <Link href="/exams" className="inline-flex items-center gap-2 text-[#594fb6] font-bold hover:underline text-lg">
+                    View All Categories <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {scholarships.map((scholarship) => (
-                  <div key={scholarship.id} className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                    <div className="h-48 bg-gray-100 relative overflow-hidden">
-                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10"></div>
-                       <div className="absolute bottom-4 left-4 z-20 text-white">
-                         <span className="text-xs font-bold bg-[#594fb6] px-2 py-1 rounded mb-2 inline-block">{scholarship.type}</span>
-                         <h4 className="font-bold">{scholarship.title}</h4>
-                       </div>
-                    </div>
-                    <div className="p-6">
-                      <p className="text-gray-600 text-sm mb-4 line-clamp-2">{scholarship.description}</p>
-                      <div className="flex items-center justify-between text-xs text-gray-500">
-                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Deadline: {new Date(scholarship.deadline).toLocaleDateString()}</span>
-                        <Link href="/scholarships" className="text-[#594fb6] font-bold">Apply Now</Link>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            )}
 
-            {/* Blog Preview */}
+            {/* Why Ofijan */}
             <div className="mb-20">
-              <div className="flex items-center justify-between mb-10">
-                <div>
-                  <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-purple-600 bg-clip-text text-transparent">Study Tips & News</h2>
-                  <p className="text-gray-600 mt-1 text-lg font-medium">Insights to help you succeed in your exams</p>
-                </div>
-                <Link href="/blog" className="text-[#594fb6] font-bold hover:underline text-lg">Read Our Blog</Link>
+              <div className="text-center mb-12">
+                <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Why Students Choose Ofijan</h2>
+                <p className="text-gray-600 mt-1 text-lg font-medium">Everything you need to ace your exams</p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {featuredPosts.map((post) => (
-                  <div key={post.id} className="flex gap-6 items-center p-6 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                    <div className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-xl flex-shrink-0">
-                      {post.featured_image && <img src={post.featured_image} alt={post.title} className="w-full h-full object-cover rounded-xl" />}
-                    </div>
-                    <div>
-                      <h4 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">{post.title}</h4>
-                      <p className="text-gray-500 text-sm line-clamp-2 mb-4">{post.excerpt}</p>
-                      <Link href={`/blog/${post.slug}`} className="text-[#594fb6] text-sm font-bold flex items-center gap-2">Read More <ArrowRight className="w-4 h-4" /></Link>
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all text-center">
+                  <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                    <Clock className="w-7 h-7 text-blue-600" />
                   </div>
-                ))}
+                  <h3 className="text-lg font-bold text-gray-900 mb-3">Timed Mock Exams</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">Practice under real exam conditions with timed tests that match official formats</p>
+                </div>
+                <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all text-center">
+                  <div className="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                    <FileText className="w-7 h-7 text-emerald-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-3">Detailed Analytics</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">Track your progress with performance reports and identify areas for improvement</p>
+                </div>
+                <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all text-center">
+                  <div className="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                    <BookOpen className="w-7 h-7 text-purple-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-3">Wide Subject Range</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">Access exams across grade 6, 8, 12, COC, exit exams, job exams, GAT and more</p>
+                </div>
+                <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all text-center">
+                  <div className="w-14 h-14 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                    <GraduationCap className="w-7 h-7 text-amber-600" />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-3">Instant Feedback</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">Get immediate answers and explanations to learn from every question you attempt</p>
+                </div>
               </div>
             </div>
 
