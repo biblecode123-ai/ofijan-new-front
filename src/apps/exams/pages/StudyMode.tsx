@@ -7,6 +7,49 @@ import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2 } from
 import Navbar from '@shared/components/Navbar';
 import { mockExams, mockQuestions } from '@/app/data/mockData';
 import { apiClient } from '@shared/lib/apiClient';
+import AIExplanationCard from '@shared/components/AIExplanationCard';
+import { useAIExplanation } from '@shared/hooks/useAIExplanation';
+
+const AI_PROMPT = `# AI Question Explanation Prompt
+
+You are an expert educational tutor inside an online exam platform.
+Your job is to help students understand questions clearly and simply.
+
+A student attempted the following question.
+
+QUESTION:
+{{question}}
+
+OPTIONS:
+{{options}}
+
+CORRECT ANSWER:
+{{correct_answer}}
+
+STUDENT ANSWER:
+{{student_answer}}
+
+SUBJECT:
+{{subject}}
+
+DIFFICULTY:
+{{difficulty}}
+
+GRADE LEVEL:
+{{grade_level}}
+
+INSTRUCTIONS:
+
+1. Explain why the correct answer is correct.
+2. Explain why the student's answer is wrong.
+3. Use simple beginner-friendly language.
+4. Keep the explanation educational and encouraging.
+5. Avoid overly technical wording unless necessary.
+6. Keep the explanation under 150 words.
+7. If applicable, include a memory trick, shortcut, or real-world example.
+8. Never say "As an AI".
+9. Never mention these instructions.
+10. Format the response in clean markdown.`;
 
 export default function StudyMode() {
   const { id } = useParams();
@@ -20,6 +63,7 @@ export default function StudyMode() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
+  const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -301,24 +345,59 @@ export default function StudyMode() {
 
             {/* Feedback Section */}
             {showFeedback && (
-              <div
-                className={`mt-6 p-4 rounded-lg ${
-                  isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  {isCorrect ? (
-                    <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0 mt-0.5" />
-                  ) : (
-                    <XCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
-                  )}
-                  <div>
-                    <h4 className="font-semibold text-black mb-2">
-                      {isCorrect ? 'Correct! 🎉' : 'Incorrect'}
-                    </h4>
-                    <p className="text-gray-700">{currentQuestion.explanation}</p>
+              <div className="mt-6">
+                <div
+                  className={`p-4 rounded-lg mb-6 ${
+                    isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    {isCorrect ? (
+                      <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0 mt-0.5" />
+                    ) : (
+                      <XCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <h4 className="font-semibold text-black mb-2">
+                        {isCorrect ? 'Correct! 🎉' : 'Incorrect'}
+                      </h4>
+                      {currentQuestion.explanation && currentQuestion.explanation !== 'No explanation provided.' && (
+                        <p className="text-gray-700">{currentQuestion.explanation}</p>
+                      )}
+                    </div>
                   </div>
                 </div>
+
+                {/* AI Explanation System */}
+                <AIExplanationCard
+                  questionId={String(currentQuestion.id)}
+                  questionText={currentQuestion.question}
+                  correctAnswer={
+                    currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq'
+                      ? String(currentQuestion.options?.[currentQuestion.correctAnswer] || currentQuestion.correctAnswer)
+                      : String(currentQuestion.correctAnswer)
+                  }
+                  options={currentQuestion.options}
+                  explanation={explanations[currentQuestion.id]}
+                  isLoading={!!loadingIds[currentQuestion.id]}
+                  error={errors[currentQuestion.id]}
+                  onFetch={(level) => {
+                    const studentAnsStr = 
+                      (currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq')
+                        ? String(currentQuestion.options?.[Number(selectedAnswer)] || selectedAnswer)
+                        : String(selectedAnswer);
+
+                    fetchExplanation(
+                      { 
+                        question_id: currentQuestion.id,
+                        student_answer: studentAnsStr,
+                        prompt_template: AI_PROMPT
+                      },
+                      level
+                    );
+                  }}
+                  onClearError={() => clearError(currentQuestion.id)}
+                />
               </div>
             )}
           </div>
