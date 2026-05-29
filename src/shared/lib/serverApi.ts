@@ -50,7 +50,7 @@ async function fetchCategories(): Promise<unknown[]> {
   return all?.data ?? [];
 }
 
-type HomepageApiResponse = Partial<IndexData> & { data?: Partial<IndexData> };
+type HomepageApiResponse = Partial<IndexData> & { data?: Partial<IndexData> & { stats?: IndexData["stats"] } };
 
 async function fetchHomepageBundle(): Promise<IndexData | null> {
   const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH);
@@ -70,6 +70,7 @@ async function fetchHomepageBundle(): Promise<IndexData | null> {
     scholarships: payload.scholarships,
     testimonials: payload.testimonials,
     departments: payload.departments,
+    stats: payload.stats as IndexData["stats"],
   });
 }
 

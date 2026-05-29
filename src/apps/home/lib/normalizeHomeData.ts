@@ -7,7 +7,9 @@ import type {
   HomePost,
   HomeScholarship,
   HomeTestimonial,
+  HomepageStats,
   HomepageViewModel,
+  PlatformStatsPayload,
 } from "./homeTypes";
 
 const FALLBACK_TESTIMONIALS: HomeTestimonial[] = [
@@ -173,6 +175,20 @@ function enrichCategoriesWithExams(categories: HomeCategory[], exams: HomeExam[]
   });
 }
 
+export function mapPlatformStats(raw?: PlatformStatsPayload | null): HomepageStats {
+  const exams = Number(raw?.total_exams ?? 0);
+  const questions = Number(raw?.total_questions ?? 0);
+  const categories = Number(raw?.total_categories ?? 0);
+  const students = Number(raw?.total_students ?? 0);
+
+  return {
+    examCount: exams,
+    categoryCount: categories,
+    questionCount: questions,
+    studentCount: students,
+  };
+}
+
 export function filterCategoriesForDisplay(
   categories: HomeCategory[],
   isPremium = false,
@@ -188,7 +204,7 @@ export function filterCategoriesForDisplay(
 }
 
 export function normalizeHomepage(
-  index: IndexData,
+  index: IndexData & { stats?: PlatformStatsPayload },
   options?: { isPremium?: boolean },
 ): HomepageViewModel {
   const isPremium = options?.isPremium ?? false;
@@ -236,7 +252,14 @@ export function normalizeHomepage(
       amount: s.amount as string | undefined,
     }));
 
-  const questionCount = exams.reduce((sum, e) => sum + e.totalQuestions, 0);
+  const stats = index.stats
+    ? mapPlatformStats(index.stats)
+    : mapPlatformStats({
+        total_exams: exams.length,
+        total_categories: categories.length,
+        total_questions: exams.reduce((sum, e) => sum + e.totalQuestions, 0),
+        total_students: 0,
+      });
 
   return {
     categories,
@@ -245,11 +268,7 @@ export function normalizeHomepage(
     scholarships,
     testimonials,
     departments,
-    stats: {
-      examCount: exams.length,
-      categoryCount: categories.length,
-      questionCount,
-    },
+    stats,
   };
 }
 

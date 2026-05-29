@@ -69,6 +69,15 @@ export interface HomepageStats {
   examCount: number;
   categoryCount: number;
   questionCount: number;
+  studentCount: number;
+}
+
+/** Stats block from GET /api/homepage or /api/general/info */
+export interface PlatformStatsPayload {
+  total_exams?: number;
+  total_questions?: number;
+  total_categories?: number;
+  total_students?: number;
 }
 
 export interface HomepageViewModel {

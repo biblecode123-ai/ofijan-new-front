@@ -48,12 +48,6 @@ export default function HomeInteractive({
     [data.categories, isPremium],
   );
 
-  const stats = {
-    examCount: data.exams.length,
-    categoryCount: categories.length,
-    questionCount: data.exams.reduce((s, e) => s + e.totalQuestions, 0),
-  };
-
   return (
     <>
       <div className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20">
@@ -74,7 +68,7 @@ export default function HomeInteractive({
         </p>
       </div>
 
-      <StatsSection derivedCounts={stats} />
+      <StatsSection platformStats={data.stats} />
 
       <div className="flex items-center justify-center gap-4 mb-8">
         <button

@@ -1,5 +1,12 @@
 /** Shared index-page data shape and normalizers (server + client). */
 
+export interface PlatformStatsRaw {
+  total_exams?: number;
+  total_questions?: number;
+  total_categories?: number;
+  total_students?: number;
+}
+
 export interface IndexData {
   categories: unknown[];
   exams: unknown[];
@@ -7,6 +14,7 @@ export interface IndexData {
   scholarships: unknown[];
   testimonials: unknown[];
   departments: unknown[];
+  stats?: PlatformStatsRaw;
 }
 
 const EMPTY_INDEX: IndexData = {
@@ -60,6 +68,7 @@ export function buildIndexData(parts: {
   scholarships?: unknown;
   testimonials?: unknown;
   departments?: unknown;
+  stats?: PlatformStatsRaw;
 }): IndexData {
   let categories = unwrapList(parts.categories);
   if (categories.length === 0) {
@@ -75,6 +84,7 @@ export function buildIndexData(parts: {
     scholarships: unwrapList(parts.scholarships),
     testimonials: unwrapList(parts.testimonials),
     departments: unwrapList(parts.departments),
+    stats: parts.stats,
   };
 }
 

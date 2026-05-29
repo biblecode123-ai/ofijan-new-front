@@ -682,6 +682,7 @@ export const indexAPI: IndexAPI = {
           scholarships: bundle.scholarships ?? [],
           testimonials: bundle.testimonials ?? [],
           departments: bundle.departments ?? [],
+          stats: bundle.stats,
         };
       }
     } catch {

@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { BookOpen, FileText, Layout, Users } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
+import type { HomepageStats } from "../lib/homeTypes";
+import { mapPlatformStats } from "../lib/normalizeHomeData";
 
 interface Stat {
   id: string;
@@ -13,12 +15,8 @@ interface Stat {
 }
 
 export interface StatsSectionProps {
-  /** When true, uses derived counts only — no extra API round-trip on the homepage. */
-  derivedCounts?: {
-    examCount?: number;
-    categoryCount?: number;
-    questionCount?: number;
-  };
+  /** Platform-wide totals from GET /api/homepage `stats` (preferred). */
+  platformStats?: HomepageStats;
 }
 
 const DEFAULT_STATS: Stat[] = [
@@ -52,49 +50,41 @@ const DEFAULT_STATS: Stat[] = [
   },
 ];
 
-function formatStatValue(val: string | number): string | number {
-  if (typeof val === "number") {
-    return val >= 1000 ? `${(val / 1000).toFixed(1)}k+` : val.toString();
-  }
-  if (typeof val === "string" && !Number.isNaN(Number(val.replace(/[,+]/g, "")))) {
-    const num = Number(val.replace(/[,+]/g, ""));
-    if (num >= 1000) return `${(num / 1000).toFixed(1)}k+`;
-  }
-  return val;
+function formatCount(value: number, fallback: string | number): string | number {
+  if (!value || value <= 0) return fallback;
+  if (value >= 1000) return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}k+`;
+  return value.toLocaleString();
 }
 
-const StatsSection: React.FC<StatsSectionProps> = ({ derivedCounts }) => {
-  const [stats, setStats] = useState<Stat[]>(DEFAULT_STATS);
+function statsToDisplay(platform: HomepageStats): Stat[] {
+  return [
+    {
+      ...DEFAULT_STATS[0],
+      value: formatCount(platform.examCount, DEFAULT_STATS[0].value),
+    },
+    {
+      ...DEFAULT_STATS[1],
+      value: formatCount(platform.questionCount, DEFAULT_STATS[1].value),
+    },
+    {
+      ...DEFAULT_STATS[2],
+      value: formatCount(platform.categoryCount, DEFAULT_STATS[2].value),
+    },
+    {
+      ...DEFAULT_STATS[3],
+      value: formatCount(platform.studentCount, DEFAULT_STATS[3].value),
+    },
+  ];
+}
+
+const StatsSection: React.FC<StatsSectionProps> = ({ platformStats }) => {
+  const [stats, setStats] = useState<Stat[]>(
+    platformStats ? statsToDisplay(platformStats) : DEFAULT_STATS,
+  );
 
   useEffect(() => {
-    if (derivedCounts) {
-      const questionTotal = derivedCounts.questionCount ?? 0;
-      setStats([
-        {
-          ...DEFAULT_STATS[0],
-          value:
-            derivedCounts.examCount && derivedCounts.examCount > 0
-              ? derivedCounts.examCount.toLocaleString()
-              : DEFAULT_STATS[0].value,
-        },
-        {
-          ...DEFAULT_STATS[1],
-          value:
-            questionTotal > 0
-              ? questionTotal >= 1000
-                ? `${Math.floor(questionTotal / 1000)}k+`
-                : questionTotal.toLocaleString()
-              : DEFAULT_STATS[1].value,
-        },
-        {
-          ...DEFAULT_STATS[2],
-          value:
-            derivedCounts.categoryCount && derivedCounts.categoryCount > 0
-              ? String(derivedCounts.categoryCount)
-              : DEFAULT_STATS[2].value,
-        },
-        DEFAULT_STATS[3],
-      ]);
+    if (platformStats && platformStats.examCount > 0) {
+      setStats(statsToDisplay(platformStats));
       return;
     }
 
@@ -102,56 +92,22 @@ const StatsSection: React.FC<StatsSectionProps> = ({ derivedCounts }) => {
       try {
         const statsRes = await apiClient.index.getDashboardStats();
         const data = (statsRes.data || {}) as Record<string, unknown>;
-
-        let categoryCount = Number(data.total_categories || data.categories_count || 0);
-        if (categoryCount === 0) {
-          try {
-            const categoriesRes = await apiClient.index.getCategories();
-            categoryCount = (categoriesRes.data || []).length;
-          } catch {
-            /* use default */
-          }
+        const mapped = mapPlatformStats({
+          total_exams: Number(data.total_exams ?? data.exams_count ?? 0),
+          total_questions: Number(data.total_questions ?? data.questions_count ?? 0),
+          total_categories: Number(data.total_categories ?? data.categories_count ?? 0),
+          total_students: Number(data.total_students ?? data.active_students ?? 0),
+        });
+        if (mapped.examCount > 0) {
+          setStats(statsToDisplay(mapped));
         }
-
-        const newStats: Stat[] = [
-          {
-            id: "exams",
-            label: "Total Exams",
-            value: (data.total_exams || data.exams_count || "500+") as string | number,
-            icon: <FileText className="w-8 h-8" />,
-            color: "blue",
-          },
-          {
-            id: "questions",
-            label: "Practice Questions",
-            value: (data.total_questions || data.questions_count || "25,000+") as string | number,
-            icon: <BookOpen className="w-8 h-8" />,
-            color: "purple",
-          },
-          {
-            id: "categories",
-            label: "Exam Categories",
-            value: categoryCount > 0 ? categoryCount.toString() : "8",
-            icon: <Layout className="w-8 h-8" />,
-            color: "green",
-          },
-          {
-            id: "students",
-            label: "Active Students",
-            value: (data.total_students || data.active_students || "8,500+") as string | number,
-            icon: <Users className="w-8 h-8" />,
-            color: "orange",
-          },
-        ];
-
-        setStats(newStats.map((stat) => ({ ...stat, value: formatStatValue(stat.value) })));
       } catch {
         /* keep defaults */
       }
     };
 
     void fetchStats();
-  }, [derivedCounts]);
+  }, [platformStats]);
 
   return (
     <section className="py-12 bg-white">
