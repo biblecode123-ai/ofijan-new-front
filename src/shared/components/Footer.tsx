@@ -7,7 +7,13 @@ import { useAuth } from "../contexts/AuthContext";
 
 export default function Footer() {
   const { user } = useAuth();
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>(() => {
+    if (typeof window !== 'undefined') {
+      const cached = sessionStorage.getItem('footer_categories');
+      if (cached) try { return JSON.parse(cached); } catch {}
+    }
+    return [];
+  });
 
   useEffect(() => {
     async function fetchCategories() {
@@ -17,18 +23,19 @@ export default function Footer() {
           const isPremium = !!(user?.is_premium);
           const filtered = catRes.data.filter((c: any) => {
             const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-            // Quiz category is premium-only
             if (slug.includes('quiz')) return isPremium;
             return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
           });
-          setCategories(filtered.slice(0, 6));
+          const sliced = filtered.slice(0, 6);
+          setCategories(sliced);
+          sessionStorage.setItem('footer_categories', JSON.stringify(sliced));
         }
       } catch (err) {
         console.warn("Footer categories not available");
       }
     }
-    fetchCategories();
-  }, [user?.is_premium]);
+    if (categories.length === 0) fetchCategories();
+  }, [user?.is_premium, categories.length]);
 
   return (
     <footer className="bg-[#594fb6]">

@@ -1,10 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     optimizeCss: true,
     optimizePackageImports: ['lucide-react'],
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
   },
   compiler: {
     removeConsole: {

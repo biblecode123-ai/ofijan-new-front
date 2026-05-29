@@ -23,10 +23,19 @@ export default function AdPopup() {
 
   useEffect(() => {
     if (isPremium) return;
+
+    const cached = sessionStorage.getItem('popup_ad');
+    if (cached) {
+      try { setAd(JSON.parse(cached)); return; } catch {}
+    }
+
     adsAPI.getActiveAds('content').then((res) => {
       if (!res.data || res.data.length === 0) return;
       const popup = (res.data as Ad[]).find((a) => a.ad_type === 'popup');
-      if (popup) setAd(popup);
+      if (popup) {
+        setAd(popup);
+        sessionStorage.setItem('popup_ad', JSON.stringify(popup));
+      }
     });
   }, [isPremium]);
 

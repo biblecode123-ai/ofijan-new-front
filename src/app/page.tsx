@@ -1,8 +1,9 @@
 import HomePage from "@apps/home/pages/HomeEnhanced";
 import { indexAPI } from "@shared/lib/apiClient";
 
+export const revalidate = 60;
+
 export default async function Home() {
-  // Prefetch data on the server for better performance and SEO
   const initialData = await indexAPI.getIndexData();
   
   return (

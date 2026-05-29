@@ -223,7 +223,7 @@ type ApiErrorWithProps = Error & Partial<ApiError> & { status?: number };
 /**
  * Core fetch function with authentication and error handling
  */
-async function fetchAPI<T = unknown>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export async function fetchAPI<T = unknown>(endpoint: string, options: RequestInit = {}): Promise<T> {
    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
    
    const headers: Record<string, string> = {

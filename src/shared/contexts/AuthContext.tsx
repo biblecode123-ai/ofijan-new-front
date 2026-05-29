@@ -82,66 +82,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  // Hydrate from localStorage first (instant), then validate with the server.
+  // Hydrate from localStorage first (instant), then validate with the server lazily.
   const bootstrap = useCallback(async () => {
     // 1. Instant hydration from localStorage (avoids flash of logged-out UI)
-    let hasCachedUser = false;
     if (typeof window !== "undefined") {
       const cached = localStorage.getItem("user");
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
-          // Re-normalise in case an old format was stored
           setUser(normalizeUser(parsed));
-          hasCachedUser = true;
         } catch {
           localStorage.removeItem("user");
         }
       }
     }
 
-    // 2. Server validation via /api/auth/me (uses the httpOnly cookie)
-    try {
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const res = await fetch("/api/auth/me", {
-        credentials: "include",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const rawUser = data.user ?? null;
-        if (rawUser) {
-          const normalized = normalizeUser(rawUser);
-          setUser(normalized);
-          localStorage.setItem("user", JSON.stringify(normalized));
+    setIsLoading(false);
+
+    // 2. Deferred server validation — runs after render, doesn't block UI
+    setTimeout(async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch("/api/auth/me", {
+          credentials: "include",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const rawUser = data.user ?? null;
+          if (rawUser) {
+            const normalized = normalizeUser(rawUser);
+            setUser(normalized);
+            localStorage.setItem("user", JSON.stringify(normalized));
+          } else {
+            setUser(null);
+            localStorage.removeItem("user");
+            localStorage.removeItem("token");
+          }
         } else {
-          // Server says no valid session – clear everything
-          setUser(null);
-          localStorage.removeItem("user");
-          localStorage.removeItem("token");
+          const hasToken = localStorage.getItem("token");
+          const hasCachedUser = !!localStorage.getItem("user");
+          if (!hasToken || !hasCachedUser) {
+            setUser(null);
+            localStorage.removeItem("user");
+            localStorage.removeItem("token");
+          }
         }
-      } else {
-        // 401 or other error – keep cached user if we have one and a token
-        const hasToken = localStorage.getItem("token");
-        if (!hasToken || !hasCachedUser) {
-          setUser(null);
-          localStorage.removeItem("user");
-          localStorage.removeItem("token");
-        }
-        // If we have both token and cached user, keep them (offline mode)
+      } catch {
+        // Network error – keep cached user so the app works offline
       }
-    } catch (error) {
-      // Network error – keep cached user so the app works offline
-      console.warn('Auth validation failed, keeping cached user:', error);
-      // Only clear if we don't have a cached user
-      if (!hasCachedUser) {
-        setUser(null);
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    }, 0);
   }, []);
 
   useEffect(() => {
