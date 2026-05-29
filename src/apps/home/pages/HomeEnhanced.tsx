@@ -14,6 +14,7 @@ interface Category {
   description?: string;
   icon?: React.ReactNode;
   exam_count?: number;
+  attempt_count?: number;
   total_questions?: number;
   avg_duration?: number;
   slug?: string;
@@ -142,6 +143,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
       slug: cat.slug || '',
       description: cat.description || '',
       exam_count: Number(cat.exam_count || 0),
+      attempt_count: Number(cat.attempt_count || 0),
       total_questions: Number(cat.total_questions || 0),
       avg_duration: Number(cat.avg_duration || 0),
       icon: getCategoryIcon(cat.name || cat.category_name || 'Unknown')
@@ -946,8 +948,11 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                   <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Popular Exam Categories</h2>
                   <p className="text-gray-600 mt-1 text-lg font-medium">Most attempted exam categories by our students</p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {categories.slice(0, 4).map((cat) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {categories
+                    .filter((cat: any) => Number(cat.attempt_count || cat.exam_count || cat.exams_count || 0) > 0)
+                    .sort((a: any, b: any) => (Number(b.attempt_count || b.exam_count || b.exams_count || 0)) - (Number(a.attempt_count || a.exam_count || a.exams_count || 0)))
+                    .slice(0, 3).map((cat) => {
                     const slug = (cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
                     return (
                       <Link
@@ -964,7 +969,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
                         </div>
                         <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">{cat.name}</h3>
                         <div className="flex items-center justify-center gap-3 text-sm text-gray-500">
-                          <span>{cat.exam_count || 0} exams</span>
+                          <span>{cat.attempt_count || cat.exam_count || 0} {cat.attempt_count ? 'attempts' : 'exams'}</span>
                           {(cat.total_questions || 0) > 0 && <span className="w-1 h-1 bg-gray-300 rounded-full" />}
                           {(cat.total_questions || 0) > 0 && <span>{cat.total_questions} questions</span>}
                         </div>
