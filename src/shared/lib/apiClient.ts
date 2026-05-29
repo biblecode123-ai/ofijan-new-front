@@ -822,16 +822,14 @@ export const indexAPI: IndexAPI = {
         } catch { /* auth endpoint may fail for guests */ }
       }
 
-      // Fallback: fetch public exams and filter by department name
-      if (!exams.length && dept?.name) {
+      // Fallback: fetch all exams (has department field) and filter by department id
+      if (!exams.length && dept?.id) {
         try {
-          const publicRes = await fetchAPI<any>('/exams/public');
-          const publicExams = publicRes?.data || publicRes?.exams || (Array.isArray(publicRes) ? publicRes : []);
-          const deptName = dept.name.toLowerCase().trim();
-          exams = (Array.isArray(publicExams) ? publicExams : []).filter((e: any) => {
-            const examDept = String(e.department_name || e.department || '').toLowerCase().trim();
-            if (!examDept) return false;
-            return examDept === deptName || examDept.includes(deptName);
+          const allRes = await fetchAPI<any>('/exams?per_page=500');
+          const allExams = allRes?.data || allRes?.exams || (Array.isArray(allRes) ? allRes : []);
+          exams = (Array.isArray(allExams) ? allExams : []).filter((e: any) => {
+            const examDeptId = e.department?.id || e.department_id;
+            return String(examDeptId) === String(dept.id);
           });
         } catch { /* ignore fallback failure */ }
       }
