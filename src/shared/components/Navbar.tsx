@@ -144,9 +144,6 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <Link href="/templates" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
                 PPT Templates
               </Link>
-              <Link href="/departments" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
-                Departments
-              </Link>
               <Link href="/study-materials" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
                 Study Material
               </Link>

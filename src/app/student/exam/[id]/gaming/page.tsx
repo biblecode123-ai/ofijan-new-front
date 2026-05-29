@@ -84,7 +84,7 @@ const GamingMode: React.FC = () => {
         setExam(examData);
         
         // Start exam attempt
-        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'gaming' });
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'gaming' }) as any;
         if (attemptRes) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           setTimeRemaining(examData.duration * 60); // Convert to seconds

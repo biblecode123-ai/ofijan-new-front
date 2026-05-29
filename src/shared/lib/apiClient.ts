@@ -296,7 +296,7 @@ interface AuthAPI {
     getUserFeedback: (userId: string | number) => Promise<any>;
     getExamAttempts: () => Promise<any>;
     submitAnswers: (attemptId: string | number, answers: unknown) => Promise<any>;
-    startExamAttempt: (id: string, mode?: string) => Promise<any>;
+    startExamAttempt: (id: string | number, data?: any) => Promise<any>;
     finishExamAttempt: (attemptId: string | number) => Promise<any>;
     getActivities: () => Promise<any>;
     getExamPreferences: () => Promise<any>;
@@ -560,7 +560,7 @@ export const authAPI: AuthAPI = {
         return { success: false, error: e };
       }
     },
-    startExamAttempt: async (id: string, mode: string = 'practice') => {
+    startExamAttempt: async (id: string | number, mode: string = 'practice') => {
       try {
         const res = await fetchAPI<any>(`/exams/${id}/start`, { method: 'POST', body: JSON.stringify({ mode }) });
         return { data: res.data || res, success: true };
@@ -1191,7 +1191,7 @@ export const apiClient = {
       }
     },
     getExamAttempts: attemptAPI.getMyAttempts,
-    startExamAttempt: async (examId: string | number, data?: any) => {
+    startExamAttempt: async (examId: string | number, data?: any): Promise<any> => {
       try {
         // Try student-specific endpoint first
         const res = await fetchAPI(`/student/exams/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) });
@@ -1224,11 +1224,11 @@ export const apiClient = {
         return await attemptAPI.submitExam(attemptId, data);
       }
     },
-    submitAnswers: async (attemptId: string | number, answers: any[]) => {
+    submitAnswers: async (attemptId: string | number, answers: any) => {
       try {
         // Submit each answer individually
         const results = await Promise.allSettled(
-          answers.map(answer => attemptAPI.submitAnswer(answer))
+          answers.map((answer: any) => attemptAPI.submitAnswer(answer))
         );
         const failed = results.filter(r => r.status === 'rejected');
         if (failed.length > 0) {
