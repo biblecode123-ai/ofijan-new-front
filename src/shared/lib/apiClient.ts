@@ -678,7 +678,7 @@ export const indexAPI: IndexAPI = {
         fetchAPI('/posts?featured=true&per_page=6'),
         fetchAPI('/scholarships?status=active&per_page=6'),
         fetchAPI('/testimonials/published?per_page=3'),
-        fetch('/api/departments').then(r => r.ok ? r.json() : Promise.reject())
+        fetchAPI<any>('/dept-list').then(r => { const d = (r as any).data || r; return { data: Array.isArray(d) ? d : [] }; })
       ]);
 
       return {
@@ -797,23 +797,35 @@ export const indexAPI: IndexAPI = {
 
   getDepartmentExams: async (id: number | string) => {
     try {
+      let dept: any = null;
+
       const res = await fetch(`/api/departments?id=${id}`);
       if (res.ok) {
         const json = await res.json();
-        const dept = json.data || json;
-        return {
-          department: dept,
-          exams: (dept.exams || []).map((e: any) => ({
-            ...e,
-            totalQuestions: Number(e.questions_count || e.question_count || e.total_questions || 0) || 10,
-          }))
-        };
+        dept = json.data || json;
+      } else {
+        const res2 = await fetchAPI<any>(`/departments/${id}`);
+        dept = res2.data || res2;
       }
-      const res2 = await fetchAPI<any>(`/departments/${id}`);
-      const dept = res2.data || res2;
+
+      let exams = dept?.exams || [];
+
+      // Fallback: if dept has no exams attached, fetch public exams and filter by department name
+      if (!exams.length && dept?.name) {
+        try {
+          const publicRes = await fetchAPI<any>('/exams/public');
+          const publicExams = publicRes?.data || publicRes?.exams || (Array.isArray(publicRes) ? publicRes : []);
+          const deptName = dept.name.toLowerCase().trim();
+          exams = (Array.isArray(publicExams) ? publicExams : []).filter((e: any) => {
+            const examDept = String(e.department_name || e.department || '').toLowerCase().trim();
+            return examDept === deptName || examDept.includes(deptName) || deptName.includes(examDept);
+          });
+        } catch { /* ignore fallback failure */ }
+      }
+
       return {
-        department: dept,
-        exams: (dept.exams || []).map((e: any) => ({
+        department: dept || null,
+        exams: (exams || []).map((e: any) => ({
           ...e,
           totalQuestions: Number(e.questions_count || e.question_count || e.total_questions || 0) || 10,
         }))
