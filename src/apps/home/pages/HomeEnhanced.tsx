@@ -328,7 +328,7 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
 
   useEffect(() => {
     async function fetchData() {
-      if (initialData) return; // Skip fetching if we already have server-side data
+      if (initialData && (initialData.categories?.length > 0 || initialData.exams?.length > 0)) return; // Skip if SSR already has data
       try {
         setLoading(true);
         console.log('Fetching data from API...');
