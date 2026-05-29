@@ -1,12 +1,35 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Component, type ReactNode } from 'react';
 import { ArrowLeft, Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import SearchBar from '@shared/components/SearchBar';
 import Loader from '@shared/components/Loader';
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+          <div className="text-center max-w-md">
+            <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h2>
+            <p className="text-gray-500 mb-6">Unable to load this department. Please try again.</p>
+            <Link href="/departments" className="text-primary hover:underline font-medium">Back to Departments</Link>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface ExamItem {
   id: string;
@@ -19,7 +42,7 @@ interface ExamItem {
   isPremium: boolean;
 }
 
-export default function DepartmentExamsPage({ id }: { id: string }) {
+function DepartmentExamsPageContent({ id }: { id: string }) {
   const [department, setDepartment] = useState<any>(null);
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,13 +51,14 @@ export default function DepartmentExamsPage({ id }: { id: string }) {
     async function fetchData() {
       setLoading(true);
       const res = await apiClient.index.getDepartmentExams(id);
-      if (res.department) {
-        setDepartment(res.department);
-        const mapped = (res.exams || []).map((e: any) => ({
+      const dept = res.department;
+      if (dept) {
+        setDepartment(dept);
+        const mapped = (Array.isArray(res.exams) ? res.exams : []).map((e: any) => ({
           id: String(e.id),
           name: e.exam_title || e.name || 'Untitled Exam',
-          category: department?.name || e.category || 'General',
-          topic: e.topic || department?.name || 'General',
+          category: dept?.name || e.category || 'General',
+          topic: e.topic || dept?.name || 'General',
           totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 10),
           duration: Number(e.duration || e.total_time || 60),
           hasGamingMode: Boolean(e.hasGamingMode ?? true),
@@ -111,5 +135,13 @@ export default function DepartmentExamsPage({ id }: { id: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+export default function DepartmentExamsPage({ id }: { id: string }) {
+  return (
+    <ErrorBoundary>
+      <DepartmentExamsPageContent id={id} />
+    </ErrorBoundary>
   );
 }

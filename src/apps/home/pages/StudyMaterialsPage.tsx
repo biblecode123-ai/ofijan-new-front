@@ -22,25 +22,35 @@ export default function StudyMaterialsPage() {
         setError(null);
         
         const response = await apiClient.studyMaterials.list();
-        console.log('Study materials API response:', response);
         
-        // Handle both { data: [] } and direct [] formats
-        let data: StudyMaterial[];
+        // Handle paginated format: { success, data: { data: [...], total, ... } }
+        let rawList: any[] = [];
         if (Array.isArray(response)) {
-          data = response;
-        } else if (response && response.data && Array.isArray(response.data)) {
-          data = response.data;
-        } else {
-          console.warn('Unexpected API response format:', response);
-          data = [];
+          rawList = response;
+        } else if (response?.data) {
+          if (Array.isArray(response.data)) {
+            rawList = response.data;
+          } else if (response.data.data && Array.isArray(response.data.data)) {
+            rawList = response.data.data;
+          }
         }
         
-        console.log('Processed study materials data:', data);
+        // Map backend fields to StudyMaterial interface
+        const data: StudyMaterial[] = rawList.map((item: any) => ({
+          id: item.id,
+          title: item.title || 'Untitled',
+          description: item.description || '',
+          file_path: item.file_path || '',
+          material_type: (item.type || item.material_type || 'pdf') as StudyMaterial['material_type'],
+          category: item.department?.name || item.category || 'General',
+          download_count: item.download_count || 0,
+          is_active: Boolean(item.is_active),
+          created_at: item.created_at || '',
+        }));
+        
         setMaterials(data);
         
-        // Extract unique categories
-        const uniqueCategories = ['All', ...new Set(data.map((m: StudyMaterial) => m?.category).filter(Boolean) as string[])];
-        console.log('Extracted categories:', uniqueCategories);
+        const uniqueCategories = ['All', ...new Set(data.map((m: StudyMaterial) => m.category).filter(Boolean) as string[])];
         setCategories(uniqueCategories);
       } catch (err) {
         console.error('Failed to fetch study materials', err);

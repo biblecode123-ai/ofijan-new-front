@@ -810,7 +810,19 @@ export const indexAPI: IndexAPI = {
 
       let exams = dept?.exams || [];
 
-      // Fallback: if dept has no exams attached, fetch public exams and filter by department name
+      // If proxy returned no exams, try authenticated endpoint (may include exams)
+      if (!exams.length && dept) {
+        try {
+          const authRes = await fetchAPI<any>(`/departments/${id}`);
+          const authDept = authRes.data || authRes;
+          if (authDept?.exams?.length) {
+            exams = authDept.exams;
+            dept = authDept;
+          }
+        } catch { /* auth endpoint may fail for guests */ }
+      }
+
+      // Fallback: fetch public exams and filter by department name
       if (!exams.length && dept?.name) {
         try {
           const publicRes = await fetchAPI<any>('/exams/public');
@@ -818,7 +830,8 @@ export const indexAPI: IndexAPI = {
           const deptName = dept.name.toLowerCase().trim();
           exams = (Array.isArray(publicExams) ? publicExams : []).filter((e: any) => {
             const examDept = String(e.department_name || e.department || '').toLowerCase().trim();
-            return examDept === deptName || examDept.includes(deptName) || deptName.includes(examDept);
+            if (!examDept) return false;
+            return examDept === deptName || examDept.includes(deptName);
           });
         } catch { /* ignore fallback failure */ }
       }
@@ -1117,7 +1130,10 @@ export const studyMaterialAPI = {
   list: async (page = 1): Promise<any> => fetchAPI(`/study-materials?page=${page}`),
   getById: async (id: number | string): Promise<any> => fetchAPI(`/study-materials/${id}`),
   download: async (id: number | string): Promise<Blob> => {
-    const res = await fetch(`${BASE_URL}/study-materials/${id}/download`);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${BASE_URL}/study-materials/${id}/download`, { headers });
     return res.blob();
   }
 };
@@ -1296,14 +1312,13 @@ export const searchAPI = {
   search: async (query: string, page = 1): Promise<{ exams: any[]; departments: any[]; topics: any[] }> => {
     const q = query.trim().toLowerCase();
 
-    // Departments via local proxy (no auth required) — filtered by keyword
     let departments: any[] = [];
     try {
       const deptRes = await fetch('/api/departments');
       if (deptRes.ok) {
         const json = await deptRes.json();
         departments = (json.data || []).filter((d: any) =>
-          (d.name || '').toLowerCase().includes(q)
+          String(d.name || '').toLowerCase().includes(q)
         );
       }
     } catch { /* ignore */ }
@@ -1317,16 +1332,16 @@ export const searchAPI = {
       ? (examsRes.value?.data || examsRes.value?.exams || [])
       : [];
 
-    // Filter client-side (backend ?search= parameter may not filter reliably)
-    exams = exams.filter((e: any) =>
-      (e.exam_title || e.name || '').toLowerCase().includes(q) ||
-      (e.category?.name || e.category_name || e.category || '').toLowerCase().includes(q) ||
-      (e.topic || '').toLowerCase().includes(q)
-    );
+    exams = exams.filter((e: any) => {
+      const title = String(e.exam_title || e.name || '').toLowerCase();
+      const catName = e.category?.category_name || e.category?.name || e.category_name || '';
+      const topic = String(e.topic || '').toLowerCase();
+      return title.includes(q) || String(catName).toLowerCase().includes(q) || topic.includes(q);
+    });
 
     const topics = topicsRes.status === 'fulfilled'
       ? (topicsRes.value?.data || topicsRes.value?.topics || []).filter((t: any) =>
-          (t.topic_name || t.name || '').toLowerCase().includes(q)
+          String(t.topic_name || t.name || '').toLowerCase().includes(q)
         )
       : [];
 
