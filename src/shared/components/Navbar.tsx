@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, Building2 } from 'lucide-react';
+import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, Building2, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,6 +14,7 @@ interface NavbarProps {
 export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const { logout } = useAuth();
 
   useEffect(() => {
@@ -164,7 +165,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                     <UserIcon className="w-4 h-4" />
                   </Link>
                   <button 
-                    onClick={() => logout()}
+                    onClick={() => setShowLogoutModal(true)}
                     className="p-2 hover:text-red-400 hover:bg-white/10 rounded-lg transition"
                     title="Logout"
                   >
@@ -221,7 +222,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 ) : (
                   <div className="space-y-2">
                     <Link href={`/${userRole}/dashboard`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Dashboard</Link>
-                    <button onClick={() => logout()} className="w-full py-2.5 bg-white/5 rounded-xl text-red-400 font-medium hover:bg-white/10 transition text-sm">Logout</button>
+                    <button onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }} className="w-full py-2.5 bg-white/5 rounded-xl text-red-400 font-medium hover:bg-white/10 transition text-sm">Logout</button>
                   </div>
                 )}
               </div>
@@ -229,6 +230,39 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
           </div>
         )}
       </nav>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLogoutModal(false)} />
+          <div className="relative bg-gray-900 border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
+                <AlertTriangle className="w-6 h-6 text-red-400" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">Logout</h3>
+              <p className="text-sm text-gray-400 mb-6">Are you sure you want to logout?</p>
+              <div className="flex gap-3 w-full">
+                <button
+                  onClick={() => setShowLogoutModal(false)}
+                  className="flex-1 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setShowLogoutModal(false);
+                    logout();
+                  }}
+                  className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition text-sm"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

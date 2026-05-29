@@ -34,17 +34,22 @@ export async function POST(request: Request) {
       }, { status: response.status });
     }
 
-    const nextResponse = NextResponse.json({ user: data.user, token: data.token }, { status: 201 });
+    const tokenPayload = data.token || data.access_token || data.data?.token || data.data?.access_token;
+    const userPayload = data.user || data.data?.user;
 
-    nextResponse.cookies.set({
-      name: "ofijan_token",
-      value: data.token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: "/",
-    });
+    const nextResponse = NextResponse.json({ user: userPayload, token: tokenPayload }, { status: 201 });
+
+    if (tokenPayload) {
+      nextResponse.cookies.set({
+        name: "ofijan_token",
+        value: tokenPayload,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+        path: "/",
+      });
+    }
 
     return nextResponse;
   } catch (error) {

@@ -5,7 +5,7 @@ const OFIJAN_API_BASE = "https://ofijan.barakaagroplc.com/api";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password } = body;
+      const { email, password, remember_me } = body;
 
     if (!email || !password) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         "Accept": "application/json"
       },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, remember_me }),
     });
 
     const data = await response.json();

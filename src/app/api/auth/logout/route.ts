@@ -3,11 +3,18 @@ import { deleteSession, SESSION_COOKIE_NAME } from "@shared/lib/auth/server";
 
 export async function POST(request: Request) {
   const cookieHeader = request.headers.get("cookie") ?? "";
-  const token = cookieHeader
+  let token = cookieHeader
     .split(";")
     .map((v) => v.trim())
     .find((v) => v.startsWith(`${SESSION_COOKIE_NAME}=`))
     ?.split("=")[1];
+
+  if (!token) {
+    const authHeader = request.headers.get("Authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.substring(7);
+    }
+  }
 
   if (token) {
     await deleteSession(token);
