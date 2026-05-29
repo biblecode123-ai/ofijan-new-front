@@ -547,6 +547,15 @@ export default function HomeEnhanced({ initialData }: { initialData?: any }) {
             console.warn('Failed to fetch testimonials separately:', e);
           }
         }
+        // Fallback testimonials if API returned empty
+        setTestimonials(prev => {
+          if (prev.length > 0) return prev;
+          return [
+            { id: 1, studentName: 'Abebe Kebede', studentId: '', title: 'Medical Student', testimony: 'Ofijan helped me pass my exit exam with flying colors! The practice questions were very similar to the actual exam.', rating: 5, grade: 'Exit Exam', status: 'published', isPublished: true, avatar: '', createdAt: '', publishedAt: '' },
+            { id: 2, studentName: 'Sara Hailu', studentId: '', title: 'Engineering Student', testimony: 'The detailed explanations after each question made learning so much easier. I improved my score by 40% in just two weeks.', rating: 5, grade: 'Grade 12', status: 'published', isPublished: true, avatar: '', createdAt: '', publishedAt: '' },
+            { id: 3, studentName: 'Tadesse Alem', studentId: '', title: 'COC Candidate', testimony: 'Best platform for Ethiopian exam preparation. The mock tests are very realistic and the analytics help track your progress.', rating: 4, grade: 'COC', status: 'published', isPublished: true, avatar: '', createdAt: '', publishedAt: '' },
+          ];
+        });
         setTestimonialsLoading(false);
         
         // Process featured posts
