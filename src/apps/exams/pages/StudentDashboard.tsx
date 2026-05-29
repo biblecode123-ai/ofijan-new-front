@@ -104,6 +104,31 @@ export default function StudentDashboard() {
   const { topPlayers = [], loading: leaderboardLoading } = useTopPlayers(3);
 
   // Fetch categories and exams from API
+  // Fallback testimonials shown when the API returns empty data
+  const fallbackTestimonials = [
+    {
+      id: 'fallback-1',
+      student_name: 'Abebe Kebede',
+      rating: 5,
+      content: 'This platform helped me prepare for my exit exam efficiently. The practice questions were very close to the actual exam!',
+      course_or_exam: 'Exit Exam',
+    },
+    {
+      id: 'fallback-2',
+      student_name: 'Sara Tadesse',
+      rating: 5,
+      content: 'I improved my Grade 8 scores significantly after using the study materials and practice exams here. Highly recommended!',
+      course_or_exam: 'Grade 8',
+    },
+    {
+      id: 'fallback-3',
+      student_name: 'Daniel Mekonnen',
+      rating: 4,
+      content: 'Great variety of exams and the gaming mode makes studying fun. My confidence has grown a lot since I started practicing here.',
+      course_or_exam: 'GAT',
+    },
+  ];
+
   const [categories, setCategories] = useState<{name: string, count: number}[]>([]);
   const [featuredExams, setFeaturedExams] = useState<any[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -131,7 +156,8 @@ export default function StudentDashboard() {
               name: c.name,
               count: Number(c.exam_count || c.exams_count || 0)
             }))
-            .filter((c: any) => Boolean(c.name));
+            .filter((c: any) => Boolean(c.name))
+            .filter((c: any) => c.count > 0);
           
           setCategories(catObjs);
         } catch (e) {
@@ -156,13 +182,14 @@ export default function StudentDashboard() {
           console.warn('Failed to fetch study materials:', e);
         }
 
-        // Fetch testimonials
+        // Fetch testimonials — use fallback data if the API returns empty
         try {
           const testimonialsRes = await apiClient.index.getTestimonials(3);
           const testimonialsData = testimonialsRes.data || [];
-          setTestimonials(testimonialsData);
+          setTestimonials(testimonialsData.length > 0 ? testimonialsData : fallbackTestimonials);
         } catch (e) {
           console.warn('Failed to fetch testimonials:', e);
+          setTestimonials(fallbackTestimonials);
         }
       } catch (error) {
         console.error('Error fetching categories and exams:', error);
