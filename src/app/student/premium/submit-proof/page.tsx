@@ -305,27 +305,27 @@ export default function PaymentProofPage() {
               <h1 className="text-3xl font-bold text-gray-900 mb-6">
                 Submit Payment Proof
               </h1>
-              
-              {plan && (
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-6 mb-6">
-                  <h2 className="text-xl font-semibold text-purple-900 mb-2">
-                    {plan.name} - {plan.price} ETB
-                  </h2>
-                  <p className="text-purple-700">
-                    {plan.duration_days} days premium access
-                  </p>
-                </div>
-              )}
 
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Transaction ID */}
-                <div>
-                  <label htmlFor="transaction_id" className="block text-sm font-medium text-gray-700 mb-2">
-                    Transaction ID *
-                  </label>
-                  <input
-                    type="text"
-                    id="transaction_id"
+                {plan && (
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-6 mb-6">
+                    <h2 className="text-xl font-semibold text-purple-900 mb-2">
+                      {plan.name} - {plan.price} ETB
+                    </h2>
+                    <p className="text-purple-700">
+                      {plan.duration_days} days premium access
+                    </p>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Transaction ID */}
+                  <div>
+                    <label htmlFor="transaction_id" className="block text-sm font-medium text-gray-700 mb-2">
+                      Transaction ID *
+                    </label>
+                    <input
+                      type="text"
+                      id="transaction_id"
                     value={formData.transaction_id}
                     onChange={(e) => handleInputChange('transaction_id', e.target.value)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
@@ -349,9 +349,7 @@ export default function PaymentProofPage() {
                     <option value="">Select payment method</option>
                     <option value="telebirr">Telebirr</option>
                     <option value="cbe">CBE Bank</option>
-                    <option value="chapa">Chapa</option>
-                    <option value="mobile">Mobile Banking</option>
-                    <option value="bank">Bank Transfer</option>
+                  
                   </select>
                 </div>
 
@@ -477,6 +475,6 @@ export default function PaymentProofPage() {
           </div>
         </div>
       </div>
-    </StudentLayout>
+      </StudentLayout>
   );
 }
