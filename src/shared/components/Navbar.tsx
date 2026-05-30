@@ -64,9 +64,14 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               </Link>
 
               {user?.is_premium && (
-                <Link href="/study-materials" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
-                  Study Material
-                </Link>
+                <>
+                  <Link href="/study-materials" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
+                    Study Material
+                  </Link>
+                  <Link href="/student/leaderboard" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
+                    Leaderboard
+                  </Link>
+                </>
               )}
 
               <Link href="/pricing" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
@@ -132,7 +137,12 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 Home
               </Link>
 
-              <Link href="/study-materials" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Study Material</Link>
+              {user?.is_premium && (
+                <>
+                  <Link href="/study-materials" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Study Material</Link>
+                  <Link href="/student/leaderboard" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Leaderboard</Link>
+                </>
+              )}
 
               <Link href="/pricing" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Pricing</Link>
 
