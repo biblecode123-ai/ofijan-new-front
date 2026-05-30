@@ -92,6 +92,7 @@ const FAQ_ITEMS = [
 ];
 
 export default function PricingPage() {
+  const { isLoggedIn } = useAuth();
   const [plans, setPlans] = useState<PlanData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,62 +108,11 @@ export default function PricingPage() {
         if (Array.isArray(rawPlans) && rawPlans.length > 0) {
           setPlans(rawPlans);
         } else {
-          // Fallback plans if API returns empty
-          setPlans([
-            {
-              id: 1,
-              name: "Free",
-              price: 0,
-              currency: "ETB",
-              duration_days: 365,
-              billing_cycle: "yearly",
-              is_premium: false,
-              description: "Get started with basic exam preparation",
-              is_active: true,
-              features: {},
-            },
-            {
-              id: 2,
-              name: "Premium",
-              price: 200,
-              currency: "ETB",
-              duration_days: 365,
-              billing_cycle: "yearly",
-              is_premium: true,
-              description: "Unlock the full power of Ofijan",
-              is_active: true,
-              features: {},
-            },
-          ]);
+          setError("No pricing plans available. Please contact support.");
         }
       } catch (err) {
-        console.warn("Failed to fetch plans, using defaults:", err);
-        setPlans([
-          {
-            id: 1,
-            name: "Free",
-            price: 0,
-            currency: "ETB",
-            duration_days: 365,
-            billing_cycle: "yearly",
-            is_premium: false,
-            description: "Get started with basic exam preparation",
-            is_active: true,
-            features: {},
-          },
-          {
-            id: 2,
-            name: "Premium",
-            price: 200,
-            currency: "ETB",
-            duration_days: 365,
-            billing_cycle: "yearly",
-            is_premium: true,
-            description: "Unlock the full power of Ofijan",
-            is_active: true,
-            features: {},
-          },
-        ]);
+        console.error("Failed to fetch plans:", err);
+        setError("Failed to load pricing. Please try again later.");
       } finally {
         setLoading(false);
       }
@@ -356,7 +306,7 @@ export default function PricingPage() {
               </div>
 
               <Link
-                href="/register"
+                href={isLoggedIn ? "/student/premium" : "/register"}
                 className="block w-full py-4 px-6 text-center bg-gradient-to-r from-primary to-purple-600 hover:from-primary-dark hover:to-purple-700 text-white font-bold rounded-2xl transition-all duration-300 mb-8 shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:scale-[1.02] group/btn"
               >
                 <span className="flex items-center justify-center gap-2">
