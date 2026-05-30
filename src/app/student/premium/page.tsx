@@ -2,7 +2,7 @@
 
 import StudentLayout from "@shared/components/StudentLayout";
 import { useState, useEffect } from "react";
-import { Crown, CheckCircle, Clock, Users, Star, Zap, Shield, BookOpen, Gamepad2, FileText, TrendingUp } from "lucide-react";
+import { Crown, CheckCircle, Clock, Users, Star, Zap, Shield, BookOpen, Gamepad2, FileText, TrendingUp, Upload, Camera, AlertCircle } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import { Plan } from "@shared/lib/apiTypes";
 import Loader from "@shared/components/Loader";
@@ -12,6 +12,17 @@ export default function PremiumUpgradePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+
+  // Payment proof submission state
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [formData, setFormData] = useState({
+    transaction_id: '',
+    payment_method: '',
+    screenshot: null as File | null,
+    notes: ''
+  });
 
   useEffect(() => {
     const fetchPlans = async () => {
@@ -35,26 +46,68 @@ export default function PremiumUpgradePage() {
     setSelectedPlan(plan);
   };
 
-  const handlePaymentInitiate = async () => {
+  const handlePaymentInitiate = () => {
     if (!selectedPlan) return;
+    setShowPaymentForm(true);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+      const maxSize = 4 * 1024 * 1024; // 4MB
+
+      if (!allowedTypes.includes(file.type)) {
+        setError('Please upload a valid image file (JPG, PNG)');
+        return;
+      }
+
+      if (file.size > maxSize) {
+        setError('File size must be less than 4MB');
+        return;
+      }
+
+      setFormData(prev => ({
+        ...prev,
+        screenshot: file
+      }));
+      setError(null);
+    }
+  };
+
+  const handleSubmitPaymentProof = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!selectedPlan) return;
+    if (!formData.screenshot) {
+      setError('Please upload a payment proof screenshot');
+      return;
+    }
+
+    setUploading(true);
+    setError(null);
 
     try {
-      const response = await apiClient.payment.initiate({
-        plan_id: selectedPlan.id,
-        payment_method: 'telebirr', // Default payment method
-        amount: selectedPlan.price,
-        currency: 'ETB'
-      });
-      if (response.success && response.data?.payment_url) {
-        // Redirect to payment URL
-        window.location.href = response.data.payment_url;
+      const formDataToSend = new FormData();
+      formDataToSend.append('plan_id', selectedPlan.id.toString());
+      formDataToSend.append('amount', selectedPlan.price.toString());
+      formDataToSend.append('transaction_id', formData.transaction_id);
+      formDataToSend.append('payment_method', formData.payment_method);
+      formDataToSend.append('screenshot', formData.screenshot);
+      formDataToSend.append('notes', formData.notes);
+
+      const response = await apiClient.payment.submitPaymentProof(formDataToSend);
+      if (response.success) {
+        setPaymentSuccess(true);
+        setShowPaymentForm(false);
       } else {
-        // Show manual payment instructions
-        setError("Payment initiation failed. Please follow manual payment instructions.");
+        setError(response.message || 'Failed to submit payment proof');
       }
     } catch (err) {
-      console.error("Failed to initiate payment:", err);
-      setError("Failed to initiate payment. Please try again.");
+      console.error('Error submitting payment proof:', err);
+      setError('Failed to submit payment proof. Please try again.');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -249,14 +302,16 @@ export default function PremiumUpgradePage() {
                   Telebirr
                 </h3>
                 <div className="space-y-3 text-sm text-blue-800">
-                  <p><strong>Account Name:</strong> Ofijan Official</p>
-                  <p><strong>Account Number:</strong> +251900123456</p>
+                  <p><strong>Account Name:</strong> Million Sime</p>
+                  <p><strong>Account Number:</strong> 0905180028</p>
                   <p><strong>Instructions:</strong></p>
                   <ol className="list-decimal list-inside space-y-2 ml-4">
                     <li>Open your Telebirr app</li>
-                    <li>Send payment to Ofijan Official account</li>
-                    <li>Include your student ID in the payment note</li>
+                    <li>Send payment to account</li>
+                   
                     <li>Take screenshot of payment confirmation</li>
+                    <li> send the receipt or screenshot </li>
+                    <li>wait untill you approved to preium</li>
                   </ol>
                 </div>
               </div>
@@ -268,14 +323,16 @@ export default function PremiumUpgradePage() {
                 </h3>
                 <div className="space-y-3 text-sm text-green-800">
                   <p><strong>Bank Name:</strong> Commercial Bank of Ethiopia</p>
-                  <p><strong>Account Name:</strong> Ofijan Technologies PLC</p>
-                  <p><strong>Account Number:</strong> 1000123456789</p>
+                  <p><strong>Account Name:</strong> Kebede Guta</p>
+                  <p><strong>Account Number:</strong> 1000180359064</p>
                   <p><strong>Instructions:</strong></p>
                   <ol className="list-decimal list-inside space-y-2 ml-4">
-                    <li>Visit any CBE branch</li>
-                    <li>Deposit payment to Ofijan account</li>
-                    <li>Include your Student ID in the deposit slip</li>
+                    <li>Visit any CBE branch or mobile banking </li>
+                    <li>Deposit payment to  account</li>
+                    <li>Include your name in the deposit slip</li>
                     <li>Keep the deposit receipt</li>
+                    <li> send the receipt or screenshot </li>
+                    <li>wait untill you approved to preium</li>
                   </ol>
                 </div>
               </div>
@@ -305,7 +362,7 @@ export default function PremiumUpgradePage() {
                 className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 px-8 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-3"
               >
                 <Crown className="w-5 h-5" />
-                Upgrade to Premium - {selectedPlan.price} ETB
+                I Have Made Payment - Submit Proof
               </button>
             </div>
           </div>
