@@ -11,6 +11,8 @@ import AIExplanationCard from '@shared/components/AIExplanationCard';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
+import PremiumPromoModal from '@shared/components/PremiumPromoModal';
+import { usePremiumPromo } from '@shared/hooks/usePremiumPromo';
 
 const AI_PROMPT = `# AI Question Explanation Prompt
 
@@ -67,6 +69,7 @@ export default function StudyMode() {
   const [showFeedback, setShowFeedback] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
+  const { showPromo, dismissPromo, trackQuestionAttempt } = usePremiumPromo();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -203,6 +206,7 @@ export default function StudyMode() {
   const handleSubmit = () => {
     if (selectedAnswer !== null) {
       setShowFeedback(true);
+      trackQuestionAttempt();
     }
   };
 
@@ -472,6 +476,9 @@ export default function StudyMode() {
           onSubmitted={() => setShowFeedbackModal(false)}
         />
       )}
+
+      {/* Premium Promo Modal */}
+      {showPromo && <PremiumPromoModal onClose={dismissPromo} />}
     </div>
   );
 }

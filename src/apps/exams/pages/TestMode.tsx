@@ -6,6 +6,8 @@ import Navbar from '@shared/components/Navbar';
 import { apiClient } from '@shared/lib/apiClient';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
+import PremiumPromoModal from '@shared/components/PremiumPromoModal';
+import { usePremiumPromo } from '@shared/hooks/usePremiumPromo';
 
 export default function TestMode() {
   const { id } = useParams();
@@ -54,6 +56,7 @@ export default function TestMode() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const { showPromo, dismissPromo, trackQuestionAttempt } = usePremiumPromo();
 
   useEffect(() => {
     const fetchExam = async () => {
@@ -192,6 +195,10 @@ export default function TestMode() {
   
   const handleSelectAnswer = (answer: number | string) => {
     setAnswers({ ...answers, [currentQuestionIndex]: answer });
+    // Only track if this is a new answer (not changing an existing one)
+    if (answers[currentQuestionIndex] === undefined) {
+      trackQuestionAttempt();
+    }
   };
 
   const handleSubmit = () => {
@@ -440,6 +447,9 @@ export default function TestMode() {
           onSubmitted={() => setShowFeedbackModal(false)}
         />
       )}
+
+      {/* Premium Promo Modal */}
+      {showPromo && <PremiumPromoModal onClose={dismissPromo} />}
     </div>
   );
 }

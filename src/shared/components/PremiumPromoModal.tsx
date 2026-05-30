@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from 'react';
+import { Crown, Zap, X, Check } from 'lucide-react';
+import Link from 'next/link';
+
+interface PremiumPromoModalProps {
+  onClose: () => void;
+}
+
+export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="relative max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden">
+        {/* Close button */}
+        <button 
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {/* Header with gradient background */}
+        <div className="bg-gradient-to-br from-[#594fb6] to-[#463c9b] p-8 text-center">
+          <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Crown className="w-8 h-8 text-white" />
+          </div>
+          <h3 className="text-2xl font-bold text-white mb-2">Upgrade to Premium</h3>
+          <p className="text-white/80 text-sm">Unlock unlimited access to all features</p>
+        </div>
+
+        {/* Content */}
+        <div className="p-6">
+          <div className="space-y-3 mb-6">
+            {[
+              'Unlimited exam access',
+              'Gaming mode for all exams',
+              'Detailed answer explanations',
+              'Advanced performance analytics',
+              'Ad-free experience',
+              'Priority support',
+            ].map((feature, index) => (
+              <div key={index} className="flex items-center gap-3">
+                <div className="w-5 h-5 rounded-full bg-[#594fb6]/10 flex items-center justify-center flex-shrink-0">
+                  <Check className="w-3 h-3 text-[#594fb6]" />
+                </div>
+                <span className="text-sm text-gray-700">{feature}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-gray-50 rounded-xl p-4 mb-6 text-center">
+            <div className="text-3xl font-bold text-gray-900 mb-1">200 ETB</div>
+            <div className="text-sm text-gray-500">per year • less than 1 ETB/day</div>
+          </div>
+
+          <Link
+            href="/pricing"
+            onClick={onClose}
+            className="block w-full py-3 bg-gradient-to-r from-[#594fb6] to-[#463c9b] hover:from-[#463c9b] hover:to-[#3a317a] text-white rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-[#594fb6]/20"
+          >
+            <Zap className="w-4 h-4" />
+            Upgrade Now
+          </Link>
+
+          <button
+            onClick={onClose}
+            className="w-full mt-3 py-2 text-sm text-gray-500 hover:text-gray-700 transition"
+          >
+            Maybe later
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

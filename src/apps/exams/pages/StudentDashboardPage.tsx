@@ -9,6 +9,8 @@ import StudentDashboardFeaturedExams from "../components/student-dashboard/Stude
 import StudentDashboardWhySection from "../components/student-dashboard/StudentDashboardWhySection";
 import StudentDashboardTestimonials from "../components/student-dashboard/StudentDashboardTestimonials";
 import { getStudentDashboardDataServer } from "@shared/lib/serverApi";
+import PremiumPromoModal from "@shared/components/PremiumPromoModal";
+import { usePremiumPromo } from "@shared/hooks/usePremiumPromo";
 
 export const revalidate = 60;
 
@@ -30,12 +32,23 @@ async function StudentDashboardWithData() {
   );
 }
 
-export default function StudentDashboardPage() {
+function StudentDashboardPromoWrapper() {
+  const { showPromo, dismissPromo } = usePremiumPromo();
+
   return (
-    <StudentLayout>
+    <>
       <Suspense fallback={<StudentDashboardSkeleton />}>
         <StudentDashboardWithData />
       </Suspense>
+      {showPromo && <PremiumPromoModal onClose={dismissPromo} />}
+    </>
+  );
+}
+
+export default function StudentDashboardPage() {
+  return (
+    <StudentLayout>
+      <StudentDashboardPromoWrapper />
     </StudentLayout>
   );
 }
