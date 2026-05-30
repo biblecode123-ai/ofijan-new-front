@@ -128,6 +128,7 @@ interface Testimonial {
 }
 
 export default function Home() {
+  const { isLoggedIn, user } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [allExams, setAllExams] = useState<Exam[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -497,13 +498,7 @@ export default function Home() {
   };
 
   const isUserPremium = () => {
-    // Check if user is premium (you can implement this based on your auth system)
-    const user = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
-    if (user) {
-      const userData = JSON.parse(user);
-      return userData.is_premium || false;
-    }
-    return false;
+    return user?.is_premium || false;
   };
 
 
@@ -1009,8 +1004,8 @@ export default function Home() {
                     Premium User
                   </span>
                 ) : (
-                  <Link 
-                    href="/register" 
+                  <Link
+                    href={isLoggedIn ? "/student/premium" : "/register"}
                     className="text-primary hover:text-primary-dark font-medium transition-colors text-xs sm:text-sm"
                   >
                     Upgrade to Premium →
