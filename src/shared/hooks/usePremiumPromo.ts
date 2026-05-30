@@ -12,10 +12,20 @@ export function usePremiumPromo() {
   const { user } = useAuth();
   const [questionAttempts, setQuestionAttempts] = useState(0);
   const [sessionStartTime] = useState(Date.now());
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     // Don't show promo for premium users
     if (user?.is_premium) {
+      return;
+    }
+
+    // Wait for client-side hydration
+    if (!isMounted) {
       return;
     }
 
@@ -31,11 +41,16 @@ export function usePremiumPromo() {
     }, TIME_THRESHOLD);
 
     return () => clearTimeout(timeTimer);
-  }, [user]);
+  }, [user, isMounted]);
 
   const trackQuestionAttempt = () => {
     // Don't track for premium users
     if (user?.is_premium) {
+      return;
+    }
+
+    // Wait for client-side hydration
+    if (!isMounted) {
       return;
     }
 
@@ -57,8 +72,10 @@ export function usePremiumPromo() {
   const dismissPromo = () => {
     setShowPromo(false);
     // Store dismissal for 24 hours
-    const expiry = Date.now() + 24 * 60 * 60 * 1000;
-    localStorage.setItem(PROMO_STORAGE_KEY, expiry.toString());
+    if (isMounted) {
+      const expiry = Date.now() + 24 * 60 * 60 * 1000;
+      localStorage.setItem(PROMO_STORAGE_KEY, expiry.toString());
+    }
   };
 
   return {

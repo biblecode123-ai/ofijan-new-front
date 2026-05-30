@@ -21,7 +21,7 @@ export function useIsMobile() {
 
     try {
       const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-      
+
       // Ensure mql is a valid object with methods
       if (!mql || typeof mql !== 'object') {
         setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
@@ -31,20 +31,19 @@ export function useIsMobile() {
       const onChange = () => {
         setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
       };
-      
-      // Use addEventListener if available, fallback to deprecated addListener for older browsers
+
+      // Use addEventListener if available
       if (typeof mql.addEventListener === "function") {
-        mql.addEventListener("change", onChange);
         setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-        
+        mql.addEventListener("change", onChange);
+
         return () => {
           if (typeof mql.removeEventListener === "function") {
             mql.removeEventListener("change", onChange);
           }
         };
       } else {
-        // Fallback if addEventListener is not available - don't use addListener at all
-        // Just set the initial value and don't add a listener
+        // Fallback - just set the initial value without listeners
         setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
       }
     } catch (error) {

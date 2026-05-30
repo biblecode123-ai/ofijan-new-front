@@ -80,7 +80,12 @@ function normalizeUser(raw: RawApiUser): AuthUser {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Hydrate from localStorage first (instant), then validate with the server lazily.
   const bootstrap = useCallback(async () => {
@@ -146,8 +151,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    bootstrap();
-  }, [bootstrap]);
+    if (isMounted) {
+      bootstrap();
+    }
+  }, [bootstrap, isMounted]);
 
   // ── login ─────────────────────────────────────────────────────────────
   const login = useCallback(
