@@ -9,7 +9,6 @@ import StudentDashboardFeaturedExams from "../components/student-dashboard/Stude
 import StudentDashboardWhySection from "../components/student-dashboard/StudentDashboardWhySection";
 import StudentDashboardTestimonials from "../components/student-dashboard/StudentDashboardTestimonials";
 import { getStudentDashboardDataServer } from "@shared/lib/serverApi";
-import StudentDashboardPromoWrapper from "./StudentDashboardPromoWrapper";
 
 export const revalidate = 60;
 
@@ -34,11 +33,9 @@ async function StudentDashboardWithData() {
 export default function StudentDashboardPage() {
   return (
     <StudentLayout>
-      <StudentDashboardPromoWrapper>
-        <Suspense fallback={<StudentDashboardSkeleton />}>
-          <StudentDashboardWithData />
-        </Suspense>
-      </StudentDashboardPromoWrapper>
+      <Suspense fallback={<StudentDashboardSkeleton />}>
+        <StudentDashboardWithData />
+      </Suspense>
     </StudentLayout>
   );
 }
