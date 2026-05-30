@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Upload, FileText, Camera, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
+import { useAuth } from "@shared/contexts/AuthContext";
 
 // Define PaymentProofRequest interface inline since it's not exported from apiTypes
 interface PaymentProofRequest {
@@ -31,6 +32,7 @@ interface PaymentMethodInfo {
 }
 
 export default function PaymentProofPage() {
+  const { user } = useAuth();
   const router = useRouter();
   const params = useParams();
   const planId = params.id as string;
@@ -120,7 +122,17 @@ export default function PaymentProofPage() {
     setError(null);
 
     try {
-      const response = await apiClient.payment.submitPaymentProof(formData);
+      const formDataToSend = new FormData();
+      formDataToSend.append('plan_id', formData.plan_id?.toString() || '');
+      formDataToSend.append('amount', formData.amount?.toString() || '');
+      formDataToSend.append('transaction_id', formData.transaction_id || '');
+      formDataToSend.append('payment_method', formData.payment_method || '');
+      formDataToSend.append('screenshot', formData.screenshot);
+      formDataToSend.append('notes', formData.notes || '');
+      formDataToSend.append('student_name', user?.name || '');
+      formDataToSend.append('student_id', user?.id || '');
+
+      const response = await apiClient.payment.submitPaymentProof(formDataToSend);
       if (response.success) {
         setSuccess(true);
         setTimeout(() => {

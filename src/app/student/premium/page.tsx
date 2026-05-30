@@ -7,9 +7,10 @@ import { Plan } from "@shared/lib/apiTypes";
 import Loader from "@shared/components/Loader";
 import Navbar from "@shared/components/Navbar";
 import Footer from "@shared/components/Footer";
-import StudentLayout from "@/shared/components/StudentLayout";
+import { useAuth } from "@shared/contexts/AuthContext";
 
 export default function PremiumUpgradePage() {
+  const { user } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +98,8 @@ export default function PremiumUpgradePage() {
       formDataToSend.append('payment_method', formData.payment_method);
       formDataToSend.append('screenshot', formData.screenshot);
       formDataToSend.append('notes', formData.notes);
+      formDataToSend.append('student_name', user?.name || '');
+      formDataToSend.append('student_id', user?.id || '');
 
       const response = await apiClient.payment.submitPaymentProof(formDataToSend);
       if (response.success) {
