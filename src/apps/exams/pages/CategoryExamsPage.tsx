@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search, Crown, Lock, Building2, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Search, Crown, Lock, Building2, ArrowRight, GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -12,7 +12,7 @@ import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
 import { useAuth } from '@shared/contexts/AuthContext';
 
-interface ExamCard {
+interface ExamCardData {
   id: string;
   name: string;
   category: string;
@@ -30,12 +30,25 @@ interface ExamCard {
 interface DepartmentGroup {
   id: string;
   name: string;
-  exams: ExamCard[];
+  exams: ExamCardData[];
 }
 
 interface CategoryExamsPageProps {
   slug?: string;
 }
+
+const CATEGORY_COLORS: Record<string, string> = {
+  'exit exam': 'from-red-500 to-orange-500',
+  'exit-exam': 'from-red-500 to-orange-500',
+  'grade 6': 'from-green-500 to-emerald-500',
+  'grade-6': 'from-green-500 to-emerald-500',
+  'grade 8': 'from-blue-500 to-cyan-500',
+  'grade-8': 'from-blue-500 to-cyan-500',
+  'grade 12': 'from-purple-500 to-violet-500',
+  'grade-12': 'from-purple-500 to-violet-500',
+  'coc': 'from-amber-500 to-yellow-500',
+  'gat': 'from-indigo-500 to-blue-500',
+};
 
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
   const params = useParams<any>();
@@ -44,12 +57,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const [page, setPage] = useState(1);
   
   const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
-  const [exams, setExams] = useState<ExamCard[]>([]);
+  const [exams, setExams] = useState<ExamCardData[]>([]);
   const [allPublicExams, setAllPublicExams] = useState<any[] | null>(null);
   const [isFallbackLoading, setIsFallbackLoading] = useState(false);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
 
   useTrafficTracker('exam', slug as string);
 
@@ -90,18 +102,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               ''
             ),
             departmentId: departmentData?.id || examRecord.department_id || ''
-          } as ExamCard;
+          } as ExamCardData;
         })
-        .filter((exam: ExamCard | null): exam is ExamCard => exam !== null);
+        .filter((exam: ExamCardData | null): exam is ExamCardData => exam !== null);
       
       setExams(mappedExams);
-
-      // Auto-expand all departments initially
-      const deptNames = new Set<string>();
-      mappedExams.forEach((exam: ExamCard) => {
-        if (exam.departmentName) deptNames.add(exam.departmentName);
-      });
-      setExpandedDepartments(deptNames);
     };
 
     const triggerFallback = () => {
@@ -164,10 +169,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     }
   }, [res, slug, loading, validating, swrError]);
 
-  const error = (swrError && allPublicExams === null && !isFallbackLoading && exams.length === 0) 
-    ? null
-    : null;
-
   const getFilteredExams = () => {
     let filtered = exams;
     
@@ -175,7 +176,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       const isNaturalPage = (slug as string).includes('natural');
       const isSocialPage = (slug as string).includes('social');
       
-      filtered = filtered.filter((exam: ExamCard) => {
+      filtered = filtered.filter((exam: ExamCardData) => {
         const examCategory = (exam.category || '').toLowerCase();
         const isNaturalExam = examCategory.includes('natural');
         const isSocialExam = examCategory.includes('social');
@@ -187,7 +188,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     }
     
     if (searchQuery) {
-      filtered = filtered.filter((exam: ExamCard) => {
+      filtered = filtered.filter((exam: ExamCardData) => {
         const examName = (exam.name || '').toLowerCase();
         const examTopic = (exam.topic || '').toLowerCase();
         const examDept = (exam.departmentName || '').toLowerCase();
@@ -203,8 +204,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     const filtered = getFilteredExams();
     const groups = new Map<string, DepartmentGroup>();
     
-    // Collect ungrouped exams (those without a department)
-    const ungrouped: ExamCard[] = [];
+    const ungrouped: ExamCardData[] = [];
     
     filtered.forEach((exam) => {
       const deptName = exam.departmentName?.trim();
@@ -224,7 +224,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
     const sorted = Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name));
     
-    // Add ungrouped as "General" section at the end if there are any
     if (ungrouped.length > 0) {
       sorted.push({
         id: 'general',
@@ -275,14 +274,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     );
   }
 
-  const toggleDepartment = (name: string) => {
-    setExpandedDepartments(prev => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
+  const gradient = CATEGORY_COLORS[String(slug).toLowerCase()] || 'from-primary to-purple-600';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -294,78 +286,69 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         Back to Categories
       </Link>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 capitalize">
-            {slug?.replace(/-/g, ' ')} Exams
-          </h1>
-          <p className="text-gray-600 mt-2">
-            {isExitExam
-              ? 'Browse exit exams organized by department. Select a department to view its exams.'
-              : `Practice and excel in your ${slug?.replace(/-/g, ' ')} assessments.`
-            }
-            {pagination.total > 0 && (
-              <span className="ml-2 text-sm font-medium text-primary">
-                ({pagination.total} available)
-              </span>
-            )}
-          </p>
-        </div>
-
-        <div className="relative w-full md:w-96">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            placeholder={isExitExam ? "Search by exam name or department..." : "Search in this category..."}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
-          />
+      <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-10">
+        <div className="flex items-start gap-5">
+          <div className={`w-16 h-16 bg-gradient-to-br ${gradient} rounded-2xl flex items-center justify-center shadow-lg shrink-0`}>
+            <GraduationCap className="w-8 h-8 text-white" />
+          </div>
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold text-gray-900 capitalize mb-2">
+              {slug?.replace(/-/g, ' ')}
+            </h1>
+            <p className="text-gray-600">
+              {isExitExam
+                ? 'Select a department below to view its exit exams.'
+                : `Practice and excel in your ${slug?.replace(/-/g, ' ')} assessments.`
+              }
+            </p>
+          </div>
         </div>
       </div>
 
       {isExitExam ? (
         <>
           {getDepartmentGroups().length > 0 ? (
-            <div className="space-y-6">
-              {getDepartmentGroups().map((dept) => (
-                <div key={dept.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                  <button
-                    onClick={() => toggleDepartment(dept.name)}
-                    className="w-full flex items-center justify-between p-5 hover:bg-gray-50 transition"
+            <>
+              <div className="flex items-center gap-2 mb-6">
+                <Building2 className="w-5 h-5 text-gray-500" />
+                <span className="text-gray-700 font-medium">Departments</span>
+                <span className="text-sm text-gray-400">({getDepartmentGroups().length} found)</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {getDepartmentGroups().map((dept) => (
+                  <Link
+                    key={String(dept.id)}
+                    href={`/exams/department/${dept.id}`}
+                    className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary relative overflow-hidden"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                        <Building2 className="w-5 h-5 text-primary" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div className="relative z-10">
+                      <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <Building2 className="w-7 h-7 text-primary" />
                       </div>
-                      <div className="text-left">
-                        <h2 className="text-lg font-bold text-gray-900">{dept.name}</h2>
-                        <span className="text-sm text-gray-500">{dept.exams.length} exam{dept.exams.length !== 1 ? 's' : ''}</span>
-                      </div>
-                    </div>
-                    {expandedDepartments.has(dept.name) ? (
-                      <ChevronDown className="w-5 h-5 text-gray-400" />
-                    ) : (
-                      <ChevronRight className="w-5 h-5 text-gray-400" />
-                    )}
-                  </button>
-                  
-                  {expandedDepartments.has(dept.name) && (
-                    <div className="border-t border-gray-100 p-5">
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {dept.exams.map((exam) => (
-                          <ExamCard key={exam.id} exam={exam} />
-                        ))}
+                      <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">
+                        {dept.name}
+                      </h3>
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-bold text-primary">{dept.exams.length}</span>
+                          <span className="text-gray-500 text-sm">
+                            Exam{dept.exams.length !== 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                  </Link>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+              <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
               <p className="text-xl text-gray-500">
-                {searchQuery ? 'No exams found matching your search.' : 'No exams found in this category.'}
+                {searchQuery ? 'No departments found matching your search.' : 'No departments found in this category.'}
               </p>
               {searchQuery && (
                 <button
