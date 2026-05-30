@@ -1,8 +1,7 @@
 import HomeInteractive from "../components/HomeInteractive";
-import HomeCategoryGrid from "../components/home-server/HomeCategoryGrid";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
 import HomeModeCards from "../components/home-server/HomeModeCards";
-import HomePopularCategories from "../components/home-server/HomePopularCategories";
+import HomeCategoriesStats from "../components/home-server/HomeCategoriesStats";
 import HomeTestimonials from "../components/home-server/HomeTestimonials";
 import HomeWhySection from "../components/home-server/HomeWhySection";
 import HomeFeaturedExams from "../components/HomeFeaturedExams";
@@ -23,11 +22,10 @@ export default async function HomePage({ data: initial }: HomePageProps) {
       <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
         <HomeInteractive
           data={homepage}
-          categoriesView={<HomeCategoryGrid categories={publicCategories} />}
           departmentsView={<HomeDepartmentsGrid departments={homepage.departments} />}
           modeCards={<HomeModeCards />}
           featuredExams={<HomeFeaturedExams featured={homepage.exams.slice(0, 8)} />}
-          popularCategories={<HomePopularCategories categories={publicCategories} />}
+          categoriesStats={<HomeCategoriesStats categories={publicCategories} />}
         />
         <HomeWhySection />
         <div className="mt-20">

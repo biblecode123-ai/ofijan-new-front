@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { BookOpen, CheckCircle, AlertCircle, Lightbulb } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
+import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 
 // Premium Modal Component
 const PremiumModal = ({ onClose }: { onClose: () => void }) => (
@@ -343,6 +344,7 @@ const StudyMode: React.FC = () => {
                   {currentQuestion?.question}
                 </h3>
                 <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
+                <QuestionFeedbackButton questionId={currentQuestion.id} examAttemptId={attempt?.id} />
               </div>
             </div>
 

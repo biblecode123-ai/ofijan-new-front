@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { GraduationCap, Building2, PenTool, Award } from 'lucide-react';
+import { GraduationCap, Building2, PenTool, Award, BookOpen, ChevronRight } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
 import SearchBar from '@shared/components/SearchBar';
@@ -35,9 +35,6 @@ const mockCategories = [
   { id: 5, name: 'Exit Exam', slug: 'exit-exam', description: 'University exit exams and graduation assessments.' }
 ];
 
-// Only these categories should appear in exams submenu
-const ALLOWED_SLUGS = ['grade-8', 'grade-12-natural', 'grade-12-social', 'coc', 'exit-exam'];
-
 // Map for splitting Grade 12 into subcategories
 const GRADE12_MAP = {
   'Grade 12': [
@@ -46,32 +43,48 @@ const GRADE12_MAP = {
   ]
 };
 
-// Define category interface for type safety
 interface Category {
   id?: number;
   name?: string;
   slug?: string;
   description?: string;
   type?: string;
+  exam_count?: number;
+  attempt_count?: number;
+  total_questions?: number;
+}
+
+interface Department {
+  id: string | number;
+  name: string;
+  exams_count: number;
+  college?: { name?: string };
 }
 
 const ExamsCategoriesPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   
   useTrafficTracker('exam');
 
-   useEffect(() => {
-     const fetchCategories = async () => {
-       try {
-         // Use index API for public category listing
-         const res = await apiClient.index.getCategories();
-         const data = res.data as Category[] || [];
-         
-        // Process categories: filter allowed ones and split Grade 12
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Fetch departments
+        try {
+          const deptRes = await apiClient.index.getDepartments();
+          setDepartments((deptRes.data || []) as Department[]);
+        } catch {
+          // departments optional
+        }
+
+        // Use index API for public category listing
+        const res = await apiClient.index.getCategories();
+        const data = (res.data as Category[]) || [];
+        
         const processedCategories: Category[] = [];
         
-        // Allowed slugs (including Grade 6, Grade 8, Grade 12 streams, COC, Exit Exams, GAT, Job Exams)
         const ALLOWED_SLUGS = [
           'grade-6', 'grade-8', 'grade-12', 'grade-12-natural', 'grade-12-social', 
           'coc', 'exit-exam', 'exit-exams', 'gat', 'job-exam', 'job-exams'
@@ -83,14 +96,11 @@ const ExamsCategoriesPage: React.FC = () => {
           const catName = (cat.name || '').toLowerCase();
           const slug = (cat.slug || getCategorySlug(cat.name || '')).toLowerCase();
           
-          // Mark as processed if we encounter an explicit stream category from API
           if (slug.includes('grade-12-natural') || slug.includes('grade-12-social')) {
             grade12Processed = true;
           }
 
-          // Skip disallowed categories
           if (!ALLOWED_SLUGS.includes(slug)) {
-            // Check if this is a generic Grade 12 variant that needs splitting
             if (catName.includes('grade') && catName.includes('12') && !grade12Processed) {
               processedCategories.push(...(GRADE12_MAP['Grade 12'] || []));
               grade12Processed = true;
@@ -98,7 +108,6 @@ const ExamsCategoriesPage: React.FC = () => {
             continue;
           }
           
-          // If we find the base Grade 12 entry, split it only if not already handled
           if (slug === 'grade-12') {
             if (!grade12Processed) {
               processedCategories.push(...(GRADE12_MAP['Grade 12'] || []));
@@ -109,77 +118,117 @@ const ExamsCategoriesPage: React.FC = () => {
           
           processedCategories.push(cat);
         }
-         
-         // If no categories from API, use mock
-         if (processedCategories.length === 0) {
-           setCategories(mockCategories);
-         } else {
-           setCategories(processedCategories);
-         }
-       } catch (err) {
-          console.warn('API unavailable, using mock categories');
+        
+        if (processedCategories.length === 0) {
           setCategories(mockCategories);
-       } finally {
-          setLoading(false);
-       }
-     };
-     fetchCategories();
+        } else {
+          setCategories(processedCategories);
+        }
+      } catch (err) {
+        console.warn('API unavailable, using mock categories');
+        setCategories(mockCategories);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
   }, []);
 
-  // Helper to get proper slug for filtered categories
   const getCategorySlugWithSplit = (cat: Category) => {
-    // Use explicit slug if available
     if (cat.slug) return cat.slug.toLowerCase();
-    // Special handling for split Grade 12 categories
     if (cat.name?.includes('Grade 12')) {
       const typePart = cat.type || (cat.name.includes('Natural') ? 'natural' : cat.name.includes('Social') ? 'social' : '');
       return `grade-12-${typePart}`.toLowerCase();
     }
-    // Default slug generation
     return getCategorySlug(cat.name || '');
   };
 
-   if (loading) return <Loader />;
+  if (loading) return <Loader />;
 
-   return (
-     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Exam Categories</h1>
-          <p className="text-xl text-gray-600">Choose a category to start your preparation</p>
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="text-center mb-8">
+        <h1 className="text-4xl font-bold text-gray-900 mb-4">Departments & Exam Categories</h1>
+        <p className="text-xl text-gray-600">Browse by department or explore all exam categories</p>
+      </div>
+
+      <div className="max-w-2xl mx-auto mb-10">
+        <SearchBar />
+      </div>
+
+      {/* Departments Section */}
+      {departments.length > 0 && (
+        <div className="mb-16">
+          <h2 className="text-2xl font-bold text-gray-900 mb-6">Departments</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {departments.map((dept) => (
+              <Link
+                key={String(dept.id)}
+                href={`/exams/department/${dept.id}`}
+                className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+              >
+                <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-primary">
+                  <Building2 className="w-7 h-7" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary">{dept.name}</h3>
+                {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
+                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                  <span className="text-sm text-gray-600">{dept.exams_count} Exam{dept.exams_count !== 1 ? 's' : ''}</span>
+                  <ChevronRight className="w-4 h-4 text-primary" />
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
+      )}
 
-        <div className="max-w-2xl mx-auto mb-10">
-          <SearchBar />
-        </div>
-
+      {/* Categories with Stats Section */}
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">All Exam Categories</h2>
+        <p className="text-gray-500 mb-6">Browse all exam categories with statistics</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-           {categories.map((cat) => {
-             const slug = getCategorySlugWithSplit(cat);
-             const icon = iconMap[slug] || iconMap['default'];
+          {categories.map((cat) => {
+            const slug = getCategorySlugWithSplit(cat);
+            const icon = iconMap[slug] || iconMap['default'];
             
             return (
-              <Link 
-                key={cat.id || cat.name} 
+              <Link
+                key={cat.id || cat.name}
                 href={`/exams/${slug}`}
-                className="bg-white rounded-2xl p-8 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+                className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
               >
-                <div className="w-16 h-16 bg-primary/5 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-primary">
-                  {icon}
+                <div className="flex items-start gap-4">
+                  <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
+                    {icon}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary">{cat.name}</h3>
+                    <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                      {cat.description || `Explore ${cat.name} exams and practice questions.`}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary">
-                  {cat.name}
-                </h3>
-                <p className="text-gray-500 text-sm line-clamp-2">
-                  {cat.description || `Explore ${cat.name} exams and practice questions.`}
-                </p>
+                <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-primary">{cat.exam_count || 0}</div>
+                    <div className="text-xs text-gray-500">Exams</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-primary">{cat.total_questions || 0}</div>
+                    <div className="text-xs text-gray-500">Questions</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
+                    <div className="text-xs text-gray-500">Attempts</div>
+                  </div>
+                </div>
               </Link>
             );
           })}
         </div>
+      </div>
     </div>
   );
 };
 
 export default ExamsCategoriesPage;
-
-

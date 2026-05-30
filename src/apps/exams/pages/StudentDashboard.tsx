@@ -5,6 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { 
   BookOpen, 
+  Building2,
   Gamepad2, 
   Trophy, 
   Clock, 
@@ -129,7 +130,9 @@ export default function StudentDashboard() {
     },
   ];
 
-  const [categories, setCategories] = useState<{name: string, count: number}[]>([]);
+  const [categories, setCategories] = useState<{name: string, count: number, attempt_count: number, total_questions: number}[]>([]);
+  const [departments, setDepartments] = useState<{id: string|number, name: string, exams_count: number}[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [featuredExams, setFeaturedExams] = useState<any[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [studyMaterials, setStudyMaterials] = useState<any[]>([]);
@@ -141,6 +144,17 @@ export default function StudentDashboard() {
     const fetchCategoriesAndExams = async () => {
       try {
         setCategoriesLoading(true);
+        
+        // Fetch departments
+        try {
+          const deptRes = await apiClient.index.getDepartments();
+          const deptData = (deptRes.data || []) as {id: string|number, name: string, exams_count: number}[];
+          setDepartments(deptData.slice(0, 8));
+          setDepartmentsLoading(false);
+        } catch (e) {
+          console.warn('Failed to fetch departments:', e);
+          setDepartmentsLoading(false);
+        }
         
         // Fetch categories
         try {
@@ -154,7 +168,9 @@ export default function StudentDashboard() {
             })
             .map((c: any) => ({
               name: c.name,
-              count: Number(c.exam_count || c.exams_count || 0)
+              count: Number(c.exam_count || c.exams_count || 0),
+              attempt_count: Number(c.attempt_count || 0),
+              total_questions: Number(c.total_questions || c.question_count || 0)
             }))
             .filter((c: any) => Boolean(c.name))
             .filter((c: any) => c.count > 0);
@@ -287,11 +303,11 @@ export default function StudentDashboard() {
   return (
     <StudentLayout>
       <div className="space-y-8 pb-10">
-        {/* Categories Section */}
+        {/* Departments Section */}
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-slate-900">Categories</h2>
-            <Link href="/student/exams" className="text-primary font-bold text-sm hover:underline">Departments</Link>
+            <h2 className="text-2xl font-bold text-slate-900">Departments</h2>
+            <Link href="/student/exams" className="text-primary font-bold text-sm hover:underline">View All</Link>
           </div>
           
           {/* Search Bar */}
@@ -304,7 +320,50 @@ export default function StudentDashboard() {
             <LayoutGrid className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           </div>
 
-          {/* Categories Grid */}
+          {/* Departments Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {departmentsLoading ? (
+              <div className="col-span-full text-center py-12">
+                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-slate-600">Loading departments...</p>
+              </div>
+            ) : departments.length > 0 ? (
+              departments.map((dept, i) => (
+                <Link
+                  key={String(dept.id)}
+                  href={`/student/exams/department/${dept.id}`}
+                  className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                    <Building2 className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-slate-900 mb-1 group-hover:text-primary transition">{dept.name}</h3>
+                  <p className="text-slate-500 text-sm mb-4">Department</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600 text-sm font-medium">{dept.exams_count} Exams Available</span>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-100">
+                    <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
+                      Browse Exams <ChevronRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 text-slate-400">
+                <Building2 className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p>No departments found</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Categories with Stats Section */}
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Exam Categories</h2>
+            <p className="text-slate-500 text-sm mt-1">Browse all exam categories with statistics</p>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {categoriesLoading ? (
               <div className="col-span-full text-center py-12">
@@ -351,15 +410,19 @@ export default function StudentDashboard() {
                       <Icon className="w-6 h-6" />
                     </div>
                     <h3 className="font-bold text-slate-900 mb-1 group-hover:text-primary transition">{category.name}</h3>
-                    <p className="text-slate-500 text-sm mb-4">{category.name} category</p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600 text-sm font-medium">{category.count} Exams Available</span>
-                      <span className="text-slate-400 text-xs">Various durations</span>
-                    </div>
-                    <div className="mt-4 pt-4 border-t border-slate-100">
-                      <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
-                        Start Practice <ChevronRight className="w-4 h-4" />
-                      </span>
+                    <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100">
+                      <div className="text-center">
+                        <div className="text-lg font-bold text-primary">{category.count || 0}</div>
+                        <div className="text-xs text-slate-500">Exams</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-bold text-primary">{(category as any).total_questions || 0}</div>
+                        <div className="text-xs text-slate-500">Questions</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-bold text-primary">{(category as any).attempt_count || 0}</div>
+                        <div className="text-xs text-slate-500">Attempts</div>
+                      </div>
                     </div>
                   </Link>
                 );
