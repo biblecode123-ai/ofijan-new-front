@@ -9,6 +9,8 @@ import { mockExams, mockQuestions } from '@/app/data/mockData';
 import { apiClient } from '@shared/lib/apiClient';
 import AIExplanationCard from '@shared/components/AIExplanationCard';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
+import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 
 const AI_PROMPT = `# AI Question Explanation Prompt
 
@@ -63,6 +65,7 @@ export default function StudyMode() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
 
   useEffect(() => {
@@ -208,6 +211,9 @@ export default function StudyMode() {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
       setSelectedAnswer(null);
       setShowFeedback(false);
+    } else {
+      // Show feedback modal when finishing all questions
+      setShowFeedbackModal(true);
     }
   };
 
@@ -346,26 +352,29 @@ export default function StudyMode() {
             {/* Feedback Section */}
             {showFeedback && (
               <div className="mt-6">
-                <div
-                  className={`p-4 rounded-lg mb-6 ${
-                    isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    {isCorrect ? (
-                      <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0 mt-0.5" />
-                    ) : (
-                      <XCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
-                    )}
-                    <div>
-                      <h4 className="font-semibold text-black mb-2">
-                        {isCorrect ? 'Correct! 🎉' : 'Incorrect'}
-                      </h4>
-                      {currentQuestion.explanation && currentQuestion.explanation !== 'No explanation provided.' && (
-                        <p className="text-gray-700">{currentQuestion.explanation}</p>
+                <div className="flex items-center justify-between mb-4">
+                  <div
+                    className={`flex-1 p-4 rounded-lg ${
+                      isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      {isCorrect ? (
+                        <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0 mt-0.5" />
+                      ) : (
+                        <XCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
                       )}
+                      <div>
+                        <h4 className="font-semibold text-black mb-2">
+                          {isCorrect ? 'Correct! 🎉' : 'Incorrect'}
+                        </h4>
+                        {currentQuestion.explanation && currentQuestion.explanation !== 'No explanation provided.' && (
+                          <p className="text-gray-700">{currentQuestion.explanation}</p>
+                        )}
+                      </div>
                     </div>
                   </div>
+                  <QuestionFeedbackButton questionId={currentQuestion.id} />
                 </div>
 
                 {/* AI Explanation System */}
@@ -453,6 +462,16 @@ export default function StudyMode() {
           )}
         </div>
       </main>
+
+      {/* Exam Feedback Modal */}
+      {showFeedbackModal && examId && (
+        <ExamFeedbackModal
+          examId={examId}
+          examTitle={exam?.name}
+          onClose={() => setShowFeedbackModal(false)}
+          onSubmitted={() => setShowFeedbackModal(false)}
+        />
+      )}
     </div>
   );
 }

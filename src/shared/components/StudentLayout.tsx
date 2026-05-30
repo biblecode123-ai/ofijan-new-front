@@ -22,7 +22,6 @@ interface StudentLayoutProps {
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/student/dashboard' },
-  { icon: BookOpen, label: 'Exams', path: '/student/exam' },
   { icon: Trophy, label: 'Leaderboard', path: '/student/leaderboard' },
   { icon: FileText, label: 'Study Material', path: '/study-materials' },
   { icon: User, label: 'Profile', path: '/student/profile' },

@@ -18,6 +18,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { paymentAPI } from "../lib/apiClient";
+import Footer from "../components/Footer";
 
 interface PlanData {
   id: number;
@@ -583,6 +584,7 @@ export default function PricingPage() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

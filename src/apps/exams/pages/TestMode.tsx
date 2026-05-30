@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { Clock, FileText, ArrowLeft, CheckCircle } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { apiClient } from '@shared/lib/apiClient';
+import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 
 export default function TestMode() {
   const { id } = useParams();
@@ -51,6 +53,7 @@ export default function TestMode() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showResults, setShowResults] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   useEffect(() => {
     const fetchExam = async () => {
@@ -194,6 +197,7 @@ export default function TestMode() {
   const handleSubmit = () => {
     setIsSubmitted(true);
     setShowResults(true);
+    setShowFeedbackModal(true);
   };
 
   const calculateResults = () => {
@@ -305,13 +309,16 @@ export default function TestMode() {
 
               {/* Question */}
               <div className="bg-card-bg border border-gray-200 rounded-xl p-8">
-                <div className="mb-6">
-                  <span className="text-sm text-gray-600">
-                    Question {currentQuestionIndex + 1} of {questions.length}
-                  </span>
-                  <h2 className="text-xl font-semibold text-black mt-2">
-                    {currentQuestion.question}
-                  </h2>
+                <div className="flex items-start justify-between mb-6">
+                  <div>
+                    <span className="text-sm text-gray-600">
+                      Question {currentQuestionIndex + 1} of {questions.length}
+                    </span>
+                    <h2 className="text-xl font-semibold text-black mt-2">
+                      {currentQuestion.question}
+                    </h2>
+                  </div>
+                  <QuestionFeedbackButton questionId={currentQuestion.id} />
                 </div>
 
                 {/* Multiple Choice */}
@@ -423,6 +430,16 @@ export default function TestMode() {
           </div>
         </div>
       </main>
+
+      {/* Exam Feedback Modal */}
+      {showFeedbackModal && examId && (
+        <ExamFeedbackModal
+          examId={examId}
+          examTitle={exam?.name}
+          onClose={() => setShowFeedbackModal(false)}
+          onSubmitted={() => setShowFeedbackModal(false)}
+        />
+      )}
     </div>
   );
 }
