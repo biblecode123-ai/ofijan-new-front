@@ -8,16 +8,36 @@ export async function GET(request: NextRequest) {
     const id = searchParams.get('id');
 
     if (id) {
-      // Fetch specific department
-      const response = await fetch(`${BASE_URL}/departments/${id}`, {
+      // Fetch specific department - try public endpoint first
+      let response = await fetch(`${BASE_URL}/departments/${id}`, {
         headers: {
           'Content-Type': 'application/json',
         },
         cache: 'no-store',
       });
 
+      // If public endpoint fails, try with dept-list endpoint
       if (!response.ok) {
-        return NextResponse.json({ data: null }, { status: response.status });
+        const listResponse = await fetch(`${BASE_URL}/dept-list`, {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+
+        if (listResponse.ok) {
+          const listData = await listResponse.json();
+          const departments = listData.data || listData;
+          const department = Array.isArray(departments)
+            ? departments.find((d: any) => String(d.id) === String(id))
+            : null;
+
+          if (department) {
+            return NextResponse.json({ data: department });
+          }
+        }
+
+        return NextResponse.json({ data: null }, { status: 404 });
       }
 
       const data = await response.json();

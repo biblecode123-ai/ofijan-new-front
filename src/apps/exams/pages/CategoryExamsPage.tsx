@@ -11,6 +11,8 @@ import { ListSkeleton } from '@shared/components/Skeleton';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
 import { useAuth } from '@shared/contexts/AuthContext';
+import Navbar from '@shared/components/Navbar';
+import Footer from '@shared/components/Footer';
 
 interface ExamCardData {
   id: string;
@@ -249,38 +251,50 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const isQuiz = String(slug).toLowerCase().includes('quiz');
   if (isQuiz && (!user || !user.is_premium)) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
-          <Crown className="w-10 h-10 text-white" />
-        </div>
-        <h1 className="text-3xl font-bold text-slate-900 mb-3">Premium Content</h1>
-        <p className="text-slate-600 mb-8 max-w-md mx-auto">
-          Quiz exams are available exclusively for premium members. Upgrade to access quiz mode and challenge yourself.
-        </p>
-        <div className="space-y-4">
-          <Link
-            href={user ? "/student/premium" : "/register"}
-            className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
-          >
-            <Crown className="w-5 h-5" />
-            {user ? 'Upgrade to Premium' : 'Create Free Account'}
-          </Link>
-          <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
-            <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Quiz Mode</span>
-            <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Gaming Mode</span>
-            <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Leaderboard</span>
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <Navbar />
+        <div className="flex-1 pt-16">
+          <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+            <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Crown className="w-10 h-10 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-slate-900 mb-3">Premium Content</h1>
+            <p className="text-slate-600 mb-8 max-w-md mx-auto">
+              Quiz exams are available exclusively for premium members. Upgrade to access quiz mode and challenge yourself.
+            </p>
+            <div className="space-y-4">
+              <Link
+                href={user ? "/student/premium" : "/register"}
+                className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
+              >
+                <Crown className="w-5 h-5" />
+                {user ? 'Upgrade to Premium' : 'Create Free Account'}
+              </Link>
+              <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
+                <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Quiz Mode</span>
+                <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Gaming Mode</span>
+                <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Leaderboard</span>
+              </div>
+            </div>
           </div>
         </div>
+        <Footer />
       </div>
     );
   }
 
   if ((loading || isFallbackLoading) && !res && exams.length === 0) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="h-8 w-48 bg-slate-100 rounded animate-pulse mb-8" />
-        <div className="h-12 w-full bg-slate-100 rounded-xl animate-pulse mb-12" />
-        <ListSkeleton count={6} />
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <Navbar />
+        <div className="flex-1 pt-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="h-8 w-48 bg-slate-100 rounded animate-pulse mb-8" />
+            <div className="h-12 w-full bg-slate-100 rounded-xl animate-pulse mb-12" />
+            <ListSkeleton count={6} />
+          </div>
+        </div>
+        <Footer />
       </div>
     );
   }
@@ -288,7 +302,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const gradient = CATEGORY_COLORS[String(slug).toLowerCase()] || 'from-primary to-purple-600';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <Navbar />
+      <div className="flex-1 pt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link 
         href="/exams" 
         className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-8 transition"
@@ -560,6 +577,9 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </div>
       )}
 
+        </div>
+      </div>
+      <Footer />
     </div>
   );
 };
