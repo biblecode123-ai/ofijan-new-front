@@ -162,29 +162,8 @@ const PublicExamModeSelection: React.FC = () => {
       });
     }
     
-    // Existing mode logic
-    // Add Real Exam mode explicitly for exam ID 10025 regardless of category
-    if (examId === "10025") {
-      modes.push({
-        id: "real-exam",
-        name: "Real Exam Mode",
-        description: "Official exam simulation with strict timing and conditions",
-        icon: <FileText className="w-8 h-8" />, // using existing icon import
-        color: "red",
-        features: ["Strict timing", "No feedback during exam", "Official conditions", "Final score only"]
-      });
-    }
-
-    // Third mode: Real Mode (always available)
-    modes.push({
-      id: 'real-mode',
-      name: 'Real Mode',
-      description: 'Official exam simulation with strict timing and conditions',
-      icon: <FileText className="w-8 h-8" />, // using existing import
-      color: 'red',
-      features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only']
-    });
-    return modes;  };
+    return modes;
+  };
 
   const handleModeSelect = (modeId: string) => {
     // Navigate to the public exam page with mode
