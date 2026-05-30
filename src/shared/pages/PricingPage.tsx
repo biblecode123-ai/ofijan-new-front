@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { paymentAPI } from "../lib/apiClient";
 import Footer from "../components/Footer";
+import { useAuth } from "../contexts/AuthContext";
 
 interface PlanData {
   id: number;

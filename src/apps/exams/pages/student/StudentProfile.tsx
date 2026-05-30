@@ -2,7 +2,8 @@
 
 import { useState, useRef } from 'react';
 import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff } from 'lucide-react';
-import StudentLayout from '@shared/components/StudentLayout';
+import Navbar from '@shared/components/Navbar';
+import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
 import { useEffect } from 'react';
 
@@ -129,33 +130,39 @@ export default function StudentProfile() {
 
   if (isLoading) {
     return (
-      <StudentLayout>
-        <div className="flex justify-center items-center h-64">
-          <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <Navbar />
+        <div className="flex-1 pt-16">
+          <div className="flex justify-center items-center h-64">
+            <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
+          </div>
         </div>
-      </StudentLayout>
+        <Footer />
+      </div>
     );
   }
 
   return (
-    <StudentLayout>
-      <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-black">My Profile</h1>
-            <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <Navbar />
+      <div className="flex-1 pt-16">
+        <div className="space-y-6">
+          {/* Page Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-black">My Profile</h1>
+              <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>
+            </div>
+            {!isEditing && (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
+              >
+                <Edit2 className="w-4 h-4" />
+                Edit Profile
+              </button>
+            )}
           </div>
-          {!isEditing && (
-          <button
-            onClick={() => setIsEditing(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
-          >
-              <Edit2 className="w-4 h-4" />
-              Edit Profile
-            </button>
-          )}
-        </div>
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -370,14 +377,14 @@ export default function StudentProfile() {
           <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
               <h3 className="text-xl font-bold text-slate-900">Premium Upgrade</h3>
-              <button 
+              <button
                 onClick={() => setIsPremiumModalOpen(false)}
                 className="p-2 hover:bg-slate-100 rounded-full transition"
               >
                 <X className="w-5 h-5 text-slate-400" />
               </button>
             </div>
-            
+
             <div className="p-8">
               {uploadStatus === 'success' ? (
                 <div className="text-center py-10">
@@ -402,29 +409,29 @@ export default function StudentProfile() {
                     </ul>
                   </div>
 
-                  <div 
+                  <div
                     onClick={() => fileInputRef.current?.click()}
                     className={`relative border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
                       previewUrl ? 'border-primary bg-primary/5' : 'border-slate-200 hover:border-primary hover:bg-slate-50'
                     }`}
                   >
-                    <input 
-                      type="file" 
+                    <input
+                      type="file"
                       ref={fileInputRef}
                       onChange={handleFileChange}
                       accept="image/*"
                       className="hidden"
                     />
-                    
+
                     {previewUrl ? (
                       <div className="space-y-4">
-                        <img 
-                          src={previewUrl} 
-                          alt="Proof preview" 
+                        <img
+                          src={previewUrl}
+                          alt="Proof preview"
                           className="max-h-48 mx-auto rounded-lg shadow-md border border-white"
                         />
                         <p className="text-sm text-primary font-bold">Screenshot Selected</p>
-                        <button 
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedFile(null);
@@ -455,7 +462,7 @@ export default function StudentProfile() {
                     </div>
                   )}
 
-                  <button 
+                  <button
                     disabled={!selectedFile || isUploading}
                     onClick={handleUploadProof}
                     className="w-full py-4 bg-primary hover:bg-primary-dark disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-xl font-bold transition flex items-center justify-center gap-3"
@@ -600,6 +607,8 @@ export default function StudentProfile() {
           </div>
         </div>
       )}
-    </StudentLayout>
+      </div>
+      <Footer />
+    </div>
   );
 }

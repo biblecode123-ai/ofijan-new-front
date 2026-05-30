@@ -402,8 +402,7 @@ export default function Home() {
   // Category Card Component
   const CategoryCard = ({ category }: { category: Category }) => (
     <div
-      onClick={() => handleCategoryClick(category.name)}
-      className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all cursor-pointer border border-gray-200 hover:border-[#594fb6] hover:scale-105 duration-300"
+      className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all border border-gray-200 hover:border-[#594fb6] hover:scale-105 duration-300"
     >
       <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl sm:rounded-2xl flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 transition-transform">
         {category.icon && (
@@ -412,15 +411,15 @@ export default function Home() {
           </div>
         )}
       </div>
-      
+
       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 mb-2 sm:mb-3 group-hover:text-[#594fb6] transition-colors">
         {category.name}
       </h3>
-      
+
       <p className="text-gray-600 text-sm sm:text-base mb-4 sm:mb-6 leading-relaxed line-clamp-3">
         {category.description}
       </p>
-      
+
       <div className="flex items-center justify-between">
         <span className="text-xs sm:text-sm text-gray-500">
           {category.avg_duration ? `Avg: ${category.avg_duration} min` : 'Various durations'}
