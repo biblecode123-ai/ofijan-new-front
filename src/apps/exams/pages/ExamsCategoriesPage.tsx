@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { GraduationCap, Building2, PenTool, Award, BookOpen, ChevronRight } from 'lucide-react';
+import { GraduationCap, Building2, PenTool, Award, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
 import SearchBar from '@shared/components/SearchBar';
@@ -65,6 +65,8 @@ const ExamsCategoriesPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deptPage, setDeptPage] = useState(1);
+  const DEPTS_PER_PAGE = 12;
   
   useTrafficTracker('exam');
 
@@ -160,25 +162,64 @@ const ExamsCategoriesPage: React.FC = () => {
       {departments.length > 0 && (
         <div className="mb-16">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Departments</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {departments.map((dept) => (
-              <Link
-                key={String(dept.id)}
-                href={`/exams/department/${dept.id}`}
-                className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
-              >
-                <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-primary">
-                  <Building2 className="w-7 h-7" />
+          {(() => {
+            const totalDeptPages = Math.ceil(departments.length / DEPTS_PER_PAGE);
+            const paginatedDepts = departments.slice((deptPage - 1) * DEPTS_PER_PAGE, deptPage * DEPTS_PER_PAGE);
+            return (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {paginatedDepts.map((dept) => (
+                    <Link
+                      key={String(dept.id)}
+                      href={`/exams/department/${dept.id}`}
+                      className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+                    >
+                      <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-primary">
+                        <Building2 className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary">{dept.name}</h3>
+                      {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
+                      <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                        <span className="text-sm text-gray-600">{dept.exams_count} Exam{dept.exams_count !== 1 ? 's' : ''}</span>
+                        <ChevronRight className="w-4 h-4 text-primary" />
+                      </div>
+                    </Link>
+                  ))}
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary">{dept.name}</h3>
-                {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
-                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                  <span className="text-sm text-gray-600">{dept.exams_count} Exam{dept.exams_count !== 1 ? 's' : ''}</span>
-                  <ChevronRight className="w-4 h-4 text-primary" />
-                </div>
-              </Link>
-            ))}
-          </div>
+                {totalDeptPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-8">
+                    <button
+                      onClick={() => setDeptPage(p => Math.max(1, p - 1))}
+                      disabled={deptPage === 1}
+                      className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    {Array.from({ length: totalDeptPages }, (_, i) => i + 1).map(page => (
+                      <button
+                        key={page}
+                        onClick={() => setDeptPage(page)}
+                        className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
+                          page === deptPage
+                            ? 'bg-primary text-white shadow-lg shadow-primary/25'
+                            : 'border border-gray-200 text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setDeptPage(p => Math.min(totalDeptPages, p + 1))}
+                      disabled={deptPage === totalDeptPages}
+                      className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
 

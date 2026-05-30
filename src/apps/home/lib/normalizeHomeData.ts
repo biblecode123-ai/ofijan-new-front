@@ -12,32 +12,6 @@ import type {
   PlatformStatsPayload,
 } from "./homeTypes";
 
-const FALLBACK_TESTIMONIALS: HomeTestimonial[] = [
-  {
-    id: 1,
-    studentName: "Abebe Kebede",
-    title: "Medical Student",
-    testimony:
-      "Ofijan helped me pass my exit exam with flying colors! The practice questions were very similar to the actual exam.",
-    rating: 5,
-  },
-  {
-    id: 2,
-    studentName: "Sara Hailu",
-    title: "Engineering Student",
-    testimony:
-      "The detailed explanations after each question made learning so much easier. I improved my score by 40% in just two weeks.",
-    rating: 5,
-  },
-  {
-    id: 3,
-    studentName: "Tadesse Alem",
-    title: "COC Candidate",
-    testimony:
-      "Best platform for Ethiopian exam preparation. The mock tests are very realistic and the analytics help track your progress.",
-    rating: 4,
-  },
-];
 
 export function getCategoryIconKey(name: string): CategoryIconKey {
   const n = name.toLowerCase();
@@ -221,7 +195,7 @@ export function normalizeHomepage(
           testimony: String(item.testimony || item.content || item.message || ""),
           rating: Number(item.rating) || 5,
         }))
-      : FALLBACK_TESTIMONIALS;
+      : [];
 
   const departments: HomeDepartment[] = (index.departments as Record<string, unknown>[]).map(
     (item) => ({

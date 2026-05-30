@@ -2,13 +2,15 @@ import Link from "next/link";
 import { ArrowRight, Building2 } from "lucide-react";
 import type { HomeDepartment } from "../../lib/homeTypes";
 
-export default function HomeDepartmentsGrid({ departments }: { departments: HomeDepartment[] }) {
+export default function HomeDepartmentsGrid({ departments, limit = 8 }: { departments: HomeDepartment[]; limit?: number }) {
   if (departments.length === 0) return null;
+
+  const shown = departments.slice(0, limit);
 
   return (
     <div className="mb-16">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        {departments.map((dept) => (
+        {shown.map((dept) => (
           <Link
             key={String(dept.id)}
             href={`/exams/department/${dept.id}`}
@@ -36,6 +38,16 @@ export default function HomeDepartmentsGrid({ departments }: { departments: Home
           </Link>
         ))}
       </div>
+      {departments.length > limit && (
+        <div className="text-center mt-8">
+          <Link
+            href="/departments"
+            className="inline-flex items-center gap-2 text-[#594fb6] font-bold hover:underline text-lg"
+          >
+            View All Departments ({departments.length}) <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
