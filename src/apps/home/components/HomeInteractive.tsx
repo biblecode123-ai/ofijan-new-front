@@ -34,10 +34,10 @@ export default function HomeInteractive({
         <SearchBar />
       </div>
 
+      {categoriesStats}
       {departmentsView}
       {modeCards}
       {featuredExams}
-      {categoriesStats}
     </>
   );
 }
