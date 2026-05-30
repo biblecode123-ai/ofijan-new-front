@@ -63,78 +63,6 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 Home
               </Link>
 
-              {/* Exams Dropdown */}
-              <div className="relative group">
-                <button className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 flex items-center gap-1 transition-all">
-                  Exams
-                  <ChevronDown className="w-3 h-3 transition-transform group-hover:rotate-180" />
-                </button>
-                
-                <div className="absolute top-full left-0 mt-2 w-80 bg-gray-900/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/10 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-2">
-                  <div className="p-4">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Link href="/exams/grade-6" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">G6</span>
-                        </div>
-                        Grade 6
-                      </Link>
-                      <Link href="/exams/grade-8" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">G8</span>
-                        </div>
-                        Grade 8
-                      </Link>
-                      <Link href="/exams/grade-12-social" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">12S</span>
-                        </div>
-                        Grade 12 Social
-                      </Link>
-                      <Link href="/exams/grade-12-natural" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">12N</span>
-                        </div>
-                        Grade 12 Natural
-                      </Link>
-                      <Link href="/exams/coc" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">COC</span>
-                        </div>
-                        COC
-                      </Link>
-                      <Link href="/exams/exit-exam" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-red-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">EXIT</span>
-                        </div>
-                        Exit Exam
-                      </Link>
-                      <Link href="/exams/job-exam" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-cyan-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">JOB</span>
-                        </div>
-                        Job Exam
-                      </Link>
-                      <Link href="/exams/gat" className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-white/10 rounded-xl transition-all">
-                        <div className="w-8 h-8 bg-yellow-500/20 rounded-lg flex items-center justify-center">
-                          <span className="text-xs font-bold">GAT</span>
-                        </div>
-                        GAT
-                      </Link>
-                    </div>
-                    
-                    <div className="mt-3 pt-3 border-t border-white/10">
-                      <Link href="/exams" className="flex items-center justify-between px-3 py-2.5 bg-primary/20 text-primary rounded-xl hover:bg-primary/30 transition-all">
-                        <span className="font-medium text-sm">View All Exams</span>
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                        </svg>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               {user?.is_premium && (
                 <Link href="/study-materials" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
                   Study Material
@@ -205,16 +133,6 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               >
                 Home
               </Link>
-              
-              <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Exams</div>
-              <Link href="/exams/grade-6" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 6</Link>
-              <Link href="/exams/grade-8" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 8</Link>
-              <Link href="/exams/grade-12-social" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12 Social</Link>
-              <Link href="/exams/grade-12-natural" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Grade 12 Natural</Link>
-              <Link href="/exams/coc" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>COC</Link>
-               <Link href="/exams/exit-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Exit Exam</Link>
-              <Link href="/exams/job-exam" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Job Exam</Link>
-              <Link href="/exams/gat" className="block px-4 py-2.5 text-base text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>GAT</Link>
 
               <Link href="/study-materials" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Study Material</Link>
 
