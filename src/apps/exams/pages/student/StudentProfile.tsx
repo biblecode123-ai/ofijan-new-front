@@ -6,8 +6,10 @@ import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
 import { useEffect } from 'react';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 export default function StudentProfile() {
+  const { isLoggedIn } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [formData, setFormData] = useState({
@@ -144,7 +146,7 @@ export default function StudentProfile() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
+      <Navbar isLoggedIn={isLoggedIn} />
       <div className="flex-1 pt-16">
         <div className="space-y-6">
           {/* Page Header */}

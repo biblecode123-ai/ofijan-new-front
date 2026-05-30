@@ -10,7 +10,7 @@ import Footer from "@shared/components/Footer";
 import { useAuth } from "@shared/contexts/AuthContext";
 
 export default function PremiumUpgradePage() {
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export default function PremiumUpgradePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Navbar />
+        <Navbar isLoggedIn={isLoggedIn} />
         <div className="flex-1 pt-16">
           <div className="flex justify-center items-center min-h-96">
             <Loader />
@@ -133,7 +133,7 @@ export default function PremiumUpgradePage() {
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Navbar />
+        <Navbar isLoggedIn={isLoggedIn} />
         <div className="flex-1 pt-16">
           <div className="text-center py-12">
             <div className="max-w-md mx-auto">
@@ -160,7 +160,7 @@ export default function PremiumUpgradePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
+      <Navbar isLoggedIn={isLoggedIn} />
       <div className="flex-1 pt-16">
         <div className="max-w-6xl mx-auto px-4 py-8">
           {/* Header */}
