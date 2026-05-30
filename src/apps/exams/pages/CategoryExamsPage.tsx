@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search, Crown, Lock, Building2, ArrowRight, GraduationCap, BookOpen, Award, Target, Briefcase } from 'lucide-react';
+import { ArrowLeft, Search, Crown, Lock, Building2, ArrowRight, GraduationCap, BookOpen, Award, Target, Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -63,6 +63,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
   const [allCategories, setAllCategories] = useState<any[]>([]);
+  const [catPage, setCatPage] = useState(1);
+  const CATS_PER_PAGE = 6;
 
   useTrafficTracker('exam', slug as string);
 
@@ -322,12 +324,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             <p className="text-gray-600">Browse all exam categories with statistics</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {allCategories
-              .filter((cat: any) => {
+            {(() => {
+              const filtered = allCategories.filter((cat: any) => {
                 const s = String(cat.slug || cat.name || '').toLowerCase();
                 return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(s);
-              })
-              .map((cat: any) => {
+              });
+              const totalCatPages = Math.ceil(filtered.length / CATS_PER_PAGE);
+              const paginated = filtered.slice((catPage - 1) * CATS_PER_PAGE, catPage * CATS_PER_PAGE);
+              return (
+                <>
+                  {paginated.map((cat: any) => {
                 const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
                 const iconMap: Record<string, any> = {
                   'exit-exam': <GraduationCap className="w-6 h-6" />,
@@ -373,6 +379,40 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                   </Link>
                 );
               })}
+                  {totalCatPages > 1 && (
+                    <div className="col-span-full flex items-center justify-center gap-2 mt-4">
+                      <button
+                        onClick={() => setCatPage(p => Math.max(1, p - 1))}
+                        disabled={catPage === 1}
+                        className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      {Array.from({ length: totalCatPages }, (_, i) => i + 1).map(p => (
+                        <button
+                          key={p}
+                          onClick={() => setCatPage(p)}
+                          className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
+                            p === catPage
+                              ? 'bg-primary text-white shadow-lg shadow-primary/25'
+                              : 'border border-gray-200 text-gray-600 hover:bg-gray-100'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => setCatPage(p => Math.min(totalCatPages, p + 1))}
+                        disabled={catPage === totalCatPages}
+                        className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
