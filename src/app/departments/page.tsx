@@ -15,9 +15,16 @@ export default function DepartmentsPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
-    apiClient.index.getDepartments().then(res => {
+    apiClient.academic.getDepartments().then(res => {
       if (res.data && Array.isArray(res.data)) setDepartments(res.data);
-    }).catch(() => {}).finally(() => setLoading(false));
+      else apiClient.index.getDepartments().then(r => {
+        if (r.data && Array.isArray(r.data)) setDepartments(r.data);
+      });
+    }).catch(() => {
+      apiClient.index.getDepartments().then(r => {
+        if (r.data && Array.isArray(r.data)) setDepartments(r.data);
+      });
+    }).finally(() => setLoading(false));
   }, []);
 
   const totalPages = Math.max(1, Math.ceil(departments.length / ITEMS_PER_PAGE));
