@@ -55,7 +55,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const [page, setPage] = useState(1);
   
   const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
@@ -264,11 +264,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             </p>
             <div className="space-y-4">
               <Link
-                href={user ? "/student/premium" : "/register"}
+                href={isLoggedIn ? "/student/premium" : "/register"}
                 className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
               >
                 <Crown className="w-5 h-5" />
-                {user ? 'Upgrade to Premium' : 'Create Free Account'}
+                {isLoggedIn ? 'Upgrade to Premium' : 'Create Free Account'}
               </Link>
               <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
                 <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Quiz Mode</span>
