@@ -34,14 +34,14 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
       <nav className={`
         fixed top-0 left-0 right-0 z-50 transition-all duration-300
         ${scrolled 
-          ? 'bg-black/80 backdrop-blur-lg border-b border-white/10 shadow-lg' 
-          : 'bg-black/50 backdrop-blur-md border-b border-white/5'
+          ? 'bg-[#594fb6]/90 backdrop-blur-lg border-b border-white/10 shadow-lg' 
+          : 'bg-[#594fb6]/80 backdrop-blur-md border-b border-white/5'
         }
       `}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
+            <div className="flex items-center gap-3 group cursor-default">
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 overflow-hidden rounded-xl">
                   <Image
@@ -56,7 +56,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse z-10"></div>
               </div>
               <span className="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">Ofijan</span>
-            </Link>
+            </div>
 
             <div className="hidden md:flex items-center gap-1">
               <Link href="/" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
@@ -95,18 +95,16 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               ) : (
                 <div className="flex items-center gap-3 ml-2">
                   <Link
-                    href={`/${userRole}/profile`}
-                    className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center text-primary hover:bg-white/20 transition"
-                    title="Profile"
+                    href="/student/profile"
+                    className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all"
                   >
-                    <UserIcon className="w-4 h-4" />
+                    Profile
                   </Link>
                   <button
                     onClick={() => setShowLogoutModal(true)}
-                    className="p-2 hover:text-red-400 hover:bg-white/10 rounded-lg transition"
-                    title="Logout"
+                    className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-red-400 rounded-lg hover:bg-white/10 transition-all"
                   >
-                    <LogOut className="w-4 h-4" />
+                    Logout
                   </button>
                 </div>
               )}
