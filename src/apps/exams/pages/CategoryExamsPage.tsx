@@ -314,6 +314,69 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </div>
       </div>
 
+      {/* All Categories with Stats */}
+      {allCategories.length > 0 && (
+        <div className="mb-16">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Exam Categories</h2>
+            <p className="text-gray-600">Browse all exam categories with statistics</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {allCategories
+              .filter((cat: any) => {
+                const s = String(cat.slug || cat.name || '').toLowerCase();
+                return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(s);
+              })
+              .map((cat: any) => {
+                const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
+                const iconMap: Record<string, any> = {
+                  'exit-exam': <GraduationCap className="w-6 h-6" />,
+                  'grade-6': <BookOpen className="w-6 h-6" />,
+                  'grade-8': <BookOpen className="w-6 h-6" />,
+                  'grade-12': <Award className="w-6 h-6" />,
+                  'grade-12-natural': <Award className="w-6 h-6" />,
+                  'grade-12-social': <Award className="w-6 h-6" />,
+                  'coc': <Building2 className="w-6 h-6" />,
+                  'gat': <Target className="w-6 h-6" />,
+                  'job-exam': <Briefcase className="w-6 h-6" />,
+                };
+                const Icon = iconMap[slug] || BookOpen;
+                return (
+                  <Link
+                    key={cat.id || cat.name}
+                    href={`/exams/${slug}`}
+                    className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
+                        {Icon}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary capitalize">{cat.name}</h3>
+                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
+                      <div className="text-center">
+                        <div className="text-lg font-bold text-primary">{cat.exam_count || cat.exams_count || 0}</div>
+                        <div className="text-xs text-gray-500">Exams</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-bold text-primary">{cat.total_questions || cat.questions_count || 0}</div>
+                        <div className="text-xs text-gray-500">Questions</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
+                        <div className="text-xs text-gray-500">Attempts</div>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
       {isExitExam ? (
         <>
           {getDepartmentGroups().length > 0 ? (
@@ -457,68 +520,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </div>
       )}
 
-      {/* All Categories with Stats */}
-      {allCategories.length > 0 && (
-        <div className="mt-20">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Exam Categories</h2>
-            <p className="text-gray-600">Browse all exam categories with statistics</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {allCategories
-              .filter((cat: any) => {
-                const s = String(cat.slug || cat.name || '').toLowerCase();
-                return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(s);
-              })
-              .map((cat: any) => {
-                const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
-                const iconMap: Record<string, any> = {
-                  'exit-exam': <GraduationCap className="w-6 h-6" />,
-                  'grade-6': <BookOpen className="w-6 h-6" />,
-                  'grade-8': <BookOpen className="w-6 h-6" />,
-                  'grade-12': <Award className="w-6 h-6" />,
-                  'grade-12-natural': <Award className="w-6 h-6" />,
-                  'grade-12-social': <Award className="w-6 h-6" />,
-                  'coc': <Building2 className="w-6 h-6" />,
-                  'gat': <Target className="w-6 h-6" />,
-                  'job-exam': <Briefcase className="w-6 h-6" />,
-                };
-                const Icon = iconMap[slug] || BookOpen;
-                return (
-                  <Link
-                    key={cat.id || cat.name}
-                    href={`/exams/${slug}`}
-                    className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
-                        {Icon}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary capitalize">{cat.name}</h3>
-                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{cat.exam_count || cat.exams_count || 0}</div>
-                        <div className="text-xs text-gray-500">Exams</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{cat.total_questions || cat.questions_count || 0}</div>
-                        <div className="text-xs text-gray-500">Questions</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
-                        <div className="text-xs text-gray-500">Attempts</div>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-          </div>
-        </div>
-      )}
     </div>
   );
 };
