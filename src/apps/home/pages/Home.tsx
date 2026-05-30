@@ -5,6 +5,7 @@ import { BookOpen, Search, ArrowLeft, ArrowRight, FileText, GraduationCap, Brief
 import Image from 'next/image';
 import { mockExams } from '../../../app/data/mockData';
 import StatsSection from '../components/StatsSection';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 // Direct API fetch function for public endpoints
 const fetchAPI = async (endpoint: string, options: RequestInit = {}) => {
