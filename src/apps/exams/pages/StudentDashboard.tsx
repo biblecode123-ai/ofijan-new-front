@@ -2,520 +2,335 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import { 
-  BookOpen, 
-  Building2,
-  Gamepad2, 
-  Trophy, 
-  Clock, 
-  TrendingUp, 
-  Star, 
-  MessageSquare, 
-  Heart, 
-  ChevronRight,
-  Target,
-  Zap,
-  Award,
-  Calendar,
-  LayoutGrid,
-  Crown,
-  Lock,
-  Briefcase,
-  GraduationCap,
-  FlaskConical,
-  Facebook,
-  Youtube,
-  Music,
-  User as UserIcon,
-  FileText,
-  Download
-} from 'lucide-react';
-
-// Dynamic imports for heavy libraries (currently disabled for debugging)
-// const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false }) as any;
-// const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false }) as any;
-// const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false }) as any;
-// const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false }) as any;
-// const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false }) as any;
-// const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false }) as any;
-// const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false }) as any;
-// const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false }) as any;
-// const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false }) as any;
-// const Cell = dynamic(() => import('recharts').then(mod => mod.Cell), { ssr: false }) as any;
+import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, Briefcase, Star, Gamepad2, FlaskConical, MessageSquare, User as UserIcon } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
-import type { ExamAttempt, LeaderboardEntry, User, StudentPerformanceStats, TopicPerformance } from '@shared/lib/apiTypes';
-import { 
-  useDashboardStats, 
-  usePerformance, 
-  useTopics, 
-  useQuestionAnalysis, 
-  useActivity, 
-  useDailyQuizzes, 
-  useMaterials,
-  useTopPlayers
-} from '@shared/hooks/useOptimizedApi';
-import { StatsSkeleton, ChartSkeleton, ListSkeleton } from '@shared/components/Skeleton';
+import SearchBar from '@shared/components/SearchBar';
 
-// Extended interface for dashboard data
-interface StudentDashboardData {
-  stats: {
-    availableExams?: number;
-    gamingPoints?: number;
-    points?: number;
-    gamesPlayed?: number;
-    totalExamsTaken?: number;
-    studyProgress?: number;
-    averageScore?: number;
-    weeklyActivity?: number;
-  };
-  recent_attempts?: ExamAttempt[];
-}
-
-interface RecentExam {
-  id: string | number;
-  name: string;
-  date: string;
-  status: string;
-  score: number;
-}
-
-const activityData = [
-  { name: 'Mon', score: 65 },
-  { name: 'Tue', score: 72 },
-  { name: 'Wed', score: 68 },
-  { name: 'Thu', score: 85 },
-  { name: 'Fri', score: 78 },
-  { name: 'Sat', score: 90 },
-  { name: 'Sun', score: 82 },
-];
+const CATS_PER_PAGE = 9;
+const DEPTS_PER_PAGE = 12;
 
 export default function StudentDashboard() {
   const { user } = useAuth();
 
-  // Use optimized hooks with SWR
-  const { dashboardData, loading: dashboardLoading, error: dashboardError } = useDashboardStats();
-  const { performance, loading: performanceLoading } = usePerformance();
-  const { topics, loading: topicsLoading } = useTopics();
-  const { analysis, loading: analysisLoading } = useQuestionAnalysis();
-  const { summary, loading: summaryLoading } = useActivity();
-  const { quizzes: dailyQuizzes = [], loading: quizzesLoading } = useDailyQuizzes();
-  const { topPlayers = [], loading: leaderboardLoading } = useTopPlayers(3);
-
-  // Fetch categories and exams from API
-  const [categories, setCategories] = useState<{name: string, count: number, attempt_count: number, total_questions: number}[]>([]);
-  const [departments, setDepartments] = useState<{id: string|number, name: string, exams_count: number}[]>([]);
-  const [departmentsLoading, setDepartmentsLoading] = useState(true);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
   const [featuredExams, setFeaturedExams] = useState<any[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [studyMaterials, setStudyMaterials] = useState<any[]>([]);
-  const [materialsLoading, setMaterialsLoading] = useState(true);
   const [testimonials, setTestimonials] = useState<any[]>([]);
-  const [testimonialsLoading, setTestimonialsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [catPage, setCatPage] = useState(1);
+  const [deptPage, setDeptPage] = useState(1);
 
   useEffect(() => {
-    const fetchCategoriesAndExams = async () => {
+    const fetch = async () => {
       try {
-        setCategoriesLoading(true);
-        
-        // Fetch departments
-        try {
-          const deptRes = await apiClient.index.getDepartments();
-          const deptData = (deptRes.data || []) as {id: string|number, name: string, exams_count: number}[];
-          setDepartments(deptData.slice(0, 8));
-          setDepartmentsLoading(false);
-        } catch (e) {
-          console.warn('Failed to fetch departments:', e);
-          setDepartmentsLoading(false);
-        }
-        
-        // Fetch categories
-        try {
-          const categoriesRes = await apiClient.index.getCategories();
-          const categoriesData = categoriesRes.data || [];
-          
-          const catObjs = categoriesData
-            .filter((c: any) => {
-              const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-              return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
-            })
-            .map((c: any) => ({
-              name: c.name,
-              count: Number(c.exam_count || c.exams_count || 0),
-              attempt_count: Number(c.attempt_count || 0),
-              total_questions: Number(c.total_questions || c.question_count || 0)
-            }))
-            .filter((c: any) => Boolean(c.name))
-            .filter((c: any) => c.count > 0);
-          
-          setCategories(catObjs);
-        } catch (e) {
-          console.warn('Failed to fetch categories:', e);
+        const [catRes, deptRes, examRes, testimonialRes] = await Promise.allSettled([
+          apiClient.index.getCategories(),
+          apiClient.index.getDepartments(),
+          apiClient.exam.listPublic(1),
+          apiClient.index.getTestimonials(3),
+        ]);
+
+        if (catRes.status === 'fulfilled') {
+          const data = (catRes.value.data || []).filter((c: any) => {
+            const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+            return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+          });
+          setCategories(data);
         }
 
-        // Fetch featured exams
-        try {
-          const examsRes = await apiClient.exam.listPublic(1);
-          const examsData = examsRes.data || [];
-          setFeaturedExams(examsData.slice(0, 8));
-        } catch (e) {
-          console.warn('Failed to fetch featured exams:', e);
+        if (deptRes.status === 'fulfilled') {
+          setDepartments(deptRes.value.data || []);
         }
 
-        // Fetch study materials
-        try {
-          const materialsRes = await apiClient.studyMaterials.list();
-          const materialsData = materialsRes.data || [];
-          setStudyMaterials(materialsData.slice(0, 6));
-        } catch (e) {
-          console.warn('Failed to fetch study materials:', e);
+        if (examRes.status === 'fulfilled') {
+          setFeaturedExams((examRes.value.data || []).slice(0, 8));
         }
 
-        // Fetch testimonials - only use API data, no fallbacks
-        try {
-          const testimonialsRes = await apiClient.index.getTestimonials(3);
-          const testimonialsData = testimonialsRes.data || [];
-          setTestimonials(testimonialsData);
-        } catch (e) {
-          console.warn('Failed to fetch testimonials:', e);
-          setTestimonials([]);
+        if (testimonialRes.status === 'fulfilled') {
+          setTestimonials(testimonialRes.value.data || []);
         }
-      } catch (error) {
-        console.error('Error fetching categories and exams:', error);
+      } catch (e) {
+        console.warn('Dashboard fetch error:', e);
       } finally {
-        setCategoriesLoading(false);
-        setMaterialsLoading(false);
-        setTestimonialsLoading(false);
+        setLoading(false);
       }
     };
 
-    fetchCategoriesAndExams();
+    fetch();
   }, []);
-  
-  // Show error state if dashboard data fails to load
-  if (dashboardError && !dashboardData) {
-    return (
-      <StudentLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Target className="w-8 h-8 text-red-600" />
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Unable to Load Dashboard</h2>
-            <p className="text-gray-500 mb-4">There was a problem loading your dashboard data.</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-6 py-2 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
-            >
-              Try Again
-            </button>
-          </div>
-        </div>
-      </StudentLayout>
-    );
-  }
-  
-  // Transform logic memoized or derived
-  const userProfile = dashboardData?.user || null;
-  const recommendedExams = dashboardData?.recommended_exams || [];
-  
-  const stats: StudentDashboardData | null = dashboardData && dashboardData.stats ? {
-    stats: {
-      totalExamsTaken: dashboardData.stats?.total_exams_taken || 0,
-      averageScore: dashboardData.stats?.average_score || 0,
-      gamingPoints: dashboardData.stats?.current_rank || 0,
-      availableExams: dashboardData.recommended_exams?.length || 0,
-    },
-    recent_attempts: dashboardData.recent_attempts || []
-  } : null;
 
-  const recentExams: RecentExam[] = (dashboardData?.recent_attempts || []).map((attempt: ExamAttempt) => ({
-    id: attempt.id,
-    name: attempt.exam?.exam_title || `Exam #${attempt.exam_id}`,
-    date: new Date(attempt.start_time).toLocaleDateString(),
-    status: attempt.status,
-    score: attempt.score || 0
-  }));
+  const totalCatPages = Math.ceil(categories.length / CATS_PER_PAGE);
+  const paginatedCats = categories.slice((catPage - 1) * CATS_PER_PAGE, catPage * CATS_PER_PAGE);
+  const totalDeptPages = Math.ceil(departments.length / DEPTS_PER_PAGE);
+  const paginatedDepts = departments.slice((deptPage - 1) * DEPTS_PER_PAGE, deptPage * DEPTS_PER_PAGE);
 
-  const isLoading = dashboardLoading && !dashboardData; // Only show full loader on first load without cache
-  
-  if (isLoading) {
-    return (
-      <StudentLayout>
-        <div className="space-y-8 pb-10">
-          <div className="h-64 bg-slate-900 rounded-3xl animate-pulse" />
-          <StatsSkeleton />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-8">
-              <ChartSkeleton />
-              <ListSkeleton count={5} />
-            </div>
-            <div className="space-y-8">
-              <div className="h-48 bg-slate-100 rounded-3xl animate-pulse" />
-              <ListSkeleton count={3} />
-            </div>
-          </div>
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  const availableExams = stats?.stats?.availableExams || recommendedExams.length || 0;
-  const gamingPoints = performance?.current_rank || stats?.stats?.gamingPoints || 0;
-  const gamesPlayed = summary?.exams_completed_this_week || 0;
-  const totalExamsTaken = performance?.total_exams_taken || stats?.stats?.totalExamsTaken || 0;
-  const studyProgress = performance?.accuracy_rate || 0; 
-  const averageScore = performance?.average_score || stats?.stats?.averageScore || 0;
-  const currentStreak = summary?.current_streak_days || 5;
-
-  // Ensure all values are numbers to prevent errors
-  const safeGamingPoints = typeof gamingPoints === 'number' ? gamingPoints : 0;
-  const safeTotalExamsTaken = typeof totalExamsTaken === 'number' ? totalExamsTaken : 0;
-  const safeAverageScore = typeof averageScore === 'number' ? averageScore : 0;
+  const iconMap: Record<string, any> = {
+    'exit-exam': GraduationCap, 'grade-6': BookOpen, 'grade-8': BookOpen,
+    'grade-12': Award, 'grade-12-natural': Award, 'grade-12-social': Award,
+    'coc': Building2, 'gat': Target, 'job-exam': Briefcase, 'quiz': Gamepad2, 'real-exam': Star,
+  };
 
   return (
     <StudentLayout>
-      <div className="space-y-8 pb-10">
-        {/* Departments Section */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-slate-900">Departments</h2>
-            <Link href="/student/exams" className="text-primary font-bold text-sm hover:underline">View All</Link>
-          </div>
-          
-          {/* Search Bar */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search exams, departments, topics..."
-              className="w-full px-6 py-4 pl-12 bg-white border border-slate-200 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-            />
-            <LayoutGrid className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
+          {/* Hero */}
+          <div className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20">
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-gray-900 mb-6 sm:mb-8 bg-gradient-to-r from-gray-900 via-[#594fb6] to-gray-900 bg-clip-text text-transparent leading-tight">
+              Browse by Department
+            </h1>
+            <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-gray-600 max-w-4xl sm:max-w-5xl lg:max-w-6xl mx-auto leading-relaxed px-4 font-normal">
+              Find exams tailored to your field of study
+            </p>
           </div>
 
-          {/* Departments Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {departmentsLoading ? (
-              <div className="col-span-full text-center py-12">
-                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-slate-600">Loading departments...</p>
-              </div>
-            ) : departments.length > 0 ? (
-              departments.map((dept, i) => (
-                <Link
-                  key={String(dept.id)}
-                  href={`/student/exams/department/${dept.id}`}
-                  className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
-                    <Building2 className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-slate-900 mb-1 group-hover:text-primary transition">{dept.name}</h3>
-                  <p className="text-slate-500 text-sm mb-4">Department</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600 text-sm font-medium">{dept.exams_count} Exams Available</span>
-                  </div>
-                  <div className="mt-4 pt-4 border-t border-slate-100">
-                    <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
-                      Browse Exams <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </div>
-                </Link>
-              ))
-            ) : (
-              <div className="col-span-full text-center py-12 text-slate-400">
-                <Building2 className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>No departments found</p>
-              </div>
-            )}
+          {/* Search */}
+          <div className="max-w-2xl mx-auto mb-10">
+            <SearchBar />
           </div>
-        </div>
 
-        {/* Categories with Stats Section */}
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">Exam Categories</h2>
-            <p className="text-slate-500 text-sm mt-1">Browse all exam categories with statistics</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {categoriesLoading ? (
-              <div className="col-span-full text-center py-12">
-                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-slate-600">Loading categories...</p>
+          {/* Categories with Stats */}
+          {categories.length > 0 && (
+            <div className="mb-20">
+              <div className="mb-10">
+                <h2 className="text-2xl font-bold text-gray-900 mb-1">Exam Categories</h2>
+                <p className="text-gray-500">Browse all exam categories with statistics</p>
               </div>
-            ) : categories.length > 0 ? (
-              categories.map((category, i) => {
-                const iconMap: Record<string, any> = {
-                  'quiz': Gamepad2,
-                  'grade 8': BookOpen,
-                  'coc': Award,
-                  'exit exam': Trophy,
-                  'job exam': Briefcase,
-                  'gat': Target,
-                  'real exam': Star,
-                  'grade 12 social': GraduationCap,
-                  'grade 12 natural': FlaskConical,
-                  'grade-6-exam': BookOpen,
-                };
-                const colorMap: Record<string, string> = {
-                  'quiz': 'bg-purple-50 text-purple-600',
-                  'grade 8': 'bg-blue-50 text-blue-600',
-                  'coc': 'bg-emerald-50 text-emerald-600',
-                  'exit exam': 'bg-amber-50 text-amber-600',
-                  'job exam': 'bg-rose-50 text-rose-600',
-                  'gat': 'bg-indigo-50 text-indigo-600',
-                  'real exam': 'bg-orange-50 text-orange-600',
-                  'grade 12 social': 'bg-pink-50 text-pink-600',
-                  'grade 12 natural': 'bg-cyan-50 text-cyan-600',
-                  'grade-6-exam': 'bg-lime-50 text-lime-600',
-                };
-                const categoryNameLower = category.name.toLowerCase();
-                const Icon = iconMap[categoryNameLower] || BookOpen;
-                const color = colorMap[categoryNameLower] || 'bg-slate-50 text-slate-600';
-                
-                return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {paginatedCats.map((cat: any) => {
+                  const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
+                  const Icon = iconMap[slug] || BookOpen;
+                  return (
+                    <Link
+                      key={cat.id || cat.name}
+                      href={`/student/exams/${slug}`}
+                      className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] group"
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-[#594fb6]">
+                          <Icon className="w-7 h-7" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#594fb6] capitalize">{cat.name}</h3>
+                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-gray-100">
+                        <div className="text-center">
+                          <div className="text-lg font-bold text-[#594fb6]">{cat.exam_count || cat.exams_count || 0}</div>
+                          <div className="text-xs text-gray-500">Exams</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-lg font-bold text-[#594fb6]">{cat.total_questions || cat.questions_count || 0}</div>
+                          <div className="text-xs text-gray-500">Questions</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-lg font-bold text-[#594fb6]">{cat.attempt_count || 0}</div>
+                          <div className="text-xs text-gray-500">Attempts</div>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+              {totalCatPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <button onClick={() => setCatPage(p => Math.max(1, p - 1))} disabled={catPage === 1}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm">
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  {Array.from({ length: totalCatPages }, (_, i) => i + 1).map(p => (
+                    <button key={p} onClick={() => setCatPage(p)}
+                      className={`w-9 h-9 rounded-lg border text-sm font-medium transition-all ${p === catPage ? 'bg-[#594fb6] text-white border-[#594fb6]' : 'border-gray-200 text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6]'}`}>
+                      {p}
+                    </button>
+                  ))}
+                  <button onClick={() => setCatPage(p => Math.min(totalCatPages, p + 1))} disabled={catPage === totalCatPages}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm">
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Departments */}
+          {departments.length > 0 && (
+            <div className="mb-20">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Departments</h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {paginatedDepts.map((dept: any) => (
                   <Link
-                    key={i}
-                    href={`/student/exams/${category.name.toLowerCase().replace(/ /g, '-')}`}
-                    className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group"
+                    key={String(dept.id)}
+                    href={`/student/exams/department/${dept.id}`}
+                    className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
                   >
-                    <div className={`w-12 h-12 rounded-xl ${color} flex items-center justify-center mb-4`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <h3 className="font-bold text-slate-900 mb-1 group-hover:text-primary transition">{category.name}</h3>
-                    <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100">
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{category.count || 0}</div>
-                        <div className="text-xs text-slate-500">Exams</div>
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div className="relative z-10">
+                      <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <Building2 className="w-7 h-7 text-[#594fb6]" />
                       </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{(category as any).total_questions || 0}</div>
-                        <div className="text-xs text-slate-500">Questions</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{(category as any).attempt_count || 0}</div>
-                        <div className="text-xs text-slate-500">Attempts</div>
+                      <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">{dept.name}</h3>
+                      {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
+                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-bold text-[#594fb6]">{dept.exams_count}</span>
+                          <span className="text-gray-500 text-sm">Exam{dept.exams_count !== 1 ? 's' : ''}</span>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#594fb6]" />
                       </div>
                     </div>
                   </Link>
-                );
-              })
-            ) : (
-              <div className="col-span-full text-center py-12 text-slate-400">
-                <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>No categories found</p>
+                ))}
               </div>
-            )}
-          </div>
-        </div>
+              {totalDeptPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <button onClick={() => setDeptPage(p => Math.max(1, p - 1))} disabled={deptPage === 1}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm">
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  {Array.from({ length: totalDeptPages }, (_, i) => i + 1).map(p => (
+                    <button key={p} onClick={() => setDeptPage(p)}
+                      className={`w-9 h-9 rounded-lg border text-sm font-medium transition-all ${p === deptPage ? 'bg-[#594fb6] text-white border-[#594fb6]' : 'border-gray-200 text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6]'}`}>
+                      {p}
+                    </button>
+                  ))}
+                  <button onClick={() => setDeptPage(p => Math.min(totalDeptPages, p + 1))} disabled={deptPage === totalDeptPages}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm">
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Get Started Section */}
-        <div className="bg-gradient-to-r from-primary to-indigo-600 rounded-3xl p-8 lg:p-12 text-white">
-          <div className="max-w-3xl">
-            <h2 className="text-3xl lg:text-4xl font-extrabold mb-4">Get Started Now</h2>
-            <p className="text-white/90 text-lg mb-8">Choose your path to academic excellence</p>
-            <div className="flex flex-wrap gap-4">
-              <Link
-                href="/student/exam"
-                className="px-8 py-4 bg-white text-primary rounded-xl font-bold hover:bg-slate-100 transition shadow-xl inline-flex items-center gap-2"
-              >
-                <BookOpen className="w-5 h-5" />
-                Practice Now
+          {/* Study Mode Cards */}
+          <div className="mb-20">
+            <div className="text-center mb-10">
+              <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Practice Modes</h2>
+              <p className="text-gray-600 mt-1 text-lg font-medium">Choose how you want to study</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <Link href="/student/exam" className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:scale-110 transition-transform">
+                  <BookOpen className="w-8 h-8 text-[#594fb6]" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6]">Test Mode</h3>
+                <p className="text-gray-500">Timed exam simulation with real exam conditions</p>
               </Link>
-              <Link
-                href="/student/exam"
-                className="px-8 py-4 bg-white/10 backdrop-blur-md border border-white/20 text-white rounded-xl font-bold hover:bg-white/20 transition inline-flex items-center gap-2"
-              >
-                <GraduationCap className="w-5 h-5" />
-                Start Learning
+              <Link href="/student/exam" className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:scale-110 transition-transform">
+                  <GraduationCap className="w-8 h-8 text-[#594fb6]" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6]">Study Mode</h3>
+                <p className="text-gray-500">Learn at your own pace with instant feedback</p>
+              </Link>
+              <Link href="/student/leaderboard" className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:scale-110 transition-transform">
+                  <Award className="w-8 h-8 text-[#594fb6]" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6]">Leaderboard</h3>
+                <p className="text-gray-500">Compete with other students and track rankings</p>
               </Link>
             </div>
           </div>
-        </div>
 
-        {/* Featured Exams Section */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-slate-900">Featured Exams</h2>
-            <Link href="/student/exam" className="text-primary font-bold text-sm hover:underline">View All Exams</Link>
-          </div>
-          <p className="text-slate-600">Most attempted and recommended for your level</p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {categoriesLoading ? (
-              <div className="col-span-full text-center py-12">
-                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-slate-600">Loading exams...</p>
+          {/* Featured Exams */}
+          {featuredExams.length > 0 && (
+            <div className="mb-20">
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold text-gray-900">Featured Exams</h2>
+                <p className="text-gray-500 mt-1">Most attempted and recommended for your level</p>
               </div>
-            ) : featuredExams.length > 0 ? (
-              featuredExams.map((exam, i) => (
-                <div key={exam.id || i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg transition group">
-                  <h3 className="font-bold text-slate-900 mb-3 line-clamp-2 group-hover:text-primary transition">{exam.name || exam.exam_title}</h3>
-                  <div className="flex items-center gap-4 text-slate-500 text-sm mb-4">
-                    <span className="flex items-center gap-1"><Target className="w-4 h-4" /> {exam.totalQuestions || exam.total_questions || 20} Questions</span>
-                    <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {exam.duration || 60} min</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {featuredExams.map((exam: any) => (
+                  <div key={exam.id} className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 group">
+                    <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <BookOpen className="w-6 h-6 text-[#594fb6]" />
+                    </div>
+                    <h3 className="font-bold text-gray-900 mb-3 line-clamp-2">{exam.name || exam.exam_title}</h3>
+                    <div className="flex items-center gap-4 text-gray-500 text-sm mb-4">
+                      <span>{exam.totalQuestions || exam.total_questions || 20} Questions</span>
+                    </div>
+                    <Link
+                      href={`/student/exam/${exam.id}`}
+                      className="w-full py-2.5 bg-[#594fb6] text-white rounded-xl font-bold text-sm hover:bg-[#4a3fa0] transition flex items-center justify-center gap-2"
+                    >
+                      Practice Now <ChevronRight className="w-4 h-4" />
+                    </Link>
                   </div>
-                  <Link
-                    href={`/student/exam/${exam.id}`}
-                    className="w-full py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary-dark transition flex items-center justify-center gap-2"
-                  >
-                    Practice Now <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              ))
-            ) : (
-              <div className="col-span-full text-center py-12 text-slate-400">
-                <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>No exams found</p>
+                ))}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
+          )}
 
-        {/* Testimonials Section */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-8 lg:p-12 text-white">
-          <div className="max-w-3xl mb-8">
-            <h2 className="text-3xl lg:text-4xl font-extrabold mb-4">What Our Students Say</h2>
-            <p className="text-slate-300 text-lg">Join thousands of students who have improved their grades and confidence with our platform</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonialsLoading ? (
-              <div className="col-span-full text-center py-12">
-                <div className="w-12 h-12 border-4 border-white/20 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-white/60">Loading testimonials...</p>
-              </div>
-            ) : testimonials.length > 0 ? (
-              testimonials.map((testimonial, i) => (
-                <div key={testimonial.id || i} className="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/10">
-                  <div className="flex items-center gap-1 mb-4">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star key={star} className={`w-4 h-4 ${star <= (testimonial.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-white/30'}`} />
-                    ))}
-                  </div>
-                  <p className="text-white/90 mb-4">{testimonial.content || testimonial.message || testimonial.feedback || 'Great platform!'}</p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                      <UserIcon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-white">{testimonial.name || testimonial.student_name || `Student ${i + 1}`}</p>
-                      <p className="text-white/60 text-sm">{testimonial.grade || testimonial.category || 'Student'}</p>
-                    </div>
-                  </div>
+          {/* Why Section */}
+          <div className="mb-20">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Why Choose Ofijan?</h2>
+              <p className="text-gray-600 mt-1 text-lg font-medium">Everything you need to ace your exams</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="text-center p-6">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                  <Target className="w-8 h-8 text-[#594fb6]" />
                 </div>
-              ))
-            ) : (
-              <div className="col-span-full text-center py-12 text-white/40">
-                <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>No testimonials found</p>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Quality Questions</h3>
+                <p className="text-gray-500">Expertly crafted questions that match your exam standards</p>
               </div>
-            )}
+              <div className="text-center p-6">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                  <GraduationCap className="w-8 h-8 text-[#594fb6]" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Smart Learning</h3>
+                <p className="text-gray-500">AI-powered explanations help you understand concepts deeply</p>
+              </div>
+              <div className="text-center p-6">
+                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                  <Award className="w-8 h-8 text-[#594fb6]" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Track Progress</h3>
+                <p className="text-gray-500">Monitor your improvement with detailed performance analytics</p>
+              </div>
+            </div>
           </div>
+
+          {/* Testimonials */}
+          {testimonials.length > 0 && (
+            <div className="mt-20">
+              <div className="text-center mb-12">
+                <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">What Our Students Say</h2>
+                <p className="text-gray-600 mt-1 text-lg font-medium">Join thousands of students who have improved their grades</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {testimonials.map((t: any) => (
+                  <div key={t.id} className="bg-white rounded-2xl p-6 shadow-md border border-gray-100">
+                    <div className="flex items-center gap-1 mb-4">
+                      {[1, 2, 3, 4, 5].map(star => (
+                        <Star key={star} className={`w-4 h-4 ${star <= (t.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-gray-200'}`} />
+                      ))}
+                    </div>
+                    <p className="text-gray-700 mb-4">{t.content || t.message || t.feedback}</p>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-[#594fb6]/10 flex items-center justify-center">
+                        <UserIcon className="w-5 h-5 text-[#594fb6]" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900">{t.name || t.student_name || 'Student'}</p>
+                        <p className="text-gray-500 text-sm">{t.grade || t.category || 'Student'}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </StudentLayout>
   );
 }
-

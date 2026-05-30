@@ -116,3 +116,37 @@ export const getHomepageDataServer = cache(async (): Promise<HomepageViewModel> 
   const index = await getIndexDataServer();
   return normalizeHomepage(index);
 });
+
+/** Server-side data fetching for student dashboard */
+export const getStudentDashboardDataServer = cache(async () => {
+  try {
+    const [categoriesRes, departmentsRes, examsRes, testimonialsRes] = await Promise.all([
+      serverFetch<{ data?: unknown[] }>("/exam-categories/statistics"),
+      serverFetch<JsonRecord>("/dept-list"),
+      serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/exams/public"),
+      serverFetch<{ data?: unknown[] }>("/testimonials/published?per_page=3"),
+    ]);
+
+    const categories = categoriesRes?.data ?? [];
+    const departmentsRaw = departmentsRes
+      ? (departmentsRes as { data?: unknown[] }).data ??
+        (Array.isArray(departmentsRes) ? departmentsRes : [])
+      : [];
+    const examsRaw = examsRes?.data ?? examsRes?.exams ?? (Array.isArray(examsRes) ? examsRes : []);
+    const testimonials = testimonialsRes?.data ?? [];
+
+    return {
+      categories,
+      departments: departmentsRaw,
+      exams: examsRaw,
+      testimonials,
+    };
+  } catch {
+    return {
+      categories: [],
+      departments: [],
+      exams: [],
+      testimonials: [],
+    };
+  }
+});
