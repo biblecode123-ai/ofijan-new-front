@@ -22,7 +22,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
             <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h2>
             <p className="text-gray-500 mb-6">Unable to load this department. Please try again.</p>
-            <Link href="/departments" className="text-primary hover:underline font-medium">Back to Departments</Link>
+            <Link href="/exams" className="text-primary hover:underline font-medium">Back to Exams</Link>
           </div>
         </div>
       );

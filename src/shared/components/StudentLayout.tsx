@@ -25,7 +25,6 @@ const navItems = [
   { icon: BookOpen, label: 'Exams', path: '/student/exam' },
   { icon: Trophy, label: 'Leaderboard', path: '/student/leaderboard' },
   { icon: FileText, label: 'Study Material', path: '/study-materials' },
-  { icon: Building2, label: 'Department', path: '/departments' },
   { icon: User, label: 'Profile', path: '/student/profile' },
 ];
 
