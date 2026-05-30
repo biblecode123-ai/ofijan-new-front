@@ -158,6 +158,52 @@ const ExamsCategoriesPage: React.FC = () => {
         <SearchBar />
       </div>
 
+      {/* Categories with Stats Section */}
+      <div className="mb-16">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">All Exam Categories</h2>
+        <p className="text-gray-500 mb-6">Browse all exam categories with statistics</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {categories.map((cat) => {
+            const slug = getCategorySlugWithSplit(cat);
+            const icon = iconMap[slug] || iconMap['default'];
+            
+            return (
+              <Link
+                key={cat.id || cat.name}
+                href={`/exams/${slug}`}
+                className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
+                    {icon}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary">{cat.name}</h3>
+                    <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                      {cat.description || `Explore ${cat.name} exams and practice questions.`}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-primary">{cat.exam_count || 0}</div>
+                    <div className="text-xs text-gray-500">Exams</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-primary">{cat.total_questions || 0}</div>
+                    <div className="text-xs text-gray-500">Questions</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
+                    <div className="text-xs text-gray-500">Attempts</div>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Departments Section */}
       {departments.length > 0 && (
         <div className="mb-16">
@@ -222,52 +268,6 @@ const ExamsCategoriesPage: React.FC = () => {
           })()}
         </div>
       )}
-
-      {/* Categories with Stats Section */}
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">All Exam Categories</h2>
-        <p className="text-gray-500 mb-6">Browse all exam categories with statistics</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {categories.map((cat) => {
-            const slug = getCategorySlugWithSplit(cat);
-            const icon = iconMap[slug] || iconMap['default'];
-            
-            return (
-              <Link
-                key={cat.id || cat.name}
-                href={`/exams/${slug}`}
-                className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
-                    {icon}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary">{cat.name}</h3>
-                    <p className="text-sm text-gray-500 mt-1 line-clamp-2">
-                      {cat.description || `Explore ${cat.name} exams and practice questions.`}
-                    </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">{cat.exam_count || 0}</div>
-                    <div className="text-xs text-gray-500">Exams</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">{cat.total_questions || 0}</div>
-                    <div className="text-xs text-gray-500">Questions</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
-                    <div className="text-xs text-gray-500">Attempts</div>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 };
