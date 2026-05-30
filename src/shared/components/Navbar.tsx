@@ -166,14 +166,14 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 </div>
               ) : (
                 <div className="flex items-center gap-3 ml-2">
-                  <Link 
-                    href={`/${userRole}/dashboard`} 
+                  <Link
+                    href={`/${userRole}/profile`}
                     className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center text-primary hover:bg-white/20 transition"
-                    title="Dashboard"
+                    title="Profile"
                   >
                     <UserIcon className="w-4 h-4" />
                   </Link>
-                  <button 
+                  <button
                     onClick={() => setShowLogoutModal(true)}
                     className="p-2 hover:text-red-400 hover:bg-white/10 rounded-lg transition"
                     title="Logout"
@@ -230,7 +230,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <Link href={`/${userRole}/dashboard`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Dashboard</Link>
+                    <Link href={`/${userRole}/profile`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Profile</Link>
                     <button onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }} className="w-full py-2.5 bg-white/5 rounded-xl text-red-400 font-medium hover:bg-white/10 transition text-sm">Logout</button>
                   </div>
                 )}
