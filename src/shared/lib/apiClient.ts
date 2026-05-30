@@ -1005,7 +1005,15 @@ export const studentAPI = {
   getMyPerformance: async (): Promise<any> => fetchAPI('/student/performance'),
   getTopicPerformance: async (): Promise<any> => fetchAPI('/student/topic-performance'),
   getQuestionTypeAnalysis: async (): Promise<any> => fetchAPI('/student/question-type-analysis'),
-  getChallengeQuestions: async (): Promise<any> => fetchAPI('/student/challenge-questions')
+  getChallengeQuestions: async (): Promise<any> => fetchAPI('/student/challenge-questions'),
+
+  // Question feedback
+  submitQuestionFeedback: async (data: { question_id: number; exam_attempt_id?: number; feedback_type: string; comment?: string }): Promise<any> =>
+    fetchAPI('/student/questions/feedback', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Testimonial
+  submitTestimonial: async (data: { testimonial: string; rating: number; course_or_exam?: string }): Promise<any> =>
+    fetchAPI('/student/testimonials', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // ============================================================================

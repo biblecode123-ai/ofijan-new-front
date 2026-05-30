@@ -387,14 +387,14 @@ export default function StudyMode() {
                         ? String(currentQuestion.options?.[Number(selectedAnswer)] || selectedAnswer)
                         : String(selectedAnswer);
 
-                    fetchExplanation(
-                      { 
-                        question_id: currentQuestion.id,
-                        student_answer: studentAnsStr,
-                        prompt_template: AI_PROMPT
-                      },
-                      level
-                    );
+                    fetchExplanation({
+                      questionId: String(currentQuestion.id),
+                      questionText: currentQuestion.question_text || '',
+                      correctAnswer: String(currentQuestion.correct_option_id || ''),
+                      studentAnswer: studentAnsStr,
+                      level: level || 'detailed',
+                      promptTemplate: AI_PROMPT
+                    });
                   }}
                   onClearError={() => clearError(currentQuestion.id)}
                 />

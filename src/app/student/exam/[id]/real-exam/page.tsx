@@ -7,6 +7,8 @@ import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
+import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 
 interface Question {
   id: number;
@@ -53,6 +55,7 @@ const RealExamMode: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [examStarted, setExamStarted] = useState(false);
   const [warningShown, setWarningShown] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
 
   useEffect(() => {
     const initializeRealExam = async () => {
@@ -176,8 +179,9 @@ const RealExamMode: React.FC = () => {
         time_taken: (exam?.duration || 0) * 60 - timeRemaining
       });
       
-      // Redirect to results
-      router.push(`/student/exam/${examId}/results`);
+      // Show feedback modal instead of redirect
+      setShowFeedback(true);
+      setSubmitting(false);
       
     } catch (error) {
       console.error('Error submitting real exam:', error);
@@ -323,7 +327,10 @@ const RealExamMode: React.FC = () => {
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">
                       {currentQuestion?.question}
                     </h3>
-                    <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
+                    <div className="flex items-center gap-3">
+                      <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
+                      {attempt && <QuestionFeedbackButton questionId={currentQuestion.id} examAttemptId={attempt.id} />}
+                    </div>
                   </div>
                 </div>
 
@@ -446,6 +453,19 @@ const RealExamMode: React.FC = () => {
           </>
         )}
       </div>
+
+      {showFeedback && (
+        <ExamFeedbackModal
+          examId={examId}
+          examTitle={exam?.name}
+          attemptId={attempt?.id}
+          onClose={() => router.push(`/student/exam/${examId}/results`)}
+          onSubmitted={() => {
+            setShowFeedback(false);
+            router.push(`/student/exam/${examId}/results`);
+          }}
+        />
+      )}
     </StudentLayout>
   );
 };

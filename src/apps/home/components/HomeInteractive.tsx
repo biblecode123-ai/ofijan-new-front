@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BookOpen, Building2 } from "lucide-react";
 import SearchBar from "@shared/components/SearchBar";
-import StatsSection from "./StatsSection";
 import { filterCategoriesForDisplay } from "../lib/normalizeHomeData";
 import type { HomepageViewModel } from "../lib/homeTypes";
 
@@ -67,8 +66,6 @@ export default function HomeInteractive({
           )}
         </p>
       </div>
-
-      <StatsSection platformStats={data.stats} />
 
       <div className="flex items-center justify-center gap-4 mb-8">
         <button

@@ -3,50 +3,49 @@
 import { useState } from 'react';
 import { MessageCircle, Send, CheckCircle, Heart, Star } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
-import { currentUser, mockTestimonies } from '@/app/data/mockData';
+import { studentAPI } from '@shared/lib/apiClient';
 
 export default function StudentTestimony() {
-  const [title, setTitle] = useState('');
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
   const [testimony, setTestimony] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [allowPublish, setAllowPublish] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [title, setTitle] = useState('');
 
-  // Get user's previous testimonies
-  const myTestimonies = mockTestimonies.filter(t => t.studentId === currentUser.id);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !testimony.trim()) {
-      alert('Please fill in all fields');
-      return;
+    if (!title.trim() || !testimony.trim() || rating === 0) return;
+    setSubmitting(true);
+    try {
+      await studentAPI.submitTestimonial({
+        testimonial: `${title}\n\n${testimony}`,
+        rating,
+      });
+      setSubmitted(true);
+      setTimeout(() => {
+        setTitle('');
+        setTestimony('');
+        setRating(0);
+        setSubmitted(false);
+      }, 3000);
+    } catch {
+      // silent
+    } finally {
+      setSubmitting(false);
     }
-
-    console.log('Testimony submitted:', { title, testimony, allowPublish });
-    setSubmitted(true);
-    
-    // Reset form after 3 seconds
-    setTimeout(() => {
-      setTitle('');
-      setTestimony('');
-      setAllowPublish(true);
-      setSubmitted(false);
-    }, 3000);
   };
 
   return (
     <StudentLayout>
       <div className="space-y-6">
-        {/* Page Header */}
         <div>
           <h1 className="text-3xl font-bold text-black">Share Your Testimony</h1>
           <p className="text-gray-600 mt-1">Tell others about your success story with Ofijan</p>
         </div>
 
-        {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Testimony Form */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Success Message */}
             {submitted && (
               <div className="bg-green-50 border border-green-200 rounded-xl p-6 flex items-center gap-4">
                 <CheckCircle className="w-8 h-8 text-green-600 shrink-0" />
@@ -59,10 +58,9 @@ export default function StudentTestimony() {
               </div>
             )}
 
-            {/* Testimony Form */}
-            <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
+            <div className="bg-white rounded-xl p-6 border border-gray-200">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 bg-primary rounded-lg flex items-center justify-center">
+                <div className="w-12 h-12 bg-[#594fb6] rounded-lg flex items-center justify-center">
                   <Heart className="w-6 h-6 text-white" />
                 </div>
                 <div>
@@ -72,204 +70,82 @@ export default function StudentTestimony() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Title */}
                 <div>
-                  <label className="block text-sm font-medium text-black mb-2">
-                    Testimony Title *
-                  </label>
+                  <label className="block text-sm font-medium text-black mb-2">Testimony Title *</label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
                     placeholder="e.g., Improved My Exam Score by 30%"
                     required
                   />
                 </div>
 
-                {/* Testimony */}
                 <div>
-                  <label className="block text-sm font-medium text-black mb-2">
-                    Your Story *
-                  </label>
+                  <label className="block text-sm font-medium text-black mb-2">Rating *</label>
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star)}
+                        onMouseEnter={() => setHoverRating(star)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        className="p-1 transition-transform hover:scale-110"
+                      >
+                        <Star
+                          className={`w-8 h-8 ${
+                            star <= (hoverRating || rating)
+                              ? 'text-yellow-400 fill-yellow-400'
+                              : 'text-gray-300'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-black mb-2">Your Story *</label>
                   <textarea
                     value={testimony}
                     onChange={(e) => setTestimony(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
                     rows={8}
-                    placeholder="Share your experience... How did Ofijan help you? What results did you achieve? What do you like most about the platform?"
+                    placeholder="Share your experience... How did Ofijan help you? What results did you achieve?"
                     required
                   />
-                  <p className="text-xs text-gray-500 mt-2">
-                    Be specific about your experience and achievements
-                  </p>
                 </div>
 
-                {/* Allow Publishing Checkbox */}
-                <div className="flex items-start gap-3 p-4 bg-primary/10 border border-primary/20 rounded-lg">
-                  <input
-                    type="checkbox"
-                    id="allowPublish"
-                    checked={allowPublish}
-                    onChange={(e) => setAllowPublish(e.target.checked)}
-                    className="mt-1"
-                  />
-                  <label htmlFor="allowPublish" className="text-sm text-gray-700 flex-1">
-                    <span className="font-semibold text-black">Allow Ofijan to publish my testimony</span>
-                    <span className="block text-gray-600 mt-1">
-                      Your testimony may be featured on our website and marketing materials to inspire other students.
-                    </span>
-                  </label>
-                </div>
-
-                {/* Submit Button */}
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                  disabled={rating === 0 || submitting}
+                  className="w-full py-3 px-4 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <Send className="w-5 h-5" />
-                  Submit Testimony
+                  {submitting ? (
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      <Send className="w-5 h-5" />
+                      Submit Testimony
+                    </>
+                  )}
                 </button>
               </form>
             </div>
-
-
-
-            {/* My Previous Testimonies */}
-            <div className="bg-card-bg rounded-xl border border-gray-200">
-              <div className="p-6 border-b border-gray-200">
-                <h2 className="text-xl font-bold text-black">My Testimonies</h2>
-                <p className="text-sm text-gray-600 mt-1">View your submitted testimonies and their status</p>
-              </div>
-
-              {myTestimonies.length > 0 ? (
-                <div className="divide-y divide-gray-200">
-                  {myTestimonies.map((testimony) => (
-                    <div key={testimony.id} className="p-6">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold text-black text-lg">{testimony.title}</h3>
-                          <p className="text-xs text-gray-500 mt-1">
-                            Submitted on {new Date(testimony.createdAt).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'long',
-                              day: 'numeric'
-                            })}
-                          </p>
-                        </div>
-                        <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                          testimony.status === 'published'
-                            ? 'bg-green-100 text-green-800'
-                            : testimony.status === 'pending'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-gray-100 text-gray-800'
-                        }`}>
-                          {testimony.status.charAt(0).toUpperCase() + testimony.status.slice(1)}
-                        </span>
-                      </div>
-
-                      <p className="text-gray-700 mb-3">{testimony.testimony}</p>
-
-                      {testimony.isPublished && (
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-3 flex items-center gap-2">
-                          <Star className="w-4 h-4 text-green-600 shrink-0" />
-                          <p className="text-sm text-green-800">
-                            This testimony is published and visible to the public
-                          </p>
-                        </div>
-                      )}
-
-                       {testimony.adminNote && (
-                         <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mt-3">
-                           <p className="text-sm font-semibold text-primary mb-1">
-                             Admin Note
-                           </p>
-                           <p className="text-sm text-primary">{testimony.adminNote}</p>
-                         </div>
-                       )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-12 text-center">
-                  <MessageCircle className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-600">No testimonies submitted yet</p>
-                  <p className="text-sm text-gray-500 mt-1">Share your success story above!</p>
-                </div>
-              )}
-            </div>
           </div>
 
-          {/* Right Sidebar */}
           <div className="space-y-6">
-
-
-            {/* Tips for Great Testimony */}
-            <div className="bg-linear-to-br from-primary/10 to-primary/5 rounded-xl p-6 border border-primary/20">
+            <div className="bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/5 rounded-xl p-6 border border-[#594fb6]/20">
               <h3 className="font-bold text-black mb-3">Tips for a Great Testimony</h3>
               <ul className="space-y-2 text-sm text-gray-700">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary">✓</span>
-                  <span>Be specific about your achievements</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary">✓</span>
-                  <span>Mention specific features you used</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary">✓</span>
-                  <span>Share measurable results if possible</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary">✓</span>
-                  <span>Be honest and authentic</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary">✓</span>
-                  <span>Keep it positive and constructive</span>
-                </li>
+                <li className="flex items-start gap-2"><span className="text-[#594fb6]">✓</span> Be specific about your achievements</li>
+                <li className="flex items-start gap-2"><span className="text-[#594fb6]">✓</span> Mention specific features you used</li>
+                <li className="flex items-start gap-2"><span className="text-[#594fb6]">✓</span> Share measurable results if possible</li>
+                <li className="flex items-start gap-2"><span className="text-[#594fb6]">✓</span> Be honest and authentic</li>
+                <li className="flex items-start gap-2"><span className="text-[#594fb6]">✓</span> Keep it positive and constructive</li>
               </ul>
-            </div>
-
-
-
-            {/* Sample Testimony */}
-            <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
-              <h3 className="font-bold text-black mb-3">Sample Testimony</h3>
-              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                <h4 className="font-semibold text-black text-sm mb-2">
-                  From Grade 8 to University Success
-                </h4>
-                <p className="text-sm text-gray-700">
-                  "I started using Ofijan in Grade 8, and it completely transformed my study habits. 
-                  The gaming mode made learning fun, and I improved my exam scores by 35%. 
-                  Thanks to Ofijan, I aced my Exit Exam and got into my dream university!"
-                </p>
-                <p className="text-xs text-gray-500 mt-2">- Abebe K., Grade 12 Graduate</p>
-              </div>
-            </div>
-
-            {/* Stats */}
-            <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
-              <h3 className="font-bold text-black mb-4">Your Testimony Stats</h3>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Total Submitted</span>
-                  <span className="text-lg font-bold text-primary">{myTestimonies.length}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Published</span>
-                  <span className="text-lg font-bold text-green-600">
-                    {myTestimonies.filter(t => t.isPublished).length}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Pending Review</span>
-                  <span className="text-lg font-bold text-yellow-600">
-                    {myTestimonies.filter(t => t.status === 'pending').length}
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
         </div>

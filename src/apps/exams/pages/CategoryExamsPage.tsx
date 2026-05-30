@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search, Crown, Lock } from 'lucide-react';
+import { ArrowLeft, Search, Crown, Lock, Building2, ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -23,6 +23,14 @@ interface ExamCard {
   isPremium: boolean;
   preferences?: string[];
   examPassword?: string;
+  departmentName?: string;
+  departmentId?: string | number;
+}
+
+interface DepartmentGroup {
+  id: string;
+  name: string;
+  exams: ExamCard[];
 }
 
 interface CategoryExamsPageProps {
@@ -41,8 +49,14 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const [isFallbackLoading, setIsFallbackLoading] = useState(false);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
 
   useTrafficTracker('exam', slug as string);
+
+  const isExitExam = useMemo(() => {
+    const s = String(slug).toLowerCase();
+    return s.includes('exit-exam') || s.includes('exit exam') || s === 'exit' || s === 'exitexam';
+  }, [slug]);
 
   useEffect(() => {
     const processData = (data: any[]) => {
@@ -51,6 +65,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         .map((exam: any, index: number) => {
           const examRecord = exam as unknown as Record<string, unknown>;
           const categoryData = examRecord.category as Record<string, unknown> | string;
+          const departmentData = examRecord.department as Record<string, unknown> | undefined;
           
           return {
             id: String(examRecord.id || examRecord.exam_id || `exam-${index}`),
@@ -68,16 +83,29 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
             isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
             preferences: Array.isArray(examRecord.preferences) ? examRecord.preferences : [],
-            examPassword: String(examRecord.examPassword || examRecord.password || '')
+            examPassword: String(examRecord.examPassword || examRecord.password || ''),
+            departmentName: String(
+              departmentData?.name || 
+              examRecord.department_name || 
+              ''
+            ),
+            departmentId: departmentData?.id || examRecord.department_id || ''
           } as ExamCard;
         })
         .filter((exam: ExamCard | null): exam is ExamCard => exam !== null);
       
       setExams(mappedExams);
+
+      // Auto-expand all departments initially
+      const deptNames = new Set<string>();
+      mappedExams.forEach((exam: ExamCard) => {
+        if (exam.departmentName) deptNames.add(exam.departmentName);
+      });
+      setExpandedDepartments(deptNames);
     };
 
     const triggerFallback = () => {
-      if (allPublicExams || isFallbackLoading) return; // already tried
+      if (allPublicExams || isFallbackLoading) return;
       console.log(`Triggering fallback fetch for category "${slug}"...`);
       setIsFallbackLoading(true);
       apiClient.index.getPublicExams(1, null)
@@ -111,8 +139,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         .finally(() => setIsFallbackLoading(false));
     };
 
-    // If the category-specific API returned an error (e.g. "Category not found"),
-    // suppress the error and trigger the fallback fetch instead
     if (swrError && !allPublicExams && !isFallbackLoading) {
       triggerFallback();
       return;
@@ -138,15 +164,13 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     }
   }, [res, slug, loading, validating, swrError]);
 
-  // Only show a hard error if the fallback also failed and we have no exams
   const error = (swrError && allPublicExams === null && !isFallbackLoading && exams.length === 0) 
-    ? null  // suppress — fallback is being attempted
+    ? null
     : null;
 
   const getFilteredExams = () => {
     let filtered = exams;
     
-    // Apply category filtering for Grade 12
     if (slug && (slug as string).includes('grade-12')) {
       const isNaturalPage = (slug as string).includes('natural');
       const isSocialPage = (slug as string).includes('social');
@@ -162,20 +186,56 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       });
     }
     
-    // Apply search filtering
     if (searchQuery) {
       filtered = filtered.filter((exam: ExamCard) => {
         const examName = (exam.name || '').toLowerCase();
         const examTopic = (exam.topic || '').toLowerCase();
+        const examDept = (exam.departmentName || '').toLowerCase();
         const searchLower = searchQuery.toLowerCase();
-        return examName.includes(searchLower) || examTopic.includes(searchLower);
+        return examName.includes(searchLower) || examTopic.includes(searchLower) || examDept.includes(searchLower);
       });
     }
     
     return filtered;
   };
 
-  // Premium gate for quiz category
+  const getDepartmentGroups = (): DepartmentGroup[] => {
+    const filtered = getFilteredExams();
+    const groups = new Map<string, DepartmentGroup>();
+    
+    // Collect ungrouped exams (those without a department)
+    const ungrouped: ExamCard[] = [];
+    
+    filtered.forEach((exam) => {
+      const deptName = exam.departmentName?.trim();
+      if (deptName) {
+        if (!groups.has(deptName)) {
+          groups.set(deptName, {
+            id: String(exam.departmentId || deptName),
+            name: deptName,
+            exams: []
+          });
+        }
+        groups.get(deptName)!.exams.push(exam);
+      } else {
+        ungrouped.push(exam);
+      }
+    });
+
+    const sorted = Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name));
+    
+    // Add ungrouped as "General" section at the end if there are any
+    if (ungrouped.length > 0) {
+      sorted.push({
+        id: 'general',
+        name: 'General Exams',
+        exams: ungrouped
+      });
+    }
+    
+    return sorted;
+  };
+
   const isQuiz = String(slug).toLowerCase().includes('quiz');
   if (isQuiz && (!user || !user.is_premium)) {
     return (
@@ -215,6 +275,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     );
   }
 
+  const toggleDepartment = (name: string) => {
+    setExpandedDepartments(prev => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link 
@@ -231,7 +300,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             {slug?.replace(/-/g, ' ')} Exams
           </h1>
           <p className="text-gray-600 mt-2">
-            Practice and excel in your {slug?.replace(/-/g, ' ')} assessments.
+            {isExitExam
+              ? 'Browse exit exams organized by department. Select a department to view its exams.'
+              : `Practice and excel in your ${slug?.replace(/-/g, ' ')} assessments.`
+            }
             {pagination.total > 0 && (
               <span className="ml-2 text-sm font-medium text-primary">
                 ({pagination.total} available)
@@ -244,7 +316,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
-            placeholder="Search in this category..."
+            placeholder={isExitExam ? "Search by exam name or department..." : "Search in this category..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
@@ -252,37 +324,93 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </div>
       </div>
 
-      {getFilteredExams().length > 0 ? (
+      {isExitExam ? (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {getFilteredExams().map((exam) => (
-              <ExamCard key={exam.id} exam={exam} />
-            ))}
-          </div>
-          
-          {/* Results count */}
-          <div className="mt-8 text-center text-gray-600">
-            Showing {getFilteredExams().length} of {pagination.total} exams
-          </div>
+          {getDepartmentGroups().length > 0 ? (
+            <div className="space-y-6">
+              {getDepartmentGroups().map((dept) => (
+                <div key={dept.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+                  <button
+                    onClick={() => toggleDepartment(dept.name)}
+                    className="w-full flex items-center justify-between p-5 hover:bg-gray-50 transition"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                        <Building2 className="w-5 h-5 text-primary" />
+                      </div>
+                      <div className="text-left">
+                        <h2 className="text-lg font-bold text-gray-900">{dept.name}</h2>
+                        <span className="text-sm text-gray-500">{dept.exams.length} exam{dept.exams.length !== 1 ? 's' : ''}</span>
+                      </div>
+                    </div>
+                    {expandedDepartments.has(dept.name) ? (
+                      <ChevronDown className="w-5 h-5 text-gray-400" />
+                    ) : (
+                      <ChevronRight className="w-5 h-5 text-gray-400" />
+                    )}
+                  </button>
+                  
+                  {expandedDepartments.has(dept.name) && (
+                    <div className="border-t border-gray-100 p-5">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {dept.exams.map((exam) => (
+                          <ExamCard key={exam.id} exam={exam} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+              <p className="text-xl text-gray-500">
+                {searchQuery ? 'No exams found matching your search.' : 'No exams found in this category.'}
+              </p>
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="mt-4 text-primary hover:underline"
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
+          )}
         </>
       ) : (
-        <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
-          <p className="text-xl text-gray-500">
-            {searchQuery ? 'No exams found matching your search.' : 'No exams found in this category.'}
-          </p>
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="mt-4 text-primary hover:underline"
-            >
-              Clear search
-            </button>
+        <>
+          {getFilteredExams().length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {getFilteredExams().map((exam) => (
+                  <ExamCard key={exam.id} exam={exam} />
+                ))}
+              </div>
+              
+              <div className="mt-8 text-center text-gray-600">
+                Showing {getFilteredExams().length} of {pagination.total} exams
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+              <p className="text-xl text-gray-500">
+                {searchQuery ? 'No exams found matching your search.' : 'No exams found in this category.'}
+              </p>
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="mt-4 text-primary hover:underline"
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
 
-      {/* Enhanced Pagination */}
-      {pagination.last_page > 1 && (
+      {!isExitExam && pagination.last_page > 1 && (
         <div className="flex flex-col items-center gap-4 mt-12">
           <div className="flex items-center gap-2">
             <button
@@ -293,7 +421,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               Previous
             </button>
             
-            {/* Page numbers */}
             <div className="flex items-center gap-1">
               {Array.from({ length: Math.min(5, pagination.last_page) }, (_, i) => {
                 let pageNum;
@@ -342,7 +469,3 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 };
 
 export default CategoryExamsPage;
-
-
-
-
