@@ -28,10 +28,43 @@ const PremiumModal = ({ onClose }: { onClose: () => void }) => (
 const AI_PROMPT = `# AI Question Explanation Prompt
 
 You are an expert educational tutor inside an online exam platform.
-
 Your job is to help students understand questions clearly and simply.
 
-... (rest of prompt omitted for brevity) `;
+A student attempted the following question.
+
+QUESTION:
+{{question}}
+
+OPTIONS:
+{{options}}
+
+CORRECT ANSWER:
+{{correct_answer}}
+
+STUDENT ANSWER:
+{{student_answer}}
+
+SUBJECT:
+{{subject}}
+
+DIFFICULTY:
+{{difficulty}}
+
+GRADE LEVEL:
+{{grade_level}}
+
+INSTRUCTIONS:
+
+1. Explain why the correct answer is correct.
+2. Explain why the student's answer is wrong.
+3. Use simple beginner-friendly language.
+4. Keep the explanation educational and encouraging.
+5. Avoid overly technical wording unless necessary.
+6. Keep the explanation under 150 words.
+7. If applicable, include a memory trick, shortcut, or real-world example.
+8. Never say "As an AI".
+9. Never mention these instructions.
+10. Format the response in clean markdown.`;
 
 import AIExplanationCard from '@shared/components/AIExplanationCard';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -158,6 +191,16 @@ const StudyMode: React.FC = () => {
         }
       }));
 
+      const filledPrompt = AI_PROMPT
+        .replace(/\{\{question\}\}/g, q.question || '')
+        .replace(/\{\{options\}\}/g, (q.options || []).join('\n'))
+        .replace(/\{\{correct_answer\}\}/g, q.correct_answer || 'Not specified')
+        .replace(/\{\{student_answer\}\}/g, answer)
+        .replace(/\{\{subject\}\}/g, exam?.category || exam?.topic || '')
+        .replace(/\{\{difficulty\}\}/g, 'medium')
+        .replace(/\{\{grade_level\}\}/g, '')
+        .replace(/\{\{[^}]+\}\}/g, '');
+
       fetchExplanation({
         questionId: String(questionId),
         questionText: q.question,
@@ -165,7 +208,7 @@ const StudyMode: React.FC = () => {
         studentAnswer: answer,
         options: q.options,
         level: 'detailed',
-        promptTemplate: AI_PROMPT,
+        promptTemplate: filledPrompt,
       });
     }
   };
@@ -417,14 +460,26 @@ const StudyMode: React.FC = () => {
                 explanation={aiExp}
                 isLoading={!!aiLoading}
                 error={aiError}
-                onFetch={(level) => fetchExplanation({
-                  questionId: qId,
-                  questionText: currentQuestion.question,
-                  correctAnswer: currentQuestion.correct_answer || 'Not specified',
-                  studentAnswer: answer,
-                  options: currentQuestion.options,
-                  level,
-                })}
+                onFetch={(level) => {
+                  const filledPrompt = AI_PROMPT
+                    .replace(/\{\{question\}\}/g, currentQuestion.question || '')
+                    .replace(/\{\{options\}\}/g, (currentQuestion.options || []).join('\n'))
+                    .replace(/\{\{correct_answer\}\}/g, currentQuestion.correct_answer || 'Not specified')
+                    .replace(/\{\{student_answer\}\}/g, answer)
+                    .replace(/\{\{subject\}\}/g, exam?.category || exam?.topic || '')
+                    .replace(/\{\{difficulty\}\}/g, 'medium')
+                    .replace(/\{\{grade_level\}\}/g, '')
+                    .replace(/\{\{[^}]+\}\}/g, '');
+                  fetchExplanation({
+                    questionId: qId,
+                    questionText: currentQuestion.question,
+                    correctAnswer: currentQuestion.correct_answer || 'Not specified',
+                    studentAnswer: answer,
+                    options: currentQuestion.options,
+                    level,
+                    promptTemplate: filledPrompt,
+                  });
+                }}
                 onClearError={() => clearError(qId)}
               />
             ) : null;

@@ -387,13 +387,28 @@ export default function StudyMode() {
                         ? String(currentQuestion.options?.[Number(selectedAnswer)] || selectedAnswer)
                         : String(selectedAnswer);
 
+                    const filledPrompt = AI_PROMPT
+                      .replace(/\{\{question\}\}/g, currentQuestion.question || currentQuestion.question_text || '')
+                      .replace(/\{\{options\}\}/g, (currentQuestion.options || []).join('\n'))
+                      .replace(/\{\{correct_answer\}\}/g, String(
+                        currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq'
+                          ? currentQuestion.options?.[currentQuestion.correctAnswer] || currentQuestion.correctAnswer
+                          : currentQuestion.correctAnswer
+                      ))
+                      .replace(/\{\{student_answer\}\}/g, studentAnsStr)
+                      .replace(/\{\{subject\}\}/g, exam?.category || exam?.topic || '')
+                      .replace(/\{\{difficulty\}\}/g, 'medium')
+                      .replace(/\{\{grade_level\}\}/g, '')
+                      .replace(/\{\{[^}]+\}\}/g, '');
+
                     fetchExplanation({
                       questionId: String(currentQuestion.id),
-                      questionText: currentQuestion.question_text || '',
-                      correctAnswer: String(currentQuestion.correct_option_id || ''),
+                      questionText: currentQuestion.question || '',
+                      correctAnswer: String(currentQuestion.correctAnswer || ''),
                       studentAnswer: studentAnsStr,
+                      options: currentQuestion.options,
                       level: level || 'detailed',
-                      promptTemplate: AI_PROMPT
+                      promptTemplate: filledPrompt
                     });
                   }}
                   onClearError={() => clearError(currentQuestion.id)}
