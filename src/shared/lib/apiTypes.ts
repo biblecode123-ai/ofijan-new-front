@@ -372,11 +372,72 @@ export interface Plan {
   id: number;
   name: string;
   description?: string;
-  price: number;
+  price: string;
   currency?: string;
-  duration_days?: number;
+  duration_days: number;
   features?: string[];
-  is_active?: boolean;
+  is_active: boolean;
+}
+
+export interface PaymentAccount {
+  id: number;
+  name: string;
+  account_number: string;
+  account_holder_name: string;
+  bank_name: string;
+  account_type: 'bank' | 'telebirr' | 'mobile_money' | 'other';
+  instructions: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface PaymentProofSubmission {
+  plan_id: number;
+  amount: string;
+  transaction_id: string;
+  payment_method: string;
+  screenshot: File;
+  notes?: string;
+}
+
+export interface Payment {
+  id: number;
+  user_id: number;
+  plan_id: number;
+  amount: string;
+  transaction_id: string;
+  payment_method: string;
+  screenshot: string;
+  notes?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_id?: number;
+  created_at: string;
+  plan?: Plan;
+}
+
+export interface PaymentHistoryResponse {
+  payments: {
+    data: Payment[];
+    current_page: number;
+    per_page: number;
+    total: number;
+  };
+}
+
+export interface PaymentInitiateRequest {
+  plan_id: number;
+}
+
+export interface PaymentInitiateResponse {
+  message: string;
+  payment: {
+    id: number;
+    user_id: number;
+    plan_id: number;
+    amount: string;
+    status: string;
+  };
+  plan: Plan;
 }
 
 export interface PaymentData {

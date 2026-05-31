@@ -74,6 +74,22 @@ export const paymentApi = {
   initialize: (data: any) => fetchApi('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
   verify: (reference: string) => fetchApi(`/payments/verify/${reference}`, { method: 'GET' }),
   getHistory: () => fetchApi('/user/payments', { method: 'GET' }),
+  // New payment proof submission endpoints
+  getPlans: () => fetchApi('/plans', { method: 'GET' }),
+  getPaymentAccounts: () => fetchApi('/payment-accounts', { method: 'GET' }),
+  getPaymentAccount: (id: number) => fetchApi(`/payment-accounts/${id}`, { method: 'GET' }),
+  submitPaymentProof: (formData: FormData) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    return fetch(`${API_BASE_URL}/payments/submit-proof`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    }).then(res => res.json());
+  },
+  getMyPayments: () => fetchApi('/payments/my', { method: 'GET' }),
+  initiatePayment: (data: { plan_id: number }) => fetchApi('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 /**

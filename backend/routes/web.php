@@ -3,9 +3,19 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Api\QuestionFeedbackController;
+use App\Http\Controllers\Api\PlanController;
 
-// Admin Analytics Routes
+// Public Plan Routes
+Route::get('/plans', [PlanController::class, 'index']);
+Route::get('/plans/{id}', [PlanController::class, 'show']);
+
+// Admin Plan Routes
 Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+    Route::post('/plans', [PlanController::class, 'store']);
+    Route::put('/plans/{id}', [PlanController::class, 'update']);
+    Route::delete('/plans/{id}', [PlanController::class, 'destroy']);
+
+    // Admin Analytics Routes
     Route::get('/analytics/exam-categories', [AnalyticsController::class, 'getCategoryAnalytics']);
     Route::get('/analytics/exams', [AnalyticsController::class, 'getExamAnalytics']);
     Route::get('/analytics/dashboard/stats', [AnalyticsController::class, 'getGlobalStats']);

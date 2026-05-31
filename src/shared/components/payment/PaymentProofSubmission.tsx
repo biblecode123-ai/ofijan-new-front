@@ -1,0 +1,286 @@
+"use client";
+
+import { useState } from "react";
+import { Upload, X, Check, AlertCircle, Loader2 } from "lucide-react";
+import { Plan, PaymentAccount } from "@/shared/lib/apiTypes";
+import { paymentApi } from "@/shared/lib/api";
+
+interface PaymentProofSubmissionProps {
+  selectedPlan: Plan | null;
+  selectedAccount: PaymentAccount | null;
+  onSuccess?: () => void;
+  onCancel?: () => void;
+}
+
+export default function PaymentProofSubmission({
+  selectedPlan,
+  selectedAccount,
+  onSuccess,
+  onCancel,
+}: PaymentProofSubmissionProps) {
+  const [formData, setFormData] = useState({
+    amount: selectedPlan?.price || "",
+    transaction_id: "",
+    notes: "",
+  });
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        setError("Please upload an image file (JPG, JPEG, or PNG).");
+        return;
+      }
+      // Validate file size (4MB max)
+      if (file.size > 4 * 1024 * 1024) {
+        setError("File size must be less than 4MB.");
+        return;
+      }
+
+      setScreenshot(file);
+      setPreview(URL.createObjectURL(file));
+      setError(null);
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setScreenshot(null);
+    setPreview(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!selectedPlan || !selectedAccount) {
+      setError("Please select a plan and payment account.");
+      return;
+    }
+
+    if (!screenshot) {
+      setError("Please upload a payment screenshot.");
+      return;
+    }
+
+    if (!formData.transaction_id.trim()) {
+      setError("Please enter a transaction ID.");
+      return;
+    }
+
+    if (!formData.amount.trim()) {
+      setError("Please enter the payment amount.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const submitFormData = new FormData();
+      submitFormData.append("plan_id", selectedPlan.id.toString());
+      submitFormData.append("amount", formData.amount);
+      submitFormData.append("transaction_id", formData.transaction_id);
+      submitFormData.append("payment_method", selectedAccount.name);
+      submitFormData.append("screenshot", screenshot);
+      if (formData.notes) {
+        submitFormData.append("notes", formData.notes);
+      }
+
+      const response = await paymentApi.submitPaymentProof(submitFormData);
+
+      if (response.success) {
+        setSuccess(true);
+        setTimeout(() => {
+          onSuccess?.();
+        }, 2000);
+      } else {
+        setError(response.message || "Failed to submit payment proof.");
+      }
+    } catch (err: any) {
+      if (err.errors) {
+        const errorMessages = Object.values(err.errors).flat();
+        setError(errorMessages.join(", "));
+      } else {
+        setError("Failed to submit payment proof. Please try again.");
+      }
+      console.error("Error submitting payment proof:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (success) {
+    return (
+      <div className="p-8 text-center">
+        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-8 h-8 text-green-600" />
+        </div>
+        <h3 className="text-xl font-semibold text-gray-900 mb-2">Payment Proof Submitted!</h3>
+        <p className="text-gray-600 mb-4">
+          Your payment proof has been submitted successfully and is pending review.
+        </p>
+        <p className="text-sm text-gray-500">You will be notified once your payment is approved.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Submit Payment Proof</h2>
+        <p className="text-gray-600">
+          Upload a screenshot of your payment and enter the transaction details.
+        </p>
+      </div>
+
+      {/* Selected Plan & Account Summary */}
+      <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+        <div className="flex justify-between">
+          <span className="text-sm text-gray-500">Selected Plan:</span>
+          <span className="text-sm font-medium text-gray-900">{selectedPlan?.name}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-sm text-gray-500">Payment Method:</span>
+          <span className="text-sm font-medium text-gray-900">{selectedAccount?.name}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-sm text-gray-500">Account Number:</span>
+          <span className="text-sm font-medium text-gray-900">{selectedAccount?.account_number}</span>
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+          <p className="text-sm text-red-600">{error}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Amount */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Amount (ETB) *
+          </label>
+          <input
+            type="text"
+            value={formData.amount}
+            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+            placeholder="199.00"
+            required
+          />
+        </div>
+
+        {/* Transaction ID */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Transaction ID *
+          </label>
+          <input
+            type="text"
+            value={formData.transaction_id}
+            onChange={(e) => setFormData({ ...formData, transaction_id: e.target.value })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+            placeholder="TXN123456789"
+            required
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Enter the transaction ID from your payment receipt
+          </p>
+        </div>
+
+        {/* Screenshot Upload */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Payment Screenshot *
+          </label>
+          {!preview ? (
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
+              <input
+                type="file"
+                id="screenshot"
+                accept="image/jpeg,image/jpg,image/png"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <label
+                htmlFor="screenshot"
+                className="cursor-pointer flex flex-col items-center"
+              >
+                <Upload className="w-12 h-12 text-gray-400 mb-3" />
+                <p className="text-sm text-gray-600 mb-1">
+                  Click to upload or drag and drop
+                </p>
+                <p className="text-xs text-gray-500">
+                  JPG, JPEG, or PNG (max 4MB)
+                </p>
+              </label>
+            </div>
+          ) : (
+            <div className="relative">
+              <img
+                src={preview}
+                alt="Payment screenshot preview"
+                className="w-full max-h-64 object-contain rounded-lg border border-gray-300"
+              />
+              <button
+                type="button"
+                onClick={handleRemoveFile}
+                className="absolute top-2 right-2 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
+              >
+                <X className="w-4 h-4 text-gray-600" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Notes (Optional) */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Notes (Optional)
+          </label>
+          <textarea
+            value={formData.notes}
+            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+            rows={3}
+            placeholder="Add any additional information about your payment..."
+          />
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-3">
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              "Submit Payment Proof"
+            )}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
