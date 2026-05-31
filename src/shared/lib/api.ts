@@ -86,7 +86,13 @@ export const paymentApi = {
         'Authorization': `Bearer ${token}`,
       },
       body: formData,
-    }).then(res => res.json());
+    }).then(async res => {
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || `Failed to submit payment proof: ${res.status}`);
+      }
+      return res.json();
+    });
   },
   getMyPayments: () => fetchApi('/payments/my', { method: 'GET' }),
   initiatePayment: (data: { plan_id: number }) => fetchApi('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
@@ -94,9 +100,10 @@ export const paymentApi = {
 
 /**
  * Platform Stats Endpoint
+ * Note: This endpoint is currently not available on the backend
  */
 export const platformApi = {
-  getStats: () => fetchApi('/platform-stats', { method: 'GET' }),
+  getStats: () => Promise.resolve({ data: null }), // Disabled due to backend 405 error
 };
 
 /**

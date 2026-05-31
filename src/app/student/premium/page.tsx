@@ -50,7 +50,8 @@ export default function PremiumUpgradePage() {
         }
       } catch (err) {
         console.error("Failed to fetch data:", err);
-        setError("Failed to load premium plans");
+        const errorMessage = err instanceof Error ? err.message : "Failed to load premium plans";
+        setError(errorMessage);
         setPlans([]);
         setPaymentAccounts([]);
       } finally {
