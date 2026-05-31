@@ -117,7 +117,6 @@ export default function PremiumUpgradePage() {
       const response = await paymentApi.submitPaymentProof(formDataToSend);
       if (response.success) {
         setPaymentSuccess(true);
-        setShowPaymentForm(false);
       } else {
         setError(response.message || 'Failed to submit payment proof');
       }
