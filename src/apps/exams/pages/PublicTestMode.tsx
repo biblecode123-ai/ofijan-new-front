@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Lightbulb } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 
@@ -80,6 +80,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [feedbackComment, setFeedbackComment] = useState('');
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
+  const [premiumAccounts, setPremiumAccounts] = useState<any[]>([]);
+  const [premiumLoading, setPremiumLoading] = useState(false);
 
   const QUESTION_LIMIT = 10;
 
@@ -293,6 +297,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         console.warn("Failed to silently sync results", e);
       }
     }
+
+    setTimeout(() => {
+      setShowPremiumModal(true);
+      setPremiumLoading(true);
+      Promise.all([
+        apiClient.payment.getPlans().catch(() => ({ plans: [] })),
+        apiClient.payment.getPaymentAccounts().catch(() => ({ accounts: [] })),
+      ]).then(([planRes, acctRes]: any) => {
+        setPremiumPlans(planRes.plans || []);
+        setPremiumAccounts(acctRes.accounts || []);
+      }).finally(() => setPremiumLoading(false));
+    }, 1500);
   };
 
   const calculateScore = () => {
@@ -522,6 +538,70 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 </button>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Premium Upgrade Modal */}
+      {showPremiumModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowPremiumModal(false)}></div>
+          <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl relative z-10">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary-dark rounded-xl flex items-center justify-center">
+                  <Crown className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900">Upgrade to Premium</h3>
+              </div>
+              <button onClick={() => setShowPremiumModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition">
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-gray-600">Unlock unlimited access to all exams, gaming mode, and advanced analytics.</p>
+
+              {premiumLoading ? (
+                <div className="text-center py-8">
+                  <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                  <p className="text-sm text-gray-500">Loading plans...</p>
+                </div>
+              ) : (
+                <>
+                  {premiumPlans.filter((p: any) => p.price > 0).map((plan: any) => (
+                    <div key={plan.id} className="bg-primary/5 border border-primary/20 rounded-xl p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-bold text-gray-900">{plan.name}</h4>
+                        <span className="text-2xl font-bold text-primary">{plan.price} {plan.currency || 'ETB'}</span>
+                      </div>
+                      <p className="text-sm text-gray-600 mb-1">{plan.description || 'Full access to all features for one year.'}</p>
+                      <p className="text-xs text-gray-400">{plan.duration_days} days access</p>
+                    </div>
+                  ))}
+
+                  {premiumAccounts.length > 0 && (
+                    <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                      <h4 className="font-bold text-indigo-900 mb-2 text-sm">Payment Methods</h4>
+                      <div className="space-y-2 text-sm text-indigo-800">
+                        {premiumAccounts.map((acc: any) => (
+                          <div key={acc.id}>
+                            <strong>{acc.bank_name || acc.name}</strong>: {acc.account_number}
+                            {acc.account_holder_name ? ` (${acc.account_holder_name})` : ''}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <Link
+                    href={isStudent ? '/student/premium' : '/register'}
+                    className="block w-full py-3 bg-gradient-to-r from-primary to-primary-dark text-white text-center rounded-xl font-bold hover:from-primary-dark hover:to-primary transition"
+                  >
+                    {isStudent ? 'Go to Premium Upgrade' : 'Create Free Account'}
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
