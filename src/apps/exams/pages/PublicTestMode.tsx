@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Lightbulb } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 
@@ -75,6 +75,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackType, setFeedbackType] = useState('unclear');
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
   const QUESTION_LIMIT = 10;
 
@@ -424,6 +429,103 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       )}
 
+      {/* Feedback Modal */}
+      {showFeedbackModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowFeedbackModal(false)}></div>
+          <div className="bg-card-bg rounded-xl shadow-2xl p-6 max-w-md w-full relative z-10">
+            {feedbackSubmitted ? (
+              <div className="text-center py-8">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <ThumbsUp className="w-8 h-8 text-green-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-800 mb-2">Feedback Submitted!</h3>
+                <p className="text-sm text-gray-500 mb-6">Thank you for helping us improve.</p>
+                <button onClick={() => setShowFeedbackModal(false)} className="px-6 py-2 bg-primary text-white rounded-lg font-medium text-sm">Close</button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold text-gray-800">Feedback on this Question</h3>
+                  <button onClick={() => setShowFeedbackModal(false)} className="p-1 hover:bg-gray-100 rounded">
+                    <X className="w-5 h-5 text-gray-400" />
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500 mb-4">Let us know what you think about this question. Your feedback helps improve the learning experience.</p>
+
+                <div className="mb-4">
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">Feedback Type</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { value: 'wrong_answer', label: 'Wrong Answer', icon: XCircle },
+                      { value: 'unclear', label: 'Unclear', icon: HelpCircle },
+                      { value: 'typo', label: 'Typo/Error', icon: AlertTriangle },
+                      { value: 'difficult', label: 'Too Difficult', icon: ThumbsDown },
+                      { value: 'easy', label: 'Too Easy', icon: ThumbsUp },
+                      { value: 'other', label: 'Other', icon: Edit3 },
+                    ].map(ft => {
+                      const Icon = ft.icon;
+                      const isActive = feedbackType === ft.value;
+                      return (
+                        <button
+                          key={ft.value}
+                          onClick={() => setFeedbackType(ft.value)}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all ${isActive ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 hover:border-gray-300 text-gray-600'}`}
+                        >
+                          <Icon className="w-4 h-4 flex-shrink-0" />
+                          <span>{ft.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <label className="text-sm font-medium text-gray-700 mb-2 block">Comment (optional)</label>
+                  <textarea
+                    value={feedbackComment}
+                    onChange={e => setFeedbackComment(e.target.value)}
+                    placeholder="Tell us more about your feedback..."
+                    rows={3}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary resize-none"
+                    maxLength={1000}
+                  />
+                  <p className="text-xs text-gray-400 mt-1 text-right">{feedbackComment.length}/1000</p>
+                </div>
+
+                <button
+                  onClick={async () => {
+                    if (!isStudent) {
+                      setShowFeedbackModal(false);
+                      setShowLoginModal(true);
+                      return;
+                    }
+                    setFeedbackSubmitting(true);
+                    try {
+                      await apiClient.student.submitQuestionFeedback({
+                        question_id: currentQuestion.id,
+                        feedback_type: feedbackType,
+                        comment: feedbackComment || undefined,
+                      });
+                      setFeedbackSubmitted(true);
+                    } catch {
+                      alert('Failed to submit feedback. Please try again.');
+                    } finally {
+                      setFeedbackSubmitting(false);
+                    }
+                  }}
+                  disabled={feedbackSubmitting}
+                  className="w-full py-2.5 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white rounded-lg font-medium text-sm flex items-center justify-center gap-2"
+                >
+                  <Send className="w-4 h-4" />
+                  {feedbackSubmitting ? 'Submitting...' : 'Submit Feedback'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Timer Bar */}
       {!isStudyMode && (
         <div className="bg-card-bg border-b py-3 text-center sticky top-0 z-10">
@@ -438,10 +540,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         {/* Left Col - Question Info */}
         <div className="lg:col-span-2 bg-gray-200 border-l-4 border-gray-400 p-4">
           <h2 className="text-xl font-bold text-gray-700 mb-2">Question {currentQuestionIndex + 1}/{questions.length}</h2>
-          <button onClick={toggleFlag} className="text-primary-dark hover:text-primary font-medium text-sm flex items-center gap-1">
+          <button onClick={toggleFlag} className="text-primary-dark hover:text-primary font-medium text-sm flex items-center gap-1 mb-3">
             <Flag className="w-4 h-4" />
             {flagged[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
           </button>
+          {isStudyMode && (
+            <button onClick={() => { setShowFeedbackModal(true); setFeedbackSubmitted(false); setFeedbackComment(''); }} className="text-primary-dark hover:text-primary font-medium text-sm flex items-center gap-1">
+              <MessageSquare className="w-4 h-4" />
+              Give Feedback
+            </button>
+          )}
         </div>
 
         {/* Middle Col - Question Content */}

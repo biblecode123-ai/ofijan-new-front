@@ -32,9 +32,13 @@ export default function StudentDashboardCategories({ categories }: StudentDashbo
 
   return (
     <div className="mb-20">
-      <div className="mb-10">
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">Exam Categories</h2>
-        <p className="text-gray-500">Browse all exam categories with statistics</p>
+      <div className="text-center mb-10">
+        <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent mb-2">Exam Categories</h2>
+        <p className="text-gray-600 text-lg">
+          {filteredCategories.reduce((s: number, c: any) => s + Number(c.exam_count || c.exams_count || 0), 0)} exams with{' '}
+          {filteredCategories.reduce((s: number, c: any) => s + Number(c.total_questions || c.questions_count || 0), 0).toLocaleString()} questions across{' '}
+          {filteredCategories.length} categories
+        </p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {paginatedCats.map((cat: any) => {
@@ -55,10 +59,14 @@ export default function StudentDashboardCategories({ categories }: StudentDashbo
                   <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
                 </div>
               </div>
-              <div className="mt-5 pt-4 border-t border-gray-100">
-                <div className="text-center">
-                  <div className="text-lg font-bold text-[#594fb6]">{cat.attempt_count || 0}</div>
-                  <div className="text-xs text-gray-500">Student Attempts</div>
+              <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-gray-100">
+                <div className="text-center bg-gray-50 rounded-xl py-3">
+                  <div className="text-xl font-bold text-[#594fb6]">{cat.exam_count || cat.exams_count || 0}</div>
+                  <div className="text-xs text-gray-500 font-medium">Exams</div>
+                </div>
+                <div className="text-center bg-gray-50 rounded-xl py-3">
+                  <div className="text-xl font-bold text-[#594fb6]">{cat.total_questions || cat.questions_count || 0}</div>
+                  <div className="text-xs text-gray-500 font-medium">Questions</div>
                 </div>
               </div>
             </Link>

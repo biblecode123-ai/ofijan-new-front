@@ -21,6 +21,8 @@ export default function StudentProfile() {
   });
 
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
+  const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -326,7 +328,15 @@ export default function StudentProfile() {
                 Unlock all exams, gaming modes, and AI-powered performance insights.
               </p>
               <button 
-                onClick={() => setIsPremiumModalOpen(true)}
+                onClick={() => {
+                  setIsPremiumModalOpen(true);
+                  if (paymentAccounts.length === 0) {
+                    setAccountsLoading(true);
+                    apiClient.payment.getPaymentAccounts().then((res: any) => {
+                      setPaymentAccounts(res.accounts || []);
+                    }).finally(() => setAccountsLoading(false));
+                  }
+                }}
                 className="w-full py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg text-sm font-bold transition shadow-lg shadow-primary/20 relative z-10"
               >
                 Upgrade to Premium
@@ -405,10 +415,27 @@ export default function StudentProfile() {
                     <p className="text-sm text-indigo-800 leading-relaxed">
                       Please transfer <strong>200 ETB</strong> to any of the following accounts and upload a screenshot of the transaction.
                     </p>
-                    <ul className="mt-3 space-y-1 text-sm text-indigo-800 font-medium">
-                      <li>• Telebirr: 0912345678 (Ofijan PLC)</li>
-                      <li>• CBE: 1000123456789 (Ofijan PLC)</li>
-                    </ul>
+                    {accountsLoading ? (
+                      <p className="text-sm text-indigo-600 mt-2 animate-pulse">Loading accounts...</p>
+                    ) : (
+                      <ul className="mt-3 space-y-2 text-sm text-indigo-800 font-medium">
+                        {paymentAccounts.length > 0 ? paymentAccounts.map((acc: any) => (
+                          <li key={acc.id} className="flex items-start gap-2">
+                            <span>•</span>
+                            <span>
+                              <strong>{acc.bank_name || acc.name}</strong>: {acc.account_number}
+                              {acc.account_holder_name ? ` (${acc.account_holder_name})` : ''}
+                              {acc.instructions ? <span className="block text-xs text-indigo-600 font-normal mt-0.5">{acc.instructions}</span> : ''}
+                            </span>
+                          </li>
+                        )) : (
+                          <>
+                            <li>• Telebirr: 0905180028 (Millon Isme)</li>
+                            <li>• CBE: 1000180359064 (Kebede Guta)</li>
+                          </>
+                        )}
+                      </ul>
+                    )}
                   </div>
 
                   <div

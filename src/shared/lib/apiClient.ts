@@ -1053,7 +1053,8 @@ export const paymentAPI = {
   },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
   getMySubscription: async (): Promise<any> => fetchAPI('/subscriptions/my'),
-  getMyPayments: async (): Promise<any> => fetchAPI('/payments/my')
+  getMyPayments: async (): Promise<any> => fetchAPI('/payments/my'),
+  getPaymentAccounts: async (): Promise<any> => fetchAPI('/payment-accounts')
 };
 
 // ============================================================================
