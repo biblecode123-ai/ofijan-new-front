@@ -368,24 +368,113 @@ export default function PremiumUpgradePage() {
           </div>
         )}
 
-        {/* Manual Payment Proof */}
-        <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8">
+        {/* Payment Proof Upload Section */}
+        <div id="payment-proof-section" className="bg-primary/5 border border-primary/20 rounded-2xl p-8">
           <h2 className="text-2xl font-bold text-primary mb-6">
             Already Paid? Submit Payment Proof
           </h2>
           <p className="text-primary/80 mb-6">
-            If you've already made payment manually, please submit your payment proof for verification.
+            If you've already made payment manually, please upload your payment screenshot for verification.
           </p>
 
-          <div className="text-center">
-            <a
-              href="/student/premium/submit-proof"
-              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white py-3 px-6 rounded-lg font-semibold transition-colors"
-            >
-              <FileText className="w-5 h-5" />
-              Submit Payment Proof
-            </a>
-          </div>
+          {paymentSuccess ? (
+            <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <CheckCircle className="w-6 h-6 text-green-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-green-800 mb-1">Payment Proof Submitted!</h3>
+              <p className="text-sm text-green-600">Your payment proof is pending review. You will be notified once approved.</p>
+            </div>
+          ) : showPaymentForm ? (
+            <form onSubmit={handleSubmitPaymentProof} className="space-y-5">
+              {error && (
+                <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+                  <p className="text-sm text-red-600">{error}</p>
+                </div>
+              )}
+
+              {/* Amount */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Amount (ETB) *</label>
+                <input type="text" value={selectedPlan?.price || ''} disabled
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed" />
+              </div>
+
+              {/* Transaction ID */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Transaction ID *</label>
+                <input type="text" value={formData.transaction_id} onChange={(e) => setFormData(p => ({ ...p, transaction_id: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                  placeholder="Enter transaction/receipt number" required />
+              </div>
+
+              {/* Payment Method */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method *</label>
+                <select value={formData.payment_method} onChange={(e) => setFormData(p => ({ ...p, payment_method: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" required>
+                  <option value="">Select payment method</option>
+                  {paymentAccounts.map(acc => (
+                    <option key={acc.id} value={acc.name}>{acc.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Screenshot Upload */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Screenshot *</label>
+                {formData.screenshot ? (
+                  <div className="relative">
+                    <img src={URL.createObjectURL(formData.screenshot)} alt="Payment screenshot" className="w-full max-h-48 object-contain rounded-lg border border-gray-300" />
+                    <button type="button" onClick={() => setFormData(p => ({ ...p, screenshot: null }))}
+                      className="absolute top-2 right-2 p-1.5 bg-white rounded-full shadow hover:bg-gray-100 transition">
+                      <X className="w-4 h-4 text-gray-600" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors cursor-pointer block">
+                    <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleFileUpload} className="hidden" />
+                    <Upload className="w-10 h-10 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-600 mb-1">Click to upload payment screenshot</p>
+                    <p className="text-xs text-gray-500">JPG, PNG (max 4MB)</p>
+                  </label>
+                )}
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
+                <textarea value={formData.notes} onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent resize-none" rows={2}
+                  placeholder="Any additional info..." />
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <button type="submit" disabled={uploading}
+                  className="flex-1 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                  {uploading ? (
+                    <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Submitting...</>
+                  ) : 'Submit Payment Proof'}
+                </button>
+                <button type="button" onClick={() => setShowPaymentForm(false)}
+                  className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="text-center">
+              <button
+                onClick={() => { setShowPaymentForm(true); setError(null); }}
+                className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white py-3 px-6 rounded-lg font-semibold transition-colors"
+              >
+                <Camera className="w-5 h-5" />
+                Upload Payment Screenshot
+              </button>
+            </div>
+          )}
         </div>
         </div>
       </div>
