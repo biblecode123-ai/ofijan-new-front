@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AlertCircle, ThumbsDown, X, Send } from 'lucide-react';
 import { studentAPI } from '@shared/lib/apiClient';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 const FEEDBACK_TYPES = [
   { value: 'wrong_answer', label: 'Wrong answer', icon: '❌' },
@@ -19,11 +20,17 @@ interface QuestionFeedbackButtonProps {
 }
 
 export default function QuestionFeedbackButton({ questionId, examAttemptId }: QuestionFeedbackButtonProps) {
+  const { isLoggedIn } = useAuth();
   const [open, setOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Don't render the button if user is not logged in
+  if (!isLoggedIn) {
+    return null;
+  }
 
   const handleSubmit = async () => {
     if (!selectedType) return;
