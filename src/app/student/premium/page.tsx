@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Crown, CheckCircle, BookOpen, Gamepad2, Upload, AlertCircle } from "lucide-react";
+import { Crown, CheckCircle, BookOpen, Gamepad2, Upload, AlertCircle, Zap, TrendingUp, Shield } from "lucide-react";
 
 import { paymentApi } from "@shared/lib/api";
 import { Plan } from "@shared/lib/apiTypes";
