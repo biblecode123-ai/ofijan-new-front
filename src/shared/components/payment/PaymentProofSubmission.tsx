@@ -20,7 +20,6 @@ export default function PaymentProofSubmission({
 }: PaymentProofSubmissionProps) {
   const [formData, setFormData] = useState({
     amount: selectedPlan?.price || "",
-    transaction_id: "",
     notes: "",
   });
   const [screenshot, setScreenshot] = useState<File | null>(null);
@@ -67,11 +66,6 @@ export default function PaymentProofSubmission({
       return;
     }
 
-    if (!formData.transaction_id.trim()) {
-      setError("Please enter a transaction ID.");
-      return;
-    }
-
     if (!formData.amount.trim()) {
       setError("Please enter the payment amount.");
       return;
@@ -84,8 +78,6 @@ export default function PaymentProofSubmission({
       const submitFormData = new FormData();
       submitFormData.append("plan_id", selectedPlan.id.toString());
       submitFormData.append("amount", formData.amount);
-      submitFormData.append("transaction_id", formData.transaction_id);
-      submitFormData.append("payment_method", selectedAccount.name);
       submitFormData.append("screenshot", screenshot);
       if (formData.notes) {
         submitFormData.append("notes", formData.notes);
@@ -134,7 +126,7 @@ export default function PaymentProofSubmission({
       <div>
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Submit Payment Proof</h2>
         <p className="text-gray-600">
-          Upload a screenshot of your payment and enter the transaction details.
+          Upload a screenshot of your payment. The admin will review and verify it manually.
         </p>
       </div>
 
@@ -143,10 +135,6 @@ export default function PaymentProofSubmission({
         <div className="flex justify-between">
           <span className="text-sm text-gray-500">Selected Plan:</span>
           <span className="text-sm font-medium text-gray-900">{selectedPlan?.name}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-sm text-gray-500">Payment Method:</span>
-          <span className="text-sm font-medium text-gray-900">{selectedAccount?.name}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-sm text-gray-500">Account Number:</span>
@@ -175,24 +163,6 @@ export default function PaymentProofSubmission({
             placeholder="199.00"
             required
           />
-        </div>
-
-        {/* Transaction ID */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Transaction ID *
-          </label>
-          <input
-            type="text"
-            value={formData.transaction_id}
-            onChange={(e) => setFormData({ ...formData, transaction_id: e.target.value })}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-            placeholder="TXN123456789"
-            required
-          />
-          <p className="text-xs text-gray-500 mt-1">
-            Enter the transaction ID from your payment receipt
-          </p>
         </div>
 
         {/* Screenshot Upload */}
