@@ -71,8 +71,8 @@ export default function StudentProfile() {
             });
           }
         }
-        const catRes = await apiClient.exam.getCategories();
-        const rawCats = catRes.categories || [];
+        const catRes = await apiClient.index.getCategories();
+        const rawCats = catRes.data || [];
         if (Array.isArray(rawCats)) {
           setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
         }
