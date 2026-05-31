@@ -43,7 +43,7 @@ export default function PremiumUpgradePage() {
             {
               id: 1,
               name: 'Monthly Premium',
-              price: 100,
+              price: '100',
               duration_days: 30,
               description: 'Perfect for short-term preparation',
               is_active: true
@@ -51,7 +51,7 @@ export default function PremiumUpgradePage() {
             {
               id: 2,
               name: 'Quarterly Premium',
-              price: 250,
+              price: '250',
               duration_days: 90,
               description: 'Best value for focused preparation',
               is_active: true
@@ -59,7 +59,7 @@ export default function PremiumUpgradePage() {
             {
               id: 3,
               name: 'Yearly Premium',
-              price: 800,
+              price: '800',
               duration_days: 365,
               description: 'Ultimate access for entire academic year',
               is_active: false
@@ -74,7 +74,7 @@ export default function PremiumUpgradePage() {
           {
             id: 1,
             name: 'Monthly Premium',
-            price: 100,
+            price: '100',
             duration_days: 30,
             description: 'Perfect for short-term preparation',
             is_active: true
@@ -82,7 +82,7 @@ export default function PremiumUpgradePage() {
           {
             id: 2,
             name: 'Quarterly Premium',
-            price: 250,
+            price: '250',
             duration_days: 90,
             description: 'Best value for focused preparation',
             is_active: true

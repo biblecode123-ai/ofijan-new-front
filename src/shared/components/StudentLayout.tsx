@@ -4,6 +4,7 @@ import { ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Footer from '@shared/components/Footer';
+import { useAuth } from '@shared/contexts/AuthContext';
 import {
   LayoutDashboard,
   BookOpen,
@@ -13,17 +14,26 @@ import {
   Menu,
   X,
   FileText,
-  Building2
+  Building2,
+  Home,
+  Crown
 } from 'lucide-react';
 
 interface StudentLayoutProps {
   children: ReactNode;
 }
 
-const navItems = [
+const studentNavItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/student/dashboard' },
   { icon: Trophy, label: 'Leaderboard', path: '/student/leaderboard' },
   { icon: FileText, label: 'Study Material', path: '/study-materials' },
+  { icon: User, label: 'Profile', path: '/student/profile' },
+];
+
+const publicNavItems = [
+  { icon: Home, label: 'Home', path: '/' },
+  { icon: Crown, label: 'Pricing', path: '/pricing' },
+  { icon: Building2, label: 'About', path: '/about' },
   { icon: User, label: 'Profile', path: '/student/profile' },
 ];
 
@@ -31,6 +41,11 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user } = useAuth();
+  
+  // Use student navigation only for premium students, otherwise use public navigation
+  const isPremium = user?.is_premium || false;
+  const navItems = isPremium ? studentNavItems : publicNavItems;
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -66,7 +81,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
                     href={item.path}
                     className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap ${
                       isActive
-                        ? 'bg-primary text-white'
+                        ? 'bg-[#594fb6] text-white'
                         : 'text-gray-300 hover:bg-[#334155] hover:text-white'
                     }`}
                   >
@@ -110,7 +125,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
                       isActive
-                        ? 'bg-primary text-white'
+                        ? 'bg-[#594fb6] text-white'
                         : 'text-gray-300 hover:bg-[#334155] hover:text-white'
                     }`}
                   >
