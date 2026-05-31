@@ -23,6 +23,8 @@ export default function StudentProfile() {
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
+  const [plans, setPlans] = useState<any[]>([]);
+  const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) || plans[0];
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -332,8 +334,12 @@ export default function StudentProfile() {
                   setIsPremiumModalOpen(true);
                   if (paymentAccounts.length === 0) {
                     setAccountsLoading(true);
-                    apiClient.payment.getPaymentAccounts().then((res: any) => {
-                      setPaymentAccounts(res.accounts || []);
+                    Promise.all([
+                      apiClient.payment.getPaymentAccounts(),
+                      apiClient.payment.getPlans(),
+                    ]).then(([acctRes, planRes]) => {
+                      setPaymentAccounts(acctRes.accounts || []);
+                      setPlans(planRes.plans || []);
                     }).finally(() => setAccountsLoading(false));
                   }
                 }}
@@ -413,7 +419,7 @@ export default function StudentProfile() {
                   <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
                     <h4 className="font-bold text-indigo-900 mb-2">Payment Instructions</h4>
                     <p className="text-sm text-indigo-800 leading-relaxed">
-                      Please transfer <strong>200 ETB</strong> to any of the following accounts and upload a screenshot of the transaction.
+                      Please transfer <strong>{premiumPlan ? `${premiumPlan.price} ETB` : '200 ETB'}</strong> to any of the following accounts and upload a screenshot of the transaction.
                     </p>
                     {accountsLoading ? (
                       <p className="text-sm text-indigo-600 mt-2 animate-pulse">Loading accounts...</p>
