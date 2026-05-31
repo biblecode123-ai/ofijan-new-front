@@ -17,7 +17,7 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
-import { paymentAPI } from "../lib/apiClient";
+import { paymentApi } from "../lib/api";
 import Footer from "../components/Footer";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -103,7 +103,7 @@ export default function PricingPage() {
     async function fetchPlans() {
       try {
         setLoading(true);
-        const res = await paymentAPI.getPlans();
+        const res = await paymentApi.getPlans();
         const rawPlans = (res as any)?.data || (res as any)?.plans || [];
         if (Array.isArray(rawPlans) && rawPlans.length > 0) {
           setPlans(rawPlans);

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Crown, CheckCircle, Clock, Users, Star, Zap, Shield, BookOpen, Gamepad2, FileText, TrendingUp, Upload, Camera, AlertCircle } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
+import { paymentApi } from "@shared/lib/api";
 import { Plan } from "@shared/lib/apiTypes";
 import Loader from "@shared/components/Loader";
 import Navbar from "@shared/components/Navbar";
@@ -12,6 +13,7 @@ import { useAuth } from "@shared/contexts/AuthContext";
 export default function PremiumUpgradePage() {
   const { user, isLoggedIn } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
@@ -28,72 +30,44 @@ export default function PremiumUpgradePage() {
   });
 
   useEffect(() => {
-    const fetchPlans = async () => {
+    const fetchData = async () => {
       try {
-        const response = await apiClient.payment.getPlans();
-        console.log('Plans response:', response);
-        if (response.plans && Array.isArray(response.plans)) {
-          setPlans(response.plans);
-        } else if (Array.isArray(response)) {
-          setPlans(response);
+        setLoading(true);
+        
+        // Fetch plans
+        const plansResponse = await paymentApi.getPlans();
+        console.log('Plans response:', plansResponse);
+        if (plansResponse.plans && Array.isArray(plansResponse.plans)) {
+          setPlans(plansResponse.plans);
+        } else if (Array.isArray(plansResponse)) {
+          setPlans(plansResponse);
         } else {
-          console.warn('Unexpected plans response structure:', response);
-          // Add fallback mock plans for testing
-          setPlans([
-            {
-              id: 1,
-              name: 'Monthly Premium',
-              price: '100',
-              duration_days: 30,
-              description: 'Perfect for short-term preparation',
-              is_active: true
-            },
-            {
-              id: 2,
-              name: 'Quarterly Premium',
-              price: '250',
-              duration_days: 90,
-              description: 'Best value for focused preparation',
-              is_active: true
-            },
-            {
-              id: 3,
-              name: 'Yearly Premium',
-              price: '800',
-              duration_days: 365,
-              description: 'Ultimate access for entire academic year',
-              is_active: false
-            }
-          ]);
+          console.warn('Unexpected plans response structure:', plansResponse);
+          setPlans([]);
+        }
+
+        // Fetch payment accounts
+        const accountsResponse = await paymentApi.getPaymentAccounts();
+        console.log('Payment accounts response:', accountsResponse);
+        if (accountsResponse.data && Array.isArray(accountsResponse.data)) {
+          setPaymentAccounts(accountsResponse.data);
+        } else if (Array.isArray(accountsResponse)) {
+          setPaymentAccounts(accountsResponse);
+        } else {
+          console.warn('Unexpected payment accounts response structure:', accountsResponse);
+          setPaymentAccounts([]);
         }
       } catch (err) {
-        console.error("Failed to fetch plans:", err);
+        console.error("Failed to fetch data:", err);
         setError("Failed to load premium plans");
-        // Add fallback mock plans even on error
-        setPlans([
-          {
-            id: 1,
-            name: 'Monthly Premium',
-            price: '100',
-            duration_days: 30,
-            description: 'Perfect for short-term preparation',
-            is_active: true
-          },
-          {
-            id: 2,
-            name: 'Quarterly Premium',
-            price: '250',
-            duration_days: 90,
-            description: 'Best value for focused preparation',
-            is_active: true
-          }
-        ]);
+        setPlans([]);
+        setPaymentAccounts([]);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchPlans();
+    fetchData();
   }, []);
 
   const handlePlanSelect = (plan: Plan) => {
@@ -152,7 +126,7 @@ export default function PremiumUpgradePage() {
       formDataToSend.append('student_name', user?.name || '');
       formDataToSend.append('student_id', user?.id || '');
 
-      const response = await apiClient.payment.submitPaymentProof(formDataToSend);
+      const response = await paymentApi.submitPaymentProof(formDataToSend);
       if (response.success) {
         setPaymentSuccess(true);
         setShowPaymentForm(false);
@@ -355,54 +329,37 @@ export default function PremiumUpgradePage() {
           </div>
 
           {/* Payment Methods */}
-          {selectedPlan && (
+          {selectedPlan && paymentAccounts.length > 0 && (
             <div className="bg-white rounded-2xl shadow-lg p-8">
               <h2 className="text-2xl font-bold text-gray-900 mb-6">
                 Payment Methods
               </h2>
 
               <div className="grid md:grid-cols-2 gap-8 mb-8">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                  <h3 className="font-semibold text-blue-900 mb-4 flex items-center gap-2">
-                    <BookOpen className="w-5 h-5" />
-                    Telebirr
-                  </h3>
-                  <div className="space-y-3 text-sm text-blue-800">
-                    <p><strong>Account Name:</strong> Million Sime</p>
-                    <p><strong>Account Number:</strong> 0905180028</p>
-                    <p><strong>Instructions:</strong></p>
-                  <ol className="list-decimal list-inside space-y-2 ml-4">
-                    <li>Open your Telebirr app</li>
-                    <li>Send payment to account</li>
-                   
-                    <li>Take screenshot of payment confirmation</li>
-                    <li> send the receipt or screenshot </li>
-                    <li>wait untill you approved to preium</li>
-                  </ol>
-                </div>
+                {paymentAccounts.map((account) => (
+                  <div key={account.id} className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                    <h3 className="font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                      <BookOpen className="w-5 h-5" />
+                      {account.name}
+                    </h3>
+                    <div className="space-y-3 text-sm text-blue-800">
+                      <p><strong>Account Name:</strong> {account.account_name || account.accountName}</p>
+                      <p><strong>Account Number:</strong> {account.account_number || account.accountNumber}</p>
+                      {account.account_holder && <p><strong>Account Holder:</strong> {account.account_holder}</p>}
+                      {account.instructions && (
+                        <>
+                          <p><strong>Instructions:</strong></p>
+                          <ol className="list-decimal list-inside space-y-2 ml-4">
+                            {Array.isArray(account.instructions) ? account.instructions.map((instruction: string, idx: number) => (
+                              <li key={idx}>{instruction}</li>
+                            )) : <li>{account.instructions}</li>}
+                          </ol>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
-
-              <div className="bg-green-50 border border-green-200 rounded-lg p-6">
-                <h3 className="font-semibold text-green-900 mb-4 flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  CBE (Commercial Bank of Ethiopia)
-                </h3>
-                <div className="space-y-3 text-sm text-green-800">
-                  <p><strong>Bank Name:</strong> Commercial Bank of Ethiopia</p>
-                  <p><strong>Account Name:</strong> Kebede Guta</p>
-                  <p><strong>Account Number:</strong> 1000180359064</p>
-                  <p><strong>Instructions:</strong></p>
-                  <ol className="list-decimal list-inside space-y-2 ml-4">
-                    <li>Visit any CBE branch or mobile banking </li>
-                    <li>Deposit payment to  account</li>
-                    <li>Include your name in the deposit slip</li>
-                    <li>Keep the deposit receipt</li>
-                    <li> send the receipt or screenshot </li>
-                    <li>wait untill you approved to preium</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
 
             <div className="mt-8">
               <button

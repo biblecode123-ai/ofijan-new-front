@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Upload, FileText, Camera, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
+import { paymentApi } from "@shared/lib/api";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 
@@ -39,6 +40,7 @@ export default function PaymentProofPage() {
   const planId = params.id as string;
   
   const [plan, setPlan] = useState<any>(null);
+  const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [uploading, setUploading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,11 +55,14 @@ export default function PaymentProofPage() {
   });
 
   useEffect(() => {
-    const fetchPlanDetails = async () => {
+    const fetchData = async () => {
       try {
-        const response = await apiClient.payment.getPlans();
-        if (response.plans) {
-          const selectedPlan = response.plans.find(p => p.id === parseInt(planId));
+        setLoading(true);
+        
+        // Fetch plan details
+        const plansResponse = await paymentApi.getPlans();
+        if (plansResponse.plans) {
+          const selectedPlan = plansResponse.plans.find(p => p.id === parseInt(planId));
           setPlan(selectedPlan);
           if (selectedPlan) {
             setFormData(prev => ({
@@ -66,8 +71,16 @@ export default function PaymentProofPage() {
             }));
           }
         }
+
+        // Fetch payment accounts
+        const accountsResponse = await paymentApi.getPaymentAccounts();
+        if (accountsResponse.data && Array.isArray(accountsResponse.data)) {
+          setPaymentAccounts(accountsResponse.data);
+        } else if (Array.isArray(accountsResponse)) {
+          setPaymentAccounts(accountsResponse);
+        }
       } catch (err) {
-        console.error('Failed to fetch plan details:', err);
+        console.error('Failed to fetch data:', err);
         setError('Failed to load plan details');
       } finally {
         setLoading(false);
@@ -75,7 +88,7 @@ export default function PaymentProofPage() {
     };
 
     if (planId) {
-      fetchPlanDetails();
+      fetchData();
     }
   }, [planId]);
 
@@ -133,7 +146,7 @@ export default function PaymentProofPage() {
       formDataToSend.append('student_name', user?.name || '');
       formDataToSend.append('student_id', user?.id || '');
 
-      const response = await apiClient.payment.submitPaymentProof(formDataToSend);
+      const response = await paymentApi.submitPaymentProof(formDataToSend);
       if (response.success) {
         setSuccess(true);
         setTimeout(() => {
@@ -151,39 +164,18 @@ export default function PaymentProofPage() {
   };
 
   const getPaymentMethodInfo = (): PaymentMethodInfo | null => {
-    switch (formData.payment_method?.toLowerCase()) {
-      case 'telebirr':
-        return {
-          name: 'Telebirr',
-          accountName: 'Million Sime',
-          accountNumber: '0905180028',
-          accountHolder: 'Your Name',
-          instructions: [
-            'Open your Telebirr app',
-            'Send payment to account',
-            'Take screenshot of payment confirmation',
-            'Send the receipt or screenshot',
-            'Wait until you are approved to premium'
-          ]
-        };
-      case 'cbe':
-        return {
-          name: 'CBE',
-          accountName: 'Kebede Guta',
-          accountNumber: '1000180359064',
-          accountHolder: 'Your Name',
-          instructions: [
-            'Visit any CBE branch or mobile banking',
-            'Deposit payment to account',
-            'Include your name in the deposit slip',
-            'Keep the deposit receipt',
-            'Send the receipt or screenshot',
-            'Wait until you are approved to premium'
-          ]
-        };
-      default:
-        return null;
-    }
+    const selectedAccount = paymentAccounts.find(
+      (acc) => acc.name?.toLowerCase() === formData.payment_method?.toLowerCase()
+    );
+    if (!selectedAccount) return null;
+
+    return {
+      name: selectedAccount.name,
+      accountName: selectedAccount.account_name || selectedAccount.accountName,
+      accountNumber: selectedAccount.account_number || selectedAccount.accountNumber,
+      accountHolder: selectedAccount.account_holder || 'Your Name',
+      instructions: selectedAccount.instructions || []
+    };
   };
 
   if (loading) {
@@ -368,9 +360,11 @@ export default function PaymentProofPage() {
                     required
                   >
                     <option value="">Select payment method</option>
-                    <option value="telebirr">Telebirr</option>
-                    <option value="cbe">CBE Bank</option>
-                  
+                    {paymentAccounts.map((account) => (
+                      <option key={account.id} value={account.name}>
+                        {account.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle } from 'lucide-react';
+import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, LayoutDashboard, FileText, BookOpen } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -25,6 +25,25 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Determine navigation items based on user status
+  const isPremium = user?.is_premium || false;
+  const isStudent = userRole === 'student';
+
+  const publicNavItems = [
+    { label: 'Home', path: '/' },
+    { label: 'Pricing', path: '/pricing' },
+    { label: 'About', path: '/about' },
+  ];
+
+  const premiumStudentNavItems = [
+    { label: 'Dashboard', path: '/student/premium/dashboard' },
+    { label: 'Leaderboard', path: '/student/leaderboard' },
+    { label: 'Study Material', path: '/study-materials' },
+    { label: 'Exams', path: '/student/exam' },
+  ];
+
+  const navItems = isLoggedIn && isStudent && isPremium ? premiumStudentNavItems : publicNavItems;
 
   
   
@@ -59,17 +78,15 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
             </div>
 
             <div className="hidden md:flex items-center gap-1">
-              <Link href="/" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
-                Home
-              </Link>
-
-              <Link href="/pricing" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
-                Pricing
-              </Link>
-
-              <Link href="/about" className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all">
-                About
-              </Link>
+              {navItems.map((item) => (
+                <Link
+                  key={item.path}
+                  href={item.path}
+                  className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white rounded-lg hover:bg-white/10 transition-all"
+                >
+                  {item.label}
+                </Link>
+              ))}
 
               {!isLoggedIn ? (
                 <div className="flex items-center gap-2 ml-2">
@@ -118,17 +135,16 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-white/10 bg-black/95 backdrop-blur-xl">
             <div className="px-3 py-4 space-y-1">
-              <Link
-                href="/"
-                className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Home
-              </Link>
-
-              <Link href="/pricing" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Pricing</Link>
-
-              <Link href="/about" className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>About</Link>
+              {navItems.map((item) => (
+                <Link
+                  key={item.path}
+                  href={item.path}
+                  className="block px-4 py-3 font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              ))}
 
               <div className="pt-3 mt-3 border-t border-white/10">
                 {!isLoggedIn ? (

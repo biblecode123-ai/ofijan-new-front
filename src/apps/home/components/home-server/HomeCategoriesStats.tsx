@@ -43,18 +43,10 @@ export default function HomeCategoriesStats({ categories }: { categories: HomeCa
                   <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-gray-100">
-                <div className="text-center">
-                  <div className="text-lg font-bold text-[#594fb6]">{cat.exam_count}</div>
-                  <div className="text-xs text-gray-500">Exams</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-lg font-bold text-[#594fb6]">{cat.total_questions || 0}</div>
-                  <div className="text-xs text-gray-500">Questions</div>
-                </div>
+              <div className="mt-5 pt-4 border-t border-gray-100">
                 <div className="text-center">
                   <div className="text-lg font-bold text-[#594fb6]">{cat.attempt_count || 0}</div>
-                  <div className="text-xs text-gray-500">Attempts</div>
+                  <div className="text-xs text-gray-500">Student Attempts</div>
                 </div>
               </div>
             </Link>
