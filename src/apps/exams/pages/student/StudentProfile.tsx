@@ -63,10 +63,10 @@ export default function StudentProfile() {
           const stats = dashRes.value.stats;
           if (stats) {
             setDashboardStats({
-              member_since: stats.member_since,
-              total_exams: stats.total_exams,
-              gaming_points: stats.gaming_points,
-              current_rank: stats.current_rank,
+              member_since: stats.member_since ?? 'Jan 2026',
+              total_exams: stats.total_exams ?? 0,
+              gaming_points: stats.gaming_points ?? 0,
+              current_rank: stats.current_rank ?? 0,
             });
           }
         }
