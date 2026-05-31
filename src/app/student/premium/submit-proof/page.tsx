@@ -1,6 +1,7 @@
 "use client";
 
-import StudentLayout from "@shared/components/StudentLayout";
+import Navbar from "@shared/components/Navbar";
+import Footer from "@shared/components/Footer";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Upload, FileText, Camera, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
@@ -32,7 +33,7 @@ interface PaymentMethodInfo {
 }
 
 export default function PaymentProofPage() {
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const router = useRouter();
   const params = useParams();
   const planId = params.id as string;
@@ -145,7 +146,7 @@ export default function PaymentProofPage() {
       console.error('Error submitting payment proof:', err);
       setError('Failed to submit payment proof. Please try again.');
     } finally {
-      setLoading(false);
+      setUploading(false);
     }
   };
 
@@ -154,50 +155,30 @@ export default function PaymentProofPage() {
       case 'telebirr':
         return {
           name: 'Telebirr',
-          accountName: 'Ofijan Official',
-          accountNumber: '+251900123456',
-          accountHolder: 'Your Name',
-        };
-      case 'cbebirr':
-        return {
-          name: 'CBE Birr',
-          accountName: 'Commercial Bank of Ethiopia',
-          accountNumber: '100012345678',
-          accountHolder: 'Your Name',
-        };
-      case 'awash':
-        return {
-          name: 'Awash Bank',
-          accountName: 'Awash Bank',
-          accountNumber: '123456789012',
-          accountHolder: 'Your Name',
-        };
-      case 'bole':
-        return {
-          name: 'Bank of Abyssinia',
-          accountName: 'Bole',
-          accountNumber: '1000000000001',
+          accountName: 'Million Sime',
+          accountNumber: '0905180028',
           accountHolder: 'Your Name',
           instructions: [
-            'Open Chapa app or website',
-            'Select "Send Money" option',
-            'Enter Ofijan account details',
-            'Complete payment with your Student ID as reference',
-            'Save transaction confirmation'
+            'Open your Telebirr app',
+            'Send payment to account',
+            'Take screenshot of payment confirmation',
+            'Send the receipt or screenshot',
+            'Wait until you are approved to premium'
           ]
         };
-      case 'chapa':
+      case 'cbe':
         return {
-          name: 'Chapa',
-          accountName: 'Chapa',
-          accountNumber: '123456789012',
+          name: 'CBE',
+          accountName: 'Kebede Guta',
+          accountNumber: '1000180359064',
           accountHolder: 'Your Name',
           instructions: [
-            'Open Chapa app or website',
-            'Select "Send Money" option',
-            'Enter Ofijan account details',
-            'Complete payment with your Student ID as reference',
-            'Save transaction confirmation'
+            'Visit any CBE branch or mobile banking',
+            'Deposit payment to account',
+            'Include your name in the deposit slip',
+            'Keep the deposit receipt',
+            'Send the receipt or screenshot',
+            'Wait until you are approved to premium'
           ]
         };
       default:
@@ -207,18 +188,54 @@ export default function PaymentProofPage() {
 
   if (loading) {
     return (
-      <StudentLayout>
-        <div className="flex justify-center items-center min-h-96">
-          <Loader />
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <Navbar isLoggedIn={isLoggedIn} />
+        <div className="flex-1 pt-16">
+          <div className="flex justify-center items-center min-h-96">
+            <Loader />
+          </div>
         </div>
-      </StudentLayout>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!plan) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <Navbar isLoggedIn={isLoggedIn} />
+        <div className="flex-1 pt-16">
+          <div className="max-w-2xl mx-auto px-4 py-8">
+            <div className="text-center">
+              <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <AlertCircle className="w-10 h-10 text-red-600" />
+              </div>
+              <h1 className="text-3xl font-bold text-red-600 mb-4">
+                Plan Not Found
+              </h1>
+              <p className="text-lg text-gray-600 mb-8">
+                The premium plan you're looking for doesn't exist or has been removed.
+              </p>
+              <button
+                onClick={() => router.push('/student/premium')}
+                className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+              >
+                Back to Premium Plans
+              </button>
+            </div>
+          </div>
+        </div>
+        <Footer />
+      </div>
     );
   }
 
   if (success) {
     return (
-      <StudentLayout>
-        <div className="max-w-2xl mx-auto px-4 py-8">
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <Navbar isLoggedIn={isLoggedIn} />
+        <div className="flex-1 pt-16">
+          <div className="max-w-2xl mx-auto px-4 py-8">
           <div className="text-center">
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-10 h-10 text-green-600" />
@@ -278,15 +295,19 @@ export default function PaymentProofPage() {
             </div>
           </div>
         </div>
-      </StudentLayout>
+        </div>
+        <Footer />
+      </div>
     );
   }
 
   const paymentMethodInfo = getPaymentMethodInfo();
 
   return (
-    <StudentLayout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <Navbar isLoggedIn={isLoggedIn} />
+      <div className="flex-1 pt-16">
+        <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <button
@@ -475,6 +496,8 @@ export default function PaymentProofPage() {
           </div>
         </div>
       </div>
-      </StudentLayout>
+      </div>
+      <Footer />
+    </div>
   );
 }

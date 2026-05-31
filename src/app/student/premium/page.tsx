@@ -31,12 +31,63 @@ export default function PremiumUpgradePage() {
     const fetchPlans = async () => {
       try {
         const response = await apiClient.payment.getPlans();
-        if (response.plans) {
+        console.log('Plans response:', response);
+        if (response.plans && Array.isArray(response.plans)) {
           setPlans(response.plans);
+        } else if (Array.isArray(response)) {
+          setPlans(response);
+        } else {
+          console.warn('Unexpected plans response structure:', response);
+          // Add fallback mock plans for testing
+          setPlans([
+            {
+              id: 1,
+              name: 'Monthly Premium',
+              price: 100,
+              duration_days: 30,
+              description: 'Perfect for short-term preparation',
+              is_active: true
+            },
+            {
+              id: 2,
+              name: 'Quarterly Premium',
+              price: 250,
+              duration_days: 90,
+              description: 'Best value for focused preparation',
+              is_active: true
+            },
+            {
+              id: 3,
+              name: 'Yearly Premium',
+              price: 800,
+              duration_days: 365,
+              description: 'Ultimate access for entire academic year',
+              is_active: false
+            }
+          ]);
         }
       } catch (err) {
         console.error("Failed to fetch plans:", err);
         setError("Failed to load premium plans");
+        // Add fallback mock plans even on error
+        setPlans([
+          {
+            id: 1,
+            name: 'Monthly Premium',
+            price: 100,
+            duration_days: 30,
+            description: 'Perfect for short-term preparation',
+            is_active: true
+          },
+          {
+            id: 2,
+            name: 'Quarterly Premium',
+            price: 250,
+            duration_days: 90,
+            description: 'Best value for focused preparation',
+            is_active: true
+          }
+        ]);
       } finally {
         setLoading(false);
       }
