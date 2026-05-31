@@ -179,9 +179,11 @@ const ExamsCategoriesPage: React.FC = () => {
               <Link
                 key={cat.id || cat.name}
                 href={`/exams/${slug}`}
-                className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group"
+                className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group relative overflow-hidden"
               >
-                <div className="flex items-start gap-4">
+                <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ boxShadow: 'inset 0 0 20px rgba(89,79,182,0.15), 0 0 20px rgba(89,79,182,0.1)' }} />
+                <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur-sm transition-opacity bg-gradient-to-r from-primary/20 via-purple-400/20 to-primary/20 pointer-events-none" />
+                <div className="flex items-start gap-4 relative">
                   <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
                     {icon}
                   </div>
@@ -190,16 +192,6 @@ const ExamsCategoriesPage: React.FC = () => {
                     <p className="text-sm text-gray-500 mt-1 line-clamp-2">
                       {cat.description || `Explore ${cat.name} exams and practice questions.`}
                     </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100">
-                  <div className="text-center bg-gray-50 rounded-xl py-3">
-                    <div className="text-xl font-bold text-primary">{cat.exam_count || 0}</div>
-                    <div className="text-xs text-gray-500 font-medium">Exams</div>
-                  </div>
-                  <div className="text-center bg-gray-50 rounded-xl py-3">
-                    <div className="text-xl font-bold text-primary">{cat.total_questions || 0}</div>
-                    <div className="text-xs text-gray-500 font-medium">Questions</div>
                   </div>
                 </div>
               </Link>

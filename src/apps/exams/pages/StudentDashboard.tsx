@@ -130,31 +130,23 @@ export default function StudentDashboard() {
                   const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
                   const Icon = iconMap[slug] || BookOpen;
                   return (
-                    <Link
-                      key={cat.id || cat.name}
-                      href={`/student/exams/${slug}`}
-                      className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] group"
-                    >
-                      <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-[#594fb6]">
-                          <Icon className="w-7 h-7" />
+                      <Link
+                        key={cat.id || cat.name}
+                        href={`/student/exams/${slug}`}
+                        className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-100 hover:border-[#594fb6] group relative overflow-hidden"
+                      >
+                        <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ boxShadow: 'inset 0 0 20px rgba(89,79,182,0.15), 0 0 20px rgba(89,79,182,0.1)' }} />
+                        <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur-sm transition-opacity bg-gradient-to-r from-[#594fb6]/20 via-purple-400/20 to-[#594fb6]/20 pointer-events-none" />
+                        <div className="flex items-start gap-4 relative">
+                          <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-[#594fb6]">
+                            <Icon className="w-7 h-7" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#594fb6] capitalize">{cat.name}</h3>
+                            <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
+                          </div>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#594fb6] capitalize">{cat.name}</h3>
-                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-gray-100">
-                        <div className="text-center bg-gray-50 rounded-xl py-3">
-                          <div className="text-xl font-bold text-[#594fb6]">{cat.exam_count || cat.exams_count || 0}</div>
-                          <div className="text-xs text-gray-500 font-medium">Exams</div>
-                        </div>
-                        <div className="text-center bg-gray-50 rounded-xl py-3">
-                          <div className="text-xl font-bold text-[#594fb6]">{cat.total_questions || cat.questions_count || 0}</div>
-                          <div className="text-xs text-gray-500 font-medium">Questions</div>
-                        </div>
-                      </div>
-                    </Link>
+                      </Link>
                   );
                 })}
               </div>
