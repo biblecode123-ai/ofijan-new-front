@@ -62,7 +62,7 @@ export default function PaymentProofPage() {
         // Fetch plan details
         const plansResponse = await paymentApi.getPlans();
         if (plansResponse.plans) {
-          const selectedPlan = plansResponse.plans.find(p => p.id === parseInt(planId));
+          const selectedPlan = plansResponse.plans.find((p: any) => p.id === parseInt(planId));
           setPlan(selectedPlan);
           if (selectedPlan) {
             setFormData(prev => ({
