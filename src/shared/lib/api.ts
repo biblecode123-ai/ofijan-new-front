@@ -93,6 +93,13 @@ export const paymentApi = {
 };
 
 /**
+ * Platform Stats Endpoint
+ */
+export const platformApi = {
+  getStats: () => fetchApi('/platform-stats', { method: 'GET' }),
+};
+
+/**
  * Blog / Post Endpoints
  */
 export const blogApi = {
