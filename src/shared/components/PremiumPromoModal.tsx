@@ -2,18 +2,45 @@
 
 import { useState } from 'react';
 import { Crown, Zap, X, Check } from 'lucide-react';
-import Link from 'next/link';
+import PaymentFlow from './payment/PaymentFlow';
 
 interface PremiumPromoModalProps {
   onClose: () => void;
 }
 
 export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
+  const [showPaymentFlow, setShowPaymentFlow] = useState(false);
+
+  if (showPaymentFlow) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="relative max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+          <button
+            onClick={() => setShowPaymentFlow(false)}
+            className="absolute top-4 right-4 z-10 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
+          >
+            <X className="w-5 h-5 text-gray-600" />
+          </button>
+          <div className="p-6">
+            <PaymentFlow
+              initialStep="plans"
+              onComplete={() => {
+                setShowPaymentFlow(false);
+                onClose();
+              }}
+              showHistoryButton={false}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="relative max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden">
         {/* Close button */}
-        <button 
+        <button
           onClick={onClose}
           className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
         >
@@ -50,18 +77,17 @@ export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
           </div>
 
           <div className="bg-gray-50 rounded-xl p-4 mb-6 text-center">
-            <div className="text-3xl font-bold text-gray-900 mb-1">200 ETB</div>
-            <div className="text-sm text-gray-500">per year • less than 1 ETB/day</div>
+            <div className="text-3xl font-bold text-gray-900 mb-1">Starting from 199 ETB</div>
+            <div className="text-sm text-gray-500">Choose your plan • Flexible pricing</div>
           </div>
 
-          <Link
-            href="/pricing"
-            onClick={onClose}
+          <button
+            onClick={() => setShowPaymentFlow(true)}
             className="block w-full py-3 bg-gradient-to-r from-[#594fb6] to-[#463c9b] hover:from-[#463c9b] hover:to-[#3a317a] text-white rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-[#594fb6]/20"
           >
             <Zap className="w-4 h-4" />
-            Upgrade Now
-          </Link>
+            View Plans & Upgrade
+          </button>
 
           <button
             onClick={onClose}

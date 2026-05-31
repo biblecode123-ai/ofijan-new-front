@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const PROMO_STORAGE_KEY = 'premium_promo_dismissed';
-const TIME_THRESHOLD = 2 * 60 * 1000; // 2 minutes in milliseconds
+const TIME_THRESHOLD = 1 * 60 * 1000; // 1 minute in milliseconds
 const QUESTION_THRESHOLD = 2; // 2 questions
 
 export function usePremiumPromo() {
