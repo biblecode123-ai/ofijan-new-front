@@ -44,7 +44,14 @@ export default function LoginPage() {
           localStorage.setItem('remembered_email', email);
         }
         login(data.token, data.user);
-        router.replace('/student/dashboard');
+
+        // Redirect based on premium status
+        const isPremium = data.user.is_premium || false;
+        if (isPremium) {
+          router.replace('/student/premium/dashboard');
+        } else {
+          router.replace('/student/dashboard');
+        }
       }
     } catch {
       setError('Network error. Please check your connection and try again.');
