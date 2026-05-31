@@ -26,6 +26,7 @@ export default function StudentProfile() {
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [plans, setPlans] = useState<any[]>([]);
   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) || plans[0];
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -70,6 +71,11 @@ export default function StudentProfile() {
             });
           }
         }
+        const catRes = await apiClient.exam.getCategories();
+        const rawCats = catRes.categories || catRes.data || [];
+        if (Array.isArray(rawCats)) {
+          setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
+        }
       } catch (e) {
         console.warn('Profile fetch error:', e);
       } finally {
@@ -80,7 +86,7 @@ export default function StudentProfile() {
     fetchData();
   }, []);
 
-  const allCategories = [
+  const allCategories = categories.length > 0 ? categories.map(c => c.name) : [
     'General Knowledge',
     'Grade 6',
     'Grade 8',
