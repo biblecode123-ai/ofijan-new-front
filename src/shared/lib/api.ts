@@ -89,6 +89,13 @@ export const paymentApi = {
     }).then(async res => {
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
+        // Handle validation errors format
+        if (errorData.errors) {
+          const errorMessages = Object.values(errorData.errors).flat();
+          const error = new Error(errorMessages.join(', '));
+          (error as any).errors = errorData.errors;
+          throw error;
+        }
         throw new Error(errorData.message || `Failed to submit payment proof: ${res.status}`);
       }
       return res.json();
