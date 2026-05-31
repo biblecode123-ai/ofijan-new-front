@@ -21,8 +21,6 @@ export default function PremiumUpgradePage() {
   const [uploading, setUploading] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [formData, setFormData] = useState({
-    transaction_id: '',
-    payment_method: '',
     screenshot: null as File | null,
     notes: ''
   });
@@ -107,12 +105,8 @@ export default function PremiumUpgradePage() {
       const formDataToSend = new FormData();
       formDataToSend.append('plan_id', selectedPlan.id.toString());
       formDataToSend.append('amount', selectedPlan.price.toString());
-      formDataToSend.append('transaction_id', formData.transaction_id);
-      formDataToSend.append('payment_method', formData.payment_method);
       formDataToSend.append('screenshot', formData.screenshot);
-      formDataToSend.append('notes', formData.notes);
-      formDataToSend.append('student_name', user?.name || '');
-      formDataToSend.append('student_id', user?.id || '');
+      if (formData.notes) formDataToSend.append('notes', formData.notes);
 
       const response = await paymentApi.submitPaymentProof(formDataToSend);
       if (response.success) {
@@ -352,7 +346,7 @@ export default function PremiumUpgradePage() {
               <div className="border-t border-gray-200 pt-8 mb-8">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">Submit Payment Proof</h3>
                 <p className="text-sm text-gray-600 mb-6">
-                  After making payment, upload your payment screenshot for verification.
+                  After making payment, upload your payment screenshot. The admin will review and approve it.
                 </p>
 
                 {paymentSuccess ? (
@@ -377,26 +371,6 @@ export default function PremiumUpgradePage() {
                       <label className="block text-sm font-medium text-gray-700 mb-1">Amount (ETB) *</label>
                       <input type="text" value={`${selectedPlan?.price || ''} ETB`} disabled
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed" />
-                    </div>
-
-                    {/* Transaction ID */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Transaction ID *</label>
-                      <input type="text" value={formData.transaction_id} onChange={(e) => setFormData(p => ({ ...p, transaction_id: e.target.value }))}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                        placeholder="Enter transaction/receipt number" required />
-                    </div>
-
-                    {/* Payment Method */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method *</label>
-                      <select value={formData.payment_method} onChange={(e) => setFormData(p => ({ ...p, payment_method: e.target.value }))}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" required>
-                        <option value="">Select payment method</option>
-                        {paymentAccounts.map(acc => (
-                          <option key={acc.id} value={acc.name}>{acc.name}</option>
-                        ))}
-                      </select>
                     </div>
 
                     {/* Screenshot Upload */}
