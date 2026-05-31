@@ -34,27 +34,22 @@ export default function PremiumUpgradePage() {
       try {
         setLoading(true);
         
-        // Fetch plans
-        const plansResponse = await paymentApi.getPlans();
-        console.log('Plans response:', plansResponse);
-        if (plansResponse.plans && Array.isArray(plansResponse.plans)) {
-          setPlans(plansResponse.plans);
-        } else if (Array.isArray(plansResponse)) {
-          setPlans(plansResponse);
+        const [plansResponse, accountsResponse] = await Promise.all([
+          paymentApi.getPlans(),
+          paymentApi.getPaymentAccounts(),
+        ]);
+
+        const rawPlans = plansResponse?.data || plansResponse?.plans || [];
+        if (Array.isArray(rawPlans) && rawPlans.length > 0) {
+          setPlans(rawPlans);
         } else {
-          console.warn('Unexpected plans response structure:', plansResponse);
           setPlans([]);
         }
 
-        // Fetch payment accounts
-        const accountsResponse = await paymentApi.getPaymentAccounts();
-        console.log('Payment accounts response:', accountsResponse);
-        if (accountsResponse.data && Array.isArray(accountsResponse.data)) {
-          setPaymentAccounts(accountsResponse.data);
-        } else if (Array.isArray(accountsResponse)) {
-          setPaymentAccounts(accountsResponse);
+        const rawAccounts = accountsResponse?.data || accountsResponse?.accounts || [];
+        if (Array.isArray(rawAccounts) && rawAccounts.length > 0) {
+          setPaymentAccounts(rawAccounts);
         } else {
-          console.warn('Unexpected payment accounts response structure:', accountsResponse);
           setPaymentAccounts([]);
         }
       } catch (err) {
@@ -190,7 +185,7 @@ export default function PremiumUpgradePage() {
         <div className="max-w-6xl mx-auto px-4 py-8">
           {/* Header */}
           <div className="text-center mb-12">
-            <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
+            <div className="w-20 h-20 bg-gradient-to-br from-primary to-primary-dark rounded-full flex items-center justify-center mx-auto mb-6">
               <Crown className="w-10 h-10 text-white" />
             </div>
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
@@ -202,14 +197,14 @@ export default function PremiumUpgradePage() {
           </div>
 
           {/* Premium Benefits */}
-          <div className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-2xl p-8 mb-12">
+          <div className="bg-gradient-to-r from-primary/5 to-primary/[0.02] rounded-2xl p-8 mb-12">
             <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">
               Premium Benefits
             </h2>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                  <Zap className="w-4 h-4 text-green-600" />
+                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Zap className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Unlimited Questions</h3>
@@ -218,8 +213,8 @@ export default function PremiumUpgradePage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Gamepad2 className="w-4 h-4 text-blue-600" />
+                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Gamepad2 className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Premium Quizzes</h3>
@@ -228,8 +223,8 @@ export default function PremiumUpgradePage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                  <FileText className="w-4 h-4 text-purple-600" />
+                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <FileText className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Real Exam Access</h3>
@@ -238,8 +233,8 @@ export default function PremiumUpgradePage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4 text-orange-600" />
+                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <TrendingUp className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Advanced Analytics</h3>
@@ -248,8 +243,8 @@ export default function PremiumUpgradePage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
-                  <Shield className="w-4 h-4 text-red-600" />
+                <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Shield className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Priority Support</h3>
@@ -276,8 +271,8 @@ export default function PremiumUpgradePage() {
                     key={plan.id}
                     className={`relative bg-white rounded-2xl shadow-lg p-8 border-2 transition-all cursor-pointer hover:shadow-xl ${
                       selectedPlan?.id === plan.id
-                        ? 'border-purple-500 ring-2 ring-purple-200'
-                        : 'border-gray-200 hover:border-purple-300'
+                        ? 'border-primary ring-2 ring-primary/20'
+                        : 'border-gray-200 hover:border-primary/30'
                     }`}
                     onClick={() => handlePlanSelect(plan)}
                   >
@@ -293,7 +288,7 @@ export default function PremiumUpgradePage() {
                       <h3 className="text-2xl font-bold text-gray-900 mb-2">
                         {plan.name}
                       </h3>
-                      <div className="text-4xl font-bold text-purple-600 mb-4">
+                      <div className="text-4xl font-bold text-primary mb-4">
                         {plan.price} ETB
                       </div>
                       <p className="text-gray-600 mb-6">
@@ -337,12 +332,12 @@ export default function PremiumUpgradePage() {
 
               <div className="grid md:grid-cols-2 gap-8 mb-8">
                 {paymentAccounts.map((account) => (
-                  <div key={account.id} className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                    <h3 className="font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                  <div key={account.id} className="bg-primary/5 border border-primary/20 rounded-lg p-6">
+                    <h3 className="font-semibold text-primary mb-4 flex items-center gap-2">
                       <BookOpen className="w-5 h-5" />
                       {account.name}
                     </h3>
-                    <div className="space-y-3 text-sm text-blue-800">
+                    <div className="space-y-3 text-sm text-primary/80">
                       <p><strong>Account Name:</strong> {account.account_name || account.accountName}</p>
                       <p><strong>Account Number:</strong> {account.account_number || account.accountNumber}</p>
                       {account.account_holder && <p><strong>Account Holder:</strong> {account.account_holder}</p>}
@@ -364,7 +359,7 @@ export default function PremiumUpgradePage() {
             <div className="mt-8">
               <button
                 onClick={handlePaymentInitiate}
-                className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 px-8 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-3"
+                className="w-full bg-gradient-to-r from-primary to-primary-dark text-white py-4 px-8 rounded-lg font-semibold hover:from-primary-dark hover:to-primary transition-all flex items-center justify-center gap-3"
               >
                 <Crown className="w-5 h-5" />
                 I Have Made Payment - Submit Proof
@@ -374,18 +369,18 @@ export default function PremiumUpgradePage() {
         )}
 
         {/* Manual Payment Proof */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-8">
-          <h2 className="text-2xl font-bold text-yellow-900 mb-6">
+        <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8">
+          <h2 className="text-2xl font-bold text-primary mb-6">
             Already Paid? Submit Payment Proof
           </h2>
-          <p className="text-yellow-800 mb-6">
+          <p className="text-primary/80 mb-6">
             If you've already made payment manually, please submit your payment proof for verification.
           </p>
 
           <div className="text-center">
             <a
               href="/student/premium/submit-proof"
-              className="inline-flex items-center gap-2 bg-yellow-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-yellow-700 transition-colors"
+              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white py-3 px-6 rounded-lg font-semibold transition-colors"
             >
               <FileText className="w-5 h-5" />
               Submit Payment Proof

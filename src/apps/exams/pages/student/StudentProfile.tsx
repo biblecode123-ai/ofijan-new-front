@@ -12,6 +12,7 @@ export default function StudentProfile() {
   const { isLoggedIn } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [dashboardStats, setDashboardStats] = useState<{ member_since: string; total_exams: number; gaming_points: number; current_rank: number } | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -38,18 +39,45 @@ export default function StudentProfile() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    apiClient.student.getProfile().then((res: any) => {
-      if (res.data) {
-        setFormData({
-          name: res.data.name,
-          email: res.data.email,
-          phone: res.data.phone || '0912345678',
-          telegramId: res.data.telegramId || '@abebe_k',
-          preferredCategories: res.data.preferences || [],
-        });
+    const fetchData = async () => {
+      try {
+        const [profileRes, dashRes] = await Promise.allSettled([
+          apiClient.student.getProfile(),
+          apiClient.student.getDashboard(),
+        ]);
+
+        if (profileRes.status === 'fulfilled') {
+          const data = profileRes.value.data;
+          if (data) {
+            setFormData({
+              name: data.name,
+              email: data.email,
+              phone: data.phone || '0912345678',
+              telegramId: data.telegramId || '@abebe_k',
+              preferredCategories: data.preferences || [],
+            });
+          }
+        }
+
+        if (dashRes.status === 'fulfilled') {
+          const stats = dashRes.value.stats;
+          if (stats) {
+            setDashboardStats({
+              member_since: stats.member_since,
+              total_exams: stats.total_exams,
+              gaming_points: stats.gaming_points,
+              current_rank: stats.current_rank,
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Profile fetch error:', e);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
-    });
+    };
+
+    fetchData();
   }, []);
 
   const allCategories = [
@@ -355,19 +383,19 @@ export default function StudentProfile() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Member Since</span>
-                  <span className="text-sm font-semibold text-black">Jan 2026</span>
+                  <span className="text-sm font-semibold text-black">{dashboardStats?.member_since || 'Jan 2026'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Total Exams</span>
-                  <span className="text-sm font-semibold text-black">23</span>
+                  <span className="text-sm font-semibold text-black">{dashboardStats?.total_exams ?? 0}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Gaming Points</span>
-                  <span className="text-sm font-semibold text-primary">1,250</span>
+                  <span className="text-sm font-semibold text-primary">{(dashboardStats?.gaming_points ?? 0).toLocaleString()}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Current Rank</span>
-                   <span className="text-sm font-semibold text-primary">#12</span>
+                   <span className="text-sm font-semibold text-primary">#{dashboardStats?.current_rank ?? '-'}</span>
                 </div>
               </div>
             </div>
