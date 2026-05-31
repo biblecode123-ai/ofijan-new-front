@@ -36,14 +36,10 @@ export default function HomeDepartmentsGrid({ departments }: { departments: Home
                 {dept.name}
               </h3>
               {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold text-[#594fb6]">{dept.exams_count}</span>
-                  <span className="text-gray-500 text-sm">
-                    Exam{dept.exams_count !== 1 ? "s" : ""}
-                  </span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[#594fb6]" />
+              <div className="flex items-center justify-end pt-4 border-t border-gray-100">
+                <span className="text-[#594fb6] text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
+                  Browse <ChevronRight className="w-4 h-4" />
+                </span>
               </div>
             </div>
           </Link>

@@ -160,8 +160,16 @@ const ExamsCategoriesPage: React.FC = () => {
 
       {/* Categories with Stats Section */}
       <div className="mb-16">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">All Exam Categories</h2>
-        <p className="text-gray-500 mb-6">Browse all exam categories with statistics</p>
+        <div className="text-center mb-10">
+          <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-primary bg-clip-text text-transparent mb-2">
+            Exam Categories
+          </h2>
+          <p className="text-gray-600 text-lg">
+            {categories.reduce((s: number, c: any) => s + Number(c.exam_count || 0), 0)} exams with{' '}
+            {categories.reduce((s: number, c: any) => s + Number(c.total_questions || 0), 0).toLocaleString()} questions across{' '}
+            {categories.length} categories
+          </p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {categories.map((cat) => {
             const slug = getCategorySlugWithSplit(cat);
@@ -171,10 +179,10 @@ const ExamsCategoriesPage: React.FC = () => {
               <Link
                 key={cat.id || cat.name}
                 href={`/exams/${slug}`}
-                className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+                className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group"
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
+                  <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
                     {icon}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -184,18 +192,14 @@ const ExamsCategoriesPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">{cat.exam_count || 0}</div>
-                    <div className="text-xs text-gray-500">Exams</div>
+                <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100">
+                  <div className="text-center bg-gray-50 rounded-xl py-3">
+                    <div className="text-xl font-bold text-primary">{cat.exam_count || 0}</div>
+                    <div className="text-xs text-gray-500 font-medium">Exams</div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">{cat.total_questions || 0}</div>
-                    <div className="text-xs text-gray-500">Questions</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
-                    <div className="text-xs text-gray-500">Attempts</div>
+                  <div className="text-center bg-gray-50 rounded-xl py-3">
+                    <div className="text-xl font-bold text-primary">{cat.total_questions || 0}</div>
+                    <div className="text-xs text-gray-500 font-medium">Questions</div>
                   </div>
                 </div>
               </Link>
@@ -225,9 +229,10 @@ const ExamsCategoriesPage: React.FC = () => {
                       </div>
                       <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-primary">{dept.name}</h3>
                       {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
-                      <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                        <span className="text-sm text-gray-600">{dept.exams_count} Exam{dept.exams_count !== 1 ? 's' : ''}</span>
-                        <ChevronRight className="w-4 h-4 text-primary" />
+                      <div className="flex items-center justify-end pt-3 border-t border-gray-100">
+                        <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
+                          Browse <ChevronRight className="w-4 h-4" />
+                        </span>
                       </div>
                     </Link>
                   ))}

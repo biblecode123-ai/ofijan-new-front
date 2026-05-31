@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Search, Building2, BookOpen, Hash, ArrowRight, FileQuestion } from 'lucide-react';
+import { Search, Building2, BookOpen, Hash, ArrowRight, ChevronRight, FileQuestion } from 'lucide-react';
 import { searchAPI } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
 
@@ -88,8 +88,7 @@ function SearchContent() {
                       {dept.college && <div className="text-xs text-gray-500">{dept.college.name}</div>}
                     </div>
                     <div className="text-right">
-                      <div className="text-lg font-bold text-primary">{dept.exams_count || 0}</div>
-                      <div className="text-xs text-gray-500">exams</div>
+                      <ChevronRight className="w-5 h-5 text-primary" />
                     </div>
                   </div>
                 </Link>

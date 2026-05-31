@@ -337,8 +337,14 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       {allCategories.length > 0 && (
         <div className="mb-16">
           <div className="text-center mb-10">
-            <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Exam Categories</h2>
-            <p className="text-gray-600">Browse all exam categories with statistics</p>
+            <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-primary bg-clip-text text-transparent mb-2">
+              Exam Categories
+            </h2>
+            <p className="text-gray-600 text-lg">
+              {allCategories.reduce((s: number, c: any) => s + Number(c.exam_count || c.exams_count || 0), 0)} exams with{' '}
+              {allCategories.reduce((s: number, c: any) => s + Number(c.total_questions || c.questions_count || 0), 0).toLocaleString()} questions across{' '}
+              {allCategories.length} categories
+            </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {(() => {
@@ -368,10 +374,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                   <Link
                     key={cat.id || cat.name}
                     href={`/exams/${slug}`}
-                    className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all border border-gray-100 hover:border-primary group"
+                    className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group"
                   >
                     <div className="flex items-start gap-4">
-                      <div className="w-14 h-14 bg-primary/5 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary">
+                      <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
                         {Icon}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -379,18 +385,14 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                         <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{cat.exam_count || cat.exams_count || 0}</div>
-                        <div className="text-xs text-gray-500">Exams</div>
+                    <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100">
+                      <div className="text-center bg-gray-50 rounded-xl py-3">
+                        <div className="text-xl font-bold text-primary">{cat.exam_count || cat.exams_count || 0}</div>
+                        <div className="text-xs text-gray-500 font-medium">Exams</div>
                       </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{cat.total_questions || cat.questions_count || 0}</div>
-                        <div className="text-xs text-gray-500">Questions</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-primary">{cat.attempt_count || 0}</div>
-                        <div className="text-xs text-gray-500">Attempts</div>
+                      <div className="text-center bg-gray-50 rounded-xl py-3">
+                        <div className="text-xl font-bold text-primary">{cat.total_questions || cat.questions_count || 0}</div>
+                        <div className="text-xs text-gray-500 font-medium">Questions</div>
                       </div>
                     </div>
                   </Link>
@@ -459,14 +461,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                       <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">
                         {dept.name}
                       </h3>
-                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <div className="flex items-center gap-2">
-                          <span className="text-2xl font-bold text-primary">{dept.exams.length}</span>
-                          <span className="text-gray-500 text-sm">
-                            Exam{dept.exams.length !== 1 ? 's' : ''}
-                          </span>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <div className="flex items-center justify-end pt-4 border-t border-gray-100">
+                        <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
+                          Browse <ArrowRight className="w-4 h-4" />
+                        </span>
                       </div>
                     </div>
                   </Link>
