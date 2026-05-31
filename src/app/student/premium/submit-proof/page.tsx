@@ -62,7 +62,7 @@ export default function PaymentProofPage() {
           if (selectedPlan) {
             setFormData(prev => ({
               ...prev,
-              amount: selectedPlan.price
+              amount: Number(selectedPlan.price)
             }));
           }
         }
