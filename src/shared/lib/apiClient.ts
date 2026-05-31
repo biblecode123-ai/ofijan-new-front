@@ -48,6 +48,9 @@ interface DashboardStats {
   average_score: number;
   time_spent: string;
   current_rank?: number;
+  member_since?: string;
+  total_exams?: number;
+  gaming_points?: number;
 }
 
 interface LeaderboardEntry {

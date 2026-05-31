@@ -84,6 +84,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
   const [premiumAccounts, setPremiumAccounts] = useState<any[]>([]);
   const [premiumLoading, setPremiumLoading] = useState(false);
+  const [answeredCount, setAnsweredCount] = useState(0);
+  const [showAdModal, setShowAdModal] = useState(false);
 
   const QUESTION_LIMIT = 10;
 
@@ -265,6 +267,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     
     if (isStudyMode) {
       setShowFeedback(true);
+    }
+
+    const newCount = answeredCount + 1;
+    setAnsweredCount(newCount);
+    if (newCount > 0 && newCount % 2 === 0) {
+      setShowAdModal(true);
     }
   };
 
@@ -538,6 +546,55 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 </button>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Ad Modal - shows every 2 questions */}
+      {showAdModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowAdModal(false)}></div>
+          <div className="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl relative z-10 animate-in fade-in zoom-in duration-200">
+            <div className="bg-gradient-to-r from-primary to-primary-dark p-6 text-center">
+              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Crown className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-1">Go Premium</h3>
+              <p className="text-white/80 text-sm">Unlock unlimited learning</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-sm">
+                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
+                  <span className="text-gray-700">Unlimited exam attempts</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
+                  <span className="text-gray-700">Detailed answer explanations</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
+                  <span className="text-gray-700">Gaming mode & leaderboards</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
+                  <span className="text-gray-700">Ad-free experience</span>
+                </div>
+              </div>
+              <Link
+                href="/pricing"
+                onClick={() => setShowAdModal(false)}
+                className="block w-full py-3 bg-gradient-to-r from-primary to-primary-dark text-white text-center rounded-xl font-bold hover:from-primary-dark hover:to-primary transition"
+              >
+                Upgrade Now
+              </Link>
+              <button
+                onClick={() => setShowAdModal(false)}
+                className="block w-full text-sm text-gray-500 hover:text-gray-700 text-center"
+              >
+                Continue Studying
+              </button>
+            </div>
           </div>
         </div>
       )}
