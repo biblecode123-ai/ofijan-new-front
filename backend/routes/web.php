@@ -24,9 +24,3 @@ Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(functi
 
 // Student Question Feedback Route
 Route::middleware(['auth:sanctum'])->post('/student/questions/feedback', [QuestionFeedbackController::class, 'store']);
-
-// Public Testimonials Routes
-Route::get('/testimonials/published', [TestimonialController::class, 'published']);
-
-// Student Testimonial Submission
-Route::middleware(['auth:sanctum'])->post('/testimonials', [TestimonialController::class, 'store']);

@@ -57,13 +57,13 @@ export default function StudentDashboard() {
               id: t.id,
               name: t.name || t.student_name || 'Student',
               student_name: t.name || t.student_name || 'Student',
-              content: t.content || t.message || t.testimony || t.feedback || '',
-              message: t.content || t.message || t.testimony || t.feedback || '',
-              testimony: t.testimony || t.content || t.message || '',
-              title: t.title || 'Happy Student',
+              content: t.content || t.message || t.testimonial || t.testimony || t.feedback || '',
+              message: t.content || t.message || t.testimonial || t.testimony || t.feedback || '',
+              testimony: t.testimony || t.testimonial || t.content || t.message || '',
+              title: t.title || t.course_or_exam || 'Happy Student',
               rating: t.rating || 5,
-              grade: t.grade || 'Student',
-              avatar: t.avatar || null,
+              grade: t.grade || t.course_or_exam || 'Student',
+              avatar: t.avatar || t.student_avatar || null,
             }));
           }
         }
