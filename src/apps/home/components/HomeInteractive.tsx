@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useState, useEffect } from "react";
+import Image from "next/image";
 import SearchBar from "@shared/components/SearchBar";
 import type { HomepageViewModel } from "../lib/homeTypes";
 
@@ -19,31 +20,103 @@ export default function HomeInteractive({
   featuredExams,
   categoriesStats,
 }: HomeInteractiveProps) {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const slides = [
+    '/banner/ofijan 1.webp',
+    '/banner/ofijan 2.webp',
+    '/banner/ofijan 3.webp',
+    '/banner/ofijan 4.webp',
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [slides.length]);
+
   return (
-    <>
-      <div className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20">
-        <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-gray-900 mb-6 sm:mb-8 bg-gradient-to-r from-gray-900 via-[#594fb6] to-gray-900 bg-clip-text text-transparent leading-tight">
-          Welcome, Ethiopian Students!
-        </h1>
-        <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-gray-600 max-w-4xl sm:max-w-5xl lg:max-w-6xl mx-auto leading-relaxed px-4 font-normal mb-8">
-          Learn, study and test your limits with OFIJAN!
-        </p>
-        <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-gray-900 mb-4 sm:mb-6 bg-gradient-to-r from-gray-900 via-[#594fb6] to-gray-900 bg-clip-text text-transparent leading-tight">
-          Browse by Department
-        </h2>
-        <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-gray-600 max-w-4xl sm:max-w-5xl lg:max-w-6xl mx-auto leading-relaxed px-4 font-normal">
-          Find exams tailored to your field of study
-        </p>
+    <div className="w-full">
+      {/* Container with aspect ratio for consistent scaling */}
+      <div className="w-full h-[90vh] -mt-16 relative z-0">
+        {slides.map((slide, index) => (
+          <div
+            key={index}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-100' : 'opacity-0'
+              }`}
+          >
+            <Image
+              src={slide}
+              alt={`Banner ${index + 1}`}
+              fill
+              priority={index === 0}
+              className="object-cover"
+              sizes="100vw"
+              quality={90}
+            />
+          </div>
+        ))}
+
+        {/* Overlays */}
+        <div className="absolute inset-0 bg-black/50 z-0" />
+
+        {/* Combined Control Panel */}
+        <div className="absolute bottom-6 right-6 flex items-center gap-3 z-20 bg-black/30 backdrop-blur-md rounded-2xl p-3 border border-white/10 shadow-2xl">
+          <button
+            onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 hover:scale-110 group"
+          >
+            <svg className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div className="flex gap-2">
+            {slides.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+                className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide
+                    ? 'w-6 bg-white shadow-lg shadow-white/50'
+                    : 'w-2 bg-white/40 hover:bg-white/60 hover:w-3'
+                  }`}
+              />
+            ))}
+          </div>
+
+          <button
+            onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 hover:scale-110 group"
+          >
+            <svg className="w-5 h-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 md:px-6 text-center text-white">
+          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-5xl font-extrabold mb-1 sm:mb-2 md:mb-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            Welcome, Ethiopian Students!
+          </h1>
+          <p className="text-xs sm:text-sm md:text-lg lg:text-xl mb-4 sm:mb-8 md:mb-8 opacity-90 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+            Learn, study and test your limits with OFIJAN!
+          </p>
+
+          <div className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500">
+
+            <SearchBar />
+          </div>
+        </div>
       </div>
 
-      <div className="max-w-2xl mx-auto mb-10">
-        <SearchBar />
+      {/* Sections */}
+      <div className="w-full mt-2 sm:mt-4 md:mt-8 px-2 sm:px-4 md:px-6 lg:px-8 relative z-10">
+        {categoriesStats}
+        {departmentsView}
+        {modeCards}
+        {featuredExams}
       </div>
-
-      {categoriesStats}
-      {departmentsView}
-      {modeCards}
-      {featuredExams}
-    </>
+    </div>
   );
 }

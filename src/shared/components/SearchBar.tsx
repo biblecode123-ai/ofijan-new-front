@@ -11,6 +11,7 @@ interface SearchBarProps {
 
 export default function SearchBar({ placeholder = 'Search exams, departments, topics...', className = '', compact = false }: SearchBarProps) {
   const [query, setQuery] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
   const router = useRouter();
 
   const handleSubmit = useCallback((e: React.FormEvent) => {
@@ -28,8 +29,10 @@ export default function SearchBar({ placeholder = 'Search exams, departments, to
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           placeholder={placeholder}
-          className={`w-full bg-white border border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all ${
+          className={`w-full ${isFocused ? 'bg-white' : 'bg-transparent'} border border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all ${
             compact
               ? 'pl-10 pr-4 py-2.5 rounded-xl text-sm'
               : 'pl-12 pr-5 py-4 rounded-2xl text-base'

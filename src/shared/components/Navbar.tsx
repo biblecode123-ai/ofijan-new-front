@@ -32,8 +32,12 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
 
   const publicNavItems = [
     { label: 'Home', path: '/' },
-    { label: 'Pricing', path: '/pricing' },
-    { label: 'About', path: '/about' },
+    { label: 'Model Exams', path: '/exams' },
+    { label: 'MOE Exit Exam', path: '/exit-exam' },
+    { label: 'EUEE', path: '/euee' },
+    { label: 'Blueprint', path: '/blueprint' },
+    { label: 'Blog', path: '/blog' },
+    { label: 'Scholarship', path: '/scholarships' },
   ];
 
   const premiumStudentNavItems = [
@@ -54,7 +58,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
         fixed top-0 left-0 right-0 z-50 transition-all duration-300
         ${scrolled 
           ? 'bg-[#594fb6]/90 backdrop-blur-lg border-b border-white/10 shadow-lg' 
-          : 'bg-[#594fb6]/80 backdrop-blur-md border-b border-white/5'
+          : 'bg-transparent backdrop-blur-none border-b border-transparent'
         }
       `}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -64,7 +68,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 overflow-hidden rounded-xl">
                   <Image
-                    src="/ofijan-logo.svg"
+                    src="/images/olmlnew.png"
                     alt="Ofijan Logo"
                     width={40}
                     height={40}
@@ -100,7 +104,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                     href="/register"
                     className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/25 transition transform hover:scale-105 text-sm"
                   >
-                    Get Started
+                    Sign Up
                   </Link>
                 </div>
               ) : (
@@ -150,7 +154,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 {!isLoggedIn ? (
                   <div className="grid grid-cols-2 gap-2">
                     <Link href="/login" className="py-2.5 text-center border border-white/20 rounded-xl text-gray-300 font-medium hover:bg-white/5 transition text-sm" onClick={() => setMobileMenuOpen(false)}>Login</Link>
-                    <Link href="/register" className="py-2.5 text-center bg-primary rounded-xl font-bold text-white hover:bg-primary-dark transition text-sm" onClick={() => setMobileMenuOpen(false)}>Register</Link>
+                    <Link href="/register" className="py-2.5 text-center bg-primary rounded-xl font-bold text-white hover:bg-primary-dark transition text-sm" onClick={() => setMobileMenuOpen(false)}>Sign Up</Link>
                   </div>
                 ) : (
                   <div className="space-y-2">
