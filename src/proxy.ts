@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 // All other hostnames (e.g. vercel.app preview URLs) fall through to the main site.
 const KNOWN_SUBDOMAINS = ['grade6', 'grade8', 'grade12', 'coc', 'exit', 'model', 'quiz', 'mock'];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const url = request.nextUrl;
   const host = request.headers.get('host') || '';
 
