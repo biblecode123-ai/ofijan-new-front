@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { Trophy, Mail, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
+import { Trophy, Mail, ArrowLeft, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 import { useTrafficTracker } from '../hooks/useTraffic';
@@ -39,54 +39,83 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center px-4 relative overflow-hidden font-sans">
-      <div className="absolute inset-0 z-0">
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl"></div>
+    <div className="min-h-screen bg-gradient-to-br from-[#594fb6] via-[#7c6fe6] to-[#594fb6] flex items-start justify-center pt-12 px-4 sm:px-8 relative overflow-hidden font-sans">
+      {/* Animated background elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-white/10 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute top-1/4 -right-32 w-80 h-80 bg-purple-300/20 rounded-full blur-3xl animate-pulse delay-1000" />
+        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-indigo-300/20 rounded-full blur-3xl animate-pulse delay-2000" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/5 rounded-full blur-3xl" />
+        {/* Floating particles */}
+        <div className="absolute top-20 left-20 w-2 h-2 bg-white/30 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
+        <div className="absolute top-40 right-40 w-3 h-3 bg-white/20 rounded-full animate-bounce" style={{ animationDelay: '0.5s' }} />
+        <div className="absolute bottom-32 left-32 w-2 h-2 bg-white/25 rounded-full animate-bounce" style={{ animationDelay: '1s' }} />
+        <div className="absolute bottom-40 right-20 w-2 h-2 bg-white/30 rounded-full animate-bounce" style={{ animationDelay: '1.5s' }} />
       </div>
-      
-      <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-3 group">
-            <div className="w-12 h-12 bg-[#594fb6] rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300">
-              <Trophy className="w-7 h-7 text-white" />
+
+      <div className="w-full max-w-6xl relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
+        {/* Left Section - Branding */}
+        <div className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-8">
+          <Link href="/" className="inline-flex items-center gap-4 group">
+            <div className="relative">
+              <div className="absolute inset-0 bg-white/20 rounded-2xl blur-xl animate-pulse" />
+              <div className="relative w-24 h-24 rounded-2xl flex items-center justify-center shadow-2xl bg-white/20 backdrop-blur-sm group-hover:scale-110 transition-transform overflow-hidden border border-white/30">
+                <img src="/images/olmlnew.png" alt="Ofijan Logo" className="w-full h-full object-contain" />
+              </div>
+              <Sparkles className="absolute -top-2 -right-2 w-6 h-6 text-yellow-300 animate-spin" />
             </div>
-            <span className="text-3xl font-bold text-gray-900 tracking-tight">Ofijan</span>
+            <span className="text-6xl lg:text-7xl font-extrabold text-white drop-shadow-2xl tracking-tight">Ofijan</span>
           </Link>
+          
+          <div className="text-white/90 space-y-4">
+            <h2 className="text-3xl lg:text-4xl font-bold leading-tight">
+              <span className="bg-gradient-to-r from-white via-purple-100 to-white bg-clip-text text-transparent">
+                Reset Your Password
+              </span>
+            </h2>
+            <p className="text-lg text-white/80 max-w-md leading-relaxed">
+              Forgot your password? No worries. Enter your email address and we'll send you a link to reset it.
+            </p>
+          </div>
         </div>
 
-        <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
-          <div className="text-center mb-10">
-            <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Reset Password</h1>
-            <p className="text-gray-500 font-medium">Enter your email to receive a reset link</p>
+        {/* Right Section - Forgot Password Form */}
+        <div className="bg-white/95 backdrop-blur-lg rounded-[2.5rem] p-6 sm:p-8 shadow-[0_30px_80px_rgba(0,0,0,0.2)] border border-white/30 overflow-hidden">
+          {/* Decorative gradient blob */}
+          <div className="absolute -top-10 -right-20 w-35 h-35 bg-gradient-to-br from-[#594fb6]/20 to-[#7c6fe6]/20 rounded-full blur-2xl" />
+          <div className="text-center mb-6 relative z-10">
+            <h1 className="text-3xl font-extrabold bg-gradient-to-r from-[#594fb6] to-[#7c6fe6] bg-clip-text text-transparent mb-2">
+              Reset Password
+            </h1>
+            <p className="text-gray-600 font-medium">Enter your email to receive a reset link</p>
           </div>
 
           {successMessage && (
-            <div className="rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-600 flex items-center gap-2 border border-green-100 mb-6">
+            <div className="rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-600 flex items-center gap-2 border border-green-100 relative z-10">
               <CheckCircle className="w-4 h-4 shrink-0" />
               <span className="font-medium">{successMessage}</span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 flex items-center gap-2 border border-red-100 mb-6">
+            <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 flex items-center gap-2 border border-red-100 relative z-10">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span className="font-medium">{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-700 ml-1">Email Address</label>
+              <label className="text-sm font-bold text-gray-700 ml-1 flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#594fb6]" />
+                Email Address
+              </label>
               <div className="relative group">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#594fb6] transition-colors">
-                  <Mail className="w-5 h-5" />
-                </div>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] focus:bg-white text-gray-900 placeholder-gray-400 transition-all duration-200"
+                  className="w-full px-4 py-3 bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#594fb6]/30 focus:border-[#594fb6] focus:bg-white text-gray-900 placeholder-gray-400 transition-all shadow-sm group-hover:border-gray-300"
                   placeholder="name@example.com"
                   required
                 />
@@ -96,18 +125,18 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-4 bg-[#594fb6] hover:bg-[#4a409d] disabled:bg-gray-200 disabled:cursor-not-allowed text-white rounded-2xl font-bold transition-all duration-300 shadow-[0_10px_20px_rgba(89,79,182,0.2)] hover:shadow-[0_15px_30px_rgba(89,79,182,0.3)] active:scale-[0.98] flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#594fb6] hover:bg-[#4a409d] disabled:cursor-not-allowed text-white rounded-2xl font-bold transition-all shadow-[0_10px_30px_rgba(89,79,182,0.4)] hover:shadow-[0_15px_40px_rgba(89,79,182,0.5)] active:scale-[0.98] flex items-center justify-center gap-2"
             >
               {isLoading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 'Send Reset Link'
               )}
             </button>
 
-            <div className="text-center mt-6">
-              <Link href="/login" className="inline-flex items-center gap-2 text-sm font-bold text-[#594fb6] hover:text-[#4a409d]">
-                <ArrowLeft className="w-4 h-4" />
+            <div className="text-center mt-4">
+              <Link href="/login" className="inline-flex items-center gap-2 text-sm font-bold text-[#594fb6] hover:text-[#4a409d] transition-all group">
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                 Back to Login
               </Link>
             </div>
