@@ -43,9 +43,9 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-9 h-9 rounded-lg overflow-hidden">
+              <div className="w-10 h-10 rounded-lg overflow-hidden">
                 <img 
-                  src="/ofijan-logo.svg" 
+                  src="images/olml.png" 
                   alt="Ofijan Logo" 
                   className="w-full h-full object-contain brightness-0 invert"
                 />

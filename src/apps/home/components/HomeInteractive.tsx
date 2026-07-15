@@ -5,6 +5,14 @@ import Image from "next/image";
 import SearchBar from "@shared/components/SearchBar";
 import type { HomepageViewModel } from "../lib/homeTypes";
 
+// Move outside component so it is not re-created on every render
+const SLIDES = [
+  '/banner/ofijan 1.webp',
+  '/banner/ofijan 2.webp',
+  '/banner/ofijan 3.webp',
+  '/banner/ofijan 4.webp',
+];
+
 interface HomeInteractiveProps {
   data: HomepageViewModel;
   departmentsView: ReactNode;
@@ -21,38 +29,36 @@ export default function HomeInteractive({
   categoriesStats,
 }: HomeInteractiveProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const slides = [
-    '/banner/ofijan 1.webp',
-    '/banner/ofijan 2.webp',
-    '/banner/ofijan 3.webp',
-    '/banner/ofijan 4.webp',
-  ];
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
+      setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, [slides.length]);
+  }, []);
 
   return (
     <div className="w-full">
-      {/* Container with aspect ratio for consistent scaling */}
-      <div className="w-full h-[90vh] -mt-16 relative z-0">
-        {slides.map((slide, index) => (
+      {/* Container with aspect ratio and background color for perceived performance */}
+      <div className="w-full h-[90vh] -mt-16 relative z-0 bg-neutral-800 overflow-hidden">
+        {SLIDES.map((slide, index) => (
           <div
-            key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-100' : 'opacity-0'
-              }`}
+            key={slide}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+              index === currentSlide ? 'opacity-100' : 'opacity-0'
+            }`}
           >
             <Image
               src={slide}
               alt={`Banner ${index + 1}`}
               fill
+              // Priority for the first slide to improve LCP
               priority={index === 0}
+              // Use eager for first, lazy for others to save bandwidth
+              loading={index === 0 ? "eager" : "lazy"}
               className="object-cover"
               sizes="100vw"
-              quality={90}
+              quality={75}
             />
           </div>
         ))}
@@ -63,8 +69,9 @@ export default function HomeInteractive({
         {/* Combined Control Panel */}
         <div className="absolute bottom-6 right-6 flex items-center gap-3 z-20 bg-black/30 backdrop-blur-md rounded-2xl p-3 border border-white/10 shadow-2xl">
           <button
-            onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
+            onClick={() => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
             className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 hover:scale-110 group"
+            aria-label="Previous slide"
           >
             <svg className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
@@ -72,21 +79,24 @@ export default function HomeInteractive({
           </button>
 
           <div className="flex gap-2">
-            {slides.map((_, index) => (
+            {SLIDES.map((_, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentSlide(index)}
-                className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide
+                aria-label={`Go to slide ${index + 1}`}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  index === currentSlide
                     ? 'w-6 bg-white shadow-lg shadow-white/50'
                     : 'w-2 bg-white/40 hover:bg-white/60 hover:w-3'
-                  }`}
+                }`}
               />
             ))}
           </div>
 
           <button
-            onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
+            onClick={() => setCurrentSlide((prev) => (prev + 1) % SLIDES.length)}
             className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 hover:scale-110 group"
+            aria-label="Next slide"
           >
             <svg className="w-5 h-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
@@ -104,7 +114,6 @@ export default function HomeInteractive({
           </p>
 
           <div className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500">
-
             <SearchBar />
           </div>
         </div>

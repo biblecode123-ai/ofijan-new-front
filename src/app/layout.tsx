@@ -13,6 +13,9 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: "Ofijan Exam Platform",
   description: "Ofijan exam learning platform",
+  icons: {
+    icon: "/images/olml.png",
+  },
   ...(process.env.NEXT_PUBLIC_SITE_URL
     ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) }
     : {}),
