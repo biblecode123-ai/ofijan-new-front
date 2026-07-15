@@ -27,9 +27,9 @@ export default function HomeModeCards() {
         >
           {/* Animated background elements */}
           <div className="absolute inset-0 overflow-hidden">
-            <div className="absolute -top-24 -right-24 w-48 h-48 bg-white/20 rounded-full blur-3xl animate-pulse" />
+            <div className="absolute -top-24 -right-24 w-48 h-46 bg-white/20 rounded-full blur-3xl animate-pulse" />
             <div className="absolute -bottom-24 -left-24 w-40 h-40 bg-blue-300/30 rounded-full blur-2xl animate-pulse delay-1000" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-white/10 rounded-full blur-xl animate-pulse delay-500" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-30 bg-white/10 rounded-full blur-xl animate-pulse delay-500" />
             {/* Floating particles */}
             <div className="absolute top-10 left-10 w-2 h-2 bg-white/40 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
             <div className="absolute top-20 right-10 w-3 h-3 bg-white/30 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
@@ -45,11 +45,11 @@ export default function HomeModeCards() {
               </div>
               <StudyIcon className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 opacity-90 mx-auto mb-4 sm:mb-6 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 relative" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3 drop-shadow-lg group-hover:text-blue-50 transition-colors">Study Mode</h3>
-            <p className="text-blue-100 mb-4 sm:mb-6 text-sm sm:text-base md:text-lg leading-relaxed">
+            <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-1 sm:mb-2 drop-shadow-lg group-hover:text-blue-50 transition-colors">Study Mode</h3>
+            <p className="text-blue-100 mb-3 sm:mb-4 text-sm sm:text-base leading-relaxed">
               Learn at your own pace with instant feedback and detailed explanations
             </p>
-            <div className="inline-flex items-center gap-2 font-semibold text-base sm:text-lg bg-white/20 backdrop-blur-md px-5 py-3 rounded-full group-hover:bg-white/30 group-hover:scale-105 transition-all shadow-lg">
+            <div className="inline-flex items-center gap-2 font-semibold text-sm sm:text-base bg-white/20 backdrop-blur-md px-4 py-2 rounded-full group-hover:bg-white/30 group-hover:scale-105 transition-all shadow-lg">
               <Zap className="w-4 h-4 animate-pulse" />
               Start Studying <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-2 transition-transform" />
             </div>
@@ -79,11 +79,11 @@ export default function HomeModeCards() {
               </div>
               <TestIcon className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 opacity-90 mx-auto mb-4 sm:mb-6 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 relative" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3 drop-shadow-lg group-hover:text-emerald-50 transition-colors">Test Mode</h3>
-            <p className="text-emerald-100 mb-4 sm:mb-6 text-sm sm:text-base md:text-lg leading-relaxed">
+            <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-1 sm:mb-2 drop-shadow-lg group-hover:text-emerald-50 transition-colors">Test Mode</h3>
+            <p className="text-emerald-100 mb-3 sm:mb-4 text-sm sm:text-base leading-relaxed">
               Timed exams that simulate real test conditions to build your confidence
             </p>
-            <div className="inline-flex items-center gap-2 font-semibold text-base sm:text-lg bg-white/20 backdrop-blur-md px-5 py-3 rounded-full group-hover:bg-white/30 group-hover:scale-105 transition-all shadow-lg">
+            <div className="inline-flex items-center gap-2 font-semibold text-sm sm:text-base bg-white/20 backdrop-blur-md px-4 py-2 rounded-full group-hover:bg-white/30 group-hover:scale-105 transition-all shadow-lg">
               <Trophy className="w-4 h-4 animate-pulse" />
               Take a Test <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-2 transition-transform" />
             </div>
@@ -113,11 +113,11 @@ export default function HomeModeCards() {
               </div>
               <GameIcon className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 opacity-90 mx-auto mb-4 sm:mb-6 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 relative" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3 drop-shadow-lg group-hover:text-purple-50 transition-colors">Gaming Mode</h3>
-            <p className="text-purple-100 mb-4 sm:mb-6 text-sm sm:text-base md:text-lg leading-relaxed">
+            <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-1 sm:mb-2 drop-shadow-lg group-hover:text-purple-50 transition-colors">Gaming Mode</h3>
+            <p className="text-purple-100 mb-3 sm:mb-4 text-sm sm:text-base leading-relaxed">
               Earn points, build streaks, and unlock achievements while you learn
             </p>
-            <div className="inline-flex items-center gap-2 font-semibold text-base sm:text-lg bg-white/20 backdrop-blur-md px-5 py-3 rounded-full group-hover:bg-white/30 group-hover:scale-105 transition-all shadow-lg">
+            <div className="inline-flex items-center gap-2 font-semibold text-sm sm:text-base bg-white/20 backdrop-blur-md px-4 py-2 rounded-full group-hover:bg-white/30 group-hover:scale-105 transition-all shadow-lg">
               <Sparkles className="w-4 h-4 animate-pulse" />
               Play Now <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-2 transition-transform" />
             </div>
