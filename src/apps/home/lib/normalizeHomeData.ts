@@ -203,6 +203,7 @@ export function normalizeHomepage(
       name: String(item.name),
       college: item.college as HomeDepartment["college"],
       exams_count: Number(item.exams_count || 0),
+      category_id: item.category_id as string | number | undefined,
     }),
   );
 

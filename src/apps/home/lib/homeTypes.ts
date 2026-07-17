@@ -45,6 +45,7 @@ export interface HomeDepartment {
   name: string;
   college?: { name?: string };
   exams_count: number;
+  category_id?: string | number;
 }
 
 export interface HomePost {
