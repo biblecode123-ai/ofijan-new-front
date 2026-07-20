@@ -7,15 +7,20 @@ import { useAuth } from "../contexts/AuthContext";
 
 export default function Footer() {
   const { user } = useAuth();
-  const [categories, setCategories] = useState<any[]>(() => {
-    if (typeof window !== 'undefined') {
-      const cached = sessionStorage.getItem('footer_categories');
-      if (cached) try { return JSON.parse(cached); } catch {}
-    }
-    return [];
-  });
+  const [categories, setCategories] = useState<any[]>([]);
 
   useEffect(() => {
+    const cached = typeof window !== 'undefined' ? sessionStorage.getItem('footer_categories') : null;
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setCategories(parsed);
+          return;
+        }
+      } catch {}
+    }
+
     async function fetchCategories() {
       try {
         const catRes = await apiClient.index.getCategories();
@@ -28,14 +33,16 @@ export default function Footer() {
           });
           const sliced = filtered.slice(0, 6);
           setCategories(sliced);
-          sessionStorage.setItem('footer_categories', JSON.stringify(sliced));
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('footer_categories', JSON.stringify(sliced));
+          }
         }
       } catch (err) {
         console.warn("Footer categories not available");
       }
     }
-    if (categories.length === 0) fetchCategories();
-  }, [user?.is_premium, categories.length]);
+    fetchCategories();
+  }, [user?.is_premium]);
 
   return (
     <footer className="bg-[#594fb6]">
