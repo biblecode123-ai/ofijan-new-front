@@ -7,11 +7,11 @@ import { buildIndexData, EMPTY_INDEX, type IndexData } from "./indexData";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "https://ofijan.barakaagroplc.com/api";
+  "http://localhost:8000/api";
 
 /** When the Laravel API exposes GET /homepage, use it (one upstream round-trip). */
 const HOMEPAGE_BUNDLE_PATH =
-  process.env.NEXT_PUBLIC_HOMEPAGE_BUNDLE_PATH || "/homepage";
+  process.env.NEXT_PUBLIC_HOMEPAGE_BUNDLE_PATH || "/homepage-disabled";
 
 const FETCH_TIMEOUT_MS = 3_500;
 const REVALIDATE_SECONDS = 60;
@@ -122,7 +122,7 @@ export const getStudentDashboardDataServer = cache(async () => {
   try {
     const [categoriesRes, departmentsRes, examsRes, testimonialsRes] = await Promise.all([
       serverFetch<{ data?: unknown[] }>("/exam-categories/statistics"),
-      serverFetch<JsonRecord>("/dept-list"),
+      serverFetch<JsonRecord>("/departments?per_page=1000"),
       serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/exams/public"),
       serverFetch<{ data?: unknown[] }>("/testimonials/published?per_page=3"),
     ]);

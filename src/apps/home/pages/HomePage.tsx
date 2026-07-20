@@ -24,7 +24,7 @@ export default async function HomePage({ data: initial }: HomePageProps) {
         departmentsView={<HomeDepartmentsGrid departments={homepage.departments} />}
         modeCards={<HomeModeCards />}
         featuredExams={<HomeFeaturedExams featured={homepage.exams.slice(0, 8)} />}
-        categoriesStats={<HomeCategoriesStats categories={publicCategories} departments={homepage.departments} />}
+        categoriesStats={<HomeCategoriesStats categories={publicCategories} departments={homepage.departments} exams={homepage.exams} />}
       />
       <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
         <HomeWhySection />

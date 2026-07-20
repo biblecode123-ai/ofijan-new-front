@@ -36,8 +36,8 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
     { label: 'MOE Exit Exam', path: '/exit-exam' },
     { label: 'EUEE', path: '/euee' },
     { label: 'Blueprint', path: '/blueprint' },
-    { label: 'Blog', path: '/blog' },
-    { label: 'Scholarship', path: '/scholarships' },
+    // { label: 'Blog', path: '/blog' },
+    // { label: 'Scholarship', path: '/scholarships' },
   ];
 
   const premiumStudentNavItems = [
