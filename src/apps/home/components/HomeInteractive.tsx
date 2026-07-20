@@ -40,7 +40,7 @@ export default function HomeInteractive({
   return (
     <div className="w-full">
       {/* Container with aspect ratio and background color for perceived performance */}
-      <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] -mt-16 relative z-0 bg-neutral-800 overflow-hidden">
+      <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] -mt-16 relative z-0 bg-black overflow-hidden">
         {SLIDES.map((slide, index) => (
           <div
             key={slide}
@@ -59,6 +59,12 @@ export default function HomeInteractive({
               className="object-cover"
               sizes="100vw"
               quality={75}
+              onLoad={() => {
+                if (index === 0 && typeof window !== 'undefined') {
+                  (window as any).__bannerImagesLoaded = true;
+                  window.dispatchEvent(new CustomEvent("banner-images-loaded"));
+                }
+              }}
             />
           </div>
         ))}

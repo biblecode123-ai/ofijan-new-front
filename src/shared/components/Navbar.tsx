@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, LayoutDashboard, FileText, BookOpen } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { usePathname } from 'next/navigation';
 
 
 interface NavbarProps {
@@ -17,14 +18,34 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const { logout, user } = useAuth();
+  const pathname = usePathname();
+
+  const [imagesLoaded, setImagesLoaded] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !!(window as any).__bannerImagesLoaded;
+    }
+    return false;
+  });
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
     window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    const handleImagesLoaded = () => {
+      setImagesLoaded(true);
+    };
+    window.addEventListener('banner-images-loaded', handleImagesLoaded);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('banner-images-loaded', handleImagesLoaded);
+    };
   }, []);
+
+  const isHomePage = pathname === '/';
+  const isTransparent = isHomePage && !scrolled && imagesLoaded;
 
   // Determine navigation items based on user status
   const isPremium = user?.is_premium || false;
@@ -56,9 +77,9 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
       {/* Main Navigation */}
       <nav className={`
         fixed top-0 left-0 right-0 z-50 transition-all duration-300
-        ${scrolled 
-          ? 'bg-[#594fb6]/90 backdrop-blur-lg border-b border-white/10 shadow-lg' 
-          : 'bg-transparent backdrop-blur-none border-b border-transparent'
+        ${isTransparent
+          ? 'bg-transparent backdrop-blur-none border-b border-transparent'
+          : 'bg-[#594fb6]/90 backdrop-blur-lg border-b border-white/10 shadow-lg'
         }
       `}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
