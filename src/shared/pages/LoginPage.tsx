@@ -211,7 +211,47 @@ export default function LoginPage() {
 
   return (
     // Main Container: Dark background, full height
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 text-gray-900 flex items-center justify-center overflow-hidden relative">
+    <div className="h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 text-gray-900 flex items-start justify-center overflow-hidden relative pt-0 p-4 lg:p-0">
+      
+      {/* Logo Background Pattern */}
+      <div className="absolute inset-0 opacity-4">
+        <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
+          {[...Array(64)].map((_, i) => {
+            const sizes = ['w-16 h-16', 'w-20 h-20', 'w-24 h-24'];
+            const size = sizes[i % sizes.length];
+            const opacities = ['opacity-60', 'opacity-80', 'opacity-100'];
+            const opacity = opacities[i % opacities.length];
+            return (
+              <div key={i} className="flex items-center justify-center">
+                <img 
+                  src="/images/olml.png" 
+                  alt="Ofijan Logo Background" 
+                  className={`${size} object-contain ${opacity}`}
+                  style={{
+                    animation: 'bubble 3s ease-in-out infinite',
+                    animationDelay: `${(i * 0.1)}s`
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <style>{`
+          @keyframes bubble {
+            0% {
+              transform: translateY(20px) scale(0.9);
+              opacity: 0;
+            }
+            50% {
+              opacity: 1;
+            }
+            100% {
+              transform: translateY(-20px) scale(1);
+              opacity: 0;
+            }
+          }
+        `}</style>
+      </div>
       
       {/* Professional Background Pattern */}
       <div className="absolute inset-0 opacity-30">
@@ -222,10 +262,10 @@ export default function LoginPage() {
       </div>
 
       {/* Content Grid: Splits Branding (Left) and Form (Right) on lg screens */}
-      <div className="w-full max-w-6xl mx-auto px-6 md:px-12 z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+      <div className="w-full max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-[40%_60%] gap-8 lg:gap-16 items-start pt-0">
         
         {/* --- LEFT PANEL: Branding (Matches Image) --- */}
-        <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-10 p-8">
+        <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-4 p-2 ml-10 mt-40">
           <Link href="/" className="inline-flex items-center gap-4 group">
             <div className="relative w-16 h-16 rounded-xl flex items-center justify-center bg-white border border-gray-200 shadow-md group-hover:shadow-lg transition-all duration-300">
                  <Image
@@ -240,8 +280,8 @@ export default function LoginPage() {
             <span className="text-4xl font-bold tracking-tight text-gray-900 group-hover:text-[#594fb6] transition-colors duration-300">Ofijan</span>
           </Link>
           
-          <div className="space-y-6 max-w-lg hidden lg:block">
-            <h3 className="text-4xl md:text-5xl font-bold leading-tight text-gray-900">
+          <div className="space-y-2 max-w-lg hidden lg:block">
+            <h3 className="text-2xl md:text-3xl font-bold leading-tight text-gray-900">
               Welcome back
             </h3>
             <p className="text-base text-gray-600 leading-relaxed">
@@ -251,11 +291,11 @@ export default function LoginPage() {
         </div>
 
         {/* --- RIGHT PANEL: The Login Card (Glassmorphism) --- */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-8 md:p-10 shadow-xl shadow-gray-200/50 w-full max-w-md mx-auto lg:max-w-none">
+        <div className="bg-[#030303]/90 lg:rounded-l-lg pl-8 pr-8 pt-8 pb-0 shadow-xl shadow-gray-200/50 w-full max-w-lg mx-auto lg:max-w-none lg:pr-24 overflow-y-auto h-[100vh]">
           
-          <div className="text-center mb-8">
+          <div className="text-center mb-4">
             {/* Mobile: Show logo and welcome text */}
-            <div className="lg:hidden flex flex-col items-center gap-4 mb-6">
+            <div className="lg:hidden flex flex-col items-center gap-3 mb-4">
               <div className="relative w-16 h-16 rounded-xl flex items-center justify-center bg-white border border-gray-200 shadow-md">
                 <Image
                   src="/images/olml.png"
@@ -273,27 +313,27 @@ export default function LoginPage() {
             </div>
             
             {/* Desktop: Show sign in heading */}
-            <h2 className="hidden lg:block text-2xl font-bold text-gray-900 mb-2">Sign in to your account</h2>
-            <p className="hidden lg:block text-sm text-gray-500">Enter your email and password below</p>
+            <h2 className="hidden lg:block text-2xl font-bold text-white mb-2">Sign in to your account</h2>
+            <p className="hidden lg:block text-sm text-gray-300">Enter your email and password below</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-3">
             {googleError && (
-              <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700 flex items-center gap-3">
+              <div className="rounded-lg bg-red-900/30 border border-red-500/50 p-4 text-sm text-red-300 flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span className="font-medium">{googleError}</span>
               </div>
             )}
 
             {error && (
-              <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700 flex items-center gap-3">
+              <div className="rounded-lg bg-red-900/30 border border-red-500/50 p-4 text-sm text-red-300 flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span className="font-medium">{error}</span>
               </div>
             )}
 
             <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium text-gray-700">
+              <label htmlFor="email" className="text-sm font-medium text-gray-200">
                 Email address
               </label>
               <input
@@ -301,7 +341,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-gray-900 placeholder-gray-400 transition-all"
+                className="w-full px-3 py-2 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] text-white placeholder-gray-400 transition-colors text-sm bg-gray-800"
                 placeholder="you@example.com"
                 required
                 autoComplete="email"
@@ -310,10 +350,10 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <label htmlFor="password" className="text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="text-sm font-medium text-gray-200">
                   Password
                 </label>
-                <Link href="/forgot-password" className="text-sm text-[#594fb6] hover:text-[#4a409d] transition-colors font-medium">
+                <Link href="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300 transition-colors font-medium">
                   Forgot password?
                 </Link>
               </div>
@@ -323,7 +363,7 @@ export default function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 pr-12 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-gray-900 placeholder-gray-400 transition-all"
+                  className="w-full px-3 py-2 pr-10 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] text-white placeholder-gray-400 transition-colors text-sm bg-gray-800"
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"
@@ -331,10 +371,10 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors p-1"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -349,17 +389,17 @@ export default function LoginPage() {
                     onChange={(e) => setRememberMe(e.target.checked)} 
                     className="peer sr-only" 
                   />
-                  <div className="w-4 h-4 border border-gray-300 rounded bg-white peer-checked:bg-[#594fb6] peer-checked:border-[#594fb6] transition-all" />
+                  <div className="w-4 h-4 border border-gray-500 rounded bg-gray-800 peer-checked:bg-[#594fb6] peer-checked:border-[#594fb6] transition-all" />
                   <CheckCircle className="absolute inset-0 w-4 h-4 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
                 </div>
-                <span className="text-sm text-gray-600">Remember me</span>
+                <span className="text-sm text-gray-300">Remember me</span>
               </label>
             </div>
 
             <button
               type="submit"
               disabled={isLoading || !email || !password}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-lg font-semibold text-base shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-lg font-semibold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -370,10 +410,10 @@ export default function LoginPage() {
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200" />
+                <div className="w-full border-t border-gray-700" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-white text-gray-500">Or continue with</span>
+                <span className="px-4 bg-[#030303]/80 text-gray-400">Or continue with</span>
               </div>
             </div>
 
@@ -381,40 +421,30 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isGoogleLoading}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-semibold text-base shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              className="w-full flex items-center justify-center gap-3 py-2 px-4 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-semibold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
             >
               {isGoogleLoading ? (
                 <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
               ) : (
                 <>
-                  <svg className="w-5 h-5" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
-                  </svg>
-                  <span>Google</span>
+                  <div className="w-5 h-5 flex items-center justify-center">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                    </svg>
+                  </div>
+                  <span>Continue with Google</span>
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            <p className="text-center text-sm text-gray-600">
+          <div className="mt-4 pt-3 border-t border-gray-700">
+            <p className="text-center text-sm text-gray-300">
               Don&apos;t have an account?{' '}
-              <Link href="/register" className="text-[#594fb6] font-semibold hover:text-[#4a409d] transition-colors">
+              <Link href="/register" className="text-blue-400 font-semibold hover:text-blue-300 transition-colors">
                 Sign up for free
               </Link>
             </p>
