@@ -70,8 +70,8 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
 
   const navItems = isLoggedIn && isStudent && isPremium ? premiumStudentNavItems : publicNavItems;
 
-  
-  
+
+
   return (
     <>
       {/* Main Navigation */}
@@ -83,9 +83,8 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
         }
       `}>
         {/* Shimmer/Pulse indicator at bottom of navbar during load */}
-        <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-white/40 to-transparent transition-opacity duration-700 pointer-events-none ${
-          !imagesLoaded && isHomePage ? 'opacity-100 animate-pulse' : 'opacity-0'
-        }`} />
+        <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-white/40 to-transparent transition-opacity duration-700 pointer-events-none ${!imagesLoaded && isHomePage ? 'opacity-100 animate-pulse' : 'opacity-0'
+          }`} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
@@ -114,11 +113,10 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                   <Link
                     key={item.path}
                     href={item.path}
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${
-                      isActive 
-                        ? 'text-white bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]' 
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${isActive
+                        ? 'text-white bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
-                    }`}
+                      }`}
                   >
                     {item.label}
                   </Link>
@@ -144,11 +142,10 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                 <div className="flex items-center gap-3 ml-2">
                   <Link
                     href="/student/profile"
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${
-                      pathname === '/student/profile'
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${pathname === '/student/profile'
                         ? 'text-white bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
-                    }`}
+                      }`}
                   >
                     Profile
                   </Link>
@@ -182,11 +179,10 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                   <Link
                     key={item.path}
                     href={item.path}
-                    className={`block px-4 py-3 font-medium rounded-xl transition-all duration-300 ${
-                      isActive
+                    className={`block px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
                         ? 'text-white bg-white/15'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
-                    }`}
+                      }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     {item.label}

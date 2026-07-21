@@ -13,7 +13,7 @@ const BASE_URL =
 const HOMEPAGE_BUNDLE_PATH =
   process.env.NEXT_PUBLIC_HOMEPAGE_BUNDLE_PATH || "/homepage-disabled";
 
-const FETCH_TIMEOUT_MS = 3_500;
+const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
 
 type JsonRecord = Record<string, unknown>;

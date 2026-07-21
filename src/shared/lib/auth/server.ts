@@ -1,6 +1,6 @@
 import "server-only";
 
-const OFIJAN_API_BASE = "https://ofijan.barakaagroplc.com/api";
+const OFIJAN_API_BASE = "http://localhost:8000/api";
 
 export const SESSION_COOKIE_NAME = "ofijan_token";
 

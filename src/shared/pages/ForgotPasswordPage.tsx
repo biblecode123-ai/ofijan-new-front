@@ -39,18 +39,18 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#594fb6] via-[#7c6fe6] to-[#594fb6] flex items-start justify-center pt-12 px-4 sm:px-8 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-start justify-center pt-12 px-4 sm:px-8 relative overflow-hidden font-sans">
       {/* Animated background elements */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-white/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-1/4 -right-32 w-80 h-80 bg-purple-300/20 rounded-full blur-3xl animate-pulse delay-1000" />
-        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-indigo-300/20 rounded-full blur-3xl animate-pulse delay-2000" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/5 rounded-full blur-3xl" />
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute top-1/4 -right-32 w-80 h-80 bg-purple-300/10 rounded-full blur-3xl animate-pulse delay-1000" />
+        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-indigo-300/10 rounded-full blur-3xl animate-pulse delay-2000" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
         {/* Floating particles */}
-        <div className="absolute top-20 left-20 w-2 h-2 bg-white/30 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
-        <div className="absolute top-40 right-40 w-3 h-3 bg-white/20 rounded-full animate-bounce" style={{ animationDelay: '0.5s' }} />
-        <div className="absolute bottom-32 left-32 w-2 h-2 bg-white/25 rounded-full animate-bounce" style={{ animationDelay: '1s' }} />
-        <div className="absolute bottom-40 right-20 w-2 h-2 bg-white/30 rounded-full animate-bounce" style={{ animationDelay: '1.5s' }} />
+        <div className="absolute top-20 left-20 w-2 h-2 bg-primary/20 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
+        <div className="absolute top-40 right-40 w-3 h-3 bg-primary/10 rounded-full animate-bounce" style={{ animationDelay: '0.5s' }} />
+        <div className="absolute bottom-32 left-32 w-2 h-2 bg-primary/15 rounded-full animate-bounce" style={{ animationDelay: '1s' }} />
+        <div className="absolute bottom-40 right-20 w-2 h-2 bg-primary/20 rounded-full animate-bounce" style={{ animationDelay: '1.5s' }} />
       </div>
 
       <div className="w-full max-w-6xl relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
@@ -58,31 +58,31 @@ export default function ForgotPasswordPage() {
         <div className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-8">
           <Link href="/" className="inline-flex items-center gap-4 group">
             <div className="relative">
-              <div className="absolute inset-0 bg-white/20 rounded-2xl blur-xl animate-pulse" />
-              <div className="relative w-24 h-24 rounded-2xl flex items-center justify-center shadow-2xl bg-white/20 backdrop-blur-sm group-hover:scale-110 transition-transform overflow-hidden border border-white/30">
+              <div className="absolute inset-0 bg-primary/15 rounded-2xl blur-xl animate-pulse" />
+              <div className="relative w-24 h-24 rounded-2xl flex items-center justify-center shadow-lg bg-white border border-gray-150 group-hover:scale-110 transition-transform overflow-hidden">
                 <img src="/images/olmlnew.png" alt="Ofijan Logo" className="w-full h-full object-contain" />
               </div>
-              <Sparkles className="absolute -top-2 -right-2 w-6 h-6 text-yellow-300 animate-spin" />
+              <Sparkles className="absolute -top-2 -right-2 w-6 h-6 text-yellow-500 animate-spin" />
             </div>
-            <span className="text-6xl lg:text-7xl font-extrabold text-white drop-shadow-2xl tracking-tight">Ofijan</span>
+            <span className="text-6xl lg:text-7xl font-extrabold bg-gradient-to-r from-[#594fb6] to-[#7c6fe6] bg-clip-text text-transparent tracking-tight">Ofijan</span>
           </Link>
           
-          <div className="text-white/90 space-y-4">
+          <div className="text-gray-900 space-y-4">
             <h2 className="text-3xl lg:text-4xl font-bold leading-tight">
-              <span className="bg-gradient-to-r from-white via-purple-100 to-white bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-gray-900 via-primary to-gray-900 bg-clip-text text-transparent">
                 Reset Your Password
               </span>
             </h2>
-            <p className="text-lg text-white/80 max-w-md leading-relaxed">
+            <p className="text-lg text-gray-600 max-w-md leading-relaxed">
               Forgot your password? No worries. Enter your email address and we'll send you a link to reset it.
             </p>
           </div>
         </div>
 
         {/* Right Section - Forgot Password Form */}
-        <div className="bg-white/95 backdrop-blur-lg rounded-[2.5rem] p-6 sm:p-8 shadow-[0_30px_80px_rgba(0,0,0,0.2)] border border-white/30 overflow-hidden">
+        <div className="bg-white rounded-[2.5rem] p-6 sm:p-8 shadow-[0_20px_50px_rgba(89,79,182,0.08)] border border-gray-100 overflow-hidden relative">
           {/* Decorative gradient blob */}
-          <div className="absolute -top-10 -right-20 w-35 h-35 bg-gradient-to-br from-[#594fb6]/20 to-[#7c6fe6]/20 rounded-full blur-2xl" />
+          <div className="absolute -top-10 -right-20 w-35 h-35 bg-gradient-to-br from-[#594fb6]/10 to-[#7c6fe6]/10 rounded-full blur-2xl pointer-events-none" />
           <div className="text-center mb-6 relative z-10">
             <h1 className="text-3xl font-extrabold bg-gradient-to-r from-[#594fb6] to-[#7c6fe6] bg-clip-text text-transparent mb-2">
               Reset Password

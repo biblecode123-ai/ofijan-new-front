@@ -122,11 +122,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(normalized);
             localStorage.setItem("user", JSON.stringify(normalized));
           } else {
-            setUser(null);
-            localStorage.removeItem("user");
-            localStorage.removeItem("token");
+            // Keep cached user if server validation fails but we have a token
+            const hasCachedUser = !!localStorage.getItem("user");
+            if (!hasCachedUser) {
+              setUser(null);
+              localStorage.removeItem("user");
+              localStorage.removeItem("token");
+            }
           }
         } else {
+          // Keep cached user if server validation fails but we have a token
           const hasCachedUser = !!localStorage.getItem("user");
           if (!hasCachedUser) {
             setUser(null);
