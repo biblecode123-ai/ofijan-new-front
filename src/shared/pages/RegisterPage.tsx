@@ -79,7 +79,7 @@ export default function RegisterPage() {
             // Try to fetch user data, but if it fails, still proceed with fallback
             (async () => {
               try {
-                const userRes = await fetch('http://localhost:8000/api/profile', {
+                const userRes = await fetch('http://localhost:8000/api/v1/profile', {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 
@@ -173,155 +173,166 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 text-gray-900 flex items-start justify-center overflow-hidden relative pt-0 p-4 lg:p-0">
+    // Main Container: Clean white background with smart design
+    <div className="min-h-screen bg-gradient-to-br from-white via-slate-50 to-blue-50 text-gray-900 flex items-start lg:items-center justify-center overflow-hidden relative pt-0 lg:pt-0 px-2 pb-0 lg:px-8 lg:pb-8 border-t-4 border-t-yellow-500">
       
-      {/* Logo Background Pattern */}
-      <div className="absolute inset-0 opacity-4">
-        <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
-          {[...Array(64)].map((_, i) => {
-            const sizes = ['w-16 h-16', 'w-20 h-20', 'w-24 h-24'];
-            const size = sizes[i % sizes.length];
-            const opacities = ['opacity-60', 'opacity-80', 'opacity-100'];
-            const opacity = opacities[i % opacities.length];
-            return (
-              <div key={i} className="flex items-center justify-center">
-                <img 
-                  src="/images/olml.png" 
-                  alt="Ofijan Logo Background" 
-                  className={`${size} object-contain ${opacity}`}
-                  style={{
-                    animation: 'bubble 3s ease-in-out infinite',
-                    animationDelay: `${(i * 0.1)}s`
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
-        <style>{`
-          @keyframes bubble {
-            0% {
-              transform: translateY(20px) scale(0.9);
-              opacity: 0;
-            }
-            50% {
-              opacity: 1;
-            }
-            100% {
-              transform: translateY(-20px) scale(1);
-              opacity: 0;
-            }
+      {/* Animated gradient orbs */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-indigo-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000" />
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-cyan-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000" />
+      </div>
+      
+      {/* Subtle grid pattern */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
+      
+      {/* Blob animation styles */}
+      <style>{`
+        @keyframes blob {
+          0%, 100% {
+            transform: translate(0px, 0px) scale(1);
           }
-        `}</style>
-      </div>
-      
-      {/* Professional Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top_left,rgba(89,79,182,0.05),transparent_50%)]" />
-        <div className="absolute bottom-0 right-0 w-full h-full bg-[radial-gradient(ellipse_at_bottom_right,rgba(65,105,225,0.05),transparent_50%)]" />
-        {/* Subtle dot pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(89,79,182,0.03)_1px,transparent_1px)] bg-[size:32px_32px]" />
-      </div>
+          33% {
+            transform: translate(30px, -50px) scale(1.1);
+          }
+          66% {
+            transform: translate(-20px, 20px) scale(0.9);
+          }
+        }
+        .animate-blob {
+          animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+          animation-delay: 2s;
+        }
+        .animation-delay-4000 {
+          animation-delay: 4s;
+        }
+      `}</style>
 
-      {/* Content Grid: Splits Branding (Left) and Form (Right) on lg screens */}
-      <div className="w-full max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-[40%_60%] gap-8 lg:gap-16 items-start pt-0">
+      {/* Content Grid: Responsive sizing */}
+      <div className="w-full max-w-6xl lg:max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-[45%_55%] gap-8 lg:gap-16 items-center">
         
-        {/* --- LEFT PANEL: Branding --- */}
-        <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-4 p-2 ml-10 mt-40">
+        {/* --- LEFT PANEL: Branding with enhanced design --- */}
+        <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-6 p-8">
           <Link href="/" className="inline-flex items-center gap-4 group">
-            <div className="relative w-16 h-16 rounded-xl flex items-center justify-center bg-white border border-gray-200 shadow-md group-hover:shadow-lg transition-all duration-300">
-              <img src="/images/olml.png" alt="Ofijan Logo" className="w-12 h-12 object-contain" />
+            <div className="relative w-20 h-20 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl group-hover:shadow-blue-200 group-hover:scale-105 transition-all duration-500">
+              <img src="/images/olml.png" alt="Ofijan Logo" className="w-14 h-14 object-contain" />
             </div>
-            <span className="text-4xl font-bold tracking-tight text-gray-900 group-hover:text-[#594fb6] transition-colors duration-300">Ofijan</span>
+            <div>
+              <span className="text-4xl lg:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent group-hover:from-indigo-600 group-hover:to-blue-600 transition-all duration-500">Ofijan</span>
+              <p className="text-sm text-gray-500 mt-1 tracking-widest uppercase">Learning Platform</p>
+            </div>
           </Link>
           
-          <div className="space-y-2 max-w-lg hidden lg:block">
-            <h3 className="text-2xl md:text-3xl font-bold leading-tight text-gray-900">
+          <div className="space-y-4 max-w-lg">
+            <h3 className="text-3xl lg:text-4xl font-bold leading-tight text-gray-900">
               Join Our Learning Community
             </h3>
-            <p className="text-base text-gray-600 leading-relaxed">
+            <p className="text-lg text-gray-600 leading-relaxed">
               Create your account and start your journey to academic excellence with our comprehensive learning platform.
             </p>
+            <div className="flex gap-4 pt-4">
+              <div className="flex items-center gap-2 text-gray-500">
+                <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                <span className="text-sm">AI-Powered</span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-500">
+                <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" style={{ animationDelay: '0.5s' }} />
+                <span className="text-sm">Smart Analytics</span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-500">
+                <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" style={{ animationDelay: '1s' }} />
+                <span className="text-sm">Personalized</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* --- RIGHT PANEL: The Register Card --- */}
-        <div className="bg-[#030303]/90 lg:rounded-l-lg pl-8 pr-8 pt-8 pb-0 shadow-xl shadow-gray-200/50 w-full max-w-lg mx-auto lg:max-w-none lg:pr-24 overflow-y-auto h-[100vh]">
+        {/* --- RIGHT PANEL: The Register Card with enhanced design --- */}
+        <div className="bg-white lg:rounded-3xl pl-4 pr-4 lg:pl-10 lg:pr-28 pt-2 lg:pt-10 pb-4 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md lg:max-w-none mx-auto">
           
-          <div className="text-center mb-4">
+          <div className="text-center mb-6">
             {/* Mobile: Show logo and welcome text */}
-            <div className="lg:hidden flex flex-col items-center gap-3 mb-4">
-              <div className="relative w-16 h-16 rounded-xl flex items-center justify-center bg-white border border-gray-200 shadow-md">
+            <div className="lg:hidden flex flex-col items-center gap-4 mb-6">
+              <div className="relative w-16 h-16 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl">
                 <img src="/images/olml.png" alt="Ofijan Logo" className="w-12 h-12 object-contain" />
               </div>
               <div className="text-center">
-                <h3 className="text-2xl font-bold text-white mb-1">Create Account</h3>
-                <p className="text-sm text-gray-300">Join thousands of students preparing for success</p>
+                <h3 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Create Account</h3>
+                <p className="text-sm text-gray-600">Join thousands of students preparing for success</p>
               </div>
             </div>
             
             {/* Desktop: Show create account heading */}
-            <h2 className="hidden lg:block text-2xl font-bold text-white mb-2">Create your account</h2>
-            <p className="hidden lg:block text-sm text-gray-300">Enter your details to get started</p>
+            <h2 className="hidden lg:block text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Create your account</h2>
+            <p className="hidden lg:block text-sm text-gray-500">Enter your details to get started</p>
           </div>
 
           {googleError && (
-            <div className="rounded-lg bg-red-900/30 border border-red-500/50 p-4 text-sm text-red-300 flex items-center gap-3">
+            <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-600 flex items-center gap-3">
               <AlertCircle className="w-5 h-5 shrink-0" />
               <span className="font-medium">{googleError}</span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg bg-red-900/30 border border-red-500/50 p-4 text-sm text-red-300 flex items-center gap-3">
+            <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-600 flex items-center gap-3">
               <AlertCircle className="w-5 h-5 shrink-0" />
               <span className="font-medium">{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-4">
 
             <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium text-gray-200">
+              <label htmlFor="name" className="text-sm font-medium text-gray-700">
                 Full name
               </label>
-              <input
-                id="name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] text-white placeholder-gray-400 transition-colors text-sm bg-gray-800"
-                placeholder="Abebe Kebede"
-                required
-              />
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  id="name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-sm"
+                  placeholder="Abebe Kebede"
+                  required
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium text-gray-200">
+              <label htmlFor="email" className="text-sm font-medium text-gray-700">
                 Email address
               </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] text-white placeholder-gray-400 transition-colors text-sm bg-gray-800"
-                placeholder="name@example.com"
-                required
-              />
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-sm"
+                  placeholder="name@example.com"
+                  required
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium text-gray-200">
+              <label htmlFor="password" className="text-sm font-medium text-gray-700">
                 Password
               </label>
               <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3 py-2 pr-10 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] text-white placeholder-gray-400 transition-colors text-sm bg-gray-800"
+                  className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-sm"
                   placeholder="Min. 8 characters"
                   required
                   minLength={8}
@@ -329,43 +340,50 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
             </div>
 
             <label className="flex items-center gap-3 cursor-pointer">
-              <input 
-                type="checkbox" 
-                checked={agreedToTerms} 
-                onChange={(e) => setAgreedToTerms(e.target.checked)} 
-                className="w-4 h-4 text-[#594fb6] border-gray-500 rounded focus:ring-[#594fb6] bg-gray-800" 
-              />
-              <span className="text-sm text-gray-300">
-                I agree to the <Link href="/terms" className="text-blue-400 font-medium hover:text-blue-300 hover:underline">Terms</Link> and <Link href="/privacy" className="text-blue-400 font-medium hover:text-blue-300 hover:underline">Privacy Policy</Link>
+              <div className="relative flex items-center">
+                <input 
+                  type="checkbox" 
+                  checked={agreedToTerms} 
+                  onChange={(e) => setAgreedToTerms(e.target.checked)} 
+                  className="peer sr-only" 
+                />
+                <div className="w-5 h-5 border-2 border-gray-300 rounded-lg bg-white peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-all" />
+                <CheckCircle className="absolute inset-0 w-5 h-5 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
+              </div>
+              <span className="text-sm text-gray-600">
+                I agree to the <Link href="/terms" className="text-blue-600 font-medium hover:text-blue-700 hover:underline">Terms</Link> and <Link href="/privacy" className="text-blue-600 font-medium hover:text-blue-700 hover:underline">Privacy Policy</Link>
               </span>
             </label>
 
             <button
               type="submit"
               disabled={isLoading || !name || !email || !password || !agreedToTerms}
-              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-lg font-semibold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                <span>Create account</span>
+                <>
+                  <span>Create account</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
               )}
             </button>
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-700" />
+                <div className="w-full border-t border-gray-200" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-[#030303] text-gray-400">Or continue with</span>
+                <span className="px-4 bg-white text-gray-400">Or continue with</span>
               </div>
             </div>
 
@@ -373,7 +391,7 @@ export default function RegisterPage() {
               type="button"
               onClick={handleGoogleRegister}
               disabled={isGoogleLoading}
-              className="w-full flex items-center justify-center gap-3 py-2 px-4 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg font-semibold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-semibold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:scale-[1.02]"
             >
               {isGoogleLoading ? (
                 <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
@@ -393,10 +411,10 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div className="mt-4 pt-3 border-t border-gray-700">
-            <p className="text-center text-sm text-gray-300">
+          <div className="mt-4 pt-4 border-t border-gray-200">
+            <p className="text-center text-sm text-gray-600">
               Already have an account?{' '}
-              <Link href="/login" className="text-blue-400 font-semibold hover:text-blue-300 transition-colors">
+              <Link href="/login" className="text-blue-600 font-semibold hover:text-blue-700 transition-colors">
                 Sign in
               </Link>
             </p>

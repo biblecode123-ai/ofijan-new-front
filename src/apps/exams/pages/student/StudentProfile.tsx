@@ -9,15 +9,15 @@ import { useEffect } from 'react';
 import { useAuth } from '@shared/contexts/AuthContext';
 
 export default function StudentProfile() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState<{ member_since: string; total_exams: number; gaming_points: number; current_rank: number } | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    phone: '0912345678',
-    telegramId: '@abebe_k',
+    phone: '',
+    telegramId: '',
     preferredCategories: [] as string[],
   });
 
@@ -51,10 +51,10 @@ export default function StudentProfile() {
           const data = profileRes.value.data;
           if (data) {
             setFormData({
-              name: data.name,
-              email: data.email,
-              phone: data.phone || '0912345678',
-              telegramId: data.telegramId || '@abebe_k',
+              name: data.name || '',
+              email: data.email || '',
+              phone: data.phone || '',
+              telegramId: data.telegramId || '',
               preferredCategories: data.preferences || [],
             });
           }
@@ -150,20 +150,29 @@ export default function StudentProfile() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiClient.student.updateProfile({
+      console.log('Submitting profile update:', {
+        name: formData.name,
+        email: formData.email,
+        preferences: formData.preferredCategories,
+      });
+      
+      const response = await apiClient.student.updateProfile({
         name: formData.name,
         email: formData.email,
         preferences: formData.preferredCategories,
         preferredCategories: formData.preferredCategories,
         preferred_categories: formData.preferredCategories
       });
+      
+      console.log('Profile update response:', response);
+      
       if (typeof window !== 'undefined') {
         localStorage.setItem('preferredCategories', JSON.stringify(formData.preferredCategories));
       }
       setIsEditing(false);
       alert('Profile updated and saved successfully! Your exam dashboard preferences have been updated.');
     } catch (err) {
-      console.error(err);
+      console.error('Profile update error:', err);
       alert('Failed to update profile.');
     }
   };
@@ -172,7 +181,7 @@ export default function StudentProfile() {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
         <Navbar />
-        <div className="flex-1 pt-16">
+        <div className="flex-1 pt-16 mx-4">
           <div className="flex justify-center items-center h-64">
             <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
           </div>
@@ -185,10 +194,10 @@ export default function StudentProfile() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar isLoggedIn={isLoggedIn} />
-      <div className="flex-1 pt-16">
+      <div className="flex-1 pt-16 m-4">
         <div className="space-y-6">
           {/* Page Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mx-4">
             <div>
               <h1 className="text-3xl font-bold text-black">My Profile</h1>
               <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>

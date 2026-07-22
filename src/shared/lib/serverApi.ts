@@ -9,6 +9,10 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:8000/api";
 
+  // const BASE_URL =
+  // process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  // "https://ofijan.barakaagroplc.com/api";
+
 /** When the Laravel API exposes GET /homepage, use it (one upstream round-trip). */
 const HOMEPAGE_BUNDLE_PATH =
   process.env.NEXT_PUBLIC_HOMEPAGE_BUNDLE_PATH || "/homepage-disabled";
