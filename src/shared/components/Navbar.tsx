@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, LayoutDashboard, FileText, BookOpen } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
 
@@ -13,12 +13,15 @@ interface NavbarProps {
   userRole?: 'student' | 'admin' | 'encoder';
 }
 
-export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
+export default function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const { logout, user } = useAuth();
+  const [mounted, setMounted] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const { logout, user, isLoggedIn, isLoading } = useAuth();
   const pathname = usePathname();
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
@@ -28,6 +31,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
   });
 
   useEffect(() => {
+    setMounted(true);
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
@@ -38,9 +42,18 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
     };
     window.addEventListener('banner-images-loaded', handleImagesLoaded);
 
+    // Close user menu when clicking outside
+    const handleClickOutside = (event: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('banner-images-loaded', handleImagesLoaded);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
@@ -86,12 +99,12 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
         <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-white/40 to-transparent transition-opacity duration-700 pointer-events-none ${!imagesLoaded && isHomePage ? 'opacity-100 animate-pulse' : 'opacity-0'
           }`} />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-3 group">
               <div className="relative">
-                <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 overflow-hidden rounded-xl">
+                <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 group-hover:rotate-3 overflow-hidden rounded-xl bg-gradient-to-br from-primary/20 to-primary-dark/20 backdrop-blur-sm">
                   <Image
                     src="/images/olmlnew.png"
                     alt="Ofijan Logo"
@@ -101,9 +114,9 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                     priority
                   />
                 </div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse z-10"></div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse z-10 shadow-lg shadow-green-500/50"></div>
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent group-hover:from-white group-hover:to-white transition-all duration-300">Ofijan</span>
+              <span className="text-xl font-bold bg-gradient-to-r from-white via-white to-gray-300 bg-clip-text text-transparent group-hover:from-white group-hover:to-white transition-all duration-300">Ofijan</span>
             </Link>
 
             <div className="hidden md:flex items-center gap-1">
@@ -113,48 +126,145 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                   <Link
                     key={item.path}
                     href={item.path}
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${isActive
-                        ? 'text-white bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
+                        ? 'text-white bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 shadow-lg shadow-yellow-500/20'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                   >
                     {item.label}
+                    {isActive && (
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"></div>
+                    )}
                   </Link>
                 );
               })}
 
-              {!isLoggedIn ? (
+              {isLoading ? (
+                <div className="flex items-center gap-2 ml-2">
+                  <div className="w-16 h-8 bg-white/10 rounded-lg animate-pulse"></div>
+                  <div className="w-20 h-8 bg-white/10 rounded-xl animate-pulse"></div>
+                </div>
+              ) : !isLoggedIn ? (
                 <div className="flex items-center gap-2 ml-2">
                   <Link
                     href="/login"
-                    className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white transition-colors duration-300"
+                    className="px-5 py-2 text-sm font-medium text-gray-300 hover:text-white transition-all duration-300 rounded-xl hover:bg-white/10"
                   >
                     Login
                   </Link>
                   <Link
                     href="/register"
-                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/25 transition-all transform hover:scale-105 text-sm"
+                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/30 hover:scale-105 transition-all duration-300 text-sm"
                   >
                     Sign Up
                   </Link>
                 </div>
               ) : (
-                <div className="flex items-center gap-3 ml-2">
-                  <Link
-                    href="/student/profile"
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${pathname === '/student/profile'
-                        ? 'text-white bg-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
-                      }`}
+                <div className="flex items-center gap-3 ml-2 relative" ref={userMenuRef}>
+                  <div 
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105"
+                    onClick={() => setShowUserMenu(!showUserMenu)}
                   >
-                    Profile
-                  </Link>
-                  <button
-                    onClick={() => setShowLogoutModal(true)}
-                    className="px-4 py-2 text-sm font-medium text-gray-300 hover:text-red-400 rounded-lg hover:bg-white/10 transition-all duration-300"
-                  >
-                    Logout
-                  </button>
+                    {user?.avatar ? (
+                      <Image
+                        src={user.avatar}
+                        alt={user.name}
+                        width={32}
+                        height={32}
+                        className="w-8 h-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold text-sm">
+                        {user?.name?.charAt(0).toUpperCase() || 'U'}
+                      </div>
+                    )}
+                    <span className="text-sm font-medium text-white hidden sm:block">{user?.name}</span>
+                    <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
+                  </div>
+                  
+                  {/* User Dropdown Menu */}
+                  {showUserMenu && (
+                    <div className="absolute right-0 top-full mt-3 w-72 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl py-4 z-50 overflow-hidden">
+                      {/* User Info Section with gradient background */}
+                      <div className="px-5 pb-4 border-b border-white/10 bg-gradient-to-r from-primary/20 to-primary-dark/20">
+                        <div className="flex items-center gap-4">
+                          {user?.avatar ? (
+                            <div className="relative flex-shrink-0 flex items-center justify-center">
+                              <Image
+                                src={user.avatar}
+                                alt={user.name}
+                                width={56}
+                                height={56}
+                                className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/50 ring-offset-2 ring-offset-gray-900"
+                              />
+                              <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 rounded-full border-2 border-gray-900"></div>
+                            </div>
+                          ) : (
+                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold text-xl ring-2 ring-primary/50 ring-offset-2 ring-offset-gray-900 flex-shrink-0 mt-2">
+                              {user?.name?.charAt(0).toUpperCase() || 'U'}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0 flex flex-col justify-center">
+                            <p className="text-white font-semibold text-base truncate">{user?.name}</p>
+                            <p className="text-gray-400 text-sm truncate">{user?.email}</p>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Menu Items */}
+                      <div className="py-2">
+                        <Link
+                          href="/student/profile"
+                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-blue-500/20 group-hover:bg-blue-500/30 flex items-center justify-center transition-colors">
+                            <UserIcon className="w-4 h-4 text-blue-400 group-hover:text-blue-300" />
+                          </div>
+                          <span className="font-medium">My Profile</span>
+                        </Link>
+                        
+                        <Link
+                          href="/student/dashboard"
+                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-purple-500/20 group-hover:bg-purple-500/30 flex items-center justify-center transition-colors">
+                            <LayoutDashboard className="w-4 h-4 text-purple-400 group-hover:text-purple-300" />
+                          </div>
+                          <span className="font-medium">Dashboard</span>
+                        </Link>
+                        
+                        <Link
+                          href="/student/exam"
+                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-green-500/20 group-hover:bg-green-500/30 flex items-center justify-center transition-colors">
+                            <BookOpen className="w-4 h-4 text-green-400 group-hover:text-green-300" />
+                          </div>
+                          <span className="font-medium">My Exams</span>
+                        </Link>
+                      </div>
+                      
+                      {/* Divider */}
+                      <div className="my-2 border-t border-white/10"></div>
+                      
+                      {/* Logout Button */}
+                      <button
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          setShowLogoutModal(true);
+                        }}
+                        className="w-full flex items-center gap-3 px-5 py-3 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all duration-200 group"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-red-500/20 group-hover:bg-red-500/30 flex items-center justify-center transition-colors">
+                          <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-300" />
+                        </div>
+                        <span className="font-medium">Logout</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -171,7 +281,7 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-black/95 backdrop-blur-xl">
+          <div className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
             <div className="px-3 py-4 space-y-1">
               {navItems.map((item) => {
                 const isActive = pathname === item.path;
@@ -179,13 +289,16 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
                   <Link
                     key={item.path}
                     href={item.path}
-                    className={`block px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
-                        ? 'text-white bg-white/15'
+                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
+                        ? 'text-white bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 shadow-lg shadow-yellow-500/20'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     {item.label}
+                    {isActive && (
+                      <div className="ml-auto w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                    )}
                   </Link>
                 );
               })}
@@ -193,13 +306,38 @@ export default function Navbar({ isLoggedIn = false, userRole }: NavbarProps) {
               <div className="pt-3 mt-3 border-t border-white/10">
                 {!isLoggedIn ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <Link href="/login" className="py-2.5 text-center border border-white/20 rounded-xl text-gray-300 font-medium hover:bg-white/5 transition text-sm" onClick={() => setMobileMenuOpen(false)}>Login</Link>
-                    <Link href="/register" className="py-2.5 text-center bg-primary rounded-xl font-bold text-white hover:bg-primary-dark transition text-sm" onClick={() => setMobileMenuOpen(false)}>Sign Up</Link>
+                    <Link href="/login" className="py-2.5 text-center border border-white/20 rounded-xl text-gray-300 font-medium hover:bg-white/5 hover:border-white/30 transition text-sm" onClick={() => setMobileMenuOpen(false)}>Login</Link>
+                    <Link href="/register" className="py-2.5 text-center bg-gradient-to-r from-primary to-primary-dark rounded-xl font-bold text-white hover:shadow-lg hover:shadow-primary/30 transition text-sm" onClick={() => setMobileMenuOpen(false)}>Sign Up</Link>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <Link href={`/${userRole}/profile`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition" onClick={() => setMobileMenuOpen(false)}>Profile</Link>
-                    <button onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }} className="w-full py-2.5 bg-white/5 rounded-xl text-red-400 font-medium hover:bg-white/10 transition text-sm">Logout</button>
+                    <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
+                      {user?.avatar ? (
+                        <Image
+                          src={user.avatar}
+                          alt={user.name}
+                          width={40}
+                          height={40}
+                          className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/50"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold">
+                          {user?.name?.charAt(0).toUpperCase() || 'U'}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-medium truncate">{user?.name}</p>
+                        <p className="text-gray-400 text-xs truncate">{user?.email}</p>
+                      </div>
+                    </div>
+                    <Link href={`/${userRole}/profile`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
+                      <UserIcon className="w-4 h-4" />
+                      Profile
+                    </Link>
+                    <button onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }} className="w-full py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 font-medium hover:bg-red-500/20 transition text-sm flex items-center justify-center gap-3">
+                      <LogOut className="w-4 h-4" />
+                      Logout
+                    </button>
                   </div>
                 )}
               </div>

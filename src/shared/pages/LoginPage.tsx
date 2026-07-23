@@ -12,7 +12,7 @@ export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
   //const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com';
   
   // Redirect immediately if already logged in
@@ -46,7 +46,7 @@ export default function LoginPage() {
     
     try {
       // 1. Fetch the Google OAuth target URL from your Laravel backend
-      const res = await fetch(`${API_URL}/api/v1/auth/google`, {
+      const res = await fetch(`${API_URL}/auth/google`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
       });
@@ -98,25 +98,33 @@ export default function LoginPage() {
             // Try to fetch user data, but if it fails, still proceed with fallback
             (async () => {
               try {
-                const userRes = await fetch('http://localhost:8000/api/profile', {
+                const userRes = await fetch(`${API_URL}/profile`, {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 
+                console.log('Profile fetch response status:', userRes.status);
+                
                 if (userRes.ok) {
                   const userData = await userRes.json();
-                  const user = userData.user || userData.data || userData;
+                  console.log('Profile fetch response data:', userData);
+                  const user = userData.data?.user || userData.user || userData.data || userData;
                   if (user) {
                     localStorage.setItem('user', JSON.stringify(user));
                     auth.login(token, user);
                     router.replace('/student/dashboard');
                     return;
                   }
+                } else {
+                  console.error('Profile fetch failed with status:', userRes.status);
+                  const errorText = await userRes.text();
+                  console.error('Error response:', errorText);
                 }
               } catch (err) {
                 console.error('Failed to fetch user data:', err);
               }
               
               // Use fallback user if profile fetch fails
+              console.log('Using fallback user data');
               localStorage.setItem('user', JSON.stringify(fallbackUser));
               auth.login(token, fallbackUser);
               router.replace('/student/dashboard');
@@ -174,6 +182,9 @@ export default function LoginPage() {
 
       const data = await response.json();
 
+      console.log('Login API response status:', response.status);
+      console.log('Login API response data:', data);
+
       if (!response.ok) {
         setError(data.message || data.error || 'Login failed. Please try again.');
         return;
@@ -198,6 +209,7 @@ export default function LoginPage() {
           router.replace('/student/dashboard');
         }
       } else {
+          console.error('Invalid response structure. Missing token or user.');
           setError('Invalid response structure from server.');
       }
     } catch (err) {
@@ -331,7 +343,7 @@ export default function LoginPage() {
         </div>
 
         {/* --- RIGHT PANEL: The Login Card with enhanced design --- */}
-        <div className="bg-white lg:rounded-3xl pl-4 pr-4 lg:pl-10 lg:pr-28 pt-4 lg:pt-10 pb-4 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md lg:max-w-none mx-auto">
+        <div className="bg-white lg:rounded-3xl pl-4 pr-4 lg:pl-10 lg:pr-12 pt-4 lg:pt-10 pb-4 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md lg:max-w-none mx-auto">
           
           <div className="text-center mb-6">
             {/* Mobile: Show logo and welcome text */}

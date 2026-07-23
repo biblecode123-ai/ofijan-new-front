@@ -16,48 +16,42 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
   const [selectedExam, setSelectedExam] = useState<string>("");
   const [isFocused, setIsFocused] = useState(false);
 
+  console.log('=== All Exams from Database ===');
+  console.log('Total exams:', exams.length);
+  console.log('Exams:', exams);
+  console.log('================================');
+
   if (categories.length === 0) return null;
 
   const selectedCategoryData = categories.find(cat => String(cat.id) === selectedCategory);
   
-  console.log('=== Department Filtering Debug ===');
-  console.log('Selected category ID:', selectedCategory);
-  console.log('Sample department:', departments[0]);
-  console.log('Sample department exams:', departments[0]?.exams);
-  console.log('Sample department exam_category_id:', departments[0]?.exam_category_id);
-  
   const filteredDepartments = selectedCategory
     ? departments.filter(dept => {
-        console.log(`Checking department "${dept.name}":`);
-        console.log(`  - exam_category_id: ${dept.exam_category_id}`);
-        console.log(`  - exams array:`, dept.exams);
-        
         // Filter by exam_category_id if present
         if (dept.exam_category_id && String(dept.exam_category_id) === selectedCategory) {
-          console.log(`  -> Match by dept.exam_category_id`);
           return true;
         }
-        // Otherwise filter by checking if department has exams with matching exam_category_id
+        // Otherwise filter by checking if department has exams
         if (dept.exams && dept.exams.length > 0) {
-          const hasMatchingExam = dept.exams.some(exam => {
-            console.log(`    - exam.exam_category_id: ${exam.exam_category_id}`);
-            return exam.exam_category_id && String(exam.exam_category_id) === selectedCategory;
-          });
-          console.log(`  -> Has matching exam: ${hasMatchingExam}`);
-          return hasMatchingExam;
+          // Check if any exam matches the selected category
+          const hasCategoryExam = dept.exams.some(exam => 
+            exam.category && String(exam.category) === selectedCategory
+          );
+          return hasCategoryExam;
         }
-        console.log(`  -> No match`);
         return false;
       })
     : departments;
   
-  console.log('Filtered departments count:', filteredDepartments.length);
-  console.log('====================================');
-  
   const selectedDepartmentData = departments.find(dept => String(dept.id) === selectedDepartment);
-  const filteredExams = selectedDepartment && selectedDepartmentData
-    ? exams.filter(exam => String(exam.department_id) === selectedDepartment)
-    : exams;
+  
+  const filteredExams = selectedDepartment && selectedCategory
+    ? exams.filter(exam => 
+        exam.category_id && String(exam.category_id) === selectedCategory &&
+        exam.department_id && String(exam.department_id) === selectedDepartment
+      )
+    : [];
+  
   const selectedExamData = exams.find(exam => exam.id === selectedExam);
 
   return (
@@ -172,7 +166,7 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
                     <option value="">Select an exam</option>
                     {filteredExams.map((exam) => (
                       <option key={exam.id} value={exam.id} className="py-3">
-                        {exam.name} ({exam.totalQuestions} questions, {exam.duration} min)
+                        {exam.exam_title || exam.name || exam.title}
                       </option>
                     ))}
                   </select>

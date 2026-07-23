@@ -250,7 +250,7 @@ export default function RegisterPage() {
         </div>
 
         {/* --- RIGHT PANEL: The Register Card with enhanced design --- */}
-        <div className="bg-white lg:rounded-3xl pl-4 pr-4 lg:pl-10 lg:pr-28 pt-2 lg:pt-10 pb-4 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md lg:max-w-none mx-auto">
+        <div className="bg-white lg:rounded-3xl pl-4 pr-4 lg:pl-10 lg:pr-10 pt-2 lg:pt-10 pb-4 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md lg:max-w-none mx-auto">
           
           <div className="text-center mb-6">
             {/* Mobile: Show logo and welcome text */}

@@ -46,23 +46,33 @@ export interface HomeCategory {
 
 export interface HomeExam {
 
-  id: string;
+  id: string | number;
 
-  name: string;
+  exam_title?: string;
+
+  name?: string;
+
+  title?: string;
 
   category: string;
 
-  topic: string;
+  category_id?: string | number;
 
-  totalQuestions: number;
+  topic?: string;
 
-  duration: number;
+  totalQuestions?: number;
 
-  hasGamingMode: boolean;
+  total_time?: number;
 
-  isPremium: boolean;
+  duration?: number;
 
-  department_id?: string | number;
+  hasGamingMode?: boolean;
+
+  isPremium?: boolean;
+
+  is_premium?: boolean;
+
+  department_id?: string | number | null;
 
 }
 
@@ -100,7 +110,7 @@ export interface HomeDepartment {
 
   category_slug?: string;
 
-  exams?: Array<{ exam_category_id?: string | number }>;
+  exams?: HomeExam[];
 
 }
 

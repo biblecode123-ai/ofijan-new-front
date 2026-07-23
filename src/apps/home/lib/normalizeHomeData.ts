@@ -226,6 +226,8 @@ function mapRawExams(raw: unknown[]): HomeExam[] {
 
       category,
 
+      category_id: exam.category_id as string | number | undefined,
+
       topic: String(exam.topic || exam.exam_type || "General"),
 
       totalQuestions: questionCount(exam),
@@ -239,6 +241,8 @@ function mapRawExams(raw: unknown[]): HomeExam[] {
         category.toLowerCase().includes("quiz"),
 
       isPremium: exam.isPremium === true || exam.is_premium === true,
+
+      department_id: exam.department_id as string | number | undefined,
 
     };
 
