@@ -23,8 +23,8 @@ export default function HomeExamList({
       (exam) =>
         exam.category.toLowerCase() === categoryName.toLowerCase() &&
         (!term ||
-          exam.name.toLowerCase().includes(term) ||
-          exam.topic.toLowerCase().includes(term)),
+          exam.name?.toLowerCase().includes(term) ||
+          exam.topic?.toLowerCase().includes(term)),
     );
   }, [exams, categoryName, searchTerm]);
 

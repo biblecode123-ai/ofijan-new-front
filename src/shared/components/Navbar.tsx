@@ -60,6 +60,11 @@ export default function Navbar({ userRole }: NavbarProps) {
   const isHomePage = pathname === '/';
   const isTransparent = isHomePage && !scrolled && imagesLoaded;
 
+  // Check if user is on profile, dashboard, or exam pages
+  const isUserPage = pathname.includes('/student/profile') || 
+                     pathname.includes('/student/dashboard') || 
+                     pathname.includes('/student/exam');
+
   // Determine navigation items based on user status
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
@@ -127,13 +132,13 @@ export default function Navbar({ userRole }: NavbarProps) {
                     key={item.path}
                     href={item.path}
                     className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
-                        ? 'text-white bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 shadow-lg shadow-yellow-500/20'
+                        ? 'text-white'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                   >
                     {item.label}
                     {isActive && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"></div>
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"></div>
                     )}
                   </Link>
                 );
@@ -162,7 +167,7 @@ export default function Navbar({ userRole }: NavbarProps) {
               ) : (
                 <div className="flex items-center gap-3 ml-2 relative" ref={userMenuRef}>
                   <div 
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105"
+                    className={`flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105 relative ${isUserPage ? 'text-white' : ''}`}
                     onClick={() => setShowUserMenu(!showUserMenu)}
                   >
                     {user?.avatar ? (
@@ -180,6 +185,9 @@ export default function Navbar({ userRole }: NavbarProps) {
                     )}
                     <span className="text-sm font-medium text-white hidden sm:block">{user?.name}</span>
                     <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
+                    {isUserPage && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"></div>
+                    )}
                   </div>
                   
                   {/* User Dropdown Menu */}
@@ -290,7 +298,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                     key={item.path}
                     href={item.path}
                     className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
-                        ? 'text-white bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 shadow-lg shadow-yellow-500/20'
+                        ? 'text-white'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                     onClick={() => setMobileMenuOpen(false)}

@@ -1,195 +1,94 @@
 import type { IndexData } from "@shared/lib/indexData";
-
 import type {
-
   CategoryIconKey,
-
   HomeCategory,
-
   HomeDepartment,
-
   HomeExam,
-
   HomePost,
-
   HomeScholarship,
-
   HomeTestimonial,
-
   HomepageStats,
-
   HomepageViewModel,
-
   PlatformStatsPayload,
-
 } from "./homeTypes";
 
-
-
-
-
 export function getCategoryIconKey(name: string): CategoryIconKey {
-
   const n = name.toLowerCase();
-
   if (n.includes("math")) return "pen";
-
   if (n.includes("science") || n.includes("phys") || n.includes("chem") || n.includes("bio"))
-
     return "graduation";
-
   if (n.includes("business") || n.includes("econ") || n.includes("accounting")) return "briefcase";
-
   if (n.includes("social") || n.includes("history") || n.includes("geog")) return "globe";
-
   if (n.includes("grade 12") || n.includes("grade 8")) return "file";
-
   if (n.includes("university") || n.includes("exit")) return "building";
-
   if (n.includes("grade 6")) return "graduation";
-
   if (n.includes("coc")) return "building";
-
   if (n.includes("job")) return "briefcase";
-
   if (n.includes("gat")) return "globe";
-
   return "book";
-
 }
-
-
 
 function examCategoryName(exam: Record<string, unknown>): string {
-
   const cat = exam.category;
-
   if (typeof cat === "object" && cat !== null) {
-
     const o = cat as Record<string, unknown>;
-
     return String(o.name || o.category_name || "General");
-
   }
-
   return String(cat || exam.category_name || exam.exam_type || "Uncategorized");
-
 }
-
-
 
 function questionCount(exam: Record<string, unknown>): number {
-
   const q = Number(
-
     exam.totalQuestions ??
-
       exam.question_count ??
-
       exam.total_questions ??
-
       exam.questions_count ??
-
       exam.questionCount ??
-
       0,
-
   );
-
   return q > 0 ? q : 10;
-
 }
-
-
 
 function examsMatchCategory(exam: Record<string, unknown>, cat: HomeCategory): boolean {
-
   let examCat = examCategoryName(exam).toLowerCase().trim();
-
   const catName = cat.name.toLowerCase().trim();
-
-
-
   const hasNatural = examCat.includes("natural");
-
   const hasSocial = examCat.includes("social");
-
   const catHasNatural = catName.includes("natural");
-
   const catHasSocial = catName.includes("social");
-
-
-
   if (catName.includes("12")) {
-
     if (catHasNatural && !hasNatural) return false;
-
     if (catHasSocial && !hasSocial) return false;
-
     if (!catHasNatural && !catHasSocial && (hasNatural || hasSocial)) return false;
-
   }
-
-
-
-  const gradeMatch =
-
+const gradeMatch =
     examCat.includes("grade") &&
-
     catName.includes("grade") &&
-
     Boolean(examCat.match(/\d+/) && catName.match(/\d+/) && examCat.match(/\d+/)![0] === catName.match(/\d+/)![0]);
-
-
-
   return (
-
-    examCat === catName ||
-
+  examCat === catName ||
     examCat.includes(catName) ||
-
     catName.includes(examCat) ||
-
     examCat.replace(/-/g, " ").includes(catName) ||
-
     catName.replace(/-/g, " ").includes(examCat) ||
-
     gradeMatch
-
   );
-
 }
 
-
-
 function mapRawCategories(raw: unknown[]): HomeCategory[] {
-
   return raw.map((item) => {
-
     const cat = item as Record<string, unknown>;
-
     const name = String(cat.name || cat.category_name || "Unknown");
-
     return {
-
       id: (cat.id as string | number) ?? name,
-
       name,
-
       slug: String(cat.slug || name.toLowerCase().replace(/\s+/g, "-")),
-
       description: String(
-
         cat.description ||
-
           cat.description_text ||
-
           `Explore ${name} exams and assessments`,
-
       ),
-
       exam_count: Number(cat.exam_count || cat.exams_count || cat.total_exams || 0),
-
       attempt_count: Number(cat.attempt_count || 0),
 
       total_questions: Number(cat.total_questions || cat.questions_count || 0),
@@ -266,7 +165,7 @@ function enrichCategoriesWithExams(categories: HomeCategory[], exams: HomeExam[]
 
 
 
-    const calculatedQuestions = matched.reduce((sum, e) => sum + e.totalQuestions, 0);
+    const calculatedQuestions = matched.reduce((sum, e) => sum + (e.totalQuestions ?? 0), 0);
 
     let total_questions = Math.max(cat.total_questions, calculatedQuestions);
 
@@ -278,7 +177,7 @@ function enrichCategoriesWithExams(categories: HomeCategory[], exams: HomeExam[]
 
     if (!avg_duration) {
 
-      const totalDur = matched.reduce((sum, e) => sum + e.duration, 0);
+      const totalDur = matched.reduce((sum, e) => sum + (e.duration ?? 0), 0);
 
       avg_duration = Math.round(totalDur / matched.length) || 60;
 
@@ -476,7 +375,7 @@ export function normalizeHomepage(
 
         total_categories: categories.length,
 
-        total_questions: exams.reduce((sum, e) => sum + e.totalQuestions, 0),
+        total_questions: exams.reduce((sum, e) => sum + (e.totalQuestions ?? 0), 0),
 
         total_students: 0,
 
