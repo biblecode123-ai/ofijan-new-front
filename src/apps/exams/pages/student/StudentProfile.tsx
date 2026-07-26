@@ -49,15 +49,28 @@ export default function StudentProfile() {
 
         if (profileRes.status === 'fulfilled') {
           const data = profileRes.value.data;
+          console.log('Profile API response:', profileRes.value);
+          console.log('Profile data:', data);
           if (data) {
+            const userData = data.user || data;
+            console.log('User data:', userData);
             setFormData({
-              name: data.name || '',
-              email: data.email || '',
-              phone: data.phone || '',
-              telegramId: data.telegramId || '',
-              preferredCategories: data.preferences || [],
+              name: userData.name || '',
+              email: userData.email || '',
+              phone: userData.phone_number || '',
+              telegramId: userData.telegram_username || '',
+              preferredCategories: userData.student_exam_preferences || [],
+            });
+            console.log('Form data set:', {
+              name: userData.name || '',
+              email: userData.email || '',
+              phone: userData.phone_number || '',
+              telegramId: userData.telegram_username || '',
+              preferredCategories: userData.student_exam_preferences || [],
             });
           }
+        } else {
+          console.error('Profile API failed:', profileRes.reason);
         }
 
         if (dashRes.status === 'fulfilled') {
@@ -153,12 +166,16 @@ export default function StudentProfile() {
       console.log('Submitting profile update:', {
         name: formData.name,
         email: formData.email,
+        phone: formData.phone,
+        telegram_username: formData.telegramId,
         preferences: formData.preferredCategories,
       });
       
       const response = await apiClient.student.updateProfile({
         name: formData.name,
         email: formData.email,
+        phone_number: formData.phone,
+        telegram_username: formData.telegramId,
         preferences: formData.preferredCategories,
         preferredCategories: formData.preferredCategories,
         preferred_categories: formData.preferredCategories

@@ -65,6 +65,9 @@ export default function Navbar({ userRole }: NavbarProps) {
                      pathname.includes('/student/dashboard') || 
                      pathname.includes('/student/exam');
 
+  // Check if user is on login or register pages
+  const isAuthPage = pathname === '/login' || pathname === '/register';
+
   // Determine navigation items based on user status
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
@@ -138,7 +141,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                   >
                     {item.label}
                     {isActive && (
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
                 );
@@ -153,15 +156,21 @@ export default function Navbar({ userRole }: NavbarProps) {
                 <div className="flex items-center gap-2 ml-2">
                   <Link
                     href="/login"
-                    className="px-5 py-2 text-sm font-medium text-gray-300 hover:text-white transition-all duration-300 rounded-xl hover:bg-white/10"
+                    className={`px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative ${pathname === '/login' ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`}
                   >
                     Login
+                    {pathname === '/login' && (
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                    )}
                   </Link>
                   <Link
                     href="/register"
-                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/30 hover:scale-105 transition-all duration-300 text-sm"
+                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/30 hover:scale-105 transition-all duration-300 text-sm relative"
                   >
                     Sign Up
+                    {pathname === '/register' && (
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                    )}
                   </Link>
                 </div>
               ) : (
@@ -186,7 +195,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                     <span className="text-sm font-medium text-white hidden sm:block">{user?.name}</span>
                     <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
                     {isUserPage && (
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </div>
                   
@@ -305,7 +314,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                   >
                     {item.label}
                     {isActive && (
-                      <div className="ml-auto w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                      <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
                 );
@@ -314,8 +323,26 @@ export default function Navbar({ userRole }: NavbarProps) {
               <div className="pt-3 mt-3 border-t border-white/10">
                 {!isLoggedIn ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <Link href="/login" className="py-2.5 text-center border border-white/20 rounded-xl text-gray-300 font-medium hover:bg-white/5 hover:border-white/30 transition text-sm" onClick={() => setMobileMenuOpen(false)}>Login</Link>
-                    <Link href="/register" className="py-2.5 text-center bg-gradient-to-r from-primary to-primary-dark rounded-xl font-bold text-white hover:shadow-lg hover:shadow-primary/30 transition text-sm" onClick={() => setMobileMenuOpen(false)}>Sign Up</Link>
+                    <Link 
+                      href="/login" 
+                      className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`} 
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Login
+                      {pathname === '/login' && (
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      )}
+                    </Link>
+                    <Link 
+                      href="/register" 
+                      className="py-2.5 text-center bg-gradient-to-r from-primary to-primary-dark rounded-xl font-bold text-white hover:shadow-lg hover:shadow-primary/30 transition text-sm relative"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Sign Up
+                      {pathname === '/register' && (
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      )}
+                    </Link>
                   </div>
                 ) : (
                   <div className="space-y-2">

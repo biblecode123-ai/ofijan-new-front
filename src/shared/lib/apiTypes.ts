@@ -53,6 +53,7 @@ export interface AuthResponse {
 export interface UpdateProfileData {
   name?: string;
   email?: string;
+  phone_number?: string;
   bio?: string;
   telegram?: string;
   telegram_username?: string;
