@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowRight, Sparkles } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight, ArrowRight, Sparkles, Clock, BookOpen } from "lucide-react";
 import type { HomeCategory, HomeDepartment, HomeExam } from "../../lib/homeTypes";
-import { categoryToExamSlug } from "../../lib/categoryPaths";
 import CategoryIcon from "../CategoryIcon";
-import { BookOpen } from "lucide-react";
 
-const CATS_PER_PAGE = 9;
+interface Question {
+  id: string;
+  question_text: string;
+  options: { key: string; text: string }[];
+  correct_answer: string;
+}
 
 export default function HomeCategoriesStats({ categories, departments, exams }: { categories: HomeCategory[]; departments: HomeDepartment[]; exams: HomeExam[] }) {
   const [selectedCategory, setSelectedCategory] = useState<string>("");
@@ -16,10 +18,59 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
   const [selectedExam, setSelectedExam] = useState<string>("");
   const [isFocused, setIsFocused] = useState(false);
 
-  console.log('=== All Exams from Database ===');
-  console.log('Total exams:', exams.length);
-  console.log('Exams:', exams);
-  console.log('================================');
+  const selectedExamData = exams.find(exam => exam.id === selectedExam);
+
+  // Exam Session States
+  const [isExamStarted, setIsExamStarted] = useState(false);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [selectedAnswers, setSelectedAnswers] = useState<{ [key: number]: string }>({});
+  const [flaggedQuestions, setFlaggedQuestions] = useState<{ [key: number]: boolean }>({});
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
+
+  // Initialize timer when exam starts
+  useEffect(() => {
+    if (isExamStarted) {
+      const examDuration = selectedExamData?.total_time || selectedExamData?.duration;
+      // Use 50 minutes (3000 seconds) as default for illustration
+      // If examDuration exists and is reasonable (less than 1000), assume it's in minutes
+      const initialTime = examDuration && examDuration < 1000 ? examDuration * 60 : 50 * 60;
+      setTimeLeft(initialTime);
+    }
+  }, [isExamStarted, selectedExamData]);
+
+  // Countdown timer (by seconds)
+  useEffect(() => {
+    if (!isExamStarted || timeLeft <= 0) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft(prev => prev - 1);
+    }, 1000); // Update every second
+
+    return () => clearInterval(timer);
+  }, [isExamStarted, timeLeft]);
+
+  // Format time as HH:MM:SS
+  const formatTime = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const [examQuestions] = useState<Question[]>([
+    {
+      id: "1",
+      question_text: "Which subatomic particle has a negative charge?",
+      options: [
+        { key: "A", text: "Proton" },
+        { key: "B", text: "Neutron" },
+        { key: "C", text: "Electron" },
+        { key: "D", text: "Isotope" },
+      ],
+      correct_answer: "C",
+    },
+  ]);
 
   if (categories.length === 0) return null;
 
@@ -27,17 +78,9 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
   
   const filteredDepartments = selectedCategory
     ? departments.filter(dept => {
-        // Filter by exam_category_id if present
-        if (dept.exam_category_id && String(dept.exam_category_id) === selectedCategory) {
-          return true;
-        }
-        // Otherwise filter by checking if department has exams
+        if (dept.exam_category_id && String(dept.exam_category_id) === selectedCategory) return true;
         if (dept.exams && dept.exams.length > 0) {
-          // Check if any exam matches the selected category
-          const hasCategoryExam = dept.exams.some(exam => 
-            exam.category && String(exam.category) === selectedCategory
-          );
-          return hasCategoryExam;
+          return dept.exams.some(exam => exam.category && String(exam.category) === selectedCategory);
         }
         return false;
       })
@@ -46,14 +89,187 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
   const selectedDepartmentData = departments.find(dept => String(dept.id) === selectedDepartment);
   
   const filteredExams = selectedDepartment && selectedCategory
-    ? exams.filter(exam => 
+    ? exams.filter(exam =>
         exam.category_id && String(exam.category_id) === selectedCategory &&
         exam.department_id && String(exam.department_id) === selectedDepartment
       )
     : [];
-  
-  const selectedExamData = exams.find(exam => exam.id === selectedExam);
 
+  if (isExamStarted) {
+    const currentQ = examQuestions[currentQuestionIndex] || examQuestions[0];
+    const totalQuestions = 51;
+
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="text-center text-xs sm:text-sm text-[#594fb6] font-medium mb-4">
+          Login for better experiance
+        </div>
+
+        {/* Timer Box */}
+        <div className="flex justify-center mb-6">
+          <div className="inline-flex items-center gap-2 border border-red-500 px-4 py-2 rounded-sm bg-white shadow-sm text-red-600 font-semibold text-sm">
+            <Clock className="w-4 h-4" />
+            <span>Time left {formatTime(timeLeft)}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Main Question Area */}
+          <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+            
+            {/* Left Box: Question Number & Flag Option */}
+            <div className="bg-gray-200 p-6 flex flex-col justify-between h-full min-h-[220px]">
+              <div>
+                <h4 className="text-gray-900 font-bold text-xl sm:text-2xl">Question</h4>
+                <p className="text-gray-900 font-bold text-lg sm:text-xl">{currentQuestionIndex + 1}/{totalQuestions}</p>
+              </div>
+              <button 
+                onClick={() => setFlaggedQuestions(prev => ({ ...prev, [currentQuestionIndex]: !prev[currentQuestionIndex] }))}
+                className={`text-left text-sm font-medium mt-6 transition-colors ${
+                  flaggedQuestions[currentQuestionIndex] ? 'text-red-600 font-bold' : 'text-[#594fb6] hover:underline'
+                }`}
+              >
+                {flaggedQuestions[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
+              </button>
+            </div>
+
+            {/* Right Box: Question Card & Options */}
+            <div className="md:col-span-3 bg-[#e0f2f1]/60 p-6 sm:p-8 relative flex flex-col justify-between min-h-[350px] border border-gray-100">
+              <div>
+                <h3 className="text-gray-800 text-base sm:text-lg font-medium mb-6">
+                  {currentQ?.question_text}
+                </h3>
+
+                <div className="space-y-3 mb-8">
+                  {currentQ?.options?.map((option) => {
+                    const isSelected = selectedAnswers[currentQuestionIndex] === option.key;
+                    const isCorrect = showAnswer && option.key === currentQ.correct_answer;
+
+                    return (
+                      <label 
+                        key={option.key} 
+                        className={`flex items-center gap-3 p-2 rounded cursor-pointer transition-colors ${
+                          isCorrect ? 'bg-green-100 border border-green-400' : 'hover:bg-black/5'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`question-${currentQuestionIndex}`}
+                          checked={isSelected}
+                          onChange={() => {
+                            setSelectedAnswers({ ...selectedAnswers, [currentQuestionIndex]: option.key });
+                            setShowAnswer(false);
+                          }}
+                          className="w-4 h-4 text-[#594fb6]"
+                        />
+                        <span className="text-gray-800 text-sm sm:text-base">
+                          {option.key}. {option.text}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Clear Choice & Show Answer utilities */}
+              <div className="flex justify-between items-center text-xs sm:text-sm pt-4 text-gray-500 font-medium">
+                <button 
+                  onClick={() => {
+                    const updated = { ...selectedAnswers };
+                    delete updated[currentQuestionIndex];
+                    setSelectedAnswers(updated);
+                    setShowAnswer(false);
+                  }}
+                  className="hover:text-gray-800"
+                >
+                  Clear Choice
+                </button>
+                <button 
+                  onClick={() => setShowAnswer(true)}
+                  className="hover:text-gray-800"
+                >
+                  Show me answer
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar: Exam Navigation Grid matching the split bottom color box layout */}
+          <div className="bg-gray-200 p-3 border border-gray-300 shadow-sm">
+            <h4 className="text-center font-bold text-gray-800 mb-3 text-sm border-b border-gray-300 pb-2">Exam Navigation</h4>
+            <div className="grid grid-cols-9 gap-1">
+              {Array.from({ length: totalQuestions }, (_, i) => {
+                const qNum = i + 1;
+                const isCurrent = currentQuestionIndex === i;
+                const isAnswered = selectedAnswers[i] !== undefined;
+                const isFlagged = flaggedQuestions[i];
+
+                return (
+                  <button
+                    key={qNum}
+                    onClick={() => {
+                      setCurrentQuestionIndex(i);
+                      setShowAnswer(false);
+                    }}
+                    type="button"
+                    className={`h-10 text-xs font-semibold relative transition-all border flex flex-col overflow-hidden ${
+                      isCurrent 
+                        ? 'border-gray-800 ring-1 ring-gray-600' 
+                        : 'border-gray-400'
+                    }`}
+                  >
+                    {/* Red Flag triangle ribbon on top-left corner if flagged */}
+                    {isFlagged && (
+                      <span className="absolute top-0 left-0 w-0 h-0 border-t-[8px] border-t-red-600 border-r-[8px] border-r-transparent z-10"></span>
+                    )}
+
+                    {/* Top half containing the number */}
+                    <div className={`h-1/2 w-full flex items-center justify-center bg-gray-200 text-gray-800`}>
+                      {qNum}
+                    </div>
+
+                    {/* Bottom half: solid dark grey bar if answered, otherwise matches top background */}
+                    <div className={`h-1/2 w-full ${isAnswered ? 'bg-gray-600' : 'bg-gray-200'}`}></div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Navigation Controls */}
+        <div className="flex justify-between items-center mt-6">
+          <button
+            onClick={() => {
+              if (currentQuestionIndex > 0) {
+                setCurrentQuestionIndex(prev => prev - 1);
+                setShowAnswer(false);
+              }
+            }}
+            disabled={currentQuestionIndex === 0}
+            className="bg-gray-300 text-gray-700 px-6 py-2.5 font-medium hover:bg-gray-400 disabled:opacity-40 transition-all rounded-none"
+          >
+            Previous
+          </button>
+
+          <button
+            onClick={() => {
+              if (currentQuestionIndex < totalQuestions - 1) {
+                setCurrentQuestionIndex(prev => prev + 1);
+                setShowAnswer(false);
+              }
+            }}
+            disabled={currentQuestionIndex === totalQuestions - 1}
+            className="bg-[#594fb6] text-white px-8 py-2.5 font-medium hover:bg-[#4a3fa5] disabled:opacity-40 transition-all rounded-none"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Initial Form Selection View
   return (
     <div className="mb-20">
       <div className="text-center mb-8 sm:mb-10 md:mb-12 relative z-10">
@@ -61,7 +277,7 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
           <Sparkles className="w-4 h-4 text-[#594fb6]" />
           <span className="text-sm font-medium text-[#594fb6]">Personalized Learning</span>
         </div>
-        <h3 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold text-gray-900 mb-2 bg-gradient-to-r from-gray-900 via-[#594fb6] to-[#7c6fe6] bg-clip-text text-transparent animate-gradient">
+        <h3 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold text-gray-900 mb-2">
           Start Your Study Journey
         </h3>
         <p className="text-gray-600 text-sm sm:text-base md:text-lg">Pick your exam category and customize your learning path</p>
@@ -84,143 +300,70 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
               <label className="block text-sm font-semibold text-gray-700 mb-3">
                 Select the exam categories you're interested in.
               </label>
-              <div className={`relative transition-all duration-300 ${isFocused ? 'scale-[1.02]' : 'scale-100'}`}>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#594fb6]/20 focus:border-[#594fb6] bg-white text-gray-900 font-medium appearance-none cursor-pointer transition-all duration-300 hover:border-gray-300"
-                >
-                  <option value="">Select a category</option>
-                  {categories.map((cat) => (
-                    <option key={String(cat.id)} value={String(cat.id)} className="py-3">
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </div>
-
-              {selectedCategory && (
-                <div className="mt-4 flex items-center gap-2 text-sm text-green-600 font-medium animate-fade-in">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  Category selected successfully
-                </div>
-              )}
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#594fb6] bg-white text-gray-900 font-medium"
+              >
+                <option value="">Select a category</option>
+                {categories.map((cat) => (
+                  <option key={String(cat.id)} value={String(cat.id)}>{cat.name}</option>
+                ))}
+              </select>
             </div>
 
             {selectedCategory && (
-              <div className="animate-fade-in">
-                <label className="block text-sm font-semibold text-gray-700 mb-3">
-                  Select your department
-                </label>
-                <div className="relative">
-                  <select
-                    value={selectedDepartment}
-                    onChange={(e) => setSelectedDepartment(e.target.value)}
-                    className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#594fb6]/20 focus:border-[#594fb6] bg-white text-gray-900 font-medium appearance-none cursor-pointer transition-all duration-300 hover:border-gray-300"
-                  >
-                    <option value="">Select a department</option>
-                    {filteredDepartments.map((dept) => (
-                      <option key={String(dept.id)} value={String(dept.id)} className="py-3">
-                        {dept.name} {dept.college?.name && `(${dept.college.name})`}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
-                </div>
-
-                {selectedDepartment && (
-                  <div className="mt-4 flex items-center gap-2 text-sm text-green-600 font-medium animate-fade-in">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    Department selected successfully
-                  </div>
-                )}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">Select your department</label>
+                <select
+                  value={selectedDepartment}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#594fb6] bg-white text-gray-900 font-medium"
+                >
+                  <option value="">Select a department</option>
+                  {filteredDepartments.map((dept) => (
+                    <option key={String(dept.id)} value={String(dept.id)}>{dept.name}</option>
+                  ))}
+                </select>
               </div>
             )}
 
             {selectedDepartment && (
-              <div className="animate-fade-in">
-                <label className="block text-sm font-semibold text-gray-700 mb-3">
-                  Select an exam
-                </label>
-                <div className="relative">
-                  <select
-                    value={selectedExam}
-                    onChange={(e) => setSelectedExam(e.target.value)}
-                    className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#594fb6]/20 focus:border-[#594fb6] bg-white text-gray-900 font-medium appearance-none cursor-pointer transition-all duration-300 hover:border-gray-300"
-                  >
-                    <option value="">Select an exam</option>
-                    {filteredExams.map((exam) => (
-                      <option key={exam.id} value={exam.id} className="py-3">
-                        {exam.exam_title || exam.name || exam.title}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
-                </div>
-
-                {selectedExam && (
-                  <div className="mt-4 flex items-center gap-2 text-sm text-green-600 font-medium animate-fade-in">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    Exam selected successfully
-                  </div>
-                )}
-              </div>
-            )}
-
-            {selectedCategoryData && selectedDepartmentData && selectedExamData && (
-              <div className="bg-gradient-to-br from-[#594fb6]/5 to-[#7c6fe6]/5 rounded-2xl p-6 border border-[#594fb6]/10 animate-fade-in">
-                <div className="flex items-start gap-4 mb-4">
-                  <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/20 to-[#7c6fe6]/20 rounded-2xl flex items-center justify-center shrink-0">
-                    <CategoryIcon iconKey={selectedCategoryData.iconKey} className="w-7 h-7 text-[#594fb6]" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-lg font-bold text-gray-900">{selectedCategoryData.name}</h4>
-                    <p className="text-sm text-gray-600 mt-1 line-clamp-2">{selectedCategoryData.description}</p>
-                    <div className="mt-2 flex items-center gap-2 text-sm text-[#594fb6] font-medium">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                      </svg>
-                      {selectedDepartmentData.name}
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-sm text-gray-600">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                      </svg>
-                      {selectedExamData.name}
-                    </div>
-                  </div>
-                </div>
-                <Link
-                  href={`/exams/${categoryToExamSlug(selectedCategoryData.name, selectedCategoryData.slug)}`}
-                  className="inline-flex items-center gap-2 bg-[#594fb6] text-white px-5 py-3 rounded-xl font-medium hover:bg-[#4a3fa5] transition-all duration-300 shadow-lg shadow-[#594fb6]/30 hover:shadow-xl hover:shadow-[#594fb6]/40 hover:-translate-y-0.5"
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">Select an exam</label>
+                <select
+                  value={selectedExam}
+                  onChange={(e) => setSelectedExam(e.target.value)}
+                  className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#594fb6] bg-white text-gray-900 font-medium"
                 >
-                  Start Exam
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                  <option value="">Select an exam</option>
+                  {filteredExams.map((exam) => (
+                    <option key={exam.id} value={exam.id}>{exam.exam_title || exam.name || exam.title}</option>
+                  ))}
+                </select>
               </div>
             )}
           </div>
+
+          {selectedCategoryData && selectedDepartmentData && selectedExamData && (
+            <div className="mt-8 bg-gradient-to-br from-[#594fb6]/5 to-[#7c6fe6]/5 rounded-2xl p-6 border border-[#594fb6]/10 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <CategoryIcon iconKey={selectedCategoryData.iconKey} className="w-7 h-7 text-[#594fb6]" />
+                <div>
+                  <h4 className="text-lg font-bold text-gray-900">{selectedCategoryData.name}</h4>
+                  <p className="text-sm text-gray-600">{selectedExamData.name}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsExamStarted(true)}
+                className="bg-[#594fb6] text-white px-6 py-3 rounded-xl font-medium hover:bg-[#4a3fa5] transition-all flex items-center gap-2"
+              >
+                Start Exam <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
