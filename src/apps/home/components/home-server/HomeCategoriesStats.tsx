@@ -105,25 +105,43 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
           Login for better experiance
         </div>
 
-        {/* Timer Box */}
-        <div className="flex justify-center mb-6">
-          <div className="inline-flex items-center gap-2 border border-red-500 px-4 py-2 rounded-sm bg-white shadow-sm text-red-600 font-semibold text-sm">
-            <Clock className="w-4 h-4" />
-            <span>Time left {formatTime(timeLeft)}</span>
+        {/* Selected Exam Details */}
+        <div className="bg-gradient-to-br from-[#594fb6]/5 to-[#7c6fe6]/5 rounded-2xl p-4 border border-[#594fb6]/10 flex items-center justify-between mb-6">
+          <div className="flex items-center gap-4">
+            {selectedCategoryData?.iconKey && (
+              <CategoryIcon iconKey={selectedCategoryData.iconKey} className="w-7 h-7 text-[#594fb6]" />
+            )}
+            <div>
+              <h4 className="text-lg font-bold text-gray-900">{selectedCategoryData?.name}</h4>
+              <p className="text-sm text-gray-600">{selectedExamData?.exam_title || selectedExamData?.name || selectedExamData?.title}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            {/* Timer */}
+            <div className="flex items-center gap-2 border border-red-500 px-4 py-2 rounded-sm bg-white shadow-sm text-red-600 font-semibold text-sm">
+              <Clock className="w-4 h-4" />
+              <span>{formatTime(timeLeft)}</span>
+            </div>
+            <button
+              onClick={() => setIsExamStarted(false)}
+              className="text-sm text-gray-600 hover:text-gray-900 font-medium"
+            >
+              Exit Exam
+            </button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Main Question Area */}
           <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
-            
+
             {/* Left Box: Question Number & Flag Option */}
             <div className="bg-gray-200 p-6 flex flex-col justify-between h-full min-h-[220px]">
               <div>
                 <h4 className="text-gray-900 font-bold text-xl sm:text-2xl">Question</h4>
                 <p className="text-gray-900 font-bold text-lg sm:text-xl">{currentQuestionIndex + 1}/{totalQuestions}</p>
               </div>
-              <button 
+              <button
                 onClick={() => setFlaggedQuestions(prev => ({ ...prev, [currentQuestionIndex]: !prev[currentQuestionIndex] }))}
                 className={`text-left text-sm font-medium mt-6 transition-colors ${
                   flaggedQuestions[currentQuestionIndex] ? 'text-red-600 font-bold' : 'text-[#594fb6] hover:underline'
