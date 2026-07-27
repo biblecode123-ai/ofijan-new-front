@@ -45,11 +45,7 @@ async function serverFetch<T = JsonRecord>(
 }
 
 async function fetchCategories(): Promise<unknown[]> {
-  const statistics = await serverFetch<{ data?: unknown[] }>(
-    "/exam-categories/statistics",
-  );
-  if (statistics?.data?.length) return statistics.data;
-
+  // Always fetch from /exam-categories to get all categories
   const all = await serverFetch<{ data?: unknown[] }>("/exam-categories");
   return all?.data ?? [];
 }

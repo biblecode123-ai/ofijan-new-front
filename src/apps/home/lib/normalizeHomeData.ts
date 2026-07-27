@@ -239,21 +239,8 @@ export function filterCategoriesForDisplay(
 
 ): HomeCategory[] {
 
-  return categories.filter((cat) => {
-
-    const name = cat.name.toLowerCase();
-
-    const slug = cat.slug.toLowerCase();
-
-    if ((name.includes("quiz") || slug.includes("quiz")) && !isPremium) return false;
-
-    if (name.includes("real exam") || slug.includes("real-exam") || slug.includes("realexam"))
-
-      return false;
-
-    return true;
-
-  });
+  // Return all categories without filtering
+  return categories;
 
 }
 
@@ -273,7 +260,7 @@ export function normalizeHomepage(
 
   let categories = enrichCategoriesWithExams(mapRawCategories(index.categories), exams);
 
-  categories = filterCategoriesForDisplay(categories, isPremium);
+  // No filtering - return all categories
 
 
 

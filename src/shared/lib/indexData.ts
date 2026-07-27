@@ -37,7 +37,6 @@ function unwrapList<T>(value: unknown): T[] {
 
 export function normalizeCategories(raw: unknown[]): unknown[] {
   return raw
-    .filter((c) => Number((c as { exam_count?: number; exams_count?: number }).exam_count ?? (c as { exams_count?: number }).exams_count ?? 0) > 0)
     .sort(
       (a, b) =>
         Number((b as { exam_count?: number; exams_count?: number }).exam_count ?? (b as { exams_count?: number }).exams_count ?? 0) -
