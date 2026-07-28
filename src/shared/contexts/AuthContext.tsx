@@ -83,6 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
 
+  // Inactivity timeout settings (5 minutes)
+  const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -194,6 +197,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Redirect to home using router.push for navigation
     router.push("/");
   }, [router]);
+
+  // Auto-logout on inactivity (30 minutes)
+  useEffect(() => {
+    if (!user) return;
+
+    let timeoutId: NodeJS.Timeout;
+
+    const resetTimer = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        logout();
+      }, INACTIVITY_TIMEOUT);
+    };
+
+    // Activity events to track
+    const activityEvents = [
+      'mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'
+    ];
+
+    // Add event listeners
+    activityEvents.forEach(event => {
+      window.addEventListener(event, resetTimer);
+    });
+
+    // Initial timer start
+    resetTimer();
+
+    // Cleanup
+    return () => {
+      clearTimeout(timeoutId);
+      activityEvents.forEach(event => {
+        window.removeEventListener(event, resetTimer);
+      });
+    };
+  }, [user, logout]);
 
   // ── refreshUser ───────────────────────────────────────────────────────
   const refreshUser = useCallback(async () => {

@@ -23,6 +23,11 @@ export default function Navbar({ userRole }: NavbarProps) {
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
+  // Log auth state changes for debugging
+  useEffect(() => {
+    console.log('Navbar - Auth state changed:', { isLoggedIn, user: user?.name });
+  }, [isLoggedIn, user]);
+
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
       return !!(window as any).__bannerImagesLoaded;
@@ -365,7 +370,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                         <p className="text-gray-400 text-xs truncate">{user?.email}</p>
                       </div>
                     </div>
-                    <Link href={`/${userRole}/profile`} className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
+                    <Link href="/student/profile" className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
                       <UserIcon className="w-4 h-4" />
                       Profile
                     </Link>

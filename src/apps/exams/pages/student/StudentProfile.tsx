@@ -7,9 +7,23 @@ import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
 import { useEffect } from 'react';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
 
 export default function StudentProfile() {
   const { isLoggedIn, user } = useAuth();
+  const router = useRouter();
+
+  // Redirect to login if not logged in
+  useEffect(() => {
+    if (!isLoggedIn) {
+      router.push('/login');
+    }
+  }, [isLoggedIn, router]);
+
+  // Show loading or redirect while checking auth
+  if (!isLoggedIn) {
+    return null;
+  }
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState<{ member_since: string; total_exams: number; gaming_points: number; current_rank: number } | null>(null);

@@ -215,7 +215,7 @@ export async function fetchAPI<T = unknown>(endpoint: string, options: RequestIn
     const data = (await res.json()) as T;
     if (!res.ok) {
       const errorData = data as unknown as ApiError;
-      const message = errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`;
+      const message = String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
       // Attach API error properties
       error.code = errorData?.code;
