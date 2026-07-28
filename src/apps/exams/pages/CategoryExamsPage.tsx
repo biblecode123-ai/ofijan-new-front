@@ -358,16 +358,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                 <>
                   {paginated.map((cat: any) => {
                 const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
-                const iconMap: Record<string, any> = {
-                  'exit-exam': <GraduationCap className="w-6 h-6" />,
-                  'grade-6': <BookOpen className="w-6 h-6" />,
-                  'grade-8': <BookOpen className="w-6 h-6" />,
-                  'grade-12': <Award className="w-6 h-6" />,
-                  'grade-12-natural': <Award className="w-6 h-6" />,
-                  'grade-12-social': <Award className="w-6 h-6" />,
-                  'coc': <Building2 className="w-6 h-6" />,
-                  'gat': <Target className="w-6 h-6" />,
-                  'job-exam': <Briefcase className="w-6 h-6" />,
+                const iconMap: Record<string, React.ElementType> = {
+                  'exit-exam': GraduationCap,
+                  'grade-6': BookOpen,
+                  'grade-8': BookOpen,
+                  'grade-12': Award,
+                  'grade-12-natural': Award,
+                  'grade-12-social': Award,
+                  'coc': Building2,
+                  'gat': Target,
+                  'job-exam': Briefcase,
                 };
                 const Icon = iconMap[slug] || BookOpen;
                 return (
@@ -378,7 +378,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                   >
                     <div className="flex items-start gap-4">
                       <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
-                        {Icon}
+                        <Icon className="w-6 h-6" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary capitalize">{cat.name}</h3>
