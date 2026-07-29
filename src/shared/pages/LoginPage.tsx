@@ -226,8 +226,8 @@ export default function LoginPage() {
   }
 
   return (
-    // Main Container: Clean white background with smart design
-    <div className="min-h-screen bg-gradient-to-br from-white via-slate-50 to-blue-50 text-gray-900 flex items-start lg:items-center justify-center overflow-hidden relative pt-0 lg:pt-0 px-2 pb-0 lg:px-8 lg:pb-8 border-t-4 border-t-yellow-500">
+    // Main Container: Clean white background with smart design - optimized for 14-inch screens
+    <div className="min-h-screen bg-gradient-to-br from-white via-slate-50 to-blue-50 text-gray-900 flex items-start md:items-center justify-center overflow-hidden relative pt-0 md:pt-0 px-2 pb-0 md:px-4 md:pb-4 lg:px-8 lg:pb-8 border-t-4 border-t-yellow-500">
       
       {/* Animated gradient orbs */}
       <div className="absolute inset-0 overflow-hidden">
@@ -296,13 +296,13 @@ export default function LoginPage() {
         `}</style>
       </div>
 
-      {/* Content Grid: Responsive sizing with glassmorphism */}
-      <div className="w-full max-w-6xl lg:max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-[45%_55%] gap-8 lg:gap-16 items-center">
-        
-        {/* --- LEFT PANEL: Branding with enhanced design --- */}
-        <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-6 p-8">
-          <Link href="/" className="inline-flex items-center gap-4 group">
-            <div className="relative w-20 h-20 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl group-hover:shadow-blue-200 group-hover:scale-105 transition-all duration-500">
+      {/* Content Grid: Responsive sizing with glassmorphism - optimized for 14-inch screens */}
+      <div className="w-full max-w-6xl lg:max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 lg:gap-16 items-center">
+
+        {/* --- LEFT PANEL: Branding with enhanced design - visible on 14-inch screens --- */}
+        <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-6 p-6 lg:p-8">
+          <Link href="/" className="inline-flex items-center gap-3 lg:gap-4 group">
+            <div className="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl group-hover:shadow-blue-200 group-hover:scale-105 transition-all duration-500">
                  <Image
                   src="/images/olml.png"
                   alt="Ofijan Logo"
@@ -313,16 +313,16 @@ export default function LoginPage() {
                 />
             </div>
             <div>
-              <span className="text-4xl lg:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent group-hover:from-indigo-600 group-hover:to-blue-600 transition-all duration-500">Ofijan</span>
-              <p className="text-sm text-gray-500 mt-1 tracking-widest uppercase">Learning Platform</p>
+              <span className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent group-hover:from-indigo-600 group-hover:to-blue-600 transition-all duration-500">Ofijan</span>
+              <p className="text-xs md:text-sm text-gray-500 mt-1 tracking-widest uppercase">Learning Platform</p>
             </div>
           </Link>
-          
+
           <div className="space-y-4 max-w-lg">
-            <h3 className="text-3xl lg:text-4xl font-bold leading-tight text-gray-900">
+            <h3 className="text-2xl md:text-3xl lg:text-3xl font-bold leading-tight text-gray-900">
               Welcome back to your learning journey
             </h3>
-            <p className="text-lg text-gray-600 leading-relaxed">
+            <p className="text-base md:text-lg text-gray-600 leading-relaxed">
               Access your personalized dashboard, track your progress, and continue your educational experience with our smart learning platform.
             </p>
             <div className="flex gap-4 pt-4">
@@ -342,60 +342,60 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* --- RIGHT PANEL: The Login Card with enhanced design --- */}
-        <div className="bg-white lg:rounded-3xl pl-4 pr-4 lg:pl-10 lg:pr-12 pt-4 lg:pt-10 pb-4 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md lg:max-w-none mx-auto">
-          
-          <div className="text-center mb-6">
+        {/* --- RIGHT PANEL: The Login Card with enhanced design - optimized for 14-inch screens --- */}
+        <div className="bg-white md:rounded-2xl lg:rounded-3xl pl-4 pr-4 md:pl-6 md:pr-8 lg:pl-10 lg:pr-12 pt-3 md:pt-4 lg:pt-6 pb-3 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md md:max-w-lg lg:max-w-none mx-auto">
+
+          <div className="text-center mb-3 md:mb-4">
             {/* Mobile: Show logo and welcome text */}
-            <div className="lg:hidden flex flex-col items-center gap-4 mb-6">
-              <div className="relative w-16 h-16 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl">
+            <div className="md:hidden flex flex-col items-center gap-3 mb-4">
+              <div className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl">
                 <Image
                   src="/images/olml.png"
                   alt="Ofijan Logo"
-                  width={48}
-                  height={48}
+                  width={40}
+                  height={40}
                   className="object-contain"
                   priority
                 />
               </div>
               <div className="text-center">
-                <h3 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Welcome back</h3>
-                <p className="text-sm text-gray-600">Sign in to access your smart dashboard</p>
+                <h3 className="text-xl lg:text-2xl font-bold text-gray-900 mb-1">Welcome back</h3>
+                <p className="text-xs text-gray-600">Sign in to access your smart dashboard</p>
               </div>
             </div>
-            
-            {/* Desktop: Show sign in heading */}
-            <h2 className="hidden lg:block text-2xl lg:text-3xl font-bold text-gray-900 mb-2">Sign in to your account</h2>
-            <p className="hidden lg:block text-sm text-gray-500">Enter your credentials to continue</p>
+
+            {/* Desktop/Tablet: Show sign in heading */}
+            <h2 className="hidden md:block text-lg md:text-xl lg:text-2xl font-bold text-gray-900 mb-1">Sign in to your account</h2>
+            <p className="hidden md:block text-xs text-gray-500">Enter your credentials to continue</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
             {googleError && (
-              <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-600 flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 shrink-0" />
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3 md:p-4 text-xs md:text-sm text-red-600 flex items-center gap-3">
+                <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
                 <span className="font-medium">{googleError}</span>
               </div>
             )}
 
             {error && (
-              <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-600 flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 shrink-0" />
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3 md:p-4 text-xs md:text-sm text-red-600 flex items-center gap-3">
+                <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
                 <span className="font-medium">{error}</span>
               </div>
             )}
 
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium text-gray-700">
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="text-xs font-medium text-gray-700">
                 Email address
               </label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-sm"
+                  className="w-full pl-10 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-xs"
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
@@ -403,23 +403,23 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label htmlFor="password" className="text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="text-xs font-medium text-gray-700">
                   Password
                 </label>
-                <Link href="/forgot-password" className="text-sm text-blue-600 hover:text-blue-700 transition-colors font-medium">
+                <Link href="/forgot-password" className="text-xs text-blue-600 hover:text-blue-700 transition-colors font-medium">
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-sm"
+                  className="w-full pl-10 pr-10 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-xs"
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"
@@ -427,42 +427,42 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
             <div className="flex items-center">
-              <label htmlFor="rememberMe" className="flex items-center gap-3 cursor-pointer">
+              <label htmlFor="rememberMe" className="flex items-center gap-2 cursor-pointer">
                 <div className="relative flex items-center">
-                  <input 
+                  <input
                     id="rememberMe"
-                    type="checkbox" 
-                    checked={rememberMe} 
-                    onChange={(e) => setRememberMe(e.target.checked)} 
-                    className="peer sr-only" 
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="peer sr-only"
                   />
-                  <div className="w-5 h-5 border-2 border-gray-300 rounded-lg bg-white peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-all" />
-                  <CheckCircle className="absolute inset-0 w-5 h-5 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
+                  <div className="w-4 h-4 border-2 border-gray-300 rounded-lg bg-white peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-all" />
+                  <CheckCircle className="absolute inset-0 w-4 h-4 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
                 </div>
-                <span className="text-sm text-gray-600">Remember me</span>
+                <span className="text-xs text-gray-600">Remember me</span>
               </label>
             </div>
 
             <button
               type="submit"
               disabled={isLoading || !email || !password}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-semibold text-xs shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]"
             >
               {isLoading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
                   <span>Sign in</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}
             </button>
@@ -471,8 +471,8 @@ export default function LoginPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-gray-200" />
               </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-white text-gray-400">Or continue with</span>
+              <div className="relative flex justify-center text-xs">
+                <span className="px-3 bg-white text-gray-400">Or continue with</span>
               </div>
             </div>
 
@@ -480,14 +480,14 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isGoogleLoading}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-semibold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-semibold text-xs shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:scale-[1.02]"
             >
               {isGoogleLoading ? (
-                <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
               ) : (
                 <>
-                  <div className="w-5 h-5 flex items-center justify-center">
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                  <div className="w-4 h-4 flex items-center justify-center">
+                    <svg className="w-full h-full" viewBox="0 0 24 24" fill="none">
                       <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                       <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
                       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
@@ -500,8 +500,8 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-4 pt-4 border-t border-gray-200">
-            <p className="text-center text-sm text-gray-600">
+          <div className="mt-3 pt-3 border-t border-gray-200">
+            <p className="text-center text-xs text-gray-600">
               Don&apos;t have an account?{' '}
               <Link href="/register" className="text-blue-600 font-semibold hover:text-blue-700 transition-colors">
                 Sign up for free
