@@ -4,14 +4,10 @@ import { cache } from "react";
 import { normalizeHomepage } from "@apps/home/lib/normalizeHomeData";
 import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
 import { buildIndexData, EMPTY_INDEX, type IndexData } from "./indexData";
+import { cookies } from "next/headers";
+import { API_BASE_URL } from './config';
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:8000/api";
-
-  // const BASE_URL =
-  // process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  // "https://ofijan.barakaagroplc.com/api";
+const BASE_URL = API_BASE_URL;
 
 /** When the Laravel API exposes GET /homepage, use it (one upstream round-trip). */
 const HOMEPAGE_BUNDLE_PATH =

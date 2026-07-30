@@ -1,5 +1,6 @@
-//export const API_BASE_URL = "https://ofijan.barakaagroplc.com/api";
-export const API_BASE_URL = "http://localhost:8000/api";
+import { API_BASE_URL as CONFIG_API_BASE_URL } from './config';
+
+export const API_BASE_URL = CONFIG_API_BASE_URL;
 
 /**
  * Core fetch wrapper that automatically includes authentication tokens

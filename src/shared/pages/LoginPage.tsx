@@ -7,14 +7,14 @@ import { Mail, Lock, Eye, EyeOff, CheckCircle, ArrowRight, AlertCircle, Sparkles
 import { useState, useEffect } from 'react';
 // Adjust this import based on your actual project structure
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL_WITH_VERSION } from '../lib/config';
 
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
-  
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-  //const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com';
-  
+
+  const API_URL = API_BASE_URL_WITH_VERSION;
+
   // Redirect immediately if already logged in
   useEffect(() => {
     if (auth?.user) {

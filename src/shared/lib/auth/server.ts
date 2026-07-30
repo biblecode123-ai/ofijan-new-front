@@ -1,6 +1,7 @@
 import "server-only";
+import { API_BASE_URL } from '../config';
 
-const OFIJAN_API_BASE = "http://localhost:8000/api";
+const OFIJAN_API_BASE = API_BASE_URL;
 
 export const SESSION_COOKIE_NAME = "ofijan_token";
 

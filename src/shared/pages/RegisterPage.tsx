@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { BACKEND_URL } from '../lib/config';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function RegisterPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState('');
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  const API_URL = BACKEND_URL;
 
   const handleGoogleRegister = async () => {
     setIsGoogleLoading(true);
@@ -79,7 +80,7 @@ export default function RegisterPage() {
             // Try to fetch user data, but if it fails, still proceed with fallback
             (async () => {
               try {
-                const userRes = await fetch('http://localhost:8000/api/v1/profile', {
+                const userRes = await fetch(`${API_URL}/v1/profile`, {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 

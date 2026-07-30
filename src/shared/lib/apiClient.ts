@@ -2,10 +2,8 @@
  * API Client for Ofijan Backend
  * Base URL: https://ofijan.barakaagroplc.com/api
  */
-import type {
-  LoginCredentials,
-  RegisterUserData,
-  AuthResponse,
+import { useAuth } from '../contexts/AuthContext';
+import {
   User,
   UpdateProfileData,
   Exam,
@@ -40,6 +38,7 @@ import type {
   PaginatedResponse,
   ActivityLog,
 } from './apiTypes';
+import { API_BASE_URL_WITH_VERSION } from './config';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -193,7 +192,7 @@ const persistPreferences = (preferences: string[]) => {
     localStorage.setItem('preferredCategories', JSON.stringify(preferences || []));
   }
 };
-const BASE_URL = 'http://localhost:8000/api/v1';
+const BASE_URL = API_BASE_URL_WITH_VERSION;
 // Extended Error type with API error properties
 type ApiErrorWithProps = Error & Partial<ApiError> & { status?: number };
 /**

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_BASE_URL } from '@shared/lib/config';
 
 export async function GET(request: NextRequest) {
-  // Redirect to local backend Google OAuth endpoint
-  const backendUrl = 'http://localhost:8000/api';
-  const googleAuthUrl = `${backendUrl}/auth/google`;
-  
+  // Redirect to backend Google OAuth endpoint
+  const googleAuthUrl = `${API_BASE_URL}/auth/google`;
+
   return NextResponse.redirect(googleAuthUrl);
 }

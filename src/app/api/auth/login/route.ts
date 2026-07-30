@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
+import { API_BASE_URL } from "@shared/lib/config";
 
-// const OFIJAN_API_BASE = "https://ofijan.barakaagroplc.com/api";
-
-const OFIJAN_API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:8000/api";
+const OFIJAN_API_BASE = API_BASE_URL;
 
 export async function POST(request: Request) {
   try {
