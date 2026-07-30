@@ -6,6 +6,9 @@ import { useAuth } from '../contexts/AuthContext';
 import {
   User,
   UpdateProfileData,
+  LoginCredentials,
+  RegisterUserData,
+  AuthResponse,
   Exam,
   ExamCategory,
   ExamWithQuestions,
