@@ -181,22 +181,28 @@ const PublicExamModeSelection: React.FC = () => {
   if (error || !exam) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full text-center">
-          <div className="mb-6">
-            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <AlertCircle className="w-10 h-10 text-red-600" />
-            </div>
+        <div className="max-w-md w-full text-center bg-white p-10 rounded-3xl shadow-xl border border-gray-100">
+          <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-10 h-10 text-red-500" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Exam Not Found</h2>
+          <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Exam Not Found</h2>
           <p className="text-gray-600 mb-8">
-            {error || `Exam with ID ${examId} not found.`}
+            We couldn't find the exam you're looking for (ID: {examId}). It might have been removed or the link is incorrect.
           </p>
-          <Link 
-            href="/exams" 
-            className="inline-block px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition shadow-lg"
-          >
-            Browse All Exams
-          </Link>
+          <div className="space-y-3">
+            <Link 
+              href="/exams" 
+              className="block w-full px-8 py-4 bg-[#594fb6] text-white rounded-2xl font-bold hover:bg-[#4a3fa5] transition shadow-lg shadow-[#594fb6]/20"
+            >
+              Browse All Exams
+            </Link>
+            <Link 
+              href="/" 
+              className="block w-full px-8 py-4 bg-gray-100 text-gray-700 rounded-2xl font-bold hover:bg-gray-200 transition"
+            >
+              Back to Home
+            </Link>
+          </div>
         </div>
       </div>
     );

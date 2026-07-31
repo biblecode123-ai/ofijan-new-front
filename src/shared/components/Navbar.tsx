@@ -6,6 +6,7 @@ import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
+import { apiClient } from '@shared/lib/apiClient';
 
 
 interface NavbarProps {
@@ -22,11 +23,6 @@ export default function Navbar({ userRole }: NavbarProps) {
   const { logout, user, isLoggedIn, isLoading } = useAuth();
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
-
-  // Log auth state changes for debugging
-  useEffect(() => {
-    console.log('Navbar - Auth state changed:', { isLoggedIn, user: user?.name });
-  }, [isLoggedIn, user]);
 
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
@@ -77,15 +73,32 @@ export default function Navbar({ userRole }: NavbarProps) {
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
 
-  const publicNavItems = [
-    { label: 'Home', path: '/' },
-    { label: 'Model Exams', path: '/exams' },
-    { label: 'MOE Exit Exam', path: '/exit-exam' },
-    { label: 'EUEE', path: '/euee' },
-    { label: 'Blueprint', path: '/blueprint' },
-    // { label: 'Blog', path: '/blog' },
-    // { label: 'Scholarship', path: '/scholarships' },
-  ];
+  const [dynamicNavItems, setDynamicNavItems] = useState<{ label: string; path: string }[]>([]);
+
+  useEffect(() => {
+    async function fetchCategories() {
+      try {
+        const { data } = await apiClient.index.getCategories();
+        const categories = (data || []).map((cat: any) => ({
+          label: cat.name,
+          path: `/exams/${cat.slug || cat.name?.toLowerCase().replace(/\s+/g, '-')}`
+        }));
+        
+        setDynamicNavItems([
+          { label: 'Home', path: '/' },
+          ...categories,
+          { label: 'Blueprint', path: '/blueprint' },
+        ]);
+      } catch (error) {
+        console.error("Failed to fetch categories for navbar", error);
+        setDynamicNavItems([
+          { label: 'Home', path: '/' },
+          { label: 'Blueprint', path: '/blueprint' },
+        ]);
+      }
+    }
+    fetchCategories();
+  }, []);
 
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
@@ -94,7 +107,7 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Exams', path: '/student/exam' },
   ];
 
-  const navItems = isLoggedIn && isStudent && isPremium ? premiumStudentNavItems : publicNavItems;
+  const navItems = isLoggedIn && isStudent && isPremium ? premiumStudentNavItems : dynamicNavItems;
 
 
 

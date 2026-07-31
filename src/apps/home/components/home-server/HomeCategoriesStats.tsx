@@ -371,88 +371,99 @@ export default function HomeCategoriesStats({ categories, departments, exams }: 
         <p className="text-gray-600 text-sm sm:text-base md:text-lg">Pick your exam category and customize your learning path</p>
       </div>
 
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6 sm:p-8 md:p-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6] to-[#7c6fe6] rounded-2xl flex items-center justify-center shadow-lg">
-              <BookOpen className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h3 className="text-xl sm:text-2xl font-bold text-gray-900">Choose Your Exam</h3>
-              <p className="text-sm text-gray-500">Select from {categories.length} available categories</p>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-3">
-                Select the exam categories you're interested in.
-              </label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#594fb6] bg-white text-gray-900 font-medium"
-              >
-                <option value="">Select a category</option>
-                {categories.map((cat) => (
-                  <option key={String(cat.id)} value={String(cat.id)}>{cat.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {selectedCategory && (
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-3">Select your department</label>
-                <select
-                  value={selectedDepartment}
-                  onChange={(e) => setSelectedDepartment(e.target.value)}
-                  className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#594fb6] bg-white text-gray-900 font-medium"
-                >
-                  <option value="">Select a department</option>
-                  {filteredDepartments.map((dept) => (
-                    <option key={String(dept.id)} value={String(dept.id)}>{dept.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {selectedDepartment && (
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-3">Select an exam</label>
-                <select
-                  value={selectedExam}
-                  onChange={(e) => setSelectedExam(e.target.value)}
-                  className="w-full p-4 pr-12 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-[#594fb6] bg-white text-gray-900 font-medium"
-                >
-                  <option value="">Select an exam</option>
-                  {filteredExams.map((exam) => (
-                    <option key={exam.id} value={exam.id}>{exam.exam_title || exam.name || exam.title}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          {selectedCategoryData && selectedDepartmentData && selectedExamData && (
-            <div className="mt-8 bg-gradient-to-br from-[#594fb6]/5 to-[#7c6fe6]/5 rounded-2xl p-6 border border-[#594fb6]/10 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <CategoryIcon iconKey={selectedCategoryData.iconKey} className="w-7 h-7 text-[#594fb6]" />
-                <div>
-                  <h4 className="text-lg font-bold text-gray-900">{selectedCategoryData.name}</h4>
-                  <p className="text-sm text-gray-600">{selectedExamData.name}</p>
-                </div>
-              </div>
+      <div className="max-w-6xl mx-auto space-y-8">
+        {/* Category Cards */}
+        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6 sm:p-8">
+          <h3 className="text-xl font-bold text-gray-900 mb-6">Choose an Exam Category</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {categories.map((cat) => (
               <button
-                onClick={() => setIsModeModalOpen(true)}
-                className="bg-[#594fb6] text-white px-6 py-3 rounded-xl font-medium hover:bg-[#4a3fa5] transition-all flex items-center gap-2"
+                key={String(cat.id)}
+                onClick={() => {
+                  setSelectedCategory(String(cat.id));
+                  setSelectedDepartment('');
+                  setSelectedExam('');
+                }}
+                className={`p-4 rounded-2xl border-2 transition-all flex flex-col items-center text-center gap-3 ${
+                  selectedCategory === String(cat.id)
+                    ? 'border-[#594fb6] bg-[#594fb6]/5'
+                    : 'border-gray-200 hover:border-[#594fb6] bg-gray-50'
+                }`}
               >
-                Start Exam <ArrowRight className="w-4 h-4" />
+                <CategoryIcon iconKey={cat.iconKey} className="w-8 h-8 text-[#594fb6]" />
+                <span className="font-semibold text-gray-900">{cat.name}</span>
               </button>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
+
+        {/* Department Cards (Visible when category is selected) */}
+        {selectedCategory && (
+          <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6 sm:p-8">
+            <h3 className="text-xl font-bold text-gray-900 mb-6">Select a Department</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredDepartments.map((dept) => (
+                <button
+                  key={String(dept.id)}
+                  onClick={() => {
+                    setSelectedDepartment(String(dept.id));
+                    setSelectedExam('');
+                  }}
+                  className={`p-4 rounded-xl border transition-all text-left ${
+                    selectedDepartment === String(dept.id)
+                      ? 'border-[#594fb6] bg-[#594fb6]/5'
+                      : 'border-gray-200 hover:border-[#594fb6] hover:bg-gray-50'
+                  }`}
+                >
+                  <span className="font-medium text-gray-800">{dept.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Exam Selection (Visible when department is selected) */}
+        {selectedDepartment && (
+          <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-6 sm:p-8">
+            <h3 className="text-xl font-bold text-gray-900 mb-6">Select an Exam</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {filteredExams.map((exam) => (
+                <button
+                  key={exam.id}
+                  onClick={() => setSelectedExam(exam.id)}
+                  className={`p-4 rounded-xl border transition-all text-left ${
+                    selectedExam === exam.id
+                      ? 'border-[#594fb6] bg-[#594fb6]/5'
+                      : 'border-gray-200 hover:border-[#594fb6] hover:bg-gray-50'
+                  }`}
+                >
+                  <span className="font-medium text-gray-800">{exam.exam_title || exam.name || exam.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Start Exam Button */}
+        {selectedCategoryData && selectedDepartmentData && selectedExamData && (
+          <div className="bg-gradient-to-br from-[#594fb6] to-[#7c6fe6] rounded-3xl p-8 text-white shadow-xl flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-white/20 rounded-2xl">
+                <CategoryIcon iconKey={selectedCategoryData.iconKey} className="w-8 h-8 text-white" />
+              </div>
+              <div>
+                <h4 className="text-xl font-bold">{selectedCategoryData.name}</h4>
+                <p className="text-white/80">{selectedExamData.name}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsModeModalOpen(true)}
+              className="bg-white text-[#594fb6] px-8 py-4 rounded-2xl font-bold hover:bg-gray-100 transition-all flex items-center gap-2 shadow-lg"
+            >
+              Start Exam <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Mode Selection Modal */}
