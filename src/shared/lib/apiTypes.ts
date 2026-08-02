@@ -60,6 +60,9 @@ export interface UpdateProfileData {
   preferences?: string[];
   preferredCategories?: string[];
   preferred_categories?: string[];
+  /** Academic info – confirmed against the live backend: PUT /profile accepts these */
+  department_id?: number | string | null;
+  university_id?: number | string | null;
 }
 
 // ==================== EXAMS ====================

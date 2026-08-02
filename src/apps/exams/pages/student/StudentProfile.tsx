@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff, Zap, Building2, GraduationCap } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
@@ -27,20 +27,14 @@ export default function StudentProfile() {
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState<{ member_since: string; total_exams: number; gaming_points: number; current_rank: number } | null>(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    telegramId: '',
-    preferredCategories: [] as string[],
-  });
-
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [departments, setDepartments] = useState<{ id: number; name: string; college_id: number }[]>([]);
+  const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [plans, setPlans] = useState<any[]>([]);
   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) || plans[0];
-  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -52,6 +46,16 @@ export default function StudentProfile() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    telegramId: '',
+    preferredCategories: [] as string[],
+    department_id: '',
+    university_id: '',
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -59,6 +63,12 @@ export default function StudentProfile() {
         const [profileRes, dashRes] = await Promise.allSettled([
           apiClient.student.getProfile(),
           apiClient.student.getDashboard(),
+        ]);
+
+        // Universities (colleges) + departments come from the public dept-list proxy
+        const [catRes, deptRes] = await Promise.all([
+            apiClient.index.getCategories(),
+            fetch('/api/departments').then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
         ]);
 
         if (profileRes.status === 'fulfilled') {
@@ -74,6 +84,8 @@ export default function StudentProfile() {
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
               preferredCategories: userData.student_exam_preferences || [],
+              department_id: userData.department_id || '',
+              university_id: userData.university_id || '',
             });
             console.log('Form data set:', {
               name: userData.name || '',
@@ -81,6 +93,8 @@ export default function StudentProfile() {
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
               preferredCategories: userData.student_exam_preferences || [],
+              department_id: userData.department_id || '',
+              university_id: userData.university_id || '',
             });
           }
         } else {
@@ -98,10 +112,27 @@ export default function StudentProfile() {
             });
           }
         }
-        const catRes = await apiClient.index.getCategories();
+        
         const rawCats = catRes.data || [];
         if (Array.isArray(rawCats)) {
           setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
+        }
+
+        const rawDepts = deptRes?.data || [];
+        if (Array.isArray(rawDepts)) {
+            const list = rawDepts.filter((d: any) => d && d.id != null && d.name);
+            setDepartments(list.map((d: any) => ({
+                id: Number(d.id),
+                name: String(d.name),
+                college_id: Number(d.college_id || d.college?.id || 0),
+            })));
+            // Derive the university (college) list from each department's embedded college
+            const uniMap = new Map<number, string>();
+            list.forEach((d: any) => {
+                const c = d.college;
+                if (c && c.id != null && c.name) uniMap.set(Number(c.id), String(c.name));
+            });
+            setUniversities([...uniMap.entries()].map(([id, name]) => ({ id, name })));
         }
       } catch (e) {
         console.warn('Profile fetch error:', e);
@@ -112,6 +143,21 @@ export default function StudentProfile() {
 
     fetchData();
   }, []);
+
+  // Departments belonging to the currently selected university (college)
+  const filteredDepartments = formData.university_id
+    ? departments.filter(d => String(d.college_id) === String(formData.university_id))
+    : departments;
+
+  const handleUniversityChange = (id: string) => {
+    // Reset department when switching university if it no longer belongs to it
+    const stillValid = departments.some(d => String(d.college_id) === String(id) && String(d.id) === String(formData.department_id));
+    setFormData({
+      ...formData,
+      university_id: id,
+      department_id: stillValid ? formData.department_id : '',
+    });
+  };
 
   const allCategories = categories.length > 0 ? categories.map(c => c.name) : [
     'General Knowledge',
@@ -192,7 +238,9 @@ export default function StudentProfile() {
         telegram_username: formData.telegramId,
         preferences: formData.preferredCategories,
         preferredCategories: formData.preferredCategories,
-        preferred_categories: formData.preferredCategories
+        preferred_categories: formData.preferredCategories,
+        department_id: formData.department_id ? Number(formData.department_id) : null,
+        university_id: formData.university_id ? Number(formData.university_id) : null,
       });
       
       console.log('Profile update response:', response);
@@ -328,6 +376,51 @@ export default function StudentProfile() {
                       We'll send you exam updates and notifications via Telegram
                     </p>
                   </div>
+
+                  {/* University (College) */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      University / College
+                    </label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <select
+                        value={formData.university_id}
+                        onChange={(e) => handleUniversityChange(e.target.value)}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary bg-white"
+                        disabled={!isEditing}
+                      >
+                        <option value="">Select your university</option>
+                        {universities.map((univ) => (
+                          <option key={univ.id} value={univ.id}>{univ.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Department */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Department
+                    </label>
+                    <div className="relative">
+                      <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <select
+                        value={formData.department_id}
+                        onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary bg-white"
+                        disabled={!isEditing}
+                      >
+                        <option value="">Select your department</option>
+                        {filteredDepartments.map((dept) => (
+                          <option key={dept.id} value={dept.id}>{dept.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {!formData.university_id && (
+                      <p className="text-xs text-gray-500 mt-2">Select a university first to filter departments</p>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -391,37 +484,28 @@ export default function StudentProfile() {
 
           {/* Right Sidebar */}
           <div className="space-y-6">
-            {/* Premium Status */}
-            <div className="bg-linear-to-br from-primary/10 to-indigo-500/10 rounded-xl p-6 border border-primary/20 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
-                <ShieldCheck className="w-20 h-20 text-primary" />
+              {/* Premium Status */}
+              <div className="bg-gradient-to-br from-primary/[0.05] via-white to-primary/[0.02] rounded-xl p-6 border border-primary/20 relative overflow-hidden group hover:border-primary/40 transition-all">
+                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
+                  <ShieldCheck className="w-20 h-20 text-primary" />
+                </div>
+                <h3 className="font-bold text-gray-900 mb-2 relative z-10 flex items-center gap-2">
+                  Premium Status
+                  <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded uppercase tracking-wider">
+                    {premiumPlan?.name || 'Free Plan'}
+                  </span>
+                </h3>
+                <p className="text-sm text-gray-600 mb-6 relative z-10">
+                  Unlock all exams, gaming modes, and AI-powered performance insights to ace your exams.
+                </p>
+                <button 
+                  onClick={() => setIsPremiumModalOpen(true)}
+                  className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white rounded-xl text-sm font-bold transition shadow-lg shadow-primary/20 hover:shadow-primary/30 relative z-10 flex items-center justify-center gap-2"
+                >
+                  <Zap className="w-4 h-4" />
+                  Upgrade to Premium
+                </button>
               </div>
-              <h3 className="font-bold text-black mb-2 relative z-10 flex items-center gap-2">
-                Premium Status
-                <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded uppercase">Free Plan</span>
-              </h3>
-              <p className="text-sm text-gray-600 mb-4 relative z-10">
-                Unlock all exams, gaming modes, and AI-powered performance insights.
-              </p>
-              <button 
-                onClick={() => {
-                  setIsPremiumModalOpen(true);
-                  if (paymentAccounts.length === 0) {
-                    setAccountsLoading(true);
-                    Promise.all([
-                      apiClient.payment.getPaymentAccounts(),
-                      apiClient.payment.getPlans(),
-                    ]).then(([acctRes, planRes]) => {
-                      setPaymentAccounts(acctRes.accounts || []);
-                      setPlans(planRes.plans || []);
-                    }).finally(() => setAccountsLoading(false));
-                  }
-                }}
-                className="w-full py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg text-sm font-bold transition shadow-lg shadow-primary/20 relative z-10"
-              >
-                Upgrade to Premium
-              </button>
-            </div>
             
             {/* Account Stats */}
             <div className="bg-card-bg rounded-xl p-6 border border-gray-200">

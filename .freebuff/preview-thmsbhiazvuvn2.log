@@ -1,0 +1,2769 @@
+
+> ofijan-exam@0.1.0 dev
+> next dev -p 53943
+
+▲ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:53943
+- Network:       http://10.94.38.136:53943
+✓ Ready in 8.8s
+⚠ Slow filesystem detected. The benchmark took 1448ms. If C:\Users\k\Documents\ofijan-new-front\.next/dev is a network drive, consider moving it to a local folder.
+See more: https://nextjs.org/docs/app/guides/local-development
+○ Compiling proxy ...
+- Experiments (use with caution):
+  ✓ optimizeCss
+  · optimizePackageImports
+  · staleTimes
+
+○ Compiling /_not-found/page ...
+ GET /api/events 404 in 92s (next.js: 92s, application-code: 152ms)
+ GET / 200 in 402ms (next.js: 23ms, proxy.ts: 7ms, application-code: 372ms)
+ GET /api/events 404 in 290ms (next.js: 118ms, application-code: 172ms)
+ GET /api/events 404 in 7.1s (next.js: 6.3s, application-code: 850ms)
+ GET / 200 in 902ms (next.js: 50ms, proxy.ts: 15ms, application-code: 837ms)
+ GET /api/events 404 in 807ms (next.js: 350ms, application-code: 457ms)
+ GET / 200 in 282ms (next.js: 14ms, proxy.ts: 16ms, application-code: 252ms)
+ GET /api/events 404 in 122ms (next.js: 29ms, application-code: 93ms)
+ GET / 200 in 309ms (next.js: 124ms, proxy.ts: 13ms, application-code: 172ms)
+ GET /api/events 404 in 8.7s (next.js: 8.6s, application-code: 162ms)
+ GET /api/events 404 in 165ms (next.js: 43ms, application-code: 122ms)
+ GET /api/events 404 in 121ms (next.js: 34ms, application-code: 88ms)
+ GET /api/events 404 in 1860ms (next.js: 1748ms, application-code: 112ms)
+ GET /api/events 404 in 369ms (next.js: 278ms, application-code: 91ms)
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <HotReload globalError={[...]} webSocket={WebSocket} staticIndicatorState={{pathname:null, ...}}>
+      <AppDevOverlayErrorBoundary globalError={[...]}>
+        <ReplaySsrOnlyErrors>
+        <DevRootHTTPAccessFallbackBoundary>
+          <HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>
+            <HTTPAccessFallbackErrorBoundary pathname="/" notFound={<NotAllowedRootHTTPFallbackError>} ...>
+              <RedirectBoundary>
+                <RedirectErrorBoundary router={{...}}>
+                  <Head headCacheNode={{rsc:{...}, ...}}>
+                    <__next_viewport_boundary__>
+                    <MetadataWrapper>
+                      <div
+                        hidden={true}
+-                       bis_skin_checked="1"
+                      >
+                    ...
+                  ...
+                    <link>
+                    <script>
+                    <script>
+                    <script>
+                    <script>
+                    <RootLayout>
+                      <html lang="en" suppressHydrationWarning={true}>
+                        <body className="geist_9c1f..." suppressHydrationWarning={true}>
+                          <SiteShell>
+                            <AuthProvider>
+                              <ShellInner>
+                                <Navbar isLoggedIn={false} userRole={undefined}>
+                                  <nav className={"\n      ..."}>
+                                    <div
+                                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transpar..."
+-                                     bis_skin_checked="1"
+                                    >
+                                    <div
+                                      className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12"
+-                                     bis_skin_checked="1"
+                                    >
+                                      <div
+                                        className="flex justify-between items-center h-16"
+-                                       bis_skin_checked="1"
+                                      >
+                                        <LinkComponent href="/" className="flex items...">
+                                          <a className="flex items..." ref={function} onClick={function onClick} ...>
+                                            <div
+                                              className="relative"
+-                                             bis_skin_checked="1"
+                                            >
+                                              <div
+                                                className="w-10 h-10 flex items-center justify-center transform transi..."
+-                                               bis_skin_checked="1"
+                                              >
+                                              <div
+                                                className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full ..."
+-                                               bis_skin_checked="1"
+                                              >
+                                            ...
+                                        <div
+                                          className="hidden md:flex items-center gap-1"
+-                                         bis_skin_checked="1"
+                                        >
+                                          <LinkComponent href="/" className="px-4 py-2 ...">
+                                            <a className="px-4 py-2 ..." ref={function} onClick={function onClick} ...>
+                                              <div
+                                                className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70..."
+-                                               bis_skin_checked="1"
+                                              >
+                                          <div
+                                            className="relative"
+                                            ref={{current:null}}
+-                                           bis_skin_checked="1"
+                                          >
+                                          ...
+                                          <div
+                                            className="flex items-center gap-2 ml-2"
+-                                           bis_skin_checked="1"
+                                          >
+                                            <div
+                                              className="w-16 h-8 bg-white/10 rounded-lg animate-pulse"
+-                                             bis_skin_checked="1"
+                                            >
+                                            <div
+                                              className="w-20 h-8 bg-white/10 rounded-xl animate-pulse"
+-                                             bis_skin_checked="1"
+                                            >
+                                        ...
+                                <div
+                                  className="pt-16"
+-                                 bis_skin_checked="1"
+                                >
+                                  <div
+                                    className="grow"
+-                                   bis_skin_checked="1"
+                                  >
+                                  <Footer>
+                                    <footer className="bg-[#594fb6]">
+                                      <div
+                                        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16"
+-                                       bis_skin_checked="1"
+                                      >
+                                        <div
+                                          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10"
+-                                         bis_skin_checked="1"
+                                        >
+                                          <div
+                                            className="lg:col-span-2"
+-                                           bis_skin_checked="1"
+                                          >
+                                            <div
+                                              className="flex items-center gap-3 mb-4"
+-                                             bis_skin_checked="1"
+                                            >
+                                              <div
+                                                className="w-10 h-10 rounded-lg overflow-hidden"
+-                                               bis_skin_checked="1"
+                                              >
+                                              ...
+                                            <p>
+                                            <div
+                                              className="flex items-center gap-3 mt-6"
+-                                             bis_skin_checked="1"
+                                            >
+                                          <div
+-                                           bis_skin_checked="1"
+                                          >
+                                          <div
+-                                           bis_skin_checked="1"
+                                          >
+                                          <div
+-                                           bis_skin_checked="1"
+                                          >
+                                            <h4>
+                                            <ul>
+                                            <div
+                                              className="mt-6"
+-                                             bis_skin_checked="1"
+                                            >
+                                        <div
+                                          className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row ite..."
+-                                         bis_skin_checked="1"
+                                        >
+                                ...
+                  ...
+ 
+    at <unknown> (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+    at d (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96462)
+    at f (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96563) (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+[browser] Image with src "/banner/ofijan 2.webp" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+ GET /api/events 404 in 155ms (next.js: 62ms, application-code: 93ms)
+ GET /api/events 404 in 601ms (next.js: 509ms, application-code: 92ms)
+ GET /api/events 404 in 312ms (next.js: 217ms, application-code: 95ms)
+ GET /api/events 404 in 691ms (next.js: 610ms, application-code: 81ms)
+ GET /api/events 404 in 175ms (next.js: 45ms, application-code: 129ms)
+ GET /api/events 404 in 1093ms (next.js: 959ms, application-code: 135ms)
+○ Compiling /api/exam-attempts ...
+ GET /api/events 404 in 1129ms (next.js: 1048ms, application-code: 81ms)
+ POST /api/exam-attempts 200 in 8.7s (next.js: 8.7s, application-code: 25ms)
+ GET /api/events 404 in 572ms (next.js: 459ms, application-code: 113ms)
+ GET /api/events 404 in 415ms (next.js: 306ms, application-code: 109ms)
+ GET /api/events 404 in 151ms (next.js: 47ms, application-code: 105ms)
+ GET /exam/10047?mode=study 200 in 22.1s (proxy.ts: 13ms)
+ POST /api/exam-attempts 200 in 21ms (next.js: 9ms, application-code: 12ms)
+ GET /api/events 404 in 786ms (next.js: 680ms, application-code: 106ms)
+ GET /api/events 404 in 831ms (next.js: 723ms, application-code: 108ms)
+ GET /exam/10047?mode=study 200 in 15.5s (proxy.ts: 32ms)
+ POST /api/exam-attempts 200 in 25ms (next.js: 15ms, application-code: 10ms)
+ GET /exam/10047?mode=study 200 in 198ms (proxy.ts: 30ms)
+ POST /api/exam-attempts 200 in 24ms (next.js: 14ms, application-code: 10ms)
+ GET /api/events 404 in 97ms (next.js: 19ms, application-code: 78ms)
+ GET /api/events 404 in 103ms (next.js: 18ms, application-code: 84ms)
+ GET /api/events 404 in 121ms (next.js: 31ms, application-code: 89ms)
+ GET /api/events 404 in 116ms (next.js: 23ms, application-code: 93ms)
+ GET /api/events 404 in 115ms (next.js: 26ms, application-code: 90ms)
+ GET /api/events 404 in 110ms (next.js: 22ms, application-code: 88ms)
+ GET /api/events 404 in 103ms (next.js: 19ms, application-code: 85ms)
+ GET /exam/10047?mode=study 200 in 42s (proxy.ts: 28ms)
+ POST /api/exam-attempts 200 in 33ms (next.js: 20ms, application-code: 13ms)
+ GET /exam/10047?mode=test 200 in 180ms (proxy.ts: 26ms)
+ POST /api/exam-attempts 200 in 18ms (next.js: 7ms, application-code: 11ms)
+ GET /api/events 404 in 200ms (next.js: 16ms, application-code: 185ms)
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+ GET /exam/10047?mode=test 200 in 7.0s (next.js: 5.7s, proxy.ts: 22ms, application-code: 1271ms)
+ GET /api/events 404 in 176ms (next.js: 47ms, application-code: 129ms)
+ GET /api/events 404 in 106ms (next.js: 13ms, application-code: 93ms)
+ GET /api/events 404 in 132ms (next.js: 18ms, application-code: 114ms)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | } (src/app/exam/[id]/page.tsx:89:31)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | } (src/app/exam/[id]/page.tsx:89:31)
+ GET /api/exam-counts?ids=56 200 in 1383ms (next.js: 153ms, application-code: 1230ms)
+ GET /api/events 404 in 118ms (next.js: 14ms, application-code: 104ms)
+ GET /exam/56/select-mode 200 in 2.4s (next.js: 1682ms, proxy.ts: 5ms, application-code: 743ms)
+ GET / 200 in 612ms (next.js: 290ms, proxy.ts: 6ms, application-code: 315ms)
+ GET /api/events 404 in 93ms (next.js: 20ms, application-code: 74ms)
+ GET /exams/department/50 200 in 1294ms (next.js: 1235ms, proxy.ts: 8ms, application-code: 51ms)
+ GET /api/departments?id=50 200 in 2.5s (next.js: 229ms, application-code: 2.3s)
+ GET /api/exam-counts?ids=56,104,149,153,163,10010,10015,10016,10017,10018,10019 200 in 1350ms (next.js: 7ms, application-code: 1343ms)
+ GET /api/events 404 in 101ms (next.js: 13ms, application-code: 87ms)
+ GET /api/departments?id=50 200 in 1807ms (next.js: 11ms, application-code: 1796ms)
+ GET /api/exam-counts?ids=56,104,149,153,163,10010,10015,10016,10017,10018,10019 200 in 27ms (next.js: 14ms, application-code: 13ms)
+ GET /exam/149/select-mode 200 in 59ms (next.js: 20ms, proxy.ts: 5ms, application-code: 34ms)
+ GET /api/exam-counts?ids=149 200 in 16ms (next.js: 8ms, application-code: 8ms)
+ GET /api/exam-counts?ids=149 200 in 18ms (next.js: 7ms, application-code: 11ms)
+ GET /api/events 404 in 101ms (next.js: 15ms, application-code: 86ms)
+ GET /api/events 404 in 106ms (next.js: 16ms, application-code: 90ms)
+ POST /api/exam-attempts 200 in 19ms (next.js: 6ms, application-code: 12ms)
+ GET /exam/149?mode=study 200 in 75ms (next.js: 23ms, proxy.ts: 8ms, application-code: 44ms)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:89:31)
+    at <unknown> (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+    at d (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96462)
+    at f (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96563)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | } (src/app/exam/[id]/page.tsx:89:31)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:89:31)
+    at <unknown> (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+    at d (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96462)
+    at f (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96563)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | } (src/app/exam/[id]/page.tsx:89:31)
+ GET /api/events 404 in 116ms (next.js: 15ms, application-code: 101ms)
+ GET /exam/56/select-mode 200 in 398ms (next.js: 44ms, proxy.ts: 203ms, application-code: 152ms)
+ GET /api/events 404 in 154ms (next.js: 13ms, application-code: 141ms)
+ GET / 200 in 146ms (next.js: 10ms, proxy.ts: 8ms, application-code: 127ms)
+ GET /api/exam-counts?ids=56 200 in 23ms (next.js: 10ms, application-code: 14ms)
+ GET /api/events 404 in 113ms (next.js: 17ms, application-code: 97ms)
+ GET /api/events 404 in 100ms (next.js: 20ms, application-code: 80ms)
+ GET /api/events 404 in 127ms (next.js: 18ms, application-code: 109ms)
+ GET /api/events 404 in 121ms (next.js: 33ms, application-code: 88ms)
+ GET /api/events 404 in 98ms (next.js: 26ms, application-code: 72ms)
+ GET /api/events 404 in 144ms (next.js: 33ms, application-code: 111ms)
+ GET /api/events 404 in 115ms (next.js: 21ms, application-code: 94ms)
+ GET /api/events 404 in 154ms (next.js: 32ms, application-code: 121ms)
+ GET /api/events 404 in 151ms (next.js: 13ms, application-code: 138ms)
+Error: Route "/exam/[id]" used `params.id`. `params` is a Promise and must be unwrapped with `await` or `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis
+    at PublicExamPage (src\app\exam\[id]\page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | }
+ GET /exam/56?mode=test 200 in 276ms (next.js: 29ms, proxy.ts: 11ms, application-code: 236ms)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | } (src/app/exam/[id]/page.tsx:89:31)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:89:31)
+  87 |   return (
+  88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+> 89 |       <ExamContent id={params.id} />
+     |                               ^
+  90 |     </Suspense>
+  91 |   );
+  92 | } (src/app/exam/[id]/page.tsx:89:31)
+ GET /api/events 404 in 116ms (next.js: 10ms, application-code: 105ms)
+ GET /api/events 404 in 100ms (next.js: 16ms, application-code: 84ms)
+ GET /api/events 404 in 91ms (next.js: 13ms, application-code: 78ms)
+ GET /api/events 404 in 99ms (next.js: 14ms, application-code: 85ms)
+ GET /api/events 404 in 117ms (next.js: 17ms, application-code: 99ms)
+ GET /api/events 404 in 107ms (next.js: 15ms, application-code: 92ms)
+ GET /api/events 404 in 3.4s (next.js: 3.3s, application-code: 118ms)
+ GET /api/events 404 in 325ms (next.js: 242ms, application-code: 83ms)
+ GET /api/events 404 in 132ms (next.js: 14ms, application-code: 118ms)
+ GET /api/events 404 in 144ms (next.js: 15ms, application-code: 129ms)
+ GET /api/events 404 in 125ms (next.js: 13ms, application-code: 112ms)
+ GET /api/events 404 in 104ms (next.js: 22ms, application-code: 83ms)
+ GET /api/events 404 in 100ms (next.js: 15ms, application-code: 85ms)
+ GET /api/events 404 in 298ms (next.js: 15ms, application-code: 283ms)
+ GET / 200 in 631ms (next.js: 10ms, proxy.ts: 9ms, application-code: 613ms)
+ GET /api/events 404 in 294ms (next.js: 39ms, application-code: 254ms)
+ GET /api/events 404 in 192ms (next.js: 19ms, application-code: 173ms)
+ GET /api/events 404 in 125ms (next.js: 18ms, application-code: 107ms)
+ GET /api/events 404 in 186ms (next.js: 14ms, application-code: 172ms)
+ GET /api/events 404 in 99ms (next.js: 14ms, application-code: 85ms)
+ GET /api/events 404 in 110ms (next.js: 12ms, application-code: 97ms)
+ GET /api/events 404 in 104ms (next.js: 14ms, application-code: 90ms)
+ GET /api/events 404 in 90ms (next.js: 13ms, application-code: 77ms)
+ GET /api/events 404 in 98ms (next.js: 11ms, application-code: 87ms)
+ GET /api/events 404 in 119ms (next.js: 14ms, application-code: 105ms)
+ GET /api/events 404 in 165ms (next.js: 18ms, application-code: 147ms)
+ GET /api/events 404 in 102ms (next.js: 13ms, application-code: 89ms)
+ GET /api/events 404 in 148ms (next.js: 17ms, application-code: 130ms)
+ GET /api/events 404 in 97ms (next.js: 12ms, application-code: 86ms)
+ GET /api/events 404 in 99ms (next.js: 15ms, application-code: 83ms)
+ GET /api/events 404 in 119ms (next.js: 37ms, application-code: 82ms)
+ GET /api/events 404 in 104ms (next.js: 11ms, application-code: 92ms)
+ GET /api/events 404 in 131ms (next.js: 24ms, application-code: 107ms)
+ GET /api/events 404 in 107ms (next.js: 20ms, application-code: 88ms)
+ GET /api/events 404 in 102ms (next.js: 14ms, application-code: 88ms)
+ GET /api/events 404 in 110ms (next.js: 24ms, application-code: 86ms)
+ GET /api/events 404 in 136ms (next.js: 10ms, application-code: 126ms)
+ GET /api/events 404 in 100ms (next.js: 14ms, application-code: 86ms)
+ GET /api/events 404 in 108ms (next.js: 11ms, application-code: 97ms)
+ GET /api/events 404 in 103ms (next.js: 18ms, application-code: 85ms)
+ GET /api/events 404 in 125ms (next.js: 28ms, application-code: 97ms)
+ GET /api/events 404 in 93ms (next.js: 15ms, application-code: 79ms)
+ GET /api/events 404 in 129ms (next.js: 23ms, application-code: 107ms)
+ GET /api/events 404 in 91ms (next.js: 13ms, application-code: 78ms)
+ GET /api/events 404 in 174ms (next.js: 16ms, application-code: 159ms)
+ GET /api/events 404 in 174ms (next.js: 15ms, application-code: 159ms)
+ GET /api/events 404 in 152ms (next.js: 47ms, application-code: 105ms)
+ GET /api/events 404 in 105ms (next.js: 15ms, application-code: 89ms)
+ GET /api/events 404 in 94ms (next.js: 14ms, application-code: 79ms)
+ GET /api/events 404 in 114ms (next.js: 26ms, application-code: 89ms)
+ GET /api/events 404 in 106ms (next.js: 15ms, application-code: 91ms)
+ GET /api/events 404 in 90ms (next.js: 13ms, application-code: 77ms)
+ GET /api/events 404 in 132ms (next.js: 12ms, application-code: 120ms)
+ GET /api/events 404 in 141ms (next.js: 15ms, application-code: 126ms)
+ GET /api/events 404 in 112ms (next.js: 12ms, application-code: 100ms)
+ GET /api/events 404 in 176ms (next.js: 14ms, application-code: 162ms)
+ GET /api/events 404 in 104ms (next.js: 14ms, application-code: 91ms)
+ GET /api/events 404 in 104ms (next.js: 15ms, application-code: 89ms)
+ GET /api/events 404 in 115ms (next.js: 16ms, application-code: 99ms)
+ GET /api/events 404 in 109ms (next.js: 16ms, application-code: 93ms)
+ GET /api/events 404 in 123ms (next.js: 15ms, application-code: 107ms)
+ GET /api/events 404 in 114ms (next.js: 17ms, application-code: 97ms)
+ GET /api/events 404 in 131ms (next.js: 15ms, application-code: 116ms)
+ GET /api/events 404 in 127ms (next.js: 15ms, application-code: 112ms)
+ GET /api/events 404 in 138ms (next.js: 17ms, application-code: 121ms)
+ GET /api/events 404 in 147ms (next.js: 19ms, application-code: 129ms)
+ GET /api/events 404 in 105ms (next.js: 14ms, application-code: 91ms)
+ GET /api/events 404 in 99ms (next.js: 15ms, application-code: 84ms)
+ GET /api/events 404 in 105ms (next.js: 17ms, application-code: 88ms)
+ GET /api/events 404 in 100ms (next.js: 12ms, application-code: 88ms)
+ GET /api/events 404 in 119ms (next.js: 19ms, application-code: 100ms)
+ GET /api/events 404 in 109ms (next.js: 24ms, application-code: 85ms)
+ GET /api/events 404 in 130ms (next.js: 27ms, application-code: 102ms)
+ GET /api/events 404 in 97ms (next.js: 19ms, application-code: 78ms)
+ GET /api/events 404 in 115ms (next.js: 26ms, application-code: 89ms)
+ GET /api/events 404 in 108ms (next.js: 18ms, application-code: 90ms)
+ GET /api/events 404 in 140ms (next.js: 13ms, application-code: 127ms)
+ GET /api/events 404 in 128ms (next.js: 21ms, application-code: 106ms)
+ GET /api/events 404 in 115ms (next.js: 22ms, application-code: 92ms)
+ GET /api/events 404 in 111ms (next.js: 14ms, application-code: 97ms)
+ GET /api/events 404 in 107ms (next.js: 17ms, application-code: 90ms)
+ GET /api/events 404 in 102ms (next.js: 11ms, application-code: 91ms)
+ GET /api/events 404 in 136ms (next.js: 27ms, application-code: 109ms)
+ GET /api/events 404 in 114ms (next.js: 19ms, application-code: 95ms)
+ GET /api/events 404 in 142ms (next.js: 14ms, application-code: 127ms)
+ GET /api/events 404 in 103ms (next.js: 14ms, application-code: 89ms)
+ GET /api/events 404 in 112ms (next.js: 18ms, application-code: 93ms)
+ GET /api/events 404 in 89ms (next.js: 13ms, application-code: 76ms)
+ GET /api/events 404 in 112ms (next.js: 18ms, application-code: 94ms)
+ GET /api/events 404 in 102ms (next.js: 11ms, application-code: 90ms)
+ GET /api/events 404 in 102ms (next.js: 15ms, application-code: 87ms)
+ GET /api/events 404 in 107ms (next.js: 11ms, application-code: 97ms)
+ GET /api/events 404 in 109ms (next.js: 24ms, application-code: 86ms)
+ GET /api/events 404 in 121ms (next.js: 24ms, application-code: 98ms)
+ GET /api/events 404 in 96ms (next.js: 10ms, application-code: 86ms)
+ GET /api/events 404 in 139ms (next.js: 13ms, application-code: 127ms)
+ GET /api/events 404 in 151ms (next.js: 15ms, application-code: 136ms)
+ GET /api/events 404 in 115ms (next.js: 22ms, application-code: 93ms)
+ GET /api/events 404 in 101ms (next.js: 12ms, application-code: 89ms)
+ GET /api/events 404 in 117ms (next.js: 19ms, application-code: 99ms)
+ GET /api/events 404 in 103ms (next.js: 19ms, application-code: 84ms)
+ GET /api/events 404 in 107ms (next.js: 12ms, application-code: 95ms)
+ GET /api/events 404 in 116ms (next.js: 13ms, application-code: 103ms)
+ GET /api/events 404 in 128ms (next.js: 21ms, application-code: 107ms)
+ GET /api/events 404 in 101ms (next.js: 17ms, application-code: 84ms)
+ GET /api/events 404 in 112ms (next.js: 27ms, application-code: 85ms)
+ GET /api/events 404 in 106ms (next.js: 12ms, application-code: 94ms)
+ GET /api/events 404 in 202ms (next.js: 21ms, application-code: 181ms)
+ GET /api/events 404 in 87ms (next.js: 12ms, application-code: 75ms)
+ GET /api/events 404 in 126ms (next.js: 17ms, application-code: 109ms)
+ GET /api/events 404 in 110ms (next.js: 23ms, application-code: 87ms)
+ GET /api/events 404 in 106ms (next.js: 15ms, application-code: 91ms)
+✓ Compiled in 4.9s
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+    at Set.forEach (<anonymous>)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+    at Set.forEach (<anonymous>)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+    at Set.forEach (<anonymous>)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+    at Set.forEach (<anonymous>)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+ GET /api/events 404 in 5.5s (next.js: 1907ms, application-code: 3.6s)
+ GET /exam/56?mode=test 200 in 4.4s (next.js: 784ms, proxy.ts: 3.5s, application-code: 181ms)
+ GET / 200 in 7.2s (next.js: 4.5s, proxy.ts: 1241ms, application-code: 1462ms)
+ GET /exam/56?mode=test 200 in 349ms (next.js: 151ms, proxy.ts: 26ms, application-code: 172ms)
+ GET / 200 in 1530ms (next.js: 15ms, proxy.ts: 52ms, application-code: 1462ms)
+ GET / 200 in 1363ms (next.js: 20ms, proxy.ts: 32ms, application-code: 1311ms)
+ GET / 200 in 1363ms (next.js: 114ms, proxy.ts: 32ms, application-code: 1217ms)
+ GET / 200 in 1374ms (next.js: 208ms, proxy.ts: 31ms, application-code: 1135ms)
+ GET / 200 in 1371ms (next.js: 292ms, proxy.ts: 34ms, application-code: 1045ms)
+ GET /exam/56?mode=test 200 in 381ms (next.js: 77ms, proxy.ts: 24ms, application-code: 280ms)
+ GET /exam/56?mode=test 200 in 349ms (next.js: 47ms, proxy.ts: 166ms, application-code: 136ms)
+ GET / 200 in 668ms (next.js: 117ms, proxy.ts: 36ms, application-code: 515ms)
+ GET /exam/56?mode=test 200 in 239ms (next.js: 92ms, proxy.ts: 39ms, application-code: 107ms)
+ GET /exam/56?mode=test 200 in 349ms (next.js: 31ms, proxy.ts: 15ms, application-code: 303ms)
+ GET /exam/56?mode=test 200 in 129ms (next.js: 22ms, proxy.ts: 12ms, application-code: 95ms)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+ GET /api/events 404 in 87ms (next.js: 12ms, application-code: 75ms)
+ GET /api/events 404 in 85ms (next.js: 20ms, application-code: 65ms)
+ GET /api/events 404 in 99ms (next.js: 18ms, application-code: 81ms)
+ GET /api/events 404 in 103ms (next.js: 20ms, application-code: 83ms)
+ GET /api/events 404 in 114ms (next.js: 13ms, application-code: 101ms)
+ GET /api/events 404 in 117ms (next.js: 24ms, application-code: 92ms)
+ GET /api/events 404 in 87ms (next.js: 11ms, application-code: 76ms)
+ GET /api/events 404 in 96ms (next.js: 13ms, application-code: 83ms)
+ GET /api/events 404 in 124ms (next.js: 13ms, application-code: 112ms)
+ GET /api/events 404 in 97ms (next.js: 21ms, application-code: 76ms)
+ GET /api/events 404 in 131ms (next.js: 37ms, application-code: 95ms)
+ GET /api/events 404 in 97ms (next.js: 12ms, application-code: 85ms)
+ GET /api/events 404 in 114ms (next.js: 20ms, application-code: 94ms)
+ GET /api/events 404 in 113ms (next.js: 41ms, application-code: 72ms)
+ GET /api/events 404 in 143ms (next.js: 26ms, application-code: 118ms)
+ GET /api/events 404 in 132ms (next.js: 13ms, application-code: 119ms)
+ GET /api/events 404 in 120ms (next.js: 27ms, application-code: 92ms)
+ GET /api/events 404 in 113ms (next.js: 24ms, application-code: 89ms)
+ GET /api/events 404 in 120ms (next.js: 32ms, application-code: 88ms)
+ GET /api/events 404 in 113ms (next.js: 32ms, application-code: 81ms)
+ GET /api/events 404 in 98ms (next.js: 13ms, application-code: 85ms)
+ GET /api/events 404 in 121ms (next.js: 17ms, application-code: 103ms)
+ GET /api/events 404 in 130ms (next.js: 12ms, application-code: 118ms)
+ GET /api/events 404 in 117ms (next.js: 20ms, application-code: 98ms)
+ GET /api/events 404 in 86ms (next.js: 11ms, application-code: 75ms)
+ GET /api/events 404 in 121ms (next.js: 9ms, application-code: 112ms)
+ GET /api/events 404 in 141ms (next.js: 28ms, application-code: 113ms)
+ GET /api/events 404 in 116ms (next.js: 21ms, application-code: 95ms)
+ GET /api/events 404 in 110ms (next.js: 22ms, application-code: 88ms)
+ GET /api/events 404 in 123ms (next.js: 34ms, application-code: 89ms)
+ GET /api/events 404 in 102ms (next.js: 13ms, application-code: 90ms)
+ GET /api/events 404 in 102ms (next.js: 13ms, application-code: 89ms)
+ GET /api/events 404 in 157ms (next.js: 15ms, application-code: 142ms)
+ GET /api/events 404 in 98ms (next.js: 12ms, application-code: 86ms)
+ GET /api/events 404 in 126ms (next.js: 31ms, application-code: 95ms)
+ GET /api/events 404 in 131ms (next.js: 16ms, application-code: 115ms)
+ GET /api/events 404 in 138ms (next.js: 23ms, application-code: 114ms)
+ GET /api/events 404 in 103ms (next.js: 18ms, application-code: 85ms)
+ GET /api/events 404 in 102ms (next.js: 10ms, application-code: 92ms)
+ GET /api/events 404 in 135ms (next.js: 14ms, application-code: 121ms)
+ GET /exams/department/138 200 in 1295ms (next.js: 1133ms, proxy.ts: 9ms, application-code: 153ms)
+ GET /api/events 404 in 226ms (next.js: 26ms, application-code: 200ms)
+ GET /api/departments?id=138 200 in 3.6s (next.js: 336ms, application-code: 3.2s)
+ GET /api/departments?id=138 200 in 1122ms (next.js: 14ms, application-code: 1108ms)
+ GET /api/events 404 in 125ms (next.js: 16ms, application-code: 109ms)
+ GET / 200 in 218ms (next.js: 8ms, proxy.ts: 12ms, application-code: 198ms)
+ GET /api/events 404 in 144ms (next.js: 18ms, application-code: 126ms)
+ GET /api/events 404 in 221ms (next.js: 29ms, application-code: 192ms)
+ GET /api/events 404 in 144ms (next.js: 16ms, application-code: 127ms)
+ GET /api/events 404 in 134ms (next.js: 22ms, application-code: 112ms)
+ GET /api/events 404 in 171ms (next.js: 22ms, application-code: 149ms)
+ GET /api/events 404 in 120ms (next.js: 22ms, application-code: 98ms)
+ GET /api/events 404 in 112ms (next.js: 23ms, application-code: 89ms)
+ GET /api/events 404 in 110ms (next.js: 16ms, application-code: 94ms)
+ GET /api/events 404 in 112ms (next.js: 15ms, application-code: 97ms)
+ GET /api/events 404 in 99ms (next.js: 13ms, application-code: 86ms)
+ GET /api/events 404 in 117ms (next.js: 20ms, application-code: 97ms)
+ GET /api/events 404 in 129ms (next.js: 15ms, application-code: 114ms)
+ GET /api/events 404 in 101ms (next.js: 11ms, application-code: 90ms)
+ GET /api/events 404 in 160ms (next.js: 34ms, application-code: 126ms)
+ GET /api/events 404 in 120ms (next.js: 33ms, application-code: 87ms)
+ GET /api/events 404 in 127ms (next.js: 16ms, application-code: 110ms)
+ GET /api/events 404 in 376ms (next.js: 18ms, application-code: 358ms)
+ GET /api/events 404 in 107ms (next.js: 23ms, application-code: 84ms)
+ GET /api/events 404 in 106ms (next.js: 21ms, application-code: 85ms)
+ GET /api/events 404 in 135ms (next.js: 14ms, application-code: 121ms)
+ GET /api/events 404 in 119ms (next.js: 13ms, application-code: 106ms)
+ GET /api/events 404 in 147ms (next.js: 14ms, application-code: 133ms)
+ GET /api/events 404 in 100ms (next.js: 24ms, application-code: 76ms)
+ GET /api/events 404 in 126ms (next.js: 35ms, application-code: 92ms)
+ GET /api/events 404 in 130ms (next.js: 38ms, application-code: 92ms)
+ GET /api/events 404 in 107ms (next.js: 22ms, application-code: 85ms)
+ GET /api/events 404 in 141ms (next.js: 15ms, application-code: 125ms)
+ GET /api/events 404 in 115ms (next.js: 16ms, application-code: 99ms)
+ GET /api/events 404 in 174ms (next.js: 23ms, application-code: 151ms)
+ GET /api/events 404 in 101ms (next.js: 17ms, application-code: 85ms)
+ GET /api/events 404 in 101ms (next.js: 16ms, application-code: 85ms)
+ GET /api/events 404 in 146ms (next.js: 21ms, application-code: 125ms)
+ GET /api/events 404 in 112ms (next.js: 24ms, application-code: 88ms)
+ GET /api/events 404 in 100ms (next.js: 21ms, application-code: 79ms)
+ GET /api/events 404 in 98ms (next.js: 10ms, application-code: 88ms)
+ GET /api/events 404 in 109ms (next.js: 18ms, application-code: 91ms)
+ GET /api/events 404 in 108ms (next.js: 16ms, application-code: 92ms)
+ GET /api/events 404 in 113ms (next.js: 24ms, application-code: 90ms)
+ GET /api/events 404 in 113ms (next.js: 22ms, application-code: 90ms)
+ GET /api/events 404 in 106ms (next.js: 10ms, application-code: 96ms)
+ GET /api/events 404 in 137ms (next.js: 46ms, application-code: 91ms)
+ GET /api/events 404 in 97ms (next.js: 17ms, application-code: 80ms)
+ GET /api/events 404 in 116ms (next.js: 24ms, application-code: 93ms)
+ GET /api/events 404 in 234ms (next.js: 13ms, application-code: 220ms)
+ GET /api/events 404 in 172ms (next.js: 13ms, application-code: 160ms)
+ GET /api/events 404 in 94ms (next.js: 12ms, application-code: 81ms)
+ GET /api/events 404 in 84ms (next.js: 12ms, application-code: 72ms)
+ GET /api/events 404 in 149ms (next.js: 27ms, application-code: 123ms)
+ GET /api/events 404 in 86ms (next.js: 12ms, application-code: 75ms)
+ GET /api/events 404 in 96ms (next.js: 14ms, application-code: 81ms)
+ GET /api/events 404 in 100ms (next.js: 19ms, application-code: 81ms)
+ GET /api/events 404 in 96ms (next.js: 15ms, application-code: 81ms)
+ GET /api/events 404 in 159ms (next.js: 41ms, application-code: 119ms)
+ GET /api/events 404 in 131ms (next.js: 25ms, application-code: 105ms)
+ GET /api/events 404 in 135ms (next.js: 12ms, application-code: 123ms)
+ GET /api/events 404 in 111ms (next.js: 11ms, application-code: 100ms)
+ GET /api/events 404 in 124ms (next.js: 19ms, application-code: 105ms)
+ GET /api/events 404 in 118ms (next.js: 33ms, application-code: 85ms)
+ GET /api/events 404 in 155ms (next.js: 28ms, application-code: 127ms)
+ GET /api/events 404 in 121ms (next.js: 14ms, application-code: 107ms)
+ GET /exams/department/50 200 in 107ms (next.js: 25ms, proxy.ts: 12ms, application-code: 69ms)
+ GET /api/events 404 in 129ms (next.js: 16ms, application-code: 113ms)
+ GET /api/departments?id=50 200 in 2.9s (next.js: 28ms, application-code: 2.9s)
+ GET /api/departments?id=50 200 in 3.8s (next.js: 5ms, application-code: 3.8s)
+ GET /api/events 404 in 120ms (next.js: 17ms, application-code: 103ms)
+ GET /api/exam-counts?ids=56,104,149,153,163,10010,10015,10016,10017,10018,10019 200 in 4.5s (next.js: 2.2s, application-code: 2.3s)
+ GET /api/exam-counts?ids=56,104,149,153,163,10010,10015,10016,10017,10018,10019 200 in 16ms (next.js: 7ms, application-code: 9ms)
+ GET /exam/163/select-mode 200 in 1658ms (next.js: 1458ms, proxy.ts: 5ms, application-code: 195ms)
+ GET /api/events 404 in 163ms (next.js: 23ms, application-code: 140ms)
+ GET /api/exam-counts?ids=163 200 in 16ms (next.js: 7ms, application-code: 9ms)
+ GET /api/exam-counts?ids=163 200 in 14ms (next.js: 4ms, application-code: 10ms)
+ GET /api/events 404 in 96ms (next.js: 13ms, application-code: 83ms)
+ POST /api/exam-attempts 200 in 681ms (next.js: 668ms, application-code: 13ms)
+ GET /exam/163?mode=study 200 in 95ms (next.js: 21ms, proxy.ts: 17ms, application-code: 57ms)
+ GET /api/events 404 in 111ms (next.js: 13ms, application-code: 98ms)
+ GET /api/events 404 in 98ms (next.js: 17ms, application-code: 81ms)
+ GET /api/events 404 in 198ms (next.js: 19ms, application-code: 179ms)
+ GET /api/events 404 in 110ms (next.js: 13ms, application-code: 97ms)
+ GET /api/events 404 in 103ms (next.js: 20ms, application-code: 82ms)
+ GET /api/events 404 in 108ms (next.js: 24ms, application-code: 84ms)
+ GET /api/events 404 in 106ms (next.js: 14ms, application-code: 91ms)
+ GET /api/events 404 in 130ms (next.js: 25ms, application-code: 105ms)
+ GET /api/events 404 in 85ms (next.js: 13ms, application-code: 72ms)
+ GET /api/events 404 in 106ms (next.js: 23ms, application-code: 83ms)
+ GET /api/events 404 in 129ms (next.js: 20ms, application-code: 109ms)
+ GET /api/events 404 in 82ms (next.js: 12ms, application-code: 70ms)
+ GET / 200 in 210ms (next.js: 9ms, proxy.ts: 7ms, application-code: 195ms)
+ GET /api/events 404 in 165ms (next.js: 16ms, application-code: 148ms)
+ GET /api/events 404 in 218ms (next.js: 18ms, application-code: 200ms)
+ GET /api/events 404 in 134ms (next.js: 14ms, application-code: 120ms)
+ GET /api/events 404 in 101ms (next.js: 12ms, application-code: 89ms)
+ GET /api/events 404 in 119ms (next.js: 33ms, application-code: 85ms)
+ GET /api/events 404 in 108ms (next.js: 15ms, application-code: 93ms)
+ GET /api/events 404 in 106ms (next.js: 10ms, application-code: 96ms)
+ GET /api/events 404 in 102ms (next.js: 18ms, application-code: 84ms)
+ GET /api/events 404 in 137ms (next.js: 22ms, application-code: 115ms)
+ GET /api/events 404 in 117ms (next.js: 21ms, application-code: 96ms)
+ GET /api/events 404 in 121ms (next.js: 27ms, application-code: 94ms)
+ GET /api/events 404 in 125ms (next.js: 23ms, application-code: 102ms)
+ GET /api/events 404 in 117ms (next.js: 23ms, application-code: 94ms)
+ GET /api/events 404 in 95ms (next.js: 10ms, application-code: 84ms)
+ GET /api/events 404 in 137ms (next.js: 17ms, application-code: 120ms)
+ GET /api/events 404 in 155ms (next.js: 19ms, application-code: 136ms)
+ GET /api/events 404 in 141ms (next.js: 25ms, application-code: 116ms)
+ GET /api/events 404 in 108ms (next.js: 17ms, application-code: 91ms)
+ GET /api/events 404 in 143ms (next.js: 17ms, application-code: 126ms)
+ GET /api/events 404 in 124ms (next.js: 14ms, application-code: 109ms)
+ GET /api/events 404 in 122ms (next.js: 23ms, application-code: 99ms)
+ GET /api/events 404 in 111ms (next.js: 23ms, application-code: 88ms)
+ GET /api/events 404 in 120ms (next.js: 17ms, application-code: 103ms)
+ GET /api/events 404 in 119ms (next.js: 17ms, application-code: 102ms)
+ GET /api/events 404 in 98ms (next.js: 11ms, application-code: 87ms)
+ GET /api/events 404 in 137ms (next.js: 14ms, application-code: 123ms)
+ GET /api/events 404 in 95ms (next.js: 11ms, application-code: 84ms)
+ GET /api/events 404 in 106ms (next.js: 13ms, application-code: 93ms)
+ GET /api/events 404 in 101ms (next.js: 11ms, application-code: 90ms)
+ GET /api/events 404 in 616ms (next.js: 451ms, application-code: 166ms)
+ GET /register 200 in 873ms (next.js: 763ms, proxy.ts: 12ms, application-code: 99ms)
+ GET /api/events 404 in 135ms (next.js: 31ms, application-code: 104ms)
+ GET /api/events 404 in 180ms (next.js: 26ms, application-code: 154ms)
+ GET /api/events 404 in 133ms (next.js: 22ms, application-code: 111ms)
+ GET /api/events 404 in 94ms (next.js: 13ms, application-code: 81ms)
+ GET /api/events 404 in 134ms (next.js: 36ms, application-code: 98ms)
+○ Compiling /api/auth/register ...
+ GET /api/events 404 in 192ms (next.js: 13ms, application-code: 179ms)
+ GET /api/events 404 in 393ms (next.js: 297ms, application-code: 95ms)
+ GET /api/events 404 in 89ms (next.js: 10ms, application-code: 79ms)
+ GET /api/events 404 in 227ms (next.js: 21ms, application-code: 206ms)
+ GET /api/events 404 in 499ms (next.js: 382ms, application-code: 116ms)
+ GET /api/events 404 in 154ms (next.js: 13ms, application-code: 141ms)
+ GET /api/events 404 in 170ms (next.js: 44ms, application-code: 126ms)
+ POST /api/auth/register 422 in 49s (next.js: 48s, application-code: 1395ms)
+ GET /api/events 404 in 134ms (next.js: 20ms, application-code: 114ms)
+ GET /api/events 404 in 99ms (next.js: 18ms, application-code: 82ms)
+ GET /api/events 404 in 99ms (next.js: 12ms, application-code: 87ms)
+ GET /api/events 404 in 125ms (next.js: 19ms, application-code: 106ms)
+ GET /api/events 404 in 140ms (next.js: 13ms, application-code: 127ms)
+ GET /api/events 404 in 99ms (next.js: 14ms, application-code: 86ms)
+ GET /api/events 404 in 100ms (next.js: 18ms, application-code: 83ms)
+ GET /api/events 404 in 109ms (next.js: 13ms, application-code: 96ms)
+ GET /api/events 404 in 119ms (next.js: 11ms, application-code: 108ms)
+ GET /api/events 404 in 222ms (next.js: 29ms, application-code: 193ms)
+ GET /api/events 404 in 113ms (next.js: 26ms, application-code: 88ms)
+ GET /api/events 404 in 134ms (next.js: 17ms, application-code: 118ms)
+ GET /api/events 404 in 143ms (next.js: 20ms, application-code: 123ms)
+ POST /api/auth/register 422 in 2.2s (next.js: 6ms, application-code: 2.2s)
+ GET /api/events 404 in 160ms (next.js: 22ms, application-code: 138ms)
+ GET /login 200 in 1890ms (next.js: 1497ms, proxy.ts: 10ms, application-code: 383ms)
+ GET /api/events 404 in 197ms (next.js: 22ms, application-code: 175ms)
+ GET /api/events 404 in 175ms (next.js: 27ms, application-code: 148ms)
+ POST /api/auth/login 200 in 2.9s (next.js: 1986ms, application-code: 932ms)
+ GET /api/events 404 in 164ms (next.js: 22ms, application-code: 142ms)
+○ Compiling /student/dashboard ...
+ GET /api/events 404 in 120ms (next.js: 18ms, application-code: 102ms)
+ GET /api/events 404 in 177ms (next.js: 99ms, application-code: 78ms)
+ GET /api/events 404 in 132ms (next.js: 28ms, application-code: 104ms)
+ GET / 200 in 197ms (next.js: 23ms, proxy.ts: 9ms, application-code: 165ms)
+ GET /api/events 404 in 398ms (next.js: 136ms, application-code: 261ms)
+ GET /api/events 404 in 169ms (next.js: 86ms, application-code: 83ms)
+ GET /api/events 404 in 441ms (next.js: 313ms, application-code: 127ms)
+ GET /api/events 404 in 185ms (next.js: 51ms, application-code: 134ms)
+ GET /api/events 404 in 433ms (next.js: 351ms, application-code: 81ms)
+ GET /exam/56?mode=test 200 in 2.6s (next.js: 54ms, proxy.ts: 10ms, application-code: 2.6s)
+ GET /exam/56?mode=test 200 in 2.2s (next.js: 915ms, proxy.ts: 1190ms, application-code: 120ms)
+ GET /exam/56?mode=test 200 in 3.0s (next.js: 24ms, proxy.ts: 11ms, application-code: 3.0s)
+ GET /api/events 404 in 2.9s (next.js: 322ms, application-code: 2.6s)
+ GET /exam/56?mode=test 200 in 2.9s (next.js: 2.8s, proxy.ts: 31ms, application-code: 97ms)
+ GET /exam/56?mode=test 200 in 164ms (next.js: 82ms, proxy.ts: 16ms, application-code: 67ms)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+[browser] A param property was accessed directly with `params.id`. `params` is a Promise and must be unwrapped with `React.use()` before accessing its properties. Learn more: https://nextjs.org/docs/messages/sync-dynamic-apis 
+    at PublicExamPage (src/app/exam/[id]/page.tsx:88:58)
+  86 | export default function PublicExamPage({ params }: { params: { id: string } }) {
+  87 |   return (
+> 88 |     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+     |                                                          ^
+  89 |       <ExamContent id={params.id} />
+  90 |     </Suspense>
+  91 |   ); (src/app/exam/[id]/page.tsx:88:58)
+ GET /api/events 404 in 131ms (next.js: 28ms, application-code: 103ms)
+ GET /api/events 404 in 271ms (next.js: 189ms, application-code: 83ms)
+ GET /api/events 404 in 151ms (next.js: 58ms, application-code: 93ms)
+ GET /api/events 404 in 316ms (next.js: 15ms, application-code: 301ms)
+ GET /student/profile 200 in 33.9s (next.js: 32.8s, proxy.ts: 525ms, application-code: 611ms)
+ GET /student/profile 200 in 3.2s (next.js: 2.7s, proxy.ts: 8ms, application-code: 563ms)
+ GET / 200 in 1314ms (next.js: 649ms, proxy.ts: 8ms, application-code: 657ms)
+ GET / 200 in 447ms (next.js: 16ms, proxy.ts: 28ms, application-code: 403ms)
+ GET / 200 in 235ms (next.js: 14ms, proxy.ts: 22ms, application-code: 199ms)
+ GET /api/events 404 in 1294ms (next.js: 14ms, application-code: 1280ms)
+ GET /student/dashboard 200 in 92s (next.js: 88s, proxy.ts: 17ms, application-code: 3.4s)
+ GET /student/dashboard 200 in 72s (next.js: 68s, proxy.ts: 12ms, application-code: 3.3s)
+ GET / 200 in 1789ms (next.js: 210ms, proxy.ts: 10ms, application-code: 1569ms)
+ GET / 200 in 1399ms (next.js: 44ms, proxy.ts: 19ms, application-code: 1336ms)
+ GET /student/dashboard 200 in 47s (next.js: 42s, proxy.ts: 7ms, application-code: 5.1s)
+ GET /api/events 404 in 173ms (next.js: 25ms, application-code: 148ms)
+ GET /api/events 404 in 89ms (next.js: 14ms, application-code: 75ms)
+ GET /api/events 404 in 125ms (next.js: 24ms, application-code: 101ms)
+ GET /api/events 404 in 140ms (next.js: 42ms, application-code: 98ms)
+ GET /api/events 404 in 105ms (next.js: 16ms, application-code: 90ms)
+ GET /api/events 404 in 181ms (next.js: 15ms, application-code: 167ms)
+ GET /api/events 404 in 108ms (next.js: 15ms, application-code: 93ms)
+ GET /api/events 404 in 140ms (next.js: 12ms, application-code: 128ms)
+ GET /api/events 404 in 92ms (next.js: 14ms, application-code: 78ms)
+ GET /api/events 404 in 133ms (next.js: 15ms, application-code: 118ms)
+ GET /api/events 404 in 98ms (next.js: 13ms, application-code: 85ms)
+ GET /api/events 404 in 217ms (next.js: 10ms, application-code: 207ms)
+ GET /api/events 404 in 112ms (next.js: 20ms, application-code: 92ms)
+ GET /api/events 404 in 112ms (next.js: 22ms, application-code: 91ms)
+ GET /api/events 404 in 117ms (next.js: 22ms, application-code: 95ms)
+ GET /api/events 404 in 121ms (next.js: 16ms, application-code: 105ms)
+ GET /api/events 404 in 102ms (next.js: 11ms, application-code: 91ms)
+ GET /api/events 404 in 142ms (next.js: 24ms, application-code: 118ms)
+ GET /api/events 404 in 114ms (next.js: 25ms, application-code: 89ms)
+ GET /api/events 404 in 112ms (next.js: 17ms, application-code: 95ms)
+ GET /api/events 404 in 459ms (next.js: 25ms, application-code: 434ms)
+ GET /api/events 404 in 123ms (next.js: 17ms, application-code: 106ms)
+ GET /api/events 404 in 99ms (next.js: 11ms, application-code: 87ms)
+ GET /api/events 404 in 203ms (next.js: 16ms, application-code: 187ms)
+ GET /api/events 404 in 104ms (next.js: 11ms, application-code: 94ms)
+ GET /api/events 404 in 253ms (next.js: 12ms, application-code: 242ms)
+ GET /api/events 404 in 128ms (next.js: 11ms, application-code: 117ms)
+ GET /api/events 404 in 142ms (next.js: 26ms, application-code: 117ms)
+ GET /api/events 404 in 127ms (next.js: 20ms, application-code: 106ms)
+ GET /api/events 404 in 116ms (next.js: 12ms, application-code: 104ms)
+ GET /api/events 404 in 130ms (next.js: 18ms, application-code: 112ms)
+ GET /api/events 404 in 135ms (next.js: 18ms, application-code: 116ms)
+ GET /api/events 404 in 107ms (next.js: 14ms, application-code: 93ms)
+ GET /api/events 404 in 188ms (next.js: 33ms, application-code: 155ms)
+ GET /api/events 404 in 134ms (next.js: 24ms, application-code: 110ms)
+ GET /api/events 404 in 107ms (next.js: 13ms, application-code: 94ms)
+ GET /api/events 404 in 112ms (next.js: 14ms, application-code: 98ms)
+ GET /api/events 404 in 100ms (next.js: 12ms, application-code: 88ms)
+ GET /api/events 404 in 119ms (next.js: 19ms, application-code: 99ms)
+ GET /api/events 404 in 116ms (next.js: 17ms, application-code: 99ms)
+ GET /api/events 404 in 128ms (next.js: 30ms, application-code: 99ms)
+ GET / 200 in 1431ms (next.js: 119ms, proxy.ts: 44ms, application-code: 1267ms)
+ GET /api/events 404 in 125ms (next.js: 11ms, application-code: 114ms)
+ GET /api/events 404 in 97ms (next.js: 14ms, application-code: 83ms)
+ GET / 200 in 332ms (next.js: 12ms, proxy.ts: 6ms, application-code: 314ms)
+ GET /api/events 404 in 98ms (next.js: 16ms, application-code: 82ms)
+ GET /api/events 404 in 175ms (next.js: 25ms, application-code: 149ms)
+ GET /api/events 404 in 147ms (next.js: 18ms, application-code: 129ms)
+ GET /api/events 404 in 218ms (next.js: 17ms, application-code: 201ms)
+ GET /api/events 404 in 117ms (next.js: 27ms, application-code: 90ms)
+ GET /api/events 404 in 232ms (next.js: 23ms, application-code: 209ms)
+ GET /api/events 404 in 111ms (next.js: 14ms, application-code: 98ms)
+ GET /api/events 404 in 110ms (next.js: 21ms, application-code: 89ms)
+ GET /api/events 404 in 108ms (next.js: 20ms, application-code: 88ms)
+ GET /api/events 404 in 118ms (next.js: 16ms, application-code: 101ms)
+ GET /api/events 404 in 146ms (next.js: 13ms, application-code: 132ms)
+ GET /api/events 404 in 95ms (next.js: 13ms, application-code: 82ms)
+ GET /api/events 404 in 182ms (next.js: 12ms, application-code: 170ms)
+ GET /api/events 404 in 117ms (next.js: 22ms, application-code: 95ms)
+ GET /api/events 404 in 146ms (next.js: 14ms, application-code: 133ms)
+ GET /api/events 404 in 119ms (next.js: 16ms, application-code: 104ms)
+ GET /api/events 404 in 90ms (next.js: 12ms, application-code: 77ms)
+ GET /api/events 404 in 120ms (next.js: 15ms, application-code: 105ms)
+ GET /api/events 404 in 97ms (next.js: 12ms, application-code: 85ms)
+ GET /api/events 404 in 380ms (next.js: 258ms, application-code: 122ms)
+ GET /api/events 404 in 340ms (next.js: 239ms, application-code: 102ms)
+ GET /api/events 404 in 101ms (next.js: 12ms, application-code: 89ms)
+ GET /api/events 404 in 127ms (next.js: 22ms, application-code: 105ms)
+ GET /api/events 404 in 111ms (next.js: 10ms, application-code: 101ms)
+ GET /api/events 404 in 108ms (next.js: 12ms, application-code: 96ms)
+ GET /api/events 404 in 158ms (next.js: 16ms, application-code: 141ms)
+ GET /api/events 404 in 132ms (next.js: 10ms, application-code: 122ms)
+ GET /api/events 404 in 102ms (next.js: 11ms, application-code: 91ms)
+ GET /api/events 404 in 104ms (next.js: 13ms, application-code: 91ms)
+ GET /api/events 404 in 137ms (next.js: 20ms, application-code: 117ms)
+ GET /api/events 404 in 126ms (next.js: 35ms, application-code: 91ms)
+ GET /api/events 404 in 123ms (next.js: 23ms, application-code: 100ms)
+ GET /api/events 404 in 107ms (next.js: 19ms, application-code: 88ms)
+ GET /api/events 404 in 164ms (next.js: 15ms, application-code: 149ms)
+ GET /api/events 404 in 113ms (next.js: 23ms, application-code: 89ms)
+ GET /api/events 404 in 176ms (next.js: 36ms, application-code: 140ms)
+ GET /api/events 404 in 190ms (next.js: 25ms, application-code: 165ms)
+ GET /api/events 404 in 131ms (next.js: 35ms, application-code: 97ms)
+ GET /api/events 404 in 130ms (next.js: 32ms, application-code: 98ms)
+ GET /api/events 404 in 135ms (next.js: 29ms, application-code: 106ms)
+ GET /api/events 404 in 299ms (next.js: 29ms, application-code: 270ms)
+ GET /api/events 404 in 111ms (next.js: 19ms, application-code: 92ms)
+ GET /api/events 404 in 96ms (next.js: 14ms, application-code: 82ms)
+ GET /api/events 404 in 104ms (next.js: 15ms, application-code: 89ms)
+ GET /api/events 404 in 168ms (next.js: 17ms, application-code: 152ms)
+ GET /api/events 404 in 91ms (next.js: 11ms, application-code: 80ms)
+ GET /api/events 404 in 124ms (next.js: 27ms, application-code: 98ms)
+ GET /api/events 404 in 136ms (next.js: 20ms, application-code: 116ms)
+ GET /api/events 404 in 132ms (next.js: 16ms, application-code: 116ms)
+ GET /api/events 404 in 97ms (next.js: 12ms, application-code: 86ms)
+ GET /api/events 404 in 141ms (next.js: 22ms, application-code: 120ms)
+ GET /api/events 404 in 118ms (next.js: 23ms, application-code: 95ms)
+ GET /api/events 404 in 102ms (next.js: 18ms, application-code: 84ms)
+✓ Compiled in 449ms
+ GET / 200 in 3.1s (next.js: 1076ms, proxy.ts: 1778ms, application-code: 265ms)
+ GET /student/profile 200 in 7.4s (next.js: 5.5s, proxy.ts: 1783ms, application-code: 110ms)
+ GET /api/events 404 in 4.3s (next.js: 285ms, application-code: 4.0s)
+ GET /api/events 404 in 135ms (next.js: 13ms, application-code: 121ms)
+✓ Compiled in 3.6s
+ GET /student/profile 200 in 648ms (next.js: 240ms, proxy.ts: 339ms, application-code: 69ms)
+ GET / 200 in 774ms (next.js: 161ms, proxy.ts: 109ms, application-code: 504ms)
+ GET /api/events 404 in 342ms (next.js: 32ms, application-code: 311ms)
+✓ Compiled in 269ms
+ GET /student/profile 200 in 603ms (next.js: 160ms, proxy.ts: 248ms, application-code: 195ms)
+ GET / 200 in 743ms (next.js: 127ms, proxy.ts: 125ms, application-code: 492ms)
+ GET /api/events 404 in 258ms (next.js: 31ms, application-code: 227ms)
+ GET /api/events 404 in 89ms (next.js: 15ms, application-code: 74ms)
+ GET /api/events 404 in 179ms (next.js: 15ms, application-code: 165ms)
+ GET /api/events 404 in 98ms (next.js: 17ms, application-code: 81ms)
+✓ Compiled in 488ms
+ GET /student/profile 200 in 687ms (next.js: 469ms, proxy.ts: 146ms, application-code: 72ms)
+ GET / 200 in 698ms (next.js: 227ms, proxy.ts: 146ms, application-code: 325ms)
+ GET /api/events 404 in 387ms (next.js: 43ms, application-code: 344ms)
+ GET /api/events 404 in 96ms (next.js: 16ms, application-code: 80ms)
+ GET /api/events 404 in 143ms (next.js: 27ms, application-code: 116ms)
+ GET /api/events 404 in 308ms (next.js: 217ms, application-code: 90ms)
+ GET /api/events 404 in 101ms (next.js: 22ms, application-code: 79ms)
+ GET /api/events 404 in 112ms (next.js: 19ms, application-code: 94ms)
+ GET /api/events 404 in 105ms (next.js: 11ms, application-code: 94ms)
+ GET /api/events 404 in 120ms (next.js: 11ms, application-code: 109ms)
+ GET /api/events 404 in 114ms (next.js: 15ms, application-code: 99ms)
+ GET /api/events 404 in 110ms (next.js: 14ms, application-code: 96ms)
+ GET /api/events 404 in 94ms (next.js: 14ms, application-code: 80ms)
+ GET /api/events 404 in 106ms (next.js: 11ms, application-code: 95ms)
+ GET /api/events 404 in 158ms (next.js: 33ms, application-code: 125ms)
+ GET /api/events 404 in 112ms (next.js: 26ms, application-code: 86ms)
+ GET /api/events 404 in 117ms (next.js: 16ms, application-code: 101ms)
+ GET /api/events 404 in 88ms (next.js: 12ms, application-code: 76ms)
+ GET /api/events 404 in 168ms (next.js: 16ms, application-code: 151ms)
+ GET /api/events 404 in 115ms (next.js: 17ms, application-code: 97ms)
+ GET /api/events 404 in 123ms (next.js: 19ms, application-code: 105ms)
+ GET /api/events 404 in 100ms (next.js: 16ms, application-code: 84ms)
+ GET /api/events 404 in 102ms (next.js: 18ms, application-code: 84ms)
+ GET /api/events 404 in 116ms (next.js: 14ms, application-code: 102ms)
+ GET /api/events 404 in 115ms (next.js: 14ms, application-code: 101ms)
+ GET /api/events 404 in 115ms (next.js: 18ms, application-code: 97ms)
+ GET /api/events 404 in 2.1s (next.js: 1848ms, application-code: 224ms)
+✓ Compiled in 6.6s
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /student/profile 200 in 1444ms (next.js: 182ms, proxy.ts: 118ms, application-code: 1143ms)
+ GET /student/profile 200 in 528ms (next.js: 18ms, proxy.ts: 15ms, application-code: 495ms)
+ GET / 200 in 1463ms (next.js: 381ms, proxy.ts: 116ms, application-code: 965ms)
+[browser] Uncaught ReferenceError: Zap is not defined
+    at StudentProfile (src/apps/exams/pages/student/StudentProfile.tsx:486:20)
+    at StudentProfilePage (src\app\student\profile\page.tsx:4:10)
+  484 |                   className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark ho...
+  485 |                 >
+> 486 |                   <Zap className="w-4 h-4" />
+      |                    ^
+  487 |                   Upgrade to Premium
+  488 |                 </button>
+  489 |               </div>
+ GET /api/events 404 in 981ms (next.js: 818ms, application-code: 163ms)
+ GET /api/events 404 in 155ms (next.js: 19ms, application-code: 136ms)
+○ Compiling /api/auth/me ...
+ GET /api/events 404 in 94ms (next.js: 16ms, application-code: 78ms)
+ GET /api/events 404 in 211ms (next.js: 115ms, application-code: 96ms)
+ GET /api/events 404 in 264ms (next.js: 169ms, application-code: 95ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <HotReload globalError={[...]} webSocket={WebSocket} staticIndicatorState={{pathname:null, ...}}>
+      <AppDevOverlayErrorBoundary globalError={[...]}>
+        <ReplaySsrOnlyErrors>
+        <DevRootHTTPAccessFallbackBoundary>
+          <HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>
+            <HTTPAccessFallbackErrorBoundary pathname="/student/p..." notFound={<NotAllowedRootHTTPFallbackError>} ...>
+              <RedirectBoundary>
+                <RedirectErrorBoundary router={{...}}>
+                  <Head headCacheNode={{rsc:{...}, ...}}>
+                    <__next_viewport_boundary__>
+                    <MetadataWrapper>
+                      <div
+                        hidden={true}
+-                       bis_skin_checked="1"
+                      >
+                    ...
+                  ...
+                    <link>
+                    <script>
+                    <script>
+                    <script>
+                    <script>
+                    <RootLayout>
+                      <html lang="en" suppressHydrationWarning={true}>
+                        <body className="geist_9c1f..." suppressHydrationWarning={true}>
+                          <SiteShell>
+                            <AuthProvider>
+                              <ShellInner>
+                                <div
+                                  className=""
+-                                 bis_skin_checked="1"
+                                >
+                                  <div
+                                    className="grow"
+-                                   bis_skin_checked="1"
+                                  >
+                  ...
+ 
+    at <unknown> (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+    at d (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96462)
+    at f (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96563) (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <Suspense name="/" fallback={<Fragment>}>
+      <HTTPAccessFallbackBoundary notFound={{...}} forbidden={undefined} unauthorized={undefined}>
+        <HTTPAccessFallbackErrorBoundary pathname="/student/p..." notFound={{...}} forbidden={undefined} ...>
+          <RedirectBoundary>
+            <RedirectErrorBoundary router={{...}}>
+              <InnerLayoutRouter url="/student/p..." tree={[...]} params={{}} cacheNode={{rsc:{...}, ...}} ...>
+                <LoadingBoundaryProvider loading={[...]}>
+                  <SegmentViewNode type="layout" pagePath="student/la...">
+                    <SegmentTrieNode>
+                    <script>
+                    <script>
+                    <ClientSegmentRoot Component={function StudentProtectedLayout} slots={{children:{...}}} ...>
+                      <StudentProtectedLayout params={Promise}>
+                        <div
+                          className="min-h-screen flex items-center justify-center bg-gray-50"
+-                         bis_skin_checked="1"
+                        >
+                          <div
+                            className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"
+-                           bis_skin_checked="1"
+                          >
+              ...
+ 
+ GET /student/profile 200 in 6.6s (next.js: 5.1s, proxy.ts: 945ms, application-code: 520ms)
+ GET / 200 in 6.7s (next.js: 3.4s, proxy.ts: 946ms, application-code: 2.4s)
+[browser] Uncaught ReferenceError: Zap is not defined
+    at StudentProfile (src/apps/exams/pages/student/StudentProfile.tsx:484:29)
+    at <unknown> (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96352)
+    at d (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96462)
+    at f (chrome-extension://migomhggnppjdijnfkiimcpjgnhmnale/js/content/sandbox-content.js:13:96563)
+    at StudentProfilePage (src\app\student\profile\page.tsx:4:10)
+  482 |                     }
+  483 |                   }}
+> 484 |                   className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark ho...
+      |                             ^
+  485 |                 >
+  486 |                   <Zap className="w-4 h-4" />
+  487 |                   Upgrade to Premium
+ GET /api/events 404 in 416ms (next.js: 231ms, application-code: 185ms)
+ GET /student/profile? 200 in 429ms (next.js: 145ms, proxy.ts: 18ms, application-code: 266ms)
+ GET / 200 in 598ms (next.js: 32ms, proxy.ts: 177ms, application-code: 389ms)
+ GET / 200 in 915ms (next.js: 159ms, proxy.ts: 65ms, application-code: 691ms)
+ GET / 200 in 582ms (next.js: 60ms, proxy.ts: 17ms, application-code: 506ms)
+Calling profile with token: 27515|4uLk...
+Calling profile with token: 27515|4uLk...
+Error fetching user: SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at async getUserBySessionToken (src\shared\lib\auth\server.ts:37:18)
+    at async GET (src\app\api\auth\me\route.ts:23:18)
+  35 |     }
+  36 |
+> 37 |     const data = await response.json();
+     |                  ^
+  38 |     // Support both direct user object and wrapped user/data objects
+  39 |     const user = data.user || data.data || data;
+  40 |     return user;
+ GET /api/auth/me 401 in 33.4s (next.js: 24.8s, application-code: 8.6s)
+Error fetching user: SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at async getUserBySessionToken (src\shared\lib\auth\server.ts:37:18)
+    at async GET (src\app\api\auth\me\route.ts:23:18)
+  35 |     }
+  36 |
+> 37 |     const data = await response.json();
+     |                  ^
+  38 |     // Support both direct user object and wrapped user/data objects
+  39 |     const user = data.user || data.data || data;
+  40 |     return user;
+⨯ ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m          [31m[1m^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m                       [31m[1m^^^^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m                        [31m[1m^^^^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m          [31m[1m^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+○ Compiling /_error ...
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error [ModuleBuildError]: ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m          [31m[1m^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m                       [31m[1m^^^^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m                        [31m[1m^^^^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m          [31m[1m^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+    at <unknown> (ModuleBuildError: ./src/apps/exams/pages/student/StudentProfile.tsx:38:10)
+    at <unknown> (./src/apps/exams/pages/student/StudentProfile.tsx:38:23)
+    at <unknown> (./src/apps/exams/pages/student/StudentProfile.tsx:39:24)
+    at <unknown> (./src/apps/exams/pages/student/StudentProfile.tsx:39:10)
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+ GET /student/profile 500 in 55s (next.js: 55s, proxy.ts: 110ms, application-code: 104ms)
+ GET /student/profile 500 in 55s (next.js: 55s, proxy.ts: 110ms, application-code: 104ms)
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+ GET / 500 in 56s (next.js: 56s, proxy.ts: 109ms, application-code: 207ms)
+ GET / 500 in 56s (next.js: 56s, proxy.ts: 109ms, application-code: 208ms)
+⨯ ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m          [31m[1m^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m                       [31m[1m^^^^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m                        [31m[1m^^^^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m          [31m[1m^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error [ModuleBuildError]: ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m          [31m[1m^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  [90m36 |[0m   [36mconst[0m premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes([32m'premium'[0m)) ||...
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+[31m[1m>[0m [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+  [90m   |[0m                       [31m[1m^^^^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m                        [31m[1m^^^^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+
+./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  [90m37 |[0m   [36mconst[0m [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  [90m38 |[0m   [36mconst[0m [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+[31m[1m>[0m [90m39 |[0m   [36mconst[0m [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  [90m   |[0m          [31m[1m^^^^^^^^^^^^[0m
+  [90m40 |[0m   [36mconst[0m [isPasswordModalOpen, setIsPasswordModalOpen] = useState([36mfalse[0m);
+  [90m41 |[0m   [36mconst[0m [passwordData, setPasswordData] = useState({ current_password: [32m''[0m, new_password: [32m'.[0m..
+  [90m42 |[0m   [36mconst[0m [showPasswordFields, setShowPasswordFields] = useState({ current: [36mfalse[0m, [36mnew[0m: [36mfals.[0m..
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx
+
+
+    at <unknown> (ModuleBuildError: ./src/apps/exams/pages/student/StudentProfile.tsx:38:10)
+    at <unknown> (./src/apps/exams/pages/student/StudentProfile.tsx:38:23)
+    at <unknown> (./src/apps/exams/pages/student/StudentProfile.tsx:39:24)
+    at <unknown> (./src/apps/exams/pages/student/StudentProfile.tsx:39:10)
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+ GET /student/profile 500 in 238ms (next.js: 153ms, proxy.ts: 9ms, application-code: 75ms)
+ GET /student/profile 500 in 240ms (next.js: 153ms, proxy.ts: 9ms, application-code: 77ms)
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+ GET / 500 in 430ms (next.js: 314ms, proxy.ts: 30ms, application-code: 86ms)
+ GET / 500 in 430ms (next.js: 314ms, proxy.ts: 30ms, application-code: 86ms)
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:10
+the name `departments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |          ^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:38:23
+the name `setDepartments` is defined multiple times
+  36 |   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||...
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+> 38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+     |                       ^^^^^^^^^^^^^^
+  39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:24
+the name `setUniversities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |                        ^^^^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+[browser] ./src/apps/exams/pages/student/StudentProfile.tsx:39:10
+the name `universities` is defined multiple times
+  37 |   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  38 |   const [departments, setDepartments] = useState<{ id: number; name: string; college_id: n...
+> 39 |   const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+     |          ^^^^^^^^^^^^
+  40 |   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  41 |   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '...
+  42 |   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: fals...
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./src/apps/exams/pages/student/StudentProfile.tsx
+    ./src/app/student/profile/page.tsx 
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+ GET / 500 in 776ms (next.js: 658ms, proxy.ts: 6ms, application-code: 112ms)
+ GET / 500 in 776ms (next.js: 658ms, proxy.ts: 6ms, application-code: 112ms)
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+⨯ Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+Error: Cannot find module 'critters'
+Require stack:
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\post-process.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\render.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\module.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\route-modules\pages\builtin\_error.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\load-default-error-components.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\dev\next-dev-server.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\next.js
+- C:\Users\k\Documents\ofijan-new-front\node_modules\next\dist\server\lib\start-server.js
+    at ignore-listed frames {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\post-process.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\render.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\module.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\route-modules\\pages\\builtin\\_error.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\load-default-error-components.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\dev\\next-dev-server.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\next.js',
+    'C:\\Users\\k\\Documents\\ofijan-new-front\\node_modules\\next\\dist\\server\\lib\\start-server.js'
+  ]
+}
+ GET / 500 in 293ms (next.js: 215ms, proxy.ts: 5ms, application-code: 72ms)
+ GET / 500 in 293ms (next.js: 215ms, proxy.ts: 5ms, application-code: 72ms)
+[?25h
