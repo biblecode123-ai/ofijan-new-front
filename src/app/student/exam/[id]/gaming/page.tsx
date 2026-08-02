@@ -67,6 +67,12 @@ const GamingMode: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showResult, setShowResult] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  /** Guest question cap + real total from the backend limit_info payload. */
+  const [limitInfo, setLimitInfo] = useState<{
+    question_limit?: number;
+    total_questions?: number;
+    has_limit?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const initializeGamingExam = async () => {
@@ -92,6 +98,7 @@ const GamingMode: React.FC = () => {
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           setQuestions(questionsRes.data as Question[]);
+          setLimitInfo((questionsRes as any)?.limit_info || null);
         }
         
       } catch (error) {
@@ -252,6 +259,18 @@ const GamingMode: React.FC = () => {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
+  // Guests are limited to the first `question_limit` questions (backend
+  // limit_info: "Showing 10 of 51 questions. Register to access all"). Show the
+  // real total and lock the rest.
+  const realTotalQuestions =
+    Number(limitInfo?.total_questions) > 0
+      ? Number(limitInfo?.total_questions)
+      : questions.length;
+  const guestQuestionLimit =
+    Number(limitInfo?.question_limit) > 0
+      ? Number(limitInfo?.question_limit)
+      : 10;
+  const isGuestLimited = realTotalQuestions > questions.length;
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
   return (
@@ -308,7 +327,7 @@ const GamingMode: React.FC = () => {
             ></div>
           </div>
           <div className="flex justify-between mt-2 text-sm text-purple-100">
-            <span>Question {currentQuestionIndex + 1} of {questions.length}</span>
+            <span>Question {currentQuestionIndex + 1} of {realTotalQuestions}</span>
             <span>{Math.round(progress)}% Complete</span>
           </div>
         </div>

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { BookOpen, CheckCircle, AlertCircle, Lightbulb } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -122,6 +123,13 @@ const StudyMode: React.FC = () => {
   const [answeredCount, setAnsweredCount] = useState(0);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [pendingComplete, setPendingComplete] = useState(false);
+  /** Guest question cap + real total from the backend limit_info payload. */
+  const [limitInfo, setLimitInfo] = useState<{
+    question_limit?: number;
+    total_questions?: number;
+    has_limit?: boolean;
+  } | null>(null);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
@@ -149,6 +157,7 @@ const StudyMode: React.FC = () => {
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           setQuestions(questionsRes.data as Question[]);
+          setLimitInfo((questionsRes as any)?.limit_info || null);
         }
         
       } catch (error) {
@@ -290,6 +299,18 @@ const StudyMode: React.FC = () => {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
+  // Guests are limited to the first `question_limit` questions (backend
+  // limit_info: "Showing 10 of 51 questions. Register to access all"). Show the
+  // real total and lock the rest.
+  const realTotalQuestions =
+    Number(limitInfo?.total_questions) > 0
+      ? Number(limitInfo?.total_questions)
+      : questions.length;
+  const guestQuestionLimit =
+    Number(limitInfo?.question_limit) > 0
+      ? Number(limitInfo?.question_limit)
+      : 10;
+  const isGuestLimited = realTotalQuestions > questions.length;
   const currentFeedback = feedback[currentQuestion.id];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
@@ -303,6 +324,34 @@ const StudyMode: React.FC = () => {
               router.push(`/student/exam/${examId}/results`);
             }
           }} />
+        )}
+        {showLoginModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
+            <div className="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full relative z-10 text-center">
+              <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-7 h-7 text-primary" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-800 mb-3">Login to get the rest of the questions!</h3>
+              <p className="text-gray-600 mb-6">
+                You're viewing {questions.length} of {realTotalQuestions} questions. Create a free account to unlock all of them.
+              </p>
+              <div className="flex gap-4 justify-center">
+                <Link href="/login" className="flex-1 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary/90">
+                  Login Now
+                </Link>
+                <Link href="/register" className="flex-1 py-3 bg-gray-100 text-gray-700 font-bold rounded-lg transition hover:bg-gray-200">
+                  Create Free Account
+                </Link>
+              </div>
+              <button
+                onClick={() => setShowLoginModal(false)}
+                className="mt-4 text-sm text-gray-500 hover:text-gray-700 font-medium"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
         <StudentLayout>
           <div className="max-w-4xl mx-auto px-4 py-8">
@@ -327,7 +376,7 @@ const StudyMode: React.FC = () => {
             ></div>
           </div>
           <div className="flex justify-between mt-2 text-sm text-gray-600">
-            <span>Question {currentQuestionIndex + 1} of {questions.length}</span>
+            <span>Question {currentQuestionIndex + 1} of {realTotalQuestions}</span>
             <span>{Math.round(progress)}% Complete</span>
           </div>
         </div>
@@ -498,22 +547,29 @@ const StudyMode: React.FC = () => {
             Previous
           </button>
 
-          <div className="flex gap-2">
-            {questions.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentQuestionIndex(index)}
-                className={`w-10 h-10 rounded-lg font-medium transition-colors ${
-                  index === currentQuestionIndex
-                    ? 'bg-green-500 text-white'
-                    : answers[index + 1]
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {index + 1}
-              </button>
-            ))}
+          <div className="flex gap-2 flex-wrap justify-center">
+            {Array.from({ length: realTotalQuestions }, (_, index) => {
+              const isLocked = isGuestLimited && index >= guestQuestionLimit;
+              return (
+                <button
+                  key={index}
+                  onClick={() => (isLocked ? setShowLoginModal(true) : setCurrentQuestionIndex(index))}
+                  title={isLocked ? "Locked - login to access all questions" : undefined}
+                  className={`w-10 h-10 rounded-lg font-medium transition-colors ${
+                    isLocked
+                      ? 'bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed'
+                      : index === currentQuestionIndex
+                      ? 'bg-green-500 text-white'
+                      : answers[index + 1]
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {index + 1}
+                  {isLocked && <Lock className="w-3 h-3 ml-0.5 inline" />}
+                </button>
+              );
+            })}
           </div>
 
           {currentQuestionIndex === questions.length - 1 ? (

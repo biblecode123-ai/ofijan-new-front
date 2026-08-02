@@ -22,7 +22,7 @@ export default function StudentDashboardFeaturedExams({ featuredExams }: Student
             </div>
             <h3 className="font-bold text-gray-900 mb-3 line-clamp-2">{exam.name || exam.exam_title}</h3>
             <div className="flex items-center gap-4 text-gray-500 text-sm mb-4">
-              <span>{exam.totalQuestions || exam.total_questions || 20} Questions</span>
+              <span>{exam.totalQuestions || 0} Questions</span>
             </div>
             <Link
               href={`/student/exam/${exam.id}`}

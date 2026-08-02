@@ -579,39 +579,8 @@ export default function Home() {
               </Link>
             </div>
 
-            {/* Featured Exams */}
-            <div className="mb-20">
-              <div className="flex items-center justify-between mb-10">
-                <div>
-                  <h2 className="text-3xl font-bold text-gray-900">Featured Exams</h2>
-                  <p className="text-gray-600 mt-1">Most attempted and recommended for your level</p>
-                </div>
-                <Link href="/exams" className="text-[#594fb6] font-bold hover:underline">View All Exams</Link>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {allExams.slice(0, 4).map((exam) => (
-                  <div
-                    key={exam.id}
-                    onClick={() => handleExamClick(exam)}
-                    className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all cursor-pointer border border-gray-100 hover:border-[#594fb6] group"
-                  >
-                    <div className="w-12 h-12 bg-[#594fb6]/5 rounded-xl flex items-center justify-center mb-4 text-[#594fb6] group-hover:bg-[#594fb6] group-hover:text-white transition-colors">
-                      <TestIcon className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-1">{exam.name}</h3>
-                    <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
-                      <span>{exam.category}</span>
-                      <span>•</span>
-                      <span>{exam.totalQuestions} Questions</span>
-                    </div>
-                    <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
-                      <span className="text-[#594fb6] font-bold text-sm">Practice Now</span>
-                      <ArrowRight className="w-4 h-4 text-[#594fb6] group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* Featured Exams Removed */}
+
 
             {/* Scholarships Preview */}
             <div className="mb-20">

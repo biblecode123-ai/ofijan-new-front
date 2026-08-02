@@ -37,10 +37,10 @@ export default function HomeFeaturedExams({ featured }: { featured: HomeExam[] }
                 </h3>
                 <div className="flex flex-wrap gap-2 text-sm mb-4">
                   <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">
-                    {exam.totalQuestions} Questions
+                    {(exam.totalQuestions ?? 0) > 0 ? `${exam.totalQuestions ?? 0} Questions` : 'General'}
                   </span>
                   <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">
-                    {exam.duration} min
+                    {(exam.duration ?? 0) > 0 ? `${exam.duration ?? 0} min` : '—'}
                   </span>
                 </div>
                 <span className="text-[#594fb6] font-bold">Practice Now →</span>

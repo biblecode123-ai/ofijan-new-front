@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import SearchBar from '@shared/components/SearchBar';
+import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resolveExamCounts';
 import Loader from '@shared/components/Loader';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
@@ -61,12 +62,17 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
           name: e.exam_title || e.name || 'Untitled Exam',
           category: dept?.name || e.category || 'General',
           topic: e.topic || dept?.name || 'General',
-          totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 10),
+          totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 0),
           duration: Number(e.duration || e.total_time || 60),
           hasGamingMode: Boolean(e.hasGamingMode ?? true),
           isPremium: Boolean(e.isPremium || e.is_premium || false),
         }));
         setExams(mapped);
+
+        // Resolve true counts for exams whose metadata omitted them (null counts).
+        resolveMissingExamCounts(mapped).then((counts) => {
+          setExams((prev) => applyResolvedCounts(prev, counts));
+        });
       }
       setLoading(false);
     }

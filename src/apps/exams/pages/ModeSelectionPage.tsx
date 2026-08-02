@@ -57,13 +57,28 @@ export default function ModeSelectionPage() {
         // 3. Set State
         if (examData) {
           // Normalize for this page's needs
+          const rawDuration = examData.duration || examData.total_time;
           const normalized = {
             ...examData,
             name: examData.name || examData.exam_title || `Exam #${examId}`,
             totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
-            duration: examData.duration || examData.total_time || 60,
+            duration: rawDuration || 60,
+            hasTimeLimit: Boolean(rawDuration),
             category: typeof examData.category === 'object' ? examData.category?.name : (examData.category_name || examData.category || 'General'),
           };
+
+          // Resolve true count when metadata omits it (backend returns null counts).
+          if (!normalized.totalQuestions) {
+            try {
+              const countRes = await fetch(`/api/exam-counts?ids=${String(examId)}`);
+              const countData = await countRes.json();
+              const trueCount = Number(countData?.counts?.[String(examId)] || 0);
+              if (trueCount > 0) normalized.totalQuestions = trueCount;
+            } catch (e) {
+              console.warn('Failed to resolve question count for exam', examId, e);
+            }
+          }
+
           setExam(normalized);
           setAvailableModes(modesData);
         }
@@ -197,11 +212,11 @@ export default function ModeSelectionPage() {
           <div className="flex flex-wrap gap-4 text-sm text-gray-600">
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" />
-              <span>{exam.totalQuestions} Questions</span>
+              <span>{exam.totalQuestions > 0 ? `${exam.totalQuestions} Questions` : 'General'}</span>
             </div>
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-primary" />
-              <span>{exam.duration} minutes</span>
+              <span>{exam.hasTimeLimit ? `${exam.duration} minutes` : 'Unlimited'}</span>
             </div>
             <div className="flex items-center gap-2">
               <Target className="w-4 h-4 text-primary" />

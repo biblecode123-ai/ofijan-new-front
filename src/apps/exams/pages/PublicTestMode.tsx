@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 
@@ -63,6 +63,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [isInitialized, setIsInitialized] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [limitExceeded, setLimitExceeded] = useState(false);
+  /** Guest question cap + real total from the backend limit_info payload. */
+  const [limitInfo, setLimitInfo] = useState<{
+    question_limit?: number;
+    total_questions?: number;
+    has_limit?: boolean;
+  } | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
 
   const [examState, setExamState] = useState<'details' | 'testing' | 'results'>(
@@ -114,6 +120,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         // 2. Handle Questions Response
         if (questionsRes.status === 'fulfilled') {
           const qValue = questionsRes.value as any;
+          setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
           const questionsData = qValue?.questions || qValue?.data || (Array.isArray(qValue) ? qValue : []);
 
           if (Array.isArray(questionsData)) {
@@ -175,13 +182,24 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     fetchExamData();
   }, [resolvedExamId]);
 
+  // Guests are limited to the first `question_limit` questions (backend
+  // limit_info: "Showing 10 of 24 questions. Register to access all"). The real
+  // total is total_questions. Logged-in students (unless they hit the daily
+  // attempt limit) get the full set.
+  const isGuestLimited = !isStudent || limitExceeded;
+  const realTotalQuestions =
+    Number(limitInfo?.total_questions) > 0
+      ? Number(limitInfo?.total_questions)
+      : questions.length;
+  const guestQuestionLimit = isGuestLimited
+    ? Number(limitInfo?.question_limit) > 0
+      ? Number(limitInfo?.question_limit)
+      : QUESTION_LIMIT
+    : realTotalQuestions;
+
   const navigateToQuestion = (targetIndex: number) => {
-    if (targetIndex >= QUESTION_LIMIT && (!isStudent || limitExceeded)) {
-      if (limitExceeded && isStudent) {
-        setShowLoginModal(true);
-      } else {
-        setShowLoginModal(true);
-      }
+    if (isGuestLimited && targetIndex >= guestQuestionLimit) {
+      setShowLoginModal(true);
       return;
     }
     setCurrentQuestionIndex(targetIndex);
@@ -349,7 +367,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 Number of Questions
               </div>
               <div className="py-8 text-center text-3xl font-bold text-black">
-                {questions.length}
+                {realTotalQuestions}
               </div>
             </div>
 
@@ -676,7 +694,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Col - Question Info */}
         <div className="lg:col-span-2 bg-gray-200 border-l-4 border-gray-400 p-4">
-          <h2 className="text-xl font-bold text-gray-700 mb-2">Question {currentQuestionIndex + 1}/{questions.length}</h2>
+          <h2 className="text-xl font-bold text-gray-700 mb-2">Question {currentQuestionIndex + 1}/{realTotalQuestions}</h2>
           <button onClick={toggleFlag} className="text-primary-dark hover:text-primary font-medium text-sm flex items-center gap-1 mb-3">
             <Flag className="w-4 h-4" />
             {flagged[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
@@ -790,14 +808,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               Exam Navigation
             </div>
             <div className="p-4 grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2">
-              {questions.map((_, idx) => {
+              {Array.from({ length: realTotalQuestions }, (_, idx) => {
+                const isLocked = isGuestLimited && idx >= guestQuestionLimit;
                 const isActive = currentQuestionIndex === idx;
                 const isAnswered = answers[idx] !== undefined;
                 const isFlagged = flagged[idx];
 
                 let btnClass = "w-10 h-10 flex items-center justify-center border font-medium text-sm transition-colors ";
 
-                if (isActive) {
+                if (isLocked) {
+                  btnClass += "border-gray-300 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed";
+                } else if (isActive) {
                   btnClass += "border-primary bg-primary/10 text-primary";
                 } else if (isFlagged) {
                   btnClass += "border-red-400 bg-red-50 text-red-600";
@@ -810,10 +831,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 return (
                   <button
                     key={idx}
-                    onClick={() => navigateToQuestion(idx)}
+                    onClick={() => (isLocked ? setShowLoginModal(true) : navigateToQuestion(idx))}
                     className={btnClass}
+                    title={isLocked ? "Locked - login to access all questions" : undefined}
                   >
                     {idx + 1}
+                    {isLocked && <Lock className="w-2.5 h-2.5 ml-0.5 inline" />}
                   </button>
                 );
               })}

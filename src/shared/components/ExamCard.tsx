@@ -20,11 +20,14 @@ interface Exam {
 interface ExamCardProps {
   exam: Exam;
   showActions?: boolean;
+  /** When set, the Start button opens the gate instead of navigating (e.g. premium quiz exams). */
+  onLockedClick?: () => void;
 }
 
 export default function ExamCard({
   exam,
   showActions = true,
+  onLockedClick,
 }: ExamCardProps) {
   const pathname = usePathname();
   const isStudent = pathname.startsWith("/student");
@@ -63,11 +66,15 @@ export default function ExamCard({
       <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
         <div className="flex items-center gap-1">
           <FileText className="w-4 h-4" />
-          <span>{exam.totalQuestions} Questions</span>
+          {exam.totalQuestions > 0 ? (
+            <span>{exam.totalQuestions} Questions</span>
+          ) : (
+            <span className="text-gray-400">General</span>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <Clock className="w-4 h-4" />
-          <span>{exam.duration} min</span>
+          <span>{exam.duration > 0 ? `${exam.duration} min` : '—'}</span>
         </div>
       </div>
 
@@ -80,14 +87,23 @@ export default function ExamCard({
       )}
 
       {/* Actions */}
-      {showActions && (
-        <Link
-          href={startExamUrl}
-          className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition"
-        >
-          Start Exam
-        </Link>
-      )}
+      {showActions &&
+        (onLockedClick ? (
+          <button
+            onClick={onLockedClick}
+            className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition flex items-center justify-center gap-2"
+          >
+            <Lock className="w-4 h-4" />
+            Start Exam
+          </button>
+        ) : (
+          <Link
+            href={startExamUrl}
+            className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition"
+          >
+            Start Exam
+          </Link>
+        ))}
     </div>
   );
 }

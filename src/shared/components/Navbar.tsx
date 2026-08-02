@@ -6,7 +6,6 @@ import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
-import { apiClient } from '@shared/lib/apiClient';
 
 
 interface NavbarProps {
@@ -20,9 +19,12 @@ export default function Navbar({ userRole }: NavbarProps) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showExamsMenu, setShowExamsMenu] = useState(false);
+  const [mobileExamsOpen, setMobileExamsOpen] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const examsMenuRef = useRef<HTMLDivElement>(null);
 
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
@@ -47,6 +49,9 @@ export default function Navbar({ userRole }: NavbarProps) {
     const handleClickOutside = (event: MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setShowUserMenu(false);
+      }
+      if (examsMenuRef.current && !examsMenuRef.current.contains(event.target as Node)) {
+        setShowExamsMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -73,32 +78,34 @@ export default function Navbar({ userRole }: NavbarProps) {
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
 
-  const [dynamicNavItems, setDynamicNavItems] = useState<{ label: string; path: string }[]>([]);
-
-  useEffect(() => {
-    async function fetchCategories() {
-      try {
-        const { data } = await apiClient.index.getCategories();
-        const categories = (data || []).map((cat: any) => ({
-          label: cat.name,
-          path: `/exams/${cat.slug || cat.name?.toLowerCase().replace(/\s+/g, '-')}`
-        }));
-        
-        setDynamicNavItems([
-          { label: 'Home', path: '/' },
-          ...categories,
-          { label: 'Blueprint', path: '/blueprint' },
-        ]);
-      } catch (error) {
-        console.error("Failed to fetch categories for navbar", error);
-        setDynamicNavItems([
-          { label: 'Home', path: '/' },
-          { label: 'Blueprint', path: '/blueprint' },
-        ]);
-      }
-    }
-    fetchCategories();
-  }, []);
+  // Static nav items — hardcoded to avoid an extra API round-trip on every page load.
+  // The nine exam categories are grouped by context into a single dropdown.
+  const examCategoryGroups = [
+    {
+      title: 'School & National',
+      items: [
+        { label: 'Grade 8', path: '/exams/grade-8' },
+        { label: 'Grade 12-natural', path: '/exams/grade-12-natural' },
+        { label: 'Grade 12-social', path: '/exams/grade-12-social' },
+      ],
+    },
+    {
+      title: 'University & Career',
+      items: [
+        { label: 'Exit Exam', path: '/exams/exit-exam' },
+        { label: 'Freshman', path: '/exams/freshman-exam' },
+        { label: 'COC', path: '/exams/coc' },
+        { label: 'Job Exam', path: '/exams/job-exam' },
+      ],
+    },
+    {
+      title: 'Admission & Practice',
+      items: [
+        { label: 'GAT', path: '/exams/gat' },
+        { label: 'Quiz', path: '/exams/quiz' },
+      ],
+    },
+  ];
 
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
@@ -107,7 +114,9 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Exams', path: '/student/exam' },
   ];
 
-  const navItems = isLoggedIn && isStudent && isPremium ? premiumStudentNavItems : dynamicNavItems;
+  const isPremiumStudent = isLoggedIn && isStudent && isPremium;
+  const navItems = isPremiumStudent ? premiumStudentNavItems : [];
+  const isExamsActive = pathname.startsWith('/exams');
 
 
 
@@ -146,24 +155,106 @@ export default function Navbar({ userRole }: NavbarProps) {
             </Link>
 
             <div className="hidden md:flex items-center gap-1">
-              {navItems.map((item) => {
-                const isActive = pathname === item.path;
-                return (
+              {isPremiumStudent ? (
+                navItems.map((item) => {
+                  const isActive = pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      href={item.path}
+                      className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
+                          ? 'text-white'
+                          : 'text-gray-300 hover:text-white hover:bg-white/10'
+                        }`}
+                    >
+                      {item.label}
+                      {isActive && (
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      )}
+                    </Link>
+                  );
+                })
+              ) : (
+                <>
                   <Link
-                    key={item.path}
-                    href={item.path}
-                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
+                    href="/"
+                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname === '/'
                         ? 'text-white'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                   >
-                    {item.label}
-                    {isActive && (
+                    Home
+                    {pathname === '/' && (
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
-                );
-              })}
+
+                  {/* Exam Categories dropdown */}
+                  <div className="relative" ref={examsMenuRef}>
+                    <button
+                      onClick={() => setShowExamsMenu(!showExamsMenu)}
+                      className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isExamsActive || showExamsMenu
+                          ? 'text-white'
+                          : 'text-gray-300 hover:text-white hover:bg-white/10'
+                        }`}
+                      aria-expanded={showExamsMenu}
+                      aria-haspopup="true"
+                    >
+                      Exam Categories
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${showExamsMenu ? 'rotate-180' : ''}`} />
+                      {isExamsActive && (
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      )}
+                    </button>
+
+                    {showExamsMenu && (
+                      <div className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[21rem] bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-5 z-50">
+                        <div className="space-y-4">
+                          {examCategoryGroups.map((group) => (
+                            <div key={group.title}>
+                              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5 px-2">{group.title}</p>
+                              <div className="space-y-0.5">
+                                {group.items.map((item) => {
+                                  const isActive = pathname === item.path;
+                                  return (
+                                    <Link
+                                      key={item.path}
+                                      href={item.path}
+                                      onClick={() => setShowExamsMenu(false)}
+                                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all duration-200 ${isActive
+                                          ? 'text-white bg-white/10'
+                                          : 'text-gray-300 hover:text-white hover:bg-white/10'
+                                        }`}
+                                    >
+                                      {item.label}
+                                      {isActive && (
+                                        <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
+                                      )}
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <Link
+                    href="/blueprint"
+                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname === '/blueprint'
+                        ? 'text-white'
+                        : 'text-gray-300 hover:text-white hover:bg-white/10'
+                      }`}
+                  >
+                    Blueprint
+                    {pathname === '/blueprint' && (
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                    )}
+                  </Link>
+                </>
+              )}
 
               {isLoading ? (
                 <div className="flex items-center gap-2 ml-2">
@@ -307,7 +398,10 @@ export default function Navbar({ userRole }: NavbarProps) {
             {/* Mobile menu button */}
             <button
               className="md:hidden p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors duration-300"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => {
+                setMobileMenuOpen(!mobileMenuOpen);
+                if (mobileMenuOpen) setMobileExamsOpen(false);
+              }}
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -318,25 +412,108 @@ export default function Navbar({ userRole }: NavbarProps) {
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
             <div className="px-3 py-4 space-y-1">
-              {navItems.map((item) => {
-                const isActive = pathname === item.path;
-                return (
+              {isPremiumStudent ? (
+                navItems.map((item) => {
+                  const isActive = pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      href={item.path}
+                      className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
+                          ? 'text-white'
+                          : 'text-gray-300 hover:text-white hover:bg-white/10'
+                        }`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      {item.label}
+                      {isActive && (
+                        <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      )}
+                    </Link>
+                  );
+                })
+              ) : (
+                <>
                   <Link
-                    key={item.path}
-                    href={item.path}
-                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
+                    href="/"
+                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname === '/'
                         ? 'text-white'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    {item.label}
-                    {isActive && (
+                    Home
+                    {pathname === '/' && (
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
-                );
-              })}
+
+                  {/* Exam Categories accordion */}
+                  <div>
+                    <button
+                      onClick={() => setMobileExamsOpen(!mobileExamsOpen)}
+                      className={`w-full flex items-center justify-between px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isExamsActive || mobileExamsOpen
+                          ? 'text-white'
+                          : 'text-gray-300 hover:text-white hover:bg-white/10'
+                        }`}
+                      aria-expanded={mobileExamsOpen}
+                    >
+                      <span className="flex items-center gap-3">
+                        Exam Categories
+                        {isExamsActive && (
+                          <span className="w-2 h-2 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
+                        )}
+                      </span>
+                      <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${mobileExamsOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {mobileExamsOpen && (
+                      <div className="pl-3 mt-1 space-y-3 border-l border-white/10 ml-4">
+                        {examCategoryGroups.map((group) => (
+                          <div key={group.title}>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1 px-2">{group.title}</p>
+                            {group.items.map((item) => {
+                              const isActive = pathname === item.path;
+                              return (
+                                <Link
+                                  key={item.path}
+                                  href={item.path}
+                                  onClick={() => {
+                                    setMobileMenuOpen(false);
+                                    setMobileExamsOpen(false);
+                                  }}
+                                  className={`flex items-center justify-between px-4 py-2.5 font-medium rounded-xl transition-all duration-200 ${isActive
+                                      ? 'text-white bg-white/10'
+                                      : 'text-gray-300 hover:text-white hover:bg-white/10'
+                                    }`}
+                                >
+                                  {item.label}
+                                  {isActive && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <Link
+                    href="/blueprint"
+                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname === '/blueprint'
+                        ? 'text-white'
+                        : 'text-gray-300 hover:text-white hover:bg-white/10'
+                      }`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Blueprint
+                    {pathname === '/blueprint' && (
+                      <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                    )}
+                  </Link>
+                </>
+              )}
 
               <div className="pt-3 mt-3 border-t border-white/10">
                 {!isLoggedIn ? (

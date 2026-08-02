@@ -7,6 +7,7 @@ import { BookOpen, Gamepad2, FileText, Clock, Users, Trophy } from 'lucide-react
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import { trackExamAttempt } from '@shared/lib/trackExamAttempt';
 
 interface Exam {
   id: number;
@@ -17,6 +18,8 @@ interface Exam {
   duration: number;
   hasGamingMode: boolean;
   isPremium: boolean;
+  /** False when the backend reported no time limit (total_time null). */
+  hasTimeLimit?: boolean;
   description?: string;
 }
 
@@ -75,17 +78,36 @@ const ExamModeSelection: React.FC = () => {
           ? examData.category?.name
           : (examData.category_name || examData.category || 'General');
 
+        const rawDuration = examData.duration || examData.total_time;
+
         const normalizedExam: Exam = {
           id: Number(examData.id),
           name: examData.name || examData.exam_title || `Exam #${examId}`,
           category: String(categoryName),
           topic: typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
           totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
-          duration: examData.duration || examData.total_time || 60,
+          duration: rawDuration || 60,
           hasGamingMode: true,
           isPremium: Boolean(examData.isPremium || examData.is_premium),
+          hasTimeLimit: Boolean(rawDuration),
           description: examData.description,
         };
+
+        // The backend often omits the question count on the metadata endpoint
+        // (questions_count: null) even though the questions endpoint returns real
+        // questions. Resolve the true count from the server-side cache route.
+        if (!normalizedExam.totalQuestions) {
+          try {
+            const countRes = await fetch(`/api/exam-counts?ids=${examId}`);
+            const countData = await countRes.json();
+            const trueCount = Number(countData?.counts?.[String(examId)] || 0);
+            if (trueCount > 0) {
+              normalizedExam.totalQuestions = trueCount;
+            }
+          } catch (e) {
+            console.warn('Failed to resolve question count for exam', examId, e);
+          }
+        }
         setExam(normalizedExam);
         
         // Fetch category details to determine available modes
@@ -187,6 +209,8 @@ const ExamModeSelection: React.FC = () => {
   };
 
   const handleModeSelect = (modeId: string) => {
+    // Count this as an attempt so the homepage Featured Exams reflect real usage.
+    trackExamAttempt(examId);
     // Navigate to the appropriate exam page with mode
     router.push(`/student/exam/${examId}/${modeId}`);
   };
@@ -257,11 +281,15 @@ const ExamModeSelection: React.FC = () => {
               <div className="flex flex-wrap gap-4 text-sm">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-gray-500" />
-                  <span className="text-gray-600">{exam.totalQuestions} Questions</span>
+                  <span className="text-gray-600">
+                    {exam.totalQuestions > 0 ? `${exam.totalQuestions} Questions` : 'General'}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-gray-500" />
-                  <span className="text-gray-600">{exam.duration} Minutes</span>
+                  <span className="text-gray-600">
+                    {exam.hasTimeLimit ? `${exam.duration} Minutes` : 'Unlimited'}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-gray-500" />

@@ -41,7 +41,7 @@ import {
   PaginatedResponse,
   ActivityLog,
 } from './apiTypes';
-import { API_BASE_URL_WITH_VERSION } from './config';
+import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -201,7 +201,11 @@ type ApiErrorWithProps = Error & Partial<ApiError> & { status?: number };
 /**
  * Core fetch function with authentication and error handling
  */
-export async function fetchAPI<T = unknown>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export async function fetchAPI<T = unknown>(
+  endpoint: string,
+  options: RequestInit = {},
+  baseUrl: string = BASE_URL,
+): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const headers: Record<string, string> = {
     'Accept': 'application/json',
@@ -213,7 +217,7 @@ export async function fetchAPI<T = unknown>(endpoint: string, options: RequestIn
     headers['Content-Type'] = 'application/json';
   }
   try {
-    const res = await fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+    const res = await fetch(`${baseUrl}${endpoint}`, { ...options, headers });
     const data = (await res.json()) as T;
     if (!res.ok) {
       const errorData = data as unknown as ApiError;
@@ -379,7 +383,7 @@ export const authAPI: AuthAPI = {
     },
     getExamsByCategory: async (slug: string, page: number = 1) => {
       try {
-        const res = await fetchAPI<any>(`/exams/public/category/${encodeURIComponent(slug)}?page=${page}`);
+        const res = await fetchAPI<any>(`/exams/public/category/${encodeURIComponent(slug)}?page=${page}`, {}, API_BASE_URL);
         let rawExams = res.exams || res.data || res || [];
         const mappedExams = (Array.isArray(rawExams) ? rawExams : []).map((e: any) => {
           const questionCount = Number(e.total_questions_count || e.question_count || e.questions_count || 0);
@@ -404,7 +408,7 @@ export const authAPI: AuthAPI = {
         try {
           res = await fetchAPI<any>(`/exams/${id}`);
         } catch {
-          res = await fetchAPI<any>(`/exams/public/${id}`);
+          res = await fetchAPI<any>(`/exams/public/${id}`, {}, API_BASE_URL);
         }
         const exam = res.data || res.exam || res;
         if (exam) {
@@ -656,7 +660,7 @@ export const indexAPI: IndexAPI = {
       const [categoriesRes, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
         await Promise.allSettled([
           fetchAPI<any>("/exam-categories/statistics").catch(() => fetchAPI<any>("/exam-categories")),
-          fetchAPI("/exams/public"),
+          fetchAPI("/exams/public", {}, API_BASE_URL),
           fetchAPI("/posts?featured=true&per_page=6"),
           fetchAPI("/scholarships?status=active&per_page=6"),
           fetchAPI("/testimonials/published?per_page=3"),
@@ -716,7 +720,7 @@ export const indexAPI: IndexAPI = {
         endpoint += `?page=${page}`;
       }
       console.log('Fetching from endpoint:', endpoint);
-      const res = await fetchAPI<any>(endpoint);
+      const res = await fetchAPI<any>(endpoint, {}, API_BASE_URL);
       console.log('API response:', res);
       // Try multiple possible data structures
       let dataRaw = res.data || res.exams || res;
@@ -728,7 +732,7 @@ export const indexAPI: IndexAPI = {
         else if (dataRaw.items) dataRaw = dataRaw.items;
       }
       const data = (Array.isArray(dataRaw) ? dataRaw : []).map((e: any) => {
-        const count = Number(e.total_questions_count || e.questions_count || e.question_count || e.total_questions || 0);
+        const count = Number(e.total_questions_count || e.questions_count || e.question_count || e.total_questions || (Array.isArray(e.questions) ? e.questions.length : 0) || 0);
         return {
           ...e,
           totalQuestions: count,
@@ -762,7 +766,7 @@ export const indexAPI: IndexAPI = {
   getTestimonials: async (limit = 3) => {
     try {
       const res = await fetchAPI<any>(`/testimonials/published?per_page=${limit}`);
-      return { data: res.data || [] };
+      return { data: Array.isArray(res) ? res : (res.data || []) };
     } catch {
       return { data: [] };
     }
@@ -819,7 +823,7 @@ export const indexAPI: IndexAPI = {
         department: dept || null,
         exams: (exams || []).map((e: any) => ({
           ...e,
-          totalQuestions: Number(e.questions_count || e.question_count || e.total_questions || 0) || 10,
+          totalQuestions: Number(e.questions_count || e.question_count || e.total_questions || 0),
         }))
       };
     } catch {
@@ -866,12 +870,12 @@ export const leaderboardAPI = {
 // EXAM API (Public)
 // ============================================================================
 export const examAPI = {
-  listPublic: async (page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public?page=${page}`),
+  listPublic: async (page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public?page=${page}`, {}, API_BASE_URL),
   getCategories: async (): Promise<{ categories: ExamCategory[] }> => fetchAPI('/exam-categories'),
   getCategoriesWithExams: async (): Promise<{ data: unknown[] }> => fetchAPI('/exam-categories/available-exams'),
   getByCategory: async (categoryId: number | string, page = 1): Promise<PaginatedResponse<Exam>> => {
     try {
-      return await fetchAPI(`/exams/public/category/${categoryId}?page=${page}`);
+      return await fetchAPI(`/exams/public/category/${categoryId}?page=${page}`, {}, API_BASE_URL);
     } catch (e: any) {
       if (e.message?.toLowerCase().includes('not found') || e.status === 404) {
         return { data: [], pagination: null } as unknown as PaginatedResponse<Exam>;
@@ -880,13 +884,13 @@ export const examAPI = {
     }
   },
   getById: async (id: number | string): Promise<{ exam: Exam }> => {
-    const res = await fetchAPI<any>(`/exams/public/${id}`);
+    const res = await fetchAPI<any>(`/exams/public/${id}`, {}, API_BASE_URL);
     const exam = res.data || res.exam || res;
     return { exam: exam as Exam };
   },
   getQuestions: async (id: number | string, mode?: string): Promise<ExamWithQuestions> => {
     const url = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
-    const res = await fetchAPI<any>(url);
+    const res = await fetchAPI<any>(url, {}, API_BASE_URL);
     return res.data || res;
   },
   getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => fetchAPI('/exams/daily-quizzes')
@@ -1102,8 +1106,8 @@ export const dailyQuizAPI = {
   submitAnswer: async (dailyQuizId: number | string, data: any): Promise<any> => fetchAPI('/student/daily-quiz-answers', { method: 'POST', body: JSON.stringify({ daily_quiz_id: dailyQuizId, ...data }) })
 };
 export const templateAPI = {
-  list: async (page: number = 1): Promise<any> => fetchAPI(`/templates?page=${page}`),
-  getById: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}`),
+  list: async (page: number = 1): Promise<any> => fetchAPI(`/templates?page=${page}`, {}, API_BASE_URL),
+  getById: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}`, {}, API_BASE_URL),
   download: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}/download`, { method: 'POST' }),
   getMyDownloads: async (): Promise<any> => fetchAPI('/my-template-downloads')
 };
@@ -1152,6 +1156,7 @@ export const apiClient = {
       const res = await examAPI.listPublic(page);
       return { data: res.data || [] };
     },
+
     getCategories: async () => {
       const res = await examAPI.getCategories();
       return { data: res.categories || [] };
@@ -1161,9 +1166,15 @@ export const apiClient = {
         const res = await examAPI.getQuestions(id);
         // ExamWithQuestions has 'questions' property, but we unwrap safely
         const questions = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
-        return { data: questions, error: undefined };
+        // Surface the guest limit metadata so pages can show the REAL total
+        // (limit_info.total_questions, e.g. 51) while keeping questions 11+ locked.
+        const limit_info =
+          (res as any)?.limit_info ||
+          (res as any)?.data?.limit_info ||
+          null;
+        return { data: questions, error: undefined, limit_info };
       } catch (e) {
-        return { data: [], error: e instanceof Error ? e.message : String(e) };
+        return { data: [], error: e instanceof Error ? e.message : String(e), limit_info: null };
       }
     },
     getExamAttempts: attemptAPI.getMyAttempts,
@@ -1267,7 +1278,7 @@ export const searchAPI = {
       }
     } catch { /* ignore */ }
     const [examsRes, topicsRes] = await Promise.allSettled([
-      fetchAPI<any>(`/exams/public?search=${encodeURIComponent(query)}&page=${page}`),
+      fetchAPI<any>(`/exams/public?search=${encodeURIComponent(query)}&page=${page}`, {}, API_BASE_URL),
       fetchAPI<any>('/topics')
     ]);
     let exams = examsRes.status === 'fulfilled'

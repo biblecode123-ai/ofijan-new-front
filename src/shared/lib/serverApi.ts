@@ -6,6 +6,7 @@ import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
 import { buildIndexData, EMPTY_INDEX, type IndexData } from "./indexData";
 import { cookies } from "next/headers";
 import { API_BASE_URL } from './config';
+import { getExamAttemptRanking } from "./examAttempts";
 
 const BASE_URL = API_BASE_URL;
 
@@ -32,7 +33,8 @@ async function serverFetch<T = JsonRecord>(
     });
 
     if (!res.ok) return null;
-    return (await res.json()) as T;
+    const data = await res.json();
+    return (Array.isArray(data) ? { data } : data) as T;
   } catch {
     return null;
   } finally {
@@ -107,10 +109,27 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
   }
 });
 
-/** Single aggregated, normalized homepage payload for SSR and /api/homepage. */
+/**
+ * Single aggregated, normalized homepage payload for SSR and /api/homepage.
+ *
+ * Exams are re-ordered so the most-attempted appear first: the backend exposes
+ * no per-exam attempt counts, so the homepage "Featured Exams" slice is ranked
+ * by attempts recorded in this app (see /api/exam-attempts).
+ */
 export const getHomepageDataServer = cache(async (): Promise<HomepageViewModel> => {
   const index = await getIndexDataServer();
-  return normalizeHomepage(index);
+  const homepage = normalizeHomepage(index);
+
+  const ranking = getExamAttemptRanking();
+  if (ranking.size > 0) {
+    homepage.exams.sort((a, b) => {
+      const rankA = ranking.get(String(a.id)) ?? 0;
+      const rankB = ranking.get(String(b.id)) ?? 0;
+      return rankB - rankA;
+    });
+  }
+
+  return homepage;
 });
 
 /** Server-side data fetching for student dashboard */

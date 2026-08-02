@@ -2,17 +2,17 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search, Crown, Lock, Building2, ArrowRight, GraduationCap, BookOpen, Award, Target, Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Search, Building2, ArrowRight, GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
+import QuizPremiumModal from '@shared/components/QuizPremiumModal';
 import Loader from '@shared/components/Loader';
+import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resolveExamCounts';
 import { ListSkeleton } from '@shared/components/Skeleton';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
 import { useAuth } from '@shared/contexts/AuthContext';
-import Navbar from '@shared/components/Navbar';
-import Footer from '@shared/components/Footer';
 
 interface ExamCardData {
   id: string;
@@ -57,16 +57,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const slug = slugProp || params?.slug || params?.category;
   const { user, isLoggedIn } = useAuth();
   const [page, setPage] = useState(1);
+  const [showQuizPremium, setShowQuizPremium] = useState(false);
   
+  const isQuiz = String(slug).toLowerCase().includes('quiz');
+  const isQuizLocked = isQuiz && (!user || !user.is_premium);
   const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
   const [exams, setExams] = useState<ExamCardData[]>([]);
   const [allPublicExams, setAllPublicExams] = useState<any[] | null>(null);
   const [isFallbackLoading, setIsFallbackLoading] = useState(false);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
-  const [allCategories, setAllCategories] = useState<any[]>([]);
-  const [catPage, setCatPage] = useState(1);
-  const CATS_PER_PAGE = 6;
 
   useTrafficTracker('exam', slug as string);
 
@@ -74,6 +74,9 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     const s = String(slug).toLowerCase();
     return s.includes('exit-exam') || s.includes('exit exam') || s === 'exit' || s === 'exitexam';
   }, [slug]);
+
+  const openQuizPremium = () => setShowQuizPremium(true);
+  const closeQuizPremium = () => setShowQuizPremium(false);
 
   useEffect(() => {
     const processData = (data: any[]) => {
@@ -95,7 +98,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               examRecord.totalQuestions || 
               examRecord.total_questions || 
               0
-            ) || 10,
+            ),
             duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
             hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
             isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
@@ -112,6 +115,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         .filter((exam: ExamCardData | null): exam is ExamCardData => exam !== null);
       
       setExams(mappedExams);
+
+      // Resolve true counts for exams whose metadata omitted them (null counts).
+      resolveMissingExamCounts(mappedExams).then((counts) => {
+        setExams((prev) => applyResolvedCounts(prev, counts));
+      });
     };
 
     const triggerFallback = () => {
@@ -123,9 +131,12 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
           const allData = Array.isArray(allRes.data) ? allRes.data : [];
           setAllPublicExams(allData);
           
-          const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').trim();
+          // Normalize both sides: slug "grade-12-natural" -> "grade 12 natural" and
+          // API category name "Grade 12-natural" -> "grade 12 natural"
+          const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
           const filtered = allData.filter((exam: any) => {
-            const examCat = String(exam.category?.name || exam.category?.category_name || exam.category || exam.category_name || '').toLowerCase();
+            const examCat = String(exam.category?.name || exam.category?.category_name || exam.category || exam.category_name || '')
+              .toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
             const examName = String(exam.name || exam.exam_title || '').toLowerCase();
             
             const isCatMatch = examCat.includes(normalizedSlug) || 
@@ -155,7 +166,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     }
 
     if (res) {
-      const rawData = Array.isArray(res.data) ? res.data : [];
+      // Prefer res.exams (includes question counts) over res.data (which often has null counts)
+      const rawData = Array.isArray((res as any).exams) && (res as any).exams.length > 0
+        ? (res as any).exams
+        : (Array.isArray(res.data) ? res.data : []);
       
       if (rawData.length > 0) {
         processData(rawData);
@@ -173,14 +187,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       }
     }
   }, [res, slug, loading, validating, swrError]);
-
-  // Fetch all categories with stats
-  useEffect(() => {
-    apiClient.index.getCategories().then(catRes => {
-      const data = catRes.data || [];
-      setAllCategories(data);
-    }).catch(() => {});
-  }, []);
 
   const getFilteredExams = () => {
     let filtered = exams;
@@ -248,45 +254,9 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     return sorted;
   };
 
-  const isQuiz = String(slug).toLowerCase().includes('quiz');
-  if (isQuiz && (!user || !user.is_premium)) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Navbar />
-        <div className="flex-1 pt-16">
-          <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-            <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Crown className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-3xl font-bold text-slate-900 mb-3">Premium Content</h1>
-            <p className="text-slate-600 mb-8 max-w-md mx-auto">
-              Quiz exams are available exclusively for premium members. Upgrade to access quiz mode and challenge yourself.
-            </p>
-            <div className="space-y-4">
-              <Link
-                href={isLoggedIn ? "/student/premium" : "/register"}
-                className="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition"
-              >
-                <Crown className="w-5 h-5" />
-                {isLoggedIn ? 'Upgrade to Premium' : 'Create Free Account'}
-              </Link>
-              <div className="flex items-center justify-center gap-6 text-sm text-slate-500">
-                <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Quiz Mode</span>
-                <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Gaming Mode</span>
-                <span className="flex items-center gap-1"><Lock className="w-4 h-4" /> Leaderboard</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
-
   if ((loading || isFallbackLoading) && !res && exams.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Navbar />
         <div className="flex-1 pt-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="h-8 w-48 bg-slate-100 rounded animate-pulse mb-8" />
@@ -294,7 +264,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             <ListSkeleton count={6} />
           </div>
         </div>
-        <Footer />
       </div>
     );
   }
@@ -303,7 +272,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
       <div className="flex-1 pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link 
@@ -332,109 +300,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
           </div>
         </div>
       </div>
-
-      {/* All Categories with Stats */}
-      {allCategories.length > 0 && (
-        <div className="mb-16">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-primary bg-clip-text text-transparent mb-2">
-              Exam Categories
-            </h2>
-            <p className="text-gray-600 text-lg">
-              {allCategories.reduce((s: number, c: any) => s + Number(c.exam_count || c.exams_count || 0), 0)} exams with{' '}
-              {allCategories.reduce((s: number, c: any) => s + Number(c.total_questions || c.questions_count || 0), 0).toLocaleString()} questions across{' '}
-              {allCategories.length} categories
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(() => {
-              const filtered = allCategories.filter((cat: any) => {
-                const s = String(cat.slug || cat.name || '').toLowerCase();
-                return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(s);
-              });
-              const totalCatPages = Math.ceil(filtered.length / CATS_PER_PAGE);
-              const paginated = filtered.slice((catPage - 1) * CATS_PER_PAGE, catPage * CATS_PER_PAGE);
-              return (
-                <>
-                  {paginated.map((cat: any) => {
-                const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
-                const iconMap: Record<string, React.ElementType> = {
-                  'exit-exam': GraduationCap,
-                  'grade-6': BookOpen,
-                  'grade-8': BookOpen,
-                  'grade-12': Award,
-                  'grade-12-natural': Award,
-                  'grade-12-social': Award,
-                  'coc': Building2,
-                  'gat': Target,
-                  'job-exam': Briefcase,
-                };
-                const Icon = iconMap[slug] || BookOpen;
-                return (
-                  <Link
-                    key={cat.id || cat.name}
-                    href={`/exams/${slug}`}
-                    className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary capitalize">{cat.name}</h3>
-                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100">
-                      <div className="text-center bg-gray-50 rounded-xl py-3">
-                        <div className="text-xl font-bold text-primary">{cat.exam_count || cat.exams_count || 0}</div>
-                        <div className="text-xs text-gray-500 font-medium">Exams</div>
-                      </div>
-                      <div className="text-center bg-gray-50 rounded-xl py-3">
-                        <div className="text-xl font-bold text-primary">{cat.total_questions || cat.questions_count || 0}</div>
-                        <div className="text-xs text-gray-500 font-medium">Questions</div>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-                  {totalCatPages > 1 && (
-                    <div className="col-span-full flex items-center justify-center gap-2 mt-4">
-                      <button
-                        onClick={() => setCatPage(p => Math.max(1, p - 1))}
-                        disabled={catPage === 1}
-                        className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                      </button>
-                      {Array.from({ length: totalCatPages }, (_, i) => i + 1).map(p => (
-                        <button
-                          key={p}
-                          onClick={() => setCatPage(p)}
-                          className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
-                            p === catPage
-                              ? 'bg-primary text-white shadow-lg shadow-primary/25'
-                              : 'border border-gray-200 text-gray-600 hover:bg-gray-100'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                      <button
-                        onClick={() => setCatPage(p => Math.min(totalCatPages, p + 1))}
-                        disabled={catPage === totalCatPages}
-                        className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
-                      >
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-          </div>
-        </div>
-      )}
 
       {isExitExam ? (
         <>
@@ -494,7 +359,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {getFilteredExams().map((exam) => (
-                  <ExamCard key={exam.id} exam={exam} />
+                  <ExamCard key={exam.id} exam={exam} onLockedClick={isQuizLocked ? openQuizPremium : undefined} />
                 ))}
               </div>
               
@@ -577,7 +442,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
         </div>
       </div>
-      <Footer />
+
+      {showQuizPremium && (
+        <QuizPremiumModal onClose={closeQuizPremium} isLoggedIn={isLoggedIn} />
+      )}
     </div>
   );
 };

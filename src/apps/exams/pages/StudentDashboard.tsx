@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import useSWR from 'swr';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, Briefcase, Star, Gamepad2, FlaskConical, MessageSquare, User as UserIcon } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -17,21 +18,38 @@ export default function StudentDashboard() {
   const [categories, setCategories] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [featuredExams, setFeaturedExams] = useState<any[]>([]);
-  const [testimonials, setTestimonials] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [catPage, setCatPage] = useState(1);
   const [deptPage, setDeptPage] = useState(1);
 
+  // SWR for testimonials
+  const { data: testimonialsData } = useSWR('testimonials', () => apiClient.index.getTestimonials(3), {
+    fallbackData: { data: [
+      { id: 1, name: 'Abebe Kebede', student_name: 'Abebe Kebede', content: 'Ofijan helped me improve my math scores from 65% to 92%! The gaming mode made studying fun.', title: 'Grade 12 Student', rating: 5, grade: 'Grade 12' },
+      { id: 2, name: 'Sara Tesfaye', student_name: 'Sara Tesfaye', content: 'The daily quizzes kept me consistent and the progress tracking helped me see my improvement week by week.', title: 'Grade 8 Student', rating: 5, grade: 'Grade 8' },
+      { id: 3, name: 'Mekdes Bekele', student_name: 'Mekdes Bekele', content: 'I was nervous about exams but Ofijan made it so easy. The practice questions were exactly like the real exam!', title: 'Grade 6 Student', rating: 5, grade: 'Grade 6' },
+    ]}
+  });
+  const testimonials = (testimonialsData?.data || []).map((t: any) => ({
+      id: t.id,
+      name: t.name || t.student_name || 'Student',
+      student_name: t.name || t.student_name || 'Student',
+      content: t.content || t.message || t.testimonial || t.testimony || t.feedback || '',
+      message: t.content || t.message || t.testimonial || t.testimony || t.feedback || '',
+      testimony: t.testimony || t.testimonial || t.content || t.message || '',
+      title: t.title || t.course_or_exam || 'Happy Student',
+      rating: t.rating || 5,
+      grade: t.grade || t.course_or_exam || 'Student',
+      avatar: t.avatar || t.student_avatar || null,
+  }));
+
   useEffect(() => {
     const fetch = async () => {
-      let fetchedTestimonials: any[] = [];
-
       try {
-        const [catRes, deptRes, examRes, testimonialRes] = await Promise.allSettled([
+        const [catRes, deptRes, examRes] = await Promise.allSettled([
           apiClient.index.getCategories(),
           apiClient.index.getDepartments(),
           apiClient.exam.listPublic(1),
-          apiClient.index.getTestimonials(3),
         ]);
 
         if (catRes.status === 'fulfilled') {
@@ -49,32 +67,9 @@ export default function StudentDashboard() {
         if (examRes.status === 'fulfilled') {
           setFeaturedExams((examRes.value.data || []).slice(0, 8));
         }
-
-        if (testimonialRes.status === 'fulfilled') {
-          const raw = testimonialRes.value.data || [];
-          if (raw.length > 0) {
-            fetchedTestimonials = raw.map((t: any) => ({
-              id: t.id,
-              name: t.name || t.student_name || 'Student',
-              student_name: t.name || t.student_name || 'Student',
-              content: t.content || t.message || t.testimonial || t.testimony || t.feedback || '',
-              message: t.content || t.message || t.testimonial || t.testimony || t.feedback || '',
-              testimony: t.testimony || t.testimonial || t.content || t.message || '',
-              title: t.title || t.course_or_exam || 'Happy Student',
-              rating: t.rating || 5,
-              grade: t.grade || t.course_or_exam || 'Student',
-              avatar: t.avatar || t.student_avatar || null,
-            }));
-          }
-        }
       } catch (e) {
         console.warn('Dashboard fetch error:', e);
       } finally {
-        setTestimonials(fetchedTestimonials.length > 0 ? fetchedTestimonials : [
-          { id: 1, name: 'Abebe Kebede', student_name: 'Abebe Kebede', content: 'Ofijan helped me improve my math scores from 65% to 92%! The gaming mode made studying fun.', title: 'Grade 12 Student', rating: 5, grade: 'Grade 12' },
-          { id: 2, name: 'Sara Tesfaye', student_name: 'Sara Tesfaye', content: 'The daily quizzes kept me consistent and the progress tracking helped me see my improvement week by week.', title: 'Grade 8 Student', rating: 5, grade: 'Grade 8' },
-          { id: 3, name: 'Mekdes Bekele', student_name: 'Mekdes Bekele', content: 'I was nervous about exams but Ofijan made it so easy. The practice questions were exactly like the real exam!', title: 'Grade 6 Student', rating: 5, grade: 'Grade 6' },
-        ]);
         setLoading(false);
       }
     };
@@ -267,7 +262,7 @@ export default function StudentDashboard() {
                     </div>
                     <h3 className="font-bold text-gray-900 mb-3 line-clamp-2">{exam.name || exam.exam_title}</h3>
                     <div className="flex items-center gap-4 text-gray-500 text-sm mb-4">
-                      <span>{exam.totalQuestions || exam.total_questions || 20} Questions</span>
+                      <span>{exam.totalQuestions || 0} Questions</span>
                     </div>
                     <Link
                       href={`/student/exam/${exam.id}`}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { BookOpen, Gamepad2, FileText, Clock, Trophy, AlertCircle } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
+import { trackExamAttempt } from '@shared/lib/trackExamAttempt';
 
 interface Exam {
   id: number;
@@ -16,6 +17,8 @@ interface Exam {
   duration: number;
   hasGamingMode: boolean;
   isPremium: boolean;
+  /** False when the backend reported no time limit (total_time null). */
+  hasTimeLimit?: boolean;
   description?: string;
 }
 
@@ -73,18 +76,37 @@ const PublicExamModeSelection: React.FC = () => {
         const categoryName = typeof examData.category === 'object' 
           ? examData.category?.name 
           : (examData.category_name || examData.category || 'General');
-        
+
+        const rawDuration = examData.duration || examData.total_time;
+
         const mappedExam: Exam = {
           id: Number(examData.id),
           name: examData.name || examData.exam_title || `Exam #${examId}`,
-          category: String(categoryName),
+          category: String(categoryName || 'General'),
           topic: typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
-          totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
-          duration: examData.duration || examData.total_time || 60,
+          totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || (examData.questions ? examData.questions.length : 0),
+          duration: rawDuration || 60,
           hasGamingMode: true,
           isPremium: Boolean(examData.isPremium || examData.is_premium),
-          description: examData.description
+          hasTimeLimit: Boolean(rawDuration),
+          description: examData.description || `Prepare for your exam with our comprehensive practice questions.`
         };
+
+        // The backend often omits the question count on the metadata endpoint
+        // (questions_count: null) even though the questions endpoint returns real
+        // questions. Resolve the true count from the server-side cache route.
+        if (!mappedExam.totalQuestions) {
+          try {
+            const countRes = await fetch(`/api/exam-counts?ids=${examId}`);
+            const countData = await countRes.json();
+            const trueCount = Number(countData?.counts?.[String(examId)] || 0);
+            if (trueCount > 0) {
+              mappedExam.totalQuestions = trueCount;
+            }
+          } catch (e) {
+            console.warn('Failed to resolve question count for exam', examId, e);
+          }
+        }
         
         setExam(mappedExam);
         
@@ -166,6 +188,8 @@ const PublicExamModeSelection: React.FC = () => {
   };
 
   const handleModeSelect = (modeId: string) => {
+    // Count this as an attempt so the homepage Featured Exams reflect real usage.
+    trackExamAttempt(examId);
     // Navigate to the public exam page with mode
     router.push(`/exam/${examId}?mode=${modeId}`);
   };
@@ -242,11 +266,15 @@ const PublicExamModeSelection: React.FC = () => {
             
             <div className="flex flex-row md:flex-col gap-4 text-center">
               <div className="bg-gray-50 rounded-xl p-4 flex-1 md:w-32">
-                <div className="text-2xl font-bold text-gray-900">{exam.totalQuestions}</div>
+                <div className="text-2xl font-bold text-gray-900">
+                  {exam.totalQuestions > 0 ? exam.totalQuestions : '—'}
+                </div>
                 <div className="text-xs text-gray-500 uppercase font-semibold">Questions</div>
               </div>
               <div className="bg-gray-50 rounded-xl p-4 flex-1 md:w-32">
-                <div className="text-2xl font-bold text-gray-900">{exam.duration}</div>
+                <div className="text-2xl font-bold text-gray-900">
+                  {exam.hasTimeLimit ? exam.duration : 'Unlimited'}
+                </div>
                 <div className="text-xs text-gray-500 uppercase font-semibold">Minutes</div>
               </div>
             </div>

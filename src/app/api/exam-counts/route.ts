@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from "next/server";
+import { API_BASE_URL } from "@shared/lib/config";
+
+/**
+ * Server-side cache of true per-exam question counts.
+ *
+ * Why this exists: the backend metadata endpoints (`/exams/public/{id}`,
+ * `/v1/allexams`) report `questions_count: null` for exams that actually have
+ * questions. The authoritative per-exam source is the questions endpoint
+ * (`/exams/public/{id}/questions`), which returns the real question array.
+ * `/exams/statistics` has accurate counts but only for a curated subset.
+ *
+ * This route resolves the true count once per exam id, caches it in memory
+ * with a TTL, and serves it to the client — so category/exam pages never
+ * hammer the questions endpoint for every exam on every visit.
+ */
+
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const MAX_IDS_PER_REQUEST = 30;
+const FETCH_TIMEOUT_MS = 12_000;
+
+/** In-memory cache keyed by exam id → { count, fetchedAt }. */
+const countCache = new Map<string, { count: number; fetchedAt: number }>();
+
+/** Extract the questions array from any plausible response shape. */
+function extractQuestionsArray(json: unknown): unknown[] {
+  if (Array.isArray(json)) return json;
+  const obj = json as Record<string, unknown> | null;
+  if (!obj) return [];
+  if (Array.isArray(obj.questions)) return obj.questions as unknown[];
+  const data = obj.data as Record<string, unknown> | unknown[] | undefined;
+  if (Array.isArray(data)) return data as unknown[];
+  if (data && typeof data === "object") {
+    const q = (data as Record<string, unknown>).questions;
+    if (Array.isArray(q)) return q as unknown[];
+  }
+  return [];
+}
+
+async function fetchTrueCount(examId: string): Promise<number> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_BASE_URL}/exams/public/${examId}/questions`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) return 0;
+    // The backend BOM-prefixes some responses (e.g. /dept-list), which makes
+    // res.json() throw. Read the text and strip a leading UTF-8 BOM first.
+    const text = await res.text();
+    const json = JSON.parse(text.replace(/^\uFEFF/, ""));
+
+    // The guest questions payload carries limit_info with the REAL total
+    // question count (e.g. total_questions: 24, question_limit: 10 for
+    // guests). The returned array is capped at question_limit, so prefer
+    // limit_info.total_questions over the array length — otherwise we
+    // under-report every exam guests can only partially access.
+    const obj = json as Record<string, unknown> | null;
+    const data = obj?.data as Record<string, unknown> | undefined;
+    const limitInfo = (data?.limit_info ?? obj?.limit_info) as
+      | Record<string, unknown>
+      | undefined;
+    const total = Number(limitInfo?.total_questions);
+    if (Number.isFinite(total) && total > 0) return total;
+    return extractQuestionsArray(json).length;
+  } catch (error) {
+    console.warn(`[exam-counts] failed to resolve count for exam ${examId}:`, error);
+    return 0;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const ids = (searchParams.get("ids") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, MAX_IDS_PER_REQUEST);
+
+  if (ids.length === 0) {
+    return NextResponse.json({ counts: {} });
+  }
+
+  const now = Date.now();
+  const counts: Record<string, number> = {};
+  const misses: string[] = [];
+
+  for (const id of ids) {
+    const cached = countCache.get(id);
+    if (cached && now - cached.fetchedAt < CACHE_TTL_MS) {
+      counts[id] = cached.count;
+    } else {
+      misses.push(id);
+    }
+  }
+
+  // Resolve cache misses concurrently, then store them.
+  await Promise.all(
+    misses.map(async (id) => {
+      const count = await fetchTrueCount(id);
+      countCache.set(id, { count, fetchedAt: Date.now() });
+      counts[id] = count;
+    }),
+  );
+
+  return NextResponse.json({ counts, cached: ids.length - misses.length, total: ids.length }, {
+    headers: {
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+    },
+  });
+}

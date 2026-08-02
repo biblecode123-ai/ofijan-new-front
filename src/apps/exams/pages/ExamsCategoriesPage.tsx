@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { GraduationCap, Building2, PenTool, Award, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
+import { GraduationCap, Building2, PenTool, Award, ChevronRight, ChevronLeft } from 'lucide-react';
+
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
 import SearchBar from '@shared/components/SearchBar';
@@ -66,6 +67,8 @@ const ExamsCategoriesPage: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [deptPage, setDeptPage] = useState(1);
+  const [catPage, setCatPage] = useState(1);
+  const CATS_PER_PAGE = 6;
   const DEPTS_PER_PAGE = 12;
   
   useTrafficTracker('exam');
@@ -170,34 +173,74 @@ const ExamsCategoriesPage: React.FC = () => {
             {categories.length} categories
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {categories.map((cat) => {
-            const slug = getCategorySlugWithSplit(cat);
-            const icon = iconMap[slug] || iconMap['default'];
-            
-            return (
-              <Link
-                key={cat.id || cat.name}
-                href={`/exams/${slug}`}
-                className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group relative overflow-hidden"
-              >
-                <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ boxShadow: 'inset 0 0 20px rgba(89,79,182,0.15), 0 0 20px rgba(89,79,182,0.1)' }} />
-                <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur-sm transition-opacity bg-gradient-to-r from-primary/20 via-purple-400/20 to-primary/20 pointer-events-none" />
-                <div className="flex items-start gap-4 relative">
-                  <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
-                    {icon}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary">{cat.name}</h3>
-                    <p className="text-sm text-gray-500 mt-1 line-clamp-2">
-                      {cat.description || `Explore ${cat.name} exams and practice questions.`}
-                    </p>
-                  </div>
+        {(() => {
+          const totalCatPages = Math.max(1, Math.ceil(categories.length / CATS_PER_PAGE));
+          const safeCatPage = Math.min(catPage, totalCatPages);
+          const paginatedCats = categories.slice((safeCatPage - 1) * CATS_PER_PAGE, safeCatPage * CATS_PER_PAGE);
+          return (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {paginatedCats.map((cat) => {
+                  const slug = getCategorySlugWithSplit(cat);
+                  const icon = iconMap[slug] || iconMap['default'];
+                  
+                  return (
+                    <Link
+                      key={cat.id || cat.name}
+                      href={`/exams/${slug}`}
+                      className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary group relative overflow-hidden"
+                    >
+                      <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ boxShadow: 'inset 0 0 20px rgba(89,79,182,0.15), 0 0 20px rgba(89,79,182,0.1)' }} />
+                      <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur-sm transition-opacity bg-gradient-to-r from-primary/20 via-purple-400/20 to-primary/20 pointer-events-none" />
+                      <div className="flex items-start gap-4 relative">
+                        <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-primary shadow-sm">
+                          {icon}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary">{cat.name}</h3>
+                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                            {cat.description || `Explore ${cat.name} exams and practice questions.`}
+                          </p>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+              {totalCatPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <button
+                    onClick={() => setCatPage(p => Math.max(1, p - 1))}
+                    disabled={safeCatPage === 1}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  {Array.from({ length: totalCatPages }, (_, i) => i + 1).map(page => (
+                    <button
+                      key={page}
+                      onClick={() => setCatPage(page)}
+                      className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
+                        page === safeCatPage
+                          ? 'bg-primary text-white shadow-lg shadow-primary/25'
+                          : 'border border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setCatPage(p => Math.min(totalCatPages, p + 1))}
+                    disabled={safeCatPage === totalCatPages}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              </Link>
-            );
-          })}
-        </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       {/* Departments Section */}

@@ -18,7 +18,6 @@ interface HomeInteractiveProps {
   departmentsView: ReactNode;
   modeCards: ReactNode;
   featuredExams: ReactNode;
-  categoriesStats: ReactNode;
 }
 
 export default function HomeInteractive({
@@ -26,7 +25,6 @@ export default function HomeInteractive({
   departmentsView,
   modeCards,
   featuredExams,
-  categoriesStats,
 }: HomeInteractiveProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -127,7 +125,6 @@ export default function HomeInteractive({
 
       {/* Sections */}
       <div className="w-full mt-2 sm:mt-4 md:mt-8 px-2 sm:px-4 md:px-6 lg:px-8 relative z-10">
-        <div key="categories">{categoriesStats}</div>
         <div key="departments">{departmentsView}</div>
         <div key="modes">{modeCards}</div>
         <div key="featured">{featuredExams}</div>

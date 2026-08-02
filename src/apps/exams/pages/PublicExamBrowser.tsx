@@ -391,11 +391,11 @@ export default function PublicExamBrowser() {
                       <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
                         <div className="flex items-center gap-1">
                           <FileText className="w-4 h-4" />
-                          <span>{exam.totalQuestions} questions</span>
+                          <span>{exam.totalQuestions > 0 ? `${exam.totalQuestions} questions` : 'General'}</span>
                         </div> 
                         <div className="flex items-center gap-1">
                           <Clock className="w-4 h-4" />
-                          <span>{exam.duration} min</span>
+                          <span>{exam.duration > 0 ? `${exam.duration} min` : '—'}</span>
                         </div> 
                       </div> 
 

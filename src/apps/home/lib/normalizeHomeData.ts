@@ -46,7 +46,9 @@ function questionCount(exam: Record<string, unknown>): number {
       exam.questionCount ??
       0,
   );
-  return q > 0 ? q : 10;
+  // Return 0 for missing counts instead of fabricating a value; consumers
+  // show a neutral label ("General") when the count is unknown.
+  return q > 0 ? q : 0;
 }
 
 function examsMatchCategory(exam: Record<string, unknown>, cat: HomeCategory): boolean {
@@ -167,9 +169,7 @@ function enrichCategoriesWithExams(categories: HomeCategory[], exams: HomeExam[]
 
     const calculatedQuestions = matched.reduce((sum, e) => sum + (e.totalQuestions ?? 0), 0);
 
-    let total_questions = Math.max(cat.total_questions, calculatedQuestions);
-
-    if (total_questions === 0) total_questions = matched.length * 50;
+    const total_questions = Math.max(cat.total_questions, calculatedQuestions);
 
 
 

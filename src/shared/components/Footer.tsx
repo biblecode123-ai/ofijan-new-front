@@ -1,48 +1,20 @@
 "use client";
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Facebook, Youtube, Music, Send } from "lucide-react";
-import { apiClient } from "../lib/apiClient";
-import { useAuth } from "../contexts/AuthContext";
 
 export default function Footer() {
-  const { user } = useAuth();
-  const [categories, setCategories] = useState<any[]>([]);
-
-  useEffect(() => {
-    const cached = typeof window !== 'undefined' ? sessionStorage.getItem('footer_categories') : null;
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setCategories(parsed);
-          return;
-        }
-      } catch {}
-    }
-
-    async function fetchCategories() {
-      try {
-        const catRes = await apiClient.index.getCategories();
-        if (catRes.data && Array.isArray(catRes.data)) {
-          const isPremium = !!(user?.is_premium);
-          const filtered = catRes.data.filter((c: any) => {
-            const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-            if (slug.includes('quiz')) return isPremium;
-            return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
-          });
-          const sliced = filtered.slice(0, 6);
-          setCategories(sliced);
-          if (typeof window !== 'undefined') {
-            sessionStorage.setItem('footer_categories', JSON.stringify(sliced));
-          }
-        }
-      } catch (err) {
-        console.warn("Footer categories not available");
-      }
-    }
-    fetchCategories();
-  }, [user?.is_premium]);
+  // Static exam categories — hardcoded to avoid an extra API round-trip on every page load.
+  const examCategories = [
+    { name: "Quiz", slug: "quiz" },
+    { name: "Grade 8", slug: "grade-8" },
+    { name: "Grade 12-natural", slug: "grade-12-natural" },
+    { name: "COC", slug: "coc" },
+    { name: "Exit Exam", slug: "exit-exam" },
+    { name: "Job Exam", slug: "job-exam" },
+    { name: "GAT", slug: "gat" },
+    { name: "Grade 12-social", slug: "grade-12-social" },
+    { name: "Freshman", slug: "freshman-exam" },
+  ];
 
   return (
     <footer className="bg-[#594fb6]">
@@ -84,6 +56,7 @@ export default function Footer() {
               <li><Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">Home</Link></li>
               <li><Link href="/about" className="text-sm text-white/60 hover:text-white transition-colors">About</Link></li>
               <li><Link href="/exams" className="text-sm text-white/60 hover:text-white transition-colors">Exams</Link></li>
+              <li><Link href="/blueprint" className="text-sm text-white/60 hover:text-white transition-colors">Blueprint</Link></li>
               <li><Link href="/leaderboard" className="text-sm text-white/60 hover:text-white transition-colors">Leaderboard</Link></li>
               <li><Link href="/pricing" className="text-sm text-white/60 hover:text-white transition-colors">Pricing</Link></li>
             </ul>
@@ -92,27 +65,13 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-bold text-white/90 uppercase tracking-wider mb-5">Exam Categories</h4>
             <ul className="space-y-3">
-              {categories.length > 0 ? (
-                categories.map((cat) => {
-                  const name = cat.name || '';
-                  const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/exams?$/, '').replace(/-$/, '');
-                  return (
-                    <li key={cat.id || name}>
-                      <Link href={`/exams/${slug}`} className="text-sm text-white/60 hover:text-white transition-colors">
-                        {name}
-                      </Link>
-                    </li>
-                  );
-                })
-              ) : (
-                <>
-                  <li><Link href="/exams/grade-8" className="text-sm text-white/60 hover:text-white">Grade 8</Link></li>
-                  <li><Link href="/exams/grade-12" className="text-sm text-white/60 hover:text-white">Grade 12</Link></li>
-                  <li><Link href="/exams/coc" className="text-sm text-white/60 hover:text-white">COC</Link></li>
-                  <li><Link href="/exams/exit-exam" className="text-sm text-white/60 hover:text-white">Exit Exam</Link></li>
-                  <li><Link href="/exams/gat" className="text-sm text-white/60 hover:text-white">GAT</Link></li>
-                </>
-              )}
+              {examCategories.map((cat) => (
+                <li key={cat.slug}>
+                  <Link href={`/exams/${cat.slug}`} className="text-sm text-white/60 hover:text-white transition-colors">
+                    {cat.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
