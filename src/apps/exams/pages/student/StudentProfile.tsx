@@ -84,8 +84,8 @@ export default function StudentProfile() {
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
               preferredCategories: userData.student_exam_preferences || [],
-              department_id: userData.department_id || '',
-              university_id: userData.university_id || '',
+              department_id: userData.department_id ? String(userData.department_id) : '',
+              university_id: userData.university_id ? String(userData.university_id) : '',
             });
             console.log('Form data set:', {
               name: userData.name || '',
@@ -93,8 +93,8 @@ export default function StudentProfile() {
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
               preferredCategories: userData.student_exam_preferences || [],
-              department_id: userData.department_id || '',
-              university_id: userData.university_id || '',
+              department_id: userData.department_id ? String(userData.department_id) : '',
+              university_id: userData.university_id ? String(userData.university_id) : '',
             });
           }
         } else {
