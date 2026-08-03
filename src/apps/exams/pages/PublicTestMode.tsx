@@ -60,10 +60,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isInitialized, setIsInitialized] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [limitExceeded, setLimitExceeded] = useState(false);
-  /** Guest question cap + real total from the backend limit_info payload. */
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
     total_questions?: number;
@@ -103,10 +101,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         const [examRes, questionsRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
-          apiClient.exam.getQuestions(resolvedExamId, 'study') // Always request study mode to get correct answers for local scoring
+          apiClient.exam.getQuestions(resolvedExamId, 'study')
         ]);
 
-        // 1. Handle Exam Response
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
           setExam(examData);
@@ -117,7 +114,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           }
         }
 
-        // 2. Handle Questions Response
         if (questionsRes.status === 'fulfilled') {
           const qValue = questionsRes.value as any;
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
@@ -169,10 +165,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               setLimitExceeded(true);
             }
           }
-        } else {
-          console.warn('Questions fetch rejected:', questionsRes.reason);
         }
-
       } catch (error: any) {
         console.error("Error in fetchExamData:", error);
       } finally {
@@ -182,10 +175,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     fetchExamData();
   }, [resolvedExamId]);
 
-  // Guests are limited to the first `question_limit` questions (backend
-  // limit_info: "Showing 10 of 24 questions. Register to access all"). The real
-  // total is total_questions. Logged-in students (unless they hit the daily
-  // attempt limit) get the full set.
   const isGuestLimited = !isStudent || limitExceeded;
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
@@ -230,7 +219,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
   if (!exam || questions.length === 0) {
     return (
-      <div className=" flex flex-col bg-gray-50">
+      <div className="flex flex-col bg-gray-50">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center max-w-2xl mx-auto p-4">
             {limitExceeded ? (
@@ -280,18 +269,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const currentQuestion = questions[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
-    const newAnswers = { ...answers, [currentQuestionIndex]: answer };
-    setAnswers(newAnswers);
-    
+    setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
+
     if (isStudyMode) {
       setShowFeedback(true);
     }
 
-    const newCount = answeredCount + 1;
-    setAnsweredCount(newCount);
-    if (newCount > 0 && newCount % 2 === 0) {
-      setShowAdModal(true);
-    }
+    setAnsweredCount(prev => prev + 1);
   };
 
   const toggleFlag = () => {
@@ -354,10 +338,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  // --- DETAILS VIEW ---
   if (examState === 'details') {
     return (
-      <div className=" flex flex-col bg-gray-50">
+      <div className="flex flex-col bg-gray-50">
         <div className="flex-1 flex px-4 py-12 justify-center items-start">
           <div className="bg-card-bg rounded-xl shadow-sm border border-gray-200 p-8 max-w-3xl w-full mt-10">
             <h2 className="text-2xl font-bold text-center text-black mb-8">{exam.name}</h2>
@@ -403,10 +386,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
-  // --- RESULTS VIEW ---
   if (examState === 'results') {
     return (
-      <div className=" flex flex-col bg-gray-50">
+      <div className="flex flex-col bg-gray-50">
         <div className="flex-1 max-w-4xl mx-auto w-full px-4 py-12">
           <div className="bg-card-bg rounded-xl shadow-sm border border-gray-200 p-8 text-center">
             <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-6" />
@@ -435,9 +417,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
-  // --- TESTING VIEW ---
   return (
-    <div className="bg-gray-50 flex flex-col min-h-screen relative pt-16">
+    <div className="bg-white flex flex-col min-h-screen relative pt-4">
       {isStudyMode && (
         <div className="bg-primary/5 border-b border-primary/10 py-2">
           <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">
@@ -450,7 +431,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           </div>
         </div>
       )}
-      {/* Question Limit Modal Overlay */}
+
+      {/* Login Modal Overlay */}
       {showLoginModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
@@ -568,7 +550,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       )}
 
-      {/* Ad Modal - shows every 2 questions */}
+      {/* Ad Modal */}
       {showAdModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowAdModal(false)}></div>
@@ -681,53 +663,54 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       )}
 
-      {/* Timer Bar */}
+      {/* Top Notice Text matching reference */}
+      <div className="text-center mb-2">
+        <Link href="/login" className="text-xs text-indigo-900 hover:underline">
+          Login for better experiance
+        </Link>
+      </div>
+
+      {/* Timer Bar styled with the exact red box border layout */}
       {!isStudyMode && (
-        <div className="bg-card-bg border-b py-3 text-center sticky top-0 z-10">
-          <div className="inline-flex items-center gap-2 border border-gray-300 rounded px-4 py-1.5 text-gray-800 font-medium">
-            <Clock className="w-4 h-4 text-gray-600" />
+        <div className="flex justify-center mb-6">
+          <div className="inline-flex items-center gap-2 border border-red-500 rounded px-4 py-1.5 text-red-600 font-medium bg-white shadow-sm">
+            <Clock className="w-4 h-4 text-red-600" />
             Time left {formatTime(timeLeft)} sec
           </div>
         </div>
       )}
 
-      <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Col - Question Info */}
-        <div className="lg:col-span-2 bg-gray-200 border-l-4 border-gray-400 p-4">
-          <h2 className="text-xl font-bold text-gray-700 mb-2">Question {currentQuestionIndex + 1}/{realTotalQuestions}</h2>
-          <button onClick={toggleFlag} className="text-primary-dark hover:text-primary font-medium text-sm flex items-center gap-1 mb-3">
+      <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-2 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* Left Col - Question Info with solid light grey card background */}
+        <div className="lg:col-span-2 bg-[#e5e7eb] p-6 shadow-sm border border-gray-300">
+          <h2 className="text-xl font-bold text-gray-700 mb-2">Question<br />{currentQuestionIndex + 1}/{realTotalQuestions}</h2>
+          <button onClick={toggleFlag} className="text-blue-700 hover:text-blue-900 font-medium text-sm flex items-center gap-1 mb-3 mt-4">
             <Flag className="w-4 h-4" />
             {flagged[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
           </button>
           {isStudyMode && (
-            <button onClick={() => { setShowFeedbackModal(true); setFeedbackSubmitted(false); setFeedbackComment(''); }} className="text-primary-dark hover:text-primary font-medium text-sm flex items-center gap-1">
+            <button onClick={() => { setShowFeedbackModal(true); setFeedbackSubmitted(false); setFeedbackComment(''); }} className="text-blue-700 hover:text-blue-900 font-medium text-sm flex items-center gap-1">
               <MessageSquare className="w-4 h-4" />
               Give Feedback
             </button>
           )}
         </div>
 
-        {/* Middle Col - Question Content */}
-        <div className="lg:col-span-7 bg-[#E8F4F8] p-8 rounded min-h-[500px]">
+        {/* Middle Col - Question Content with mint/teal background card */}
+        <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
-            <>
-              <h3 className="text-lg text-gray-800 mb-8 whitespace-pre-wrap">{String(currentQuestion.question || 'No question text')}</h3>
+            <div>
+              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">{String(currentQuestion.question || 'No question text')}</h3>
 
-              <div className="space-y-4 max-w-2xl">
+              <div className="space-y-1 max-w-2xl">
                 {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
                   const letter = String.fromCharCode(65 + index);
-                  const isSelected = answers[currentQuestionIndex] === index;
+                  const isSelected = answers[currentQuestionIndex] === index || answers[currentQuestionIndex] === letter;
                   const isCorrect = index === currentQuestion.correctAnswer;
-                  let optionClass = `w-full text-left flex items-center gap-4 p-4 border-2 rounded-xl transition-all `;
-                  if (showFeedback && isStudyMode) {
-                    if (isCorrect) optionClass += 'border-green-500 bg-green-50 ';
-                    else if (isSelected) optionClass += 'border-red-500 bg-red-50 ';
-                    else optionClass += 'border-gray-200 opacity-60 ';
-                  } else {
-                    optionClass += isSelected ? 'border-primary bg-primary/5 ' : 'border-gray-200 hover:border-primary/60 bg-white ';
-                  }
+                  
                   return (
-                    <label key={index} className={`${optionClass} cursor-pointer`}>
+                    <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
                       <input
                         type="radio"
                         name={`question-${currentQuestionIndex}`}
@@ -735,10 +718,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         checked={isSelected}
                         onChange={() => handleAnswer(index)}
                         disabled={showFeedback && isStudyMode}
-                        className="mt-0.5 h-5 w-5 text-primary border-gray-300 focus:ring-primary"
+                        className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
                       />
-                      <span className="w-8 h-8 rounded-full border-2 border-current flex items-center justify-center font-bold text-sm flex-shrink-0">{letter}</span>
-                      <span className={`flex-1 text-lg ${isSelected ? 'font-medium' : 'text-gray-700'}`}>
+                      <span className="font-bold text-gray-800">{letter}.</span>
+                      <span className="flex-1 text-gray-800 text-lg">
                         {String(option)}
                       </span>
                       {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
@@ -751,7 +734,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               {/* Explanation Block for Study Mode */}
               {isStudyMode && showFeedback && currentQuestion.explanation && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
-                  <div className="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl">
+                  <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
                       <BookOpen className="w-5 h-5" />
                       <h4 className="font-bold text-lg">Explanation</h4>
@@ -762,7 +745,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   </div>
                 </div>
               )}
-            </>
+            </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 text-gray-500">
               <AlertCircle className="w-12 h-12 mb-4 opacity-20" />
@@ -770,77 +753,92 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
-          {/* Navigation Buttons inside Middle pane */}
-          <div className="mt-12 flex justify-between">
-            <button
-              onClick={() => navigateToQuestion(Math.max(0, currentQuestionIndex - 1))}
-              disabled={currentQuestionIndex === 0}
-              className="px-6 py-2 rounded font-medium bg-card-bg border border-gray-300 text-gray-700 disabled:opacity-50"
-            >
-              Previous
-            </button>
+          {/* Action Links & Footer Navigation Buttons */}
+          <div>
+            <div className="flex justify-between text-sm text-gray-500 mb-6 px-2 font-medium">
+              <button onClick={() => setAnswers({ ...answers, [currentQuestionIndex]: undefined as any })} className="hover:text-gray-700">
+                Clear Choice
+              </button>
+              <button onClick={() => setShowFeedback(true)} className="hover:text-gray-700">
+                Show me answer
+              </button>
+            </div>
 
-            {currentQuestionIndex === questions.length - 1 ? (
-              <button onClick={handleSubmit} className="px-6 py-2 rounded font-medium bg-primary text-white">
-                Finish Exam
-              </button>
-            ) : (
+            <div className="flex justify-between items-center pt-4 border-t border-teal-200/40">
               <button
-                onClick={() => navigateToQuestion(Math.min(questions.length - 1, currentQuestionIndex + 1))}
-                className="px-6 py-2 rounded font-medium bg-card-bg border border-gray-300 text-gray-700"
+                onClick={() => navigateToQuestion(Math.max(0, currentQuestionIndex - 1))}
+                disabled={currentQuestionIndex === 0}
+                className="px-6 py-2.5 rounded-lg font-bold bg-[#d1d5db] hover:bg-[#9ca3af] text-gray-800 disabled:opacity-50 transition shadow-sm"
               >
-                Next
+                Previous
               </button>
-            )}
+
+              {currentQuestionIndex === questions.length - 1 ? (
+                <button onClick={handleSubmit} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md">
+                  Finish Exam
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigateToQuestion(Math.min(questions.length - 1, currentQuestionIndex + 1))}
+                  className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md"
+                >
+                  Next
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Right Col - Navigation Grid */}
-        <div className="lg:col-span-3">
-          <div className="text-right mb-4">
-            <Link href="/login" className="text-sm font-bold text-primary hover:underline">
-              Login for better experiance
-            </Link>
+        {/* Right Col - Exam Navigation Grid Panel */}
+        <div className="lg:col-span-3 bg-[#e5e7eb] border border-gray-300 shadow-sm">
+          <div className="bg-[#d1d5db] py-2.5 text-center border-b border-gray-300 font-bold text-gray-800 text-sm">
+            Exam Navigation
           </div>
+          <div className="p-3 grid grid-cols-7 gap-2 bg-[#e5e7eb]">
+            {Array.from({ length: realTotalQuestions }, (_, idx) => {
+              const isLocked = isGuestLimited && idx >= guestQuestionLimit;
+              const isActive = currentQuestionIndex === idx;
+              const isAnswered = answers[idx] !== undefined;
+              const isFlagged = flagged[idx];
 
-          <div className="bg-gray-100 border border-gray-200">
-            <div className="bg-gray-200 py-3 text-center border-b border-gray-300 font-semibold text-gray-700">
-              Exam Navigation
-            </div>
-            <div className="p-4 grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2">
-              {Array.from({ length: realTotalQuestions }, (_, idx) => {
-                const isLocked = isGuestLimited && idx >= guestQuestionLimit;
-                const isActive = currentQuestionIndex === idx;
-                const isAnswered = answers[idx] !== undefined;
-                const isFlagged = flagged[idx];
+              let btnClass = "w-full aspect-[3/4] flex flex-col font-normal text-xs border relative transition-all overflow-hidden ";
 
-                let btnClass = "w-10 h-10 flex items-center justify-center border font-medium text-sm transition-colors ";
+              if (isLocked) {
+                btnClass += "border-gray-300 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed justify-center items-center";
+              } else if (isActive) {
+                btnClass += "bg-[#e5e7eb] text-black border-2 border-gray-600 font-bold z-20 shadow-sm justify-center items-center";
+              } else if (isAnswered) {
+                btnClass += "border-gray-400 bg-gray-300 justify-center items-center";
+              } else {
+                btnClass += "bg-[#e5e7eb] text-black border-gray-300 hover:bg-gray-300 justify-center items-center";
+              }
 
-                if (isLocked) {
-                  btnClass += "border-gray-300 bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed";
-                } else if (isActive) {
-                  btnClass += "border-primary bg-primary/10 text-primary";
-                } else if (isFlagged) {
-                  btnClass += "border-red-400 bg-red-50 text-red-600";
-                } else if (isAnswered) {
-                  btnClass += "border-gray-400 bg-gray-200 text-black";
-                } else {
-                  btnClass += "border-gray-300 bg-card-bg text-gray-600 hover:bg-gray-50";
-                }
-
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => (isLocked ? setShowLoginModal(true) : navigateToQuestion(idx))}
-                    className={btnClass}
-                    title={isLocked ? "Locked - login to access all questions" : undefined}
-                  >
-                    {idx + 1}
-                    {isLocked && <Lock className="w-2.5 h-2.5 ml-0.5 inline" />}
-                  </button>
-                );
-              })}
-            </div>
+              return (
+                <button
+                  key={idx}
+                  onClick={() => (isLocked ? setShowLoginModal(true) : navigateToQuestion(idx))}
+                  className={btnClass}
+                  title={isLocked ? "Locked - login to access all questions" : undefined}
+                >
+                  {isFlagged && (
+                    <span className="absolute top-0 left-0 w-0 h-0 border-t-[8px] border-t-red-600 border-r-[8px] border-r-transparent z-30"></span>
+                  )}
+                  {isAnswered && !isLocked ? (
+                    <>
+                      <div className={`h-1/2 w-full flex items-center justify-center ${isActive ? 'bg-[#e5e7eb] text-black font-bold' : 'bg-[#e5e7eb] text-black'}`}>
+                        {idx + 1}
+                      </div>
+                      <div className="h-1/2 w-full bg-[#6b7280]"></div>
+                    </>
+                  ) : (
+                    <div className={`w-full h-full flex items-center justify-center ${isActive ? 'font-bold text-gray-900' : ''}`}>
+                      {idx + 1}
+                      {isLocked && <Lock className="w-2 h-2 ml-0.5 inline" />}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
