@@ -143,7 +143,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
         serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/v1/allexams"),
         serverFetch<{ data?: unknown[] }>("/posts?featured=true&per_page=6"),
         serverFetch<{ data?: unknown[] }>("/scholarships?status=active&per_page=6"),
-        serverFetch<{ data?: unknown[] }>("/testimonials/published?per_page=3"),
+        serverFetch<{ data?: unknown[] }>("/v1/testimonials/published?per_page=3"),
         serverFetch<JsonRecord>("/dept-list"),
       ]);
 
@@ -198,7 +198,7 @@ export const getStudentDashboardDataServer = cache(async () => {
       serverFetch<{ data?: unknown[] }>("/exam-categories/statistics"),
       serverFetch<JsonRecord>("/departments?per_page=1000"),
       serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/v1/allexams"),
-      serverFetch<{ data?: unknown[] }>("/testimonials/published?per_page=3"),
+      serverFetch<{ data?: unknown[] }>("/v1/testimonials/published?per_page=3"),
     ]);
 
     const categories = categoriesRes?.data ?? [];

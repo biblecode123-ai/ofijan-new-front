@@ -306,9 +306,9 @@ export function normalizeHomepage(
 
           studentName: String(item.student_name || item.name || "Anonymous"),
 
-          title: String(item.title || "Student"),
+          title: String(item.course_or_exam || item.title || "Student"),
 
-          testimony: String(item.testimony || item.content || item.message || ""),
+          testimony: String(item.testimonial || item.testimony || item.content || item.message || ""),
 
           rating: Number(item.rating) || 5,
 

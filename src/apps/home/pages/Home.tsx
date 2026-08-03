@@ -246,7 +246,7 @@ export default function Home() {
         // Fetch testimonials
         setTestimonialsLoading(true);
         try {
-          const testimonialsRes = await fetchAPI('/testimonials/published');
+          const testimonialsRes = await fetchAPI('/v1/testimonials/published');
           
           if (testimonialsRes && testimonialsRes.data && testimonialsRes.data.length > 0) {
             // Map API response to our Testimonial interface

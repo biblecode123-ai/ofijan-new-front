@@ -261,7 +261,7 @@ export default function LandingPage() {
           // Try multiple possible endpoints for testimonials
           let testimonialsRes;
           try {
-            testimonialsRes = await fetchAPI('/testimonials/published');
+            testimonialsRes = await fetchAPI('/v1/testimonials/published');
           } catch {
             try {
               testimonialsRes = await fetchAPI('/testimonials');

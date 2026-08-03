@@ -663,7 +663,7 @@ export const indexAPI: IndexAPI = {
           fetchAPI("/exams/public", {}, API_BASE_URL),
           fetchAPI("/posts?featured=true&per_page=6"),
           fetchAPI("/scholarships?status=active&per_page=6"),
-          fetchAPI("/testimonials/published?per_page=3"),
+          fetchAPI("/v1/testimonials/published?per_page=3"),
           fetchAPI<any>("/dept-list").then((r) => {
             const d = (r as { data?: unknown }).data ?? r;
             return { data: Array.isArray(d) ? d : [] };
@@ -765,7 +765,7 @@ export const indexAPI: IndexAPI = {
   },
   getTestimonials: async (limit = 3) => {
     try {
-      const res = await fetchAPI<any>(`/testimonials/published?per_page=${limit}`);
+      const res = await fetchAPI<any>(`/v1/testimonials/published?per_page=${limit}`);
       return { data: Array.isArray(res) ? res : (res.data || []) };
     } catch {
       return { data: [] };
