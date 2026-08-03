@@ -14,6 +14,18 @@ const BASE_URL = API_BASE_URL;
 const HOMEPAGE_BUNDLE_PATH =
   process.env.NEXT_PUBLIC_HOMEPAGE_BUNDLE_PATH || "/homepage-disabled";
 
+/**
+ * Optional endpoint returning the most-attempted exams (e.g. "/v1/exams/popular"
+ * or "/v1/most-attempted-exams"). When configured, its attempt counts are merged
+ * into the exam list so the homepage "Featured Exams" ranks by real attempts.
+ * Leave unset when the backend has no such endpoint — ranking then falls back to
+ * any attempt-count field the exam payloads already include (or API order).
+ */
+const POPULAR_EXAMS_PATH =
+  (process.env.NEXT_PUBLIC_POPULAR_EXAMS_PATH || "")
+    .replace(/^\/+|\/+$/g, "")
+    .trim() || "";
+
 const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
 
@@ -50,6 +62,51 @@ async function fetchCategories(): Promise<unknown[]> {
 
 type HomepageApiResponse = Partial<IndexData> & { data?: Partial<IndexData> & { stats?: IndexData["stats"] } };
 
+/** Fetch examId -> attempt-count map from the optional popular-exams endpoint. */
+async function fetchPopularExamAttempts(): Promise<Map<string, number>> {
+  const attempts = new Map<string, number>();
+  if (!POPULAR_EXAMS_PATH) return attempts;
+
+  const raw = await serverFetch<{ data?: unknown[]; exams?: unknown[] }>(
+    `/${POPULAR_EXAMS_PATH}`,
+  );
+  const list = raw?.data ?? raw?.exams ?? (Array.isArray(raw) ? raw : []);
+  if (!Array.isArray(list)) return attempts;
+
+  for (const item of list) {
+    const rec = item as Record<string, unknown>;
+    const id = rec.exam_id ?? rec.id;
+    if (id == null) continue;
+    const count = Number(
+      rec.attempt_count ??
+        rec.attempts_count ??
+        rec.total_attempts ??
+        rec.times_attempted ??
+        rec.times_taken ??
+        rec.taken_count ??
+        rec.popularity ??
+        0,
+    );
+    if (count > 0) attempts.set(String(id), count);
+  }
+  return attempts;
+}
+
+/** Merge the attempt-count map into a raw exam array (as `attempt_count`). */
+function applyAttemptCounts(
+  exams: unknown[],
+  attempts: Map<string, number>,
+): unknown[] {
+  if (attempts.size === 0) return exams;
+  return (exams ?? []).map((exam) => {
+    const rec = exam as Record<string, unknown>;
+    const id = rec.exam_id ?? rec.id;
+    const count = id != null ? attempts.get(String(id)) : undefined;
+    if (count == null) return exam;
+    return { ...rec, attempt_count: count };
+  });
+}
+
 async function fetchHomepageBundle(): Promise<IndexData | null> {
   const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH);
   if (!raw) return null;
@@ -75,8 +132,10 @@ async function fetchHomepageBundle(): Promise<IndexData | null> {
 /** Cached server-side index payload — avoids broken /popular endpoint and long 404 waits. */
 export const getIndexDataServer = cache(async (): Promise<IndexData> => {
   try {
+    const attemptCounts = await fetchPopularExamAttempts();
+
     const bundled = await fetchHomepageBundle();
-    if (bundled) return bundled;
+    if (bundled) return { ...bundled, exams: applyAttemptCounts(bundled.exams, attemptCounts) };
 
     const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
       await Promise.all([
@@ -98,7 +157,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
 
     return buildIndexData({
       categories,
-      exams: examsRaw,
+      exams: applyAttemptCounts(examsRaw, attemptCounts),
       posts: postsRes?.data,
       scholarships: scholarshipsRes?.data,
       testimonials: testimonialsRes?.data,

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -82,12 +82,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
-  // Inactivity timeout settings (5 minutes)
-  const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
+  // Inactivity timeout settings (30 minutes)
+  const INACTIVITY_TIMEOUT = 30 * 60 * 1000; // 30 minutes in milliseconds
+
+  // Track fullscreen state — real-exam mode runs fullscreen, so the inactivity
+  // timer must stay paused while the student is actually sitting an exam.
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  // Exam pages run their own timers and can have long silent stretches of
+  // reading — never auto-logout while the student is mid-exam.
+  const isExamRoute = !!pathname?.startsWith('/student/exam/') || !!pathname?.startsWith('/exam/');
+  const inactivityPaused = isExamRoute || isFullscreen;
 
   useEffect(() => {
     setIsMounted(true);
+  }, []);
+
+  // Remove the persisted session + context user. Called ONLY on explicit auth
+  // failures (HTTP 401) — never on network errors or transient server failures,
+  // which must keep the cached session.
+  const clearSession = useCallback(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setUser(null);
   }, []);
 
   // Hydrate from localStorage first (instant), then validate with the server lazily.
@@ -117,6 +143,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           credentials: "include",
           headers: { Authorization: `Bearer ${token}` },
         });
+
+        // Explicit 401 → the token is expired or revoked. The session is
+        // invalid — clear it. Do NOT clear on any other status or on a thrown
+        // fetch error: transient server failures (e.g. 500) or being offline
+        // must never destroy a valid session.
+        if (res.status === 401) {
+          clearSession();
+          return;
+        }
+
         if (res.ok) {
           const data = await res.json();
           const rawUser = data.user ?? null;
@@ -124,23 +160,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const normalized = normalizeUser(rawUser);
             setUser(normalized);
             localStorage.setItem("user", JSON.stringify(normalized));
-          } else {
-            // Keep cached user if server validation fails but we have a token
-            const hasCachedUser = !!localStorage.getItem("user");
-            if (!hasCachedUser) {
-              setUser(null);
-              localStorage.removeItem("user");
-              localStorage.removeItem("token");
-            }
           }
-        } else {
-          // Keep cached user if server validation fails but we have a token
-          const hasCachedUser = !!localStorage.getItem("user");
-          if (!hasCachedUser) {
-            setUser(null);
-            localStorage.removeItem("user");
-            localStorage.removeItem("token");
-          }
+          // A 200 without a user body keeps the cached session untouched.
         }
       } catch {
         /* keep cached user on network errors */
@@ -156,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void validate();
       }, 1500);
     }
-  }, []);
+  }, [clearSession]);
 
   useEffect(() => {
     if (isMounted) {
@@ -187,20 +208,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best-effort – still clear local state
     }
 
-    // Clear local storage
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    // clearSession() removes token + user; also clear the remembered email
+    // (a login-form convenience, not session state).
+    clearSession();
     localStorage.removeItem("remembered_email");
-
-    setUser(null);
 
     // Redirect to home using router.push for navigation
     router.push("/");
-  }, [router]);
+  }, [clearSession, router]);
 
-  // Auto-logout on inactivity (30 minutes)
+  // Auto-logout on inactivity
   useEffect(() => {
     if (!user) return;
+
+    // Never auto-logout mid-exam (exam routes / fullscreen real-exam mode)
+    if (inactivityPaused) return;
 
     let timeoutId: NodeJS.Timeout;
 
@@ -231,7 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.removeEventListener(event, resetTimer);
       });
     };
-  }, [user, logout]);
+  }, [user, logout, inactivityPaused]);
 
   // ── refreshUser ───────────────────────────────────────────────────────
   const refreshUser = useCallback(async () => {
@@ -241,6 +263,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: "include",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+
+      // Explicit 401 → token expired/revoked. Same policy as bootstrap:
+      // only a hard 401 clears the session.
+      if (res.status === 401) {
+        clearSession();
+        return;
+      }
+
       if (res.ok) {
         const data = await res.json();
         const rawUser = data.user ?? null;
@@ -251,9 +281,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch {
-      // Silently fail
+      // Silently fail — keep cached session on network errors
     }
-  }, []);
+  }, [clearSession]);
 
   return (
     <AuthContext.Provider

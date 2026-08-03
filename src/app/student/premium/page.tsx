@@ -35,14 +35,14 @@ export default function PremiumUpgradePage() {
           paymentApi.getPaymentAccounts(),
         ]);
 
-        const rawPlans = plansResponse?.data || plansResponse?.plans || [];
+        const rawPlans = plansResponse?.plans || [];
         if (Array.isArray(rawPlans) && rawPlans.length > 0) {
           setPlans(rawPlans);
         } else {
           setPlans([]);
         }
 
-        const rawAccounts = accountsResponse?.data || accountsResponse?.accounts || [];
+        const rawAccounts = accountsResponse?.accounts || [];
         if (Array.isArray(rawAccounts) && rawAccounts.length > 0) {
           setPaymentAccounts(rawAccounts);
         } else {

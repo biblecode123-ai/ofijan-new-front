@@ -1,4 +1,4 @@
-import { API_BASE_URL as CONFIG_API_BASE_URL } from './config';
+import { API_BASE_URL as CONFIG_API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config';
 
 export const API_BASE_URL = CONFIG_API_BASE_URL;
 
@@ -27,6 +27,58 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   return response.json();
+}
+
+/**
+ * Versioned fetch wrapper. Payment endpoints live under `/api/v1` (e.g.
+ * `/v1/plans`, `/v1/payment-accounts`) — the unversioned `/api/plans` does
+ * not exist and returns an HTML 404. Kept separate from `fetchApi` so the
+ * auth/exam calls that still use the unversioned base are untouched.
+ */
+async function fetchApiV1(endpoint: string, options: RequestInit = {}) {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
+  const headers = new Headers(options.headers || {});
+  headers.set('Content-Type', 'application/json');
+  headers.set('Accept', 'application/json');
+
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API_BASE_URL_WITH_VERSION}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `API Error: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+/**
+ * v1 responses wrap lists under `data` (e.g. `{success, message, meta, data: [...]}`).
+ * Normalize any of the shapes the backend can return into a plain array.
+ */
+function unwrapList(payload: unknown): any[] {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== "object") return [];
+  const rec = payload as Record<string, unknown>;
+  if (Array.isArray(rec.data)) return rec.data as any[];
+  const inner = rec.data as Record<string, unknown> | undefined;
+  if (inner && Array.isArray(inner.data)) return inner.data as any[];
+  if (inner && Array.isArray(inner.payments)) return inner.payments as any[];
+  if (inner && inner.payments && typeof inner.payments === "object") {
+    const nested = (inner.payments as Record<string, unknown>).data;
+    if (Array.isArray(nested)) return nested as any[];
+  }
+  if (Array.isArray(rec.plans)) return rec.plans as any[];
+  if (Array.isArray(rec.accounts)) return rec.accounts as any[];
+  if (Array.isArray(rec.payments)) return rec.payments as any[];
+  return [];
 }
 
 /** 
@@ -72,17 +124,25 @@ export const studentApi = {
  * Payment Endpoints
  */
 export const paymentApi = {
-  getPublicKey: () => fetchApi('/payments/public-key', { method: 'GET' }),
-  initialize: (data: any) => fetchApi('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
-  verify: (reference: string) => fetchApi(`/payments/verify/${reference}`, { method: 'GET' }),
-  getHistory: () => fetchApi('/user/payments', { method: 'GET' }),
+  getPublicKey: () => fetchApiV1('/payments/public-key', { method: 'GET' }),
+  initialize: (data: any) => fetchApiV1('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
+  verify: (reference: string) => fetchApiV1(`/payments/verify/${reference}`, { method: 'GET' }),
+  getHistory: () => fetchApiV1('/user/payments', { method: 'GET' }),
   // New payment proof submission endpoints
-  getPlans: () => fetchApi('/plans', { method: 'GET' }),
-  getPaymentAccounts: () => fetchApi('/payment-accounts', { method: 'GET' }),
-  getPaymentAccount: (id: number) => fetchApi(`/payment-accounts/${id}`, { method: 'GET' }),
+  getPlans: async () => ({
+    plans: unwrapList(await fetchApiV1('/plans', { method: 'GET' })),
+  }),
+  getPaymentAccounts: async () => ({
+    accounts: unwrapList(await fetchApiV1('/payment-accounts', { method: 'GET' })),
+  }),
+  getPaymentAccount: async (id: number) => {
+    const res = await fetchApiV1(`/payment-accounts/${id}`, { method: 'GET' });
+    const account = (res as Record<string, unknown>)?.account ?? (res as any)?.data ?? res;
+    return { account };
+  },
   submitPaymentProof: (formData: FormData) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    return fetch(`${API_BASE_URL}/payments/submit-proof`, {
+    return fetch(`${API_BASE_URL_WITH_VERSION}/payments/submit-proof`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -103,8 +163,39 @@ export const paymentApi = {
       return res.json();
     });
   },
-  getMyPayments: () => fetchApi('/payments/my', { method: 'GET' }),
-  initiatePayment: (data: { plan_id: number }) => fetchApi('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
+  getMyPayments: async () => {
+    const res = await fetchApiV1('/payments/my', { method: 'GET' });
+    const payments = unwrapList(res);
+    return {
+      payments: {
+        data: payments,
+        current_page: 1,
+        per_page: payments.length,
+        total: payments.length,
+      },
+    };
+  },
+  /**
+   * Authoritative "my subscription" lookup. Prefer the versioned payment
+   * endpoints (same family as /plans, /payment-accounts, /payments/my); fall
+   * back to the unversioned /api/subscriptions/my path for older backend
+   * deployments. Normalizes the response into `{ subscription }` regardless
+   * of which wrapping shape the backend returns.
+   */
+  getMySubscription: async () => {
+    const normalize = (res: any) =>
+      res?.subscription ?? res?.data?.subscription ?? res?.data ?? res ?? null;
+    try {
+      return { subscription: normalize(await fetchApiV1('/subscriptions/my', { method: 'GET' })) };
+    } catch {
+      // Any failure falls back to the unversioned path — the two deployments
+      // serve the endpoint at different bases, so retrying maximizes the
+      // chance of a valid answer. If the fallback also fails the error
+      // propagates to the caller, which renders an explicit error state.
+      return { subscription: normalize(await fetchApi('/subscriptions/my', { method: 'GET' })) };
+    }
+  },
+  initiatePayment: (data: { plan_id: number }) => fetchApiV1('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 /**

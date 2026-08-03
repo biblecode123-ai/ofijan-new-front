@@ -51,6 +51,36 @@ function questionCount(exam: Record<string, unknown>): number {
   return q > 0 ? q : 0;
 }
 
+/**
+ * Extract a per-exam attempt count from any of the field names the backend
+ * may expose (e.g. attempt_count, attempts_count, total_attempts, times_taken,
+ * popularity). Returns 0 when the API doesn't provide it.
+ */
+function examAttemptCount(exam: Record<string, unknown>): number {
+  const value = Number(
+    exam.attempt_count ??
+      exam.attempts_count ??
+      exam.total_attempts ??
+      exam.times_attempted ??
+      exam.times_taken ??
+      exam.taken_count ??
+      exam.popularity ??
+      0,
+  );
+  return value > 0 ? value : 0;
+}
+
+/**
+ * Sort exams by number of attempts (desc) and return the top `limit`.
+ * Exams without attempt data keep their original order behind any that have it.
+ */
+export function rankFeaturedExams(exams: HomeExam[], limit = 10): HomeExam[] {
+  const withAttempts = exams.filter((e) => (e.attempts ?? 0) > 0);
+  const withoutAttempts = exams.filter((e) => !(e.attempts ?? 0));
+  const ranked = [...withAttempts].sort((a, b) => (b.attempts ?? 0) - (a.attempts ?? 0));
+  return [...ranked, ...withoutAttempts].slice(0, limit);
+}
+
 function examsMatchCategory(exam: Record<string, unknown>, cat: HomeCategory): boolean {
   let examCat = examCategoryName(exam).toLowerCase().trim();
   const catName = cat.name.toLowerCase().trim();
@@ -144,6 +174,8 @@ function mapRawExams(raw: unknown[]): HomeExam[] {
       isPremium: exam.isPremium === true || exam.is_premium === true,
 
       department_id: exam.department_id as string | number | undefined,
+
+      attempts: examAttemptCount(exam),
 
     };
 

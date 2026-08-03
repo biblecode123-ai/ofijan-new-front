@@ -74,6 +74,9 @@ export interface HomeExam {
 
   department_id?: string | number | null;
 
+  /** Number of times this exam has been attempted (drives "Featured / most attempted" ranking). */
+  attempts?: number;
+
 }
 
 

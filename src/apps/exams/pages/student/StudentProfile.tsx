@@ -1,16 +1,17 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff, Zap, Building2, GraduationCap } from 'lucide-react';
+import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
+import { paymentApi } from '@shared/lib/api';
 import { useEffect } from 'react';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 
 export default function StudentProfile() {
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn } = useAuth();
   const router = useRouter();
 
   // Redirect to login if not logged in
@@ -20,21 +21,30 @@ export default function StudentProfile() {
     }
   }, [isLoggedIn, router]);
 
-  // Show loading or redirect while checking auth
-  if (!isLoggedIn) {
-    return null;
-  }
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState<{ member_since: string; total_exams: number; gaming_points: number; current_rank: number } | null>(null);
-  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-  const [departments, setDepartments] = useState<{ id: number; name: string; college_id: number }[]>([]);
-  const [universities, setUniversities] = useState<{ id: number; name: string }[]>([]);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    telegramId: '',
+    preferredCategories: [] as string[],
+  });
+
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
   const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [plans, setPlans] = useState<any[]>([]);
   const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) || plans[0];
+  // Live subscription — authoritative source for the Premium Status badge.
+  // Derived from paymentApi.getMySubscription() (active/expired/plan name)
+  // instead of the cached user.is_premium flag.
+  const [subscription, setSubscription] = useState<any>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [subscriptionError, setSubscriptionError] = useState(false);
+  const [subscriptionRetryKey, setSubscriptionRetryKey] = useState(0);
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -46,16 +56,67 @@ export default function StudentProfile() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    telegramId: '',
-    preferredCategories: [] as string[],
-    department_id: '',
-    university_id: '',
-  });
+
+  // Fetch the authoritative subscription record for the Premium Status card.
+  // Re-runs when subscriptionRetryKey changes so the error state can retry.
+  useEffect(() => {
+    let cancelled = false;
+    const fetchSubscription = async () => {
+      setSubscriptionLoading(true);
+      setSubscriptionError(false);
+      try {
+        const res = await paymentApi.getMySubscription();
+        if (!cancelled) {
+          // getMySubscription already normalizes to { subscription }.
+          const sub = res?.subscription ?? null;
+          setSubscription(sub && typeof sub === 'object' && Object.keys(sub).length > 0 ? sub : null);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch subscription:', err);
+        if (!cancelled) setSubscriptionError(true);
+      } finally {
+        if (!cancelled) setSubscriptionLoading(false);
+      }
+    };
+    fetchSubscription();
+    return () => { cancelled = true; };
+  }, [subscriptionRetryKey]);
+
+  // Derive badge state from the live subscription record.
+  // status: 'loading' | 'error' | 'active' | 'expired' | 'none'
+  const subscriptionStatus = (() => {
+    if (subscriptionLoading) return 'loading';
+    if (subscriptionError) return 'error';
+    if (!subscription) return 'none';
+
+    const rawStatus = String(subscription.status || '').toLowerCase();
+    const isActiveStatus = rawStatus === 'active' || rawStatus === 'approved';
+
+    if (isActiveStatus) {
+      // A subscription is expired when its end date has passed, even if the
+      // status field is stale — this is what makes the badge authoritative.
+      const endDate = subscription.end_date ?? subscription.expires_at ?? subscription.expiry_date;
+      if (endDate) {
+        const endMs = new Date(endDate).getTime();
+        if (!Number.isNaN(endMs) && endMs <= Date.now()) return 'expired';
+      }
+      // Fallback: derive expiry from start date + plan duration, matching the
+      // premium dashboard's days-remaining calculation.
+      const startDate = subscription.start_date ?? subscription.created_at;
+      const durationDays = subscription.plan?.duration_days ?? subscription.duration_days;
+      if (startDate && durationDays) {
+        const startMs = new Date(startDate).getTime();
+        if (!Number.isNaN(startMs)) {
+          const endMs = startMs + Number(durationDays) * 24 * 60 * 60 * 1000;
+          if (endMs <= Date.now()) return 'expired';
+        }
+      }
+      return 'active';
+    }
+    if (rawStatus === 'expired' || rawStatus === 'inactive' || rawStatus === 'cancelled') return 'expired';
+    return 'none';
+  })();
+  const planName = subscription?.plan?.name ?? subscription?.plan_name ?? subscription?.planName ?? 'Premium';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -63,12 +124,6 @@ export default function StudentProfile() {
         const [profileRes, dashRes] = await Promise.allSettled([
           apiClient.student.getProfile(),
           apiClient.student.getDashboard(),
-        ]);
-
-        // Universities (colleges) + departments come from the public dept-list proxy
-        const [catRes, deptRes] = await Promise.all([
-            apiClient.index.getCategories(),
-            fetch('/api/departments').then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
         ]);
 
         if (profileRes.status === 'fulfilled') {
@@ -84,8 +139,6 @@ export default function StudentProfile() {
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
               preferredCategories: userData.student_exam_preferences || [],
-              department_id: userData.department_id ? String(userData.department_id) : '',
-              university_id: userData.university_id ? String(userData.university_id) : '',
             });
             console.log('Form data set:', {
               name: userData.name || '',
@@ -93,8 +146,6 @@ export default function StudentProfile() {
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
               preferredCategories: userData.student_exam_preferences || [],
-              department_id: userData.department_id ? String(userData.department_id) : '',
-              university_id: userData.university_id ? String(userData.university_id) : '',
             });
           }
         } else {
@@ -112,27 +163,10 @@ export default function StudentProfile() {
             });
           }
         }
-        
+        const catRes = await apiClient.index.getCategories();
         const rawCats = catRes.data || [];
         if (Array.isArray(rawCats)) {
           setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
-        }
-
-        const rawDepts = deptRes?.data || [];
-        if (Array.isArray(rawDepts)) {
-            const list = rawDepts.filter((d: any) => d && d.id != null && d.name);
-            setDepartments(list.map((d: any) => ({
-                id: Number(d.id),
-                name: String(d.name),
-                college_id: Number(d.college_id || d.college?.id || 0),
-            })));
-            // Derive the university (college) list from each department's embedded college
-            const uniMap = new Map<number, string>();
-            list.forEach((d: any) => {
-                const c = d.college;
-                if (c && c.id != null && c.name) uniMap.set(Number(c.id), String(c.name));
-            });
-            setUniversities([...uniMap.entries()].map(([id, name]) => ({ id, name })));
         }
       } catch (e) {
         console.warn('Profile fetch error:', e);
@@ -143,21 +177,6 @@ export default function StudentProfile() {
 
     fetchData();
   }, []);
-
-  // Departments belonging to the currently selected university (college)
-  const filteredDepartments = formData.university_id
-    ? departments.filter(d => String(d.college_id) === String(formData.university_id))
-    : departments;
-
-  const handleUniversityChange = (id: string) => {
-    // Reset department when switching university if it no longer belongs to it
-    const stillValid = departments.some(d => String(d.college_id) === String(id) && String(d.id) === String(formData.department_id));
-    setFormData({
-      ...formData,
-      university_id: id,
-      department_id: stillValid ? formData.department_id : '',
-    });
-  };
 
   const allCategories = categories.length > 0 ? categories.map(c => c.name) : [
     'General Knowledge',
@@ -238,9 +257,7 @@ export default function StudentProfile() {
         telegram_username: formData.telegramId,
         preferences: formData.preferredCategories,
         preferredCategories: formData.preferredCategories,
-        preferred_categories: formData.preferredCategories,
-        department_id: formData.department_id ? Number(formData.department_id) : null,
-        university_id: formData.university_id ? Number(formData.university_id) : null,
+        preferred_categories: formData.preferredCategories
       });
       
       console.log('Profile update response:', response);
@@ -255,6 +272,10 @@ export default function StudentProfile() {
       alert('Failed to update profile.');
     }
   };
+
+  if (!isLoggedIn) {
+    return null;
+  }
 
   if (isLoading) {
     return (
@@ -376,51 +397,6 @@ export default function StudentProfile() {
                       We'll send you exam updates and notifications via Telegram
                     </p>
                   </div>
-
-                  {/* University (College) */}
-                  <div>
-                    <label className="block text-sm font-medium text-black mb-2">
-                      University / College
-                    </label>
-                    <div className="relative">
-                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <select
-                        value={formData.university_id}
-                        onChange={(e) => handleUniversityChange(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary bg-white"
-                        disabled={!isEditing}
-                      >
-                        <option value="">Select your university</option>
-                        {universities.map((univ) => (
-                          <option key={univ.id} value={univ.id}>{univ.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Department */}
-                  <div>
-                    <label className="block text-sm font-medium text-black mb-2">
-                      Department
-                    </label>
-                    <div className="relative">
-                      <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <select
-                        value={formData.department_id}
-                        onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary bg-white"
-                        disabled={!isEditing}
-                      >
-                        <option value="">Select your department</option>
-                        {filteredDepartments.map((dept) => (
-                          <option key={dept.id} value={dept.id}>{dept.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                    {!formData.university_id && (
-                      <p className="text-xs text-gray-500 mt-2">Select a university first to filter departments</p>
-                    )}
-                  </div>
                 </div>
               </div>
 
@@ -484,28 +460,79 @@ export default function StudentProfile() {
 
           {/* Right Sidebar */}
           <div className="space-y-6">
-              {/* Premium Status */}
-              <div className="bg-gradient-to-br from-primary/[0.05] via-white to-primary/[0.02] rounded-xl p-6 border border-primary/20 relative overflow-hidden group hover:border-primary/40 transition-all">
-                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
-                  <ShieldCheck className="w-20 h-20 text-primary" />
-                </div>
-                <h3 className="font-bold text-gray-900 mb-2 relative z-10 flex items-center gap-2">
-                  Premium Status
-                  <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded uppercase tracking-wider">
-                    {premiumPlan?.name || 'Free Plan'}
-                  </span>
-                </h3>
-                <p className="text-sm text-gray-600 mb-6 relative z-10">
-                  Unlock all exams, gaming modes, and AI-powered performance insights to ace your exams.
-                </p>
-                <button 
-                  onClick={() => setIsPremiumModalOpen(true)}
-                  className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white rounded-xl text-sm font-bold transition shadow-lg shadow-primary/20 hover:shadow-primary/30 relative z-10 flex items-center justify-center gap-2"
-                >
-                  <Zap className="w-4 h-4" />
-                  Upgrade to Premium
-                </button>
+            {/* Premium Status */}
+            <div className="bg-linear-to-br from-primary/10 to-indigo-500/10 rounded-xl p-6 border border-primary/20 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
+                <ShieldCheck className="w-20 h-20 text-primary" />
               </div>
+              <h3 className="font-bold text-black mb-2 relative z-10 flex items-center gap-2">
+                Premium Status
+                {subscriptionStatus === 'loading' ? (
+                  <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-[10px] font-bold rounded uppercase animate-pulse">Checking…</span>
+                ) : subscriptionStatus === 'error' ? (
+                  <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded uppercase">Unavailable</span>
+                ) : subscriptionStatus === 'active' ? (
+                  <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-bold rounded uppercase">Active · {planName}</span>
+                ) : subscriptionStatus === 'expired' ? (
+                  <span className="px-2 py-0.5 bg-red-100 text-red-600 text-[10px] font-bold rounded uppercase">Expired</span>
+                ) : (
+                  <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded uppercase">Free Plan</span>
+                )}
+              </h3>
+              <p className="text-sm text-gray-600 mb-4 relative z-10">
+                {subscriptionStatus === 'loading'
+                  ? "Checking your subscription status…"
+                  : subscriptionStatus === 'error'
+                    ? "We couldn't verify your subscription right now. Try again in a moment."
+                    : subscriptionStatus === 'active'
+                      ? `You're on the ${planName} plan — enjoy unlimited exams, gaming modes, and AI-powered performance insights.`
+                      : subscriptionStatus === 'expired'
+                        ? "Your premium subscription has expired. Renew to unlock all exams, gaming modes, and AI-powered performance insights."
+                        : "Unlock all exams, gaming modes, and AI-powered performance insights."}
+              </p>
+              {subscriptionStatus === 'active' ? (
+                <a
+                  href="/student/premium/status"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold transition shadow-lg shadow-green-600/20 relative z-10"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  View Subscription
+                </a>
+              ) : subscriptionStatus === 'error' ? (
+                <button
+                  onClick={() => setSubscriptionRetryKey((k) => k + 1)}
+                  className="w-full py-2.5 bg-gray-500 hover:bg-gray-600 text-white rounded-lg text-sm font-bold transition relative z-10"
+                >
+                  Retry
+                </button>
+              ) : subscriptionStatus === 'loading' ? (
+                <button
+                  disabled
+                  className="w-full py-2.5 bg-gray-200 text-gray-400 rounded-lg text-sm font-bold relative z-10"
+                >
+                  Checking…
+                </button>
+              ) : (
+                <button 
+                  onClick={() => {
+                    setIsPremiumModalOpen(true);
+                    if (paymentAccounts.length === 0) {
+                      setAccountsLoading(true);
+                      Promise.all([
+                        apiClient.payment.getPaymentAccounts(),
+                        apiClient.payment.getPlans(),
+                      ]).then(([acctRes, planRes]) => {
+                        setPaymentAccounts(acctRes.accounts || []);
+                        setPlans(planRes.plans || []);
+                      }).finally(() => setAccountsLoading(false));
+                    }
+                  }}
+                  className="w-full py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg text-sm font-bold transition shadow-lg shadow-primary/20 relative z-10"
+                >
+                  {subscriptionStatus === 'expired' ? 'Renew Premium' : 'Upgrade to Premium'}
+                </button>
+              )}
+            </div>
             
             {/* Account Stats */}
             <div className="bg-card-bg rounded-xl p-6 border border-gray-200">

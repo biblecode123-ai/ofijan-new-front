@@ -47,7 +47,9 @@ const PublicExamModeSelection: React.FC = () => {
         
         // Try primary exam API (tries /exams/{id} then /exams/public/{id})
         try {
+          console.log(`Fetching exam ${examId} from primary API...`);
           const examRes = await apiClient.exam.getById(examId);
+          console.log('Primary API response:', examRes);
           if (examRes.exam && examRes.exam.id) {
             examData = examRes.exam;
           }
@@ -58,7 +60,9 @@ const PublicExamModeSelection: React.FC = () => {
         // Fallback: use the student getExam which has additional fallback logic
         if (!examData) {
           try {
+            console.log(`Fetching exam ${examId} from student API...`);
             const fallbackRes = await apiClient.student.getExam(examId);
+            console.log('Student API response:', fallbackRes);
             if (fallbackRes.data && fallbackRes.data.id) {
               examData = fallbackRes.data;
             }

@@ -959,7 +959,14 @@ export const studentAPI = {
 // PAYMENT & SUBSCRIPTION API
 // ============================================================================
 export const paymentAPI = {
-  getPlans: async (): Promise<{ plans: Plan[] }> => fetchAPI('/plans'),
+  getPlans: async (): Promise<{ plans: Plan[] }> => {
+    // v1 wraps the list under `data` — normalize to the `{ plans }` shape consumers expect.
+    const res = await fetchAPI<any>('/plans');
+    const raw = Array.isArray(res)
+      ? res
+      : (res as any)?.data ?? (res as any)?.plans ?? [];
+    return { plans: Array.isArray(raw) ? raw : [] };
+  },
   initialize: async (data: PaymentInitiateRequest): Promise<any> => {
     try {
       const res = await fetchAPI<any>('/payments/initialize', { method: 'POST', body: JSON.stringify(data) });
@@ -991,8 +998,26 @@ export const paymentAPI = {
   },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
   getMySubscription: async (): Promise<any> => fetchAPI('/subscriptions/my'),
-  getMyPayments: async (): Promise<any> => fetchAPI('/payments/my'),
-  getPaymentAccounts: async (): Promise<any> => fetchAPI('/payment-accounts')
+  getMyPayments: async (): Promise<any> => {
+    // v1 wraps lists under `data` — normalize to the `{ payments: Payment[] }`
+    // shape consumers expect (premium/status reads response.payments.find(...)).
+    const res = await fetchAPI<any>('/payments/my');
+    const payments = (res as any)?.payments ?? (res as any)?.data ?? res;
+    const list = Array.isArray(payments)
+      ? payments
+      : Array.isArray((payments as any)?.data)
+        ? (payments as any).data
+        : (payments as any)?.payments?.data ?? [];
+    return { payments: list };
+  },
+  getPaymentAccounts: async (): Promise<any> => {
+    // v1 wraps lists under `data` — normalize to the `{ accounts }` shape consumers expect.
+    const res = await fetchAPI<any>('/payment-accounts');
+    const list = Array.isArray(res)
+      ? res
+      : (res as any)?.data ?? (res as any)?.accounts ?? [];
+    return { accounts: Array.isArray(list) ? list : [] };
+  }
 };
 // ============================================================================
 // SCHOLARSHIP API

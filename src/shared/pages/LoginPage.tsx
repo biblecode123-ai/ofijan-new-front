@@ -59,6 +59,26 @@ export default function LoginPage() {
 
       const googleUrl = data.data.url;
 
+      // Guard against a misconfigured backend: if GOOGLE_CLIENT_ID is empty on
+      // the server, the generated URL has an empty client_id and Google rejects
+      // it with "Missing required parameter: client_id" (Error 400). Fail fast
+      // with a clear message instead of opening a broken consent screen.
+      let googleUrlObj: URL;
+      try {
+        googleUrlObj = new URL(googleUrl);
+      } catch {
+        setIsGoogleLoading(false);
+        setGoogleError('Google sign-in returned an invalid URL. Please try again later.');
+        return;
+      }
+      if (!googleUrlObj.searchParams.get('client_id')) {
+        setIsGoogleLoading(false);
+        setGoogleError(
+          'Google sign-in is not configured yet. The server is missing its Google Client ID — please contact the site administrator.'
+        );
+        return;
+      }
+
       // 2. Open the popup with the actual Google URL
       const width = 500;
       const height = 600;
