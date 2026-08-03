@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, Suspense, use } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RealExamMode from '@shared/components/RealExamMode';
 import PublicTestMode from '@/apps/exams/pages/PublicTestMode';
@@ -83,10 +83,11 @@ function ExamContent({ id }: { id: string }) {
   return <PublicTestMode examId={id} />;
 }
 
-export default function PublicExamPage({ params }: { params: { id: string } }) {
+export default function PublicExamPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = use(params);
   return (
     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
-      <ExamContent id={params.id} />
+      <ExamContent id={resolvedParams.id} />
     </Suspense>
   );
 }

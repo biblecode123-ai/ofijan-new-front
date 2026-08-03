@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff, GraduationCap, Building2 } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
@@ -29,6 +29,8 @@ export default function StudentProfile() {
     email: '',
     phone: '',
     telegramId: '',
+    department: '',
+    university: '',
     preferredCategories: [] as string[],
   });
 
@@ -133,11 +135,15 @@ export default function StudentProfile() {
           if (data) {
             const userData = data.user || data;
             console.log('User data:', userData);
+            const deptVal = typeof userData.department === 'string' ? userData.department : userData.department?.name || userData.department_name || userData.department_id || '';
+            const univVal = typeof userData.university === 'string' ? userData.university : userData.university?.name || userData.university_name || userData.university_id || userData.college || userData.college_name || '';
             setFormData({
               name: userData.name || '',
               email: userData.email || '',
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
+              department: deptVal,
+              university: univVal,
               preferredCategories: userData.student_exam_preferences || [],
             });
             console.log('Form data set:', {
@@ -145,6 +151,8 @@ export default function StudentProfile() {
               email: userData.email || '',
               phone: userData.phone_number || '',
               telegramId: userData.telegram_username || '',
+              department: deptVal,
+              university: univVal,
               preferredCategories: userData.student_exam_preferences || [],
             });
           }
@@ -247,6 +255,8 @@ export default function StudentProfile() {
         email: formData.email,
         phone: formData.phone,
         telegram_username: formData.telegramId,
+        department: formData.department,
+        university: formData.university,
         preferences: formData.preferredCategories,
       });
       
@@ -255,6 +265,10 @@ export default function StudentProfile() {
         email: formData.email,
         phone_number: formData.phone,
         telegram_username: formData.telegramId,
+        department: formData.department,
+        department_name: formData.department,
+        university: formData.university,
+        university_name: formData.university,
         preferences: formData.preferredCategories,
         preferredCategories: formData.preferredCategories,
         preferred_categories: formData.preferredCategories
@@ -396,6 +410,42 @@ export default function StudentProfile() {
                     <p className="text-xs text-gray-500 mt-2">
                       We'll send you exam updates and notifications via Telegram
                     </p>
+                  </div>
+
+                  {/* Department */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Department
+                    </label>
+                    <div className="relative">
+                      <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={formData.department}
+                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                        placeholder="e.g. Accounting, Software Engineering"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        disabled={!isEditing}
+                      />
+                    </div>
+                  </div>
+
+                  {/* University */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      University / Institution
+                    </label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={formData.university}
+                        onChange={(e) => setFormData({ ...formData, university: e.target.value })}
+                        placeholder="e.g. Addis Ababa University, Haramaya University"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        disabled={!isEditing}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

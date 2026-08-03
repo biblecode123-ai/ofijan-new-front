@@ -138,30 +138,18 @@ export default function HomeDepartmentsGrid({
           All
         </button>
         {CATEGORY_TABS.map((tab) => {
-          const count = departments.filter(
-            (d) => String(d.exam_category_id ?? d.category_id) === String(tab.id),
-          ).length;
           return (
             <button
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
               aria-pressed={activeCategoryId === tab.id}
-              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition flex items-center gap-1.5 ${
+              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition ${
                 activeCategoryId === tab.id
                   ? "bg-[#594fb6] text-white border-[#594fb6] shadow-md shadow-[#594fb6]/20"
                   : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]"
               }`}
             >
               {tab.name}
-              <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full ${
-                  activeCategoryId === tab.id
-                    ? "bg-white/20 text-white"
-                    : "bg-gray-100 text-gray-500"
-                }`}
-              >
-                {count}
-              </span>
             </button>
           );
         })}
@@ -214,7 +202,6 @@ export default function HomeDepartmentsGrid({
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {pageItems.map(({ dept, categoryName }) => {
-              const examCount = dept.exams?.length || 0;
               return (
                 <Link
                   key={String(dept.id)}
@@ -223,21 +210,8 @@ export default function HomeDepartmentsGrid({
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   <div className="relative z-10">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Building2 className="w-7 h-7 text-[#594fb6]" />
-                      </div>
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          examCount > 0
-                            ? "bg-gray-100 text-gray-600"
-                            : "bg-gray-50 text-gray-400"
-                        }`}
-                      >
-                        {examCount > 0
-                          ? `${examCount} ${examCount === 1 ? "exam" : "exams"}`
-                          : "No exams yet"}
-                      </span>
+                    <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform mb-4">
+                      <Building2 className="w-7 h-7 text-[#594fb6]" />
                     </div>
                     <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
                       {dept.name}

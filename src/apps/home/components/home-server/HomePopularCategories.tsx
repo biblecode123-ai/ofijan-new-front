@@ -40,18 +40,7 @@ export default function HomePopularCategories({ categories }: { categories: Home
               <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
                 {cat.name}
               </h3>
-              <div className="flex items-center justify-center gap-3 text-sm text-gray-500">
-                <span>
-                  {cat.attempt_count || cat.exam_count}{" "}
-                  {cat.attempt_count ? "attempts" : "exams"}
-                </span>
-                {cat.total_questions > 0 && (
-                  <>
-                    <span className="w-1 h-1 bg-gray-300 rounded-full" />
-                    <span>{cat.total_questions} questions</span>
-                  </>
-                )}
-              </div>
+
             </Link>
           );
         })}

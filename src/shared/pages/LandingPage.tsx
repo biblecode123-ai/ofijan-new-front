@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { BookOpen, Search, ArrowLeft, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -129,7 +129,6 @@ export default function LandingPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allExams, setAllExams] = useState<Exam[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [filteredExams, setFilteredExams] = useState<Exam[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -242,17 +241,14 @@ export default function LandingPage() {
               isPremium: exam.isPremium === true || exam.is_premium === true,
             }));
             setAllExams(mappedExams);
-            setFilteredExams(mappedExams);
           } else {
             // Use mock data as fallback
             setAllExams(mockExams);
-            setFilteredExams(mockExams);
           }
         } catch (error) {
           console.error('Error fetching exams:', error);
           // Use mock data as fallback
           setAllExams(mockExams);
-          setFilteredExams(mockExams);
         }
         
         // Fetch testimonials
@@ -421,10 +417,10 @@ export default function LandingPage() {
     return <BookOpen className="w-10 h-10" />;
   }
 
-  // Category Card Component
-  const CategoryCard = ({ category }: { category: Category }) => (
+  // Category Card Component - memoized to prevent unnecessary re-renders
+  const CategoryCard = ({ category, onClick }: { category: Category; onClick: (name: string) => void }) => (
     <div
-      onClick={() => handleCategoryClick(category.name)}
+      onClick={() => onClick(category.name)}
       className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all cursor-pointer border border-gray-200 hover:border-primary hover:scale-105 duration-300"
     >
       <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-gradient-to-br from-primary/10 to-primary/20 rounded-xl sm:rounded-2xl flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-110 transition-transform">
@@ -455,35 +451,32 @@ export default function LandingPage() {
     </div>
   );
 
-  useEffect(() => {
+  // Memoized filtered exams - derived directly, no redundant state
+  const filteredExams = useMemo(() => {
     if (selectedCategory) {
       const filtered = allExams.filter(exam => 
         exam.category.toLowerCase() === selectedCategory.toLowerCase()
       );
       
       // Apply search filter if exists
-      const finalFiltered = searchTerm 
+      return searchTerm 
         ? filtered.filter(exam => 
             exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             exam.topic.toLowerCase().includes(searchTerm.toLowerCase())
           )
         : filtered;
-      
-      setFilteredExams(finalFiltered);
     } else {
-      const finalFiltered = searchTerm 
+      return searchTerm 
         ? allExams.filter(exam => 
             exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             exam.topic.toLowerCase().includes(searchTerm.toLowerCase()) ||
             exam.category.toLowerCase().includes(searchTerm.toLowerCase())
           )
         : allExams;
-      
-      setFilteredExams(finalFiltered);
     }
   }, [selectedCategory, searchTerm, allExams]);
 
-  const handleCategoryClick = (categoryName: string) => {
+  const handleCategoryClick = useCallback((categoryName: string) => {
     const slug = categoryName.toLowerCase().replace(/\s+/g, '-').replace(/exams?$/, '').replace(/-$/, '');
     
     // Special cases for slugs
@@ -497,27 +490,25 @@ export default function LandingPage() {
     if (slug === 'gat') path = '/gat';
     
     window.location.href = path;
-  };
+  }, []);
 
-  const handleBackToCategories = () => {
+  const handleBackToCategories = useCallback(() => {
     setSelectedCategory(null);
     setSearchTerm('');
     setExamError(null);
-    // Reset to all exams
-    setFilteredExams(allExams);
-  };
+  }, []);
 
-  const handleExamClick = (exam: Exam) => {
+  const handleExamClick = useCallback((exam: Exam) => {
     setSelectedExam(exam);
     setShowModeModal(true);
-  };
+  }, []);
 
-  const handleModeSelect = (mode: 'study' | 'test' | 'game') => {
+  const handleModeSelect = useCallback((mode: 'study' | 'test' | 'game') => {
     if (selectedExam) {
       // Navigate to exam page with selected mode
       window.location.href = `/exam/${selectedExam.id}?mode=${mode}`;
     }
-  };
+  }, [selectedExam]);
 
   const isUserPremium = () => {
     // Check if user is premium (you can implement this based on your auth system)
@@ -565,7 +556,7 @@ export default function LandingPage() {
 
             <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 md:gap-8 lg:gap-10 mb-12 sm:mb-16 md:mb-20">
               {categories.map((category) => (
-                <CategoryCard key={category.id || category.name} category={category} />
+                <CategoryCard key={category.id || category.name} category={category} onClick={handleCategoryClick} />
               ))}
             </div>
 
@@ -940,4 +931,3 @@ export default function LandingPage() {
     </div>
   );
 }
-

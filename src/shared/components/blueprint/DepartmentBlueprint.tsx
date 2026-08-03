@@ -1,0 +1,232 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  AlertTriangle,
+  BookMarked,
+  CalendarDays,
+  FileSignature,
+  Layers,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from "lucide-react";
+import useSWR from "swr";
+import { blueprintAPI } from "../../lib/apiClient";
+import type { Blueprint, BlueprintCourse } from "../../lib/apiTypes";
+import BlueprintProgress from "./BlueprintProgress";
+import BlueprintCourseCard from "./BlueprintCourseCard";
+
+export interface BlueprintDepartmentRef {
+  id: number | string;
+  name: string;
+  abbreviation?: string | null;
+  college?: { name?: string } | null;
+}
+
+interface DepartmentBlueprintProps {
+  department: BlueprintDepartmentRef;
+}
+
+const treeKey = (deptId: number | string) => ["blueprints", "tree", String(deptId)];
+
+export default function DepartmentBlueprint({ department }: DepartmentBlueprintProps) {
+  const {
+    data: treeResponse,
+    error,
+    isLoading,
+    isValidating,
+    mutate,
+  } = useSWR(treeKey(department.id), () => blueprintAPI.getDepartmentTree(department.id), {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+    errorRetryCount: 1,
+    dedupingInterval: 60_000,
+  });
+
+  const blueprints = useMemo<Blueprint[]>(() => treeResponse?.data || [], [treeResponse]);
+
+  // Pick the most recently published blueprint as the active roadmap.
+  const active = useMemo(() => {
+    const sorted = [...blueprints].sort((a, b) => {
+      const aTime = a.published_date || a.created_at || "";
+      const bTime = b.published_date || b.created_at || "";
+      return String(bTime).localeCompare(String(aTime));
+    });
+    return sorted[0] || null;
+  }, [blueprints]);
+
+  const stats = useMemo(() => {
+    const themes = active?.themes || [];
+    const courses: BlueprintCourse[] = themes.flatMap((t) => t.courses || []);
+    const totalItems = courses.reduce((acc, c) => acc + Number(c.item_distribution?.total_items || 0), 0);
+    const outcomesCount = courses.reduce((acc, c) => acc + (c.outcomes?.length || 0), 0);
+    return { themes: themes.length, courses: courses.length, totalItems, outcomesCount };
+  }, [active]);
+
+  const unauthorized = error && typeof error === "object" && (error as { status?: number }).status === 401;
+
+  const header = (
+    <div className="rounded-2xl border border-[#594fb6]/20 bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-bold text-[#594fb6] uppercase tracking-wider mb-1">
+            <BookMarked className="w-4 h-4" />
+            Official Exam Roadmap
+          </div>
+          <h3 className="text-xl font-bold text-gray-900">{department.name}</h3>
+          <p className="text-sm text-gray-500 mt-0.5">
+            {department.college?.name || "—"}
+            {department.abbreviation ? ` · ${department.abbreviation}` : ""}
+          </p>
+        </div>
+        {active && (
+          <div className="flex flex-col items-end gap-1.5 text-xs font-semibold text-gray-500">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
+              <CalendarDays className="w-3.5 h-3.5 text-[#594fb6]" />
+              Academic year: <span className="text-gray-800">{active.academic_year_ec || "—"}</span>
+            </span>
+            {active.published_date && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
+                <FileSignature className="w-3.5 h-3.5 text-[#594fb6]" />
+                Published: <span className="text-gray-800">{active.published_date}</span>
+              </span>
+            )}
+            {active.compiled_by && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
+                <User className="w-3.5 h-3.5 text-[#594fb6]" />
+                Compiled by: <span className="text-gray-800">{active.compiled_by}</span>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      {header}
+
+      {/* Stats strip */}
+      {active && !error && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { icon: Layers, label: "Themes", value: stats.themes },
+            { icon: BookMarked, label: "Courses", value: stats.courses },
+            { icon: Sparkles, label: "Outcomes", value: stats.outcomesCount },
+            { icon: ShieldCheck, label: "Expected items", value: stats.totalItems },
+          ].map((s) => (
+            <div key={s.label} className="rounded-xl border border-gray-200 bg-white px-4 py-3">
+              <s.icon className="w-4 h-4 text-[#594fb6] mb-1.5" />
+              <div className="text-xl font-bold text-gray-900 tabular-nums">{s.value}</div>
+              <div className="text-[11px] font-semibold text-gray-500">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+          <div className="mx-auto mb-4 h-10 w-10 rounded-xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center">
+            <RefreshCw className="w-5 h-5 animate-spin" />
+          </div>
+          <p className="text-sm font-semibold text-gray-600">Loading the exam roadmap…</p>
+          <p className="text-xs text-gray-400 mt-1">Fetching themes, courses and chapter weights.</p>
+        </div>
+      )}
+
+      {!isLoading && unauthorized && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
+          <div className="mx-auto mb-4 h-12 w-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h4 className="text-sm font-bold text-amber-800">Sign in to view this blueprint</h4>
+          <p className="text-xs text-amber-700 mt-1 max-w-sm mx-auto">
+            Department blueprints are available to signed-in students and staff.
+          </p>
+        </div>
+      )}
+
+      {!isLoading && error && !unauthorized && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
+          <div className="mx-auto mb-4 h-12 w-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <h4 className="text-sm font-bold text-red-800">Could not load this blueprint</h4>
+          <p className="text-xs text-red-700 mt-1">{error instanceof Error ? error.message : String(error)}</p>
+          <button
+            onClick={() => mutate()}
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !error && blueprints.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
+          <div className="mx-auto mb-4 h-12 w-12 rounded-xl bg-gray-100 text-gray-400 flex items-center justify-center">
+            <BookMarked className="w-6 h-6" />
+          </div>
+          <h4 className="text-sm font-bold text-gray-700">No blueprint published yet</h4>
+          <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
+            The official exam roadmap for this department has not been published. Check back later.
+          </p>
+        </div>
+      )}
+
+      {!isLoading && !error && active && (
+        <div className="space-y-4">
+          {(active.themes || []).map((theme, tIndex) => (
+            <div key={theme.id} className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+              {/* Theme header */}
+              <div className="px-4 py-3.5 bg-gradient-to-r from-[#594fb6]/[0.07] to-[#7b6fd8]/[0.12] border-b border-gray-100">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#594fb6] text-white text-xs font-bold shrink-0">
+                    {tIndex + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-bold text-gray-900">{theme.name || `Theme ${tIndex + 1}`}</h4>
+                    {theme.courses && (
+                      <p className="text-[11px] font-semibold text-gray-500">
+                        {theme.courses.length} course{theme.courses.length === 1 ? "" : "s"}
+                      </p>
+                    )}
+                  </div>
+                  <div className="w-40 shrink-0">
+                    <BlueprintProgress
+                      value={Number(theme.theme_share_percentage || 0)}
+                      size="sm"
+                      label="Share"
+                      color="bg-gradient-to-r from-[#594fb6] to-[#7b6fd8]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Courses */}
+              <div className="p-3 sm:p-4 space-y-3">
+                {(theme.courses || []).length === 0 ? (
+                  <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
+                ) : (
+                  (theme.courses || []).map((course) => (
+                    <BlueprintCourseCard key={course.id} course={course} />
+                  ))
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!isLoading && error && (
+        <p className="text-center text-xs text-gray-400">
+          {isValidating ? "Retrying…" : ""}
+        </p>
+      )}
+    </div>
+  );
+}

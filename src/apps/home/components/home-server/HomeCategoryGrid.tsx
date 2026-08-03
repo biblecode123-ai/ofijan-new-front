@@ -24,12 +24,7 @@ export default function HomeCategoryGrid({ categories }: { categories: HomeCateg
             <p className="text-gray-600 text-sm sm:text-base mb-6 leading-relaxed line-clamp-2">
               {category.description}
             </p>
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-[#594fb6]">{category.exam_count}</div>
-                <div className="text-xs text-gray-500 uppercase tracking-wide">Exams Available</div>
-              </div>
-            </div>
+
             <div className="flex items-center justify-between pt-4 border-t border-gray-100">
               <span className="text-sm text-gray-500">
                 {category.avg_duration ? `Avg: ${category.avg_duration} min` : "Various durations"}

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { BookOpen, Search, ArrowLeft, ArrowRight, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, Clock, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon } from 'lucide-react';
 import Image from 'next/image';
@@ -132,7 +132,6 @@ export default function Home() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allExams, setAllExams] = useState<Exam[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [filteredExams, setFilteredExams] = useState<Exam[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -230,17 +229,14 @@ export default function Home() {
               isPremium: exam.isPremium === true || exam.is_premium === true,
             }));
             setAllExams(mappedExams);
-            setFilteredExams(mappedExams);
           } else {
             // Use mock data as fallback
             setAllExams(mockExams);
-            setFilteredExams(mockExams);
           }
         } catch (error) {
           console.error('Error fetching exams:', error);
           // Use mock data as fallback
           setAllExams(mockExams);
-          setFilteredExams(mockExams);
         }
         
         // Fetch testimonials
@@ -432,35 +428,32 @@ export default function Home() {
     </div>
   );
 
-  useEffect(() => {
+  // Memoized filtered exams - derived directly from state, no redundant setState
+  const filteredExams = useMemo(() => {
     if (selectedCategory) {
       const filtered = allExams.filter(exam => 
         exam.category.toLowerCase() === selectedCategory.toLowerCase()
       );
       
       // Apply search filter if exists
-      const finalFiltered = searchTerm 
+      return searchTerm 
         ? filtered.filter(exam => 
             exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             exam.topic.toLowerCase().includes(searchTerm.toLowerCase())
           )
         : filtered;
-      
-      setFilteredExams(finalFiltered);
     } else {
-      const finalFiltered = searchTerm 
+      return searchTerm 
         ? allExams.filter(exam => 
             exam.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             exam.topic.toLowerCase().includes(searchTerm.toLowerCase()) ||
             exam.category.toLowerCase().includes(searchTerm.toLowerCase())
           )
         : allExams;
-      
-      setFilteredExams(finalFiltered);
     }
   }, [selectedCategory, searchTerm, allExams]);
 
-  const handleCategoryClick = (categoryName: string) => {
+  const handleCategoryClick = useCallback((categoryName: string) => {
     const slug = categoryName.toLowerCase().replace(/\s+/g, '-').replace(/exams?$/, '').replace(/-$/, '');
     
     // Special cases for slugs
@@ -474,27 +467,25 @@ export default function Home() {
     if (slug === 'gat') path = '/gat';
     
     window.location.href = path;
-  };
+  }, []);
 
-  const handleBackToCategories = () => {
+  const handleBackToCategories = useCallback(() => {
     setSelectedCategory(null);
     setSearchTerm('');
     setExamError(null);
-    // Reset to all exams
-    setFilteredExams(allExams);
-  };
+  }, []);
 
-  const handleExamClick = (exam: Exam) => {
+  const handleExamClick = useCallback((exam: Exam) => {
     setSelectedExam(exam);
     setShowModeModal(true);
-  };
+  }, []);
 
-  const handleModeSelect = (mode: 'study' | 'test' | 'game') => {
+  const handleModeSelect = useCallback((mode: 'study' | 'test' | 'game') => {
     if (selectedExam) {
       // Navigate to exam page with selected mode
       window.location.href = `/exam/${selectedExam.id}?mode=${mode}`;
     }
-  };
+  }, [selectedExam]);
 
   const isUserPremium = () => {
     return user?.is_premium || false;
@@ -1013,4 +1004,3 @@ export default function Home() {
     </div>
   );
 }
-
