@@ -6,12 +6,15 @@ import { usePathname } from "next/navigation";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
+import { usePaymentPopup } from "../hooks/usePaymentPopup";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
+const PaymentPlanPopup = dynamic(() => import("./PaymentPlanPopup"), { ssr: false, loading: () => null });
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isLoggedIn, user } = useAuth();
+  const { showPopup, dismissPopup } = usePaymentPopup();
 
   const isStudentRoute = pathname.startsWith("/student");
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
@@ -27,6 +30,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         {showMarketingChrome && <Footer />}
       </div>
       {showMarketingChrome && <AdPopup />}
+      {showPopup && <PaymentPlanPopup onClose={dismissPopup} />}
     </>
   );
 }
