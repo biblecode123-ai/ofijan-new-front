@@ -1169,6 +1169,30 @@ export const quizAPI = {
   getLeaderboard: async (): Promise<any> => fetchAPI('/quiz/leaderboard')
 };
 // ============================================================================
+// DEPARTMENT BLUEPRINT API (Curriculum Roadmap)
+// Auth required (student/admin/encoder). V1 endpoints at /api/v1/blueprints/*.
+// ============================================================================
+import {
+  Blueprint,
+  BlueprintCoverage,
+} from './apiTypes';
+
+export const blueprintAPI = {
+  /** All blueprints published for a department (metadata + themes_count). */
+  getDepartmentBlueprints: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
+    fetchAPI(`/blueprints/department/${departmentId}`),
+  /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
+  getDepartmentTree: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
+    fetchAPI(`/blueprints/tree/${departmentId}`),
+  /** Single blueprint with themes + courses + item distribution + outcomes. */
+  getBlueprint: async (id: number | string): Promise<{ data: Blueprint }> =>
+    fetchAPI(`/blueprints/${id}`),
+  /** Question-weight coverage per theme/course for a blueprint. */
+  getBlueprintCoverage: async (id: number | string): Promise<{ data: BlueprintCoverage }> =>
+    fetchAPI(`/blueprints/${id}/coverage`),
+};
+
+// ============================================================================
 // LEGACY API CLIENT (Backward Compatibility)
 // ============================================================================
 export const apiClient = {
@@ -1279,6 +1303,7 @@ export const apiClient = {
   sync: syncAPI,
   admin: adminAPI,
   ads: adsAPI,
+  blueprint: blueprintAPI,
 };
 export default apiClient;
 // ============================================================================

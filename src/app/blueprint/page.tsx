@@ -3,7 +3,7 @@ import BlueprintPage from "@shared/pages/BlueprintPage";
 export const metadata = {
   title: "Department Exam Blueprints | Ofijan",
   description:
-    "Browse the live exam blueprint of every department — college, exam category, and the exams published for each department with duration and passing score.",
+    "Browse the official exam roadmap for every department — the courses, chapters, and topics that make up each exam blueprint, with question weights, expected item counts, and published academic year.",
 };
 
 export default function Blueprint() {

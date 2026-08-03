@@ -63,6 +63,10 @@ export interface UpdateProfileData {
   /** Academic info – confirmed against the live backend: PUT /profile accepts these */
   department_id?: number | string | null;
   university_id?: number | string | null;
+  department?: string | null;
+  department_name?: string | null;
+  university?: string | null;
+  university_name?: string | null;
 }
 
 // ==================== EXAMS ====================
@@ -745,4 +749,99 @@ export interface ApiError {
   require_premium?: boolean;
   limit?: number;
   remaining_attempts?: number;
+}
+
+// ==================== DEPARTMENT BLUEPRINT (Curriculum Roadmap) ====================
+// Mirrors GET /api/v1/blueprints/department/{id}, /tree/{id}, /{id}/coverage
+
+export interface Blueprint {
+  id: number;
+  department_id: number;
+  academic_year_ec: string;
+  published_date?: string | null;
+  compiled_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  themes_count?: number;
+  themes?: BlueprintTheme[];
+}
+
+export interface BlueprintTheme {
+  id: number;
+  blueprint_id: number;
+  name: string;
+  theme_share_percentage: string | number;
+  courses?: BlueprintCourse[];
+}
+
+export interface BlueprintCourse {
+  id: number;
+  blueprint_theme_id: number;
+  course_id: number;
+  weight_percentage: string | number;
+  general_objective?: string | null;
+  specific_objectives?: string[] | null;
+  credit_hours?: number | null;
+  course?: Course;
+  /** Item distribution relation (camelCase key is preserved by Eloquent). */
+  itemDistribution?: BlueprintItemDistribution | null;
+  /** Legacy snake_case alias, if the backend ever serializes it that way. */
+  item_distribution?: BlueprintItemDistribution | null;
+  outcomes?: BlueprintOutcome[];
+}
+
+export interface BlueprintItemDistribution {
+  id: number;
+  blueprint_course_id: number;
+  cognitive_items: number;
+  attitude_items: number;
+  psychomotor_items: number;
+  total_items: number;
+}
+
+export interface BlueprintOutcome {
+  id: number;
+  blueprint_course_id: number;
+  chapter_id?: number | null;
+  topic_id?: number | null;
+  subtopic_id?: number | null;
+  objective_statement: string;
+  outcome_share_percentage: string | number;
+  chapter?: { id: number; name: string; order_index?: number } | null;
+  topic?: { id: number; name: string; topic_name?: string; order_index?: number } | null;
+  subtopic?: { id: number; name?: string; title?: string; order_index?: number } | null;
+}
+
+export interface Course {
+  id: number;
+  code?: string;
+  name: string;
+  description?: string | null;
+  credit_hours?: number | null;
+  is_active?: boolean;
+}
+
+export interface BlueprintCoverageThemeCourse {
+  id: number;
+  course_name: string;
+  weight_percentage: string | number;
+  total_items: number;
+  cognitive_items: number;
+  attitude_items: number;
+  psychomotor_items: number;
+  outcomes_count: number;
+}
+
+export interface BlueprintCoverageTheme {
+  id: number;
+  name: string;
+  theme_share_percentage: string | number;
+  total_items: number;
+  courses: BlueprintCoverageThemeCourse[];
+}
+
+export interface BlueprintCoverage {
+  blueprint: { id: number; academic_year_ec: string; published_date?: string | null; compiled_by?: string | null };
+  total_items: number;
+  themes: BlueprintCoverageTheme[];
 }

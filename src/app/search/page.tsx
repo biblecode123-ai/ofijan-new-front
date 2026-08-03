@@ -182,7 +182,6 @@ function Section({ icon, title, count, items, renderItem }: {
       <div className="flex items-center gap-2 mb-4">
         {icon}
         <h2 className="text-xl font-bold text-gray-900">{title}</h2>
-        <span className="text-sm text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">{count}</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {items.map(renderItem)}
