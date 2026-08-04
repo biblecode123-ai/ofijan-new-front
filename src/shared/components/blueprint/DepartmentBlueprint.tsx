@@ -84,8 +84,7 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
           </div>
           <h3 className="text-xl font-bold text-gray-900">{department.name}</h3>
           <p className="text-sm text-gray-500 mt-0.5">
-            {department.college?.name || "—"}
-            {department.abbreviation ? ` · ${department.abbreviation}` : ""}
+            {department.abbreviation ? department.abbreviation : ""}
           </p>
         </div>
         {active && (

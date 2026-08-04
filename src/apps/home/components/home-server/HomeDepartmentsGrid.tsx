@@ -169,7 +169,7 @@ export default function HomeDepartmentsGrid({
             type="search"
             value={query}
             onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search departments, colleges…"
+            placeholder="Search departments…"
             aria-label="Search departments"
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-[#594fb6]/30 focus:border-[#594fb6] transition placeholder:text-gray-400"
           />

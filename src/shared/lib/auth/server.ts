@@ -19,15 +19,25 @@ export async function getUserBySessionToken(token: string): Promise<PublicUser |
   }
 
   try {
-    console.log("Calling profile with token:", token.substring(0, 10) + "...");
-    const response = await fetch(`${OFIJAN_API_BASE}/profile`, {
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
+    const headers = {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    };
+
+    // Try /v1/profile first (standard versioned route used by apiClient)
+    let response = await fetch(`${OFIJAN_API_BASE}/v1/profile`, {
+      headers,
       cache: "no-store"
     });
+
+    if (!response.ok) {
+      // Fallback to /profile
+      response = await fetch(`${OFIJAN_API_BASE}/profile`, {
+        headers,
+        cache: "no-store"
+      });
+    }
 
     if (!response.ok) {
       console.log("Profile endpoint returned:", response.status, response.statusText);
@@ -35,8 +45,7 @@ export async function getUserBySessionToken(token: string): Promise<PublicUser |
     }
 
     const data = await response.json();
-    // Support both direct user object and wrapped user/data objects
-    const user = data.user || data.data || data;
+    const user = data.user || data.data?.user || data.data || data;
     return user;
   } catch (error) {
     console.error("Error fetching user:", error);
@@ -50,13 +59,22 @@ export async function deleteSession(token: string): Promise<void> {
   }
 
   try {
-    await fetch(`${OFIJAN_API_BASE}/logout`, {
+    const headers = {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+    };
+
+    let response = await fetch(`${OFIJAN_API_BASE}/v1/logout`, {
       method: "POST",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
+      headers,
     });
+
+    if (!response.ok) {
+      await fetch(`${OFIJAN_API_BASE}/logout`, {
+        method: "POST",
+        headers,
+      });
+    }
   } catch (error) {
     console.error("Error logging out:", error);
   }

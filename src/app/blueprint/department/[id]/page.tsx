@@ -91,7 +91,6 @@ export default function DepartmentBlueprintPage() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">{dept.name}</h1>
-                {dept.college?.name && <p className="text-sm text-gray-500">{dept.college.name}</p>}
               </div>
             </div>
             <DepartmentBlueprint department={dept} />

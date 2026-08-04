@@ -1,6 +1,5 @@
 import HomeInteractive from "../components/HomeInteractive";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
-import HomeModeCards from "../components/home-server/HomeModeCards";
 import HomeTestimonials from "../components/home-server/HomeTestimonials";
 import HomeWhySection from "../components/home-server/HomeWhySection";
 import type { HomepageViewModel } from "../lib/homeTypes";
@@ -18,7 +17,6 @@ export default async function HomePage({ data: initial }: HomePageProps) {
       <HomeInteractive
         data={homepage}
         departmentsView={<HomeDepartmentsGrid departments={homepage.departments} categories={homepage.categories} />}
-        modeCards={<HomeModeCards />}
       />
       <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
         <HomeWhySection />

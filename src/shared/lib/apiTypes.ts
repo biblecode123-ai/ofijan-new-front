@@ -848,8 +848,39 @@ export interface StudyMasteryEntry {
   [key: string]: unknown;
 }
 
-// ==================== DEPARTMENT BLUEPRINT (Curriculum Roadmap) ====================
-// Mirrors GET /api/v1/blueprints/department/{id}, /tree/{id}, /{id}/coverage
+// ==================== STUDY PLAN ====================
+
+export interface StudyPlan {
+  id: number;
+  student_id: number;
+  blueprint_id: number;
+  exam_date: string;
+  daily_hours: number;
+  status: 'active' | 'paused' | 'completed';
+  created_at: string;
+}
+
+export interface StudyPlanTask {
+  id: number;
+  study_plan_id: number;
+  topic_id: number;
+  due_date: string;
+  task_type: 'theory' | 'practice' | 'revision';
+  status: 'pending' | 'completed' | 'skipped';
+  completed_at?: string | null;
+  created_at: string;
+}
+
+export interface StudentTopicProgress {
+  id: number;
+  student_id: number;
+  topic_id: number;
+  attempts: number;
+  correct_count: number;
+  mastery_score: number;
+  last_studied_at?: string | null;
+  created_at: string;
+}
 
 export interface Blueprint {
   id: number;

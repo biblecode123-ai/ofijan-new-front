@@ -85,7 +85,6 @@ function SearchContent() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold text-gray-900 group-hover:text-primary transition-colors truncate">{dept.name}</div>
-                      {dept.college && <div className="text-xs text-gray-500">{dept.college.name}</div>}
                     </div>
                     <div className="text-right">
                       <ChevronRight className="w-5 h-5 text-primary" />

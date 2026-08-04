@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { apiClient } from "@shared/lib/apiClient";
 import {
   FileText,
   Search,
@@ -24,115 +25,15 @@ interface NoteTopic {
   warning?: string;
 }
 
-const NOTES: NoteTopic[] = [
-  {
-    id: 1,
-    category: "Exit Exam",
-    path: "/exams/exit-exam",
-    title: "Exit Exam Quick Notes",
-    points: [
-      "Questions are drawn from the national curriculum blueprint — prioritize blueprint themes with the highest question weight.",
-      "Time management: allocate roughly 1 minute per question and flag hard ones to return to.",
-      "Answer every question — there is usually no negative marking for wrong answers.",
-      "Read the stem twice; many traps come from 'NOT', 'EXCEPT', and 'INCORRECT' phrasing.",
-    ],
-    tip: "Practice with previous exit exam papers to get familiar with question styles.",
-  },
-  {
-    id: 2,
-    category: "COC",
-    path: "/exams/coc",
-    title: "COC (Competence) Notes",
-    points: [
-      "COC tests both knowledge and practical competence — review real-world application of concepts, not just theory.",
-      "Pay attention to occupational standards; questions map to the skill requirements of your job.",
-      "Time: 1.5–2 minutes per question on average; don't linger on calculations you can revisit.",
-      "Double-check units, rounding, and sign conventions in numerical questions.",
-    ],
-    tip: "Use study mode first, then timed tests, to build stamina for the actual COC assessment.",
-  },
-  {
-    id: 3,
-    category: "GAT",
-    path: "/exams/gat",
-    title: "GAT Strategy Notes",
-    points: [
-      "GAT emphasizes reasoning over memorization — practice logical, quantitative, and verbal reasoning.",
-      "For quantitative sections, eliminate obviously wrong options before computing.",
-      "In reading comprehension, answer strictly from the passage — not from outside knowledge.",
-      "Pace yourself: spend extra time only on questions you can confidently solve.",
-    ],
-    tip: "Gaming mode is great for building GAT-style speed and accuracy.",
-  },
-  {
-    id: 4,
-    category: "Grade 8",
-    path: "/exams/grade-8",
-    title: "Grade 8 Exam Notes",
-    points: [
-      "Master the core subjects: Mathematics, English, and Sciences — they carry the most weight.",
-      "Practice past national exams to understand the format and difficulty.",
-      "Review vocabulary and grammar rules for English; show all steps for math word problems.",
-      "Sleep well before the exam; a fresh mind beats last-minute cramming.",
-    ],
-  },
-  {
-    id: 5,
-    category: "Grade 12",
-    path: "/exams/grade-12-natural",
-    title: "Grade 12 (Natural & Social) Notes",
-    points: [
-      "Natural: prioritize Physics, Chemistry, Biology, and Math with worked problems.",
-      "Social: focus on history, geography, and civic reasoning with dates and key terms.",
-      "Use the blueprint to see which units are tested most heavily.",
-      "Take full-length timed mocks at least once a week in the final month.",
-    ],
-    tip: "Start with your weakest subject first while your energy is highest.",
-  },
-  {
-    id: 6,
-    category: "Job Exam",
-    path: "/exams/job-exam",
-    title: "Job Exam Notes",
-    points: [
-      "Job exams typically test verbal ability, numeracy, and general knowledge.",
-      "Check the job announcement for the test format and topic list.",
-      "Practice speed: job exams often have many questions in a short time.",
-      "Keep answers concise and accurate — precision beats volume.",
-    ],
-  },
-  {
-    id: 7,
-    category: "Freshman",
-    path: "/exams/freshman-exam",
-    title: "Freshman Exam Notes",
-    points: [
-      "Covers common courses like Communicative English, Logic, and General Psychology.",
-      "Logic questions reward structured thinking — diagram conditions where possible.",
-      "Use the chapter-wise blueprint to schedule revision of each common course.",
-    ],
-  },
-  {
-    id: 8,
-    category: "Quiz",
-    path: "/exams/quiz",
-    title: "Daily Quiz Notes",
-    points: [
-      "A 10-minute daily quiz keeps knowledge fresh and builds a daily streak.",
-      "Review explanations for every wrong answer — that is where the learning happens.",
-      "Quiz performance feeds your leaderboard rank and gaming points.",
-    ],
-    tip: "Do the quiz at the same time daily to form a habit.",
-  },
-];
-
-  const categories = ["All", ...new Set(notes.map((n) => n.category))];
+// ... NoteTopic interface ...
 
 export default function ShortNotesPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [notes, setNotes] = useState<NoteTopic[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const categories = useMemo(() => ["All", ...new Set(notes.map((n) => n.category))], [notes]);
 
   useEffect(() => {
     async function loadNotes() {
@@ -193,7 +94,7 @@ export default function ShortNotesPage() {
         {/* Search & filters */}
         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex flex-col md:flex-row gap-5 items-center justify-between mb-12">
           <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 no-scrollbar">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setCategory(cat)}

@@ -114,9 +114,6 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">{department.name}</h1>
-                {department.college && (
-                  <p className="text-gray-500 mt-1">{department.college.name}</p>
-                )}
               </div>
             </div>
             <p className="text-gray-600 text-sm">

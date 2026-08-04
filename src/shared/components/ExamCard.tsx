@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, FileText, Lock } from "lucide-react";
+import { Clock, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -64,14 +64,6 @@ export default function ExamCard({
 
       {/* Stats */}
       <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
-        <div className="flex items-center gap-1">
-          <FileText className="w-4 h-4" />
-          {exam.totalQuestions > 0 ? (
-            <span>{exam.totalQuestions} Questions</span>
-          ) : (
-            <span className="text-gray-400">General</span>
-          )}
-        </div>
         <div className="flex items-center gap-1">
           <Clock className="w-4 h-4" />
           <span>{exam.duration > 0 ? `${exam.duration} min` : '—'}</span>
