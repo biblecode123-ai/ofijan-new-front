@@ -759,19 +759,26 @@ export type StudyPlanTaskStatus = "pending" | "completed" | "skipped";
 
 export interface StudyPlan {
   id: number | string;
+  student_id?: number | string;
+  blueprint_id?: number | string | null;
+  department_id?: number | string | null;
+  department_name?: string;
   title?: string;
   name?: string;
   description?: string;
+  goal_type?: string;
+  exam_date?: string | null;
+  target_exam_date?: string | null;
+  daily_hours?: number;
+  duration_days?: number;
   status?: StudyPlanStatus;
   start_date?: string | null;
   end_date?: string | null;
-  target_exam_date?: string | null;
   progress_percentage?: number | string;
   total_tasks?: number;
   completed_tasks?: number;
   skipped_tasks?: number;
   pending_tasks?: number;
-  department_id?: number | string | null;
   created_at?: string;
   updated_at?: string;
   tasks?: StudyPlanTask[];
@@ -780,19 +787,22 @@ export interface StudyPlan {
 export interface StudyPlanTask {
   id: number | string;
   study_plan_id?: number | string;
+  topic_id?: number | string | null;
   title?: string;
   description?: string;
+  due_date?: string | null;
   status?: StudyPlanTaskStatus;
   scheduled_date?: string | null;
   scheduled_time?: string | null;
   time?: string | null; // alias
   day?: string | null; // alias
   category?: string | null;
-  task_type?: string | null;
+  task_type?: 'theory' | 'practice' | 'revision' | string | null;
   duration_minutes?: number | null;
   exam_id?: number | string | null;
   material_id?: number | string | null;
   order?: number | null;
+  completed_at?: string | null;
   created_at?: string;
   updated_at?: string;
   materials?: StudyMaterial[];
@@ -846,29 +856,6 @@ export interface StudyMasteryEntry {
   correct_answers?: number;
   accuracy?: number | string;
   [key: string]: unknown;
-}
-
-// ==================== STUDY PLAN ====================
-
-export interface StudyPlan {
-  id: number;
-  student_id: number;
-  blueprint_id: number;
-  exam_date: string;
-  daily_hours: number;
-  status: 'active' | 'paused' | 'completed';
-  created_at: string;
-}
-
-export interface StudyPlanTask {
-  id: number;
-  study_plan_id: number;
-  topic_id: number;
-  due_date: string;
-  task_type: 'theory' | 'practice' | 'revision';
-  status: 'pending' | 'completed' | 'skipped';
-  completed_at?: string | null;
-  created_at: string;
 }
 
 export interface StudentTopicProgress {
