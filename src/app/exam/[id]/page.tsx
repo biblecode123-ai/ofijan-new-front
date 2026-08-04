@@ -12,7 +12,7 @@ function ExamContent({ id }: { id: string }) {
 
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); 
   
   const isRealMode = mode === 'real-mode' || mode === 'real-exam';
 
