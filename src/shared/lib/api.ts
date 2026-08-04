@@ -156,9 +156,12 @@ export const paymentApi = {
           const errorMessages = Object.values(errorData.errors).flat();
           const error = new Error(errorMessages.join(', '));
           (error as any).errors = errorData.errors;
+          (error as any).status = res.status;
           throw error;
         }
-        throw new Error(errorData.message || `Failed to submit payment proof: ${res.status}`);
+        const error = new Error(errorData.message || `Failed to submit payment proof: ${res.status}`);
+        (error as any).status = res.status;
+        throw error;
       }
       return res.json();
     });
@@ -174,6 +177,48 @@ export const paymentApi = {
         total: payments.length,
       },
     };
+  },
+  /** Payment instructions for a specific plan (accounts + step-by-step guide). */
+  getPlanPaymentInstructions: async (planId: number | string) => {
+    return fetchApiV1(`/plans/${planId}/payment-instructions`, { method: 'GET' });
+  },
+  /** Latest pending payment, if any. Returns null/empty when nothing is pending. */
+  getMyPendingPayment: async () => {
+    const res = await fetchApiV1('/payments/my-pending', { method: 'GET' });
+    const list = unwrapList(res);
+    if (list.length > 0) return list[0];
+    const rec = (res as Record<string, unknown>) || {};
+    // Tolerate { payment } and { data: { payment } } shapes.
+    const direct = rec.payment ?? null;
+    if (direct) return direct;
+    const inner = rec.data as Record<string, unknown> | undefined;
+    return inner?.payment ?? inner ?? null;
+  },
+  /** Re-upload a new receipt for a payment that was sent back for re-upload. */
+  reUploadPaymentProof: (paymentId: number | string, formData: FormData) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    return fetch(`${API_BASE_URL_WITH_VERSION}/payments/${paymentId}/re-upload`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    }).then(async res => {
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        if (errorData.errors) {
+          const errorMessages = Object.values(errorData.errors).flat();
+          const error = new Error(errorMessages.join(', '));
+          (error as any).errors = errorData.errors;
+          (error as any).status = res.status;
+          throw error;
+        }
+        const error = new Error(errorData.message || `Failed to re-upload payment proof: ${res.status}`);
+        (error as any).status = res.status;
+        throw error;
+      }
+      return res.json();
+    });
   },
   /**
    * Authoritative "my subscription" lookup. Prefer the versioned payment

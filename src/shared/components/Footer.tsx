@@ -120,7 +120,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-white/40">&copy; {new Date().getFullYear()} Ofijan. All rights reserved.</p>
+          <p className="text-sm text-white/40">&copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> Ofijan. All rights reserved.</p>
           <p className="text-xs text-white/40">Empowering Ethiopian students through quality exam preparation.</p>
         </div>
       </div>

@@ -751,8 +751,123 @@ export interface ApiError {
   remaining_attempts?: number;
 }
 
-// ==================== DEPARTMENT BLUEPRINT (Curriculum Roadmap) ====================
-// Mirrors GET /api/v1/blueprints/department/{id}, /tree/{id}, /{id}/coverage
+// ==================== STUDY PLAN ====================
+// Mirrors routes/api/v1/study-plan.php & routes/api/legacy.php
+
+export type StudyPlanStatus = "active" | "paused" | "completed" | "archived";
+export type StudyPlanTaskStatus = "pending" | "completed" | "skipped";
+
+export interface StudyPlan {
+  id: number | string;
+  student_id?: number | string;
+  blueprint_id?: number | string | null;
+  department_id?: number | string | null;
+  department_name?: string;
+  title?: string;
+  name?: string;
+  description?: string;
+  goal_type?: string;
+  exam_date?: string | null;
+  target_exam_date?: string | null;
+  daily_hours?: number;
+  duration_days?: number;
+  status?: StudyPlanStatus;
+  start_date?: string | null;
+  end_date?: string | null;
+  progress_percentage?: number | string;
+  total_tasks?: number;
+  completed_tasks?: number;
+  skipped_tasks?: number;
+  pending_tasks?: number;
+  created_at?: string;
+  updated_at?: string;
+  tasks?: StudyPlanTask[];
+}
+
+export interface StudyPlanTask {
+  id: number | string;
+  study_plan_id?: number | string;
+  topic_id?: number | string | null;
+  title?: string;
+  description?: string;
+  due_date?: string | null;
+  status?: StudyPlanTaskStatus;
+  scheduled_date?: string | null;
+  scheduled_time?: string | null;
+  time?: string | null; // alias
+  day?: string | null; // alias
+  category?: string | null;
+  task_type?: 'theory' | 'practice' | 'revision' | string | null;
+  duration_minutes?: number | null;
+  exam_id?: number | string | null;
+  material_id?: number | string | null;
+  order?: number | null;
+  completed_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  materials?: StudyMaterial[];
+}
+
+export interface StudyPlanDashboard {
+  plan?: StudyPlan | null;
+  active_plan?: StudyPlan | null;
+  tasks?: StudyPlanTask[];
+  stats?: {
+    total_plans?: number;
+    total_tasks?: number;
+    completed_tasks?: number;
+    skipped_tasks?: number;
+    pending_tasks?: number;
+    progress_percentage?: number | string;
+    current_streak_days?: number;
+    longest_streak_days?: number;
+    total_study_minutes?: number;
+    sessions_this_week?: number;
+    [key: string]: unknown;
+  };
+}
+
+export interface StudyAnalyticsOverview {
+  total_study_minutes?: number;
+  total_sessions?: number;
+  current_streak_days?: number;
+  longest_streak_days?: number;
+  active_days?: number;
+  completion_rate?: number | string;
+  weekly_activity?: {
+    date: string;
+    minutes: number;
+    sessions: number;
+  }[];
+  improvement_trend?: {
+    date: string;
+    accuracy: number | string;
+  }[];
+  [key: string]: unknown;
+}
+
+export interface StudyMasteryEntry {
+  course_id?: number | string;
+  course_name?: string;
+  topic_id?: number | string;
+  topic_name?: string;
+  mastery_level?: number | string; // 0-100 or "beginner/intermediate/advanced"
+  questions_attempted?: number;
+  correct_answers?: number;
+  accuracy?: number | string;
+  [key: string]: unknown;
+}
+
+export interface StudentTopicProgress {
+  id: number;
+  student_id: number;
+  topic_id: number;
+  attempts: number;
+  correct_count: number;
+  mastery_score: number;
+  last_studied_at?: string | null;
+  created_at: string;
+}
 
 export interface Blueprint {
   id: number;

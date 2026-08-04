@@ -2,25 +2,42 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, Eye, EyeOff, CheckCircle, ArrowRight, AlertCircle, Sparkles, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
 // Adjust this import based on your actual project structure
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL_WITH_VERSION } from '../lib/config';
 
+/**
+ * Resolve a safe internal redirect target from the ?redirect= query param.
+ * Only same-origin paths are allowed (starts with "/" but not "//" and not
+ * an auth route) to avoid open-redirect abuse.
+ */
+function resolveRedirect(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+  if (/^\/?(login|register|forgot-password|reset-password|auth)(\/|$)/i.test(raw)) return null;
+  return raw;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
+  const searchParams = useSearchParams();
 
   const API_URL = API_BASE_URL_WITH_VERSION;
+
+  const redirectTo = resolveRedirect(searchParams?.get('redirect'));
+  const defaultDashboard = (premium: boolean) =>
+    premium ? '/student/premium/dashboard' : '/student/dashboard';
 
   // Redirect immediately if already logged in
   useEffect(() => {
     if (auth?.user) {
-      router.replace(auth.user.is_premium ? '/student/premium/dashboard' : '/student/dashboard');
+      router.replace(redirectTo || defaultDashboard(Boolean(auth.user.is_premium)));
     }
-  }, [auth, router]);
+  }, [auth, router, redirectTo]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -131,7 +148,7 @@ export default function LoginPage() {
                   if (user) {
                     localStorage.setItem('user', JSON.stringify(user));
                     auth.login(token, user);
-                    router.replace('/student/dashboard');
+                    router.replace(redirectTo || '/student/dashboard');
                     return;
                   }
                 } else {
@@ -147,7 +164,7 @@ export default function LoginPage() {
               console.log('Using fallback user data');
               localStorage.setItem('user', JSON.stringify(fallbackUser));
               auth.login(token, fallbackUser);
-              router.replace('/student/dashboard');
+              router.replace(redirectTo || '/student/dashboard');
             })();
           }
           window.removeEventListener('message', messageHandler);
@@ -223,11 +240,7 @@ export default function LoginPage() {
         auth.login(data.token, data.user);
 
         const isPremium = data.user.is_premium || false;
-        if (isPremium) {
-          router.replace('/student/premium/dashboard');
-        } else {
-          router.replace('/student/dashboard');
-        }
+        router.replace(redirectTo || defaultDashboard(isPremium));
       } else {
           console.error('Invalid response structure. Missing token or user.');
           setError('Invalid response structure from server.');

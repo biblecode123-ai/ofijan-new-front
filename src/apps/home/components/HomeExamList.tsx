@@ -65,7 +65,6 @@ export default function HomeExamList({
             <TestIcon className="w-6 h-6 text-[#594fb6] mb-4" />
             <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-1">{exam.name}</h3>
             <p className="text-sm text-gray-500 mb-4">
-              {(exam.totalQuestions ?? 0) > 0 ? `${exam.totalQuestions ?? 0} Questions` : 'General'} •{' '}
               {(exam.duration ?? 0) > 0 ? `${exam.duration ?? 0} min` : '—'}
             </p>
             <span className="text-[#594fb6] font-bold text-sm inline-flex items-center gap-1">

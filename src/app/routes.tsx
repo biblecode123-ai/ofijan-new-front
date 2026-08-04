@@ -29,6 +29,8 @@ import ScholarshipPreferences from '@apps/scholarships/pages/ScholarshipPreferen
 // Templates
 import TemplatesPage from '@apps/home/pages/TemplatesPage';
 import StudyMaterialsPage from '@apps/home/pages/StudyMaterialsPage';
+import StudyPlanPage from '@apps/home/pages/StudyPlanPage';
+import ShortNotesPage from '@apps/home/pages/ShortNotesPage';
 
 // Admin Pages
 import AdminDashboard from '@apps/admin/pages/AdminDashboard';
@@ -163,6 +165,14 @@ export const router = createBrowserRouter([
       {
         path: 'study-materials',
         element: <StudyMaterialsPage />,
+      },
+      {
+        path: 'study-plan',
+        element: <StudyPlanPage />,
+      },
+      {
+        path: 'short-notes',
+        element: <ShortNotesPage />,
       },
       {
         path: '*',

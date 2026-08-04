@@ -1,40 +1,36 @@
 "use client";
 
-import { Suspense } from "react";
-import StudentDashboardSkeleton from "../components/student-dashboard/StudentDashboardSkeleton";
-import StudentDashboardHero from "../components/student-dashboard/StudentDashboardHero";
-import StudentDashboardCategories from "../components/student-dashboard/StudentDashboardCategories";
-import StudentDashboardDepartments from "../components/student-dashboard/StudentDashboardDepartments";
-import StudentDashboardPracticeModes from "../components/student-dashboard/StudentDashboardPracticeModes";
-import StudentDashboardFeaturedExams from "../components/student-dashboard/StudentDashboardFeaturedExams";
-import StudentDashboardWhySection from "../components/student-dashboard/StudentDashboardWhySection";
-import StudentDashboardTestimonials from "../components/student-dashboard/StudentDashboardTestimonials";
+import HomeInteractive from "@apps/home/components/HomeInteractive";
+import HomeDepartmentsGrid from "@apps/home/components/home-server/HomeDepartmentsGrid";
+import HomeWhySection from "@apps/home/components/home-server/HomeWhySection";
+import HomeTestimonials from "@apps/home/components/home-server/HomeTestimonials";
+import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
 import StudentDashboardPromoWrapper from "./StudentDashboardPromoWrapper";
 
 interface StudentDashboardClientProps {
-  categories: any[];
-  departments: any[];
-  exams: any[];
-  testimonials: any[];
+  data: HomepageViewModel;
 }
 
 export default function StudentDashboardClient({
-  categories,
-  departments,
-  exams,
-  testimonials,
+  data,
 }: StudentDashboardClientProps) {
   return (
     <StudentDashboardPromoWrapper>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+        <HomeInteractive
+          data={data}
+          departmentsView={
+            <HomeDepartmentsGrid
+              departments={data.departments}
+              categories={data.categories}
+            />
+          }
+        />
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
-          <StudentDashboardHero />
-          <StudentDashboardCategories categories={categories} />
-          <StudentDashboardDepartments departments={departments} />
-          <StudentDashboardPracticeModes />
-          <StudentDashboardFeaturedExams featuredExams={exams.slice(0, 8)} />
-          <StudentDashboardWhySection />
-          <StudentDashboardTestimonials testimonials={testimonials} />
+          <HomeWhySection />
+          <div className="mt-20">
+            <HomeTestimonials testimonials={data.testimonials} />
+          </div>
         </div>
       </div>
     </StudentDashboardPromoWrapper>

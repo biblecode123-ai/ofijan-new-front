@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import useSWR from "swr";
 import {
   Building2,
   Search,
@@ -16,15 +15,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Lock,
-  BookMarked,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { API_BASE_URL as API_BASE } from "../lib/config";
-import { blueprintAPI } from "../lib/apiClient";
-import { useAuth } from "../contexts/AuthContext";
-import DepartmentBlueprint from "../components/blueprint/DepartmentBlueprint";
 
 // ---------------------------------------------------------------------------
 // Types (mirrors GET /api/dept-list)
@@ -93,162 +86,6 @@ function categoryColor(id?: number | null): string {
 }
 
 // ---------------------------------------------------------------------------
-// Client-only wrapper (avoids SSR hydration mismatch from SWR)
-// ---------------------------------------------------------------------------
-
-function ClientOnly({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return <>{fallback ?? null}</>;
-  return <>{children}</>;
-}
-
-// ---------------------------------------------------------------------------
-// Per-department blueprint availability badge (lazy, SWR-cached)
-// ---------------------------------------------------------------------------
-
-function BlueprintStatus({ departmentId }: { departmentId: number }) {
-  const { data, error, isLoading } = useSWR(
-    ["blueprints", "index", String(departmentId)],
-    () => blueprintAPI.getDepartmentBlueprints(departmentId),
-    { revalidateOnFocus: false, revalidateOnReconnect: false, dedupingInterval: 120_000, errorRetryCount: 1 }
-  );
-
-  if (isLoading) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-gray-200 bg-gray-50 text-gray-400 animate-pulse">
-        Checking…
-      </span>
-    );
-  }
-
-  const unauthorized = (error as { status?: number } | undefined)?.status === 401;
-  const count = Array.isArray(data?.data) ? data.data.length : 0;
-
-  if (unauthorized) {
-    return (
-      <span
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-200 bg-amber-50 text-amber-700"
-        title="Sign in to see whether this department has an official exam blueprint"
-      >
-        <Lock className="w-3 h-3" />
-        Sign in to view
-      </span>
-    );
-  }
-
-  if (error) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-gray-200 bg-gray-50 text-gray-400">
-        Unavailable
-      </span>
-    );
-  }
-
-  if (count === 0) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-gray-200 bg-gray-50 text-gray-500">
-        <BookMarked className="w-3 h-3" />
-        No blueprint yet
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-emerald-200 bg-emerald-50 text-emerald-700">
-      <BookMarked className="w-3 h-3" />
-      Blueprint available
-    </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Roadmap modal overlay
-// ---------------------------------------------------------------------------
-
-function RoadmapModal({ dept, onClose }: { dept: DepartmentBlueprint; onClose: () => void }) {
-  const { isLoggedIn } = useAuth();
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Blueprint roadmap for ${dept.name}`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-3xl my-4 rounded-2xl bg-white shadow-2xl border border-gray-100 overflow-hidden">
-        {/* Modal header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-100 bg-white/95 backdrop-blur-sm">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#594fb6] to-[#7b6fd8] text-white flex items-center justify-center shrink-0">
-              <BookMarked className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-[#594fb6] uppercase tracking-wide">Department Blueprint</p>
-              <h2 className="text-sm font-bold text-gray-900 truncate">{dept.name}</h2>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 flex items-center justify-center hover:bg-gray-100 hover:text-gray-800 transition-colors shrink-0"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-5">
-          {!isLoggedIn ? (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-10 text-center">
-              <div className="mx-auto mb-4 h-14 w-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
-                <Lock className="w-7 h-7" />
-              </div>
-              <h3 className="text-lg font-bold text-gray-900">Sign in to view the roadmap</h3>
-              <p className="text-sm text-gray-600 mt-1.5 max-w-sm mx-auto">
-                The official exam blueprint for <span className="font-semibold">{dept.name}</span> is
-                available to signed-in students and staff.
-              </p>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  href="/login?next=/blueprint"
-                  className="px-5 py-2.5 rounded-xl bg-[#594fb6] text-white text-sm font-bold hover:bg-[#4a409d] transition-colors"
-                >
-                  Sign in
-                </Link>
-                <button
-                  onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-bold hover:bg-gray-100 transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          ) : (
-            <DepartmentBlueprint department={dept} />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
 
@@ -259,7 +96,6 @@ export default function BlueprintPage() {
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<number | "all">("all");
   const [deptPage, setDeptPage] = useState(1);
-  const [roadmapDept, setRoadmapDept] = useState<DepartmentBlueprint | null>(null);
   const DEPTS_PER_PAGE = 24;
 
   const fetchBlueprints = useCallback(async () => {
@@ -331,7 +167,7 @@ export default function BlueprintPage() {
           <div className="flex items-center gap-3 mb-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
               <Network className="w-3.5 h-3.5" />
-              OFFICIAL EXAM ROADMAPS
+              EXAM BLUEPRINTS
             </div>
             <button
               onClick={fetchBlueprints}
@@ -342,14 +178,13 @@ export default function BlueprintPage() {
             </button>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-            The official exam roadmap for every{" "}
+            Department{" "}
             <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
-              department
+              Blueprints
             </span>
           </h1>
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
-            Explore the published curriculum blueprint of each department — the courses, chapters,
-            and topics the exam draws from, with their question weights and expected item counts.
+            Select a department to view its official exam blueprint — courses, chapters, topics, and question distribution.
           </p>
         </div>
 
@@ -452,73 +287,31 @@ export default function BlueprintPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               {paginatedDepts.map((dept) => {
                 const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
                 return (
-                  <div
+                  <Link
                     key={dept.id}
-                    className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all hover:-translate-y-1"
+                    href={`/blueprint/department/${dept.id}`}
+                    className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 block"
                   >
-                    {/* Header */}
-                    <div className="p-6 pb-4">
-                      <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                          <Icon className="w-6 h-6" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors">
-                            {dept.name}
-                          </h3>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            {dept.college?.name || "—"}
-                            {dept.abbreviation ? ` · ${dept.abbreviation}` : ""}
-                          </p>
-                        </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                        <Icon className="w-4 h-4" />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${categoryColor(dept.exam_category_id)}`}
-                        >
-                          <Icon className="w-3 h-3" />
-                          {categoryName(dept.exam_category_id)}
-                        </span>
-                        <BlueprintStatus departmentId={dept.id} />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
+                          {dept.name}
+                        </h3>
                       </div>
                     </div>
-
-                    {/* Exam list */}
-                    <div className="border-t border-gray-100 px-6 py-4">
-                      {!(dept.exams || []).length ? (
-                        <p className="text-sm text-gray-400 italic">No exams published yet.</p>
-                      ) : (
-                        <ul className="space-y-2.5">
-                          {(dept.exams || []).slice(0, 4).map((exam) => (
-                            <li key={exam.id} className="flex items-center justify-between gap-3 bg-gray-50 border border-gray-100 rounded-xl px-3.5 py-2.5">
-                              <span className="text-sm font-medium text-gray-800 truncate">
-                                {exam.exam_title || "Untitled Exam"}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    {/* Footer */}
-                    <div className="flex items-center justify-between border-t border-gray-100 px-6 py-3.5 bg-gray-50/50">
-                      <span className="text-xs text-gray-500 font-semibold">
-                        {(dept.exams || []).length} exam{(dept.exams || []).length === 1 ? "" : "s"}
-                      </span>
-                      <button
-                        onClick={() => setRoadmapDept(dept)}
-                        className="inline-flex items-center gap-1.5 text-xs text-[#594fb6] font-bold hover:gap-2.5 transition-all"
-                        aria-label={`View blueprint roadmap for ${dept.name}`}
-                      >
-                        <BookMarked className="w-3.5 h-3.5" />
-                        View Blueprint
-                      </button>
-                    </div>
-                  </div>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border mt-2.5 ${categoryColor(dept.exam_category_id)}`}
+                    >
+                      {categoryName(dept.exam_category_id)}
+                    </span>
+                  </Link>
                 );
               })}
             </div>
@@ -565,9 +358,6 @@ export default function BlueprintPage() {
           </>
         )}
       </div>
-
-      {/* ============================ ROADMAP MODAL ============================ */}
-      {roadmapDept && <RoadmapModal dept={roadmapDept} onClose={() => setRoadmapDept(null)} />}
     </main>
   );
 }

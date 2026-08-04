@@ -20,10 +20,7 @@ export default function StudentDashboardFeaturedExams({ featuredExams }: Student
             <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <BookOpen className="w-6 h-6 text-[#594fb6]" />
             </div>
-            <h3 className="font-bold text-gray-900 mb-3 line-clamp-2">{exam.name || exam.exam_title}</h3>
-            <div className="flex items-center gap-4 text-gray-500 text-sm mb-4">
-              <span>{exam.totalQuestions || 0} Questions</span>
-            </div>
+            <h3 className="font-bold text-gray-900 mb-4 line-clamp-2">{exam.name || exam.exam_title}</h3>
             <Link
               href={`/student/exam/${exam.id}`}
               className="w-full py-2.5 bg-[#594fb6] text-white rounded-xl font-bold text-sm hover:bg-[#4a3fa0] transition flex items-center justify-center gap-2"

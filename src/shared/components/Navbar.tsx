@@ -110,8 +110,17 @@ export default function Navbar({ userRole }: NavbarProps) {
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
     { label: 'Leaderboard', path: '/student/leaderboard' },
+    { label: 'Study Plan', path: '/study-plan' },
+    { label: 'Short Notes', path: '/short-notes' },
     { label: 'Study Material', path: '/study-materials' },
     { label: 'Exams', path: '/student/exam' },
+  ];
+
+  // Public quick links shown for logged-out / non-premium users.
+  const publicNavItems = [
+    { label: 'Leaderboard', path: '/leaderboard' },
+    { label: 'Study Plan', path: '/study-plan' },
+    { label: 'Short Notes', path: '/short-notes' },
   ];
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
@@ -253,6 +262,25 @@ export default function Navbar({ userRole }: NavbarProps) {
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
+
+                  {publicNavItems.map((item) => {
+                    const isActive = pathname === item.path;
+                    return (
+                      <Link
+                        key={item.path}
+                        href={item.path}
+                        className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
+                            ? 'text-white'
+                            : 'text-gray-300 hover:text-white hover:bg-white/10'
+                          }`}
+                      >
+                        {item.label}
+                        {isActive && (
+                          <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        )}
+                      </Link>
+                    );
+                  })}
                 </>
               )}
 
@@ -512,6 +540,26 @@ export default function Navbar({ userRole }: NavbarProps) {
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
+
+                  {publicNavItems.map((item) => {
+                    const isActive = pathname === item.path;
+                    return (
+                      <Link
+                        key={item.path}
+                        href={item.path}
+                        className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
+                            ? 'text-white'
+                            : 'text-gray-300 hover:text-white hover:bg-white/10'
+                          }`}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {item.label}
+                        {isActive && (
+                          <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        )}
+                      </Link>
+                    );
+                  })}
                 </>
               )}
 

@@ -84,10 +84,10 @@ function ExamContent({ id }: { id: string }) {
 }
 
 export default function PublicExamPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params);
+  const { id } = use(params);
   return (
     <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
-      <ExamContent id={resolvedParams.id} />
+      <ExamContent id={id} />
     </Suspense>
   );
 }

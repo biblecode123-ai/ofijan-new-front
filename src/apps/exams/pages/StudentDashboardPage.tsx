@@ -1,30 +1,27 @@
 import StudentLayout from "@shared/components/StudentLayout";
-import StudentDashboardSkeleton from "../components/student-dashboard/StudentDashboardSkeleton";
-import { getStudentDashboardDataServer } from "@shared/lib/serverApi";
+import { getHomepageDataServer } from "@shared/lib/serverApi";
 import StudentDashboardClient from "./StudentDashboardClient";
 
 export const revalidate = 60;
 
 async function StudentDashboardWithData() {
   try {
-    const data = await getStudentDashboardDataServer();
+    const data = await getHomepageDataServer();
 
-    return (
-      <StudentDashboardClient
-        categories={data.categories}
-        departments={data.departments}
-        exams={data.exams}
-        testimonials={data.testimonials}
-      />
-    );
+    return <StudentDashboardClient data={data} />;
   } catch (error) {
-    console.error('Failed to fetch dashboard data:', error);
+    console.error("Failed to fetch dashboard data:", error);
     return (
       <StudentDashboardClient
-        categories={[]}
-        departments={[]}
-        exams={[]}
-        testimonials={[]}
+        data={{
+          categories: [],
+          exams: [],
+          posts: [],
+          scholarships: [],
+          testimonials: [],
+          departments: [],
+          stats: { examCount: 0, categoryCount: 0, questionCount: 0, studentCount: 0 },
+        }}
       />
     );
   }

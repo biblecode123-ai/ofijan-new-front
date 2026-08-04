@@ -156,7 +156,7 @@ export default function StudyMode() {
             <h2 className="text-2xl font-bold text-text-main mb-2">Daily Limit Reached</h2>
             <p className="text-gray-600 mb-6">You have exhausted your daily practice limit. Upgrade to premium for unlimited access.</p>
             <div className="space-y-3">
-              <Link href="/student/dashboard" className="block w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition font-medium">Upgrade to Premium</Link>
+              <Link href="/student/premium" className="block w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition font-medium">Upgrade to Premium</Link>
               <Link href="/student/exam" className="block w-full py-3 bg-card-bg border-2 border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg transition font-medium">Back to Exams</Link>
             </div>
           </div>

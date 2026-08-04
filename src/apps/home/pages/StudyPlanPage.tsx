@@ -1,0 +1,759 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Flame,
+  Target,
+  Trophy,
+  BookOpen,
+  GraduationCap,
+  Sparkles,
+  ArrowRight,
+  LayoutGrid,
+  Pause,
+  Play,
+  RefreshCw,
+  Wand2,
+  Lock,
+  LogIn,
+  CircleCheck,
+  SkipForward,
+  Loader2,
+} from "lucide-react";
+import { apiClient } from "@shared/lib/apiClient";
+import Loader from "@shared/components/Loader";
+import { useAuth } from "@shared/contexts/AuthContext";
+import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+
+interface StudyTask {
+  id?: number | string;
+  time: string;
+  title: string;
+  category: string;
+  status?: "pending" | "completed" | "skipped";
+}
+
+interface StudyDay {
+  day: string;
+  focus: string;
+  tasks: StudyTask[];
+}
+
+const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// Slot labels used when the backend does not supply a time.
+const FALLBACK_SLOTS = ["Morning", "Afternoon", "Evening"];
+
+const WEEK_PLAN: StudyDay[] = [
+  {
+    day: "Monday",
+    focus: "Core Theory",
+    tasks: [
+      { time: "07:00 – 08:00", title: "Review week's blueprint themes", category: "Theory" },
+      { time: "14:00 – 15:30", title: "Study Mode: 20 practice questions", category: "Practice" },
+      { time: "20:00 – 20:45", title: "Flashcard revision of missed topics", category: "Revision" },
+    ],
+  },
+  {
+    day: "Tuesday",
+    focus: "Practice Day",
+    tasks: [
+      { time: "07:00 – 08:00", title: "Timed mini-test (10 questions)", category: "Test" },
+      { time: "15:00 – 16:00", title: "Gaming Mode: streak & points", category: "Gaming" },
+      { time: "20:00 – 20:30", title: "Review wrong answers + notes", category: "Revision" },
+    ],
+  },
+  {
+    day: "Wednesday",
+    focus: "Weak Areas",
+    tasks: [
+      { time: "07:00 – 08:00", title: "Re-study hardest department topics", category: "Theory" },
+      { time: "14:00 – 15:00", title: "Exit-exam style question set", category: "Practice" },
+      { time: "19:30 – 20:30", title: "AI explanation for tricky questions", category: "AI Study" },
+    ],
+  },
+  {
+    day: "Thursday",
+    focus: "Test Simulation",
+    tasks: [
+      { time: "07:00 – 08:00", title: "Full timed mock exam", category: "Test" },
+      { time: "15:00 – 16:00", title: "Blueprint coverage check", category: "Theory" },
+      { time: "20:00 – 20:30", title: "Note summarization of new topics", category: "Revision" },
+    ],
+  },
+  {
+    day: "Friday",
+    focus: "Gaming & Light Review",
+    tasks: [
+      { time: "07:00 – 08:00", title: "Gaming Mode: daily challenges", category: "Gaming" },
+      { time: "14:00 – 15:00", title: "Practice: 15 mixed questions", category: "Practice" },
+      { time: "19:30 – 20:15", title: "Week recap + short notes", category: "Revision" },
+    ],
+  },
+  {
+    day: "Saturday",
+    focus: "Deep Study Block",
+    tasks: [
+      { time: "09:00 – 11:00", title: "Deep-dive: 2 blueprint courses", category: "Theory" },
+      { time: "14:00 – 15:30", title: "Mock exam in test conditions", category: "Test" },
+      { time: "19:00 – 20:00", title: "Question feedback review", category: "Revision" },
+    ],
+  },
+  {
+    day: "Sunday",
+    focus: "Rest & Reset",
+    tasks: [
+      { time: "10:00 – 11:00", title: "Light quiz + review notes", category: "Revision" },
+      { time: "16:00 – 17:00", title: "Plan next week's targets", category: "Planning" },
+    ],
+  },
+];
+
+const EXTRAS = [
+  {
+    icon: LayoutGrid,
+    title: "Blueprint-aligned",
+    description: "Every session maps to official exam blueprint themes so you never study off-target.",
+  },
+  {
+    icon: Trophy,
+    title: "Track your streaks",
+    description: "Consistent daily practice builds gaming-mode streaks and leaderboard points.",
+  },
+  {
+    icon: Sparkles,
+    title: "AI explanations",
+    description: "Use AI explanations on tough questions to close gaps faster than re-reading notes.",
+  },
+];
+
+const CATEGORY_STYLES: Record<string, string> = {
+  Theory: "bg-blue-50 text-blue-700 border-blue-200",
+  Practice: "bg-purple-50 text-purple-700 border-purple-200",
+  Test: "bg-red-50 text-red-700 border-red-200",
+  Gaming: "bg-orange-50 text-orange-700 border-orange-200",
+  Revision: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "AI Study": "bg-cyan-50 text-cyan-700 border-cyan-200",
+  Planning: "bg-gray-100 text-gray-600 border-gray-200",
+};
+
+function categoryLabel(task: StudyPlanTask): string {
+  const raw = String(task.category || task.task_type || "Study");
+  const map: Record<string, string> = {
+    theory: "Theory",
+    practice: "Practice",
+    test: "Test",
+    exam: "Test",
+    mock: "Test",
+    gaming: "Gaming",
+    revision: "Revision",
+    review: "Revision",
+    ai: "AI Study",
+    ai_study: "AI Study",
+    planning: "Planning",
+  };
+  return map[raw.toLowerCase()] || raw;
+}
+
+/** JS getDay() → our Monday-first index. */
+function weekdayIndex(dateStr?: string | null): number | null {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return null;
+  return (d.getDay() + 6) % 7; // 0 = Monday
+}
+
+/** Build a 7-day week from backend tasks (by scheduled date, else round-robin). */
+function buildWeek(tasks: StudyPlanTask[]): StudyDay[] {
+  const buckets: StudyDay[] = DAY_ORDER.map((day) => ({ day, focus: "Study Session", tasks: [] }));
+
+  if (!tasks.length) return WEEK_PLAN;
+
+  const withDate = tasks.filter((t) => weekdayIndex(t.scheduled_date) !== null);
+  const undated = tasks.filter((t) => weekdayIndex(t.scheduled_date) === null);
+
+  withDate.forEach((task) => {
+    const idx = weekdayIndex(task.scheduled_date)!;
+    const slotIdx = buckets[idx].tasks.length % FALLBACK_SLOTS.length;
+    buckets[idx].tasks.push({
+      id: task.id,
+      time: task.scheduled_time || task.time || FALLBACK_SLOTS[slotIdx],
+      title: task.title || "Study session",
+      category: categoryLabel(task),
+      status: task.status,
+    });
+  });
+
+  // Distribute undated tasks round-robin from Monday.
+  undated.forEach((task, i) => {
+    const idx = i % 7;
+    const slotIdx = buckets[idx].tasks.length % FALLBACK_SLOTS.length;
+    buckets[idx].tasks.push({
+      id: task.id,
+      time: task.scheduled_time || task.time || FALLBACK_SLOTS[slotIdx],
+      title: task.title || "Study session",
+      category: categoryLabel(task),
+      status: task.status,
+    });
+  });
+
+  // Derive each day's focus from its most common category.
+  buckets.forEach((b) => {
+    if (!b.tasks.length) return;
+    const counts = new Map<string, number>();
+    b.tasks.forEach((t) => counts.set(t.category, (counts.get(t.category) || 0) + 1));
+    const top = [...counts.entries()].sort((a, b2) => b2[1] - a[1])[0]?.[0];
+    b.focus = top || "Study Session";
+  });
+
+  return buckets;
+}
+
+export default function StudyPlanPage() {
+  const { isLoggedIn, isLoading: authLoading } = useAuth();
+  const pathname = usePathname();
+  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
+  const [activeDay, setActiveDay] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [plan, setPlan] = useState<StudyDay[]>(WEEK_PLAN);
+  const [live, setLive] = useState(false); // true once a real backend plan is shown
+  const [liveTaskCount, setLiveTaskCount] = useState(0); // actual API task count
+  const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
+  const [stats, setStats] = useState<{ sessions: number; mocks: number; streak: number; themes: string }>({
+    sessions: 0,
+    mocks: 0,
+    streak: 0,
+    themes: "—",
+  });
+  const [creating, setCreating] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [actionId, setActionId] = useState<number | string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!isLoggedIn) {
+      setPlan(WEEK_PLAN);
+      setLive(false);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const dash = await apiClient.studyPlan.getDashboard();
+      const active = dash.data.plan || dash.data.active_plan || null;
+      setStudyPlan(active);
+
+      let tasks: StudyPlanTask[] = dash.data.tasks || [];
+      if (active && !tasks.length) {
+        try {
+          const t = await apiClient.studyPlan.getTasks(active.id);
+          tasks = t.data;
+        } catch {
+          /* tasks endpoint optional */
+        }
+      }
+      setLiveTaskCount(tasks.length);
+
+      if (tasks.length) {
+        setPlan(buildWeek(tasks));
+        setLive(true);
+      } else if (active) {
+        setPlan(WEEK_PLAN);
+        setLive(true); // real plan exists, no tasks generated yet
+      } else {
+        setPlan(WEEK_PLAN);
+        setLive(false);
+      }
+
+      const rawStats = dash.data.stats || {};
+      const taskCount = tasks.length || Number(active?.total_tasks || 0);
+      const mockCount = tasks.filter((t) => categoryLabel(t) === "Test").length;
+      const completed = Number(active?.completed_tasks || 0);
+      setStats({
+        sessions: taskCount,
+        mocks: mockCount,
+        streak: Number(rawStats.current_streak_days ?? rawStats.streak ?? active?.completed_tasks ?? 0) || 0,
+        themes: rawStats.progress_percentage != null ? `${Math.round(Number(rawStats.progress_percentage))}% done` : completed > 0 ? `${completed} done` : "All covered",
+      });
+    } catch (e: any) {
+      // Auth required or transient failure → keep the static sample plan.
+      console.warn("Study plan API unavailable, showing sample plan:", e?.message);
+      setPlan(WEEK_PLAN);
+      setLive(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (!authLoading) {
+      void refresh();
+    }
+  }, [authLoading, refresh]);
+
+  const generateTasksForPlan = useCallback(
+    async (planId: number | string) => {
+      try {
+        await apiClient.studyPlan.generateTasks(planId);
+      } catch {
+        /* generation may be async */
+      }
+    },
+    [],
+  );
+
+  const createPlan = useCallback(async () => {
+    if (!isLoggedIn) return;
+    setCreating(true);
+    setNotice(null);
+    try {
+      const created = await apiClient.studyPlan.create({
+        title: "My Exit-Exam Study Plan",
+      });
+      const planId = created.data?.id;
+      if (planId) {
+        await generateTasksForPlan(planId);
+      }
+      await refresh();
+      setNotice("Your personalized study plan was generated from your department's blueprint.");
+    } catch (e: any) {
+      setNotice(e?.message || "Could not create your plan. Please try again.");
+    } finally {
+      setCreating(false);
+    }
+  }, [isLoggedIn, refresh, generateTasksForPlan]);
+
+  const regenerateTasks = useCallback(async () => {
+    if (!studyPlan) return;
+    setCreating(true);
+    setNotice(null);
+    try {
+      await generateTasksForPlan(studyPlan.id);
+      await refresh();
+      setNotice("Your weekly tasks were generated — check your schedule below.");
+    } catch (e: any) {
+      setNotice(e?.message || "Could not generate tasks. Please try again.");
+    } finally {
+      setCreating(false);
+    }
+  }, [studyPlan, refresh, generateTasksForPlan]);
+
+  const setTaskStatus = useCallback(
+    async (taskId: number | string, status: "completed" | "skipped") => {
+      setActionId(taskId);
+      setNotice(null);
+      try {
+        if (status === "completed") {
+          await apiClient.studyPlan.completeTask(taskId);
+        } else {
+          await apiClient.studyPlan.skipTask(taskId);
+        }
+        // Optimistically update the local week.
+        setPlan((prev) => {
+          const next = prev.map((d) => ({
+            ...d,
+            tasks: d.tasks.map((t) => (t.id === taskId ? { ...t, status } : t)),
+          }));
+          const remaining = next
+            .flatMap((d) => d.tasks)
+            .filter((t) => t.status !== "completed" && t.status !== "skipped").length;
+          setStats((s) => ({ ...s, themes: remaining > 0 ? `${remaining} remaining` : s.themes }));
+          return next;
+        });
+      } catch (e: any) {
+        setNotice(e?.message || "Could not update the task.");
+      } finally {
+        setActionId(null);
+      }
+    },
+    [],
+  );
+
+  const togglePause = useCallback(async () => {
+    if (!studyPlan) return;
+    setPausing(true);
+    setNotice(null);
+    try {
+      const paused = studyPlan.status === "active";
+      const res = await apiClient.studyPlan.setPaused(studyPlan.id, paused);
+      if (res.data) setStudyPlan(res.data);
+    } catch (e: any) {
+      setNotice(e?.message || "Could not update the plan.");
+    } finally {
+      setPausing(false);
+    }
+  }, [studyPlan]);
+
+  const day = plan[activeDay] || plan[0];
+  const completedCount = useMemo(
+    () => plan.flatMap((d) => d.tasks).filter((t) => t.status === "completed").length,
+    [plan],
+  );
+  const totalCount = useMemo(() => plan.flatMap((d) => d.tasks).length, [plan]);
+
+  const displayStats = live
+    ? [
+        { icon: Clock, label: "Sessions / week", value: `${liveTaskCount > 0 ? stats.sessions : 0}` },
+        { icon: Target, label: "Mock exams", value: `${liveTaskCount > 0 ? stats.mocks : 0}` },
+        { icon: Flame, label: "Daily streak", value: `${stats.streak} days` },
+        { icon: BookOpen, label: "Progress", value: stats.themes },
+      ]
+    : [
+        { icon: Clock, label: "Sessions / week", value: "18+" },
+        { icon: Target, label: "Mock exams", value: "3" },
+        { icon: Flame, label: "Daily streak goal", value: "7 days" },
+        { icon: BookOpen, label: "Blueprint themes", value: "All covered" },
+      ];
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-16">
+      {/* Hero */}
+      <div className="bg-gradient-to-br from-primary via-[#594fb6] to-indigo-700 text-white pt-12 pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white/70 mb-3">
+            <CalendarDays className="w-4 h-4" />
+            Your Weekly Roadmap
+            {live && liveTaskCount > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px]">
+                <RefreshCw className="w-3 h-3" /> Live from your study plan
+              </span>
+            )}
+            {live && liveTaskCount === 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px]">
+                <Wand2 className="w-3 h-3" /> Preview — tasks not generated yet
+              </span>
+            )}
+          </div>
+          <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Study Plan</h1>
+          <p className="text-lg text-white/80 max-w-2xl">
+            {live
+              ? "Your adaptive weekly schedule — generated from your department's blueprint and updated as you complete sessions."
+              : "A balanced, exam-focused weekly schedule that blends theory, timed practice, gaming mode, and revision — built around your department's blueprint."}
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
+        {/* Guest / create banner */}
+        {!isLoggedIn ? (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white rounded-2xl p-5 shadow-sm border border-amber-200 mb-8">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-gray-900 text-sm">This is a sample schedule</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Sign in to generate a personalized study plan from your department&apos;s blueprint — with task tracking, streaks, and adaptive recommendations.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={loginHref}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-sm transition-colors shrink-0"
+            >
+              <LogIn className="w-4 h-4" /> Sign in
+            </Link>
+          </div>
+        ) : !live && !studyPlan ? (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-[#594fb6]/10 to-[#7b6fd8]/10 rounded-2xl p-5 shadow-sm border border-[#594fb6]/20 mb-8">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#594fb6] text-white flex items-center justify-center shrink-0">
+                <Wand2 className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-gray-900 text-sm">No active study plan yet</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Generate a plan from your department&apos;s exit-exam blueprint. Tasks are scheduled across the week automatically.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={createPlan}
+              disabled={creating}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-60 shrink-0"
+            >
+              {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+              {creating ? "Generating…" : "Generate my study plan"}
+            </button>
+          </div>
+        ) : live && studyPlan && liveTaskCount === 0 ? (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-[#594fb6]/10 to-[#7b6fd8]/10 rounded-2xl p-5 shadow-sm border border-[#594fb6]/20 mb-8">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#594fb6] text-white flex items-center justify-center shrink-0">
+                <RefreshCw className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-bold text-gray-900 text-sm">Your plan has no tasks yet</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Generate the task list for your plan to fill in your weekly schedule.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={regenerateTasks}
+              disabled={creating}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-60 shrink-0"
+            >
+              {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+              {creating ? "Generating…" : "Generate tasks"}
+            </button>
+          </div>
+        ) : null}
+
+        {notice && (
+          <div className="bg-white rounded-2xl px-5 py-4 shadow-sm border border-gray-200 mb-8 flex items-center justify-between gap-4">
+            <p className="text-sm text-gray-700">{notice}</p>
+            <button onClick={() => setNotice(null)} className="text-gray-400 hover:text-gray-600 text-sm font-bold">
+              ✕
+            </button>
+          </div>
+        )}
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+          {displayStats.map((stat) => (
+            <div
+              key={stat.label}
+              className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4"
+            >
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <stat.icon className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-extrabold text-gray-900">{stat.value}</p>
+                <p className="text-xs text-gray-500 font-medium">{stat.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Week selector */}
+        <div className="flex gap-2 overflow-x-auto pb-3 mb-8 no-scrollbar">
+          {plan.map((d, i) => (
+            <button
+              key={d.day}
+              onClick={() => setActiveDay(i)}
+              className={`px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
+                activeDay === i
+                  ? "bg-primary text-white shadow-lg shadow-primary/25"
+                  : "bg-white text-gray-600 border border-gray-200 hover:border-primary/40"
+              }`}
+            >
+              {d.day}
+              <span
+                className={`block text-[10px] font-semibold uppercase tracking-wide ${
+                  activeDay === i ? "text-white/80" : "text-gray-400"
+                }`}
+              >
+                {d.focus}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Active day detail */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
+          <div className="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="px-8 py-6 border-b border-gray-100 flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-extrabold text-gray-900">{day.day}</h2>
+                <p className="text-sm text-gray-500 font-medium">{day.focus}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {isLoggedIn && live && studyPlan && (
+                  <button
+                    onClick={togglePause}
+                    disabled={pausing}
+                    title={studyPlan.status === "active" ? "Pause plan" : "Resume plan"}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition-colors disabled:opacity-60"
+                  >
+                    {pausing ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : studyPlan.status === "active" ? (
+                      <Pause className="w-3.5 h-3.5" />
+                    ) : (
+                      <Play className="w-3.5 h-3.5" />
+                    )}
+                    {studyPlan.status === "active" ? "Pause" : "Resume"}
+                  </button>
+                )}
+                <span className="px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+                  {day.tasks.length} sessions
+                </span>
+              </div>
+            </div>
+            <div className="divide-y divide-gray-50">
+              {day.tasks.map((task, idx) => {
+                const done = task.status === "completed";
+                const skipped = task.status === "skipped";
+                return (
+                  <div
+                    key={task.id ?? idx}
+                    className={`flex items-center gap-5 px-8 py-5 hover:bg-gray-50/60 transition-colors group ${
+                      done ? "opacity-70" : ""
+                    }`}
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 ${
+                        done
+                          ? "bg-emerald-100 text-emerald-600"
+                          : skipped
+                            ? "bg-gray-100 text-gray-400"
+                            : "bg-primary/10 text-primary"
+                      }`}
+                    >
+                      {done ? (
+                        <CircleCheck className="w-5 h-5" />
+                      ) : skipped ? (
+                        <SkipForward className="w-5 h-5" />
+                      ) : (
+                        <CheckCircle2 className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={`font-bold text-gray-900 truncate ${done ? "line-through text-gray-400" : ""}`}>
+                        {task.title}
+                      </p>
+                      <p className="text-xs text-gray-500">{task.time}</p>
+                    </div>
+                    <span
+                      className={`hidden sm:inline-block px-3 py-1 rounded-full border text-xs font-semibold ${
+                        CATEGORY_STYLES[task.category] || "bg-gray-100 text-gray-600 border-gray-200"
+                      }`}
+                    >
+                      {task.category}
+                    </span>
+                    {isLoggedIn && live && task.id != null && !done && !skipped && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => setTaskStatus(task.id!, "completed")}
+                          disabled={actionId === task.id}
+                          title="Mark complete"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors disabled:opacity-60"
+                        >
+                          {actionId === task.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CircleCheck className="w-3.5 h-3.5" />
+                          )}
+                          Done
+                        </button>
+                        <button
+                          onClick={() => setTaskStatus(task.id!, "skipped")}
+                          disabled={actionId === task.id}
+                          title="Skip task"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition-colors disabled:opacity-60"
+                        >
+                          <SkipForward className="w-3.5 h-3.5" />
+                          Skip
+                        </button>
+                      </div>
+                    )}
+                    <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="px-8 py-5 bg-gradient-to-r from-primary/5 to-transparent flex items-center justify-between">
+              <p className="text-sm text-gray-600 font-medium flex items-center gap-2">
+                <Flame className="w-4 h-4 text-orange-500" />
+                {live && isLoggedIn && liveTaskCount > 0
+                  ? `${completedCount} of ${totalCount || day.tasks.length} sessions completed this week`
+                  : live && isLoggedIn
+                    ? "Generate tasks above to build your weekly schedule"
+                    : `Complete ${day.tasks.length} sessions to keep your streak alive`}
+              </p>
+              {!live && (
+                <Link
+                  href="/exams"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+                >
+                  Browse exams <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
+              {live && isLoggedIn && (
+                <Link
+                  href="/study-analytics"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
+                >
+                  View analytics <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7">
+              <h3 className="font-extrabold text-gray-900 mb-4 flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-primary" />
+                Start with your department
+              </h3>
+              <p className="text-sm text-gray-600 mb-5">
+                Pick your department to see its exit-exam blueprint and tailor this plan to the exact courses and themes you will be tested on.
+              </p>
+              <Link
+                href="/blueprint"
+                className="w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02]"
+              >
+                Open Blueprint <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7">
+              <h3 className="font-extrabold text-gray-900 mb-4">Why this plan works</h3>
+              <div className="space-y-4">
+                {EXTRAS.map((extra) => (
+                  <div key={extra.title} className="flex gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <extra.icon className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-900 text-sm">{extra.title}</p>
+                      <p className="text-xs text-gray-500 leading-relaxed">{extra.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Call to action */}
+        <div className="bg-gradient-to-br from-primary to-indigo-700 rounded-3xl p-10 text-white flex flex-col md:flex-row items-center justify-between gap-6">
+          <div>
+            <h2 className="text-2xl font-extrabold mb-2">Ready to start today&apos;s session?</h2>
+            <p className="text-white/80">Jump straight into study mode or test mode with your department&apos;s exam.</p>
+          </div>
+          <div className="flex gap-3 flex-shrink-0">
+            <Link
+              href="/study-materials"
+              className="px-6 py-3 bg-white text-primary rounded-xl font-bold hover:scale-105 transition"
+            >
+              Study Materials
+            </Link>
+            <Link href="/exams" className="px-6 py-3 bg-black/20 hover:bg-black/30 text-white rounded-xl font-bold transition">
+              Take an Exam
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

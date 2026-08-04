@@ -143,7 +143,7 @@ export default function TestMode() {
             </p>
             <div className="space-y-3">
               <Link
-                href="/student/dashboard"
+                href="/student/premium"
                 className="block w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition font-medium"
               >
                 Upgrade to Premium

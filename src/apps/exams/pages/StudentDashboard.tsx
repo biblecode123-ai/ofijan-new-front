@@ -185,7 +185,6 @@ export default function StudentDashboard() {
                         <Building2 className="w-7 h-7 text-[#594fb6]" />
                       </div>
                       <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">{dept.name}</h3>
-                      {dept.college?.name && <p className="text-sm text-gray-500 mb-3">{dept.college.name}</p>}
                       <div className="flex items-center justify-end pt-4 border-t border-gray-100">
                         <span className="text-[#594fb6] text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
                           Browse <ChevronRight className="w-4 h-4" />
