@@ -290,9 +290,10 @@ export default function BlueprintPage() {
               {paginatedDepts.map((dept) => {
                 const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
                 return (
-                  <div
+                  <Link
                     key={dept.id}
-                    className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5"
+                    href={`/blueprint/department/${dept.id}`}
+                    className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 block"
                   >
                     <div className="flex items-start gap-3">
                       <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
@@ -302,11 +303,6 @@ export default function BlueprintPage() {
                         <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
                           {dept.name}
                         </h3>
-                        {dept.college?.name && (
-                          <p className="text-[11px] text-gray-400 mt-0.5 truncate">
-                            {dept.college.name}
-                          </p>
-                        )}
                       </div>
                     </div>
                     <span
@@ -314,7 +310,7 @@ export default function BlueprintPage() {
                     >
                       {categoryName(dept.exam_category_id)}
                     </span>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
