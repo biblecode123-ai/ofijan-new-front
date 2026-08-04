@@ -211,7 +211,30 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
             </div>
           </div>
 
-        {/* Info Box - Premium Only */}
+        {/* Motivation Box - For Non-Premium */}
+        {!user?.is_premium && (
+          <div className="mt-8 bg-white rounded-xl p-8 border border-gray-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center shrink-0">
+                <Crown className="w-8 h-8 text-yellow-600" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">Compete & Win Prizes!</h3>
+                <p className="text-gray-600">
+                  Upgrade to Premium to participate in the leaderboard, climb the ranks, and win exciting prizes for top performers.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/student/premium"
+              className="px-6 py-3 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white rounded-lg font-bold hover:from-yellow-600 hover:to-yellow-700 transition shrink-0 flex items-center gap-2"
+            >
+              Upgrade to Premium <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
+
+        {/* How to Earn Points - Premium Only */}
         {user?.is_premium && (
           <div className="mt-8 bg-gradient-to-br from-[#594fb6] to-[#4a409d] rounded-xl p-6 text-white">
             <h3 className="text-xl font-bold mb-2">How to Earn Points</h3>
