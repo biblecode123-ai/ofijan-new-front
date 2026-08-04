@@ -461,7 +461,7 @@ export default function StudyPlanPage() {
     <div className="min-h-screen bg-gray-50 pb-16">
       {/* Hero */}
       <div className="bg-gradient-to-br from-primary via-[#594fb6] to-indigo-700 text-white pt-12 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white/70 mb-3">
             <CalendarDays className="w-4 h-4" />
             Your Weekly Roadmap
@@ -490,7 +490,7 @@ export default function StudyPlanPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Guest / create banner */}
         {!isLoggedIn ? (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white rounded-2xl p-5 shadow-sm border border-amber-200 mb-8">
@@ -528,7 +528,7 @@ export default function StudyPlanPage() {
             <button
               onClick={createPlan}
               disabled={creating}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-60 shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-all disabled:opacity-60 shrink-0 shadow-lg shadow-[#594fb6]/25 hover:shadow-xl hover:shadow-[#594fb6]/30 hover:-translate-y-0.5"
             >
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
               {creating ? "Generating…" : "Generate my study plan"}
@@ -550,7 +550,7 @@ export default function StudyPlanPage() {
             <button
               onClick={regenerateTasks}
               disabled={creating}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-60 shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-all disabled:opacity-60 shrink-0 shadow-lg shadow-[#594fb6]/25 hover:shadow-xl hover:shadow-[#594fb6]/30 hover:-translate-y-0.5"
             >
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
               {creating ? "Generating…" : "Generate tasks"}
