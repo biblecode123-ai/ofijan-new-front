@@ -9,33 +9,38 @@ export async function GET(request: NextRequest) {
 
     if (id) {
       // Fetch specific department - try public endpoint first
-      let response = await fetch(`${BASE_URL}/departments/${id}`, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store',
-      });
-
-      // If public endpoint fails, try with dept-list endpoint
-      if (!response.ok) {
-        const listResponse = await fetch(`${BASE_URL}/dept-list`, {
+      let response: Response | null = null;
+      try {
+        response = await fetch(`${BASE_URL}/departments/${id}`, {
           headers: {
             'Content-Type': 'application/json',
           },
           cache: 'no-store',
         });
+      } catch { /* network error */ }
 
-        if (listResponse.ok) {
-          const listData = await listResponse.json();
-          const departments = listData.data || listData;
-          const department = Array.isArray(departments)
-            ? departments.find((d: any) => String(d.id) === String(id))
-            : null;
+      // If public endpoint fails, try with dept-list endpoint
+      if (!response || !response.ok) {
+        try {
+          const listResponse = await fetch(`${BASE_URL}/dept-list`, {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            cache: 'no-store',
+          });
 
-          if (department) {
-            return NextResponse.json({ data: department });
+          if (listResponse.ok) {
+            const listData = await listResponse.json();
+            const departments = listData.data || listData;
+            const department = Array.isArray(departments)
+              ? departments.find((d: any) => String(d.id) === String(id))
+              : null;
+
+            if (department) {
+              return NextResponse.json({ data: department });
+            }
           }
-        }
+        } catch { /* fall through */ }
 
         return NextResponse.json({ data: null }, { status: 404 });
       }
@@ -44,15 +49,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data: data.data || data });
     } else {
       // Fetch all departments
-      const response = await fetch(`${BASE_URL}/dept-list`, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store',
-      });
+      let response: Response | null = null;
+      try {
+        response = await fetch(`${BASE_URL}/dept-list`, {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+      } catch { /* network error */ }
 
-      if (!response.ok) {
-        return NextResponse.json({ data: [] }, { status: response.status });
+      if (!response || !response.ok) {
+        return NextResponse.json({ data: [] }, { status: response?.status || 502 });
       }
 
       const data = await response.json();
@@ -60,6 +68,6 @@ export async function GET(request: NextRequest) {
     }
   } catch (error) {
     console.error('Error fetching departments:', error);
-    return NextResponse.json({ data: null }, { status: 500 });
+    return NextResponse.json({ data: [] }, { status: 500 });
   }
 }
