@@ -97,6 +97,8 @@ export default function PaymentProofSubmission({
       if (err.errors) {
         const errorMessages = Object.values(err.errors).flat();
         setError(errorMessages.join(", "));
+      } else if (err?.message) {
+        setError(err.message);
       } else {
         setError("Failed to submit payment proof. Please try again.");
       }

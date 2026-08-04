@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Crown, Zap, X, Check } from 'lucide-react';
 import PaymentFlow from './payment/PaymentFlow';
 
@@ -11,13 +11,30 @@ interface PremiumPromoModalProps {
 export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
   const [showPaymentFlow, setShowPaymentFlow] = useState(false);
 
+  // Close on Escape key press.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   if (showPaymentFlow) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-        <div className="relative max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="relative max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
+        >
+          {/* Close the whole modal from the payment flow too. */}
           <button
-            onClick={() => setShowPaymentFlow(false)}
+            onClick={onClose}
             className="absolute top-4 right-4 z-10 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
+            aria-label="Close"
           >
             <X className="w-5 h-5 text-gray-600" />
           </button>
@@ -37,12 +54,19 @@ export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="relative max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden"
+      >
         {/* Close button */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
+          aria-label="Close"
         >
           <X className="w-5 h-5" />
         </button>

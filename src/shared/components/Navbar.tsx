@@ -112,6 +112,7 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Leaderboard', path: '/student/leaderboard' },
     { label: 'Study Plan', path: '/study-plan' },
     { label: 'Short Notes', path: '/short-notes' },
+    { label: 'Blueprint', path: '/student/blueprint' },
     { label: 'Study Material', path: '/study-materials' },
     { label: 'Exams', path: '/student/exam' },
   ];
@@ -121,6 +122,7 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Leaderboard', path: '/leaderboard' },
     { label: 'Study Plan', path: '/study-plan' },
     { label: 'Short Notes', path: '/short-notes' },
+    { label: 'Blueprint', path: '/blueprint' },
   ];
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;

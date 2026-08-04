@@ -15,6 +15,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  LayoutGrid,
+  List,
+  Hash,
   type LucideIcon,
 } from "lucide-react";
 import { API_BASE_URL as API_BASE } from "../lib/config";
@@ -96,6 +99,7 @@ export default function BlueprintPage() {
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<number | "all">("all");
   const [deptPage, setDeptPage] = useState(1);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const DEPTS_PER_PAGE = 24;
 
   const fetchBlueprints = useCallback(async () => {
@@ -128,6 +132,28 @@ export default function BlueprintPage() {
     });
     return Array.from(set).sort((a, b) => (CATEGORY_NAMES[a] || "").localeCompare(CATEGORY_NAMES[b] || ""));
   }, [departments]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    departments.forEach((d) => {
+      if (d.exam_category_id !== null && d.exam_category_id !== undefined) {
+        counts.set(d.exam_category_id, (counts.get(d.exam_category_id) || 0) + 1);
+      }
+    });
+    return counts;
+  }, [departments]);
+
+  const stats = useMemo(() => {
+    const colleges = new Set<string>();
+    departments.forEach((d) => {
+      if (d.college?.name) colleges.add(d.college.name);
+    });
+    return {
+      total: departments.length,
+      categories: availableCats.length,
+      colleges: colleges.size,
+    };
+  }, [departments, availableCats]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -186,6 +212,27 @@ export default function BlueprintPage() {
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
             Select a department to view its official exam blueprint — courses, chapters, topics, and question distribution.
           </p>
+
+          {/* Stats bar */}
+          {!loading && departments.length > 0 && (
+            <div className="flex flex-wrap items-center gap-4 mt-6">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
+                <Hash className="w-3.5 h-3.5 text-yellow-300" />
+                <span className="text-sm font-bold">{stats.total}</span>
+                <span className="text-xs text-white/70">Departments</span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
+                <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+                <span className="text-sm font-bold">{stats.categories}</span>
+                <span className="text-xs text-white/70">Categories</span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
+                <Building2 className="w-3.5 h-3.5 text-yellow-300" />
+                <span className="text-sm font-bold">{stats.colleges}</span>
+                <span className="text-xs text-white/70">Colleges</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
@@ -228,47 +275,89 @@ export default function BlueprintPage() {
               className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
             />
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <button
-              onClick={() => {
-                setCatFilter("all");
-                setDeptPage(1);
-              }}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
-                catFilter === "all"
-                  ? "bg-[#594fb6] text-white border-[#594fb6]"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
-              }`}
-            >
-              All
-            </button>
-            {availableCats.map((id) => (
+          <div className="flex items-center gap-2">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-1">
               <button
-                key={id}
                 onClick={() => {
-                  setCatFilter(catFilter === id ? "all" : id);
+                  setCatFilter("all");
                   setDeptPage(1);
                 }}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
-                  catFilter === id
+                  catFilter === "all"
                     ? "bg-[#594fb6] text-white border-[#594fb6]"
                     : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
                 }`}
               >
-                {categoryName(id)}
+                All
+                <span className="ml-1.5 text-[10px] opacity-70">{departments.length}</span>
               </button>
-            ))}
+              {availableCats.map((id) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    setCatFilter(catFilter === id ? "all" : id);
+                    setDeptPage(1);
+                  }}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
+                    catFilter === id
+                      ? "bg-[#594fb6] text-white border-[#594fb6]"
+                      : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+                  }`}
+                >
+                  {categoryName(id)}
+                  <span className="ml-1.5 text-[10px] opacity-70">{categoryCounts.get(id) || 0}</span>
+                </button>
+              ))}
+            </div>
+            {/* View toggle */}
+            <div className="hidden sm:flex items-center border border-gray-200 rounded-lg overflow-hidden">
+              <button
+                onClick={() => setViewMode("grid")}
+                className={`p-2 transition-colors ${
+                  viewMode === "grid" ? "bg-[#594fb6] text-white" : "bg-white text-gray-500 hover:bg-gray-50"
+                }`}
+                aria-label="Grid view"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setViewMode("list")}
+                className={`p-2 transition-colors ${
+                  viewMode === "list" ? "bg-[#594fb6] text-white" : "bg-white text-gray-500 hover:bg-gray-50"
+                }`}
+                aria-label="List view"
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* ============================ GRID ============================ */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+          <div className={viewMode === "grid" ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3" : "space-y-2"}>
             {Array.from({ length: 18 }).map((_, i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
-                <div className="h-4 w-3/4 bg-gray-100 rounded mb-2" />
-                <div className="h-3 w-1/2 bg-gray-100 rounded" />
-              </div>
+              viewMode === "grid" ? (
+                <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-gray-100" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-3/4 bg-gray-100 rounded" />
+                      <div className="h-3 w-1/2 bg-gray-100 rounded" />
+                    </div>
+                  </div>
+                  <div className="h-5 w-16 bg-gray-100 rounded-full mt-3" />
+                </div>
+              ) : (
+                <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-gray-100 shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-1/3 bg-gray-100 rounded" />
+                    <div className="h-3 w-1/4 bg-gray-100 rounded" />
+                  </div>
+                  <div className="h-5 w-20 bg-gray-100 rounded-full" />
+                </div>
+              )
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -287,34 +376,79 @@ export default function BlueprintPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {paginatedDepts.map((dept) => {
-                const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
-                return (
-                  <Link
-                    key={dept.id}
-                    href={`/blueprint/department/${dept.id}`}
-                    className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 block"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Icon className="w-4 h-4" />
+            {viewMode === "grid" ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                {paginatedDepts.map((dept) => {
+                  const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
+                  return (
+                    <Link
+                      key={dept.id}
+                      href={`/blueprint/department/${dept.id}`}
+                      className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 block"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
+                            {dept.name}
+                          </h3>
+                          {dept.abbreviation && (
+                            <p className="text-[10px] font-semibold text-gray-400 mt-0.5">{dept.abbreviation}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 mt-2.5">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${categoryColor(dept.exam_category_id)}`}
+                        >
+                          {categoryName(dept.exam_category_id)}
+                        </span>
+                        {dept.college?.abbreviation && (
+                          <span className="text-[10px] text-gray-400 font-medium truncate">{dept.college.abbreviation}</span>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {paginatedDepts.map((dept) => {
+                  const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
+                  return (
+                    <Link
+                      key={dept.id}
+                      href={`/blueprint/department/${dept.id}`}
+                      className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all flex items-center gap-4 block"
+                    >
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                        <Icon className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
-                          {dept.name}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#594fb6] transition-colors">
+                            {dept.name}
+                          </h3>
+                          {dept.abbreviation && (
+                            <span className="text-[10px] font-semibold text-gray-400">({dept.abbreviation})</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {dept.college?.name || "No college assigned"}
+                        </p>
                       </div>
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border mt-2.5 ${categoryColor(dept.exam_category_id)}`}
-                    >
-                      {categoryName(dept.exam_category_id)}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${categoryColor(dept.exam_category_id)}`}
+                      >
+                        {categoryName(dept.exam_category_id)}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Pagination */}
             {totalDeptPages > 1 && (

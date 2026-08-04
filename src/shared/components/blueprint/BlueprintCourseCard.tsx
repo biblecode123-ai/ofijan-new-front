@@ -21,7 +21,6 @@ export default function BlueprintCourseCard({ course, defaultOpen = false }: Blu
   const attitude = Number(dist?.attitude_items || 0);
   const psychomotor = Number(dist?.psychomotor_items || 0);
 
-  // Group outcomes by chapter (from the nested chapter relation).
   const outcomes = course.outcomes || [];
   const chapters = new Map<string, { name: string; order?: number | null; outcomes: typeof outcomes }>();
   for (const outcome of outcomes) {
@@ -34,14 +33,18 @@ export default function BlueprintCourseCard({ course, defaultOpen = false }: Blu
   const chapterList = Array.from(chapters.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const hasChapters = chapterList.length > 0;
 
+  const cognitivePct = items > 0 ? Math.round((cognitive / items) * 100) : 0;
+  const attitudePct = items > 0 ? Math.round((attitude / items) * 100) : 0;
+  const psychomotorPct = items > 0 ? 100 - cognitivePct - attitudePct : 0;
+
   const itemBreakdown = [
-    { icon: Target, label: "Cognitive", value: cognitive, color: "text-[#594fb6] bg-[#594fb6]/10" },
-    { icon: FlaskConical, label: "Attitude", value: attitude, color: "text-emerald-600 bg-emerald-50" },
-    { icon: Trophy, label: "Psychomotor", value: psychomotor, color: "text-amber-600 bg-amber-50" },
+    { icon: Target, label: "Cognitive", value: cognitive, pct: cognitivePct, color: "text-[#594fb6]", bg: "bg-[#594fb6]", lightBg: "bg-[#594fb6]/10" },
+    { icon: FlaskConical, label: "Attitude", value: attitude, pct: attitudePct, color: "text-emerald-600", bg: "bg-emerald-500", lightBg: "bg-emerald-50" },
+    { icon: Trophy, label: "Psychomotor", value: psychomotor, pct: psychomotorPct, color: "text-amber-600", bg: "bg-amber-500", lightBg: "bg-amber-50" },
   ];
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+    <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow print:shadow-none">
       {/* Header */}
       <button
         onClick={() => setOpen((o) => !o)}
@@ -93,27 +96,52 @@ export default function BlueprintCourseCard({ course, defaultOpen = false }: Blu
         <div className="border-t border-gray-100 px-4 py-4">
           {/* Item distribution */}
           {items > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
-              {itemBreakdown.map((b) => (
-                <div
-                  key={b.label}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 ${b.color.split(" ")[1]}`}
-                >
-                  <b.icon className={`w-4 h-4 ${b.color.split(" ")[0]}`} />
-                  <div>
-                    <div className="text-sm font-bold text-gray-800 tabular-nums">{b.value}</div>
-                    <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">{b.label}</div>
+            <div className="mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wide">Item Distribution</span>
+                <span className="text-[10px] font-semibold text-gray-400">({items} total)</span>
+              </div>
+              {/* Stacked bar */}
+              <div className="flex h-3 rounded-full overflow-hidden bg-gray-100 mb-3">
+                {itemBreakdown.map((b) =>
+                  b.value > 0 ? (
+                    <div
+                      key={b.label}
+                      className={`${b.bg} h-full transition-all duration-500`}
+                      style={{ width: `${b.pct}%` }}
+                      title={`${b.label}: ${b.value} items (${b.pct}%)`}
+                    />
+                  ) : null
+                )}
+              </div>
+              {/* Legend */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {itemBreakdown.map((b) => (
+                  <div
+                    key={b.label}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 ${b.lightBg}`}
+                  >
+                    <b.icon className={`w-4 h-4 ${b.color}`} />
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-gray-600 uppercase tracking-wide">{b.label}</span>
+                        <span className="text-[10px] font-bold text-gray-400">{b.pct}%</span>
+                      </div>
+                      <div className="text-sm font-bold text-gray-800 tabular-nums">{b.value} items</div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
 
           {course.general_objective && (
-            <p className="text-xs text-gray-600 leading-relaxed mb-3">
-              <span className="font-bold text-gray-700">Objective: </span>
-              {course.general_objective}
-            </p>
+            <div className="bg-gray-50 rounded-xl px-3 py-2.5 mb-3">
+              <p className="text-xs text-gray-600 leading-relaxed">
+                <span className="font-bold text-gray-700">Objective: </span>
+                {course.general_objective}
+              </p>
+            </div>
           )}
 
           {hasChapters ? (

@@ -33,6 +33,8 @@ export interface AuthUser {
   role: string;
   is_premium: boolean;
   avatar?: string;
+  /** Department ID for dept-specific features like short notes */
+  department_id?: number | string | null;
 }
 
 interface AuthContextValue {
@@ -73,6 +75,7 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     role: roleSlug.toLowerCase(),
     is_premium: Boolean(raw.is_premium),
     avatar: raw.avatar || undefined,
+    department_id: (raw as any).department_id ?? null,
   };
 }
 

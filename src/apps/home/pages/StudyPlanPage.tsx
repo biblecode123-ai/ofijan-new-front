@@ -29,6 +29,7 @@ import {
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { studyPlanApi } from "../../../features/study-plan/studyPlanApi";
 import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
 
 interface StudyTask {
@@ -314,21 +315,48 @@ export default function StudyPlanPage() {
     setCreating(true);
     setNotice(null);
     try {
-      const created = await apiClient.studyPlan.create({
-        title: "My Exit-Exam Study Plan",
-      });
-      const planId = created.data?.id;
-      if (planId) {
-        await generateTasksForPlan(planId);
+      // Pull the student's real department from their DB profile so the plan
+      // is generated against their actual department & blueprint.
+      let departmentId: number | string | undefined;
+      let departmentName = "";
+      try {
+        const profileRes = await apiClient.auth.getProfile();
+        const prof = (profileRes as any)?.user || (profileRes as any)?.data?.user || profileRes || {};
+        const deptRaw = prof.department;
+        departmentId =
+          prof.department_id ??
+          (typeof deptRaw === "object" && deptRaw ? deptRaw.id : undefined);
+        departmentName =
+          (typeof deptRaw === "string" ? deptRaw : deptRaw?.name) || prof.department_name || "";
+      } catch {
+        /* profile is optional — plan can still be created */
       }
+
+      const defaultDate = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split("T")[0];
+      await studyPlanApi.createStudyPlan({
+        goal_type: "Exit Exam",
+        department_id: departmentId || 1,
+        department_name: departmentName || "General",
+        exam_type: "Exit Exam",
+        exam_date: defaultDate,
+        daily_hours: 2,
+      });
+      // studyPlanApi.createStudyPlan already generates tasks internally for
+      // backend plans, so no extra generate-tasks call is needed here.
       await refresh();
-      setNotice("Your personalized study plan was generated from your department's blueprint.");
+      setNotice(
+        departmentName
+          ? `Your personalized ${departmentName} study plan was generated from your department's blueprint.`
+          : "Your personalized study plan was generated from your department's blueprint.",
+      );
     } catch (e: any) {
       setNotice(e?.message || "Could not create your plan. Please try again.");
     } finally {
       setCreating(false);
     }
-  }, [isLoggedIn, refresh, generateTasksForPlan]);
+  }, [isLoggedIn, refresh]);
 
   const regenerateTasks = useCallback(async () => {
     if (!studyPlan) return;
@@ -405,12 +433,21 @@ export default function StudyPlanPage() {
         { icon: Flame, label: "Daily streak", value: `${stats.streak} days` },
         { icon: BookOpen, label: "Progress", value: stats.themes },
       ]
-    : [
-        { icon: Clock, label: "Sessions / week", value: "18+" },
-        { icon: Target, label: "Mock exams", value: "3" },
-        { icon: Flame, label: "Daily streak goal", value: "7 days" },
-        { icon: BookOpen, label: "Blueprint themes", value: "All covered" },
-      ];
+    : isLoggedIn
+      ? [
+          // Signed-in but no plan yet → honest zeros, never fake sample numbers.
+          { icon: Clock, label: "Sessions / week", value: "0" },
+          { icon: Target, label: "Mock exams", value: "0" },
+          { icon: Flame, label: "Daily streak", value: "0 days" },
+          { icon: BookOpen, label: "Blueprint themes", value: "—" },
+        ]
+      : [
+          // Guests only see clearly-labelled sample goals (see banner above).
+          { icon: Clock, label: "Sessions / week", value: "18+" },
+          { icon: Target, label: "Mock exams", value: "3" },
+          { icon: Flame, label: "Daily streak goal", value: "7 days" },
+          { icon: BookOpen, label: "Blueprint themes", value: "All covered" },
+        ];
 
   if (authLoading || loading) {
     return (
@@ -436,6 +473,11 @@ export default function StudyPlanPage() {
             {live && liveTaskCount === 0 && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px]">
                 <Wand2 className="w-3 h-3" /> Preview — tasks not generated yet
+              </span>
+            )}
+            {!live && isLoggedIn && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px]">
+                <Wand2 className="w-3 h-3" /> Preview — sample schedule
               </span>
             )}
           </div>
@@ -675,9 +717,9 @@ export default function StudyPlanPage() {
                 <Flame className="w-4 h-4 text-orange-500" />
                 {live && isLoggedIn && liveTaskCount > 0
                   ? `${completedCount} of ${totalCount || day.tasks.length} sessions completed this week`
-                  : live && isLoggedIn
-                    ? "Generate tasks above to build your weekly schedule"
-                    : `Complete ${day.tasks.length} sessions to keep your streak alive`}
+                  : isLoggedIn
+                    ? "Generate your plan above to build your weekly schedule"
+                    : `Complete ${day.tasks.length} sessions to keep your streak alive (sample schedule)`}
               </p>
               {!live && (
                 <Link

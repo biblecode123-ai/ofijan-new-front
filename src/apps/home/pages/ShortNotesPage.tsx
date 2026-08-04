@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
+import { useAuth } from "@shared/contexts/AuthContext";
 import {
   FileText,
   Search,
@@ -13,12 +14,18 @@ import {
   Check,
   BookOpen,
   ArrowRight,
+  Download,
+  Star,
   Layers,
   Building2,
   ChevronRight,
+  ChevronLeft,
   GraduationCap,
   Sparkles,
   FolderOpen,
+  RefreshCw,
+  Network,
+  type LucideIcon,
 } from "lucide-react";
 
 interface NoteTopic {
@@ -31,6 +38,14 @@ interface NoteTopic {
   points: string[];
   tip?: string;
   warning?: string;
+  // Real study-material fields (from DB)
+  materialType?: string;
+  filePath?: string;
+  rating?: string | number;
+  downloadCount?: number;
+  isRecommended?: boolean;
+  chapterName?: string;
+  topicName?: string;
 }
 
 interface DepartmentItem {
@@ -62,7 +77,71 @@ const FALLBACK_CATEGORIES: ExamCategoryItem[] = [
   { id: 11, name: "Freshman Exam", slug: "freshman-exam" },
 ];
 
+// Category metadata matching BlueprintPage style
+const CATEGORY_NAMES: Record<number, string> = {
+  1: "Quiz",
+  2: "Grade 8",
+  3: "Grade 12-natural",
+  4: "COC",
+  5: "Exit Exam",
+  6: "Job Exam",
+  7: "GAT",
+  10: "Grade 12-social",
+  11: "Freshman Exam",
+};
+
+const CATEGORY_COLORS: Record<number, string> = {
+  1: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  2: "bg-blue-100 text-blue-800 border-blue-200",
+  3: "bg-purple-100 text-purple-800 border-purple-200",
+  4: "bg-amber-100 text-amber-800 border-amber-200",
+  5: "bg-red-100 text-red-800 border-red-200",
+  6: "bg-orange-100 text-orange-800 border-orange-200",
+  7: "bg-indigo-100 text-indigo-800 border-indigo-200",
+  10: "bg-violet-100 text-violet-800 border-violet-200",
+  11: "bg-teal-100 text-teal-800 border-teal-200",
+};
+
+const CATEGORY_ICONS: Record<number, LucideIcon> = {
+  1: Sparkles,
+  2: BookOpen,
+  3: GraduationCap,
+  4: Building2,
+  5: GraduationCap,
+  6: Building2,
+  7: Sparkles,
+  10: BookOpen,
+  11: GraduationCap,
+};
+
+function categoryName(id?: number | string | null): string {
+  const numId = typeof id === 'string' ? parseInt(id, 10) : id;
+  return (numId !== null && numId !== undefined && CATEGORY_NAMES[numId]) || "General";
+}
+
+function categoryColor(id?: number | string | null): string {
+  const numId = typeof id === 'string' ? parseInt(id, 10) : id;
+  return (numId !== null && numId !== undefined && CATEGORY_COLORS[numId]) || "bg-gray-100 text-gray-700 border-gray-200";
+}
+
+/** Page-number list with ellipsis for many pages. */
+function deptPageNumbers(current: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const set = new Set<number>([1, total, current - 1, current, current + 1]);
+  const sorted = [...set].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  let prev = 0;
+  sorted.forEach((p) => {
+    if (p - prev > 1) out.push("…");
+    out.push(p);
+    prev = p;
+  });
+  return out;
+}
+
 export default function ShortNotesPage() {
+  const { user } = useAuth();
+
   // Exam category tabs (from API)
   const [categories, setCategories] = useState<ExamCategoryItem[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | string | null>(null);
@@ -77,11 +156,20 @@ export default function ShortNotesPage() {
   const [loading, setLoading] = useState(true);
   const [loadingDepts, setLoadingDepts] = useState(false);
   const [loadingNotes, setLoadingNotes] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notesPage, setNotesPage] = useState(1);
+  const NOTES_PER_PAGE = 6;
+
+  // Department search + pagination (10 per page)
+  const [deptQuery, setDeptQuery] = useState("");
+  const [deptPage, setDeptPage] = useState(1);
+  const DEPTS_PER_PAGE = 10;
 
   // 1. Fetch exam categories + departments on page load
   useEffect(() => {
     async function loadInitialData() {
       setLoading(true);
+      setError(null);
       try {
         // Fetch categories for the tabs (real API data)
         let fetchedCategories: ExamCategoryItem[] = [];
@@ -101,36 +189,118 @@ export default function ShortNotesPage() {
         const data = (res.data || []) as DepartmentItem[];
         setDepartments(data);
 
-        // Auto-select the first category that has departments
-        const firstWithDepts = fetchedCategories.find((cat) =>
-          data.some(
-            (d) =>
-              String(d.exam_category_id ?? d.category_id) === String(cat.id),
-          ),
-        );
-        if (firstWithDepts) {
-          setSelectedCategoryId(firstWithDepts.id);
+        // If user has a department_id, auto-select that department
+        if (user?.department_id) {
+          const userDept = data.find((d) => String(d.id) === String(user.department_id));
+          if (userDept) {
+            setSelectedDept(userDept);
+            // Find and set the matching category
+            const deptCatId = userDept.exam_category_id ?? userDept.category_id;
+            if (deptCatId) {
+              setSelectedCategoryId(deptCatId);
+            }
+            // Fetch notes for the user's department
+            setLoadingDepts(true);
+            setLoadingNotes(true);
+            try {
+              const deptId = userDept.id;
+              let fetchedNotes: NoteTopic[] = [];
+              let page = 1;
+              let totalPages = 1;
+              while (page <= totalPages && page <= 20) {
+                const notesRes = await apiClient.studyMaterials.list({
+                  page,
+                  department_id: deptId,
+                });
+                const list = Array.isArray(notesRes.data) ? notesRes.data : notesRes.data?.data || [];
+                const meta = notesRes.meta?.pagination || notesRes.pagination || null;
+                totalPages = Number(meta?.total_pages || meta?.last_page || 1);
+
+                const mapped = (list as any[])
+                  .filter((m: any) => m.is_active !== 0 && m.is_active !== false)
+                  .map((m: any) => {
+                    const courseName = m.course?.name || m.chapter?.name || m.category || "Core Notes";
+                    const contentLines = (m.content || m.description || "")
+                      .split(/\r?\n/)
+                      .map((s: string) => s.trim())
+                      .filter(Boolean);
+                    return {
+                      id: m.id || `note_${userDept.id}_${m.title}`,
+                      departmentId: deptId,
+                      departmentName: userDept.name || "General",
+                      category: courseName,
+                      path: `/study-materials`,
+                      title: m.title || `Revision Note #${m.id}`,
+                      points: contentLines.length
+                        ? contentLines.slice(0, 8)
+                        : [m.description || `Key concepts and summaries for ${userDept.name}.`],
+                      tip: m.is_recommended ? `Recommended by the platform for high-yield review.` : undefined,
+                      materialType: m.type || m.material_type || "pdf",
+                      filePath: m.file_path || null,
+                      rating: m.rating,
+                      downloadCount: m.download_count || 0,
+                      isRecommended: Boolean(m.is_recommended),
+                      chapterName: m.chapter?.name || undefined,
+                      topicName: m.topic?.topic_name || m.topic?.name || undefined,
+                    } as NoteTopic;
+                  });
+                fetchedNotes = fetchedNotes.concat(mapped);
+                page += 1;
+              }
+              setNotes(fetchedNotes);
+            } catch {
+              /* fall through to empty state */
+            } finally {
+              setLoadingNotes(false);
+              setLoadingDepts(false);
+            }
+          }
         } else if (data.length > 0) {
-          setSelectedDept(data[0]);
+          // No department set — show first category with departments
+          const firstWithDepts = fetchedCategories.find((cat) =>
+            data.some(
+              (d) => String(d.exam_category_id ?? d.category_id) === String(cat.id),
+            ),
+          );
+          if (firstWithDepts) {
+            setSelectedCategoryId(firstWithDepts.id);
+          }
         }
       } catch (err) {
-        console.warn("Failed to load short-notes data:", err);
+        setError(err instanceof Error ? err.message : "Failed to load data");
       } finally {
         setLoading(false);
       }
     }
     loadInitialData();
-  }, []);
+  }, [user]);
 
-  // 2. Departments under the selected exam category
+  // 2. Departments under the selected exam category, narrowed by search
   const filteredDepartments = useMemo(() => {
-    if (selectedCategoryId == null) return departments;
-    return departments.filter(
-      (d) =>
-        String(d.exam_category_id ?? d.category_id) ===
-        String(selectedCategoryId),
-    );
-  }, [departments, selectedCategoryId]);
+    let list = departments;
+    if (selectedCategoryId != null) {
+      list = list.filter(
+        (d) =>
+          String(d.exam_category_id ?? d.category_id) ===
+          String(selectedCategoryId),
+      );
+    }
+    const q = deptQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter((d) =>
+        String(d.name || "").toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [departments, selectedCategoryId, deptQuery]);
+
+  // Paginate departments — 10 per page
+  const totalDeptPages = Math.max(1, Math.ceil(filteredDepartments.length / DEPTS_PER_PAGE));
+  const safeDeptPage = Math.min(deptPage, totalDeptPages);
+  const paginatedDepartments = filteredDepartments.slice(
+    (safeDeptPage - 1) * DEPTS_PER_PAGE,
+    safeDeptPage * DEPTS_PER_PAGE,
+  );
 
   const handleCategoryChange = useCallback((catId: number | string | null) => {
     setSelectedCategoryId(catId);
@@ -139,6 +309,9 @@ export default function ShortNotesPage() {
     setNotes([]);
     setSelectedCourse("All");
     setQuery("");
+    setNotesPage(1);
+    setDeptPage(1);
+    setDeptQuery("");
   }, []);
 
   const handleDeptSelect = useCallback((dept: DepartmentItem) => {
@@ -158,85 +331,62 @@ export default function ShortNotesPage() {
     const deptId = dept?.id;
     if (deptId) {
       try {
-        const res = await apiClient.studyMaterials.list(1);
-        const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-        fetchedNotes = list
-          .filter(
-            (m: any) =>
-              !deptId ||
-              String(m.department_id) === String(deptId) ||
-              String(m.department?.id) === String(deptId),
-          )
-          .map((m: any, index: number) => ({
-            id: m.id || index + 1,
-            departmentId: deptId,
-            departmentName: dept?.name || "General",
-            category: m.course?.name || m.category || "Core Fundamentals",
-            path: `/exams`,
-            title: m.title || `Revision Note #${index + 1}`,
-            points: m.content
-              ? m.content.split("\n").filter(Boolean)
-              : [
-                  "Key formula & definition review",
-                  "Core exit-exam blueprint concepts",
-                  "High-yield problem solving steps",
-                ],
-            tip:
-              m.description ||
-              `Focus on high-weight blueprint themes for ${dept?.name}.`,
-          }));
+        // Fetch every page of real study materials for this department
+        let page = 1;
+        let totalPages = 1;
+        while (page <= totalPages && page <= 20) {
+          const res = await apiClient.studyMaterials.list({
+            page,
+            department_id: deptId,
+          });
+          const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+          const meta = res.meta?.pagination || res.pagination || null;
+          totalPages = Number(meta?.total_pages || meta?.last_page || 1);
+
+          const mapped = (list as any[])
+            .filter((m: any) => m.is_active !== 0 && m.is_active !== false)
+            .map((m: any) => {
+              const courseName =
+                m.course?.name || m.chapter?.name || m.category || "Core Notes";
+              const contentLines = (m.content || m.description || "")
+                .split(/\r?\n/)
+                .map((s: string) => s.trim())
+                .filter(Boolean);
+              return {
+                id: m.id || `note_${dept.id}_${m.title}`,
+                departmentId: deptId,
+                departmentName: dept?.name || "General",
+                category: courseName,
+                path: `/study-materials`,
+                title: m.title || `Revision Note #${m.id}`,
+                points: contentLines.length
+                  ? contentLines.slice(0, 8)
+                  : [
+                      m.description ||
+                      `Key concepts and summaries for ${dept?.name}.`,
+                    ],
+                tip: m.is_recommended
+                  ? `Recommended by the platform for high-yield review.`
+                  : undefined,
+                materialType: m.type || m.material_type || "pdf",
+                filePath: m.file_path || null,
+                rating: m.rating,
+                downloadCount: m.download_count || 0,
+                isRecommended: Boolean(m.is_recommended),
+                chapterName: m.chapter?.name || undefined,
+                topicName: m.topic?.topic_name || m.topic?.name || undefined,
+              } as NoteTopic;
+            });
+          fetchedNotes = fetchedNotes.concat(mapped);
+          page += 1;
+        }
       } catch {
-        /* fallback */
+        /* fall through to empty state */
       }
     }
 
-    // If backend returns no custom notes for this dept, generate high-yield blueprint notes
-    if (fetchedNotes.length === 0 && dept) {
-      fetchedNotes = [
-        {
-          id: `note_${dept.id}_1`,
-          departmentId: dept.id,
-          departmentName: dept.name,
-          category: `${dept.name} Core Concepts`,
-          path: `/exams`,
-          title: `Essential ${dept.name} Fundamentals & Exam Rules`,
-          points: [
-            `Master core theoretical definitions and primary architectures in ${dept.name}.`,
-            `Understand standard methodology and problem-solving sequences tested in Exit Exams.`,
-            `Review key formulas, diagrams, and industry standards required for certification.`,
-          ],
-          tip: `Focus on high-frequency questions in ${dept.name} blueprint topics.`,
-        },
-        {
-          id: `note_${dept.id}_2`,
-          departmentId: dept.id,
-          departmentName: dept.name,
-          category: `Advanced ${dept.name}`,
-          path: `/exams`,
-          title: `Advanced ${dept.name} Applied Problem Solving`,
-          points: [
-            `Step-by-step calculation shortcuts for timed test conditions.`,
-            `Common pitfalls and wrong option distractors to avoid on exam day.`,
-            `High-yield case study breakdowns and practical scenario reviews.`,
-          ],
-          warning: `Double check unit conversions and edge cases during timed simulations.`,
-        },
-        {
-          id: `note_${dept.id}_3`,
-          departmentId: dept.id,
-          departmentName: dept.name,
-          category: `Ethics & Standards`,
-          path: `/exams`,
-          title: `Professional Standards & Quality Assurance in ${dept.name}`,
-          points: [
-            `Ethical considerations and regulatory compliance frameworks.`,
-            `Safety protocols, documentation standards, and verification guidelines.`,
-          ],
-          tip: `Ethics questions are direct scoring opportunities — memorize standard codes of conduct.`,
-        },
-      ];
-    }
-
+    // NOTE: No AI-generated placeholder notes — only real database content is shown.
+    // When the backend has no materials for a department, an honest empty state is rendered.
     setNotes(fetchedNotes);
     setSelectedCourse("All");
     return fetchedNotes;
@@ -260,274 +410,519 @@ export default function ShortNotesPage() {
     });
   }, [notes, selectedCourse, query]);
 
+  // Pagination for notes
+  const totalNotesPages = Math.max(1, Math.ceil(filteredNotes.length / NOTES_PER_PAGE));
+  const safeNotesPage = Math.min(notesPage, totalNotesPages);
+  const paginatedNotes = filteredNotes.slice((safeNotesPage - 1) * NOTES_PER_PAGE, safeNotesPage * NOTES_PER_PAGE);
+
+  // Refresh function
+  const handleRefresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.index.getDepartments();
+      const data = (res.data || []) as DepartmentItem[];
+      setDepartments(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to refresh data");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   if (loading) return <Loader />;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-16">
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-[#594fb6] via-indigo-700 to-[#2d2a5e] text-white pt-12 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 text-sm font-semibold text-amber-300 mb-3">
-            <StickyNote className="w-4 h-4" />
-            DEPARTMENT-SPECIFIC REVISION
+    <main className="min-h-screen bg-gray-50">
+      {/* ============================ HERO ============================ */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+        <div
+          className="absolute inset-0 opacity-[0.12]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+          }}
+        />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
+              <Network className="w-3.5 h-3.5" />
+              SHORT NOTES
+            </div>
+            <button
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
           </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Short Notes</h1>
-          <p className="text-lg text-white/80 max-w-2xl">
-            Pick an exam category, choose your department, and view high-yield course summaries and fast review points.
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+            {selectedDept ? (
+              <>
+                {selectedDept.name}{" "}
+                <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+                  Short Notes
+                </span>
+              </>
+            ) : (
+              <>
+                Department{" "}
+                <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+                  Short Notes
+                </span>
+              </>
+            )}
+          </h1>
+          <p className="text-base text-white/80 max-w-xl leading-relaxed">
+            {selectedDept
+              ? `Showing high-yield course summaries and key concepts for ${selectedDept.name}.`
+              : "Select a department to view high-yield course summaries, key concepts, and fast review points for exam preparation."}
           </p>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
-        {/* Step 1: Exam Category Tabs (from API) */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-[#594fb6]" /> Step 1 · Exam Category
-            </h3>
-            <span className="text-xs font-bold text-[#594fb6]">
-              {categories.length} Categories
-            </span>
-          </div>
+        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
+        </svg>
+      </section>
 
-          <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-thin">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        {/* ============================ ERROR ============================ */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-8">
+            <div className="w-11 h-11 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="flex-1">
+              <h2 className="font-bold text-red-800 mb-1">Could not load data</h2>
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
             <button
-              onClick={() => handleCategoryChange(null)}
-              className={`px-5 py-3 rounded-2xl font-bold text-sm whitespace-nowrap transition-all flex items-center gap-2 ${
+              onClick={handleRefresh}
+              className="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* ============================ NO DEPARTMENT PROMPT ============================ */}
+        {!loading && user && !user.department_id && !selectedDept && (
+          <div className="bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] border border-[#594fb6]/20 rounded-2xl p-6 mb-6">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-bold text-gray-900 mb-1">Set your department for personalized notes</h3>
+                <p className="text-sm text-gray-600 mb-3">
+                  Update your profile with your department to automatically see relevant short notes.
+                </p>
+                <Link
+                  href="/student/profile"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                >
+                  Set Department <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============================ SEARCH + FILTER ============================ */}
+        <div className="flex flex-col lg:flex-row gap-4 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setNotesPage(1);
+              }}
+              placeholder="Search notes…"
+              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
+            />
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <button
+              onClick={() => {
+                handleCategoryChange(null);
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
                 selectedCategoryId === null
-                  ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200"
+                  ? "bg-[#594fb6] text-white border-[#594fb6]"
+                  : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
               }`}
             >
-              <FolderOpen className="w-4 h-4" />
               All
             </button>
-            {categories.map((cat) => {
-              const isSelected = String(selectedCategoryId) === String(cat.id);
-              const catDeptCount = departments.filter(
-                (d) => String(d.exam_category_id ?? d.category_id) === String(cat.id),
-              ).length;
-              return (
-                <button
-                  key={String(cat.id)}
-                  onClick={() => handleCategoryChange(cat.id)}
-                  className={`px-5 py-3 rounded-2xl font-bold text-sm whitespace-nowrap transition-all flex items-center gap-2 ${
-                    isSelected
-                      ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200"
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4" />
-                  {cat.name}
-                  <span
-                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
-                      isSelected
-                        ? "bg-white/20 text-white"
-                        : "bg-[#594fb6]/10 text-[#594fb6]"
-                    }`}
-                  >
-                    {catDeptCount}
-                  </span>
-                </button>
-              );
-            })}
+            {categories.map((cat) => (
+              <button
+                key={String(cat.id)}
+                onClick={() => handleCategoryChange(cat.id)}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
+                  selectedCategoryId === cat.id
+                    ? "bg-[#594fb6] text-white border-[#594fb6]"
+                    : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+                }`}
+              >
+                {categoryName(cat.id)}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Step 2: Departments under the selected category */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#594fb6]" /> Step 2 · Select Department
-            </h3>
-            <span className="text-xs font-bold text-[#594fb6]">
-              {filteredDepartments.length} Departments
-            </span>
+        {/* ============================ DEPARTMENTS GRID ============================ */}
+        {loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+            {Array.from({ length: 18 }).map((_, i) => (
+              <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
+                <div className="h-4 w-3/4 bg-gray-100 rounded mb-2" />
+                <div className="h-3 w-1/2 bg-gray-100 rounded" />
+              </div>
+            ))}
           </div>
-
-          {loadingDepts ? (
-            <div className="py-8 text-center">
-              <Loader />
+        ) : filteredDepartments.length === 0 ? (
+          <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
+            <Search className="w-10 h-10 text-gray-300 mx-auto mb-4" />
+            <p className="text-gray-600 font-medium">
+              {deptQuery.trim()
+                ? `No departments match "${deptQuery.trim()}".`
+                : "No departments match your filters."}
+            </p>
+            <button
+              onClick={() => {
+                setQuery("");
+                setDeptQuery("");
+                handleCategoryChange(null);
+              }}
+              className="mt-3 text-sm text-[#594fb6] font-semibold hover:underline"
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Department search + count */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+              <div className="relative w-full sm:max-w-xs">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={deptQuery}
+                  onChange={(e) => {
+                    setDeptQuery(e.target.value);
+                    setDeptPage(1);
+                  }}
+                  placeholder="Search departments…"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
+                />
+              </div>
+              <span className="text-xs font-semibold text-gray-500">
+                {filteredDepartments.length} department{filteredDepartments.length === 1 ? "" : "s"}
+              </span>
             </div>
-          ) : filteredDepartments.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filteredDepartments.map((dept) => {
-                const isSelected = String(selectedDept?.id) === String(dept.id);
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              {paginatedDepartments.map((dept) => {
+                const Icon = CATEGORY_ICONS[typeof dept.exam_category_id === 'number' ? dept.exam_category_id : parseInt(String(dept.exam_category_id))] || BookOpen;
                 return (
                   <button
                     key={String(dept.id)}
                     onClick={() => handleDeptSelect(dept)}
-                    className={`group flex items-center gap-3 px-4 py-3 rounded-2xl font-bold text-sm transition-all border text-left ${
-                      isSelected
-                        ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25 border-[#594fb6]"
-                        : "bg-gray-50 text-gray-700 hover:bg-gray-100 border-gray-200"
+                    className={`group bg-white border rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 text-left ${
+                      selectedDept?.id === dept.id ? "border-[#594fb6] shadow-md" : "border-gray-200"
                     }`}
                   >
-                    <Building2 className="w-5 h-5 flex-shrink-0" />
-                    <span className="truncate">{dept.name}</span>
-                    {isSelected && (
-                      <ChevronRight className="w-4 h-4 ml-auto flex-shrink-0" />
-                    )}
+                    <div className="flex items-start gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
+                          {dept.name}
+                        </h3>
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border mt-2.5 ${categoryColor(dept.exam_category_id)}`}
+                    >
+                      {categoryName(dept.exam_category_id)}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          ) : (
-            <div className="py-10 text-center border border-dashed border-gray-200 rounded-2xl">
-              <Building2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-500 font-medium">
-                No departments in this category yet.
-              </p>
-            </div>
-          )}
-        </div>
 
-        {/* Step 3: Short notes for the selected department */}
-        {selectedDept && (
-          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex flex-col md:flex-row gap-5 items-center justify-between mb-10">
-            <div>
-              <span className="text-xs font-bold text-[#594fb6] uppercase tracking-wider">
-                STEP 3 · ACTIVE DEPARTMENT
-              </span>
-              <h2 className="text-2xl font-extrabold text-gray-900 mt-0.5 flex items-center gap-2">
-                {selectedDept.name} Notes
-              </h2>
-            </div>
-
-            {/* Course Filter Pills & Search */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 no-scrollbar">
-                {courses.map((c) => (
+            {/* Department pagination — 10 per page */}
+            {totalDeptPages > 1 && (
+              <>
+                <div className="flex items-center justify-center gap-2 mt-6">
                   <button
-                    key={c}
-                    onClick={() => setSelectedCourse(c)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                      selectedCourse === c
-                        ? "bg-[#594fb6] text-white shadow-md shadow-[#594fb6]/20"
-                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
+                    onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
+                    disabled={safeDeptPage === 1}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                    aria-label="Previous page"
                   >
-                    {c}
+                    <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                ))}
-              </div>
-
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search in notes..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6]/20 focus:border-[#594fb6] text-sm transition"
-                />
-              </div>
-            </div>
-          </div>
+                  {deptPageNumbers(safeDeptPage, totalDeptPages).map((p, i) =>
+                    p === "…" ? (
+                      <span key={`e${i}`} className="px-1 text-gray-400 text-sm">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setDeptPage(p)}
+                        className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
+                          p === safeDeptPage
+                            ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
+                            : "border border-gray-200 text-gray-600 hover:bg-gray-100"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    onClick={() => setDeptPage((p) => Math.min(totalDeptPages, p + 1))}
+                    disabled={safeDeptPage === totalDeptPages}
+                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                    aria-label="Next page"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-center text-sm text-gray-500 mt-3">
+                  Page {safeDeptPage} of {totalDeptPages} • {filteredDepartments.length} departments
+                </p>
+              </>
+            )}
+          </>
         )}
 
-        {/* Short Notes Grid */}
-        {selectedDept ? (
-          loadingNotes ? (
-            <div className="py-20 text-center">
-              <Loader />
-              <p className="text-sm font-semibold text-gray-500 mt-3">
-                Loading notes for {selectedDept.name}...
-              </p>
-            </div>
-          ) : filteredNotes.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {filteredNotes.map((note) => (
-                <div
-                  key={note.id}
-                  className="bg-white rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group"
-                >
-                  <div className="px-8 pt-7 pb-5 border-b border-gray-50 flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#594fb6]">
-                          {note.category}
-                        </span>
-                        <h3 className="text-xl font-extrabold text-gray-900">
-                          {note.title}
-                        </h3>
-                      </div>
-                    </div>
-                    <Layers className="w-5 h-5 text-gray-300" />
-                  </div>
-
-                  <div className="px-8 py-6">
-                    <ul className="space-y-3">
-                      {note.points.map((point, i) => (
-                        <li key={i} className="flex gap-3">
-                          <Check className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-                          <span className="text-sm text-gray-700 leading-relaxed">
-                            {point}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {note.tip && (
-                      <div className="mt-5 flex gap-3 p-3.5 rounded-xl bg-amber-50 border border-amber-100">
-                        <Lightbulb className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                        <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                          {note.tip}
-                        </p>
-                      </div>
-                    )}
-                    {note.warning && (
-                      <div className="mt-5 flex gap-3 p-3.5 rounded-xl bg-rose-50 border border-rose-100">
-                        <AlertTriangle className="w-4 h-4 text-rose-500 mt-0.5 flex-shrink-0" />
-                        <p className="text-xs text-rose-800 font-medium leading-relaxed">
-                          {note.warning}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="px-8 py-4 bg-gray-50/80 flex items-center justify-between">
-                    <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5" />
-                      {note.points.length} key concepts
-                    </span>
-                    <Link
-                      href={`/exams`}
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
-                    >
-                      Practice {selectedDept.name} Exams{" "}
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
+        {/* ============================ NOTES SECTION ============================ */}
+        {selectedDept && (
+          <>
+            {/* Selected Department Header */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold text-[#594fb6] uppercase tracking-wider">
+                    {user?.department_id ? "YOUR DEPARTMENT" : "SELECTED DEPARTMENT"}
+                  </span>
+                  <h2 className="text-2xl font-bold text-gray-900 mt-1">
+                    {selectedDept.name} Notes
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => {
+                      setSelectedDept(null);
+                      setSelectedCourse("All");
+                      setQuery("");
+                      setNotes([]);
+                      setNotesPage(1);
+                    }}
+                    className="px-3 py-2 rounded-lg text-xs font-bold border border-gray-200 text-gray-600 hover:border-[#594fb6]/40 hover:text-[#594fb6] transition-colors whitespace-nowrap"
+                  >
+                    Change Department
+                  </button>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {courses.map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => {
+                          setSelectedCourse(c);
+                          setNotesPage(1);
+                        }}
+                        className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                          selectedCourse === c
+                            ? "bg-[#594fb6] text-white border-[#594fb6]"
+                            : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              ))}
+              </div>
             </div>
-          ) : (
-            <div className="text-center py-24 bg-white rounded-3xl border border-dashed border-gray-200">
-              <StickyNote className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                No notes found
-              </h3>
-              <p className="text-gray-600">
-                Try selecting a different course or department above.
-              </p>
-            </div>
-          )
-        ) : (
-          <div className="text-center py-24 bg-white rounded-3xl border border-dashed border-gray-200">
-            <StickyNote className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">
-              Select a department
-            </h3>
-            <p className="text-gray-600">
-              Choose a department above to view its high-yield short notes.
-            </p>
-          </div>
+
+            {/* Notes Grid */}
+            {loadingNotes ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="bg-white border border-gray-200 rounded-xl p-6 animate-pulse">
+                    <div className="h-6 w-3/4 bg-gray-100 rounded mb-4" />
+                    <div className="space-y-2">
+                      <div className="h-4 w-full bg-gray-100 rounded" />
+                      <div className="h-4 w-5/6 bg-gray-100 rounded" />
+                      <div className="h-4 w-4/6 bg-gray-100 rounded" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredNotes.length === 0 ? (
+              <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
+                <StickyNote className="w-10 h-10 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-600 font-medium">
+                  No short notes or books uploaded for {selectedDept.name} yet.
+                </p>
+                <p className="text-sm text-gray-500 mt-2">
+                  We pull these straight from the study materials library — check back
+                  soon or browse the department's practice exams below.
+                </p>
+                <Link
+                  href={`/exams`}
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                >
+                  Browse {selectedDept.name} practice exams <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {paginatedNotes.map((note) => (
+                    <div
+                      key={note.id}
+                      className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg hover:border-[#594fb6]/40 transition-all"
+                    >
+                      <div className="flex items-start gap-4 mb-4">
+                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#594fb6]">
+                              {note.category}
+                            </span>
+                            {note.materialType && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-[10px] font-bold uppercase tracking-wide text-indigo-600">
+                                {String(note.materialType).replace(/_/g, " ")}
+                              </span>
+                            )}
+                            {note.rating != null && Number(note.rating) > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600">
+                                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                {Number(note.rating).toFixed(1)}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-lg font-bold text-gray-900 leading-snug mt-1">
+                            {note.title}
+                          </h3>
+                          {note.chapterName && (
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              {note.topicName ? `${note.chapterName} · ${note.topicName}` : note.chapterName}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <ul className="space-y-2 mb-4">
+                        {note.points.map((point, i) => (
+                          <li key={i} className="flex gap-2">
+                            <Check className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
+                            <span className="text-sm text-gray-700 leading-relaxed">
+                              {point}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      {note.tip && (
+                        <div className="flex gap-2 p-3 rounded-lg bg-amber-50 border border-amber-100 mb-3">
+                          <Lightbulb className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-amber-800 font-medium leading-relaxed">
+                            {note.tip}
+                          </p>
+                        </div>
+                      )}
+                      {note.warning && (
+                        <div className="flex gap-2 p-3 rounded-lg bg-rose-50 border border-rose-100">
+                          <AlertTriangle className="w-4 h-4 text-rose-500 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-rose-800 font-medium leading-relaxed">
+                            {note.warning}
+                          </p>
+                        </div>
+                      )}
+                      <div className="pt-4 mt-4 border-t border-gray-100 flex items-center justify-between gap-3 flex-wrap">
+                        <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
+                          <BookOpen className="w-3.5 h-3.5" />
+                          {note.points.length} key concepts
+                          {note.downloadCount ? ` · ${note.downloadCount} downloads` : ""}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          {note.filePath && (
+                            <Link
+                              href={`/study-materials`}
+                              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-600 hover:underline"
+                            >
+                              <Download className="w-4 h-4" />
+                              Open Material
+                            </Link>
+                          )}
+                          <Link
+                            href={`/exams`}
+                            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                          >
+                            Practice Exams <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Pagination */}
+                {totalNotesPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-8">
+                    <button
+                      onClick={() => setNotesPage((p) => Math.max(1, p - 1))}
+                      disabled={safeNotesPage === 1}
+                      className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    {Array.from({ length: totalNotesPages }, (_, i) => i + 1).map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => setNotesPage(p)}
+                        className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
+                          p === safeNotesPage
+                            ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
+                            : "border border-gray-200 text-gray-600 hover:bg-gray-100"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setNotesPage((p) => Math.min(totalNotesPages, p + 1))}
+                      disabled={safeNotesPage === totalNotesPages}
+                      className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                      aria-label="Next page"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+                {totalNotesPages > 1 && (
+                  <p className="text-center text-sm text-gray-500 mt-3">
+                    Page {safeNotesPage} of {totalNotesPages} • {filteredNotes.length} notes
+                  </p>
+                )}
+              </>
+            )}
+          </>
         )}
       </div>
-    </div>
+    </main>
   );
 }
