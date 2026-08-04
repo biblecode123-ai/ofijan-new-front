@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import {
   AlertTriangle,
@@ -8,6 +10,7 @@ import {
   FileSignature,
   Layers,
   Lock,
+  LogIn,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -33,6 +36,8 @@ interface DepartmentBlueprintProps {
 const treeKey = (deptId: number | string) => ["blueprints", "tree", String(deptId)];
 
 export default function DepartmentBlueprint({ department }: DepartmentBlueprintProps) {
+  const pathname = usePathname();
+  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
   const {
     data: treeResponse,
     error,
@@ -66,7 +71,8 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
     return { themes: themes.length, courses: courses.length, totalItems, outcomesCount };
   }, [active]);
 
-  const unauthorized = error && typeof error === "object" && (error as { status?: number }).status === 401;
+  const status = error && typeof error === "object" ? (error as { status?: number }).status : undefined;
+  const unauthorized = status === 401 || status === 403;
 
   const header = (
     <div className="rounded-2xl border border-[#594fb6]/20 bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] p-5">
@@ -147,6 +153,12 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
           <p className="text-xs text-amber-700 mt-1 max-w-sm mx-auto">
             Department blueprints are available to signed-in students and staff.
           </p>
+          <Link
+            href={loginHref}
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition-colors"
+          >
+            <LogIn className="w-3.5 h-3.5" /> Sign in
+          </Link>
         </div>
       )}
 

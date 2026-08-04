@@ -14,12 +14,10 @@ import {
   leaderboardAPI,
   notificationAPI,
   paymentAPI,
-  quizAPI,
   apiClient,
   studyMaterialAPI,
   dailyQuizAPI,
   templateAPI,
-  tutorAPI,
   feedbackAPI,
 } from '../lib/apiClient';
 import type {
@@ -958,11 +956,9 @@ export {
   leaderboardAPI,
   notificationAPI,
   paymentAPI,
-  quizAPI,
   apiClient,
   studyMaterialAPI,
   dailyQuizAPI,
   templateAPI,
-  tutorAPI,
   feedbackAPI,
 };

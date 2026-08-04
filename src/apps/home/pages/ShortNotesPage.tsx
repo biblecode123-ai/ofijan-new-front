@@ -126,13 +126,42 @@ const NOTES: NoteTopic[] = [
   },
 ];
 
-const CATEGORIES = ["All", ...new Set(NOTES.map((n) => n.category))];
+  const categories = ["All", ...new Set(notes.map((n) => n.category))];
 
 export default function ShortNotesPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [notes, setNotes] = useState<NoteTopic[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = NOTES.filter((n) => {
+  useEffect(() => {
+    async function loadNotes() {
+      setLoading(true);
+      try {
+        const profileRes = await apiClient.student.getProfile();
+        const deptId = profileRes.data.department_id;
+        
+        const res = await apiClient.studyMaterials.getShortNotes({ department_id: deptId });
+        
+        // Map backend response to NoteTopic interface
+        const fetchedNotes = res.data.data.map((m: any) => ({
+          id: m.id,
+          category: m.course?.name || 'General',
+          path: `/study-materials/${m.id}`,
+          title: m.title,
+          points: m.content ? m.content.split('\n') : [],
+        }));
+        setNotes(fetchedNotes);
+      } catch (error) {
+        console.error("Failed to fetch short notes:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadNotes();
+  }, []);
+
+  const filtered = notes.filter((n) => {
     const matchesCategory = category === "All" || n.category === category;
     const q = query.trim().toLowerCase();
     const matchesQuery =

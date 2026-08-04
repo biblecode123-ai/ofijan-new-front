@@ -1,59 +1,103 @@
 "use client";
 
-import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { apiClient } from '@shared/lib/apiClient';
-import Loader from '@shared/components/Loader';
-import { BookOpen, AlertTriangle } from 'lucide-react';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Building2, AlertTriangle } from "lucide-react";
+import Loader from "@shared/components/Loader";
+import DepartmentBlueprint, {
+  type BlueprintDepartmentRef,
+} from "@shared/components/blueprint/DepartmentBlueprint";
 
 export default function DepartmentBlueprintPage() {
   const params = useParams();
   const id = params.id as string;
-  const [data, setData] = useState<any>(null);
+  const [dept, setDept] = useState<BlueprintDepartmentRef | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchBlueprints = async () => {
+    let cancelled = false;
+
+    const load = async () => {
       try {
         setLoading(true);
         setError(null);
-        console.log(`Fetching blueprint for department ID: ${id}`);
-        
-        const res = await apiClient.blueprint.getDepartmentBlueprints(id);
-        console.log('API Response:', res);
-        
-        if (res && res.data) {
-          setData(res.data);
-        } else {
-          setError('No blueprint data found for this department.');
+
+        // Department metadata comes from the public dept-list proxy (no auth).
+        const res = await fetch(`/api/departments?id=${encodeURIComponent(id)}`);
+        const json = await res.json();
+        const d = json?.data;
+        if (cancelled) return;
+
+        if (!res.ok && res.status !== 404) {
+          setError("Failed to load department details. Please try again.");
+          return;
         }
-      } catch (err: any) {
-        console.error('API Error:', err);
-        setError(err.message || 'Failed to load blueprints');
+
+        if (!d || !d.id) {
+          setError("Department not found.");
+          return;
+        }
+
+        setDept({
+          id: d.id,
+          name: d.name || `Department #${d.id}`,
+          abbreviation: d.abbreviation ?? null,
+          college: d.college ? { name: d.college.name } : null,
+        });
+      } catch {
+        if (!cancelled) setError("Failed to load department details.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
-    if (id) fetchBlueprints();
+
+    if (id) load();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  if (loading) return <div className="flex justify-center p-20"><Loader /></div>;
-  
-  if (error) return (
-    <div className="p-20 text-center">
-      <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-      <h2 className="text-xl font-bold text-gray-900">Error loading blueprints</h2>
-      <p className="text-gray-600">{error}</p>
-    </div>
-  );
-
   return (
-    <div className="max-w-7xl mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold mb-8">Department Blueprint</h1>
-      <pre className="bg-gray-100 p-4 rounded-lg overflow-x-auto text-xs">
-        {JSON.stringify(data, null, 2)}
-      </pre>
-    </div>
+    <main className="min-h-screen bg-gray-50 pb-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Link
+          href="/blueprint"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#594fb6] hover:text-[#4a409d] transition-colors mb-6"
+        >
+          <ArrowLeft className="w-4 h-4" /> All blueprints
+        </Link>
+
+        {loading && (
+          <div className="flex justify-center p-20">
+            <Loader />
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-12 text-center">
+            <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-4" />
+            <h1 className="text-lg font-bold text-gray-900">Could not load this department</h1>
+            <p className="text-sm text-red-600 mt-1">{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && dept && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#594fb6] to-[#7b6fd8] text-white flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">{dept.name}</h1>
+                {dept.college?.name && <p className="text-sm text-gray-500">{dept.college.name}</p>}
+              </div>
+            </div>
+            <DepartmentBlueprint department={dept} />
+          </div>
+        )}
+      </div>
+    </main>
   );
 }

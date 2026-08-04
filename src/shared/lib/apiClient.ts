@@ -19,27 +19,18 @@ import {
   StudentAnswer,
   FeedbackData,
   Question,
-  DailyQuiz,
-  DailyQuizAnswer,
   ChallengeQuestion,
   StudentPerformanceStats,
   TopicPerformance,
   QuestionTypeAnalysis,
   StudentDashboardData,
   StudentActivitySummary,
-  TutorProfile,
-  TemplateDownload,
   StudentExamPreference,
-  StudyMaterial,
-  MessageData,
-  TutorMessage,
   Scholarship,
-  Subscription,
   Plan,
   ApiError,
   ApiResponse,
   PaginatedResponse,
-  ActivityLog,
 } from './apiTypes';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config';
 // Define missing types inline for now
@@ -237,7 +228,8 @@ export async function fetchAPI<T = unknown>(
     // Suppress console warnings for expected errors (401 auth, 404 not found, 500 server errors)
     // These are handled gracefully by the UI with fallbacks
     const error = err as ApiErrorWithProps;
-    const isExpectedError = error?.status === 401 || error?.status === 404 || error?.status === 500;
+    const isExpectedError =
+      error?.status === 401 || error?.status === 403 || error?.status === 404 || error?.status === 500;
     if (!isExpectedError) {
       console.warn(`API Error - ${endpoint}:`, err instanceof Error ? err.message : 'Unknown error');
     }
@@ -862,9 +854,7 @@ export const leaderboardAPI = {
   getAllTime: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/all-time'),
   getDaily: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/daily'),
   getWeekly: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/weekly'),
-  getMonthly: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/monthly'),
-  getByExam: async (examId: number | string): Promise<{ data: LeaderboardEntry[] }> => fetchAPI(`/leaderboard/exam/${examId}`),
-  getUserPositions: async (userId: number | string): Promise<{ data: unknown }> => fetchAPI(`/leaderboard/user/${userId}`)
+  getMonthly: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/monthly')
 };
 // ============================================================================
 // EXAM API (Public)
@@ -902,9 +892,7 @@ export const attemptAPI = {
   start: async (examId: number | string, data?: StartAttemptRequest): Promise<StartAttemptResponse> => fetchAPI(`/exams/public/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) }),
   submitAnswer: async (data: SubmitAnswerRequest): Promise<SubmitAnswerResponse> => fetchAPI('/student/answers/submit', { method: 'POST', body: JSON.stringify(data) }),
   submitExam: async (attemptId: number | string, data: SubmitExamRequest): Promise<SubmitExamResponse> => fetchAPI(`/exams/public/attempt/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
-  getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => fetchAPI('/student/exam-attempts'),
-  getMyAnswers: async (): Promise<{ data: unknown[] }> => fetchAPI('/student/answers'),
-  getAnswerDetails: async (id: number | string): Promise<{ data: unknown }> => fetchAPI(`/student-answers/${id}`)
+  getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => fetchAPI('/student/exam-attempts')
 };
 // ============================================================================
 // STUDENT DASHBOARD API
@@ -1026,14 +1014,10 @@ export const scholarshipAPI = {
   list: async (params?: any): Promise<PaginatedResponse<Scholarship>> => {
     const query = new URLSearchParams(params).toString();
     return fetchAPI(`/scholarships?${query}`);
-  },
-  getById: async (id: number | string): Promise<{ scholarship: Scholarship }> => fetchAPI(`/scholarships/${id}`)
+  }
 };
 export const scholarshipTypeAPI = {
-  list: async (): Promise<{ data: ScholarshipType[] }> => fetchAPI('/scholarship-types'),
-  getById: async (id: number | string): Promise<{ data: ScholarshipType }> => fetchAPI(`/scholarship-types/${id}`),
-  getActive: async (): Promise<{ data: ScholarshipType[] }> => fetchAPI('/scholarship-types/active'),
-  getWithScholarships: async (): Promise<{ data: ScholarshipType[] }> => fetchAPI('/scholarship-types/with-scholarships')
+  list: async (): Promise<{ data: ScholarshipType[] }> => fetchAPI('/scholarship-types')
 };
 export const scholarshipPreferenceAPI = {
   getMyPreferences: async (): Promise<any> => fetchAPI('/student/scholarship-preferences'),
@@ -1084,14 +1068,6 @@ export const notificationAPI = {
   delete: async (id: number | string): Promise<void> => fetchAPI(`/notifications/${id}`, { method: 'DELETE' })
 };
 // ============================================================================
-// MESSAGING API
-// ============================================================================
-export const messagingAPI = {
-  getMessages: async (): Promise<{ messages: TutorMessage[] }> => fetchAPI('/messages'),
-  sendMessage: async (data: MessageData): Promise<{ message: TutorMessage }> => fetchAPI('/messages/send', { method: 'POST', body: JSON.stringify(data) }),
-  markAsRead: async (id: number | string): Promise<void> => fetchAPI(`/messages/${id}/read`, { method: 'PUT' })
-};
-// ============================================================================
 // ADS API
 // ============================================================================
 export const adsAPI = {
@@ -1108,15 +1084,13 @@ export const adsAPI = {
 // ADMIN API
 // ============================================================================
 export const adminAPI = {
-  getDashboardStats: async () => fetchAPI('/admin/dashboard'),
-  getUserStats: async () => fetchAPI('/admin/stats')
+  getDashboardStats: async () => fetchAPI('/admin/dashboard')
 };
 // ============================================================================
 // OTHER APIS
 // ============================================================================
 export const studyMaterialAPI = {
   list: async (page = 1): Promise<any> => fetchAPI(`/study-materials?page=${page}`),
-  getById: async (id: number | string): Promise<any> => fetchAPI(`/study-materials/${id}`),
   download: async (id: number | string): Promise<Blob> => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -1126,47 +1100,19 @@ export const studyMaterialAPI = {
   }
 };
 export const dailyQuizAPI = {
-  list: async (): Promise<any> => fetchAPI('/exams/daily-quizzes'),
-  getMyAnswers: async (): Promise<any> => fetchAPI('/student/daily-quiz-answers'),
-  submitAnswer: async (dailyQuizId: number | string, data: any): Promise<any> => fetchAPI('/student/daily-quiz-answers', { method: 'POST', body: JSON.stringify({ daily_quiz_id: dailyQuizId, ...data }) })
+  list: async (): Promise<any> => fetchAPI('/exams/daily-quizzes')
 };
 export const templateAPI = {
   list: async (page: number = 1): Promise<any> => fetchAPI(`/templates?page=${page}`, {}, API_BASE_URL),
-  getById: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}`, {}, API_BASE_URL),
-  download: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}/download`, { method: 'POST' }),
-  getMyDownloads: async (): Promise<any> => fetchAPI('/my-template-downloads')
-};
-export const tutorAPI = {
-  getMarketplace: async (): Promise<any> => fetchAPI('/tutors/marketplace'),
-  list: async (page = 1): Promise<any> => fetchAPI(`/tutors?page=${page}`)
+  download: async (id: number | string): Promise<any> => fetchAPI(`/templates/${id}/download`, { method: 'POST' })
 };
 export const feedbackAPI = {
   submit: async (data: FeedbackData): Promise<any> => fetchAPI('/feedback', { method: 'POST', body: JSON.stringify(data) })
-};
-export const questionAPI = {
-  getRelated: async (questionId: number | string): Promise<any> => fetchAPI(`/questions/${questionId}/related`),
-  explain: async (data: any): Promise<any> => fetchAPI('/ai/explain-question', { method: 'POST', body: JSON.stringify(data) })
-};
-export const topicAPI = {
-  list: async (): Promise<any> => fetchAPI('/topics'),
-  getById: async (id: number | string): Promise<any> => fetchAPI(`/topics/${id}`),
-  getGrouped: async (): Promise<any> => fetchAPI('/topics/grouped'),
-  getByCategory: async (categoryId: number | string): Promise<any> => fetchAPI(`/topics/category/${categoryId}`)
 };
 export const academicAPI = {
   getColleges: async (): Promise<any> => fetchAPI('/colleges'),
   getDepartments: async (): Promise<any> => fetchAPI('/departments'),
   getCollegeDepartments: async (collegeId: number | string): Promise<any> => fetchAPI(`/colleges/${collegeId}/departments`)
-};
-export const syncAPI = {
-  syncExams: async (): Promise<any> => fetchAPI('/exams/sync', { method: 'POST' }),
-  getStatus: async (): Promise<any> => fetchAPI('/sync/status')
-};
-export const quizAPI = {
-  start: async (examId: number | string): Promise<any> => fetchAPI(`/quiz/exams/${examId}/start`, { method: 'POST' }),
-  submit: async (examId: number | string, data: any): Promise<any> => fetchAPI(`/quiz/exams/${examId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
-  getHistory: async (): Promise<any> => fetchAPI('/quiz/history'),
-  getLeaderboard: async (): Promise<any> => fetchAPI('/quiz/leaderboard')
 };
 // ============================================================================
 // DEPARTMENT BLUEPRINT API (Curriculum Roadmap)
@@ -1174,22 +1120,174 @@ export const quizAPI = {
 // ============================================================================
 import {
   Blueprint,
-  BlueprintCoverage,
 } from './apiTypes';
 
 export const blueprintAPI = {
-  /** All blueprints published for a department (metadata + themes_count). */
-  getDepartmentBlueprints: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
-    fetchAPI(`/blueprints/department/${departmentId}`),
   /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
   getDepartmentTree: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
     fetchAPI(`/blueprints/tree/${departmentId}`),
-  /** Single blueprint with themes + courses + item distribution + outcomes. */
-  getBlueprint: async (id: number | string): Promise<{ data: Blueprint }> =>
-    fetchAPI(`/blueprints/${id}`),
-  /** Question-weight coverage per theme/course for a blueprint. */
-  getBlueprintCoverage: async (id: number | string): Promise<{ data: BlueprintCoverage }> =>
-    fetchAPI(`/blueprints/${id}/coverage`),
+};
+
+// ============================================================================
+// STUDY PLAN API (Multi-stage study plan engine)
+// Auth required. Mirrors routes/api/v1/study-plan.php + legacy routes.
+// ============================================================================
+import {
+  StudyPlan,
+  StudyPlanTask,
+  StudyPlanDashboard,
+  StudyAnalyticsOverview,
+  StudyMasteryEntry,
+} from './apiTypes';
+
+/** Normalize a raw plan object (snake_case/camelCase tolerant). */
+function normalizePlan(raw: any): StudyPlan | null {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    id: raw.id ?? raw.plan_id ?? 0,
+    title: raw.title || raw.name || 'My Study Plan',
+    name: raw.name || raw.title,
+    description: raw.description,
+    status: (raw.status || 'active') as StudyPlan['status'],
+    start_date: raw.start_date ?? null,
+    end_date: raw.end_date ?? null,
+    target_exam_date: raw.target_exam_date ?? raw.exam_date ?? null,
+    progress_percentage: raw.progress_percentage ?? raw.progress ?? raw.completion_rate ?? 0,
+    total_tasks: Number(raw.total_tasks ?? raw.tasks_count ?? 0),
+    completed_tasks: Number(raw.completed_tasks ?? raw.completed_tasks_count ?? 0),
+    skipped_tasks: Number(raw.skipped_tasks ?? raw.skipped_tasks_count ?? 0),
+    pending_tasks: Number(raw.pending_tasks ?? raw.pending_tasks_count ?? 0),
+    department_id: raw.department_id ?? null,
+    created_at: raw.created_at,
+    updated_at: raw.updated_at,
+  };
+}
+
+/** Normalize a raw task object. */
+function normalizeTask(raw: any): StudyPlanTask | null {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    id: raw.id ?? 0,
+    study_plan_id: raw.study_plan_id ?? raw.studyPlanId ?? null,
+    title: raw.title || raw.name || 'Untitled task',
+    description: raw.description,
+    status: (String(raw.status || 'pending').toLowerCase() || 'pending') as StudyPlanTask['status'],
+    scheduled_date: raw.scheduled_date ?? raw.due_date ?? null,
+    scheduled_time: raw.scheduled_time ?? raw.time ?? null,
+    time: raw.time ?? raw.scheduled_time ?? null,
+    day: raw.day ?? null,
+    category: raw.category ?? raw.task_type ?? null,
+    task_type: raw.task_type ?? raw.category ?? null,
+    duration_minutes: raw.duration_minutes ?? raw.duration ?? null,
+    exam_id: raw.exam_id ?? null,
+    material_id: raw.material_id ?? null,
+    order: raw.order ?? raw.order_index ?? null,
+    created_at: raw.created_at,
+    updated_at: raw.updated_at,
+    materials: raw.materials,
+  };
+}
+
+export const studyPlanAPI = {
+  /** Student dashboard: active plan + aggregate progress stats. */
+  getDashboard: async (): Promise<{ data: StudyPlanDashboard }> => {
+    const res = await fetchAPI<any>('/study-plans/dashboard');
+    const raw = res.data || res;
+    return {
+      data: {
+        plan: normalizePlan(raw.plan || raw.active_plan || raw.study_plan || null),
+        active_plan: normalizePlan(raw.active_plan || raw.plan || raw.study_plan || null),
+        tasks: Array.isArray(raw.tasks)
+          ? raw.tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[]
+          : undefined,
+        stats: raw.stats || raw,
+      },
+    };
+  },
+  /** Create a new study plan (optionally from a study material document). */
+  create: async (data?: { title?: string; target_exam_date?: string; department_id?: number | string }): Promise<{ data: StudyPlan | null }> => {
+    const res = await fetchAPI<any>('/study-plans', {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    });
+    return { data: normalizePlan(res.data || res.plan || res) };
+  },
+  /** Create a plan generated from an existing study material document. */
+  createFromDocument: async (materialId: number | string, data?: Record<string, unknown>): Promise<{ data: StudyPlan | null }> => {
+    const res = await fetchAPI<any>(`/study-plans/from-document/${materialId}`, {
+      method: 'POST',
+      body: JSON.stringify(data || {}),
+    });
+    return { data: normalizePlan(res.data || res.plan || res) };
+  },
+  /** (Re)generate the plan's task list. */
+  generateTasks: async (planId: number | string): Promise<{ data: StudyPlanTask[] }> => {
+    const res = await fetchAPI<any>(`/study-plans/${planId}/generate-tasks`, { method: 'POST' });
+    const tasks = res.data?.tasks || res.tasks || (Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : []);
+    return { data: tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[] };
+  },
+  /** All tasks for a plan, ordered by schedule. */
+  getTasks: async (planId: number | string): Promise<{ data: StudyPlanTask[] }> => {
+    const res = await fetchAPI<any>(`/study-plans/${planId}/tasks`);
+    const tasks = res.data?.tasks || res.tasks || (Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : []);
+    return { data: tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[] };
+  },
+  /** Mark a single task complete. */
+  completeTask: async (taskId: number | string): Promise<{ data: StudyPlanTask | null }> => {
+    const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/complete`, { method: 'POST' });
+    return { data: normalizeTask(res.data || res.task || res) };
+  },
+  /** Skip a single task. */
+  skipTask: async (taskId: number | string): Promise<{ data: StudyPlanTask | null }> => {
+    const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/skip`, { method: 'POST' });
+    return { data: normalizeTask(res.data || res.task || res) };
+  },
+  /** Study materials attached to a task (deep learning). */
+  getTaskMaterials: async (taskId: number | string): Promise<{ data: unknown[] }> => {
+    const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/materials`);
+    const list = res.data?.materials || res.materials || (Array.isArray(res.data) ? res.data : []);
+    return { data: Array.isArray(list) ? list : [] };
+  },
+  /** Pause / resume an active plan. */
+  setPaused: async (planId: number | string, paused: boolean): Promise<{ data: StudyPlan | null }> => {
+    const res = await fetchAPI<any>(`/study-plans/${planId}/${paused ? 'pause' : 'resume'}`, { method: 'POST' });
+    return { data: normalizePlan(res.data || res.plan || res) };
+  },
+  // ── Analytics & gamification ────────────────────────────────────────────
+  getAnalyticsOverview: async (): Promise<{ data: StudyAnalyticsOverview }> => {
+    const res = await fetchAPI<any>('/study-analytics/overview');
+    return { data: (res.data || res) as StudyAnalyticsOverview };
+  },
+  getWeeklyActivity: async (): Promise<{ data: StudyAnalyticsOverview['weekly_activity'] }> => {
+    const res = await fetchAPI<any>('/study-analytics/weekly-activity');
+    const list = res.data?.weekly_activity || res.weekly_activity || (Array.isArray(res.data) ? res.data : []);
+    return { data: Array.isArray(list) ? list : [] };
+  },
+  getImprovementTrend: async (): Promise<{ data: StudyAnalyticsOverview['improvement_trend'] }> => {
+    const res = await fetchAPI<any>('/study-analytics/improvement-trend');
+    const list = res.data?.improvement_trend || res.improvement_trend || (Array.isArray(res.data) ? res.data : []);
+    return { data: Array.isArray(list) ? list : [] };
+  },
+  // ── Mastery tracking ────────────────────────────────────────────────────
+  getMasteryByCourse: async (): Promise<{ data: StudyMasteryEntry[] }> => {
+    const res = await fetchAPI<any>('/study-mastery/courses');
+    const list = res.data?.mastery || res.mastery || (Array.isArray(res.data) ? res.data : []);
+    return { data: Array.isArray(list) ? list : [] };
+  },
+  getMasteryByTopic: async (): Promise<{ data: StudyMasteryEntry[] }> => {
+    const res = await fetchAPI<any>('/study-mastery/topics');
+    const list = res.data?.mastery || res.mastery || (Array.isArray(res.data) ? res.data : []);
+    return { data: Array.isArray(list) ? list : [] };
+  },
+  // ── Adaptive learning ────────────────────────────────────────────────────
+  processQuiz: async (quizId: number | string): Promise<{ data: unknown }> => {
+    const res = await fetchAPI<any>(`/study-adaptive/process-quiz/${quizId}`, { method: 'POST' });
+    return { data: res.data || res };
+  },
+  startAdaptive: async (questionId: number | string): Promise<{ data: unknown }> => {
+    const res = await fetchAPI<any>(`/study-adaptive/start/${questionId}`, { method: 'POST' });
+    return { data: res.data || res };
+  },
 };
 
 // ============================================================================
@@ -1283,7 +1381,6 @@ export const apiClient = {
     getTop: leaderboardAPI.getTop,
     getAllTime: leaderboardAPI.getAllTime,
   },
-  messaging: messagingAPI,
   payment: paymentAPI,
   blog: blogAPI,
   notification: notificationAPI,
@@ -1292,18 +1389,14 @@ export const apiClient = {
   templates: templateAPI,
   exam: examAPI,
   attempt: attemptAPI,
-  quiz: quizAPI,
-  tutor: tutorAPI,
   scholarship: scholarshipAPI,
   scholarshipType: scholarshipTypeAPI,
   feedback: feedbackAPI,
-  question: questionAPI,
-  topic: topicAPI,
   academic: academicAPI,
-  sync: syncAPI,
   admin: adminAPI,
   ads: adsAPI,
   blueprint: blueprintAPI,
+  studyPlan: studyPlanAPI,
 };
 export default apiClient;
 // ============================================================================

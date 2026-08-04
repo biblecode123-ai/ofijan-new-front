@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@shared/contexts/AuthContext";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function StudentProtectedLayout({
@@ -11,7 +11,9 @@ export default function StudentProtectedLayout({
 }) {
   const { user, isLoading, isLoggedIn } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
 
   useEffect(() => {
     setMounted(true);
@@ -22,14 +24,14 @@ export default function StudentProtectedLayout({
       try {
         const hasToken = typeof window !== "undefined" && localStorage.getItem("token");
         if (!hasToken) {
-          router.replace("/login");
+          router.replace(loginHref);
         }
       } catch (error) {
         console.error('Auth check error:', error);
-        router.replace("/login");
+        router.replace(loginHref);
       }
     }
-  }, [mounted, isLoading, isLoggedIn, router]);
+  }, [mounted, isLoading, isLoggedIn, router, loginHref]);
 
   const showLoading = !mounted || isLoading;
 
