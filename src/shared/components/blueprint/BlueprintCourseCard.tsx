@@ -15,7 +15,7 @@ export default function BlueprintCourseCard({ course, defaultOpen = false }: Blu
   const [open, setOpen] = useState(defaultOpen);
 
   const weight = Number(course.weight_percentage || 0);
-  const dist = course.item_distribution;
+  const dist = course.itemDistribution ?? course.item_distribution;
   const items = Number(dist?.total_items || 0);
   const cognitive = Number(dist?.cognitive_items || 0);
   const attitude = Number(dist?.attitude_items || 0);
