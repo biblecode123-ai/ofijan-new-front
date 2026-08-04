@@ -60,6 +60,48 @@ async function fetchApiV1(endpoint: string, options: RequestInit = {}) {
 }
 
 /**
+ * Parse a non-OK response body. Laravel returns JSON for API errors but may
+ * return an HTML error page (500) — fall back to raw text so the real server
+ * message and status surface to the user instead of a generic string.
+ */
+async function buildError(res: Response, fallbackPrefix: string): Promise<Error> {
+  const status = res.status;
+  const raw = await res.text().catch(() => "");
+  let data: Record<string, unknown> = {};
+  try {
+    data = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+  } catch {
+    /* HTML / empty body */
+  }
+
+  const message = (() => {
+    if (data?.message && typeof data.message === "string") return data.message;
+    if (data?.error && typeof data.error === "string") return data.error;
+    if (data?.errors && typeof data.errors === "object") {
+      return Object.values(data.errors).flat().join(", ");
+    }
+    // HTML page — strip tags and keep the title line if present.
+    const text = raw
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    // A production Laravel error page is just "500 | Server Error" — that
+    // isn't diagnostic, so prefer our own prefixed message for 5xx pages.
+    if (status >= 500) return `${fallbackPrefix}: ${status}`;
+    if (text) return text.slice(0, 240);
+    return `${fallbackPrefix}: ${status}`;
+  })();
+
+  const error = new Error(message) as Error & {
+    status?: number;
+    errors?: unknown;
+  };
+  error.status = status;
+  if (data?.errors) error.errors = data.errors;
+  return error;
+}
+
+/**
  * v1 responses wrap lists under `data` (e.g. `{success, message, meta, data: [...]}`).
  * Normalize any of the shapes the backend can return into a plain array.
  */
@@ -150,18 +192,7 @@ export const paymentApi = {
       body: formData,
     }).then(async res => {
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        // Handle validation errors format
-        if (errorData.errors) {
-          const errorMessages = Object.values(errorData.errors).flat();
-          const error = new Error(errorMessages.join(', '));
-          (error as any).errors = errorData.errors;
-          (error as any).status = res.status;
-          throw error;
-        }
-        const error = new Error(errorData.message || `Failed to submit payment proof: ${res.status}`);
-        (error as any).status = res.status;
-        throw error;
+        throw await buildError(res, "Failed to submit payment proof");
       }
       return res.json();
     });
@@ -205,17 +236,7 @@ export const paymentApi = {
       body: formData,
     }).then(async res => {
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        if (errorData.errors) {
-          const errorMessages = Object.values(errorData.errors).flat();
-          const error = new Error(errorMessages.join(', '));
-          (error as any).errors = errorData.errors;
-          (error as any).status = res.status;
-          throw error;
-        }
-        const error = new Error(errorData.message || `Failed to re-upload payment proof: ${res.status}`);
-        (error as any).status = res.status;
-        throw error;
+        throw await buildError(res, "Failed to re-upload payment proof");
       }
       return res.json();
     });

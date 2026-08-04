@@ -1090,7 +1090,23 @@ export const adminAPI = {
 // OTHER APIS
 // ============================================================================
 export const studyMaterialAPI = {
-  list: async (page = 1): Promise<any> => fetchAPI(`/study-materials?page=${page}`),
+  /**
+   * List study materials. Accepts either a page number (legacy) or a filter object:
+   * { page?, department_id?, type?, course_id? }. The backend supports these filters.
+   */
+  list: async (params: number | { page?: number; department_id?: number | string; type?: string; course_id?: number | string } = 1): Promise<any> => {
+    const q = new URLSearchParams();
+    if (typeof params === 'number') {
+      q.set('page', String(params));
+    } else {
+      if (params.page) q.set('page', String(params.page));
+      if (params.department_id != null) q.set('department_id', String(params.department_id));
+      if (params.type) q.set('type', params.type);
+      if (params.course_id != null) q.set('course_id', String(params.course_id));
+    }
+    const query = q.toString();
+    return fetchAPI(`/study-materials${query ? `?${query}` : ''}`);
+  },
   download: async (id: number | string): Promise<Blob> => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -1126,6 +1142,14 @@ export const blueprintAPI = {
   /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
   getDepartmentTree: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
     fetchAPI(`/blueprints/tree/${departmentId}`),
+
+  /** List all blueprints for a department (id, academic year, themes count). */
+  getDepartmentBlueprints: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
+    fetchAPI(`/blueprints/department/${departmentId}`),
+
+  /** Get a single blueprint by ID. */
+  getBlueprint: async (blueprintId: number | string): Promise<{ data: Blueprint }> =>
+    fetchAPI(`/blueprints/${blueprintId}`),
 };
 
 // ============================================================================

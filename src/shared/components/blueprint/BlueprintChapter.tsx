@@ -19,8 +19,6 @@ export default function BlueprintChapter({
   orderIndex,
   defaultOpen = true,
 }: BlueprintChapterProps) {
-  // Collapse repeated outcomes for the same topic into one row while
-  // keeping the highest outcome share so the roadmap stays readable.
   const seen = new Map<string, BlueprintOutcome>();
   for (const outcome of outcomes) {
     const key = topicDisplayName(outcome);
@@ -33,8 +31,10 @@ export default function BlueprintChapter({
 
   if (topics.length === 0) return null;
 
+  const totalShare = topics.reduce((acc, t) => acc + Number(t.outcome_share_percentage || 0), 0);
+
   return (
-    <div className="rounded-xl border border-gray-200 bg-gray-50/60 overflow-hidden">
+    <div className="rounded-xl border border-gray-200 bg-gray-50/60 overflow-hidden print:border print:bg-white">
       <details className="group" open={defaultOpen}>
         <summary className="flex items-center gap-2 px-3.5 py-2.5 cursor-pointer select-none list-none hover:bg-[#594fb6]/[0.04] transition-colors">
           <BookMarked className="w-4 h-4 text-[#594fb6] shrink-0" />
@@ -47,6 +47,11 @@ export default function BlueprintChapter({
               {topics.length} topic{topics.length === 1 ? "" : "s"}
             </span>
           </span>
+          {totalShare > 0 && (
+            <span className="text-[10px] font-bold text-[#594fb6] bg-[#594fb6]/10 px-1.5 py-0.5 rounded-md tabular-nums">
+              {totalShare}%
+            </span>
+          )}
           <ChevronRight className="w-4 h-4 text-gray-400 transition-transform group-open:rotate-90 shrink-0" />
         </summary>
         <ul className="px-3 pb-3 space-y-1.5">

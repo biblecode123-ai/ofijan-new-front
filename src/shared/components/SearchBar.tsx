@@ -32,6 +32,7 @@ export default function SearchBar({ placeholder = 'Search exams, departments, to
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           placeholder={placeholder}
+          suppressHydrationWarning
           className={`w-full ${isFocused ? 'bg-white' : 'bg-transparent'} border border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all ${
             compact
               ? 'pl-10 pr-4 py-2.5 rounded-xl text-sm'

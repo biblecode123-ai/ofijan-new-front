@@ -2,18 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   BookMarked,
   CalendarDays,
+  ChevronDown,
+  ChevronRight,
   FileSignature,
   Layers,
   Lock,
   LogIn,
+  Printer,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Target,
   User,
 } from "lucide-react";
 import useSWR from "swr";
@@ -38,6 +42,9 @@ const treeKey = (deptId: number | string) => ["blueprints", "tree", String(deptI
 export default function DepartmentBlueprint({ department }: DepartmentBlueprintProps) {
   const pathname = usePathname();
   const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
+  const [collapsedThemes, setCollapsedThemes] = useState<Set<string | number>>(new Set());
+  const [expandAll, setExpandAll] = useState(true);
+
   const {
     data: treeResponse,
     error,
@@ -53,7 +60,6 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
 
   const blueprints = useMemo<Blueprint[]>(() => treeResponse?.data || [], [treeResponse]);
 
-  // Pick the most recently published blueprint as the active roadmap.
   const active = useMemo(() => {
     const sorted = [...blueprints].sort((a, b) => {
       const aTime = a.published_date || a.created_at || "";
@@ -68,14 +74,47 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
     const courses: BlueprintCourse[] = themes.flatMap((t) => t.courses || []);
     const totalItems = courses.reduce((acc, c) => acc + Number(c.item_distribution?.total_items || 0), 0);
     const outcomesCount = courses.reduce((acc, c) => acc + (c.outcomes?.length || 0), 0);
-    return { themes: themes.length, courses: courses.length, totalItems, outcomesCount };
+    const totalWeight = courses.reduce((acc, c) => acc + Number(c.weight_percentage || 0), 0);
+    return { themes: themes.length, courses: courses.length, totalItems, outcomesCount, totalWeight };
   }, [active]);
 
   const status = error && typeof error === "object" ? (error as { status?: number }).status : undefined;
   const unauthorized = status === 401 || status === 403;
 
+  const toggleTheme = (id: string | number) => {
+    setCollapsedThemes((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllThemes = () => {
+    if (expandAll) {
+      const allIds = new Set((active?.themes || []).map((t) => t.id));
+      setCollapsedThemes(allIds);
+    } else {
+      setCollapsedThemes(new Set());
+    }
+    setExpandAll(!expandAll);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
   const header = (
-    <div className="rounded-2xl border border-[#594fb6]/20 bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] p-5">
+    <div className="rounded-2xl border border-[#594fb6]/20 bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] p-5 print:border-0 print:bg-white">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 mb-4">
+        <Link href="/blueprint" className="hover:text-[#594fb6] transition-colors">
+          Blueprints
+        </Link>
+        <ChevronRight className="w-3 h-3" />
+        <span className="text-gray-700">{department.name}</span>
+      </div>
+
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[#594fb6] uppercase tracking-wider mb-1">
@@ -87,49 +126,77 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
             {department.abbreviation ? department.abbreviation : ""}
           </p>
         </div>
-        {active && (
-          <div className="flex flex-col items-end gap-1.5 text-xs font-semibold text-gray-500">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
-              <CalendarDays className="w-3.5 h-3.5 text-[#594fb6]" />
-              Academic year: <span className="text-gray-800">{active.academic_year_ec || "—"}</span>
-            </span>
-            {active.published_date && (
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handlePrint}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors text-xs font-semibold"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Print
+          </button>
+          {active && (
+            <div className="flex flex-col items-end gap-1.5 text-xs font-semibold text-gray-500">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
-                <FileSignature className="w-3.5 h-3.5 text-[#594fb6]" />
-                Published: <span className="text-gray-800">{active.published_date}</span>
+                <CalendarDays className="w-3.5 h-3.5 text-[#594fb6]" />
+                Academic year: <span className="text-gray-800">{active.academic_year_ec || "—"}</span>
               </span>
-            )}
-            {active.compiled_by && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
-                <User className="w-3.5 h-3.5 text-[#594fb6]" />
-                Compiled by: <span className="text-gray-800">{active.compiled_by}</span>
-              </span>
-            )}
-          </div>
-        )}
+              {active.published_date && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
+                  <FileSignature className="w-3.5 h-3.5 text-[#594fb6]" />
+                  Published: <span className="text-gray-800">{active.published_date}</span>
+                </span>
+              )}
+              {active.compiled_by && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
+                  <User className="w-3.5 h-3.5 text-[#594fb6]" />
+                  Compiled by: <span className="text-gray-800">{active.compiled_by}</span>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 print:space-y-2">
       {header}
 
       {/* Stats strip */}
       {active && !error && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 print:grid-cols-5 print:gap-2">
           {[
-            { icon: Layers, label: "Themes", value: stats.themes },
-            { icon: BookMarked, label: "Courses", value: stats.courses },
-            { icon: Sparkles, label: "Outcomes", value: stats.outcomesCount },
-            { icon: ShieldCheck, label: "Expected items", value: stats.totalItems },
+            { icon: Layers, label: "Themes", value: stats.themes, color: "text-[#594fb6] bg-[#594fb6]/10" },
+            { icon: BookMarked, label: "Courses", value: stats.courses, color: "text-blue-600 bg-blue-50" },
+            { icon: Sparkles, label: "Outcomes", value: stats.outcomesCount, color: "text-emerald-600 bg-emerald-50" },
+            { icon: ShieldCheck, label: "Expected items", value: stats.totalItems, color: "text-amber-600 bg-amber-50" },
+            { icon: Target, label: "Total weight", value: `${stats.totalWeight}%`, color: "text-violet-600 bg-violet-50" },
           ].map((s) => (
-            <div key={s.label} className="rounded-xl border border-gray-200 bg-white px-4 py-3">
-              <s.icon className="w-4 h-4 text-[#594fb6] mb-1.5" />
+            <div key={s.label} className="rounded-xl border border-gray-200 bg-white px-4 py-3 print:py-2">
+              <div className={`w-7 h-7 rounded-lg flex items-center justify-center mb-1.5 ${s.color.split(" ")[1]}`}>
+                <s.icon className={`w-4 h-4 ${s.color.split(" ")[0]}`} />
+              </div>
               <div className="text-xl font-bold text-gray-900 tabular-nums">{s.value}</div>
               <div className="text-[11px] font-semibold text-gray-500">{s.label}</div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Expand/Collapse controls */}
+      {!isLoading && !error && active && (active.themes || []).length > 0 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-gray-600">
+            {(active.themes || []).length} theme{(active.themes || []).length === 1 ? "" : "s"} • {stats.courses} course{stats.courses === 1 ? "" : "s"}
+          </p>
+          <button
+            onClick={toggleAllThemes}
+            className="text-xs font-semibold text-[#594fb6] hover:underline flex items-center gap-1"
+          >
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandAll ? "" : "-rotate-90"}`} />
+            {expandAll ? "Collapse all" : "Expand all"}
+          </button>
         </div>
       )}
 
@@ -190,46 +257,65 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
       )}
 
       {!isLoading && !error && active && (
-        <div className="space-y-4">
-          {(active.themes || []).map((theme, tIndex) => (
-            <div key={theme.id} className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-              {/* Theme header */}
-              <div className="px-4 py-3.5 bg-gradient-to-r from-[#594fb6]/[0.07] to-[#7b6fd8]/[0.12] border-b border-gray-100">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#594fb6] text-white text-xs font-bold shrink-0">
-                    {tIndex + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-bold text-gray-900">{theme.name || `Theme ${tIndex + 1}`}</h4>
-                    {theme.courses && (
-                      <p className="text-[11px] font-semibold text-gray-500">
-                        {theme.courses.length} course{theme.courses.length === 1 ? "" : "s"}
-                      </p>
+        <div className="space-y-4 print:space-y-2">
+          {(active.themes || []).map((theme, tIndex) => {
+            const isCollapsed = collapsedThemes.has(theme.id);
+            const themeCourses = theme.courses || [];
+            const themeItems = themeCourses.reduce((acc, c) => acc + Number(c.item_distribution?.total_items || 0), 0);
+
+            return (
+              <div key={theme.id} className="rounded-2xl border border-gray-200 bg-white overflow-hidden print:border print:rounded-xl">
+                {/* Theme header */}
+                <button
+                  onClick={() => toggleTheme(theme.id)}
+                  className="w-full px-4 py-3.5 bg-gradient-to-r from-[#594fb6]/[0.07] to-[#7b6fd8]/[0.12] border-b border-gray-100 text-left hover:from-[#594fb6]/[0.1] hover:to-[#7b6fd8]/[0.15] transition-colors"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#594fb6] text-white text-xs font-bold shrink-0">
+                      {tIndex + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-sm font-bold text-gray-900">{theme.name || `Theme ${tIndex + 1}`}</h4>
+                      <div className="flex items-center gap-3 text-[11px] font-semibold text-gray-500">
+                        {themeCourses.length > 0 && (
+                          <span>{themeCourses.length} course{themeCourses.length === 1 ? "" : "s"}</span>
+                        )}
+                        {themeItems > 0 && (
+                          <span>{themeItems} items</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="w-40 shrink-0 hidden sm:block">
+                        <BlueprintProgress
+                          value={Number(theme.theme_share_percentage || 0)}
+                          size="sm"
+                          label="Share"
+                          color="bg-gradient-to-r from-[#594fb6] to-[#7b6fd8]"
+                        />
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                      />
+                    </div>
+                  </div>
+                </button>
+
+                {/* Courses */}
+                {!isCollapsed && (
+                  <div className="p-3 sm:p-4 space-y-3">
+                    {themeCourses.length === 0 ? (
+                      <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
+                    ) : (
+                      themeCourses.map((course) => (
+                        <BlueprintCourseCard key={course.id} course={course} />
+                      ))
                     )}
                   </div>
-                  <div className="w-40 shrink-0">
-                    <BlueprintProgress
-                      value={Number(theme.theme_share_percentage || 0)}
-                      size="sm"
-                      label="Share"
-                      color="bg-gradient-to-r from-[#594fb6] to-[#7b6fd8]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Courses */}
-              <div className="p-3 sm:p-4 space-y-3">
-                {(theme.courses || []).length === 0 ? (
-                  <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
-                ) : (
-                  (theme.courses || []).map((course) => (
-                    <BlueprintCourseCard key={course.id} course={course} />
-                  ))
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

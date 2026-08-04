@@ -208,8 +208,6 @@ export default function SubscriptionPage() {
   // Upload form state
   const [txId, setTxId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
-  const [paymentDate, setPaymentDate] = useState("");
-  const [selectedAccountId, setSelectedAccountId] = useState<number | "">("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
@@ -405,14 +403,16 @@ export default function SubscriptionPage() {
     setUploading(true);
     setUploadError(null);
     try {
+      // Keep the payload strictly to the documented submit-proof contract:
+      // plan_id, amount, screenshot, transaction_id, payment_method, notes.
+      // (payment_date / payment_account_id are not part of that contract and
+      // can trigger a 500 on the backend.)
       const fd = new FormData();
       fd.append("plan_id", String(selectedPlan.id));
       fd.append("amount", selectedPlan.price);
       fd.append("screenshot", screenshot);
       if (txId.trim()) fd.append("transaction_id", txId.trim());
       if (paymentMethod) fd.append("payment_method", paymentMethod);
-      if (paymentDate) fd.append("payment_date", paymentDate);
-      if (selectedAccountId !== "") fd.append("payment_account_id", String(selectedAccountId));
       if (notes.trim()) fd.append("notes", notes.trim());
 
       await paymentApi.submitPaymentProof(fd);
@@ -929,35 +929,6 @@ export default function SubscriptionPage() {
                 <option value="other">Other</option>
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                Payment Date
-              </label>
-              <input
-                type="date"
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-              Payment Account
-            </label>
-            <select
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value === "" ? "" : Number(e.target.value))}
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
-            >
-              <option value="">Select account</option>
-              {paymentAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} — {a.account_number}
-                </option>
-              ))}
-            </select>
           </div>
 
           <div>

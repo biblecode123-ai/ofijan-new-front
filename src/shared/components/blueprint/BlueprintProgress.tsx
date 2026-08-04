@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 interface BlueprintProgressProps {
@@ -14,6 +15,7 @@ interface BlueprintProgressProps {
   /** Optional value suffix (e.g. "%", " items"). */
   suffix?: string;
   showValue?: boolean;
+  animate?: boolean;
   className?: string;
 }
 
@@ -31,9 +33,20 @@ export default function BlueprintProgress({
   label,
   suffix = "%",
   showValue = true,
+  animate = true,
   className = "",
 }: BlueprintProgressProps) {
   const clamped = Math.max(0, Math.min(100, Number(value) || 0));
+  const [mounted, setMounted] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (animate) {
+      const timer = requestAnimationFrame(() => setMounted(true));
+      return () => cancelAnimationFrame(timer);
+    }
+    setMounted(true);
+  }, [animate]);
 
   return (
     <div className={className}>
@@ -49,6 +62,7 @@ export default function BlueprintProgress({
         </div>
       )}
       <div
+        ref={ref}
         role="progressbar"
         aria-valuenow={Math.round(clamped)}
         aria-valuemin={0}
@@ -56,8 +70,8 @@ export default function BlueprintProgress({
         className={`w-full ${SIZE_HEIGHTS[size]} ${track} rounded-full overflow-hidden`}
       >
         <div
-          className={`${color} h-full rounded-full transition-all duration-500 ease-out`}
-          style={{ width: `${clamped}%` }}
+          className={`${color} h-full rounded-full transition-all duration-700 ease-out`}
+          style={{ width: `${mounted ? clamped : 0}%` }}
         />
       </div>
     </div>

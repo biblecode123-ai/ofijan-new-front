@@ -34,7 +34,7 @@ export default function BlueprintTopic({
   const objective = outcome.objective_statement?.trim();
 
   return (
-    <li className="group/topic relative flex gap-3 rounded-xl px-3 py-2.5 bg-white border border-gray-100 hover:border-[#594fb6]/30 hover:bg-[#594fb6]/[0.03] transition-all">
+    <li className="group/topic relative flex gap-3 rounded-xl px-3 py-2.5 bg-white border border-gray-100 hover:border-[#594fb6]/30 hover:bg-[#594fb6]/[0.03] transition-all print:border print:bg-white">
       {/* Connector + bullet */}
       <div className="relative flex flex-col items-center shrink-0">
         <CircleDot className="w-3.5 h-3.5 text-[#594fb6] mt-0.5 group-hover/topic:scale-110 transition-transform" />
@@ -54,6 +54,18 @@ export default function BlueprintTopic({
             </span>
           )}
         </div>
+
+        {/* Share bar */}
+        {share > 0 && (
+          <div className="mt-1.5 w-full max-w-[200px]">
+            <div className="h-1 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#594fb6] to-[#7b6fd8] rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, share)}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {subtopics.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -75,7 +87,7 @@ export default function BlueprintTopic({
               <ChevronRight className="w-3 h-3 transition-transform group-open/details:rotate-90" />
               Learning objective
             </summary>
-            <p className="mt-1 text-xs text-gray-600 leading-relaxed">{objective}</p>
+            <p className="mt-1 text-xs text-gray-600 leading-relaxed bg-gray-50 rounded-lg px-2.5 py-1.5">{objective}</p>
           </details>
         )}
       </div>
