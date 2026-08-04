@@ -234,7 +234,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
                   <h3 className="font-bold text-primary mb-2">Want to take unlimited exams?</h3>
                   <p className="text-primary text-sm mb-4">Upgrade to Premium to get unlimited access to all exams and features!</p>
-                  <Link href="/pricing" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary-dark shadow-md">
+                  <Link href="/student/premium" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary-dark shadow-md">
                     Upgrade to Premium
                   </Link>
                 </div>

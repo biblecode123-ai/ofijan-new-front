@@ -23,6 +23,7 @@ npm run dev
 
 - Default URL: http://localhost:3000
 - Default port: 3000. If it is taken, use `next dev -p <port>` (e.g. `npm run dev -- -p 3001`).
+- ⚠️ Next.js 16 will NOT run two dev servers against the same project directory: if `next dev` is already running on the default port, a second `npm run dev -- -p 3001` exits immediately with "Another next dev server is already running." In that case reuse the existing server (check `netstat -ano | grep :3000` for the PID) instead of starting a new one.
 - Next.js 16 with Turbopack; the first page compile takes ~30–60s. `.next/` is created on first run (it is gitignored).
 - To run detached on Windows (Git Bash):
   ```

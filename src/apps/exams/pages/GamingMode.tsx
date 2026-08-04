@@ -167,7 +167,7 @@ const [exam, setExam] = useState<Exam | null>(null);
             <h2 className="text-2xl font-bold text-white mb-2">Maximum Questions Reached</h2>
             <p className="text-white/80 mb-8">You have exhausted your free practice limit. Upgrade to Premium for unlimited questions!</p>
             <div className="space-y-4">
-              <Link href="/student/dashboard" className="block w-full py-4 bg-linear-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-bold rounded-xl transition">
+              <Link href="/student/premium" className="block w-full py-4 bg-linear-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-bold rounded-xl transition">
                 Upgrade to Premium
               </Link>
               <Link href="/student/gaming" className="block w-full py-4 bg-card-bg/5 hover:bg-card-bg/10 border border-white/10 text-white font-bold rounded-xl transition">
@@ -249,7 +249,7 @@ const [exam, setExam] = useState<Exam | null>(null);
                 <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 text-white">
                   <h3 className="font-bold text-white mb-2">Upgrade to Premium</h3>
                   <p className="text-white/90 text-sm mb-4">You have exhausted your free practice limit. Upgrade to Premium for unlimited questions!</p>
-                  <Link href="/pricing" className="inline-block px-6 py-3 bg-white text-primary font-bold rounded-lg transition hover:bg-gray-100">
+                  <Link href="/student/premium" className="inline-block px-6 py-3 bg-white text-primary font-bold rounded-lg transition hover:bg-gray-100">
                     Upgrade Now
                   </Link>
                 </div>

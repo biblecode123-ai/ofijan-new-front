@@ -47,6 +47,8 @@ export default function StudentProfile() {
   const [subscriptionError, setSubscriptionError] = useState(false);
   const [subscriptionRetryKey, setSubscriptionRetryKey] = useState(0);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [departments, setDepartments] = useState<{ id: number | string; name: string }[]>([]);
+  const [universities, setUniversities] = useState<{ id: number | string; name: string }[]>([]);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -175,6 +177,31 @@ export default function StudentProfile() {
         const rawCats = catRes.data || [];
         if (Array.isArray(rawCats)) {
           setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
+        }
+
+        // Fetch departments for the dropdown
+        try {
+          const deptRes = await apiClient.index.getDepartments();
+          const rawDepts = Array.isArray(deptRes.data) ? deptRes.data : [];
+          setDepartments(rawDepts.map((d: any) => ({
+            id: d.id ?? d.name,
+            name: d.name || d.department_name || '',
+          })).filter((d: any) => d.name));
+        } catch (e) {
+          console.warn('Failed to fetch departments:', e);
+        }
+
+        // Fetch universities/institutions (colleges endpoint) for the dropdown
+        try {
+          const univRes = await apiClient.academic.getColleges();
+          const payload = univRes?.data ?? univRes ?? [];
+          const rawUnivs = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : []);
+          setUniversities(rawUnivs.map((u: any) => ({
+            id: u.id ?? u.name,
+            name: u.name || u.university_name || u.college_name || '',
+          })).filter((u: any) => u.name));
+        } catch (e) {
+          console.warn('Failed to fetch universities:', e);
         }
       } catch (e) {
         console.warn('Profile fetch error:', e);
@@ -418,15 +445,20 @@ export default function StudentProfile() {
                       Department
                     </label>
                     <div className="relative">
-                      <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <input
-                        type="text"
+                      <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                      <select
                         value={formData.department}
                         onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                        placeholder="e.g. Accounting, Software Engineering"
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
                         disabled={!isEditing}
-                      />
+                      >
+                        <option value="">Select your department</option>
+                        {departments.map((dept) => (
+                          <option key={String(dept.id)} value={dept.name}>
+                            {dept.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
@@ -436,15 +468,20 @@ export default function StudentProfile() {
                       University / Institution
                     </label>
                     <div className="relative">
-                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <input
-                        type="text"
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                      <select
                         value={formData.university}
                         onChange={(e) => setFormData({ ...formData, university: e.target.value })}
-                        placeholder="e.g. Addis Ababa University, Haramaya University"
-                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
+                        className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
                         disabled={!isEditing}
-                      />
+                      >
+                        <option value="">Select your university</option>
+                        {universities.map((uni) => (
+                          <option key={String(uni.id)} value={uni.name}>
+                            {uni.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 </div>

@@ -17,18 +17,25 @@ export default function DepartmentBlueprintPage() {
     const fetchBlueprints = async () => {
       try {
         setLoading(true);
-        // apiClient.blueprint.getDepartmentBlueprints is what's used in shared/lib/apiClient.ts
-        // Wait, apiClient.getDepartmentBlueprints is not directly on apiClient
-        // Let's check apiClient.ts again
+        setError(null);
+        console.log(`Fetching blueprint for department ID: ${id}`);
+        
         const res = await apiClient.blueprint.getDepartmentBlueprints(id);
-        setData(res.data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load blueprints');
+        console.log('API Response:', res);
+        
+        if (res && res.data) {
+          setData(res.data);
+        } else {
+          setError('No blueprint data found for this department.');
+        }
+      } catch (err: any) {
+        console.error('API Error:', err);
+        setError(err.message || 'Failed to load blueprints');
       } finally {
         setLoading(false);
       }
     };
-    fetchBlueprints();
+    if (id) fetchBlueprints();
   }, [id]);
 
   if (loading) return <div className="flex justify-center p-20"><Loader /></div>;
