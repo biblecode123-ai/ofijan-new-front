@@ -1172,10 +1172,52 @@ export const templateAPI = {
 export const feedbackAPI = {
   submit: async (data: FeedbackData): Promise<any> => fetchAPI('/feedback', { method: 'POST', body: JSON.stringify(data) })
 };
-export const academicAPI = {
-  getColleges: async (): Promise<any> => fetchAPI('/colleges/list-all'),
+export const universityAPI = {
+  // Real universities from the v1 /universities endpoint — NOT colleges.
+  // Each item carries id + name_en/name_am (colleges have a different table
+  // and different ids), so normalize to the { id, name } shape consumers
+  // expect (the profile dropdown maps these directly).
+  getUniversities: async (): Promise<{ data: { id: number | string; name: string }[] }> => {
+    // Preferred: the local /api/universities proxy, which strips the heavy
+    // nested payload (campuses, reviews, weather, travel routes — ~82KB) down
+    // to { id, name } server-side so the browser never downloads it. The
+    // proxy returns the exact shape this method already normalizes to, so the
+    // fallback below keeps the mapping for the direct-call path.
+    try {
+      const res = await fetch('/api/universities');
+      if (res.ok) {
+        const json = await res.json();
+        const list = Array.isArray(json) ? json : (json.data ?? []);
+        return {
+          data: (Array.isArray(list) ? list : [])
+            .map((u: any) => ({
+              id: u.id ?? u.name_en ?? u.name,
+              name: u.name_en || u.name_am || u.name || '',
+            }))
+            .filter((u: any) => u.name),
+        };
+      }
+    } catch {
+      /* fall through to the direct backend call */
+    }
+
+    const res = await fetchAPI<any>('/universities');
+    const list = Array.isArray(res) ? res : (res?.data ?? []);
+    return {
+      data: (Array.isArray(list) ? list : [])
+        .map((u: any) => ({
+          id: u.id ?? u.name_en ?? u.name,
+          name: u.name_en || u.name_am || u.name || '',
+        }))
+        .filter((u: any) => u.name),
+    };
+  },
   getDepartments: async (): Promise<any> => fetchAPI('/departments/list-all'),
-  getCollegeDepartments: async (collegeId: number | string): Promise<any> => fetchAPI(`/colleges/${collegeId}/departments`)
+  // Departments for a UNIVERSITY id — the backend exposes this under
+  // /universities/{id}/departments (probed live: 200 with the university's
+  // real departments). Previously this hit /colleges/{id}/departments, which
+  // is the wrong table now that the profile/dropdowns use university ids.
+  getUniversityDepartments: async (universityId: number | string): Promise<any> => fetchAPI(`/universities/${universityId}/departments`)
 };
 // ============================================================================
 // DEPARTMENT BLUEPRINT API (Curriculum Roadmap)
@@ -1214,8 +1256,10 @@ import {
 /** Normalize a raw plan object (snake_case/camelCase tolerant). */
 function normalizePlan(raw: any): StudyPlan | null {
   if (!raw || typeof raw !== 'object') return null;
+  const planId = raw.id ?? raw.plan_id;
+  if (!planId) return null;
   return {
-    id: raw.id ?? raw.plan_id ?? 0,
+    id: planId,
     student_id: raw.student_id ?? 0,
     blueprint_id: raw.blueprint_id ?? null,
     department_id: raw.department_id ?? null,
@@ -1237,14 +1281,17 @@ function normalizePlan(raw: any): StudyPlan | null {
     pending_tasks: Number(raw.pending_tasks ?? raw.pending_tasks_count ?? 0),
     created_at: raw.created_at,
     updated_at: raw.updated_at,
+    weekly_schedule: raw.weekly_schedule || undefined,
   };
 }
 
 /** Normalize a raw task object. */
 function normalizeTask(raw: any): StudyPlanTask | null {
   if (!raw || typeof raw !== 'object') return null;
+  const taskId = raw.id;
+  if (!taskId) return null;
   return {
-    id: raw.id ?? 0,
+    id: taskId,
     study_plan_id: raw.study_plan_id ?? raw.studyPlanId ?? null,
     topic_id: raw.topic_id ?? null,
     title: raw.title || raw.name || 'Untitled task',
@@ -1280,12 +1327,12 @@ export const studyPlanAPI = {
         tasks: Array.isArray(raw.tasks)
           ? raw.tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[]
           : undefined,
-        stats: raw.stats || raw,
+        stats: raw.stats || {},
       },
     };
   },
   /** Create a new study plan (optionally from a study material document). */
-  create: async (data?: { title?: string; target_exam_date?: string; department_id?: number | string }): Promise<{ data: StudyPlan | null }> => {
+  create: async (data?: { title?: string; target_exam_date?: string; department_id?: number | string; daily_hours?: number; goal_type?: string; exam_type?: string; blueprint_id?: number | string; chapter_name?: string; topic_name?: string; weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }> }): Promise<{ data: StudyPlan | null }> => {
     const res = await fetchAPI<any>('/study-plans', {
       method: 'POST',
       body: JSON.stringify(data || {}),
@@ -1472,7 +1519,7 @@ export const apiClient = {
   scholarship: scholarshipAPI,
   scholarshipType: scholarshipTypeAPI,
   feedback: feedbackAPI,
-  academic: academicAPI,
+  university: universityAPI,
   admin: adminAPI,
   ads: adsAPI,
   blueprint: blueprintAPI,

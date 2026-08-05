@@ -11,8 +11,11 @@ export interface StudyPlanCreatePayload {
   department_name: string;
   exam_type?: string;
   blueprint_id?: number | string;
+  chapter_name?: string;
+  topic_name?: string;
   exam_date: string;
   daily_hours: number;
+  weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
 }
 
 export interface AdaptiveRevisionItem {
@@ -73,14 +76,16 @@ export const studyPlanApi = {
     try {
       const res = await apiClient.studyPlan.create({
         title: defaultTitle,
-        name: defaultTitle,
         target_exam_date: defaultDate,
-        exam_date: defaultDate,
         department_id: payload.department_id,
         daily_hours: payload.daily_hours || 2,
         goal_type: payload.goal_type || "Exit Exam",
         exam_type: payload.exam_type || payload.goal_type || "Exit Exam",
-      } as any);
+        blueprint_id: payload.blueprint_id,
+        chapter_name: payload.chapter_name,
+        topic_name: payload.topic_name,
+        weekly_schedule: payload.weekly_schedule,
+      });
 
       createdPlan = res.data;
       if (createdPlan) {
@@ -95,12 +100,17 @@ export const studyPlanApi = {
       console.warn("Backend study plan creation failed, using client-side generator:", e);
     }
 
-    // Fallback: Client-side personalized plan generator
+    // Fallback: Client-side personalized plan generator (uses weekly schedule)
     if (!createdPlan) {
       const now = new Date();
       const examDateObj = new Date(defaultDate);
       const diffTime = Math.max(1, examDateObj.getTime() - now.getTime());
       const durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      const weeklySchedule = payload.weekly_schedule || {};
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const enabledDaysList = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        .filter((d) => weeklySchedule[d]?.enabled);
 
       createdPlan = {
         id: `plan_${Date.now()}`,
@@ -115,9 +125,10 @@ export const studyPlanApi = {
         duration_days: durationDays,
         daily_hours: payload.daily_hours || 2,
         status: "active",
-        total_tasks: durationDays * 3,
+        total_tasks: 0,
         completed_tasks: 0,
         created_at: now.toISOString(),
+        weekly_schedule: weeklySchedule,
       } as unknown as StudyPlan;
 
       const sampleTopics = [
@@ -128,45 +139,78 @@ export const studyPlanApi = {
       ];
 
       createdTasks = [];
-      for (let day = 1; day <= Math.min(60, durationDays); day++) {
-        const topicItem = sampleTopics[(day - 1) % sampleTopics.length];
+      let taskId = 1;
+
+      for (let dayOffset = 0; dayOffset < durationDays; dayOffset++) {
         const dateObj = new Date();
-        dateObj.setDate(dateObj.getDate() + (day - 1));
+        dateObj.setDate(dateObj.getDate() + dayOffset);
         const dateStr = dateObj.toISOString().split("T")[0];
+        const dayOfWeek = dayNames[dateObj.getDay()];
+
+        const slot = weeklySchedule[dayOfWeek];
+        if (!slot?.enabled) continue;
+
+        const topicItem = sampleTopics[dayOffset % sampleTopics.length];
+
+        // Parse slot times and split into 3 sessions
+        const slotStart = new Date(`2000-01-01T${slot.start}`).getTime();
+        const slotEnd = new Date(`2000-01-01T${slot.end}`).getTime();
+        const slotMinutes = Math.max(30, (slotEnd - slotStart) / 60000);
+        const session1 = Math.floor(slotMinutes * 0.45);
+        const session2 = Math.floor(slotMinutes * 0.35);
+        const session3 = Math.max(15, slotMinutes - session1 - session2);
+
+        const formatTime = (mins: number) => {
+          const h = Math.floor(mins / 60);
+          const m = mins % 60;
+          return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+        };
+
+        const t1Start = formatTime(slotStart / 60000);
+        const t1End = formatTime((slotStart + session1 * 60000) / 60000);
+        const t2Start = t1End;
+        const t2End = formatTime((slotStart + (session1 + session2) * 60000) / 60000);
+        const t3Start = t2End;
+        const t3End = formatTime((slotStart + slotMinutes * 60000) / 60000);
 
         createdTasks.push({
-          id: `task_${day}_1`,
+          id: `task_${taskId++}`,
           study_plan_id: createdPlan.id,
           title: `Study ${topicItem.course}: ${topicItem.topic}`,
           task_type: "theory",
           scheduled_date: dateStr,
-          scheduled_time: "08:00 – 09:30",
-          duration_minutes: 90,
+          scheduled_time: `${t1Start} – ${t1End}`,
+          duration_minutes: session1,
           status: "pending",
+          day: dayOfWeek,
         });
 
         createdTasks.push({
-          id: `task_${day}_2`,
+          id: `task_${taskId++}`,
           study_plan_id: createdPlan.id,
           title: `Practice 20 questions on ${topicItem.topic}`,
           task_type: "practice",
           scheduled_date: dateStr,
-          scheduled_time: "14:00 – 15:00",
-          duration_minutes: 60,
+          scheduled_time: `${t2Start} – ${t2End}`,
+          duration_minutes: session2,
           status: "pending",
+          day: dayOfWeek,
         });
 
         createdTasks.push({
-          id: `task_${day}_3`,
+          id: `task_${taskId++}`,
           study_plan_id: createdPlan.id,
           title: `Revision & Mistake review: ${topicItem.topic}`,
           task_type: "revision",
           scheduled_date: dateStr,
-          scheduled_time: "20:00 – 20:30",
-          duration_minutes: 30,
+          scheduled_time: `${t3Start} – ${t3End}`,
+          duration_minutes: session3,
           status: "pending",
+          day: dayOfWeek,
         });
       }
+
+      createdPlan.total_tasks = createdTasks.length;
     }
 
     if (typeof window !== "undefined") {

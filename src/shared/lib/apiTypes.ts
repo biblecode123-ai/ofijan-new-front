@@ -792,6 +792,7 @@ export interface StudyPlan {
   created_at?: string;
   updated_at?: string;
   tasks?: StudyPlanTask[];
+  weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
 }
 
 export interface StudyPlanTask {

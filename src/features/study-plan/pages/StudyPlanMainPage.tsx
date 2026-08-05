@@ -36,6 +36,20 @@ export default function StudyPlanMainPage() {
     loadPlan();
   }, []);
 
+  const refreshPlan = async () => {
+    try {
+      setLoading(true);
+      const { plan } = await studyPlanApi.getCurrentStudyPlan();
+      setActivePlan(plan);
+      setView("today");
+    } catch (e) {
+      console.warn("Failed to refresh study plan:", e);
+      setView("today");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (loading) return <Loader />;
 
   return (
@@ -78,8 +92,7 @@ export default function StudyPlanMainPage() {
         {view === "wizard" ? (
           <StudyPlanWizard
             onCompleted={() => {
-              setActivePlan({ id: "active_plan" } as any);
-              setView("today");
+              refreshPlan();
             }}
           />
         ) : (

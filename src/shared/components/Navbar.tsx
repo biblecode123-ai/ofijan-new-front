@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, LayoutDashboard, FileText, BookOpen } from 'lucide-react';
+import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, LayoutDashboard, FileText, BookOpen, GraduationCap } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
@@ -69,7 +69,8 @@ export default function Navbar({ userRole }: NavbarProps) {
   // Check if user is on profile, dashboard, or exam pages
   const isUserPage = pathname.includes('/student/profile') || 
                      pathname.includes('/student/dashboard') || 
-                     pathname.includes('/student/exam');
+                     pathname.includes('/student/exam') ||
+                     pathname.includes('/student/universities');
 
   // Check if user is on login or register pages
   const isAuthPage = pathname === '/login' || pathname === '/register';
@@ -110,7 +111,8 @@ export default function Navbar({ userRole }: NavbarProps) {
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
     { label: 'Leaderboard', path: '/student/leaderboard' },
-    { label: 'Study Plan', path: '/study-plan' },
+    { label: 'Study Plan', path: '/student/study-plan' },
+    { label: 'Universities', path: '/student/universities' },
     { label: 'Short Notes', path: '/short-notes' },
     { label: 'Blueprint', path: '/student/blueprint' },
     { label: 'Study Material', path: '/study-materials' },
@@ -120,7 +122,8 @@ export default function Navbar({ userRole }: NavbarProps) {
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
     { label: 'Leaderboard', path: '/leaderboard' },
-    { label: 'Study Plan', path: '/study-plan' },
+    { label: 'Study Plan', path: '/student/study-plan' },
+    { label: 'Universities', path: '/student/universities' },
     { label: 'Short Notes', path: '/short-notes' },
   ];
 
@@ -388,6 +391,17 @@ export default function Navbar({ userRole }: NavbarProps) {
                             <LayoutDashboard className="w-4 h-4 text-purple-400 group-hover:text-purple-300" />
                           </div>
                           <span className="font-medium">Dashboard</span>
+                        </Link>
+
+                        <Link
+                          href="/student/universities"
+                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-indigo-500/20 group-hover:bg-indigo-500/30 flex items-center justify-center transition-colors">
+                            <GraduationCap className="w-4 h-4 text-indigo-400 group-hover:text-indigo-300" />
+                          </div>
+                          <span className="font-medium">Universities</span>
                         </Link>
                         
                         <Link
