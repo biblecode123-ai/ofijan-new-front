@@ -44,7 +44,6 @@ function ExamContent({ id }: { id: string }) {
         
         setQuestions(formattedQuestions);
       } catch (err) {
-        console.error('Failed to load real exam:', err);
       } finally {
         setLoading(false);
       }
@@ -68,12 +67,10 @@ function ExamContent({ id }: { id: string }) {
         duration={exam?.duration ? exam.duration * 60 : 3600}
         questions={questions as any}
         onSubmit={(answers: any) => {
-          console.log('Exam submitted', answers);
           alert('Exam submitted successfully! Score tracking requires a free account.');
           window.location.href = `/exam/${id}`;
         }}
         onAutoSave={(answers: any) => {
-          console.log('Auto-saved answers', answers);
         }}
       />
     );

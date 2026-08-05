@@ -1,11 +1,14 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles, Building2, GraduationCap } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { BACKEND_URL } from '../lib/config';
+import { apiClient } from '../lib/apiClient';
+import CategoryFilteredDepartmentPicker from '../components/CategoryFilteredDepartmentPicker';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,7 +23,33 @@ export default function RegisterPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState('');
 
+  // Optional profile-at-signup fields. Ids are the stable source of truth
+  // (sent to /api/auth/register, which forwards them to the backend); names
+  // are kept alongside as a display fallback — mirroring /student/profile.
+  const [department, setDepartment] = useState('');
+  const [departmentId, setDepartmentId] = useState<number | string | null>(null);
+  const [university, setUniversity] = useState('');
+  const [universityId, setUniversityId] = useState<number | string | null>(null);
+  const [universities, setUniversities] = useState<{ id: number | string; name: string }[]>([]);
+
   const API_URL = BACKEND_URL;
+
+  // Fetch universities for the optional "University / Institution" select.
+  // The API layer normalizes to { data: [{ id, name }] } (v1 /universities).
+  useEffect(() => {
+    let cancelled = false;
+    apiClient.university
+      .getUniversities()
+      .then((res) => {
+        if (!cancelled) setUniversities((res?.data ?? []).filter((u: any) => u.name));
+      })
+      .catch(() => {
+        /* university is optional — the select simply stays empty */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleGoogleRegister = async () => {
     setIsGoogleLoading(true);
@@ -88,16 +117,7 @@ export default function RegisterPage() {
           if (token) {
             localStorage.setItem('token', token);
             
-            // Create a minimal user object if profile fetch fails
-            const fallbackUser = {
-              id: 'temp',
-              name: 'User',
-              email: 'user@example.com',
-              role: 'student',
-              is_premium: false
-            };
-            
-            // Try to fetch user data, but if it fails, still proceed with fallback
+            // Fetch user profile — on failure, show error instead of creating fake account
             (async () => {
               try {
                 const userRes = await fetch(`${API_URL}/v1/profile`, {
@@ -114,14 +134,14 @@ export default function RegisterPage() {
                     return;
                   }
                 }
-              } catch (err) {
-                console.error('Failed to fetch user data:', err);
+              } catch {
+                // Profile fetch failed
               }
               
-              // Use fallback user if profile fetch fails
-              localStorage.setItem('user', JSON.stringify(fallbackUser));
-              login(token, fallbackUser);
-              router.replace('/student/dashboard');
+              // Profile fetch failed or returned no user — show error
+              localStorage.removeItem('token');
+              setGoogleError('Google sign-in succeeded but we could not load your profile. Please try again.');
+              setIsGoogleLoading(false);
             })();
           }
           window.removeEventListener('message', messageHandler);
@@ -146,7 +166,6 @@ export default function RegisterPage() {
       }, 1000);
 
     } catch (err: any) {
-      console.error(err);
       setGoogleError(err.message || 'Could not connect to Google authentication.');
       setIsGoogleLoading(false);
     }
@@ -165,6 +184,13 @@ export default function RegisterPage() {
           fullName: name,
           email: email.trim().toLowerCase(),
           password,
+          // Optional profile-at-signup: send stable ids (and names as a
+          // fallback) so the new student's department/university are set
+          // immediately — no second trip to /student/profile required.
+          departmentId,
+          universityId,
+          department: department || undefined,
+          university: university || undefined,
         }),
       });
 
@@ -217,9 +243,11 @@ export default function RegisterPage() {
             const opacity = opacities[i % opacities.length];
             return (
               <div key={i} className="flex items-center justify-center">
-                <img
+                <Image
                   src="/images/olml.png"
                   alt="Ofijan Logo Background"
+                  width={48}
+                  height={48}
                   className={`${size} object-contain ${opacity}`}
                   style={{
                     animation: 'float 6s ease-in-out infinite',
@@ -275,7 +303,7 @@ export default function RegisterPage() {
         <div className="hidden md:flex flex-col items-center md:items-start text-center md:text-left gap-6 p-6 md:p-8">
           <Link href="/" className="inline-flex items-center gap-3 md:gap-4 group">
             <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl group-hover:shadow-blue-200 group-hover:scale-105 transition-all duration-500">
-              <img src="/images/olml.png" alt="Ofijan Logo" className="w-14 h-14 object-contain" />
+              <Image src="/images/olml.png" alt="Ofijan Logo" width={56} height={56} priority className="object-contain" />
             </div>
             <div>
               <span className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent group-hover:from-indigo-600 group-hover:to-blue-600 transition-all duration-500">Ofijan</span>
@@ -314,7 +342,7 @@ export default function RegisterPage() {
             {/* Mobile: Show logo and welcome text */}
             <div className="md:hidden flex flex-col items-center gap-3 mb-4">
               <div className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl">
-                <img src="/images/olml.png" alt="Ofijan Logo" className="w-10 h-10 object-contain" />
+                <Image src="/images/olml.png" alt="Ofijan Logo" width={40} height={40} priority className="object-contain" />
               </div>
               <div className="text-center">
                 <h3 className="text-xl lg:text-2xl font-bold text-gray-900 mb-1">Create Account</h3>
@@ -403,6 +431,74 @@ export default function RegisterPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+            </div>
+
+            {/* Optional profile-at-signup: department (with exam-category tabs) + university */}
+            <div className="pt-1">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-blue-500" />
+                <span className="text-xs font-semibold text-gray-700">Department (optional)</span>
+                <span className="text-[10px] text-gray-400 bg-gray-100 rounded-full px-2 py-0.5">Skip for now</span>
+              </div>
+              <CategoryFilteredDepartmentPicker
+                value={departmentId}
+                onSelect={(dept) => {
+                  setDepartment(dept?.name ?? '');
+                  setDepartmentId(dept?.id ?? null);
+                }}
+                renderPicker={({ departments, loading, onSelect }) => (
+                  <div className="relative mt-2">
+                    <select
+                      value={department}
+                      onChange={(e) => {
+                        const dept =
+                          departments.find((d) => d.name === e.target.value) || null;
+                        onSelect(dept);
+                      }}
+                      className="w-full pl-3 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 text-xs"
+                    >
+                      <option value="">
+                        {loading ? 'Loading departments…' : 'Select your department (optional)'}
+                      </option>
+                      {departments.map((dept) => (
+                        <option key={String(dept.id)} value={dept.name}>
+                          {dept.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              />
+              <p className="text-[10px] text-gray-400 mt-1">
+                Departments are filtered by the exam category above.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="university" className="text-xs font-medium text-gray-700 flex items-center gap-1.5">
+                <Building2 className="w-4 h-4 text-blue-500" />
+                University / Institution (optional)
+              </label>
+              <select
+                id="university"
+                value={university}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  // Resolve the selected option's id so the register payload
+                  // can send university_id (stable across renames).
+                  const uni = universities.find((u) => u.name === name);
+                  setUniversity(name);
+                  setUniversityId(uni ? uni.id : null);
+                }}
+                className="w-full pl-3 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 text-xs"
+              >
+                <option value="">Select your university (optional)</option>
+                {universities.map((uni) => (
+                  <option key={String(uni.id)} value={uni.name}>
+                    {uni.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <label className="flex items-center gap-2 cursor-pointer">

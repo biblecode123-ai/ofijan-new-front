@@ -20,13 +20,10 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
   useEffect(() => {
     async function loadLeaderboard() {
       try {
-        console.log('Fetching leaderboard data...');
         const res = await apiClient.leaderboard.getTop();
-        console.log('Leaderboard response:', res);
         setLeaderboard(res.data || []);
         setLoading(false);
       } catch (error) {
-        console.error('Failed to fetch leaderboard:', error);
         setLoading(false);
       }
     }

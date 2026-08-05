@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Calendar, Share2, Heart, MessageCircle, Send } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
@@ -115,6 +116,19 @@ const mockPosts: Record<string, any> = {
     comments_count: 0
   }
 };
+
+function sanitizeHtml(html: string): string {
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<^<]*)*<\/iframe>/gi, '')
+    .replace(/<object\b[^<]*(?:(?!<\/object>)<^<]*)*<\/object>/gi, '')
+    .replace(/<embed\b[^>]*\/?>/gi, '')
+    .replace(/<form\b[^<]*(?:(?!<\/form>)<^<]*)*<\/form>/gi, '')
+    .replace(/on\w+="[^"]*"/gi, '')
+    .replace(/on\w+='[^']*'/gi, '')
+    .replace(/javascript:/gi, '')
+    .replace(/data:text\/html/gi, '');
+}
 
 const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
   const params = useParams<{ slug: string }>();
@@ -307,16 +321,20 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
       </header>
 
       {post.image && (
-        <img 
-          src={post.image} 
-          alt={post.title} 
-          className="w-full h-[400px] object-cover rounded-3xl mb-12 shadow-sm"
-        />
+        <div className="relative w-full h-[400px] rounded-3xl mb-12 shadow-sm overflow-hidden">
+          <Image 
+            src={post.image} 
+            alt={post.title} 
+            fill
+            sizes="(max-width: 768px) 100vw, 800px"
+            className="object-cover"
+          />
+        </div>
       )}
 
       <div 
         className="prose prose-lg max-w-none prose-primary text-gray-700 leading-relaxed"
-        dangerouslySetInnerHTML={{ __html: post.content }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content || '') }}
       />
       
       {/* Comments Section */}

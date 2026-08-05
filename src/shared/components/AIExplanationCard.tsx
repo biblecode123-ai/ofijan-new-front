@@ -23,8 +23,21 @@ const LEVELS: { value: ExplanationLevel; label: string; desc: string }[] = [
 ];
 
 /** Very light markdown → HTML renderer (bold, italic, bullet lists, numbered lists, headers) */
+function sanitizeHtml(html: string): string {
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<^<]*)*<\/iframe>/gi, '')
+    .replace(/<object\b[^<]*(?:(?!<\/object>)<^<]*)*<\/object>/gi, '')
+    .replace(/<embed\b[^>]*\/?>/gi, '')
+    .replace(/<form\b[^<]*(?:(?!<\/form>)<^<]*)*<\/form>/gi, '')
+    .replace(/on\w+="[^"]*"/gi, '')
+    .replace(/on\w+='[^']*'/gi, '')
+    .replace(/javascript:/gi, '')
+    .replace(/data:text\/html/gi, '');
+}
+
 function renderMarkdown(text: string): string {
-  return text
+  return sanitizeHtml(text)
     .replace(/^### (.+)$/gm, "<h3 style='font-size:1rem;font-weight:700;margin:12px 0 4px;color:#1e293b'>$1</h3>")
     .replace(/^## (.+)$/gm, "<h2 style='font-size:1.1rem;font-weight:700;margin:14px 0 6px;color:#1e293b'>$1</h2>")
     .replace(/^# (.+)$/gm, "<h1 style='font-size:1.2rem;font-weight:800;margin:16px 0 8px;color:#1e293b'>$1</h1>")

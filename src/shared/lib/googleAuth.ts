@@ -1,5 +1,4 @@
-// Backend API configuration
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com';
+import { BACKEND_URL } from '@shared/lib/config';
 
 export interface GoogleUser {
   id: string;

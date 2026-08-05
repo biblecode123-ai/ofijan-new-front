@@ -47,27 +47,21 @@ const PublicExamModeSelection: React.FC = () => {
         
         // Try primary exam API (tries /exams/{id} then /exams/public/{id})
         try {
-          console.log(`Fetching exam ${examId} from primary API...`);
           const examRes = await apiClient.exam.getById(examId);
-          console.log('Primary API response:', examRes);
           if (examRes.exam && examRes.exam.id) {
             examData = examRes.exam;
           }
         } catch (e) {
-          console.warn('Primary exam fetch failed, trying student API...', e);
         }
         
         // Fallback: use the student getExam which has additional fallback logic
         if (!examData) {
           try {
-            console.log(`Fetching exam ${examId} from student API...`);
             const fallbackRes = await apiClient.student.getExam(examId);
-            console.log('Student API response:', fallbackRes);
             if (fallbackRes.data && fallbackRes.data.id) {
               examData = fallbackRes.data;
             }
           } catch (e2) {
-            console.warn('Student exam fallback also failed', e2);
           }
         }
 
@@ -108,7 +102,6 @@ const PublicExamModeSelection: React.FC = () => {
               mappedExam.totalQuestions = trueCount;
             }
           } catch (e) {
-            console.warn('Failed to resolve question count for exam', examId, e);
           }
         }
         
@@ -123,11 +116,9 @@ const PublicExamModeSelection: React.FC = () => {
           );
           setCategory(examCategory || null);
         } catch {
-          console.warn('Failed to fetch categories');
         }
         
       } catch (err) {
-        console.error('Error fetching exam details:', err);
         setError('Failed to load exam details');
       } finally {
         setLoading(false);

@@ -6,10 +6,11 @@ import Image from 'next/image';
 import { mockExams } from '../../../app/data/mockData';
 import StatsSection from '../components/StatsSection';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { API_BASE_URL } from '@shared/lib/config';
 
 // Direct API fetch function for public endpoints
 const fetchAPI = async (endpoint: string, options: RequestInit = {}) => {
-  const BASE_URL = 'https://ofijan.barakaagroplc.com/api';
+  const BASE_URL = API_BASE_URL;
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const headers: HeadersInit = {
     'Content-Type': 'application/json',

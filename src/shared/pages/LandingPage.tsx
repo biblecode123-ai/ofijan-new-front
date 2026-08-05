@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { BookOpen, Search, ArrowLeft, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon } from 'lucide-react';
 import Image from 'next/image';
 import { mockExams } from '../../app/data/mockData';
+import { API_BASE_URL } from '@shared/lib/config';
 
 // Direct API fetch function for public endpoints
 const fetchAPI = async (endpoint: string, options: RequestInit = {}) => {
-  const BASE_URL = 'https://ofijan.barakaagroplc.com/api';
+  const BASE_URL = API_BASE_URL;
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const headers: HeadersInit = {
     'Content-Type': 'application/json',

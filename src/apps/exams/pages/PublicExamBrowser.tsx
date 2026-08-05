@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus, Building2, ChevronDown } from 'lucide-react';
-import { apiClient, academicAPI } from '@shared/lib/apiClient';
+import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
 
 const GUEST_EXAM_LIMIT = 5;
@@ -72,7 +72,6 @@ export default function PublicExamBrowser() {
       
       try {
         const categoryParam = categoryName === 'All' ? null : categoryName;
-        console.log('Fetching exams with category:', categoryParam);
         
         // Try using examAPI instead of index API
         let examsRes;
@@ -81,25 +80,20 @@ export default function PublicExamBrowser() {
         } else {
           examsRes = await apiClient.exam.listPublic(1);
         }
-        console.log('Exams response:', examsRes);
         examsData = examsRes.data || [];
-        console.log('Exams data:', examsData);
       } catch (e) {
-        console.error('Failed to fetch exams:', e);
       }
       
       try {
         const categoriesRes = await apiClient.index.getCategories();
         categoriesData = categoriesRes.data || [];
       } catch (e) {
-        console.warn('Failed to fetch categories:', e);
       }
 
       try {
         const deptRes = await apiClient.index.getDepartments();
         departmentsData = deptRes.data || [];
       } catch (e) {
-        console.warn('Failed to fetch departments:', e);
       }
       
       setExams(examsData);
@@ -128,11 +122,9 @@ export default function PublicExamBrowser() {
           const profileRes = await apiClient.student.getProfile();
           if (profileRes.data) setUserProfile(profileRes.data);
         } catch (e) {
-          console.warn('Failed to fetch profile:', e);
         }
       }
     } catch (error) {
-      console.error('Error in fetchData:', error);
     } finally {
       setIsLoading(false);
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { API_BASE_URL } from '@shared/lib/config';
 
-const BASE_URL = 'https://ofijan.barakaagroplc.com/api';
+const BASE_URL = API_BASE_URL;
 
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const params = await context.params;

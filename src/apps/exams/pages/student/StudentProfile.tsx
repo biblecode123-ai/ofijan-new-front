@@ -81,6 +81,16 @@ export default function StudentProfile() {
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Stale-university detection: old profiles stored COLLEGE ids under
+  // university_id, which match nothing in the university-valued dropdown.
+  // When detected, show a one-time "reselect your university" prompt.
+  const universitySelectRef = useRef<HTMLSelectElement>(null);
+  const [staleUniv, setStaleUniv] = useState(false);
+  const [univReselectDismissed, setUnivReselectDismissed] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      localStorage.getItem('univ_reselect_dismissed') === '1',
+  );
 
   // Fetch the authoritative subscription record for the Premium Status card.
   // Re-runs when subscriptionRetryKey changes so the error state can retry.
@@ -224,9 +234,22 @@ export default function StudentProfile() {
             const saved = list.find(
               (u: any) =>
                 String(u.name) === String(savedUnivValue) ||
-                String(u.id) === String(savedUnivValue),
+                String(u.id) === String(savedUnivValue) ||
+                (savedUnivId != null && String(u.id) === String(savedUnivId)),
             );
-            if (saved) setFormData((prev) => ({ ...prev, university: saved.name, universityId: saved.id }));
+            if (saved) {
+              setFormData((prev) => ({ ...prev, university: saved.name, universityId: saved.id }));
+            } else if (list.length > 0) {
+              // The saved university doesn't exist in the (non-empty) current
+              // list — old profiles stored college ids that no longer match.
+              // Show the one-time reselect prompt and clear the stale value so
+              // a save can't re-persist the wrong id. An EMPTY list is treated
+              // as a fetch failure, never as a mismatch — otherwise a network
+              // hiccup would wipe the user's saved university and fake-flag it
+              // as stale.
+              setStaleUniv(true);
+              setFormData((prev) => ({ ...prev, university: '', universityId: null }));
+            }
           }
         } catch (e) {
           console.warn('Failed to fetch universities:', e);
@@ -263,15 +286,32 @@ export default function StudentProfile() {
       .then((res) => {
         if (cancelled) return;
         const raw = Array.isArray(res.data) ? res.data : [];
-        setDepartments(
-          raw
-            .map((d: any) => ({
-              ...d,
-              id: d.id ?? d.name,
-              name: d.name || d.department_name || '',
-            }))
-            .filter((d) => d.name),
-        );
+        const list = raw
+          .map((d: any) => ({
+            ...d,
+            id: d.id ?? d.name,
+            name: d.name || d.department_name || '',
+          }))
+          .filter((d) => d.name);
+        setDepartments(list);
+        // If the new filter excludes the currently-selected department, clear
+        // it so the select never shows a stale unmatched value. The comparison
+        // runs inside the functional updater against the LATEST state, so a
+        // selection the user made while the fetch was in flight is never
+        // wiped by a stale closure value.
+        setFormData((prev) => {
+          if (
+            (prev.departmentId != null || prev.department) &&
+            !list.some(
+              (d) =>
+                String(d.id) === String(prev.departmentId) ||
+                String(d.name) === String(prev.department),
+            )
+          ) {
+            return { ...prev, department: '', departmentId: null };
+          }
+          return prev;
+        });
       })
       .catch(() => {
         if (!cancelled) setDepartments([]);
@@ -433,6 +473,17 @@ export default function StudentProfile() {
       if (typeof window !== 'undefined') {
         localStorage.setItem('preferredCategories', JSON.stringify(formData.preferredCategories));
       }
+      // A valid university id is now saved — clear the stale flag and the
+      // one-time dismissal so the prompt can't linger or nag again later.
+      if (formData.universityId != null) {
+        setStaleUniv(false);
+        setUnivReselectDismissed(false);
+        try {
+          localStorage.removeItem('univ_reselect_dismissed');
+        } catch {
+          /* ignore storage errors */
+        }
+      }
       setIsEditing(false);
       alert('Profile updated and saved successfully! Your exam dashboard preferences have been updated.');
     } catch (err) {
@@ -487,6 +538,60 @@ export default function StudentProfile() {
             onPendingChange={setPendingPayment}
             className="mx-4"
           />
+
+          {/* Stale-university prompt — one-time migration aid for profiles
+              saved with college ids that no longer match any university. */}
+          {staleUniv && !univReselectDismissed && (
+            <div className="mx-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-amber-300 bg-amber-50">
+              <div className="flex items-start gap-3">
+                <Building2 className="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-amber-900">
+                    Reselect your university
+                  </p>
+                  <p className="text-xs text-amber-800 mt-1 leading-relaxed">
+                    Your saved university was recorded under an older college id
+                    that no longer matches our current list. Please pick your
+                    university again so your exam dashboard stays accurate.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem('univ_reselect_dismissed', '1');
+                    } catch {
+                      /* ignore storage errors */
+                    }
+                    setUnivReselectDismissed(true);
+                  }}
+                  className="px-4 py-2 text-xs font-semibold text-amber-800 border border-amber-300 rounded-lg hover:bg-amber-100 transition"
+                >
+                  Later
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Enter edit mode first (the select is disabled while
+                    // read-only), then focus/scroll to the university field.
+                    setIsEditing(true);
+                    requestAnimationFrame(() => {
+                      universitySelectRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center',
+                      });
+                      universitySelectRef.current?.focus();
+                    });
+                  }}
+                  className="px-4 py-2 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg shadow transition"
+                >
+                  Reselect now
+                </button>
+              </div>
+            </div>
+          )}
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -666,6 +771,7 @@ export default function StudentProfile() {
                     <div className="relative">
                       <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                       <select
+                        ref={universitySelectRef}
                         value={formData.university}
                         onChange={(e) => {
                           const name = e.target.value;

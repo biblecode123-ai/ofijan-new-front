@@ -125,7 +125,6 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
     const triggerFallback = () => {
       if (allPublicExams || isFallbackLoading) return;
-      console.log(`Triggering fallback fetch for category "${slug}"...`);
       setIsFallbackLoading(true);
       apiClient.index.getPublicExams(1, null)
         .then(allRes => {
@@ -157,7 +156,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             last_page: Math.ceil(filtered.length / prev.per_page) || 1
           }));
         })
-        .catch(err => console.error('Fallback fetch failed:', err))
+        .catch(err => {})
         .finally(() => setIsFallbackLoading(false));
     };
 

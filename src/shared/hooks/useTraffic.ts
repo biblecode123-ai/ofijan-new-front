@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiClient } from '../lib/apiClient';
+import { API_BASE_URL } from '@shared/lib/config';
 
 export const useTrafficTracker = (contentType: 'exam' | 'blog' | 'scholarship' | 'static', categorySlug?: string) => {
   useEffect(() => {
@@ -11,16 +12,10 @@ export const useTrafficTracker = (contentType: 'exam' | 'blog' | 'scholarship' |
 
       try {
         // Track locally or send to API
-        console.log('Tracking Traffic:', {
-          content_type: contentType,
-          category_slug: categorySlug,
-          page: window.location.pathname,
-          source
-        });
 
         // Uncomment to enable backend tracking
         /*
-        await fetch('https://ofijan.barakaagroplc.com/api/track', {
+        await fetch(`${API_BASE_URL}/track`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -32,7 +27,6 @@ export const useTrafficTracker = (contentType: 'exam' | 'blog' | 'scholarship' |
         });
         */
       } catch (err) {
-        console.error('Failed to track traffic', err);
       }
     };
 

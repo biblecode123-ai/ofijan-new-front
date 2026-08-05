@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Clock, CheckCircle, AlertCircle, Crown, FileText, RefreshCw } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
+import PendingPaymentBanner from "@shared/components/PendingPaymentBanner";
 
 export default function PaymentStatusPage() {
   const router = useRouter();
@@ -142,6 +143,10 @@ export default function PaymentStatusPage() {
   return (
     <StudentLayout>
       <div className="max-w-4xl mx-auto px-4 py-8">
+        {/* Pending payment banner — visible even while this page loads its status */}
+        <div className="mb-6">
+          <PendingPaymentBanner />
+        </div>
         {/* Header */}
         <div className="mb-8">
           <button

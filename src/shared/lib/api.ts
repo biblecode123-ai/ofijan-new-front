@@ -195,6 +195,32 @@ function unwrapList(payload: unknown): any[] {
   return [];
 }
 
+/**
+ * Normalize the `/payments/my-pending` response into a single payment object
+ * (or null when nothing is pending). The backend can answer with several
+ * shapes: a list (plain array, `{ data: [...] }`, `{ data: { payments: [...] } }`,
+ * `{ payments: [...] }`), a direct `{ payment }` or `{ data: { payment } }`
+ * wrapper, a bare payment object nested under `{ data: {...} }`, or nothing
+ * at all. Extracted so it can be unit-tested independently of fetch.
+ */
+export function normalizePendingPayment(payload: unknown): unknown {
+  const list = unwrapList(payload);
+  if (list.length > 0) return list[0];
+  const rec = (payload as Record<string, unknown>) || {};
+  // Tolerate { payment } and { data: { payment } } shapes.
+  const direct = rec.payment ?? null;
+  if (direct) return direct;
+  const inner = rec.data as Record<string, unknown> | undefined;
+  if (!inner || typeof inner !== "object") return null;
+  // A bare { data: {...} } wrapper is the payment itself; an empty object
+  // (e.g. `{ data: {} }`) or an empty list container (e.g. `{ payments: [] }`)
+  // means nothing is pending — not a phantom payment.
+  if (Array.isArray(inner.payments)) {
+    return inner.payments.length > 0 ? inner.payments[0] : null;
+  }
+  return inner.payment ?? (Object.keys(inner).length > 0 ? inner : null);
+}
+
 /** 
  * Auth Endpoints
  */
@@ -287,17 +313,8 @@ export const paymentApi = {
     return fetchApiV1(`/plans/${planId}/payment-instructions`, { method: 'GET' });
   },
   /** Latest pending payment, if any. Returns null/empty when nothing is pending. */
-  getMyPendingPayment: async () => {
-    const res = await fetchApiV1('/payments/my-pending', { method: 'GET' });
-    const list = unwrapList(res);
-    if (list.length > 0) return list[0];
-    const rec = (res as Record<string, unknown>) || {};
-    // Tolerate { payment } and { data: { payment } } shapes.
-    const direct = rec.payment ?? null;
-    if (direct) return direct;
-    const inner = rec.data as Record<string, unknown> | undefined;
-    return inner?.payment ?? inner ?? null;
-  },
+  getMyPendingPayment: async () =>
+    normalizePendingPayment(await fetchApiV1('/payments/my-pending', { method: 'GET' })),
   /** Re-upload a new receipt for a payment that was sent back for re-upload. */
   reUploadPaymentProof: (paymentId: number | string, formData: FormData) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;

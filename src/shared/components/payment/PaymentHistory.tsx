@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Clock, CheckCircle, XCircle, AlertCircle, Loader2, Eye, Calendar } from "lucide-react";
 import { Payment, PaymentHistoryResponse } from "@/shared/lib/apiTypes";
 import { paymentApi } from "@/shared/lib/api";
+import { BACKEND_URL } from "@shared/lib/config";
 
 interface PaymentHistoryProps {
   refreshTrigger?: number;
@@ -199,7 +200,7 @@ export default function PaymentHistory({ refreshTrigger }: PaymentHistoryProps) 
             </div>
             <div className="p-4">
               <img
-                src={`https://ofijan.barakaagroplc.com/storage/${selectedPayment.screenshot}`}
+                src={`${BACKEND_URL}/storage/${selectedPayment.screenshot}`}
                 alt="Payment screenshot"
                 className="w-full rounded-lg"
               />

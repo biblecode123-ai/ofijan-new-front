@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiClient } from '@shared/lib/apiClient';
 import { Download, Search, BookOpen, FileText, Lock, Layout, FileType } from 'lucide-react';
 import Loader from '@shared/components/Loader';
@@ -17,7 +17,6 @@ export default function StudyMaterialsPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        console.log('Fetching study materials...');
         setLoading(true);
         setError(null);
         
@@ -53,7 +52,6 @@ export default function StudyMaterialsPage() {
         const uniqueCategories = ['All', ...new Set(data.map((m: StudyMaterial) => m.category).filter(Boolean) as string[])];
         setCategories(uniqueCategories);
       } catch (err) {
-        console.error('Failed to fetch study materials', err);
         setError('Unable to load study materials. Please try again later.');
         setMaterials([]);
       } finally {
@@ -85,7 +83,6 @@ export default function StudyMaterialsPage() {
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      console.error('Download failed:', err);
       alert('Failed to download material. You might need a premium subscription.');
     }
   };
