@@ -110,7 +110,6 @@ export default function Navbar({ userRole }: NavbarProps) {
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
     { label: 'Leaderboard', path: '/student/leaderboard' },
-    { label: 'Opportunities', path: '/opportunities' },
     { label: 'Study Plan', path: '/study-plan' },
     { label: 'Short Notes', path: '/short-notes' },
     { label: 'Blueprint', path: '/student/blueprint' },
@@ -121,7 +120,6 @@ export default function Navbar({ userRole }: NavbarProps) {
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
     { label: 'Leaderboard', path: '/leaderboard' },
-    { label: 'Opportunities', path: '/opportunities' },
     { label: 'Study Plan', path: '/study-plan' },
     { label: 'Short Notes', path: '/short-notes' },
   ];
