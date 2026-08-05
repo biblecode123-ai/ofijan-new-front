@@ -9,7 +9,10 @@ import Navbar from "./Navbar";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
+const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () => null });
 const PaymentPlanPopup = dynamic(() => import("./PaymentPlanPopup"), { ssr: false, loading: () => null });
+const AdFooterBar = dynamic(() => import("./AdFooterBar"), { ssr: false, loading: () => null });
+const FloatingOpportunity = dynamic(() => import("./FloatingOpportunity"), { ssr: false, loading: () => null });
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -25,11 +28,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {showMarketingChrome && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
+      {showMarketingChrome && <AdBanner position="top" />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
         <div className="grow">{children}</div>
         {showMarketingChrome && <Footer />}
       </div>
       {showMarketingChrome && <AdPopup />}
+      {showMarketingChrome && <AdFooterBar />}
+      {isLoggedIn && !isStudentRoute && <FloatingOpportunity />}
       {showPopup && <PaymentPlanPopup onClose={dismissPopup} />}
     </>
   );

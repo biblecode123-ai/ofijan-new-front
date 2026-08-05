@@ -102,6 +102,29 @@ export default function StudentDashboard() {
             </p>
           </div>
 
+          {/* Quick Stats */}
+          <div className="flex flex-wrap items-center justify-center gap-4 mb-10">
+            <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-xl border border-gray-100 shadow-sm">
+              <BookOpen className="w-4 h-4 text-[#594fb6]" />
+              <span className="text-sm font-semibold text-gray-900">
+                {categories.reduce((s: number, c: any) => s + Number(c.exam_count || c.exams_count || 0), 0)}
+              </span>
+              <span className="text-sm text-gray-500">Exams</span>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-xl border border-gray-100 shadow-sm">
+              <Target className="w-4 h-4 text-green-600" />
+              <span className="text-sm font-semibold text-gray-900">
+                {categories.reduce((s: number, c: any) => s + Number(c.total_questions || c.questions_count || 0), 0).toLocaleString()}
+              </span>
+              <span className="text-sm text-gray-500">Questions</span>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-xl border border-gray-100 shadow-sm">
+              <Building2 className="w-4 h-4 text-amber-600" />
+              <span className="text-sm font-semibold text-gray-900">{departments.length}</span>
+              <span className="text-sm text-gray-500">Departments</span>
+            </div>
+          </div>
+
           {/* Search */}
           <div className="max-w-2xl mx-auto mb-10">
             <SearchBar />
@@ -124,6 +147,8 @@ export default function StudentDashboard() {
                 {paginatedCats.map((cat: any) => {
                   const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
                   const Icon = iconMap[slug] || BookOpen;
+                  const examCount = Number(cat.exam_count || cat.exams_count || 0);
+                  const questionCount = Number(cat.total_questions || cat.questions_count || 0);
                   return (
                       <Link
                         key={cat.id || cat.name}
@@ -131,14 +156,27 @@ export default function StudentDashboard() {
                         className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-100 hover:border-[#594fb6] group relative overflow-hidden"
                       >
                         <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" style={{ boxShadow: 'inset 0 0 20px rgba(89,79,182,0.15), 0 0 20px rgba(89,79,182,0.1)' }} />
-                        <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur-sm transition-opacity bg-gradient-to-r from-[#594fb6]/20 via-purple-400/20 to-[#594fb6]/20 pointer-events-none" />
                         <div className="flex items-start gap-4 relative">
                           <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform text-[#594fb6]">
                             <Icon className="w-7 h-7" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <h3 className="text-lg font-bold text-gray-900 group-hover:text-[#594fb6] capitalize">{cat.name}</h3>
-                            <p className="text-sm text-gray-500 mt-1 line-clamp-2">{cat.description || `${cat.name} category`}</p>
+                            <p className="text-sm text-gray-500 mt-1 line-clamp-1">{cat.description || `${cat.name} category`}</p>
+                            {(examCount > 0 || questionCount > 0) && (
+                              <div className="flex items-center gap-2 mt-2.5">
+                                {examCount > 0 && (
+                                  <span className="text-xs font-medium text-[#594fb6] bg-[#594fb6]/10 px-2 py-0.5 rounded-full">
+                                    {examCount} exam{examCount !== 1 ? 's' : ''}
+                                  </span>
+                                )}
+                                {questionCount > 0 && (
+                                  <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
+                                    {questionCount.toLocaleString()} Q
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </Link>
@@ -185,6 +223,9 @@ export default function StudentDashboard() {
                         <Building2 className="w-7 h-7 text-[#594fb6]" />
                       </div>
                       <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">{dept.name}</h3>
+                      {dept.college?.name && (
+                        <p className="text-xs text-gray-500 mb-2">{dept.college.name}</p>
+                      )}
                       <div className="flex items-center justify-end pt-4 border-t border-gray-100">
                         <span className="text-[#594fb6] text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
                           Browse <ChevronRight className="w-4 h-4" />
@@ -221,27 +262,34 @@ export default function StudentDashboard() {
               <h2 className="text-3xl font-extrabold text-gray-900 bg-gradient-to-r from-gray-900 to-[#594fb6] bg-clip-text text-transparent">Practice Modes</h2>
               <p className="text-gray-600 mt-1 text-lg font-medium">Choose how you want to study</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <Link href="/student/exam" className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:scale-110 transition-transform">
-                  <BookOpen className="w-8 h-8 text-[#594fb6]" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <Link href="/student/exam" className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                  <BookOpen className="w-7 h-7 text-[#594fb6]" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6]">Test Mode</h3>
-                <p className="text-gray-500">Timed exam simulation with real exam conditions</p>
+                <h3 className="font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">Test Mode</h3>
+                <p className="text-gray-500 text-sm">Simulate real exam conditions with timing</p>
               </Link>
-              <Link href="/student/exam" className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:scale-110 transition-transform">
-                  <GraduationCap className="w-8 h-8 text-[#594fb6]" />
+              <Link href="/student/exam" className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                  <GraduationCap className="w-7 h-7 text-[#594fb6]" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6]">Study Mode</h3>
-                <p className="text-gray-500">Learn at your own pace with instant feedback</p>
+                <h3 className="font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">Study Mode</h3>
+                <p className="text-gray-500 text-sm">Learn at your own pace with instant feedback</p>
               </Link>
-              <Link href="/student/leaderboard" className="group bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-5 group-hover:scale-110 transition-transform">
-                  <Award className="w-8 h-8 text-[#594fb6]" />
+              <Link href="/student/leaderboard" className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                  <Award className="w-7 h-7 text-[#594fb6]" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6]">Leaderboard</h3>
-                <p className="text-gray-500">Compete with other students and track rankings</p>
+                <h3 className="font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">Leaderboard</h3>
+                <p className="text-gray-500 text-sm">Compete with other students and track rankings</p>
+              </Link>
+              <Link href="/student/blueprint" className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-100 hover:border-[#594fb6] text-center">
+                <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                  <FlaskConical className="w-7 h-7 text-[#594fb6]" />
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1 group-hover:text-[#594fb6]">Blueprint</h3>
+                <p className="text-gray-500 text-sm">View exam blueprints and question distribution</p>
               </Link>
             </div>
           </div>
@@ -253,23 +301,31 @@ export default function StudentDashboard() {
                 <h2 className="text-2xl font-bold text-gray-900">Featured Exams</h2>
                 <p className="text-gray-500 mt-1">Most attempted and recommended for your level</p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {featuredExams.map((exam: any) => (
-                  <div key={exam.id} className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 group">
-                    <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                      <BookOpen className="w-6 h-6 text-[#594fb6]" />
+                  <Link
+                    key={exam.id}
+                    href={`/student/exam/${exam.id}/select-mode`}
+                    className="bg-white rounded-2xl p-5 shadow-sm hover:shadow-lg transition-all border border-gray-100 group"
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="w-10 h-10 bg-[#594fb6]/10 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <BookOpen className="w-5 h-5 text-[#594fb6]" />
+                      </div>
+                      {exam.is_premium && (
+                        <span className="text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Premium</span>
+                      )}
                     </div>
-                    <h3 className="font-bold text-gray-900 mb-3 line-clamp-2">{exam.name || exam.exam_title}</h3>
-                    <div className="flex items-center gap-4 text-gray-500 text-sm mb-4">
-                      <span>{exam.totalQuestions || 0} Questions</span>
+                    <h3 className="font-bold text-gray-900 mb-2 line-clamp-2 text-sm group-hover:text-[#594fb6]">{exam.name || exam.exam_title}</h3>
+                    <div className="flex items-center gap-3 text-gray-500 text-xs mb-4">
+                      <span>{exam.totalQuestions || exam.questions_count || 0} Q</span>
+                      <span>•</span>
+                      <span>{exam.duration || 60} min</span>
                     </div>
-                    <Link
-                      href={`/student/exam/${exam.id}`}
-                      className="w-full py-2.5 bg-[#594fb6] text-white rounded-xl font-bold text-sm hover:bg-[#4a3fa0] transition flex items-center justify-center gap-2"
-                    >
-                      Practice Now <ChevronRight className="w-4 h-4" />
-                    </Link>
-                  </div>
+                    <span className="w-full py-2 bg-gray-900 group-hover:bg-[#594fb6] text-white rounded-xl font-semibold text-xs transition text-center block">
+                      Start Exam
+                    </span>
+                  </Link>
                 ))}
               </div>
             </div>

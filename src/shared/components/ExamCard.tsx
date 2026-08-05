@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Lock } from "lucide-react";
+import { Clock, Lock, HelpCircle, Gamepad2, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -15,6 +15,7 @@ interface Exam {
   isPremium: boolean;
   preferences?: string[];
   examPassword?: string;
+  departmentName?: string;
 }
 
 interface ExamCardProps {
@@ -33,69 +34,96 @@ export default function ExamCard({
   const isStudent = pathname.startsWith("/student");
   
   const categoryColors: Record<string, string> = {
-    "Grade 6": "bg-blue-100 text-primary",
-    "Grade 8": "bg-green-100 text-green-800",
-    "Grade 12": "bg-primary/10 text-primary",
-    "Model Exam": "bg-yellow-100 text-yellow-800",
-    "Exit Exam": "bg-red-100 text-red-800",
-    "Mock Exam": "bg-pink-100 text-pink-800",
+    "Grade 6": "bg-blue-100 text-blue-700",
+    "Grade 8": "bg-green-100 text-green-700",
+    "Grade 12": "bg-purple-100 text-purple-700",
+    "Model Exam": "bg-yellow-100 text-yellow-700",
+    "Exit Exam": "bg-red-100 text-red-700",
+    "Mock Exam": "bg-pink-100 text-pink-700",
   };
 
   const startExamUrl = isStudent 
     ? `/student/exam/${exam.id}/select-mode`
     : `/exam/${exam.id}/select-mode`;
 
+  const categoryColor = categoryColors[exam.category] || "bg-gray-100 text-gray-700";
+  const formattedDuration = exam.duration > 0 ? `${exam.duration} min` : '—';
+  const formattedQuestions = exam.totalQuestions > 0 ? exam.totalQuestions : null;
+
   return (
-    <div className="bg-card-bg border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all hover:border-primary">
-      {/* Category Badge */}
-      <div className="flex items-center justify-between mb-4">
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-medium ${categoryColors[exam.category] || "bg-gray-100 text-gray-800"}`}
-        >
-          {exam.category}
-        </span>
-      </div>
+    <div className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-lg transition-all duration-200 hover:border-primary group relative overflow-hidden">
+      {/* Subtle gradient on hover */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/3 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-2xl" />
 
-      {/* Exam Info */}
-      <h3 className="text-lg font-semibold mb-2 text-black">
-        {exam.name}
-      </h3>
-      <p className="text-sm text-gray-600 mb-4">{exam.topic}</p>
-
-      {/* Stats */}
-      <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
-        <div className="flex items-center gap-1">
-          <Clock className="w-4 h-4" />
-          <span>{exam.duration > 0 ? `${exam.duration} min` : '—'}</span>
+      <div className="relative">
+        {/* Top row: category + premium */}
+        <div className="flex items-center justify-between mb-3">
+          <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${categoryColor}`}>
+            {exam.category}
+          </span>
+          {exam.isPremium && (
+            <span className="flex items-center gap-1 text-amber-600 text-xs font-semibold bg-amber-50 px-2 py-1 rounded-lg">
+              <Lock className="w-3 h-3" />
+              Premium
+            </span>
+          )}
         </div>
-      </div>
 
-      {/* Premium Badge */}
-      {exam.isPremium && (
-        <div className="flex items-center gap-1 text-yellow-600 text-sm mb-4">
-          <Lock className="w-4 h-4" />
-          <span>Premium Required</span>
+        {/* Exam name */}
+        <h3 className="text-base font-bold text-gray-900 group-hover:text-primary transition-colors mb-1 line-clamp-2">
+          {exam.name}
+        </h3>
+
+        {/* Topic / department */}
+        <p className="text-sm text-gray-500 mb-4 line-clamp-1">
+          {exam.departmentName || exam.topic}
+        </p>
+
+        {/* Stats row */}
+        <div className="flex items-center gap-4 text-xs text-gray-500 mb-4">
+          <div className="flex items-center gap-1.5" title="Duration">
+            <Clock className="w-3.5 h-3.5 text-gray-400" />
+            <span>{formattedDuration}</span>
+          </div>
+          {formattedQuestions && (
+            <div className="flex items-center gap-1.5" title="Questions">
+              <HelpCircle className="w-3.5 h-3.5 text-gray-400" />
+              <span>{formattedQuestions} Q</span>
+            </div>
+          )}
+          {exam.hasGamingMode && (
+            <div className="flex items-center gap-1.5" title="Has gaming mode">
+              <Gamepad2 className="w-3.5 h-3.5 text-green-500" />
+            </div>
+          )}
+          {exam.preferences && exam.preferences.length > 0 && (
+            <div className="flex items-center gap-1.5" title="Has analytics">
+              <BarChart3 className="w-3.5 h-3.5 text-gray-400" />
+              <span>{exam.preferences.length}</span>
+            </div>
+          )}
         </div>
-      )}
 
-      {/* Actions */}
-      {showActions &&
-        (onLockedClick ? (
-          <button
-            onClick={onLockedClick}
-            className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition flex items-center justify-center gap-2"
-          >
-            <Lock className="w-4 h-4" />
-            Start Exam
-          </button>
-        ) : (
-          <Link
-            href={startExamUrl}
-            className="block w-full px-4 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg text-center font-semibold transition"
-          >
-            Start Exam
-          </Link>
-        ))}
+        {/* Action */}
+        {showActions && (
+          onLockedClick ? (
+            <button
+              onClick={onLockedClick}
+              className="w-full py-2.5 bg-gray-900 hover:bg-primary text-white rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Start Exam
+            </button>
+          ) : (
+            <Link
+              href={startExamUrl}
+              className="block w-full py-2.5 bg-gray-900 hover:bg-primary text-white rounded-xl text-sm font-semibold transition-colors text-center"
+            >
+              Start Exam
+            </Link>
+          )
+        )}
+      </div>
     </div>
   );
 }

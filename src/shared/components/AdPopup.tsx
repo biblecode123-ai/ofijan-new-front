@@ -14,7 +14,7 @@ export default function AdPopup() {
   const checkPremium = useCallback(() => {
     try {
       const u = JSON.parse(localStorage.getItem('user') || '{}');
-      if (u.isPremium || u.premium_expires_at) setIsPremium(true);
+      if (u.is_premium || u.isPremium || u.premium_expires_at) setIsPremium(true);
     } catch { /* ignore */ }
   }, []);
 

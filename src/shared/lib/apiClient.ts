@@ -1003,19 +1003,6 @@ export const paymentAPI = {
       return { success: false, message: 'Failed to initiate' };
     }
   },
-  submitPaymentProof: async (data: any): Promise<any> => {
-    let body: FormData;
-    if (data instanceof FormData) {
-      body = data;
-    } else {
-      body = new FormData();
-      Object.keys(data).forEach(key => body.append(key, data[key]));
-    }
-    return fetchAPI('/payments/submit-proof', { method: 'POST', body });
-  },
-  submitProof: async (data: any): Promise<any> => {
-    return paymentAPI.submitPaymentProof(data);
-  },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
   getMySubscription: async (): Promise<any> => fetchAPI('/subscriptions/my'),
   getMyPayments: async (): Promise<any> => {
@@ -1109,6 +1096,34 @@ export const adsAPI = {
       return { data: res.data || [] };
     } catch {
       return { data: [] };
+    }
+  },
+  getAll: async (page = 1): Promise<any> => {
+    try {
+      return await fetchAPI<any>(`/ads?page=${page}`);
+    } catch {
+      return { data: [], current_page: 1, last_page: 1, total: 0 };
+    }
+  },
+  getById: async (id: number | string): Promise<any> => {
+    return await fetchAPI<any>(`/ads/${id}`);
+  },
+  trackImpression: async (adId: number | string): Promise<void> => {
+    try {
+      await fetchAPI(`/ads/${adId}/impression`, { method: 'POST' });
+    } catch { /* silent */ }
+  },
+  trackClick: async (adId: number | string): Promise<void> => {
+    try {
+      await fetchAPI(`/ads/${adId}/click`, { method: 'POST' });
+    } catch { /* silent */ }
+  },
+  getAnalytics: async (params?: { start_date?: string; end_date?: string }): Promise<any> => {
+    try {
+      const query = params ? '?' + new URLSearchParams(params as any).toString() : '';
+      return await fetchAPI<any>(`/ads/analytics${query}`);
+    } catch {
+      return { data: {} };
     }
   }
 };

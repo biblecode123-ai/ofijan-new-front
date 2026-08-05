@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search, Building2, ArrowRight, GraduationCap } from 'lucide-react';
+import { ArrowLeft, Search, Building2, ArrowRight, GraduationCap, Grid3X3, List, X } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -58,6 +58,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const { user, isLoggedIn } = useAuth();
   const [page, setPage] = useState(1);
   const [showQuizPremium, setShowQuizPremium] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   
   const isQuiz = String(slug).toLowerCase().includes('quiz');
   const isQuizLocked = isQuiz && (!user || !user.is_premium);
@@ -297,9 +298,51 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                 : `Practice and excel in your ${slug?.replace(/-/g, ' ')} assessments.`
               }
             </p>
+            {!isExitExam && exams.length > 0 && (
+              <div className="flex items-center gap-4 mt-3 text-sm text-gray-500">
+                <span>{pagination.total} exam{pagination.total !== 1 ? 's' : ''} available</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Search + View Controls */}
+      {!isExitExam && exams.length > 0 && (
+        <div className="flex items-center gap-3 mb-8">
+          <div className="relative flex-1 max-w-xl">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search exams by name, topic, or department..."
+              className="w-full pl-11 pr-10 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all shadow-sm"
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+              title="Grid view"
+            >
+              <Grid3X3 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`p-2.5 transition-colors ${viewMode === 'list' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+              title="List view"
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {isExitExam ? (
         <>
@@ -326,6 +369,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                       <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">
                         {dept.name}
                       </h3>
+                      <p className="text-sm text-gray-500 mt-1">{dept.exams.length} exam{dept.exams.length !== 1 ? 's' : ''}</p>
                       <div className="flex items-center justify-end pt-4 border-t border-gray-100">
                         <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
                           Browse <ArrowRight className="w-4 h-4" />
@@ -357,18 +401,27 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         <>
           {getFilteredExams().length > 0 ? (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {getFilteredExams().map((exam) => (
-                  <ExamCard key={exam.id} exam={exam} onLockedClick={isQuizLocked ? openQuizPremium : undefined} />
-                ))}
-              </div>
+              {viewMode === 'grid' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {getFilteredExams().map((exam) => (
+                    <ExamCard key={exam.id} exam={exam} onLockedClick={isQuizLocked ? openQuizPremium : undefined} />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {getFilteredExams().map((exam) => (
+                    <ExamCard key={exam.id} exam={exam} onLockedClick={isQuizLocked ? openQuizPremium : undefined} />
+                  ))}
+                </div>
+              )}
               
-              <div className="mt-8 text-center text-gray-600">
+              <div className="mt-8 text-center text-sm text-gray-500">
                 Showing {getFilteredExams().length} of {pagination.total} exams
               </div>
             </>
           ) : (
             <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+              <Search className="w-12 h-12 text-gray-300 mx-auto mb-3" />
               <p className="text-xl text-gray-500">
                 {searchQuery ? 'No exams found matching your search.' : 'No exams found in this category.'}
               </p>

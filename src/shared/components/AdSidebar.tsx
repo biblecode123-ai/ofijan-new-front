@@ -1,19 +1,39 @@
 import { X, Sparkles, Play } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
 
 export default function AdSidebar() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [dismissed, setDismissed] = useState<number[]>([]);
+  const [isPremium, setIsPremium] = useState(false);
+
+  const checkPremium = useCallback(() => {
+    try {
+      if (typeof window === 'undefined') return;
+      const userStr = localStorage.getItem('user');
+      if (!userStr) return;
+      const u = JSON.parse(userStr);
+      if (u.is_premium || u.isPremium || u.premium_expires_at) setIsPremium(true);
+    } catch { /* ignore */ }
+  }, []);
 
   useEffect(() => {
+    checkPremium();
+    window.addEventListener('profile-updated', checkPremium);
+    return () => window.removeEventListener('profile-updated', checkPremium);
+  }, [checkPremium]);
+
+  useEffect(() => {
+    if (isPremium) return;
     adsAPI.getActiveAds('sidebar').then((res) => {
       if (res.data && res.data.length > 0) {
         setAds(res.data as Ad[]);
       }
     });
-  }, []);
+  }, [isPremium]);
+
+  if (isPremium) return null;
 
   const visible = ads.filter((a) => !dismissed.includes(a.id));
   if (visible.length === 0) return null;
