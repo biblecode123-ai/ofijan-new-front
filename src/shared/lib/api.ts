@@ -1,4 +1,4 @@
-import { API_BASE_URL as CONFIG_API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config';
+import { API_BASE_URL as CONFIG_API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 
 export const API_BASE_URL = CONFIG_API_BASE_URL;
 
@@ -59,6 +59,31 @@ async function fetchApiV1(endpoint: string, options: RequestInit = {}) {
   return response.json();
 }
 
+/** Cap on how many validation-error lines a single error message shows. */
+const MAX_VALIDATION_LINES = 3;
+
+/**
+ * Flatten a Laravel validation-errors payload (`{ field: ["message", ...] }`)
+ * into readable `field: message` lines joined with ", ". Returns `null` when
+ * the payload isn't a non-array object or yields no readable lines, so callers
+ * fall through to the generic message.
+ */
+export function flattenValidationErrors(errors: unknown): string | null {
+  if (!errors || typeof errors !== "object" || Array.isArray(errors)) return null;
+  const lines = Object.entries(errors).flatMap(([field, messages]) => {
+    const list = Array.isArray(messages) ? messages : [messages];
+    return list
+      .filter((m): m is string => typeof m === "string" && m.trim().length > 0)
+      .map((m) => `${field}: ${m.trim()}`);
+  });
+  if (lines.length === 0) return null;
+  // Cap the list so a response with many failed fields can't produce an
+  // unbounded toast/error string (mirrors the 240-char HTML fallback).
+  const shown = lines.slice(0, MAX_VALIDATION_LINES);
+  const suffix = lines.length > MAX_VALIDATION_LINES ? `… (${lines.length - MAX_VALIDATION_LINES} more)` : "";
+  return shown.join(", ") + suffix;
+}
+
 /**
  * Parse a non-OK response body. Laravel returns JSON for API errors but may
  * return an HTML error page (500) — fall back to raw text so the real server
@@ -75,11 +100,12 @@ async function buildError(res: Response, fallbackPrefix: string): Promise<Error>
   }
 
   const message = (() => {
+    // Prefer the readable flattened validation list over the generic `message`
+    // ("The given data was invalid.") so students see which field failed.
+    const flattened = flattenValidationErrors(data?.errors);
+    if (flattened) return flattened;
     if (data?.message && typeof data.message === "string") return data.message;
     if (data?.error && typeof data.error === "string") return data.error;
-    if (data?.errors && typeof data.errors === "object") {
-      return Object.values(data.errors).flat().join(", ");
-    }
     // HTML page — strip tags and keep the title line if present.
     const text = raw
       .replace(/<[^>]*>/g, " ")
@@ -95,10 +121,56 @@ async function buildError(res: Response, fallbackPrefix: string): Promise<Error>
   const error = new Error(message) as Error & {
     status?: number;
     errors?: unknown;
+    rawBody?: string;
   };
   error.status = status;
   if (data?.errors) error.errors = data.errors;
+
+  // Dev-only diagnostic: the raw 5xx body (Laravel debug responses embed the
+  // real exception class, message, file/line and stack trace) is hidden behind
+  // the friendly payment message, so surface it to the console in development
+  // builds for the backend team. `process.env.NODE_ENV` is statically inlined
+  // by Next.js, so the logging branch is stripped from production bundles.
+  if (status >= 500) {
+    error.rawBody = raw;
+    if (process.env.NODE_ENV !== "production") {
+      const diag = (() => {
+        try {
+          JSON.parse(raw); // throws when the body isn't JSON
+          const json = raw.length > 4000
+            ? `${raw.slice(0, 4000)}… (${raw.length} chars)`
+            : raw;
+          return json;
+        } catch {
+          const text = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+          return text ? text.slice(0, 2000) : "(empty body)";
+        }
+      })();
+      console.error(
+        `[api] ${fallbackPrefix} failed with HTTP ${status} — raw response body:`,
+        diag,
+      );
+    }
+  }
+
   return error;
+}
+
+/**
+ * Map an API error to a user-facing payment message.
+ *
+ * Raw 5xx database errors (e.g. "A database error occurred") are replaced
+ * with a friendly retry message — students can't act on a server fault.
+ * Non-5xx errors keep the backend's real message (e.g. validation errors),
+ * falling back to the provided generic message when none is present.
+ */
+export function paymentErrorMessage(err: unknown, fallback: string): string {
+  const status = (err as { status?: number } | undefined)?.status;
+  if (typeof status === "number" && status >= 500) {
+    return 'Our payment system hit a temporary issue. Please try again in a few minutes.';
+  }
+  const message = (err as Error | undefined)?.message;
+  return message || fallback;
 }
 
 /**
@@ -188,6 +260,7 @@ export const paymentApi = {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
       },
       body: formData,
     }).then(async res => {
@@ -232,6 +305,7 @@ export const paymentApi = {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
       },
       body: formData,
     }).then(async res => {

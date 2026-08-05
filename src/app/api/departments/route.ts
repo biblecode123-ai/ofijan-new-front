@@ -9,33 +9,38 @@ export async function GET(request: NextRequest) {
 
     if (id) {
       // Fetch specific department - try public endpoint first
-      let response = await fetch(`${BASE_URL}/departments/${id}`, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store',
-      });
-
-      // If public endpoint fails, try with dept-list endpoint
-      if (!response.ok) {
-        const listResponse = await fetch(`${BASE_URL}/dept-list`, {
+      let response: Response | null = null;
+      try {
+        response = await fetch(`${BASE_URL}/departments/${id}`, {
           headers: {
             'Content-Type': 'application/json',
           },
           cache: 'no-store',
         });
+      } catch { /* network error */ }
 
-        if (listResponse.ok) {
-          const listData = await listResponse.json();
-          const departments = listData.data || listData;
-          const department = Array.isArray(departments)
-            ? departments.find((d: any) => String(d.id) === String(id))
-            : null;
+      // If public endpoint fails, try with dept-list endpoint
+      if (!response || !response.ok) {
+        try {
+          const listResponse = await fetch(`${BASE_URL}/dept-list`, {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            cache: 'no-store',
+          });
 
-          if (department) {
-            return NextResponse.json({ data: department });
+          if (listResponse.ok) {
+            const listData = await listResponse.json();
+            const departments = listData.data || listData;
+            const department = Array.isArray(departments)
+              ? departments.find((d: any) => String(d.id) === String(id))
+              : null;
+
+            if (department) {
+              return NextResponse.json({ data: department });
+            }
           }
-        }
+        } catch { /* fall through */ }
 
         return NextResponse.json({ data: null }, { status: 404 });
       }
@@ -43,23 +48,77 @@ export async function GET(request: NextRequest) {
       const data = await response.json();
       return NextResponse.json({ data: data.data || data });
     } else {
-      // Fetch all departments
-      const response = await fetch(`${BASE_URL}/dept-list`, {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store',
-      });
+      // Fetch department list (server-side filtered + paginated).
+      // The backend /dept-list endpoint ignores page/per_page params and
+      // returns the full list, so slicing happens here in the proxy — the
+      // browser only ever receives one page of departments.
+      let response: Response | null = null;
+      try {
+        response = await fetch(`${BASE_URL}/dept-list`, {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+      } catch { /* network error */ }
 
-      if (!response.ok) {
-        return NextResponse.json({ data: [] }, { status: response.status });
+      if (!response || !response.ok) {
+        return NextResponse.json({ data: [] }, { status: response?.status || 502 });
       }
 
       const data = await response.json();
-      return NextResponse.json({ data: data.data || data });
+      let departments = Array.isArray(data) ? data : (data.data || []);
+
+      // Optional filters (applied before pagination so counts stay accurate)
+      const categoryId = searchParams.get('exam_category_id') || searchParams.get('category_id');
+      if (categoryId) {
+        departments = departments.filter(
+          (d: any) =>
+            String(d.exam_category_id ?? d.category_id ?? '') === String(categoryId),
+        );
+      }
+
+      const q = (searchParams.get('q') || '').trim().toLowerCase();
+      if (q) {
+        departments = departments.filter((d: any) =>
+          String(d.name || '').toLowerCase().includes(q),
+        );
+      }
+
+      const perPageRaw = searchParams.get('per_page');
+      if (perPageRaw === null) {
+        // Backward compatible: no per_page → return the full (filtered) list.
+        return NextResponse.json({
+          data: departments,
+          pagination: {
+            total: departments.length,
+            per_page: departments.length,
+            current_page: 1,
+            last_page: 1,
+          },
+        });
+      }
+
+      const perPage = Math.max(1, Number(perPageRaw) || 10);
+      const total = departments.length;
+      const lastPage = Math.max(1, Math.ceil(total / perPage));
+      const page = Math.max(1, Number(searchParams.get('page')) || 1);
+      const currentPage = Math.min(page, lastPage);
+      const start = (currentPage - 1) * perPage;
+      const pageItems = departments.slice(start, start + perPage);
+
+      return NextResponse.json({
+        data: pageItems,
+        pagination: {
+          total,
+          per_page: perPage,
+          current_page: currentPage,
+          last_page: lastPage,
+        },
+      });
     }
   } catch (error) {
     console.error('Error fetching departments:', error);
-    return NextResponse.json({ data: null }, { status: 500 });
+    return NextResponse.json({ data: [] }, { status: 500 });
   }
 }

@@ -230,47 +230,86 @@ export default function TestMode() {
   };
 
   if (showResults && results) {
+    const scoreColor = results.percentage >= 80 ? 'text-green-600' : results.percentage >= 50 ? 'text-amber-600' : 'text-red-600';
+    const scoreBg = results.percentage >= 80 ? 'from-green-500 to-emerald-500' : results.percentage >= 50 ? 'from-amber-500 to-yellow-500' : 'from-red-500 to-orange-500';
+    const circumference = 2 * Math.PI * 54;
+    const strokeDashoffset = circumference - (results.percentage / 100) * circumference;
+
     return (
       <div className="min-h-screen flex flex-col bg-gray-50">
         <Navbar isLoggedIn={true} userRole="student" />
         <main className="flex-1 py-8">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-card-bg border border-gray-200 rounded-2xl p-8 text-center">
-              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <CheckCircle className="w-10 h-10 text-green-600" />
-              </div>
-              
-              <h1 className="text-3xl font-bold text-black mb-2">Test Complete!</h1>
-              <p className="text-gray-600 mb-8">Here are your results</p>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-gray-50 rounded-xl p-6">
-                  <p className="text-sm text-gray-600 mb-2">Score</p>
-                  <p className="text-3xl font-bold text-black">{results.percentage}%</p>
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              {/* Header gradient */}
+              <div className="bg-gradient-to-r from-gray-900 to-gray-800 px-8 py-10 text-center text-white">
+                <div className="relative w-32 h-32 mx-auto mb-5">
+                  <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="8" />
+                    <circle
+                      cx="60" cy="60" r="54" fill="none" stroke="white" strokeWidth="8"
+                      strokeLinecap="round" strokeDasharray={circumference}
+                      strokeDashoffset={strokeDashoffset}
+                      style={{ transition: 'stroke-dashoffset 1s ease-out' }}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-3xl font-bold">{results.percentage}%</span>
+                  </div>
                 </div>
-                <div className="bg-green-50 rounded-xl p-6">
-                  <p className="text-sm text-gray-600 mb-2">Correct</p>
-                  <p className="text-3xl font-bold text-green-600">{results.correct}</p>
-                </div>
-                <div className="bg-red-50 rounded-xl p-6">
-                  <p className="text-sm text-gray-600 mb-2">Incorrect</p>
-                  <p className="text-3xl font-bold text-red-600">{results.incorrect}</p>
-                </div>
+                <h1 className="text-2xl font-bold mb-1">Test Complete!</h1>
+                <p className="text-white/60 text-sm">Here's how you performed</p>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button
-                  onClick={() => window.print()}
-                  className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-black rounded-lg font-semibold transition"
-                >
-                  Download Results
-                </button>
-                <Link
-                  href="/student/exam"
-                  className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
-                >
-                  Back to Exams
-                </Link>
+              {/* Stats */}
+              <div className="p-8">
+                <div className="grid grid-cols-3 gap-4 mb-8">
+                  <div className="text-center p-4 bg-green-50 rounded-xl">
+                    <p className="text-2xl font-bold text-green-600">{results.correct}</p>
+                    <p className="text-xs text-gray-500 mt-1">Correct</p>
+                  </div>
+                  <div className="text-center p-4 bg-red-50 rounded-xl">
+                    <p className="text-2xl font-bold text-red-600">{results.incorrect}</p>
+                    <p className="text-xs text-gray-500 mt-1">Incorrect</p>
+                  </div>
+                  <div className="text-center p-4 bg-gray-50 rounded-xl">
+                    <p className="text-2xl font-bold text-gray-900">{questions.length}</p>
+                    <p className="text-xs text-gray-500 mt-1">Total</p>
+                  </div>
+                </div>
+
+                {/* Grade message */}
+                <div className={`text-center p-4 rounded-xl mb-6 ${
+                  results.percentage >= 80 ? 'bg-green-50 border border-green-200' :
+                  results.percentage >= 50 ? 'bg-amber-50 border border-amber-200' :
+                  'bg-red-50 border border-red-200'
+                }`}>
+                  <p className={`font-semibold ${
+                    results.percentage >= 80 ? 'text-green-700' :
+                    results.percentage >= 50 ? 'text-amber-700' :
+                    'text-red-700'
+                  }`}>
+                    {results.percentage >= 80 ? 'Excellent work! Keep it up!' :
+                     results.percentage >= 50 ? 'Good effort! Review the missed questions.' :
+                     'Keep practicing! You will improve.'}
+                  </p>
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={() => window.print()}
+                    className="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition text-sm"
+                  >
+                    Download Results
+                  </button>
+                  <Link
+                    href="/student/exam"
+                    className="flex-1 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold transition text-center text-sm"
+                  >
+                    Back to Exams
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

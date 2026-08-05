@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -30,7 +30,7 @@ import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { studyPlanApi } from "../../../features/study-plan/studyPlanApi";
-import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { Blueprint, StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
 
 interface StudyTask {
   id?: number | string;
@@ -46,10 +46,20 @@ interface StudyDay {
   tasks: StudyTask[];
 }
 
+/** A department as returned by the dept-list endpoint (carries real exams). */
+interface GuestDept {
+  id: number | string;
+  name: string;
+  exams?: any[];
+}
+
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 // Slot labels used when the backend does not supply a time.
 const FALLBACK_SLOTS = ["Morning", "Afternoon", "Evening"];
+
+// Real-looking time slots for the guest preview (exam titles come from the DB).
+const PREVIEW_TIMES = ["07:00 – 08:00", "14:00 – 15:00", "20:00 – 20:30"];
 
 const WEEK_PLAN: StudyDay[] = [
   {
@@ -170,6 +180,74 @@ function weekdayIndex(dateStr?: string | null): number | null {
   return (d.getDay() + 6) % 7; // 0 = Monday
 }
 
+/** Guess a task category from a real exam title. */
+function examCategory(title: string): string {
+  const t = title.toLowerCase();
+  if (/(mock|model|simulation|sample test)/.test(t)) return "Test";
+  if (/(game|gaming|quiz)/.test(t)) return "Gaming";
+  if (/(practice|problem|exercise)/.test(t)) return "Practice";
+  if (/(revision|review|notes|summary)/.test(t)) return "Revision";
+  return "Practice";
+}
+
+/**
+ * Build the guest preview week from REAL database data:
+ * - When the backend has blueprint themes for a department, day focuses come
+ *   from theme names and tasks from the real courses within each theme.
+ * - Otherwise fall back to the department's real exams (titles + counts),
+ *   distributed across the week — never fabricated content.
+ */
+function buildGuestWeek(dept: GuestDept | null, themes: Blueprint[], exams: any[]): StudyDay[] {
+  const buckets: StudyDay[] = DAY_ORDER.map((day) => ({ day, focus: "Study Session", tasks: [] }));
+
+  if (themes.length) {
+    const bp = themes[0];
+    const themeList = (bp.themes || []).slice(0, DAY_ORDER.length);
+    themeList.forEach((theme, i) => {
+      buckets[i].focus = theme.name || "Study Session";
+      const courses = (theme.courses || []).slice(0, 3).map((c) => c.course?.name || "");
+      buckets[i].tasks = courses.filter(Boolean).map((courseName, j) => ({
+        time: PREVIEW_TIMES[j % PREVIEW_TIMES.length],
+        title: `Study ${courseName}`,
+        category: "Theory",
+      }));
+      if (!buckets[i].tasks.length) {
+        buckets[i].tasks.push({
+          time: PREVIEW_TIMES[0],
+          title: `Review ${theme.name || "blueprint theme"} outcomes`,
+          category: "Revision",
+        });
+      }
+    });
+    return buckets;
+  }
+
+  // Fallback: distribute the department's real exams across the week.
+  const realExams = exams.slice(0, DAY_ORDER.length * 3);
+  realExams.forEach((exam, i) => {
+    const idx = i % DAY_ORDER.length;
+    const slotIdx = buckets[idx].tasks.length % PREVIEW_TIMES.length;
+    const title = exam?.exam_title || exam?.name || `Practice exam #${exam?.id ?? i + 1}`;
+    buckets[idx].tasks.push({
+      id: exam?.id,
+      time: PREVIEW_TIMES[slotIdx],
+      title,
+      category: examCategory(title),
+    });
+  });
+
+  // Derive each day's focus from its most common exam category.
+  buckets.forEach((b) => {
+    if (!b.tasks.length) return;
+    const counts = new Map<string, number>();
+    b.tasks.forEach((t) => counts.set(t.category, (counts.get(t.category) || 0) + 1));
+    const top = [...counts.entries()].sort((a, b2) => b2[1] - a[1])[0]?.[0];
+    b.focus = top || "Study Session";
+  });
+
+  return buckets;
+}
+
 /** Build a 7-day week from backend tasks (by scheduled date, else round-robin). */
 function buildWeek(tasks: StudyPlanTask[]): StudyDay[] {
   const buckets: StudyDay[] = DAY_ORDER.map((day) => ({ day, focus: "Study Session", tasks: [] }));
@@ -237,14 +315,59 @@ export default function StudyPlanPage() {
   const [actionId, setActionId] = useState<number | string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!isLoggedIn) {
-      setPlan(WEEK_PLAN);
-      setLive(false);
-      setLoading(false);
-      return;
-    }
+  // Real DB data for the guest preview: featured department + its blueprint
+  // themes + real exam list (all fetched from the backend, never hardcoded).
+  const [guestData, setGuestData] = useState<{
+    dept: GuestDept | null;
+    themes: Blueprint[];
+    exams: any[];
+  }>({ dept: null, themes: [], exams: [] });
 
+  // Guests: pull real departments + exam counts + blueprint themes so the
+  // preview shows actual database content instead of a hardcoded schedule.
+  // Keeps `loading` true until the real data resolves so the hardcoded sample
+  // schedule never flashes on screen.
+  const loadGuestData = useCallback(async (shouldCancel?: () => boolean) => {
+    setLoading(true);
+    try {
+      const deptRes = await apiClient.index.getDepartments();
+      const list = (deptRes.data || []) as any[];
+      // Feature the department with the most real exams.
+      const featured =
+        [...list]
+          .sort(
+            (a, b) =>
+              (b?.exams?.length || 0) - (a?.exams?.length || 0),
+          )[0] || null;
+      const dept: GuestDept | null = featured
+        ? { id: featured.id, name: featured.name, exams: featured.exams || [] }
+        : null;
+      const exams = dept?.exams || [];
+
+      let themes: Blueprint[] = [];
+      if (dept) {
+        try {
+          const treeRes = await apiClient.blueprint.getDepartmentTree(dept.id);
+          themes = (treeRes.data || []) as Blueprint[];
+        } catch {
+          /* blueprint tree is optional */
+        }
+      }
+
+      if (shouldCancel?.()) return;
+      setGuestData({ dept, themes, exams });
+      setPlan(buildGuestWeek(dept, themes, exams));
+    } catch (e: any) {
+      if (shouldCancel?.()) return;
+      console.warn("Guest preview data unavailable:", e?.message);
+      setGuestData({ dept: null, themes: [], exams: [] });
+    } finally {
+      if (!shouldCancel?.()) setLoading(false);
+    }
+  }, []);
+
+  const refresh = useCallback(async () => {
+    // Only used for signed-in users (guests are handled by loadGuestData).
     try {
       setLoading(true);
       const dash = await apiClient.studyPlan.getDashboard();
@@ -294,10 +417,20 @@ export default function StudyPlanPage() {
   }, [isLoggedIn]);
 
   useEffect(() => {
-    if (!authLoading) {
+    if (authLoading) return;
+    if (isLoggedIn) {
       void refresh();
+      return;
     }
-  }, [authLoading, refresh]);
+    // Guests: fetch real departments/exams/themes. The cleanup sets a
+    // cancellation flag so a slow guest fetch can never overwrite the plan
+    // after the user logs in (or the component unmounts).
+    let cancelled = false;
+    void loadGuestData(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isLoggedIn, refresh, loadGuestData]);
 
   const generateTasksForPlan = useCallback(
     async (planId: number | string) => {
@@ -442,11 +575,31 @@ export default function StudyPlanPage() {
           { icon: BookOpen, label: "Blueprint themes", value: "—" },
         ]
       : [
-          // Guests only see clearly-labelled sample goals (see banner above).
-          { icon: Clock, label: "Sessions / week", value: "18+" },
-          { icon: Target, label: "Mock exams", value: "3" },
-          { icon: Flame, label: "Daily streak goal", value: "7 days" },
-          { icon: BookOpen, label: "Blueprint themes", value: "All covered" },
+          // Guests see REAL counts from the featured department in the database.
+          {
+            icon: Clock,
+            label: "Exams available",
+            value: guestData.dept ? `${guestData.exams.length}` : "—",
+          },
+          {
+            icon: Target,
+            label: "Blueprint themes",
+            value: guestData.dept
+              ? `${guestData.themes[0]?.themes?.length || "—"}`
+              : "—",
+          },
+          {
+            icon: Flame,
+            label: "Featured department",
+            value: guestData.dept?.name || "—",
+          },
+          {
+            icon: BookOpen,
+            label: "Practice exams",
+            value: guestData.dept
+              ? `${guestData.exams.filter((e) => /practice|model|mock/i.test(e?.exam_title || "")).length}`
+              : "—",
+          },
         ];
 
   if (authLoading || loading) {
@@ -461,7 +614,7 @@ export default function StudyPlanPage() {
     <div className="min-h-screen bg-gray-50 pb-16">
       {/* Hero */}
       <div className="bg-gradient-to-br from-primary via-[#594fb6] to-indigo-700 text-white pt-12 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white/70 mb-3">
             <CalendarDays className="w-4 h-4" />
             Your Weekly Roadmap
@@ -480,6 +633,11 @@ export default function StudyPlanPage() {
                 <Wand2 className="w-3 h-3" /> Preview — sample schedule
               </span>
             )}
+            {!live && !isLoggedIn && guestData.dept && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px]">
+                <Sparkles className="w-3 h-3" /> Live preview — {guestData.dept.name}
+              </span>
+            )}
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Study Plan</h1>
           <p className="text-lg text-white/80 max-w-2xl">
@@ -490,7 +648,7 @@ export default function StudyPlanPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Guest / create banner */}
         {!isLoggedIn ? (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white rounded-2xl p-5 shadow-sm border border-amber-200 mb-8">
@@ -499,9 +657,19 @@ export default function StudyPlanPage() {
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-bold text-gray-900 text-sm">This is a sample schedule</p>
+                <p className="font-bold text-gray-900 text-sm">
+                  {guestData.dept
+                    ? `Preview from real data — ${guestData.dept.name}`
+                    : "This is a sample schedule"}
+                </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Sign in to generate a personalized study plan from your department&apos;s blueprint — with task tracking, streaks, and adaptive recommendations.
+                  {guestData.dept
+                    ? `${guestData.exams.length} real exams${
+                        guestData.themes[0]?.themes?.length
+                          ? ` and ${guestData.themes[0].themes.length} blueprint themes`
+                          : " (blueprint themes pending)"
+                      } from the database. Sign in to generate a personalized plan from your own department&apos;s blueprint.`
+                    : "Sign in to generate a personalized study plan from your department&apos;s blueprint — with task tracking, streaks, and adaptive recommendations."}
                 </p>
               </div>
             </div>
@@ -528,7 +696,7 @@ export default function StudyPlanPage() {
             <button
               onClick={createPlan}
               disabled={creating}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-60 shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-all disabled:opacity-60 shrink-0 shadow-lg shadow-[#594fb6]/25 hover:shadow-xl hover:shadow-[#594fb6]/30 hover:-translate-y-0.5"
             >
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
               {creating ? "Generating…" : "Generate my study plan"}
@@ -550,7 +718,7 @@ export default function StudyPlanPage() {
             <button
               onClick={regenerateTasks}
               disabled={creating}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-colors disabled:opacity-60 shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-xl font-bold text-sm transition-all disabled:opacity-60 shrink-0 shadow-lg shadow-[#594fb6]/25 hover:shadow-xl hover:shadow-[#594fb6]/30 hover:-translate-y-0.5"
             >
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
               {creating ? "Generating…" : "Generate tasks"}
@@ -719,7 +887,9 @@ export default function StudyPlanPage() {
                   ? `${completedCount} of ${totalCount || day.tasks.length} sessions completed this week`
                   : isLoggedIn
                     ? "Generate your plan above to build your weekly schedule"
-                    : `Complete ${day.tasks.length} sessions to keep your streak alive (sample schedule)`}
+                    : guestData.dept
+                      ? `${guestData.exams.length} real exams from the database shown here — sign in to personalize this schedule`
+                      : `Complete ${day.tasks.length} sessions to keep your streak alive (sample schedule)`}
               </p>
               {!live && (
                 <Link

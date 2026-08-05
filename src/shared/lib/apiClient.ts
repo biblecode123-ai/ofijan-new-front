@@ -625,8 +625,14 @@ interface IndexAPI {
   getFeaturedPosts: (limit?: number) => Promise<{ data: unknown[] }>;
   getScholarships: (limit?: number) => Promise<{ data: unknown[] }>;
   getTestimonials: (limit?: number) => Promise<{ data: unknown[] }>;
-  getDepartments: () => Promise<{ data: unknown[] }>;
+  getDepartments: (params?: {
+    page?: number;
+    per_page?: number;
+    q?: string;
+    exam_category_id?: number | string | null;
+  }) => Promise<{ data: unknown[]; pagination?: any }>;
   getDepartmentExams: (id: number | string) => Promise<{ department: any; exams: any[] }>;
+  getDepartment: (id: number | string) => Promise<{ data: any }>;
   getDashboardStats: () => Promise<{ data: Record<string, unknown> }>;
 }
 export const indexAPI: IndexAPI = {
@@ -763,18 +769,44 @@ export const indexAPI: IndexAPI = {
       return { data: [] };
     }
   },
-  getDepartments: async () => {
+  getDepartments: async (params?: {
+    page?: number;
+    per_page?: number;
+    q?: string;
+    exam_category_id?: number | string | null;
+  }) => {
     try {
-      // Use local proxy (no auth required) — falls back to direct backend call
-      const res = await fetch('/api/departments');
+      // Use local proxy (no auth required) — falls back to direct backend call.
+      // The proxy slices server-side: only one page of departments reaches the browser.
+      const qs = new URLSearchParams();
+      if (params?.page && params.page > 1) qs.set('page', String(params.page));
+      if (params?.per_page) qs.set('per_page', String(params.per_page));
+      if (params?.q) qs.set('q', params.q);
+      if (params?.exam_category_id != null) qs.set('exam_category_id', String(params.exam_category_id));
+      const query = qs.toString();
+
+      const res = await fetch(`/api/departments${query ? `?${query}` : ''}`);
       if (res.ok) {
         const json = await res.json();
-        return { data: json.data || [] };
+        return { data: json.data || [], pagination: json.pagination || null };
       }
       const res2 = await fetchAPI<any>('/departments');
-      return { data: res2.data || [] };
+      return { data: res2.data || [], pagination: null };
     } catch {
-      return { data: [] };
+      return { data: [], pagination: null };
+    }
+  },
+  getDepartment: async (id: number | string) => {
+    try {
+      const res = await fetch(`/api/departments?id=${id}`);
+      if (res.ok) {
+        const json = await res.json();
+        return { data: json.data || null };
+      }
+      const res2 = await fetchAPI<any>(`/departments/${id}`);
+      return { data: res2.data || res2 || null };
+    } catch {
+      return { data: null };
     }
   },
   getDepartmentExams: async (id: number | string) => {
@@ -971,19 +1003,6 @@ export const paymentAPI = {
       return { success: false, message: 'Failed to initiate' };
     }
   },
-  submitPaymentProof: async (data: any): Promise<any> => {
-    let body: FormData;
-    if (data instanceof FormData) {
-      body = data;
-    } else {
-      body = new FormData();
-      Object.keys(data).forEach(key => body.append(key, data[key]));
-    }
-    return fetchAPI('/payments/submit-proof', { method: 'POST', body });
-  },
-  submitProof: async (data: any): Promise<any> => {
-    return paymentAPI.submitPaymentProof(data);
-  },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
   getMySubscription: async (): Promise<any> => fetchAPI('/subscriptions/my'),
   getMyPayments: async (): Promise<any> => {
@@ -1078,6 +1097,34 @@ export const adsAPI = {
     } catch {
       return { data: [] };
     }
+  },
+  getAll: async (page = 1): Promise<any> => {
+    try {
+      return await fetchAPI<any>(`/ads?page=${page}`);
+    } catch {
+      return { data: [], current_page: 1, last_page: 1, total: 0 };
+    }
+  },
+  getById: async (id: number | string): Promise<any> => {
+    return await fetchAPI<any>(`/ads/${id}`);
+  },
+  trackImpression: async (adId: number | string): Promise<void> => {
+    try {
+      await fetchAPI(`/ads/${adId}/impression`, { method: 'POST' });
+    } catch { /* silent */ }
+  },
+  trackClick: async (adId: number | string): Promise<void> => {
+    try {
+      await fetchAPI(`/ads/${adId}/click`, { method: 'POST' });
+    } catch { /* silent */ }
+  },
+  getAnalytics: async (params?: { start_date?: string; end_date?: string }): Promise<any> => {
+    try {
+      const query = params ? '?' + new URLSearchParams(params as any).toString() : '';
+      return await fetchAPI<any>(`/ads/analytics${query}`);
+    } catch {
+      return { data: {} };
+    }
   }
 };
 // ============================================================================
@@ -1126,8 +1173,8 @@ export const feedbackAPI = {
   submit: async (data: FeedbackData): Promise<any> => fetchAPI('/feedback', { method: 'POST', body: JSON.stringify(data) })
 };
 export const academicAPI = {
-  getColleges: async (): Promise<any> => fetchAPI('/colleges'),
-  getDepartments: async (): Promise<any> => fetchAPI('/departments'),
+  getColleges: async (): Promise<any> => fetchAPI('/colleges/list-all'),
+  getDepartments: async (): Promise<any> => fetchAPI('/departments/list-all'),
   getCollegeDepartments: async (collegeId: number | string): Promise<any> => fetchAPI(`/colleges/${collegeId}/departments`)
 };
 // ============================================================================

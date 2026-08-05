@@ -122,7 +122,6 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Leaderboard', path: '/leaderboard' },
     { label: 'Study Plan', path: '/study-plan' },
     { label: 'Short Notes', path: '/short-notes' },
-    { label: 'Blueprint', path: '/blueprint' },
   ];
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;

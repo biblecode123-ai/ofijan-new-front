@@ -704,6 +704,7 @@ export type ApiErrorCode =
 
 export type AdType = 'banner' | 'popup' | 'video' | 'text';
 export type AdPlacement = 'header' | 'sidebar' | 'footer' | 'content';
+export type AdCategory = 'scholarship' | 'internship' | 'job' | 'event' | 'training' | 'workshop' | 'course' | 'book' | 'announcement' | 'promotion' | 'general';
 
 export interface AdMediaItem {
   id: number;
@@ -728,6 +729,15 @@ export interface Ad {
   updated_at: string;
   slideshow_timer: number;
   is_slideshow: boolean;
+  click_url?: string | null;
+  is_external_link?: boolean;
+  cta_text?: string | null;
+  category?: AdCategory;
+  department_id?: number | string | null;
+  target_audience?: string | null;
+  impression_count?: number;
+  click_count?: number;
+  priority?: number;
   creator?: {
     id: number;
     name: string;

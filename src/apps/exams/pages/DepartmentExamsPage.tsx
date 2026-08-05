@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState, Component, type ReactNode } from 'react';
-import { ArrowLeft, Building2 } from 'lucide-react';
+import { useEffect, useState, useMemo, Component, type ReactNode } from 'react';
+import { ArrowLeft, Building2, Search, X, Grid3X3, List } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
-import SearchBar from '@shared/components/SearchBar';
 import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resolveExamCounts';
 import Loader from '@shared/components/Loader';
 import Navbar from '@shared/components/Navbar';
@@ -49,6 +48,18 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   const [department, setDepartment] = useState<any>(null);
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  const filteredExams = useMemo(() => {
+    if (!searchQuery.trim()) return exams;
+    const q = searchQuery.toLowerCase();
+    return exams.filter(exam =>
+      (exam.name || '').toLowerCase().includes(q) ||
+      (exam.category || '').toLowerCase().includes(q) ||
+      (exam.topic || '').toLowerCase().includes(q)
+    );
+  }, [exams, searchQuery]);
 
   useEffect(() => {
     async function fetchData() {
@@ -114,31 +125,85 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">{department.name}</h1>
+                <p className="text-gray-500 text-sm mt-1">
+                  {exams.length} exam{exams.length !== 1 ? 's' : ''} available
+                </p>
               </div>
             </div>
-            <p className="text-gray-600 text-sm">
-              {exams.length} exam{exams.length !== 1 ? 's' : ''} available in this department
-            </p>
           </div>
 
-          <div className="max-w-2xl mx-auto mb-8">
-            <SearchBar compact />
-          </div>
+          {/* Search + View Controls */}
+          {exams.length > 0 && (
+            <div className="flex items-center gap-3 mb-8">
+              <div className="relative flex-1 max-w-xl">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search exams by name, topic, or category..."
+                  className="w-full pl-11 pr-10 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all shadow-sm"
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600">
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+                  title="Grid view"
+                >
+                  <Grid3X3 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`p-2.5 transition-colors ${viewMode === 'list' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+                  title="List view"
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
-          {exams.length === 0 ? (
+          {filteredExams.length === 0 ? (
             <div className="text-center py-16">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Building2 className="w-8 h-8 text-gray-400" />
+                {searchQuery ? <Search className="w-8 h-8 text-gray-400" /> : <Building2 className="w-8 h-8 text-gray-400" />}
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No Exams Available</h3>
-              <p className="text-gray-500">There are currently no exams in this department.</p>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                {searchQuery ? 'No Exams Found' : 'No Exams Available'}
+              </h3>
+              <p className="text-gray-500">
+                {searchQuery ? 'No exams match your search.' : 'There are currently no exams in this department.'}
+              </p>
+              {searchQuery && (
+                <button onClick={() => setSearchQuery('')} className="mt-4 text-primary hover:underline text-sm font-medium">
+                  Clear search
+                </button>
+              )}
             </div>
-          ) : (
+          ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {exams.map((exam) => (
+              {filteredExams.map((exam) => (
                 <ExamCard key={exam.id} exam={exam} />
               ))}
             </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {filteredExams.map((exam) => (
+                <ExamCard key={exam.id} exam={exam} />
+              ))}
+            </div>
+          )}
+
+          {searchQuery && filteredExams.length > 0 && (
+            <p className="text-sm text-gray-500 text-center mt-6">
+              Showing {filteredExams.length} of {exams.length} exams
+            </p>
           )}
         </div>
       </div>

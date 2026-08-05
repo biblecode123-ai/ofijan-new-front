@@ -24,16 +24,29 @@ export default function DepartmentBlueprintPage() {
         setLoading(true);
         setError(null);
 
-        // Department metadata comes from the public dept-list proxy (no auth).
-        const res = await fetch(`/api/departments?id=${encodeURIComponent(id)}`);
-        const json = await res.json();
-        const d = json?.data;
-        if (cancelled) return;
+        // Try the departments proxy first
+        let d: any = null;
+        try {
+          const res = await fetch(`/api/departments?id=${encodeURIComponent(id)}`);
+          if (res.ok) {
+            const json = await res.json();
+            d = json?.data;
+          }
+        } catch { /* fall through */ }
 
-        if (!res.ok && res.status !== 404) {
-          setError("Failed to load department details. Please try again.");
-          return;
+        // Fallback: fetch from dept-list and filter client-side
+        if (!d || !d.id) {
+          try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com/api'}/dept-list`);
+            if (res.ok) {
+              const json = await res.json();
+              const arr = Array.isArray(json) ? json : json.data || [];
+              d = arr.find((item: any) => String(item.id) === String(id)) || null;
+            }
+          } catch { /* fall through */ }
         }
+
+        if (cancelled) return;
 
         if (!d || !d.id) {
           setError("Department not found.");

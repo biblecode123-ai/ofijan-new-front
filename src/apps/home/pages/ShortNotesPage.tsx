@@ -9,20 +9,17 @@ import {
   FileText,
   Search,
   StickyNote,
-  Lightbulb,
   AlertTriangle,
   Check,
   BookOpen,
   ArrowRight,
   Download,
   Star,
-  Layers,
   Building2,
   ChevronRight,
   ChevronLeft,
   GraduationCap,
   Sparkles,
-  FolderOpen,
   RefreshCw,
   Network,
   type LucideIcon,
@@ -36,14 +33,12 @@ interface NoteTopic {
   path: string;
   title: string;
   points: string[];
-  tip?: string;
   warning?: string;
   // Real study-material fields (from DB)
   materialType?: string;
   filePath?: string;
   rating?: string | number;
   downloadCount?: number;
-  isRecommended?: boolean;
   chapterName?: string;
   topicName?: string;
 }
@@ -160,12 +155,21 @@ export default function ShortNotesPage() {
   const [notesPage, setNotesPage] = useState(1);
   const NOTES_PER_PAGE = 6;
 
-  // Department search + pagination (10 per page)
+  // Department search (debounced) + server-side pagination (10 per page)
   const [deptQuery, setDeptQuery] = useState("");
   const [deptPage, setDeptPage] = useState(1);
+  const [deptTotal, setDeptTotal] = useState(0);
+  const [deptLastPage, setDeptLastPage] = useState(1);
+  const [deptSearch, setDeptSearch] = useState("");
   const DEPTS_PER_PAGE = 10;
 
-  // 1. Fetch exam categories + departments on page load
+  // Debounce the department search input (300ms) so the proxy isn't hit per keystroke
+  useEffect(() => {
+    const t = setTimeout(() => setDeptSearch(deptQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [deptQuery]);
+
+  // 1. Fetch exam categories on page load + auto-select the user's department (by id)
   useEffect(() => {
     async function loadInitialData() {
       setLoading(true);
@@ -184,14 +188,15 @@ export default function ShortNotesPage() {
         }
         setCategories(fetchedCategories);
 
-        // Fetch all departments (each carries exam_category_id)
-        const res = await apiClient.index.getDepartments();
-        const data = (res.data || []) as DepartmentItem[];
-        setDepartments(data);
-
-        // If user has a department_id, auto-select that department
+        // If user has a department_id, auto-select that department (fetched by id)
         if (user?.department_id) {
-          const userDept = data.find((d) => String(d.id) === String(user.department_id));
+          let userDept: DepartmentItem | null = null;
+          try {
+            const deptRes = await apiClient.index.getDepartment(user.department_id);
+            userDept = (deptRes.data || null) as DepartmentItem | null;
+          } catch {
+            /* ignore */
+          }
           if (userDept) {
             setSelectedDept(userDept);
             // Find and set the matching category
@@ -218,6 +223,7 @@ export default function ShortNotesPage() {
 
                 const mapped = (list as any[])
                   .filter((m: any) => m.is_active !== 0 && m.is_active !== false)
+                  .filter((m: any) => String(m.department_id ?? "") === String(deptId))
                   .map((m: any) => {
                     const courseName = m.course?.name || m.chapter?.name || m.category || "Core Notes";
                     const contentLines = (m.content || m.description || "")
@@ -231,15 +237,11 @@ export default function ShortNotesPage() {
                       category: courseName,
                       path: `/study-materials`,
                       title: m.title || `Revision Note #${m.id}`,
-                      points: contentLines.length
-                        ? contentLines.slice(0, 8)
-                        : [m.description || `Key concepts and summaries for ${userDept.name}.`],
-                      tip: m.is_recommended ? `Recommended by the platform for high-yield review.` : undefined,
+                      points: contentLines.slice(0, 8),
                       materialType: m.type || m.material_type || "pdf",
                       filePath: m.file_path || null,
                       rating: m.rating,
                       downloadCount: m.download_count || 0,
-                      isRecommended: Boolean(m.is_recommended),
                       chapterName: m.chapter?.name || undefined,
                       topicName: m.topic?.topic_name || m.topic?.name || undefined,
                     } as NoteTopic;
@@ -255,16 +257,6 @@ export default function ShortNotesPage() {
               setLoadingDepts(false);
             }
           }
-        } else if (data.length > 0) {
-          // No department set — show first category with departments
-          const firstWithDepts = fetchedCategories.find((cat) =>
-            data.some(
-              (d) => String(d.exam_category_id ?? d.category_id) === String(cat.id),
-            ),
-          );
-          if (firstWithDepts) {
-            setSelectedCategoryId(firstWithDepts.id);
-          }
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load data");
@@ -275,32 +267,41 @@ export default function ShortNotesPage() {
     loadInitialData();
   }, [user]);
 
-  // 2. Departments under the selected exam category, narrowed by search
-  const filteredDepartments = useMemo(() => {
-    let list = departments;
-    if (selectedCategoryId != null) {
-      list = list.filter(
-        (d) =>
-          String(d.exam_category_id ?? d.category_id) ===
-          String(selectedCategoryId),
-      );
-    }
-    const q = deptQuery.trim().toLowerCase();
-    if (q) {
-      list = list.filter((d) =>
-        String(d.name || "").toLowerCase().includes(q),
-      );
-    }
-    return list;
-  }, [departments, selectedCategoryId, deptQuery]);
+  // 2. Fetch one page of departments from the proxy (server-side pagination + filters)
+  //    Gated on `loading` so we don't fire a wasted request before the initial
+  //    category/user-department selection has been applied.
+  useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    setLoadingDepts(true);
+    apiClient.index
+      .getDepartments({
+        page: deptPage,
+        per_page: DEPTS_PER_PAGE,
+        q: deptSearch || undefined,
+        exam_category_id: selectedCategoryId,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setDepartments((res.data || []) as DepartmentItem[]);
+        const pag = res.pagination;
+        setDeptTotal(Number(pag?.total ?? 0));
+        setDeptLastPage(Math.max(1, Number(pag?.last_page || 1)));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDepartments([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDepts(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [deptPage, deptSearch, selectedCategoryId, loading]);
 
-  // Paginate departments — 10 per page
-  const totalDeptPages = Math.max(1, Math.ceil(filteredDepartments.length / DEPTS_PER_PAGE));
-  const safeDeptPage = Math.min(deptPage, totalDeptPages);
-  const paginatedDepartments = filteredDepartments.slice(
-    (safeDeptPage - 1) * DEPTS_PER_PAGE,
-    safeDeptPage * DEPTS_PER_PAGE,
-  );
+  // Pagination derived from server meta
+  const safeDeptPage = Math.min(deptPage, Math.max(1, deptLastPage));
 
   const handleCategoryChange = useCallback((catId: number | string | null) => {
     setSelectedCategoryId(catId);
@@ -312,6 +313,7 @@ export default function ShortNotesPage() {
     setNotesPage(1);
     setDeptPage(1);
     setDeptQuery("");
+    setDeptSearch("");
   }, []);
 
   const handleDeptSelect = useCallback((dept: DepartmentItem) => {
@@ -345,6 +347,7 @@ export default function ShortNotesPage() {
 
           const mapped = (list as any[])
             .filter((m: any) => m.is_active !== 0 && m.is_active !== false)
+            .filter((m: any) => String(m.department_id ?? "") === String(deptId))
             .map((m: any) => {
               const courseName =
                 m.course?.name || m.chapter?.name || m.category || "Core Notes";
@@ -359,20 +362,11 @@ export default function ShortNotesPage() {
                 category: courseName,
                 path: `/study-materials`,
                 title: m.title || `Revision Note #${m.id}`,
-                points: contentLines.length
-                  ? contentLines.slice(0, 8)
-                  : [
-                      m.description ||
-                      `Key concepts and summaries for ${dept?.name}.`,
-                    ],
-                tip: m.is_recommended
-                  ? `Recommended by the platform for high-yield review.`
-                  : undefined,
+                points: contentLines.slice(0, 8),
                 materialType: m.type || m.material_type || "pdf",
                 filePath: m.file_path || null,
                 rating: m.rating,
                 downloadCount: m.download_count || 0,
-                isRecommended: Boolean(m.is_recommended),
                 chapterName: m.chapter?.name || undefined,
                 topicName: m.topic?.topic_name || m.topic?.name || undefined,
               } as NoteTopic;
@@ -415,20 +409,28 @@ export default function ShortNotesPage() {
   const safeNotesPage = Math.min(notesPage, totalNotesPages);
   const paginatedNotes = filteredNotes.slice((safeNotesPage - 1) * NOTES_PER_PAGE, safeNotesPage * NOTES_PER_PAGE);
 
-  // Refresh function
+  // Refresh function — re-fetch the current department page from the proxy
   const handleRefresh = useCallback(async () => {
-    setLoading(true);
     setError(null);
+    setLoadingDepts(true);
     try {
-      const res = await apiClient.index.getDepartments();
+      const res = await apiClient.index.getDepartments({
+        page: deptPage,
+        per_page: DEPTS_PER_PAGE,
+        q: deptSearch || undefined,
+        exam_category_id: selectedCategoryId,
+      });
       const data = (res.data || []) as DepartmentItem[];
       setDepartments(data);
+      const pag = res.pagination;
+      setDeptTotal(Number(pag?.total ?? 0));
+      setDeptLastPage(Math.max(1, Number(pag?.last_page || 1)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to refresh data");
     } finally {
-      setLoading(false);
+      setLoadingDepts(false);
     }
-  }, []);
+  }, [deptPage, deptSearch, selectedCategoryId]);
 
   if (loading) return <Loader />;
 
@@ -587,12 +589,21 @@ export default function ShortNotesPage() {
               </div>
             ))}
           </div>
-        ) : filteredDepartments.length === 0 ? (
+        ) : loadingDepts && departments.length === 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
+                <div className="h-4 w-3/4 bg-gray-100 rounded mb-2" />
+                <div className="h-3 w-1/2 bg-gray-100 rounded" />
+              </div>
+            ))}
+          </div>
+        ) : departments.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
             <Search className="w-10 h-10 text-gray-300 mx-auto mb-4" />
             <p className="text-gray-600 font-medium">
-              {deptQuery.trim()
-                ? `No departments match "${deptQuery.trim()}".`
+              {deptSearch
+                ? `No departments match "${deptSearch}".`
                 : "No departments match your filters."}
             </p>
             <button
@@ -624,11 +635,11 @@ export default function ShortNotesPage() {
                 />
               </div>
               <span className="text-xs font-semibold text-gray-500">
-                {filteredDepartments.length} department{filteredDepartments.length === 1 ? "" : "s"}
+                {deptTotal} department{deptTotal === 1 ? "" : "s"}
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {paginatedDepartments.map((dept) => {
+              {departments.map((dept) => {
                 const Icon = CATEGORY_ICONS[typeof dept.exam_category_id === 'number' ? dept.exam_category_id : parseInt(String(dept.exam_category_id))] || BookOpen;
                 return (
                   <button
@@ -658,8 +669,8 @@ export default function ShortNotesPage() {
               })}
             </div>
 
-            {/* Department pagination — 10 per page */}
-            {totalDeptPages > 1 && (
+            {/* Department pagination — 10 per page (server-side) */}
+            {deptLastPage > 1 && (
               <>
                 <div className="flex items-center justify-center gap-2 mt-6">
                   <button
@@ -670,7 +681,7 @@ export default function ShortNotesPage() {
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                  {deptPageNumbers(safeDeptPage, totalDeptPages).map((p, i) =>
+                  {deptPageNumbers(safeDeptPage, deptLastPage).map((p, i) =>
                     p === "…" ? (
                       <span key={`e${i}`} className="px-1 text-gray-400 text-sm">
                         …
@@ -690,8 +701,8 @@ export default function ShortNotesPage() {
                     ),
                   )}
                   <button
-                    onClick={() => setDeptPage((p) => Math.min(totalDeptPages, p + 1))}
-                    disabled={safeDeptPage === totalDeptPages}
+                    onClick={() => setDeptPage((p) => Math.min(deptLastPage, p + 1))}
+                    disabled={safeDeptPage === deptLastPage}
                     className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
                     aria-label="Next page"
                   >
@@ -699,7 +710,7 @@ export default function ShortNotesPage() {
                   </button>
                 </div>
                 <p className="text-center text-sm text-gray-500 mt-3">
-                  Page {safeDeptPage} of {totalDeptPages} • {filteredDepartments.length} departments
+                  Page {safeDeptPage} of {deptLastPage} • {deptTotal} departments
                 </p>
               </>
             )}
@@ -825,23 +836,17 @@ export default function ShortNotesPage() {
                           )}
                         </div>
                       </div>
-                      <ul className="space-y-2 mb-4">
-                        {note.points.map((point, i) => (
-                          <li key={i} className="flex gap-2">
-                            <Check className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-                            <span className="text-sm text-gray-700 leading-relaxed">
-                              {point}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      {note.tip && (
-                        <div className="flex gap-2 p-3 rounded-lg bg-amber-50 border border-amber-100 mb-3">
-                          <Lightbulb className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                          <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                            {note.tip}
-                          </p>
-                        </div>
+                      {note.points.length > 0 && (
+                        <ul className="space-y-2 mb-4">
+                          {note.points.map((point, i) => (
+                            <li key={i} className="flex gap-2">
+                              <Check className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
+                              <span className="text-sm text-gray-700 leading-relaxed">
+                                {point}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
                       )}
                       {note.warning && (
                         <div className="flex gap-2 p-3 rounded-lg bg-rose-50 border border-rose-100">
@@ -852,11 +857,14 @@ export default function ShortNotesPage() {
                         </div>
                       )}
                       <div className="pt-4 mt-4 border-t border-gray-100 flex items-center justify-between gap-3 flex-wrap">
-                        <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
-                          <BookOpen className="w-3.5 h-3.5" />
-                          {note.points.length} key concepts
-                          {note.downloadCount ? ` · ${note.downloadCount} downloads` : ""}
-                        </span>
+                        {(note.points.length > 0 || note.downloadCount) && (
+                          <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
+                            <BookOpen className="w-3.5 h-3.5" />
+                            {note.points.length > 0 && `${note.points.length} key concepts`}
+                            {note.points.length > 0 && note.downloadCount ? ` · ` : ""}
+                            {note.downloadCount ? `${note.downloadCount} downloads` : ""}
+                          </span>
+                        )}
                         <div className="flex items-center gap-3">
                           {note.filePath && (
                             <Link
