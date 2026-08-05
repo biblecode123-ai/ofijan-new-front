@@ -1024,6 +1024,28 @@ export const paymentAPI = {
       ? res
       : (res as any)?.data ?? (res as any)?.accounts ?? [];
     return { accounts: Array.isArray(list) ? list : [] };
+  },
+  submitProof: async (formData: FormData): Promise<any> => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const headers: Record<string, string> = {
+      'Accept': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${BASE_URL}/payment-proofs`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to submit payment proof');
+    }
+
+    return response.json();
   }
 };
 // ============================================================================
