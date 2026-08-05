@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useRef } from 'react';
-import { User, Mail, Phone, MessageCircle, BookOpen, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, X, Lock, Eye, EyeOff, GraduationCap, Building2 } from 'lucide-react';
+import { useState, useRef, useMemo, useEffect } from 'react';
+import { User, Mail, Phone, MessageCircle, Save, Edit2, ShieldCheck, Upload, Image as ImageIcon, CheckCircle, AlertCircle, Clock, X, Lock, Eye, EyeOff, GraduationCap, Building2 } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import { apiClient } from '@shared/lib/apiClient';
-import { paymentApi } from '@shared/lib/api';
-import { useEffect } from 'react';
+import { paymentApi, paymentErrorMessage } from '@shared/lib/api';
+import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function StudentProfile() {
   const { isLoggedIn } = useAuth();
@@ -31,6 +32,10 @@ export default function StudentProfile() {
     telegramId: '',
     department: '',
     university: '',
+    // Stable ids of the selected department/university options — sent to the
+    // backend on save so edits survive backend renames (names stay as fallback).
+    departmentId: null as number | string | null,
+    universityId: null as number | string | null,
     preferredCategories: [] as string[],
   });
 
@@ -46,9 +51,24 @@ export default function StudentProfile() {
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
   const [subscriptionError, setSubscriptionError] = useState(false);
   const [subscriptionRetryKey, setSubscriptionRetryKey] = useState(0);
+  // Payment needing student action (pending / rejected / re-upload-requested)
+  // — fed by PendingPaymentBanner's onPendingChange so the Premium Status card
+  // CTA can swap to "View Payment Status" while a payment needs attention.
+  // pendingRetryKey is bumped after a successful proof upload so the banner
+  // re-fetches immediately.
+  const [pendingPayment, setPendingPayment] = useState<any>(null);
+  const [pendingRetryKey, setPendingRetryKey] = useState(0);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-  const [departments, setDepartments] = useState<{ id: number | string; name: string }[]>([]);
   const [universities, setUniversities] = useState<{ id: number | string; name: string }[]>([]);
+  // Departments for the dropdown, filtered by the selected exam category
+  // (exactly one checked preference narrows the list; none/multiple → all).
+  const [departments, setDepartments] = useState<{
+    id: number | string;
+    name: string;
+    exam_category_id?: number | string;
+    [key: string]: unknown;
+  }[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [passwordData, setPasswordData] = useState({ current_password: '', new_password: '', new_password_confirmation: '' });
   const [showPasswordFields, setShowPasswordFields] = useState({ current: false, new: false, confirm: false });
@@ -59,6 +79,7 @@ export default function StudentProfile() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch the authoritative subscription record for the Premium Status card.
@@ -124,6 +145,12 @@ export default function StudentProfile() {
 
   useEffect(() => {
     const fetchData = async () => {
+      // Saved values from the profile, hoisted so the university block below
+      // can translate ids into the display names the select uses. The raw ids
+      // are kept alongside so the submit payload can prefer them.
+      let savedUnivValue = '';
+      let savedDeptId: number | string | null = null;
+      let savedUnivId: number | string | null = null;
       try {
         const [profileRes, dashRes] = await Promise.allSettled([
           apiClient.student.getProfile(),
@@ -138,7 +165,10 @@ export default function StudentProfile() {
             const userData = data.user || data;
             console.log('User data:', userData);
             const deptVal = typeof userData.department === 'string' ? userData.department : userData.department?.name || userData.department_name || userData.department_id || '';
-            const univVal = typeof userData.university === 'string' ? userData.university : userData.university?.name || userData.university_name || userData.university_id || userData.college || userData.college_name || '';
+            const univVal = typeof userData.university === 'string' ? userData.university : userData.university?.name || userData.university_name || userData.university_id || '';
+            savedUnivValue = univVal;
+            savedDeptId = userData.department_id ?? userData.department?.id ?? null;
+            savedUnivId = userData.university_id ?? userData.university?.id ?? null;
             setFormData({
               name: userData.name || '',
               email: userData.email || '',
@@ -146,6 +176,8 @@ export default function StudentProfile() {
               telegramId: userData.telegram_username || '',
               department: deptVal,
               university: univVal,
+              departmentId: savedDeptId,
+              universityId: savedUnivId,
               preferredCategories: userData.student_exam_preferences || [],
             });
             console.log('Form data set:', {
@@ -179,27 +211,23 @@ export default function StudentProfile() {
           setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
         }
 
-        // Fetch departments for the dropdown
+        // Fetch universities for the dropdown (v1 /universities endpoint).
+        // The API layer already normalizes to { data: [{ id, name }] }, so no
+        // further unwrapping is needed here.
         try {
-          const deptRes = await apiClient.index.getDepartments();
-          const rawDepts = Array.isArray(deptRes.data) ? deptRes.data : [];
-          setDepartments(rawDepts.map((d: any) => ({
-            id: d.id ?? d.name,
-            name: d.name || d.department_name || '',
-          })).filter((d: any) => d.name));
-        } catch (e) {
-          console.warn('Failed to fetch departments:', e);
-        }
-
-        // Fetch universities/institutions (colleges endpoint) for the dropdown
-        try {
-          const univRes = await apiClient.academic.getColleges();
-          const payload = univRes?.data ?? univRes ?? [];
-          const rawUnivs = Array.isArray(payload) ? payload : (Array.isArray(payload.data) ? payload.data : []);
-          setUniversities(rawUnivs.map((u: any) => ({
-            id: u.id ?? u.name,
-            name: u.name || u.university_name || u.college_name || '',
-          })).filter((u: any) => u.name));
+          const univRes = await apiClient.university.getUniversities();
+          const list = (univRes?.data ?? []).filter((u: any) => u.name);
+          setUniversities(list);
+          // Translate a saved university id/name into the display name the
+          // <select> uses so the user's saved value actually shows selected.
+          if (savedUnivValue) {
+            const saved = list.find(
+              (u: any) =>
+                String(u.name) === String(savedUnivValue) ||
+                String(u.id) === String(savedUnivValue),
+            );
+            if (saved) setFormData((prev) => ({ ...prev, university: saved.name, universityId: saved.id }));
+          }
         } catch (e) {
           console.warn('Failed to fetch universities:', e);
         }
@@ -212,6 +240,78 @@ export default function StudentProfile() {
 
     fetchData();
   }, []);
+
+  // Department list follows the exam category selection: exactly one checked
+  // preference filters by that category (server-side via the /api/departments
+  // proxy); none or multiple selected → show all departments.
+  const activeDeptCategory = useMemo(() => {
+    if (formData.preferredCategories.length !== 1) return null;
+    return (
+      categories.find((c) => c.name === formData.preferredCategories[0]) ?? null
+    );
+  }, [formData.preferredCategories, categories]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setDepartmentsLoading(true);
+    apiClient.index
+      .getDepartments(
+        activeDeptCategory == null
+          ? undefined
+          : { exam_category_id: activeDeptCategory.id },
+      )
+      .then((res) => {
+        if (cancelled) return;
+        const raw = Array.isArray(res.data) ? res.data : [];
+        setDepartments(
+          raw
+            .map((d: any) => ({
+              ...d,
+              id: d.id ?? d.name,
+              name: d.name || d.department_name || '',
+            }))
+            .filter((d) => d.name),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setDepartments([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDepartmentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Key on the category id (not object identity) so re-renders that recompute
+    // the same category don't trigger redundant refetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDeptCategory?.id]);
+
+  // Auto-resolve a saved department (id or name) into the select once the list
+  // loads, so an existing student's department still shows selected. The ref is
+  // only burned when a match is actually found — if the saved department isn't
+  // in the currently-filtered list (e.g. the user checked a category that
+  // excludes it), the effect stays armed and resolves as soon as the right
+  // filter loads it.
+  const deptResolvedRef = useRef(false);
+  useEffect(() => {
+    if (deptResolvedRef.current || departments.length === 0) return;
+    const savedId = formData.departmentId;
+    const savedName = formData.department;
+    if (savedId == null && !savedName) return;
+    const saved = departments.find(
+      (d) =>
+        String(d.id) === String(savedId) ||
+        String(d.name) === String(savedName),
+    );
+    if (!saved) return;
+    deptResolvedRef.current = true;
+    setFormData((prev) => ({
+      ...prev,
+      department: saved.name,
+      departmentId: saved.id,
+    }));
+  }, [departments, formData.department, formData.departmentId]);
 
   const allCategories = categories.length > 0 ? categories.map(c => c.name) : [
     'General Knowledge',
@@ -242,6 +342,7 @@ export default function StudentProfile() {
     const file = e.target.files?.[0];
     if (file) {
       setSelectedFile(file);
+      setUploadError(null);
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
     }
@@ -249,26 +350,44 @@ export default function StudentProfile() {
 
   const handleUploadProof = async () => {
     if (!selectedFile) return;
+    if (!premiumPlan) {
+      setUploadStatus('error');
+      setUploadError('Subscription plans aren\'t available yet. Please try again in a moment.');
+      return;
+    }
 
     setIsUploading(true);
     setUploadStatus('idle');
+    setUploadError(null);
 
     try {
+      // Keep the payload strictly to the documented submit-proof contract:
+      // plan_id, amount, screenshot, transaction_id, payment_method, notes.
+      // Off-contract fields (e.g. the legacy `proof` / `payment_type` names)
+      // can trigger a 500 on the backend, so never send them here.
       const formData = new FormData();
-      formData.append('proof', selectedFile);
-      formData.append('payment_type', 'premium_subscription');
+      if (premiumPlan?.id != null) formData.append('plan_id', String(premiumPlan.id));
+      if (premiumPlan?.price != null) formData.append('amount', String(premiumPlan.price));
+      formData.append('screenshot', selectedFile);
 
-      await apiClient.payment.submitProof(formData);
+      // Use paymentApi.submitPaymentProof (api.ts → buildError), which reads
+      // the raw body and tolerates HTML 500 pages while still setting
+      // error.status (the removed apiClient.payment.submitProof used fetchAPI,
+      // which parsed JSON first and lost .status on non-JSON error bodies).
+      await paymentApi.submitPaymentProof(formData);
       setUploadStatus('success');
+      // A payment is now pending — refresh the banner immediately.
+      setPendingRetryKey((k) => k + 1);
       setTimeout(() => {
         setIsPremiumModalOpen(false);
         setUploadStatus('idle');
         setSelectedFile(null);
         setPreviewUrl(null);
       }, 2000);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
       setUploadStatus('error');
+      setUploadError(paymentErrorMessage(err, 'Failed to upload. Please try again.'));
     } finally {
       setIsUploading(false);
     }
@@ -282,7 +401,9 @@ export default function StudentProfile() {
         email: formData.email,
         phone: formData.phone,
         telegram_username: formData.telegramId,
+        department_id: formData.departmentId,
         department: formData.department,
+        university_id: formData.universityId,
         university: formData.university,
         preferences: formData.preferredCategories,
       });
@@ -292,6 +413,12 @@ export default function StudentProfile() {
         email: formData.email,
         phone_number: formData.phone,
         telegram_username: formData.telegramId,
+        // Primary: stable ids of the selected options. Names remain as a
+        // fallback for the backend so edits survive backend renames. The ids
+        // are only sent when actually resolved — omitting a null id is a
+        // no-op for the stored id instead of a destructive null write.
+        ...(formData.departmentId != null ? { department_id: formData.departmentId } : {}),
+        ...(formData.universityId != null ? { university_id: formData.universityId } : {}),
         department: formData.department,
         department_name: formData.department,
         university: formData.university,
@@ -353,6 +480,13 @@ export default function StudentProfile() {
               </button>
             )}
           </div>
+
+          {/* Pending Payment Banner — shows submission status without leaving the profile */}
+          <PendingPaymentBanner
+            refreshKey={pendingRetryKey}
+            onPendingChange={setPendingPayment}
+            className="mx-4"
+          />
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -439,7 +573,49 @@ export default function StudentProfile() {
                     </p>
                   </div>
 
-                  {/* Department */}
+                  {/* Exam Category Preferences — checkboxes that also drive
+                      the department filter below (exactly one checked category
+                      narrows the list). */}
+                  <div>
+                    <label className="block text-sm font-medium text-black mb-2">
+                      Exam Category Preferences
+                    </label>
+                    <p className="text-xs text-gray-500 mb-3">
+                      Select the exam categories you're interested in. You'll receive
+                      notifications about new content in these categories. Choosing
+                      exactly one category filters the department list below.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {allCategories.map((category) => {
+                        const checked =
+                          formData.preferredCategories.includes(category);
+                        return (
+                          <label
+                            key={category}
+                            className={`flex items-center gap-2 p-2.5 rounded-lg border-2 text-xs font-medium transition cursor-pointer ${
+                              checked
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-gray-300 bg-white text-gray-700 hover:border-primary'
+                            } ${!isEditing ? 'cursor-default' : 'cursor-pointer'}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => isEditing && handleCategoryToggle(category)}
+                              disabled={!isEditing}
+                              className="w-3.5 h-3.5 accent-primary"
+                            />
+                            {category}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs text-primary mt-2">
+                      <strong>{formData.preferredCategories.length}</strong> categories selected
+                    </p>
+                  </div>
+
+                  {/* Department — filtered by the selected exam category */}
                   <div>
                     <label className="block text-sm font-medium text-black mb-2">
                       Department
@@ -448,11 +624,24 @@ export default function StudentProfile() {
                       <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                       <select
                         value={formData.department}
-                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          // Resolve the selected option's id so the save payload
+                          // can send department_id (stable across renames).
+                          const dept =
+                            departments.find((d) => d.name === name) || null;
+                          setFormData({
+                            ...formData,
+                            department: dept?.name ?? '',
+                            departmentId: dept?.id ?? null,
+                          });
+                        }}
                         className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
                         disabled={!isEditing}
                       >
-                        <option value="">Select your department</option>
+                        <option value="">
+                          {departmentsLoading ? 'Loading departments…' : 'Select your department'}
+                        </option>
                         {departments.map((dept) => (
                           <option key={String(dept.id)} value={dept.name}>
                             {dept.name}
@@ -460,6 +649,13 @@ export default function StudentProfile() {
                         ))}
                       </select>
                     </div>
+                    <p className="text-xs text-gray-500 mt-2">
+                      {formData.preferredCategories.length === 1
+                        ? `Showing departments for ${formData.preferredCategories[0]}.`
+                        : formData.preferredCategories.length > 1
+                          ? 'Select exactly one category to filter departments.'
+                          : 'Select a category above to filter departments.'}
+                    </p>
                   </div>
 
                   {/* University */}
@@ -471,7 +667,17 @@ export default function StudentProfile() {
                       <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                       <select
                         value={formData.university}
-                        onChange={(e) => setFormData({ ...formData, university: e.target.value })}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          // Resolve the selected option's id so the save payload
+                          // can send university_id (stable across renames).
+                          const uni = universities.find((u) => u.name === name);
+                          setFormData({
+                            ...formData,
+                            university: name,
+                            universityId: uni ? uni.id : null,
+                          });
+                        }}
                         className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
                         disabled={!isEditing}
                       >
@@ -487,41 +693,6 @@ export default function StudentProfile() {
                 </div>
               </div>
 
-              {/* Exam Preferences */}
-              <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
-                <div className="flex items-center gap-2 mb-6">
-                  <BookOpen className="w-6 h-6 text-primary" />
-                  <h2 className="text-xl font-bold text-black">Exam Category Preferences</h2>
-                </div>
-                
-                <p className="text-sm text-gray-600 mb-4">
-                  Select the exam categories you're interested in. You'll receive notifications about new content in these categories.
-                </p>
-
-                <div className="grid grid-cols-2 gap-3">
-                  {allCategories.map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      onClick={() => isEditing && handleCategoryToggle(category)}
-                      disabled={!isEditing}
-                      className={`p-4 rounded-lg border-2 font-medium text-sm transition ${
-                        formData.preferredCategories.includes(category)
-                          ? 'border-primary bg-primary text-white'
-                          : 'border-gray-300 bg-card-bg text-gray-700 hover:border-primary'
-                      } ${!isEditing ? 'cursor-default' : 'cursor-pointer'}`}
-                    >
-                      {category}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-4 p-4 bg-primary/10 border border-primary/20 rounded-lg">
-                  <p className="text-sm text-primary">
-                    <strong>{formData.preferredCategories.length}</strong> categories selected
-                  </p>
-                </div>
-              </div>
 
               {/* Action Buttons */}
               {isEditing && (
@@ -599,9 +770,19 @@ export default function StudentProfile() {
                 >
                   Checking…
                 </button>
+              ) : pendingPayment ? (
+                <Link
+                  href="/student/premium"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-bold transition shadow-lg shadow-amber-500/20 relative z-10"
+                >
+                  <Clock className="w-4 h-4" />
+                  View Payment Status
+                </Link>
               ) : (
                 <button 
                   onClick={() => {
+                    setUploadStatus('idle');
+                    setUploadError(null);
                     setIsPremiumModalOpen(true);
                     if (paymentAccounts.length === 0) {
                       setAccountsLoading(true);
@@ -765,7 +946,7 @@ export default function StudentProfile() {
                   {uploadStatus === 'error' && (
                     <div className="flex items-center gap-2 p-3 bg-rose-50 text-rose-600 rounded-lg text-sm">
                       <AlertCircle className="w-4 h-4" />
-                      Failed to upload. Please try again.
+                      {uploadError || 'Failed to upload. Please try again.'}
                     </div>
                   )}
 
