@@ -1,5 +1,8 @@
 import { apiClient } from "@shared/lib/apiClient";
 import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import { mapProgressMetrics, type StudentProgressMetrics } from "./progressMetrics";
+
+export type { StudentProgressMetrics } from "./progressMetrics";
 
 export interface StudyPlanCreatePayload {
   title?: string;
@@ -10,15 +13,6 @@ export interface StudyPlanCreatePayload {
   blueprint_id?: number | string;
   exam_date: string;
   daily_hours: number;
-}
-
-export interface StudentProgressMetrics {
-  completed_topics: number;
-  total_topics: number;
-  questions_solved: number;
-  average_accuracy: number;
-  strong_areas: string[];
-  weak_areas: string[];
 }
 
 export interface AdaptiveRevisionItem {
@@ -257,16 +251,7 @@ export const studyPlanApi = {
       const analytics = await apiClient.studyPlan.getAnalyticsOverview();
       const data = analytics.data;
       if (data) {
-        return {
-          // Null-safe: fall back only when the field is missing (null/undefined),
-          // so legitimate 0 values aren't masked by the default fallbacks.
-          completed_topics: data.completed_topics != null ? Number(data.completed_topics) : 120,
-          total_topics: data.total_topics != null ? Number(data.total_topics) : 450,
-          questions_solved: data.questions_solved != null ? Number(data.questions_solved) : 2500,
-          average_accuracy: data.average_accuracy != null ? Math.round(Number(data.average_accuracy)) : 85,
-          strong_areas: (Array.isArray(data.strong_areas) ? data.strong_areas : null) || ["Database Systems", "Software Engineering"],
-          weak_areas: (Array.isArray(data.weak_areas) ? data.weak_areas : null) || ["Operating Systems", "Networking"],
-        };
+        return mapProgressMetrics(data);
       }
     } catch {
       /* fallback */
