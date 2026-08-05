@@ -20,6 +20,11 @@ export default function PaymentProofSubmission({
 }: PaymentProofSubmissionProps) {
   const [formData, setFormData] = useState({
     amount: selectedPlan?.price || "",
+    transactionId: "",
+    paymentMethod: selectedAccount?.account_type === "telebirr" ? "Telebirr"
+      : selectedAccount?.account_type === "bank" ? "Bank Transfer"
+      : selectedAccount?.account_type === "mobile_money" ? "Mobile Money"
+      : "",
     notes: "",
   });
   const [screenshot, setScreenshot] = useState<File | null>(null);
@@ -31,12 +36,10 @@ export default function PaymentProofSubmission({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith("image/")) {
         setError("Please upload an image file (JPG, JPEG, or PNG).");
         return;
       }
-      // Validate file size (4MB max)
       if (file.size > 4 * 1024 * 1024) {
         setError("File size must be less than 4MB.");
         return;
@@ -79,6 +82,13 @@ export default function PaymentProofSubmission({
       submitFormData.append("plan_id", selectedPlan.id.toString());
       submitFormData.append("amount", formData.amount);
       submitFormData.append("screenshot", screenshot);
+      submitFormData.append("payment_account_id", selectedAccount.id.toString());
+      if (formData.transactionId.trim()) {
+        submitFormData.append("transaction_id", formData.transactionId.trim());
+      }
+      if (formData.paymentMethod) {
+        submitFormData.append("payment_method", formData.paymentMethod);
+      }
       if (formData.notes) {
         submitFormData.append("notes", formData.notes);
       }
@@ -139,9 +149,19 @@ export default function PaymentProofSubmission({
           <span className="text-sm font-medium text-gray-900">{selectedPlan?.name}</span>
         </div>
         <div className="flex justify-between">
+          <span className="text-sm text-gray-500">Payment To:</span>
+          <span className="text-sm font-medium text-gray-900">{selectedAccount?.account_holder_name}</span>
+        </div>
+        <div className="flex justify-between">
           <span className="text-sm text-gray-500">Account Number:</span>
           <span className="text-sm font-medium text-gray-900">{selectedAccount?.account_number}</span>
         </div>
+        {selectedAccount?.bank_name && (
+          <div className="flex justify-between">
+            <span className="text-sm text-gray-500">Bank:</span>
+            <span className="text-sm font-medium text-gray-900">{selectedAccount.bank_name}</span>
+          </div>
+        )}
       </div>
 
       {error && (
@@ -165,6 +185,40 @@ export default function PaymentProofSubmission({
             placeholder="199.00"
             required
           />
+        </div>
+
+        {/* Transaction ID */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Transaction ID (Optional)
+          </label>
+          <input
+            type="text"
+            value={formData.transactionId}
+            onChange={(e) => setFormData({ ...formData, transactionId: e.target.value })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+            placeholder="e.g. TXN123456789 or your reference number"
+          />
+          <p className="text-xs text-gray-500 mt-1">Found on your payment receipt or SMS notification</p>
+        </div>
+
+        {/* Payment Method */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Payment Method (Optional)
+          </label>
+          <select
+            value={formData.paymentMethod}
+            onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+          >
+            <option value="">Select payment method</option>
+            <option value="Telebirr">Telebirr</option>
+            <option value="CBE Birr">CBE Birr</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Mobile Money">Mobile Money</option>
+            <option value="Manual">Other / Manual</option>
+          </select>
         </div>
 
         {/* Screenshot Upload */}
