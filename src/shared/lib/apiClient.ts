@@ -1173,8 +1173,8 @@ export const feedbackAPI = {
   submit: async (data: FeedbackData): Promise<any> => fetchAPI('/feedback', { method: 'POST', body: JSON.stringify(data) })
 };
 export const academicAPI = {
-  getColleges: async (): Promise<any> => fetchAPI('/colleges'),
-  getDepartments: async (): Promise<any> => fetchAPI('/departments'),
+  getColleges: async (): Promise<any> => fetchAPI('/colleges/list-all'),
+  getDepartments: async (): Promise<any> => fetchAPI('/departments/list-all'),
   getCollegeDepartments: async (collegeId: number | string): Promise<any> => fetchAPI(`/colleges/${collegeId}/departments`)
 };
 // ============================================================================
