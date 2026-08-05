@@ -48,7 +48,10 @@ export async function GET(request: NextRequest) {
       const data = await response.json();
       return NextResponse.json({ data: data.data || data });
     } else {
-      // Fetch all departments
+      // Fetch department list (server-side filtered + paginated).
+      // The backend /dept-list endpoint ignores page/per_page params and
+      // returns the full list, so slicing happens here in the proxy — the
+      // browser only ever receives one page of departments.
       let response: Response | null = null;
       try {
         response = await fetch(`${BASE_URL}/dept-list`, {
@@ -64,7 +67,55 @@ export async function GET(request: NextRequest) {
       }
 
       const data = await response.json();
-      return NextResponse.json({ data: data.data || data });
+      let departments = Array.isArray(data) ? data : (data.data || []);
+
+      // Optional filters (applied before pagination so counts stay accurate)
+      const categoryId = searchParams.get('exam_category_id') || searchParams.get('category_id');
+      if (categoryId) {
+        departments = departments.filter(
+          (d: any) =>
+            String(d.exam_category_id ?? d.category_id ?? '') === String(categoryId),
+        );
+      }
+
+      const q = (searchParams.get('q') || '').trim().toLowerCase();
+      if (q) {
+        departments = departments.filter((d: any) =>
+          String(d.name || '').toLowerCase().includes(q),
+        );
+      }
+
+      const perPageRaw = searchParams.get('per_page');
+      if (perPageRaw === null) {
+        // Backward compatible: no per_page → return the full (filtered) list.
+        return NextResponse.json({
+          data: departments,
+          pagination: {
+            total: departments.length,
+            per_page: departments.length,
+            current_page: 1,
+            last_page: 1,
+          },
+        });
+      }
+
+      const perPage = Math.max(1, Number(perPageRaw) || 10);
+      const total = departments.length;
+      const lastPage = Math.max(1, Math.ceil(total / perPage));
+      const page = Math.max(1, Number(searchParams.get('page')) || 1);
+      const currentPage = Math.min(page, lastPage);
+      const start = (currentPage - 1) * perPage;
+      const pageItems = departments.slice(start, start + perPage);
+
+      return NextResponse.json({
+        data: pageItems,
+        pagination: {
+          total,
+          per_page: perPage,
+          current_page: currentPage,
+          last_page: lastPage,
+        },
+      });
     }
   } catch (error) {
     console.error('Error fetching departments:', error);
