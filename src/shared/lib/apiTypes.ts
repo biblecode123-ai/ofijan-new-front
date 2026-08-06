@@ -103,6 +103,7 @@ export interface Exam {
   is_premium?: boolean;
   password?: string;
   exam_type?: string;
+  pass_mark?: number;
   created_at?: string;
   createdBy?: User;
 }

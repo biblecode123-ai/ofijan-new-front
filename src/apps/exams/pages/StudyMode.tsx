@@ -211,7 +211,7 @@ export default function StudyMode() {
       return s;
     }, 0);
     const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
-    const PASS_THRESHOLD = 60;
+    const PASS_THRESHOLD = Number(exam?.passMark) || 60;
     const passed = percentage >= PASS_THRESHOLD;
 
     const wrongAnswers = questions

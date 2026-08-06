@@ -405,6 +405,7 @@ export const authAPI: AuthAPI = {
               totalQuestions: questionCount,
               category: typeof exam.category === 'object' ? exam.category.name : exam.category,
               isPremium: Boolean(exam.is_premium),
+              passMark: Number(exam.pass_mark) || null,
               hasGamingMode: true
             } as any
           };
