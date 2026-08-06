@@ -619,6 +619,42 @@ export default function StudyMode() {
                   }}
                   onClearError={() => clearError(currentQuestion.id)}
                 />
+
+                {/* Option Selection Stats */}
+                {questionStats?.option_breakdown && questionStats.option_breakdown.length > 0 && (
+                  <div className="mt-4 bg-gray-50 border border-gray-200 rounded-xl p-5">
+                    <h4 className="font-bold text-gray-800 mb-3 text-sm">How other students answered:</h4>
+                    <div className="space-y-2">
+                      {currentQuestion.options?.map((opt: string, idx: number) => {
+                        const letter = String.fromCharCode(65 + idx);
+                        const optStat = questionStats.option_breakdown.find((o: any) => String(o.option) === String(idx) || String(o.option) === letter || String(o.option) === opt);
+                        const count = optStat?.count || 0;
+                        const total = questionStats.option_breakdown.reduce((sum: number, o: any) => sum + (o.count || 0), 0);
+                        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                        const isCorrectOpt = idx === currentQuestion.correctAnswer;
+                        return (
+                          <div key={idx} className="flex items-center gap-3">
+                            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                              isCorrectOpt ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
+                            }`}>{letter}</span>
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-sm text-gray-700 truncate max-w-[250px]">{opt}</span>
+                                <span className="text-xs font-medium text-gray-500">{count} ({pct}%)</span>
+                              </div>
+                              <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all ${isCorrectOpt ? 'bg-green-500' : 'bg-gray-300'}`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

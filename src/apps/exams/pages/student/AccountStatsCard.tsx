@@ -18,7 +18,7 @@ export default function AccountStatsCard({ dashboardStats }: AccountStatsCardPro
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-600">Member Since</span>
-          <span className="text-sm font-semibold text-black">{dashboardStats?.member_since || 'Jan 2026'}</span>
+          <span className="text-sm font-semibold text-black">{dashboardStats?.member_since || '—'}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-600">Total Exams</span>
@@ -30,7 +30,9 @@ export default function AccountStatsCard({ dashboardStats }: AccountStatsCardPro
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-600">Current Rank</span>
-          <span className="text-sm font-semibold text-primary">#{dashboardStats?.current_rank ?? '-'}</span>
+          <span className="text-sm font-semibold text-primary">
+            {(dashboardStats?.current_rank ?? 0) > 0 ? `#${dashboardStats?.current_rank}` : '—'}
+          </span>
         </div>
       </div>
     </div>

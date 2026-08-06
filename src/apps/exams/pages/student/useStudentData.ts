@@ -37,9 +37,18 @@ const DEFAULT_CATEGORIES = [
   'Mock Exam', 'Exit Exam', 'Model Exam', 'CoC',
 ];
 
+/** "2026-07-01T00:00:00.000000Z" -> "Jul 2026" */
+function formatMemberSince(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
 export function useStudentData() {
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null);
+  const [lastActivityAt, setLastActivityAt] = useState<string | null>(null);
   const [formData, setFormData] = useState<StudentFormData>({
     name: '', email: '', phone: '', telegramId: '',
     department: '', university: '',
@@ -67,10 +76,13 @@ export function useStudentData() {
           apiClient.student.getDashboard(),
         ]);
 
+        let accountCreatedAt = '';
+
         if (profileRes.status === 'fulfilled') {
           const data = profileRes.value.data;
           if (data) {
             const userData = data.user || data;
+            accountCreatedAt = userData.created_at || '';
             const deptVal = typeof userData.department === 'string' ? userData.department : userData.department?.name || userData.department_name || userData.department_id || '';
             const univVal = typeof userData.university === 'string' ? userData.university : userData.university?.name || userData.university_name || userData.university_id || '';
             savedUnivValue = univVal;
@@ -86,17 +98,35 @@ export function useStudentData() {
           }
         }
 
+        // The dashboard endpoint returns a FLAT payload (total_exams_taken,
+        // current_rank, activity_summary.last_activity_at, …). Accept both the
+        // flat shape and any { stats } / { data } wrapper so the numbers shown
+        // on the profile are the real backend values, never fake defaults.
         if (dashRes.status === 'fulfilled') {
-          const stats = dashRes.value.stats;
-          if (stats) {
-            setDashboardStats({
-              member_since: stats.member_since ?? 'Jan 2026',
-              total_exams: stats.total_exams ?? 0,
-              gaming_points: stats.gaming_points ?? 0,
-              current_rank: stats.current_rank ?? 0,
-            });
-          }
+          const raw = (dashRes.value || {}) as any;
+          const stats = raw.stats || raw.data || raw;
+          setDashboardStats({
+            member_since: stats.member_since || formatMemberSince(accountCreatedAt) || '',
+            total_exams: Number(stats.total_exams_taken ?? stats.total_exams ?? stats.totalExamsTaken ?? 0),
+            gaming_points: Number(stats.gaming_points ?? stats.gamingPoints ?? 0),
+            current_rank: Number(stats.current_rank ?? stats.rank ?? 0),
+          });
+          const lastActivity =
+            stats.activity_summary?.last_activity_at ||
+            raw.activity_summary?.last_activity_at ||
+            raw.last_activity_at ||
+            raw.last_login_at ||
+            null;
+          if (lastActivity) setLastActivityAt(lastActivity);
         }
+
+        // Best-effort last activity for the security card (never blocks the page).
+        apiClient.student.getActivitySummary()
+          .then((r: any) => {
+            const ts = r?.data?.last_activity_at || r?.last_activity_at || null;
+            if (ts) setLastActivityAt(ts);
+          })
+          .catch(() => { /* fallback already handled */ });
 
         const catRes = await apiClient.index.getCategories();
         const rawCats = catRes.data || [];
@@ -217,7 +247,7 @@ export function useStudentData() {
   };
 
   return {
-    isLoading, formData, setFormData, dashboardStats,
+    isLoading, formData, setFormData, dashboardStats, lastActivityAt,
     allCategories, categories, departments, departmentsLoading, universities,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit,

@@ -851,12 +851,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       )}
 
-      {/* Top Notice Text matching reference */}
-      <div className="text-center mb-2">
-        <Link href="/login" className="text-xs text-indigo-900 hover:underline">
-          Login for better experiance
-        </Link>
-      </div>
+      {/* Top Notice Text - only for guests */}
+      {!isStudent && (
+        <div className="text-center mb-2">
+          <Link href="/login" className="text-xs text-indigo-900 hover:underline">
+            Login for better experience
+          </Link>
+        </div>
+      )}
 
       {/* Timer Bar styled with the exact red box border layout */}
       {!isStudyMode && (
@@ -889,25 +891,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
             <div>
-              {isStudent && questionStats && (
-                <div className="flex items-center gap-2 mb-3">
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
-                    questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
-                    questionStats.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-700' :
-                    questionStats.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-                    questionStats.difficulty === 'hard' ? 'bg-orange-100 text-orange-700' :
-                    'bg-red-100 text-red-700'
-                  }`}>
-                    <Gauge className="w-3.5 h-3.5" />
-                    {questionStats.difficulty || 'Unknown'}
+              {isStudent && questionStats && questionStats.success_rate !== undefined && (
+                <div className="flex items-center gap-4 mb-3 text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    {questionStats.success_rate}% answered correctly
                   </span>
-                  {questionStats.confidence && (
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${
-                      questionStats.confidence === 'high' ? 'bg-blue-100 text-blue-600' :
-                      questionStats.confidence === 'medium' ? 'bg-gray-100 text-gray-600' :
-                      'bg-gray-50 text-gray-400'
-                    }`}>
-                      {questionStats.confidence}
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-600 font-medium">
+                    <XCircle className="w-3.5 h-3.5" />
+                    {100 - questionStats.success_rate}% answered wrong
+                  </span>
+                  {questionStats.your_attempts > 0 && (
+                    <span className="text-gray-400">
+                      Your attempts: {questionStats.your_attempts} | Last: {questionStats.your_last_result}
                     </span>
                   )}
                 </div>
@@ -953,6 +949,42 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     <p className="text-blue-900 leading-relaxed text-lg">
                       {currentQuestion.explanation}
                     </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Option Selection Stats - show after answer revealed */}
+              {isStudyMode && showFeedback && questionStats?.option_breakdown && questionStats.option_breakdown.length > 0 && (
+                <div className="mt-6 bg-white/80 border border-gray-200 rounded-xl p-5">
+                  <h4 className="font-bold text-gray-800 mb-3 text-sm">How other students answered:</h4>
+                  <div className="space-y-2">
+                    {currentQuestion.options?.map((opt: string, idx: number) => {
+                      const letter = String.fromCharCode(65 + idx);
+                      const optStat = questionStats.option_breakdown.find((o: any) => String(o.option) === String(idx) || String(o.option) === letter || String(o.option) === opt);
+                      const count = optStat?.count || 0;
+                      const total = questionStats.option_breakdown.reduce((sum: number, o: any) => sum + (o.count || 0), 0);
+                      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                      const isCorrectOpt = idx === currentQuestion.correctAnswer;
+                      return (
+                        <div key={idx} className="flex items-center gap-3">
+                          <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                            isCorrectOpt ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
+                          }`}>{letter}</span>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-sm text-gray-700 truncate max-w-[250px]">{opt}</span>
+                              <span className="text-xs font-medium text-gray-500">{count} ({pct}%)</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all ${isCorrectOpt ? 'bg-green-500' : 'bg-gray-300'}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

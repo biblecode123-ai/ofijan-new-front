@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import { Edit2, Save } from 'lucide-react';
+import { Edit2, Save, Crown, Lock } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
@@ -19,7 +19,7 @@ import SecurityCard from './SecurityCard';
 import StaleUniversityBanner from './StaleUniversityBanner';
 
 export default function StudentProfile() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const router = useRouter();
 
   if (!isLoggedIn) {
@@ -35,11 +35,13 @@ export default function StudentProfile() {
   const universitySelectRef = useRef<HTMLSelectElement>(null);
 
   const {
-    isLoading, formData, setFormData, dashboardStats,
+    isLoading, formData, setFormData, dashboardStats, lastActivityAt,
     allCategories, departments, departmentsLoading, universities,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit,
   } = useStudentData();
+
+  const isPremiumUser = user?.is_premium === true;
 
   if (isLoading) {
     return (
@@ -60,10 +62,27 @@ export default function StudentProfile() {
       <Navbar isLoggedIn={isLoggedIn} />
       <div className="flex-1 pt-16 m-4">
         <div className="space-y-6">
-          <div className="flex items-center justify-between mx-4">
-            <div>
-              <h1 className="text-3xl font-bold text-black">My Profile</h1>
+          <div className="flex items-start justify-between mx-4 gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-3xl font-bold text-black">My Profile</h1>
+                {/* Free / Premium badge driven by the backend is_premium flag */}
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
+                    isPremiumUser
+                      ? 'bg-amber-100 text-amber-700 border border-amber-300'
+                      : 'bg-gray-100 text-gray-600 border border-gray-300'
+                  }`}
+                >
+                  {isPremiumUser ? <Crown className="w-3.5 h-3.5" /> : <Lock className="w-3 h-3" />}
+                  {isPremiumUser ? 'Premium' : 'Free Plan'}
+                </span>
+              </div>
               <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>
+              {formData.name && (
+                <p className="mt-2 text-sm font-semibold text-gray-700 truncate">{formData.name}</p>
+              )}
+              {formData.email && <p className="text-xs text-gray-500 truncate">{formData.email}</p>}
             </div>
             {!isEditing && (
               <button
@@ -157,7 +176,7 @@ export default function StudentProfile() {
             <div className="space-y-6">
               <PremiumStatusCard pendingPayment={pendingPayment} onUpgrade={() => setIsPremiumModalOpen(true)} refreshKey={pendingRetryKey} />
               <AccountStatsCard dashboardStats={dashboardStats} />
-              <SecurityCard onChangePassword={() => setIsPasswordModalOpen(true)} />
+              <SecurityCard onChangePassword={() => setIsPasswordModalOpen(true)} lastActivityAt={lastActivityAt} />
             </div>
           </div>
         </div>
