@@ -379,3 +379,56 @@ export const leaderboardApi = {
   getTop: () => fetchApi('/leaderboard/top', { method: 'GET' }),
 };
 
+/**
+ * Tutor Marketplace Endpoints
+ *
+ * Backend module: `routes/api/v1/tutor.php` (prefix `/api/v1`).
+ * - Public: GET /tutors/marketplace, GET /tutors, POST /tutor-requests (+ sub-routes)
+ * - Auth:   POST /tutor-applications, GET /tutor-applications/status, GET /tutor-applications/mine
+ *
+ * All of these live under the versioned base, so they use `fetchApiV1`
+ * (e.g. https://ofijan.barakaagroplc.com/api/v1/tutors/marketplace).
+ */
+export const tutorMarketplaceApi = {
+  /** Browse available tutors + showcased students (public). */
+  getMarketplace: () => fetchApiV1('/tutors/marketplace', { method: 'GET' }),
+  /** List active tutors, optionally filtered by `grade_level` (public). */
+  getTutors: (params?: { grade_level?: string | number; page?: number }) => {
+    const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    return fetchApiV1(`/tutors${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+  /** Submit a request for a tutor — no auth required (Workflow B). */
+  requestTutor: (data: Record<string, unknown>) =>
+    fetchApiV1('/tutor-requests', { method: 'POST', body: JSON.stringify(data) }),
+  /** Fetch request status + recommendations by public ID. */
+  getTutorRequest: (id: number | string) => fetchApiV1(`/tutor-requests/${id}`, { method: 'GET' }),
+  /** Record which tutors the requester prefers. */
+  selectPreferredTutors: (id: number | string, tutorProfileIds: (number | string)[]) =>
+    fetchApiV1(`/tutor-requests/${id}/preferred-tutors`, { method: 'POST', body: JSON.stringify({ tutor_profile_ids: tutorProfileIds }) }),
+  /** Submit a tutor application — auth required (Workflow A: become a tutor). */
+  apply: (data: Record<string, unknown>) =>
+    fetchApiV1('/tutor-applications', { method: 'POST', body: JSON.stringify(data) }),
+  /** Check the authenticated user's application status. */
+  getApplicationStatus: () => fetchApiV1('/tutor-applications/status', { method: 'GET' }),
+  /** Get the authenticated user's own application details. */
+  getMyApplication: () => fetchApiV1('/tutor-applications/mine', { method: 'GET' }),
+};
+
+/**
+ * Tutor Messages Endpoints (auth required — student role).
+ *
+ * Backend: `routes/api/v1/tutor.php` → `TutorController`.
+ * - GET /messages              → paginated messages for the current user
+ * - POST /messages/send        → send a message `{ receiver_id, message }`
+ * - PUT /messages/{id}/read    → mark one message as read
+ */
+export const tutorMessageApi = {
+  /** List the current user's messages (paginated, newest first). */
+  getMyMessages: () => fetchApiV1('/messages', { method: 'GET' }),
+  /** Send a message to a tutor (receiver_id is the tutor's user id). */
+  send: (data: { receiver_id: number | string; message: string }) =>
+    fetchApiV1('/messages/send', { method: 'POST', body: JSON.stringify(data) }),
+  /** Mark a single message as read. */
+  markAsRead: (id: number | string) => fetchApiV1(`/messages/${id}/read`, { method: 'PUT' }),
+};
+

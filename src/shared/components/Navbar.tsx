@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle } from 'lucide-react';
+import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, MessageSquare } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
+import MessagesBell from './MessagesBell';
 
 
 interface NavbarProps {
@@ -116,6 +117,7 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Short Notes', path: '/short-notes' },
     { label: 'Blueprint', path: '/student/blueprint' },
     { label: 'Study Material', path: '/study-materials' },
+    { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
     { label: 'Exams', path: '/student/exam' },
   ];
 
@@ -125,6 +127,7 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
     { label: 'Short Notes', path: '/short-notes' },
+    { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
   ];
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
@@ -315,7 +318,10 @@ export default function Navbar({ userRole }: NavbarProps) {
                   </Link>
                 </div>
               ) : (
-                <div className="flex items-center gap-3 ml-2 relative" ref={userMenuRef}>
+                <div className="flex items-center gap-2 ml-2 relative">
+                  {/* Unread messages bell (desktop) — backend message routes are student-only */}
+                  {user?.role === 'student' && <MessagesBell />}
+                  <div className="flex items-center gap-3 relative" ref={userMenuRef}>
                   <div 
                     className={`flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105 relative ${isUserPage ? 'text-white' : ''}`}
                     onClick={() => setShowUserMenu(!showUserMenu)}
@@ -402,6 +408,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                     </div>
                   )}
                 </div>
+              </div>
               )}
             </div>
 
@@ -571,6 +578,17 @@ export default function Navbar({ userRole }: NavbarProps) {
                   </div>
                 ) : (
                   <div className="space-y-2">
+                    {/* Messages (mobile) — backend message routes are student-only */}
+                    {user?.role === 'student' && (
+<div className="flex items-center justify-between px-2 py-1 bg-white/5 rounded-xl">
+                      <span className="flex items-center gap-3 px-2 text-gray-300 text-sm font-medium">
+                        <MessageSquare className="w-4 h-4" />
+                        Messages
+                      </span>
+                      <MessagesBell />
+                    </div>
+                    )}
+
                     <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
                       {user?.avatar ? (
                         <Image
