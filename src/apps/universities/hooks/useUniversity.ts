@@ -76,7 +76,7 @@ export function useUniversityReviews(universityId: string | undefined, page = 1,
     setError(null);
     try {
       const res = await universityExplorerAPI.getReviews(universityId, page, sort);
-      const payload = res?.data || res;
+      const payload: any = res?.data || res;
       const reviewsList = payload?.reviews || (Array.isArray(payload) ? payload : []);
       setReviews(reviewsList);
       setMeta(res?.meta || null);
