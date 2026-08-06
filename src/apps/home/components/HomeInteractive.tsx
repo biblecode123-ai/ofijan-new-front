@@ -37,7 +37,7 @@ export default function HomeInteractive({
   return (
     <div className="w-full">
       {/* Container with aspect ratio and background color for perceived performance */}
-      <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] -mt-16 relative z-0 bg-black overflow-hidden">
+      <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] landscape:h-screen -mt-16 relative z-0 bg-black overflow-hidden">
         {SLIDES.map((slide, index) => (
           <div
             key={slide}
