@@ -5,6 +5,7 @@ import Image from "next/image";
 import SearchBar from "@shared/components/SearchBar";
 import type { HomepageViewModel } from "../lib/homeTypes";
 import { TrendingUp, Target, Award, Zap } from "lucide-react";
+import HomeMostAttempted from "./HomeMostAttempted";
 
 // Move outside component so it is not re-created on every render
 const SLIDES = [
@@ -146,6 +147,9 @@ export default function HomeInteractive({
 
       {/* Sections */}
       <div className="w-full mt-2 sm:mt-4 md:mt-8 px-2 sm:px-4 md:px-6 lg:px-8 relative z-10">
+        <div key="most-attempted">
+          <HomeMostAttempted exams={data.exams} />
+        </div>
         <div key="departments">{departmentsView}</div>
         {modeCards && <div key="modes">{modeCards}</div>}
       </div>

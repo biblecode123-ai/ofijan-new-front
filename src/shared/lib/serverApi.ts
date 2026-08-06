@@ -6,7 +6,6 @@ import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
 import { buildIndexData, EMPTY_INDEX, type IndexData } from "./indexData";
 import { cookies } from "next/headers";
 import { API_BASE_URL } from './config';
-import { getExamAttemptRanking } from "./examAttempts";
 
 const BASE_URL = API_BASE_URL;
 
@@ -17,9 +16,8 @@ const HOMEPAGE_BUNDLE_PATH =
 /**
  * Optional endpoint returning the most-attempted exams (e.g. "/v1/exams/popular"
  * or "/v1/most-attempted-exams"). When configured, its attempt counts are merged
- * into the exam list so the homepage "Featured Exams" ranks by real attempts.
- * Leave unset when the backend has no such endpoint — ranking then falls back to
- * any attempt-count field the exam payloads already include (or API order).
+ * into the exam list as `attempt_count` for downstream ranking.
+ * Leave unset when the backend has no such endpoint.
  */
 const POPULAR_EXAMS_PATH =
   (process.env.NEXT_PUBLIC_POPULAR_EXAMS_PATH || "")
@@ -170,25 +168,10 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
 
 /**
  * Single aggregated, normalized homepage payload for SSR and /api/homepage.
- *
- * Exams are re-ordered so the most-attempted appear first: the backend exposes
- * no per-exam attempt counts, so the homepage "Featured Exams" slice is ranked
- * by attempts recorded in this app (see /api/exam-attempts).
  */
 export const getHomepageDataServer = cache(async (): Promise<HomepageViewModel> => {
   const index = await getIndexDataServer();
-  const homepage = normalizeHomepage(index);
-
-  const ranking = getExamAttemptRanking();
-  if (ranking.size > 0) {
-    homepage.exams.sort((a, b) => {
-      const rankA = ranking.get(String(a.id)) ?? 0;
-      const rankB = ranking.get(String(b.id)) ?? 0;
-      return rankB - rankA;
-    });
-  }
-
-  return homepage;
+  return normalizeHomepage(index);
 });
 
 /** Server-side data fetching for student dashboard */

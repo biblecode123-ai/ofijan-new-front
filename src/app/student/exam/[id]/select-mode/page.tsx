@@ -7,7 +7,6 @@ import { BookOpen, Gamepad2, FileText, Clock, Users, Trophy } from 'lucide-react
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
-import { trackExamAttempt } from '@shared/lib/trackExamAttempt';
 
 interface Exam {
   id: number;
@@ -208,8 +207,6 @@ const ExamModeSelection: React.FC = () => {
   };
 
   const handleModeSelect = (modeId: string) => {
-    // Count this as an attempt so the homepage Featured Exams reflect real usage.
-    trackExamAttempt(examId);
     // Navigate to the appropriate exam page with mode
     router.push(`/student/exam/${examId}/${modeId}`);
   };

@@ -7,7 +7,6 @@ import {
   X,
 } from "lucide-react";
 import type { HomeExam } from "../lib/homeTypes";
-import { trackExamAttempt } from "@shared/lib/trackExamAttempt";
 
 export default function HomeExamModeModal({
   exam,
@@ -17,8 +16,6 @@ export default function HomeExamModeModal({
   onClose: () => void;
 }) {
   const go = (mode: "study" | "test" | "game") => {
-    // Count this as an attempt so the homepage Featured Exams reflect real usage.
-    trackExamAttempt(exam.id);
     window.location.href = `/exam/${exam.id}?mode=${mode}`;
   };
 
