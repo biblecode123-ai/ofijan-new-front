@@ -47,6 +47,11 @@ export function useUniversityDetail(universityId: string | undefined) {
       .getById(universityId)
       .then((res) => {
         const raw = res?.data || res;
+        if (!raw || !raw.id) {
+          setError('University not found');
+          setUniversity(null);
+          return;
+        }
         setUniversity(normalizeList([raw])[0] || null);
       })
       .catch((err: any) => setError(err?.message || 'University not found'))

@@ -102,11 +102,11 @@ export const universityExplorerAPI = {
   },
 
   getById: async (id: string): Promise<any> => {
-    const res = await fetch(`/api/universities/${id}`);
-    if (!res.ok) {
-      try { return await fetchAPI<any>(`${BASE}/${id}`); } catch { return { data: null }; }
+    try {
+      return await fetchAPI<any>(`${BASE}/${id}`);
+    } catch {
+      return { data: null };
     }
-    return res.json();
   },
 
   getReviews: async (
