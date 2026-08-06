@@ -22,7 +22,6 @@ const fetchAPI = async (endpoint: string, options: RequestInit = {}) => {
     const data = await res.json();
     return { data, success: res.ok };
   } catch (err) {
-    console.error(`API Error - ${endpoint}:`, err);
     return { data: null, success: false };
   }
 };
@@ -184,7 +183,6 @@ export default function LandingPage() {
             setCategories(FALLBACK_CATEGORIES);
           }
         } catch (error) {
-          console.error('Error fetching categories:', error);
           // Use fallback categories on error
           setCategories(FALLBACK_CATEGORIES);
         }
@@ -247,7 +245,6 @@ export default function LandingPage() {
             setAllExams(mockExams);
           }
         } catch (error) {
-          console.error('Error fetching exams:', error);
           // Use mock data as fallback
           setAllExams(mockExams);
         }
@@ -351,7 +348,6 @@ export default function LandingPage() {
             ]);
           }
         } catch (error) {
-          console.error('Error fetching testimonials:', error);
           // Set fallback testimonials if all API attempts fail
           setTestimonials([
             {
@@ -395,7 +391,6 @@ export default function LandingPage() {
           setTestimonialsLoading(false);
         }
       } catch(e) {
-        console.error("Error fetching landing data", e);
         // Fallback to predefined categories on error
         setCategories(FALLBACK_CATEGORIES);
       } finally {

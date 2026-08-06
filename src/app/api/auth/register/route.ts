@@ -70,8 +70,7 @@ export async function POST(request: Request) {
     }
 
     return nextResponse;
-  } catch (error) {
-    console.error("Register error:", error);
+  } catch {
     return NextResponse.json({ error: "Network error" }, { status: 500 });
   }
 }

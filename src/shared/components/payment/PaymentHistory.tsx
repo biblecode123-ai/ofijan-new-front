@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { Clock, CheckCircle, XCircle, AlertCircle, Loader2, Eye, Calendar } from "lucide-react";
 import { Payment, PaymentHistoryResponse } from "@/shared/lib/apiTypes";
 import { paymentApi } from "@/shared/lib/api";
@@ -25,7 +26,6 @@ export default function PaymentHistory({ refreshTrigger }: PaymentHistoryProps) 
         setError(null);
       } catch (err) {
         setError("Failed to load payment history. Please try again.");
-        console.error("Error loading payment history:", err);
       } finally {
         setLoading(false);
       }
@@ -199,10 +199,12 @@ export default function PaymentHistory({ refreshTrigger }: PaymentHistoryProps) 
               </button>
             </div>
             <div className="p-4">
-              <img
+              <Image
                 src={`${BACKEND_URL}/storage/${selectedPayment.screenshot}`}
                 alt="Payment screenshot"
-                className="w-full rounded-lg"
+                width={640}
+                height={480}
+                className="w-full rounded-lg object-contain"
               />
             </div>
           </div>

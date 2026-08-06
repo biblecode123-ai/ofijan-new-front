@@ -42,7 +42,7 @@ export async function resolveMissingExamCounts(
       if (r.status === "fulfilled") Object.assign(merged, r.value);
     }
   } catch (error) {
-    console.warn("[resolveMissingExamCounts] failed:", error);
+    // Failed to resolve exam counts - return empty map
   }
   return merged;
 }

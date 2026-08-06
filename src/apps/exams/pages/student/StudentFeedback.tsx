@@ -28,7 +28,7 @@ const profile = await apiClient.student.getProfile();
           setMyFeedback(res.data);
         }
       } catch (e) {
-        console.warn("Could not load real feedback");
+        // Feedback load failed - UI will show empty state
       }
     };
     fetchFeedback();

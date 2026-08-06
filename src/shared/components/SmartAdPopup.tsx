@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import Image from 'next/image';
 import { X, Sparkles, Clock, ChevronRight } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
@@ -206,7 +207,7 @@ export default function SmartAdPopup({
             </div>
           ) : mediaUrl ? (
             <div className="relative h-56 sm:h-64 bg-gray-100">
-              <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+              <Image src={mediaUrl} alt={ad.title} fill className="object-cover" sizes="(max-width: 640px) 100vw, 512px" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
             </div>
           ) : (

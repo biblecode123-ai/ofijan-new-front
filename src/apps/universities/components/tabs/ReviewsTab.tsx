@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import Image from 'next/image';
 import {
   Star,
   MessageSquare,
@@ -116,7 +117,7 @@ function ReviewCard({
       setEditing(false);
       onRefresh();
     } catch (err) {
-      console.error('Failed to update review:', err);
+      // Review update failed - UI will show error state
     } finally {
       setSaving(false);
     }
@@ -128,7 +129,7 @@ function ReviewCard({
       await universityExplorerAPI.deleteReview(universityId, review.id);
       onRefresh();
     } catch (err) {
-      console.error('Failed to delete review:', err);
+      // Review delete failed
     }
   };
 
@@ -137,7 +138,7 @@ function ReviewCard({
       await universityExplorerAPI.markHelpful(universityId, review.id);
       onRefresh();
     } catch (err) {
-      console.error('Failed to mark helpful:', err);
+      // Mark helpful failed
     }
   };
 
@@ -190,7 +191,7 @@ function ReviewCard({
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-[#594fb6]/10 rounded-full flex items-center justify-center text-[#594fb6] font-bold text-sm">
             {review.user?.avatar ? (
-              <img src={review.user.avatar} alt="" className="w-10 h-10 rounded-full object-cover" />
+              <Image src={review.user.avatar} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover" />
             ) : (
               review.user?.name?.charAt(0)?.toUpperCase() || 'S'
             )}

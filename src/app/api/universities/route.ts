@@ -48,8 +48,7 @@ export async function GET() {
       .filter((u) => u.name);
 
     return NextResponse.json({ data: universities });
-  } catch (error) {
-    console.error('Error fetching universities:', error);
+  } catch {
     return NextResponse.json({ data: [] }, { status: 500 });
   }
 }

@@ -27,9 +27,7 @@ export function useDashboardStats() {
     {
       revalidateOnFocus: false,
       dedupingInterval: 60000, // 1 minute cache
-      onError: (err) => {
-        console.warn('Dashboard stats error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );
@@ -49,9 +47,7 @@ export function usePerformance() {
     {
       revalidateOnFocus: false,
       dedupingInterval: 60000,
-      onError: (err) => {
-        console.warn('Performance data error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );
@@ -66,9 +62,7 @@ export function useTopics() {
     {
       revalidateOnFocus: false,
       dedupingInterval: 120000, // 2 minute cache for topics
-      onError: (err) => {
-        console.warn('Topics data error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );
@@ -83,9 +77,7 @@ export function useQuestionAnalysis() {
     {
       revalidateOnFocus: false,
       dedupingInterval: 300000, // 5 minute cache
-      onError: (err) => {
-        console.warn('Question analysis error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );
@@ -100,9 +92,7 @@ export function useActivity() {
     {
       revalidateOnFocus: true,
       dedupingInterval: 30000, // 30 second cache
-      onError: (err) => {
-        console.warn('Activity summary error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );
@@ -119,9 +109,7 @@ export function useTopPlayers(limit = 10) {
     {
       revalidateOnFocus: false,
       dedupingInterval: 300000, // 5 minute cache
-      onError: (err) => {
-        console.warn('Leaderboard error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );
@@ -138,9 +126,7 @@ export function useDailyQuizzes() {
     {
       revalidateOnFocus: false,
       dedupingInterval: 600000, // 10 minute cache
-      onError: (err) => {
-        console.warn('Daily quizzes error:', err);
-      },
+      onError: () => {},
       shouldRetryOnError: false,
     }
   );

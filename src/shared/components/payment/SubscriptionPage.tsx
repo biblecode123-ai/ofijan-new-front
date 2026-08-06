@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -1052,10 +1053,12 @@ export default function SubscriptionPage() {
         </div>
 
         {latestPayment?.screenshot && (
-          <img
+          <Image
             src={receiptUrl(latestPayment.screenshot)}
             alt="Submitted receipt"
-            className="max-h-48 mx-auto rounded-xl border border-gray-200 mb-8"
+            width={384}
+            height={192}
+            className="max-h-48 mx-auto rounded-xl border border-gray-200 mb-8 object-contain"
           />
         )}
 

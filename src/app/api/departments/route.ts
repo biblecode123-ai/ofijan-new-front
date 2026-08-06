@@ -118,8 +118,7 @@ export async function GET(request: NextRequest) {
         },
       });
     }
-  } catch (error) {
-    console.error('Error fetching departments:', error);
+  } catch {
     return NextResponse.json({ data: [] }, { status: 500 });
   }
 }

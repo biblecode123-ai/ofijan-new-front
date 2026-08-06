@@ -112,7 +112,6 @@ export default function PaymentProofSubmission({
       } else {
         setError("Failed to submit payment proof. Please try again.");
       }
-      console.error("Error submitting payment proof:", err);
     } finally {
       setLoading(false);
     }

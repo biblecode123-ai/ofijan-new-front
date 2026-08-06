@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { 
   Calendar, MapPin, DollarSign, CheckCircle, ExternalLink, Bell, Settings,
@@ -48,7 +49,7 @@ export default function ScholarshipPage() {
         } catch { /* ignore */ }
 
       } catch (err) {
-        console.error('Failed to fetch scholarships:', err);
+        // Scholarships fetch failed - UI will show empty state
       } finally {
         setLoading(false);
       }
@@ -239,7 +240,7 @@ export default function ScholarshipPage() {
               <div className="space-y-4">
                 {trendingScholarships.map(s => (
                   <div key={s.id} className="flex gap-4 items-center group cursor-pointer p-2 rounded-xl hover:bg-gray-50 transition-colors" onClick={() => setSelectedScholarship(s)}>
-                    <img src={s.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} alt="" className="w-16 h-16 rounded-2xl object-cover shadow-sm group-hover:shadow-md transition-shadow" />
+                    <Image src={s.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} alt="" width={64} height={64} className="w-16 h-16 rounded-2xl object-cover shadow-sm group-hover:shadow-md transition-shadow" />
                     <div className="flex-1 min-w-0">
                       <h4 className="text-sm font-bold text-gray-900 line-clamp-2 group-hover:text-primary transition-colors">{s.title}</h4>
                       <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
@@ -361,9 +362,11 @@ function ScholarshipPost({ scholarship, isSaved, onToggleSave, onOpen }: any) {
       </div>
 
       <div className="relative cursor-pointer overflow-hidden" onClick={onOpen}>
-        <img 
+        <Image 
           src={scholarship.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} 
-          className="w-full h-[320px] object-cover group-hover:scale-105 transition-transform duration-700" 
+          fill
+          className="object-cover group-hover:scale-105 transition-transform duration-700" 
+          sizes="(max-width: 768px) 100vw, 768px"
           alt="" 
         />
         <div className="absolute inset-0 bg-gradient-to-t from-gray-900/60 to-transparent opacity-60"></div>
@@ -421,9 +424,11 @@ function ScholarshipModal({ scholarship, onClose, isSaved, onToggleSave }: any) 
     <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-md z-[200] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200" onClick={onClose}>
       <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[2rem] overflow-hidden flex flex-col shadow-2xl relative animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
         <div className="h-64 sm:h-80 relative shrink-0">
-          <img 
+          <Image 
             src={scholarship.image_url || 'https://images.unsplash.com/photo-1523050853063-bd8012fec046?q=80&w=1470&auto=format&fit=crop'} 
-            className="w-full h-full object-cover" 
+            fill
+            className="object-cover" 
+            sizes="(max-width: 768px) 100vw, 1024px"
             alt={scholarship.title} 
           />
           <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent" />

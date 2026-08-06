@@ -93,7 +93,6 @@ const RealExamMode: React.FC = () => {
         }
         
       } catch (error) {
-        console.error('Error initializing real exam:', error);
         router.push('/student/exam');
       } finally {
         setLoading(false);
@@ -139,7 +138,6 @@ const RealExamMode: React.FC = () => {
     if (!examStarted || attempt?.status !== 'started') return;
     
     const registerViolation = (reason: string) => {
-      console.warn('Violation detected:', reason);
       setViolations((prev) => {
         const newCount = prev + 1;
         if (newCount === 1) {
@@ -160,7 +158,7 @@ const RealExamMode: React.FC = () => {
         try {
           await document.documentElement.requestFullscreen();
         } catch (e) {
-          console.error('Fullscreen request failed', e);
+          // Fullscreen request failed - continue without fullscreen
         }
       }
     };
@@ -288,7 +286,6 @@ const RealExamMode: React.FC = () => {
       router.push(`/student/exam/${examId}/results`);
       
     } catch (error) {
-      console.error('Error submitting real exam:', error);
       setSubmitting(false);
     }
   };

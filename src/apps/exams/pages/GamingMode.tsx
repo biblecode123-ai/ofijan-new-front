@@ -140,7 +140,7 @@ const [exam, setExam] = useState<Exam | null>(null);
           }
         }
       } catch (e) {
-        console.error("Failed to fetch exam data", e);
+        // Exam data fetch failed - UI will show error state
       } finally {
         setLoading(false);
       }

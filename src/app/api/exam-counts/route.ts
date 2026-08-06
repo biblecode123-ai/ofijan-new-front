@@ -65,8 +65,7 @@ async function fetchTrueCount(examId: string): Promise<number> {
     const total = Number(limitInfo?.total_questions);
     if (Number.isFinite(total) && total > 0) return total;
     return extractQuestionsArray(json).length;
-  } catch (error) {
-    console.warn(`[exam-counts] failed to resolve count for exam ${examId}:`, error);
+  } catch {
     return 0;
   } finally {
     clearTimeout(timeout);

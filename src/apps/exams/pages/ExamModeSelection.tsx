@@ -54,7 +54,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
             examData = examRes.data;
           }
         } catch (e) {
-          console.warn('Student exam fetch failed, trying public API...', e);
+          // Student exam fetch failed - try public API
         }
         
         // Fallback to public exam API
@@ -65,7 +65,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
               examData = fallbackRes.exam;
             }
           } catch (e2) {
-            console.warn('Public exam fallback also failed', e2);
+            // Public exam fallback also failed
           }
         }
 
@@ -102,7 +102,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
             const trueCount = Number(countData?.counts?.[String(examId)] || 0);
             if (trueCount > 0) normalizedExam.totalQuestions = trueCount;
           } catch (e) {
-            console.warn('Failed to resolve question count for exam', examId, e);
+            // Failed to resolve question count - use default
           }
         }
         setExam(normalizedExam);
@@ -116,11 +116,10 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
           );
           setCategory(examCategory || null);
         } catch {
-          console.warn('Failed to fetch categories');
+          // Categories are optional
         }
         
       } catch (err) {
-        console.error('Error fetching exam details:', err);
         setError('Failed to load exam details');
       } finally {
         setLoading(false);

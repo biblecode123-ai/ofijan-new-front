@@ -87,7 +87,6 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         setExamState('instructions');
         
       } catch (err) {
-        console.error('Error fetching exam data:', err);
         setError('Failed to load exam data');
       } finally {
         setLoading(false);
@@ -177,7 +176,6 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         setError('Failed to submit exam');
       }
     } catch (err) {
-      console.error('Error submitting exam:', err);
       setError('Failed to submit exam');
     }
   };

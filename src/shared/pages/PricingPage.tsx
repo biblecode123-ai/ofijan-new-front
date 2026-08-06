@@ -131,7 +131,6 @@ export default function PricingPage() {
           }
         }
       } catch (err) {
-        console.error("Failed to fetch data:", err);
         if (!plans.length) setError("Failed to load pricing. Please try again later.");
       } finally {
         setLoading(false);

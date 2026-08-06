@@ -133,24 +133,6 @@ async function buildError(res: Response, fallbackPrefix: string): Promise<Error>
   // by Next.js, so the logging branch is stripped from production bundles.
   if (status >= 500) {
     error.rawBody = raw;
-    if (process.env.NODE_ENV !== "production") {
-      const diag = (() => {
-        try {
-          JSON.parse(raw); // throws when the body isn't JSON
-          const json = raw.length > 4000
-            ? `${raw.slice(0, 4000)}… (${raw.length} chars)`
-            : raw;
-          return json;
-        } catch {
-          const text = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-          return text ? text.slice(0, 2000) : "(empty body)";
-        }
-      })();
-      console.error(
-        `[api] ${fallbackPrefix} failed with HTTP ${status} — raw response body:`,
-        diag,
-      );
-    }
   }
 
   return error;

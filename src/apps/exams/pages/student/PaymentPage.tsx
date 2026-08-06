@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import { CreditCard, Check, X, ArrowLeft, Loader2 } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { mockExams } from '@/app/data/mockData';
@@ -9,7 +10,7 @@ import { apiClient } from '@shared/lib/apiClient';
 
 export default function PaymentPage() {
   const { examId } = useParams();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [exam, setExam] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -26,7 +27,7 @@ export default function PaymentPage() {
           const examData = (res as any)?.data || (res as any)?.exam || res;
           setExam(examData);
         } catch (e) {
-          console.error("Failed to fetch exam", e);
+          // Exam fetch failed - UI will show error state
         }
       }
       setLoading(false);
@@ -79,7 +80,7 @@ export default function PaymentPage() {
           <div className="text-center">
             <p className="text-xl text-gray-600 mb-4">Exam not found</p>
             <Link
-              to="/student/exam"
+              href="/student/exam"
               className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition"
             >
               Browse Exams
@@ -106,13 +107,13 @@ export default function PaymentPage() {
               </p>
               <div className="space-y-3">
                 <Link
-                  to={`/student/exam/${exam.id}/gaming`}
+                  href={`/student/exam/${exam.id}/gaming`}
                   className="block w-full px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
                 >
                   Start Gaming Mode
                 </Link>
                 <Link
-                  to="/student/exam"
+                  href="/student/exam"
                   className="block w-full px-6 py-3 bg-gray-100 hover:bg-gray-200 text-black rounded-lg font-semibold transition"
                 >
                   Back to Exams
@@ -147,7 +148,7 @@ export default function PaymentPage() {
                   Try Again
                 </button>
                 <Link
-                  to="/student/exam"
+                  href="/student/exam"
                   className="block w-full px-6 py-3 bg-gray-100 hover:bg-gray-200 text-black rounded-lg font-semibold transition"
                 >
                   Back to Exams
@@ -168,7 +169,7 @@ export default function PaymentPage() {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Back Link */}
           <Link
-            to="/student/exam"
+            href="/student/exam"
             className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-6"
           >
             <ArrowLeft className="w-4 h-4" />

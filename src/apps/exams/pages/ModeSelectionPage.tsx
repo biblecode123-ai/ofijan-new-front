@@ -26,7 +26,7 @@ export default function ModeSelectionPage() {
             examData = examRes.data;
           }
         } catch (e) {
-          console.warn('Student exam fetch failed, trying public...', e);
+          // Student exam fetch failed - try public API
         }
 
         if (!examData) {
@@ -36,7 +36,7 @@ export default function ModeSelectionPage() {
               examData = publicRes.exam;
             }
           } catch (e2) {
-            console.warn('Public exam fetch failed', e2);
+            // Public exam fetch failed
           }
         }
 
@@ -49,7 +49,7 @@ export default function ModeSelectionPage() {
             modesData = (mData as any).modes;
           }
         } catch (e3) {
-          console.warn('Failed to fetch modes, using defaults', e3);
+          // Failed to fetch modes - use defaults
         }
 
         if (examData) {
@@ -70,7 +70,7 @@ export default function ModeSelectionPage() {
               const trueCount = Number(countData?.counts?.[String(examId)] || 0);
               if (trueCount > 0) normalized.totalQuestions = trueCount;
             } catch (e) {
-              console.warn('Failed to resolve question count for exam', examId, e);
+              // Failed to resolve question count - use default
             }
           }
 
@@ -78,7 +78,7 @@ export default function ModeSelectionPage() {
           setAvailableModes(modesData);
         }
       } catch (err) {
-        console.error('Failed to load exam data', err);
+        // Exam data load failed - UI will show error state
       } finally {
         setLoading(false);
       }

@@ -30,7 +30,6 @@ export default function PaymentAccountDisplay({
         setError(null);
       } catch (err) {
         setError("Failed to load payment accounts. Please try again.");
-        console.error("Error loading payment accounts:", err);
       } finally {
         setLoading(false);
       }
@@ -45,7 +44,7 @@ export default function PaymentAccountDisplay({
       setCopiedAccountId(accountId);
       setTimeout(() => setCopiedAccountId(null), 2000);
     } catch (err) {
-      console.error("Failed to copy:", err);
+      // Clipboard write failed - silently ignore
     }
   };
 

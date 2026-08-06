@@ -205,7 +205,6 @@ export default function AdminFeedback() {
           feedbackId={responseModal}
           onClose={() => setResponseModal(null)}
           onSubmit={(response) => {
-            console.log('Admin response:', response);
             setResponseModal(null);
           }}
         />

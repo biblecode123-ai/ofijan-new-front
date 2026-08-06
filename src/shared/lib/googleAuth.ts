@@ -78,7 +78,6 @@ export const initiateGoogleAuth = () => {
       });
     })
     .catch(error => {
-      console.error('Backend connection error:', error);
       throw new Error('Unable to connect to the authentication server. Please try again later.');
     });
 };
@@ -154,7 +153,6 @@ export const unlinkGoogleAccount = async (token: string) => {
     
     return await response.json();
   } catch (error) {
-    console.error('Unlink Google account error:', error);
     throw error;
   }
 };
@@ -177,7 +175,6 @@ export const checkGoogleLink = async (googleEmail: string, token: string) => {
     
     return await response.json();
   } catch (error) {
-    console.error('Check Google link error:', error);
     throw error;
   }
 };

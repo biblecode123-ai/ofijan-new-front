@@ -27,7 +27,6 @@ export default function RealExamMode({ examId, duration = 3600, questions = [], 
   // Helper: register a violation and act accordingly
   // ------------------------------------------------------------
   const registerViolation = (reason) => {
-    console.warn('Violation detected:', reason);
     setViolations((prev) => {
       const newCount = prev + 1;
       // Send to backend if you have an endpoint (placeholder)
@@ -98,7 +97,7 @@ export default function RealExamMode({ examId, duration = 3600, questions = [], 
         try {
           await examContainerRef.current.requestFullscreen();
         } catch (e) {
-          console.error('Fullscreen request failed', e);
+          // Fullscreen request failed - continue without fullscreen
         }
       }
     };

@@ -29,7 +29,6 @@ export default function PlanSelection({
         setError(null);
       } catch (err) {
         setError("Failed to load plans. Please try again.");
-        console.error("Error loading plans:", err);
       } finally {
         setLoading(false);
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import Image from 'next/image';
 import { X, ChevronRight, ExternalLink } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
@@ -98,7 +99,7 @@ export default function AdFooterBar() {
           {/* Thumbnail */}
           {mediaUrl && (
             <div className="w-12 h-9 sm:w-16 sm:h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 cursor-pointer" onClick={() => handleClick(ad)}>
-              <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+              <Image src={mediaUrl} alt={ad.title} width={64} height={48} className="w-full h-full object-cover" />
             </div>
           )}
 

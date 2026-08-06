@@ -31,7 +31,6 @@ export default function StudentExamsByCategory() {
         try {
           res = await apiClient.auth.student.getExamsByCategory(categorySlug, 1);
         } catch (studentError) {
-          console.warn('Student API failed, trying public API:', studentError);
           // Fallback to public API
           res = await apiClient.exam.getByCategory(categorySlug);
         }
@@ -65,7 +64,6 @@ export default function StudentExamsByCategory() {
           setCategoryName(categorySlug.replace(/-/g, ' '));
         }
       } catch (error) {
-        console.error('Failed to fetch exams by category:', error);
         setExams([]);
         setCategoryName(categorySlug.replace(/-/g, ' '));
       } finally {

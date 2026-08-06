@@ -126,7 +126,6 @@ export default function CategoryFilteredDepartmentPicker({
         onSelectRef.current(list[0] || null);
       }
     } catch (e) {
-      console.warn("Failed to load departments:", e);
       setDepartments([]);
     } finally {
       setLoading(false);

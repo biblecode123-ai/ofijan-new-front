@@ -19,7 +19,7 @@ export default function GamingDashboard() {
         // otherwise default to all real exams as available for gaming mode
         setExams(res.data || []);
       } catch (err) {
-        console.error("Failed to load gaming exams", err);
+        // Gaming exams fetch failed - UI will show empty state
       } finally {
         setIsLoading(false);
       }

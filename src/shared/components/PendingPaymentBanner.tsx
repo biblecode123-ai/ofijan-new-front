@@ -126,7 +126,7 @@ export default function PendingPaymentBanner({
       setBanner(next);
       onPendingChangeRef.current?.(next?.payment ?? null);
     } catch (err) {
-      console.warn("Failed to fetch payment status:", err);
+      // Payment status fetch failed - banner will remain hidden
       if (
         seq !== fetchSeqRef.current ||
         !enabledRef.current ||

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import Image from 'next/image';
 import { X, Minus, Sparkles, GraduationCap, Briefcase, Calendar, BookOpen } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad, AdCategory } from '@shared/lib/apiTypes';
@@ -181,7 +182,7 @@ export default function FloatingOpportunity() {
         <div className="p-4">
           {ad.media_url && (
             <div className="w-full h-32 rounded-xl overflow-hidden mb-3 bg-gray-100 cursor-pointer" onClick={handleClick}>
-              <img src={ad.media_url} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+              <Image src={ad.media_url} alt={ad.title} width={320} height={128} className="w-full h-full object-cover" />
             </div>
           )}
           <h4 className="font-bold text-gray-900 text-sm leading-snug mb-1">{ad.title}</h4>

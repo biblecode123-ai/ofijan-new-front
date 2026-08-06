@@ -25,7 +25,6 @@ export default function PaymentStatusPage() {
           setPayments(response.payments);
         }
       } catch (err) {
-        console.error('Failed to fetch payment status:', err);
         setError('Failed to load payment status');
       } finally {
         setLoading(false);

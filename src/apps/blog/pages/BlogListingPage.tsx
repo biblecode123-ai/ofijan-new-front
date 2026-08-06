@@ -129,7 +129,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
         alert('Link copied to clipboard!');
       }
     } catch (err) {
-      console.error('Error sharing:', err);
+      // Share failed - silently ignore
     }
   };
 
@@ -335,7 +335,7 @@ const BlogListingPage: React.FC = () => {
         setCategories(fallbacks);
       }
     } catch (err) {
-      console.error('Error fetching categories:', err);
+      // Categories fetch failed - use fallbacks
       const fallbacks = [
         { id: 'academics', name: 'Academics', slug: 'academics', posts_count: 0 },
         { id: 'english', name: 'English Language', slug: 'english-language', posts_count: 0 },
@@ -370,7 +370,7 @@ const BlogListingPage: React.FC = () => {
       setPosts((prev: Post[]) => append ? [...prev, ...data] : data);
       setHasMore(data.length >= 10);
     } catch (err) {
-      console.error('Error fetching posts:', err);
+      // Posts fetch failed - UI will show empty state
       setHasMore(false);
     } finally {
       setLoading(false);
@@ -384,7 +384,7 @@ const BlogListingPage: React.FC = () => {
       const res = await apiClient.ads.getActiveAds();
       if (res?.data) setAds(res.data);
     } catch (e) {
-      console.warn('Ads API fetch failed or not reachable:', e);
+      // Ads API fetch failed - silently ignore
     }
   }, []);
 

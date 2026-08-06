@@ -577,7 +577,7 @@ export function useNotifications() {
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (err) {
-      console.error('Failed to mark notification as read', err);
+      // Silently fail - notification read status is non-critical
     }
   }, []);
 
@@ -587,7 +587,7 @@ export function useNotifications() {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
     } catch (err) {
-      console.error('Failed to mark all notifications as read', err);
+      // Silently fail - notification read status is non-critical
     }
   }, []);
 

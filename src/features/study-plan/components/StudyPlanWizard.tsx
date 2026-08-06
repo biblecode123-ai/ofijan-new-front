@@ -159,7 +159,6 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
         }
       }
     } catch (e) {
-      console.warn('Failed to load blueprint:', e);
       setBlueprintError('Could not load blueprint data for this department.');
     }
     setLoadingBlueprint(false);
@@ -198,7 +197,6 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
         }
       }
     } catch (e) {
-      console.warn('Failed to load courses:', e);
       setBlueprintError('Could not load course data for this department.');
     }
     setLoadingBlueprint(false);
@@ -245,7 +243,6 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
       if (onCompleted) onCompleted();
       else router.push('/student/study-plan/today');
     } catch (err) {
-      console.error('Plan generation error:', err);
       if (onCompleted) onCompleted();
       else router.push('/student/study-plan/today');
     }

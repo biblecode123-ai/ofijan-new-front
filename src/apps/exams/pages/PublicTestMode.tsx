@@ -167,7 +167,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           }
         }
       } catch (error: any) {
-        console.error("Error in fetchExamData:", error);
+        // Exam data fetch failed - UI will show error state
       } finally {
         setIsLoading(false);
       }
@@ -304,7 +304,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         const attemptId = (window as any)._currentAttemptId || exam.id;
         await apiClient.student.finishExamAttempt(attemptId, submissionPayload);
       } catch (e) {
-        console.warn("Failed to silently sync results", e);
+        // Silent sync failed - continue
       }
     }
 
@@ -365,7 +365,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         (window as any)._currentAttemptId = attemptRes.attempt.id;
                       }
                     } catch (e) {
-                      console.warn("Could not start official attempt tracker", e);
+                      // Official attempt tracker failed to start
                     }
                   }
                 }}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { apiClient } from '@shared/lib/apiClient';
 import { Download, Search, FileText, Lock, Layout } from 'lucide-react';
 import Loader from '@shared/components/Loader';
@@ -141,10 +142,12 @@ export default function TemplatesPage() {
               <div key={template.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 group">
                 <div className="aspect-video relative overflow-hidden bg-gray-100">
                   {template.preview_images?.[0] || template.thumbnail ? (
-                    <img 
+                    <Image 
                       src={template.preview_images?.[0] || template.thumbnail} 
                       alt={template.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
