@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -16,15 +16,34 @@ import {
   User,
 } from "lucide-react";
 import { useBlueprintTree } from "@features/blueprint/hooks";
-import type { BlueprintCourse } from "@shared/lib/apiTypes";
+import type { Blueprint, BlueprintCourse } from "@shared/lib/apiTypes";
 import ThemeAccordion from "./ThemeAccordion";
 
 interface BlueprintTreeProps {
-  blueprintId: number | string;
+  /** Department id — the tree endpoint is department-scoped. */
+  departmentId: number | string;
+  /** Optional blueprint id (e.g. ?bp= from the list page) to preselect an academic year. */
+  initialBlueprintId?: number | string | null;
 }
 
-export default function BlueprintTree({ blueprintId }: BlueprintTreeProps) {
-  const { blueprint, error, isLoading, refresh } = useBlueprintTree(blueprintId);
+export default function BlueprintTree({ departmentId, initialBlueprintId }: BlueprintTreeProps) {
+  const { blueprints, error, isLoading, refresh } = useBlueprintTree(departmentId);
+  const [activeId, setActiveId] = useState<number | string | null>(
+    initialBlueprintId ?? null,
+  );
+
+  // Keep the preselect in sync with ?bp= (e.g. query-only navigation between
+  // academic years), while letting year-chip clicks drive selection after that.
+  useEffect(() => {
+    if (initialBlueprintId != null) setActiveId(initialBlueprintId);
+  }, [initialBlueprintId]);
+
+  // Default to the first blueprint; let the user switch years when the
+  // department has published more than one.
+  const blueprint: Blueprint | null =
+    blueprints.find((b) => String(b.id) === String(activeId)) ||
+    blueprints[0] ||
+    null;
 
   const stats = useMemo(() => {
     if (!blueprint) return { themes: 0, courses: 0, outcomes: 0, totalItems: 0 };
@@ -76,7 +95,7 @@ export default function BlueprintTree({ blueprintId }: BlueprintTreeProps) {
         </div>
         <h4 className="text-sm font-bold text-gray-700">No blueprint found</h4>
         <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
-          This blueprint may have been removed or is not yet published.
+          This department may not have a published blueprint yet.
         </p>
         <Link
           href="/student/blueprint"
@@ -100,6 +119,26 @@ export default function BlueprintTree({ blueprintId }: BlueprintTreeProps) {
         <ChevronRight className="w-3 h-3" />
         <span className="text-gray-700">Blueprint Details</span>
       </div>
+
+      {/* Academic year selector (multiple blueprints per department) */}
+      {blueprints.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Academic year:</span>
+          {blueprints.map((bp) => (
+            <button
+              key={bp.id}
+              onClick={() => setActiveId(bp.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                String(bp.id) === String(blueprint.id)
+                  ? "bg-[#594fb6] text-white border-[#594fb6]"
+                  : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+              }`}
+            >
+              {bp.academic_year_ec || `#${bp.id}`}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Header */}
       <div className="rounded-2xl border border-[#594fb6]/20 bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] p-5">

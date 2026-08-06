@@ -1,10 +1,14 @@
 "use client";
 
 import { use } from "react";
+import { useSearchParams } from "next/navigation";
 import BlueprintTree from "@shared/components/student/blueprint/BlueprintTree";
 
 export default function StudentBlueprintDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const searchParams = useSearchParams();
+  // Optional ?bp= preselection from the blueprint list (academic year).
+  const initialBlueprintId = searchParams.get("bp");
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -44,7 +48,7 @@ export default function StudentBlueprintDetailPage({ params }: { params: Promise
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        <BlueprintTree blueprintId={id} />
+        <BlueprintTree departmentId={id} initialBlueprintId={initialBlueprintId} />
       </div>
     </main>
   );

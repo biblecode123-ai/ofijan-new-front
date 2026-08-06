@@ -84,6 +84,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
   // Step 5: Generating
   const [generating, setGenerating] = useState(false);
   const [genPhase, setGenPhase] = useState(0);
+  const [genError, setGenError] = useState('');
   const PHASES = [
     'Analyzing blueprint & course weights...',
     'Calculating priority scores...',
@@ -219,6 +220,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
 
   const handleGeneratePlan = async () => {
     setGenerating(true);
+    setGenError('');
     setStep(5);
 
     for (let i = 0; i < PHASES.length; i++) {
@@ -240,12 +242,21 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
         weekly_schedule: weeklySchedule,
       });
 
+      setGenerating(false);
       if (onCompleted) onCompleted();
       else router.push('/student/study-plan/today');
     } catch (err) {
-      if (onCompleted) onCompleted();
-      else router.push('/student/study-plan/today');
+      // Backend rejection (validation, 422, …) — show it instead of silently
+      // navigating away. Network failures fall back client-side inside
+      // createStudyPlan, so reaching this branch means the API answered.
+      setGenerating(false);
+      setGenError(err instanceof Error ? err.message : 'Could not create your study plan. Please try again.');
     }
+  };
+
+  const retryGenerate = () => {
+    setGenError('');
+    setStep(4);
   };
 
   if (loading) {
@@ -837,6 +848,31 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
                   <span className="text-sm">{phase}</span>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 5: Generation error */}
+        {step === 5 && !generating && genError && (
+          <div className="py-14 text-center">
+            <div className="w-16 h-16 bg-red-100 rounded-3xl flex items-center justify-center mx-auto mb-5">
+              <AlertTriangle className="w-8 h-8 text-red-500" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">We couldn&apos;t create your study plan</h3>
+            <p className="text-sm text-red-600 max-w-md mx-auto mb-6">{genError}</p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={retryGenerate}
+                className="px-5 py-2.5 border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold rounded-xl text-sm transition-colors"
+              >
+                ← Back to Schedule
+              </button>
+              <button
+                onClick={handleGeneratePlan}
+                className="px-5 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white font-bold rounded-xl text-sm transition-colors"
+              >
+                Try Again
+              </button>
             </div>
           </div>
         )}

@@ -18,8 +18,11 @@ export default function StudentBlueprintPage() {
   const [selectedDept, setSelectedDept] = useState<{ id: number | string; name: string; college?: string | null } | null>(null);
   const { blueprints, isLoading: loadingBlueprints, error: blueprintError } = useDepartmentBlueprints(selectedDept?.id ?? null);
 
-  const handleSelectBlueprint = (id: number) => {
-    router.push(`/student/blueprint/${id}`);
+  // The detail page is department-scoped (the tree endpoint takes a
+  // departmentId). Preserve the clicked blueprint so the roadmap preselects
+  // that academic year.
+  const handleSelectBlueprint = (blueprintId: number | string) => {
+    if (selectedDept) router.push(`/student/blueprint/${selectedDept.id}?bp=${blueprintId}`);
   };
 
   return (

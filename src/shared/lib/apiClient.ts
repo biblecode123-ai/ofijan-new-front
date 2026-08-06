@@ -1238,35 +1238,65 @@ import {
   StudyMasteryEntry,
 } from './apiTypes';
 
+/** Day-of-week index (Carbon: 0=Sunday … 6=Saturday) → day name. */
+const DAY_BY_INDEX = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
 /** Normalize a raw plan object (snake_case/camelCase tolerant). */
 function normalizePlan(raw: any): StudyPlan | null {
   if (!raw || typeof raw !== 'object') return null;
   const planId = raw.id ?? raw.plan_id;
   if (!planId) return null;
+
+  // Backend StudyPlanResource exposes purpose_label/exam_type as the human
+  // goal ('Exit Exam'), daily_study_goal in minutes, and availabilities[] for
+  // the weekly schedule.
+  const goalType = raw.goal_type || raw.purpose_label || raw.exam_type || undefined;
+  const dailyHours = Number(
+    raw.daily_hours ??
+      (raw.daily_study_goal ? Math.round(Number(raw.daily_study_goal) / 60) : 2),
+  );
+
+  let weeklySchedule: StudyPlan['weekly_schedule'] = raw.weekly_schedule;
+  if (!weeklySchedule && Array.isArray(raw.availabilities) && raw.availabilities.length) {
+    weeklySchedule = {};
+    for (const a of raw.availabilities) {
+      const name = DAY_BY_INDEX[Number(a.day_of_week)];
+      if (name) {
+        weeklySchedule[name] = {
+          enabled: true,
+          start: a.start_time || '08:00',
+          end: a.end_time || '18:00',
+        };
+      }
+    }
+  }
+
   return {
     id: planId,
     student_id: raw.student_id ?? 0,
     blueprint_id: raw.blueprint_id ?? null,
     department_id: raw.department_id ?? null,
     department_name: raw.department_name ?? raw.department ?? '',
-    title: raw.title || raw.name || 'My Study Plan',
-    name: raw.name || raw.title,
+    title: raw.title || raw.name || (goalType ? `${goalType} Plan` : 'My Study Plan'),
+    name: raw.name || raw.title || (goalType ? `${goalType} Plan` : 'My Study Plan'),
     description: raw.description,
+    goal_type: goalType,
     exam_date: raw.exam_date ?? raw.target_exam_date ?? null,
     target_exam_date: raw.target_exam_date ?? raw.exam_date ?? null,
-    daily_hours: Number(raw.daily_hours ?? 2),
-    duration_days: Number(raw.duration_days ?? 60),
+    daily_hours: dailyHours,
+    duration_days: Number(raw.duration_days ?? raw.target_study_days ?? 60),
     status: (raw.status || 'active') as StudyPlan['status'],
     start_date: raw.start_date ?? null,
     end_date: raw.end_date ?? null,
-    progress_percentage: raw.progress_percentage ?? raw.progress ?? raw.completion_rate ?? 0,
-    total_tasks: Number(raw.total_tasks ?? raw.tasks_count ?? 0),
+    progress_percentage:
+      raw.progress_percentage ?? raw.overall_progress ?? raw.progress ?? raw.completion_rate ?? 0,
+    total_tasks: Number(raw.total_tasks ?? raw.tasks_count ?? (Array.isArray(raw.tasks) ? raw.tasks.length : 0) ?? 0),
     completed_tasks: Number(raw.completed_tasks ?? raw.completed_tasks_count ?? 0),
     skipped_tasks: Number(raw.skipped_tasks ?? raw.skipped_tasks_count ?? 0),
     pending_tasks: Number(raw.pending_tasks ?? raw.pending_tasks_count ?? 0),
     created_at: raw.created_at,
     updated_at: raw.updated_at,
-    weekly_schedule: raw.weekly_schedule || undefined,
+    weekly_schedule: weeklySchedule || undefined,
   };
 }
 
@@ -1301,23 +1331,53 @@ function normalizeTask(raw: any): StudyPlanTask | null {
 }
 
 export const studyPlanAPI = {
-  /** Student dashboard: active plan + aggregate progress stats. */
+  /** Student dashboard: backend aggregate (active plans, today/upcoming tasks, notifications). */
   getDashboard: async (): Promise<{ data: StudyPlanDashboard }> => {
     const res = await fetchAPI<any>('/study-plans/dashboard');
     const raw = res.data || res;
+    const upcoming = Array.isArray(raw.upcoming_tasks)
+      ? raw.upcoming_tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[]
+      : undefined;
     return {
       data: {
+        active_study_plans: Number(raw.active_study_plans ?? 0),
+        today_tasks: Number(raw.today_tasks ?? 0),
+        upcoming_tasks: upcoming,
+        unread_notifications: Number(raw.unread_notifications ?? 0),
         plan: normalizePlan(raw.plan || raw.active_plan || raw.study_plan || null),
         active_plan: normalizePlan(raw.active_plan || raw.plan || raw.study_plan || null),
-        tasks: Array.isArray(raw.tasks)
-          ? raw.tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[]
-          : undefined,
+        tasks: upcoming,
         stats: raw.stats || {},
       },
     };
   },
+  /** List the current student's plans (GET /study-plans → StudyPlanResource[]). */
+  list: async (): Promise<{ data: StudyPlan[] }> => {
+    const res = await fetchAPI<any>('/study-plans');
+    const list = Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : [];
+    return { data: list.map(normalizePlan).filter(Boolean) as StudyPlan[] };
+  },
   /** Create a new study plan (optionally from a study material document). */
-  create: async (data?: { title?: string; target_exam_date?: string; department_id?: number | string; daily_hours?: number; goal_type?: string; exam_type?: string; blueprint_id?: number | string; chapter_name?: string; topic_name?: string; weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }> }): Promise<{ data: StudyPlan | null }> => {
+  create: async (data?: {
+    title?: string;
+    /** Backend contract: purpose enum (exit_exam | entrance_exam | final_exam | mid_exam | other). */
+    purpose?: string;
+    /** Backend contract: exam_date (Y-m-d). */
+    exam_date?: string;
+    /** Backend contract: weekly availability slots (day_of_week 0=Sun … 6=Sat, H:i times). */
+    availabilities?: { day_of_week: number; start_time: string; end_time: string }[];
+    /** Backend contract: required for entrance_exam (natural | social …). */
+    stream?: string;
+    target_exam_date?: string;
+    department_id?: number | string;
+    daily_hours?: number;
+    goal_type?: string;
+    exam_type?: string;
+    blueprint_id?: number | string;
+    chapter_name?: string;
+    topic_name?: string;
+    weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
+  }): Promise<{ data: StudyPlan | null }> => {
     const res = await fetchAPI<any>('/study-plans', {
       method: 'POST',
       body: JSON.stringify(data || {}),

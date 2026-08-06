@@ -1,5 +1,5 @@
 import { apiClient } from "@shared/lib/apiClient";
-import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { StudyPlan, StudyPlanDashboard, StudyPlanTask } from "@shared/lib/apiTypes";
 import { mapProgressMetrics, type StudentProgressMetrics } from "./progressMetrics";
 
 export type { StudentProgressMetrics } from "./progressMetrics";
@@ -15,7 +15,43 @@ export interface StudyPlanCreatePayload {
   topic_name?: string;
   exam_date: string;
   daily_hours: number;
+  /** Optional stream (natural/social) — required by the backend for entrance exams. */
+  stream?: string;
   weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
+}
+
+/** Map the wizard's human-readable goal to the backend's `purpose` enum. */
+const GOAL_TO_PURPOSE: Record<string, string> = {
+  "Exit Exam": "exit_exam",
+  "Entrance Exam": "entrance_exam",
+  "Final Exam": "final_exam",
+  "Mid Exam": "mid_exam",
+  "Personal Study": "other",
+};
+
+/** Day name → backend day_of_week (Carbon: 0=Sunday … 6=Saturday). */
+const DAY_TO_INDEX: Record<string, number> = {
+  Sunday: 0,
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+};
+
+/** Convert the wizard's weekly_schedule into the backend's availabilities[] contract. */
+function weeklyScheduleToAvailabilities(
+  weeklySchedule?: Record<string, { enabled: boolean; start: string; end: string }>,
+): { day_of_week: number; start_time: string; end_time: string }[] {
+  if (!weeklySchedule) return [];
+  return Object.entries(weeklySchedule)
+    .filter(([, slot]) => slot?.enabled && slot.start && slot.end)
+    .map(([day, slot]) => ({
+      day_of_week: DAY_TO_INDEX[day] ?? 0,
+      start_time: slot.start,
+      end_time: slot.end,
+    }));
 }
 
 export interface AdaptiveRevisionItem {
@@ -30,12 +66,41 @@ const LOCAL_STORAGE_KEY = "ofijan_personalized_study_plan";
 const LOCAL_PROGRESS_KEY = "ofijan_study_plan_progress";
 
 export const studyPlanApi = {
-  /** Check if current student has an active study plan. */
-  getCurrentStudyPlan: async (): Promise<{ plan: StudyPlan | null; tasks: StudyPlanTask[] }> => {
+  /** Check if current student has an active study plan (real backend data). */
+  getCurrentStudyPlan: async (): Promise<{
+    plan: StudyPlan | null;
+    plans: StudyPlan[];
+    tasks: StudyPlanTask[];
+    dashboard?: StudyPlanDashboard;
+  }> => {
     try {
-      const dash = await apiClient.studyPlan.getDashboard();
-      const plan = dash.data.plan || dash.data.active_plan || null;
-      let tasks: StudyPlanTask[] = dash.data.tasks || [];
+      // Real backend data: aggregate dashboard + the student's plan list.
+      const [dashRes, listRes] = await Promise.allSettled([
+        apiClient.studyPlan.getDashboard(),
+        apiClient.studyPlan.list(),
+      ]);
+
+      const dashOk = dashRes.status === "fulfilled" ? dashRes.value.data : undefined;
+      const plans = listRes.status === "fulfilled" ? listRes.value.data : [];
+
+      // Only a genuine network failure (both calls rejected at the fetch layer)
+      // triggers the localStorage fallback below. If the backend answered, we
+      // render the real (possibly empty) state.
+      const bothNetworkErrors =
+        dashRes.status === "rejected" &&
+        listRes.status === "rejected" &&
+        dashRes.reason instanceof TypeError &&
+        listRes.reason instanceof TypeError;
+      if (bothNetworkErrors) throw new TypeError("Network unreachable");
+
+      const plan =
+        plans.find((p) => p.status === "active") ||
+        plans[0] ||
+        dashOk?.plan ||
+        dashOk?.active_plan ||
+        null;
+
+      let tasks: StudyPlanTask[] = dashOk?.upcoming_tasks || dashOk?.tasks || [];
       if (plan && !tasks.length) {
         try {
           const tRes = await apiClient.studyPlan.getTasks(plan.id);
@@ -44,9 +109,21 @@ export const studyPlanApi = {
           /* optional backend endpoint */
         }
       }
-      if (plan) return { plan, tasks };
-    } catch {
-      /* fallback to local storage */
+
+      // The backend list endpoint doesn't eager-load `tasks`, so every plan
+      // reports 0 tasks / 0% progress. Merge the fetched task counts into the
+      // active plan so its card shows real progress.
+      if (plan && tasks.length && !Number(plan.total_tasks)) {
+        const completed = tasks.filter((t) => t.status === "completed").length;
+        plan.total_tasks = tasks.length;
+        plan.completed_tasks = completed;
+        plan.progress_percentage = Math.round((completed / tasks.length) * 100);
+      }
+
+      return { plan, plans, tasks, dashboard: dashOk };
+    } catch (err) {
+      // Only fall back to localStorage on a real network failure.
+      if (!(err instanceof TypeError)) throw err;
     }
 
     if (typeof window !== "undefined") {
@@ -54,14 +131,16 @@ export const studyPlanApi = {
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          if (parsed.plan) return { plan: parsed.plan, tasks: parsed.tasks || [] };
+          if (parsed.plan) {
+            return { plan: parsed.plan, plans: [parsed.plan], tasks: parsed.tasks || [] };
+          }
         } catch {
           /* ignore JSON parse error */
         }
       }
     }
 
-    return { plan: null, tasks: [] };
+    return { plan: null, plans: [], tasks: [] };
   },
 
   /** Create a new personalized study plan with full payload validation and fallback. */
@@ -72,12 +151,17 @@ export const studyPlanApi = {
     let createdPlan: StudyPlan | null = null;
     let createdTasks: StudyPlanTask[] = [];
 
-    // Send complete payload to backend
+    // Send the backend-contract payload: purpose enum + exam_date + availabilities.
     try {
       const res = await apiClient.studyPlan.create({
         title: defaultTitle,
-        target_exam_date: defaultDate,
+        purpose: GOAL_TO_PURPOSE[payload.goal_type] || "other",
+        exam_date: defaultDate,
         department_id: payload.department_id,
+        stream: payload.stream,
+        availabilities: weeklyScheduleToAvailabilities(payload.weekly_schedule),
+        // Legacy keys kept for older consumers; the backend ignores extras.
+        target_exam_date: defaultDate,
         daily_hours: payload.daily_hours || 2,
         goal_type: payload.goal_type || "Exit Exam",
         exam_type: payload.exam_type || payload.goal_type || "Exit Exam",
@@ -96,8 +180,15 @@ export const studyPlanApi = {
           /* tasks generated asynchronously */
         }
       }
-    } catch {
-      /* fallback to client-side generator */
+    } catch (err) {
+      // Fall back to the client-side generator ONLY on a real network failure
+      // (fetch itself threw — TypeError). fetchAPI attaches `.status` to HTTP
+      // errors and rethrows other parse failures, so any backend reply (422
+      // validation, 5xx, malformed body) surfaces to the user instead of being
+      // masked by a fake local plan.
+      const isNetworkError = err instanceof TypeError;
+      if (!isNetworkError) throw err;
+      /* network error → client-side fallback below */
     }
 
     // Fallback: Client-side personalized plan generator (uses weekly schedule)

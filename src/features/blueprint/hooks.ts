@@ -11,7 +11,7 @@ import type { Blueprint } from "@shared/lib/apiTypes";
 const key = {
   departments: () => "blueprint-departments",
   departmentBlueprints: (deptId: number | string) => `blueprint-list-${deptId}`,
-  tree: (bpId: number | string) => `blueprint-tree-${bpId}`,
+  tree: (deptId: number | string) => `blueprint-tree-${deptId}`,
 };
 
 // ---------------------------------------------------------------------------
@@ -35,11 +35,11 @@ async function fetchDepartmentBlueprints(deptId: number | string) {
   return res.data || [];
 }
 
-async function fetchBlueprintTree(blueprintId: number | string) {
-  // The tree endpoint takes departmentId, so we fetch all trees and pick the right one
-  // OR we fetch the single blueprint detail
-  const res = await blueprintAPI.getBlueprint(blueprintId);
-  return res.data || null;
+async function fetchBlueprintTree(departmentId: number | string) {
+  // The tree endpoint is department-scoped and returns every blueprint for the
+  // department fully nested (themes → courses → item distribution → outcomes).
+  const res = await blueprintAPI.getDepartmentTree(departmentId);
+  return res.data || [];
 }
 
 // ---------------------------------------------------------------------------
@@ -74,16 +74,16 @@ export function useDepartmentBlueprints(departmentId: number | string | null) {
   return { blueprints: (data || []) as Blueprint[], error, isLoading, refresh: mutate };
 }
 
-/** Fetch the full blueprint tree (themes → courses → outcomes). */
-export function useBlueprintTree(blueprintId: number | string | null) {
+/** Fetch the full department roadmap — every blueprint (themes → courses → outcomes). */
+export function useBlueprintTree(departmentId: number | string | null) {
   const { data, error, isLoading, mutate } = useSWR(
-    blueprintId ? key.tree(blueprintId) : null,
-    () => fetchBlueprintTree(blueprintId!),
+    departmentId ? key.tree(departmentId) : null,
+    () => fetchBlueprintTree(departmentId!),
     {
       revalidateOnFocus: false,
       dedupingInterval: 120_000,
       errorRetryCount: 1,
     },
   );
-  return { blueprint: data as Blueprint | null, error, isLoading, refresh: mutate };
+  return { blueprints: (data || []) as Blueprint[], error, isLoading, refresh: mutate };
 }
