@@ -87,19 +87,26 @@ export const universityExplorerAPI = {
     if (filters?.region) params.set('region', filters.region);
     if (filters?.city) params.set('city', filters.city);
     const qs = params.toString();
-    try {
-      return await fetchAPI<any>(`/api/universities${qs ? `?${qs}` : ''}`, {}, '');
-    } catch {
-      return { data: [] };
-    }
+    const url = `/api/universities${qs ? `?${qs}` : ''}`;
+    const res = await fetch(url);
+    if (!res.ok) return { data: [] };
+    return res.json();
   },
 
   getBySlug: async (slug: string): Promise<any> => {
-    return fetchAPI<any>(`${BASE}/${slug}`);
+    const res = await fetch(`/api/universities/${slug}`);
+    if (!res.ok) {
+      try { return await fetchAPI<any>(`${BASE}/${slug}`); } catch { return { data: null }; }
+    }
+    return res.json();
   },
 
   getById: async (id: string): Promise<any> => {
-    return fetchAPI<any>(`${BASE}/${id}`);
+    const res = await fetch(`/api/universities/${id}`);
+    if (!res.ok) {
+      try { return await fetchAPI<any>(`${BASE}/${id}`); } catch { return { data: null }; }
+    }
+    return res.json();
   },
 
   getReviews: async (
