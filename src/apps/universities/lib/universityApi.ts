@@ -68,7 +68,7 @@ export const universityExplorerAPI = {
         `${BASE}/${slug}/reviews?page=${page}&sort=${sort}`
       );
     } catch {
-      return { data: [], meta: null, average_rating: 0, total_reviews: 0, rating_distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
+      return { data: [], meta: undefined, average_rating: 0, total_reviews: 0, rating_distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
     }
   },
 

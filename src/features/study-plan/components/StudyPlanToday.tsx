@@ -103,7 +103,7 @@ export default function StudyPlanToday() {
     );
   };
 
-  const taskTypeIcon = (type: string | null) => {
+  const taskTypeIcon = (type: string | null | undefined) => {
     switch (type) {
       case "theory": return <BookOpen className="w-4 h-4" />;
       case "practice": return <Target className="w-4 h-4" />;
@@ -112,7 +112,7 @@ export default function StudyPlanToday() {
     }
   };
 
-  const taskTypeColor = (type: string | null) => {
+  const taskTypeColor = (type: string | null | undefined) => {
     switch (type) {
       case "theory": return "bg-blue-100 text-blue-700";
       case "practice": return "bg-purple-100 text-purple-700";

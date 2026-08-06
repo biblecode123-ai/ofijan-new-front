@@ -9,7 +9,7 @@ import {
   Youtube,
   Linkedin,
 } from 'lucide-react';
-import type { SocialMedia } from '../../lib/universityTypes';
+import type { SocialMedia } from '../lib/universityTypes';
 
 interface SocialMediaSectionProps {
   socialMedia?: SocialMedia;

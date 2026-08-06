@@ -168,12 +168,12 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
       </div>
 
       {/* Image area (if post has media) */}
-      {post.media && post.media.length > 0 && (
+      {post.media && post.media.length > 0 && (post.media[0].media_url || post.media[0].url) && (
         <Link href={`/blog/${post.slug || post.id}`}>
           <div style={styles.imageWrap}>
-            <Image 
-              src={post.media[0].media_url || post.media[0].url} 
-              alt={post.title} 
+            <Image
+              src={post.media[0].media_url || post.media[0].url || ''}
+              alt={post.title}
               fill
               sizes="(max-width: 768px) 100vw, 680px"
               style={styles.postImage}

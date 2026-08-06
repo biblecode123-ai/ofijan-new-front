@@ -23,7 +23,8 @@ export default function PaymentPage() {
       setLoading(true);
       if (examId) {
         try {
-          const res = await apiClient.student.getExam(examId);
+          const examIdStr = Array.isArray(examId) ? examId[0] : examId;
+          const res = await apiClient.student.getExam(examIdStr);
           const examData = (res as any)?.data || (res as any)?.exam || res;
           setExam(examData);
         } catch (e) {

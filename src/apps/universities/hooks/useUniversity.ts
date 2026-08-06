@@ -13,7 +13,7 @@ function normalizeUniversity(raw: any): University {
   const uniName = raw.name_en || raw.name_am || raw.name || raw.college_name || raw.title || 'Unknown';
   const slug = raw.slug || raw.name_en?.toLowerCase().replace(/\s+/g, '-') || raw.id?.toString() || '';
   const instType = raw.institution_type || raw.type || raw.college_type || '';
-  let normalizedType = 'public';
+  let normalizedType: 'public' | 'private' = 'public';
   if (instType) {
     const t = String(instType).toLowerCase();
     if (t === 'private' || t === 'priv' || t === '1' || t === 'true') normalizedType = 'private';

@@ -191,12 +191,14 @@ export default function OpportunitiesPage() {
                     }
                   }}>
                     {mediaUrl && (
-                      <div className="h-40 overflow-hidden bg-gray-100">
-                        <Image src={mediaUrl} alt={ad.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
-                      </div>
-                      <h3 className="font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">{ad.title}</h3>
-                      {ad.description && <p className="text-sm text-gray-500 line-clamp-2">{ad.description}</p>}
-                    </div>
+                      <>
+                        <div className="h-40 overflow-hidden bg-gray-100">
+                          <Image src={mediaUrl} alt={ad.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
+                        </div>
+                        <h3 className="font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">{ad.title}</h3>
+                        {ad.description && <p className="text-sm text-gray-500 line-clamp-2">{ad.description}</p>}
+                      </>
+                    )}
                   </div>
                 );
               })}

@@ -14,7 +14,7 @@ import {
   Eye,
   FileText,
 } from 'lucide-react';
-import type { University } from '../lib/universityTypes';
+import type { University } from '../../lib/universityTypes';
 
 interface OverviewTabProps {
   university: University;

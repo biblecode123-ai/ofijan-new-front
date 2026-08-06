@@ -3,7 +3,7 @@
 import { RefObject } from 'react';
 import { GraduationCap, Building2 } from 'lucide-react';
 
-type FormData = {
+type AcademicFormData = {
   department: string;
   departmentId: number | string | null;
   university: string;
@@ -24,8 +24,8 @@ type University = {
 };
 
 interface AcademicInfoFormProps {
-  formData: FormData;
-  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+  formData: AcademicFormData;
+  setFormData: React.Dispatch<React.SetStateAction<AcademicFormData>>;
   isEditing: boolean;
   departments: Department[];
   departmentsLoading: boolean;

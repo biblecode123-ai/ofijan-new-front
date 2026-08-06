@@ -442,7 +442,7 @@ export default function ReviewsTab({ university }: ReviewsTabProps) {
               review={review}
               universityId={String(university.id)}
               onRefresh={refetch}
-              currentUserId={user?.id}
+              currentUserId={user?.id ? Number(user.id) : undefined}
             />
           ))}
         </div>

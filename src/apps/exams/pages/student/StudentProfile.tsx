@@ -96,7 +96,16 @@ export default function StudentProfile() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
                   <h2 className="text-xl font-bold text-black mb-6">Basic Information</h2>
-                  <PersonalInfoForm formData={formData} setFormData={setFormData} isEditing={isEditing} />
+                  <PersonalInfoForm
+                    formData={{
+                      name: formData.name,
+                      email: formData.email,
+                      phone: formData.phone,
+                      telegramId: formData.telegramId,
+                    }}
+                    setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
+                    isEditing={isEditing}
+                  />
                   <div className="mt-4">
                     <PreferencesSection
                       preferredCategories={formData.preferredCategories}
@@ -107,8 +116,14 @@ export default function StudentProfile() {
                   </div>
                   <div className="mt-4">
                     <AcademicInfoForm
-                      formData={formData}
-                      setFormData={setFormData}
+                      formData={{
+                        department: formData.department,
+                        departmentId: formData.departmentId,
+                        university: formData.university,
+                        universityId: formData.universityId,
+                        preferredCategories: formData.preferredCategories,
+                      }}
+                      setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
                       isEditing={isEditing}
                       departments={departments}
                       departmentsLoading={departmentsLoading}

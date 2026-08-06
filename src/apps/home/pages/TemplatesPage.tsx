@@ -142,8 +142,8 @@ export default function TemplatesPage() {
               <div key={template.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 group">
                 <div className="aspect-video relative overflow-hidden bg-gray-100">
                   {template.preview_images?.[0] || template.thumbnail ? (
-                    <Image 
-                      src={template.preview_images?.[0] || template.thumbnail} 
+                    <Image
+                      src={template.preview_images?.[0] || template.thumbnail || ''}
                       alt={template.title}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-500"

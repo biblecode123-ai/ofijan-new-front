@@ -2,7 +2,7 @@
 
 import { User, Mail, Phone, MessageCircle } from 'lucide-react';
 
-type FormData = {
+type PersonalFormData = {
   name: string;
   email: string;
   phone: string;
@@ -11,8 +11,8 @@ type FormData = {
 };
 
 interface PersonalInfoFormProps {
-  formData: FormData;
-  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+  formData: PersonalFormData;
+  setFormData: React.Dispatch<React.SetStateAction<PersonalFormData>>;
   isEditing: boolean;
 }
 

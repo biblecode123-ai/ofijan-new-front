@@ -22,7 +22,7 @@ import DOMPurify from "dompurify";
  * - `target`/`rel` on links are rewritten by DOMPurify's default hooks so
  *   `target="_blank"` always carries `rel="noopener noreferrer"`.
  */
-const PURIFY_CONFIG: DOMPurify.Config = {
+const PURIFY_CONFIG = {
   ALLOWED_TAGS: [
     "p", "br", "hr",
     "h1", "h2", "h3", "h4", "h5", "h6",
@@ -45,7 +45,7 @@ const PURIFY_CONFIG: DOMPurify.Config = {
 export function sanitizeHtml(html: string): string {
   if (!html) return "";
   try {
-    return DOMPurify.sanitize(html, PURIFY_CONFIG);
+    return String(DOMPurify.sanitize(html, PURIFY_CONFIG as any));
   } catch {
     // Last-resort safety net — never render raw untrusted HTML.
     return html.replace(/<[^>]*>/g, "");

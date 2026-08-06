@@ -10,7 +10,6 @@ import {
   Heart,
   Dumbbell,
   TreePine,
-  Lifestyle,
 } from 'lucide-react';
 import type { University } from '../../lib/universityTypes';
 

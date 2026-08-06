@@ -23,43 +23,43 @@ export default function TravelTab({ travelRoute, distanceFromAddis }: TravelTabP
     );
   }
 
-  const info = travelRoute || {};
+  const info = travelRoute || {} as TravelRoute;
 
   const travelInfo = [
     {
       icon: MapPin,
       label: 'Distance from Addis Ababa',
-      value: info.distance_from_addis !== undefined ? `${info.distance_from_addis} km` : distanceFromAddis !== undefined ? `${distanceFromAddis} km` : null,
+      value: (info as any).distance_from_addis !== undefined ? `${(info as any).distance_from_addis} km` : distanceFromAddis !== undefined ? `${distanceFromAddis} km` : null,
       color: 'bg-blue-50 text-blue-600',
     },
     {
       icon: Clock,
       label: 'Estimated Travel Time',
-      value: info.travel_time,
+      value: (info as any).travel_time,
       color: 'bg-purple-50 text-purple-600',
     },
     {
       icon: Bus,
       label: 'Transportation Types',
-      value: info.transportation_types,
+      value: (info as any).transportation_types,
       color: 'bg-green-50 text-green-600',
     },
     {
       icon: MapPin,
       label: 'Major Transit Cities',
-      value: info.major_transit_cities,
+      value: (info as any).major_transit_cities,
       color: 'bg-amber-50 text-amber-600',
     },
     {
       icon: DollarSign,
       label: 'Estimated Cost',
-      value: info.estimated_cost !== undefined ? `${info.estimated_cost} ETB` : null,
+      value: (info as any).estimated_cost !== undefined ? `${(info as any).estimated_cost} ETB` : null,
       color: 'bg-emerald-50 text-emerald-600',
     },
     {
       icon: Star,
       label: 'Best Travel Option',
-      value: info.best_travel_option,
+      value: (info as any).best_travel_option,
       color: 'bg-rose-50 text-rose-600',
     },
   ];
