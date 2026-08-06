@@ -432,8 +432,8 @@ export default function StudyMode() {
           {/* Question Card */}
           <div className="bg-card-bg border border-gray-200 rounded-xl p-8 mb-6">
             {questionStats && (
-              <div className="flex items-center gap-3 mb-4">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+              <div className="flex items-center gap-2 mb-4 flex-wrap text-xs">
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold ${
                   questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
                   questionStats.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-700' :
                   questionStats.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
@@ -443,18 +443,21 @@ export default function StudyMode() {
                   <Gauge className="w-3.5 h-3.5" />
                   {questionStats.difficulty || 'Unknown'}
                 </span>
-                {questionStats.confidence && (
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    questionStats.confidence === 'high' ? 'bg-blue-100 text-blue-600' :
-                    questionStats.confidence === 'medium' ? 'bg-gray-100 text-gray-600' :
-                    'bg-gray-50 text-gray-400'
-                  }`}>
-                    {questionStats.confidence} confidence
-                  </span>
+                {questionStats.success_rate !== undefined && (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">
+                      <CheckCircle className="w-3.5 h-3.5" />
+                      {questionStats.success_rate}% correct
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-600 font-medium">
+                      <XCircle className="w-3.5 h-3.5" />
+                      {100 - questionStats.success_rate}% wrong
+                    </span>
+                  </>
                 )}
                 {questionStats.your_attempts > 0 && (
-                  <span className="text-xs text-gray-400">
-                    Your attempts: {questionStats.your_attempts} | Last: {questionStats.your_last_result}
+                  <span className="text-gray-400">
+                    Your attempts: {questionStats.your_attempts}
                   </span>
                 )}
               </div>

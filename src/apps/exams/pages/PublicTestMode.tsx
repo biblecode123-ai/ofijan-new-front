@@ -892,18 +892,28 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           {currentQuestion ? (
             <div>
               {isStudent && questionStats && questionStats.success_rate !== undefined && (
-                <div className="flex items-center gap-4 mb-3 text-xs">
+                <div className="flex items-center gap-2 mb-3 flex-wrap text-xs">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold ${
+                    questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
+                    questionStats.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-700' :
+                    questionStats.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                    questionStats.difficulty === 'hard' ? 'bg-orange-100 text-orange-700' :
+                    'bg-red-100 text-red-700'
+                  }`}>
+                    <Gauge className="w-3.5 h-3.5" />
+                    {questionStats.difficulty || 'Unknown'}
+                  </span>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">
                     <CheckCircle className="w-3.5 h-3.5" />
-                    {questionStats.success_rate}% answered correctly
+                    {questionStats.success_rate}% correct
                   </span>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-600 font-medium">
                     <XCircle className="w-3.5 h-3.5" />
-                    {100 - questionStats.success_rate}% answered wrong
+                    {100 - questionStats.success_rate}% wrong
                   </span>
                   {questionStats.your_attempts > 0 && (
                     <span className="text-gray-400">
-                      Your attempts: {questionStats.your_attempts} | Last: {questionStats.your_last_result}
+                      Your attempts: {questionStats.your_attempts}
                     </span>
                   )}
                 </div>
