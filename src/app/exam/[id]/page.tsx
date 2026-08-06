@@ -4,7 +4,9 @@ import React, { useEffect, useState, Suspense, use } from 'react';
 import { useSearchParams } from 'next/navigation';
 import RealExamMode from '@shared/components/RealExamMode';
 import PublicTestMode from '@/apps/exams/pages/PublicTestMode';
+import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { apiClient } from '@shared/lib/apiClient';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 function ExamContent({ id }: { id: string }) {
   const searchParams = useSearchParams();
@@ -12,8 +14,9 @@ function ExamContent({ id }: { id: string }) {
 
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true); 
-  
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+
   const isRealMode = mode === 'real-mode' || mode === 'real-exam';
 
   useEffect(() => {
@@ -27,9 +30,16 @@ function ExamContent({ id }: { id: string }) {
         setLoading(true);
         const examRes: any = await apiClient.exam.getById(id);
         const examData = examRes?.exam || examRes?.data || examRes;
-        
+
         if (examData) {
-          setExam(examData);
+          // The public detail endpoint omits is_premium — resolve it from the
+          // full exam payload (/exams/{id}) so premium exams stay locked.
+          let isPremium = Boolean(examData.is_premium || examData.isPremium);
+          if (!isPremium) {
+            const fullRes: any = await apiClient.student.getExam(id);
+            isPremium = Boolean(fullRes?.data?.isPremium);
+          }
+          setExam({ ...examData, isPremium });
         }
 
         const questionsRes = await apiClient.exam.getQuestions(id, 'test');
@@ -52,6 +62,11 @@ function ExamContent({ id }: { id: string }) {
     loadExam();
   }, [id, isRealMode]);
 
+  // Derive the lock during render from the fetched flag + auth state, so it
+  // self-heals when auth hydrates without re-fetching the exam.
+  const premiumLocked =
+    !!(exam?.isPremium || exam?.is_premium) && !(user?.is_premium === true);
+
   if (isRealMode) {
     if (loading) {
       return (
@@ -60,7 +75,11 @@ function ExamContent({ id }: { id: string }) {
         </div>
       );
     }
-    
+
+    if (premiumLocked) {
+      return <PremiumExamGate examName={exam?.name || exam?.exam_title} backHref="/exams" />;
+    }
+
     return (
       <RealExamMode
         examId={id}

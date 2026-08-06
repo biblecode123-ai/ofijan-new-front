@@ -1,32 +1,52 @@
-# Run Guide — ofijan-exam (Next.js)
+# Run Doc — ofijan-new-front (Next.js)
 
-## How to reproduce artifacts
+## How to reproduce the artifacts
 
-A fresh checkout needs nothing beyond dependencies and a working `.env`-free default.
+A fresh checkout needs only:
 
-1. Install dependencies (the lockfile is `package-lock.json`):
-   ```
-   npm ci --no-audit --no-fund
-   ```
-   Notes:
-   - If `npm ci` fails with `ENOTEMPTY` / `rmdir` errors (a known npm-on-Windows issue with a partially-removed `node_modules`), delete `node_modules` first (`rm -rf node_modules`; if files are locked, retry or close apps watching the folder), then rerun `npm ci`.
-   - The very first install is slow (5–15 min on Windows) — do not kill it early.
-2. No `.env*` files exist in the repo and none are required to run:
-   - API base URL defaults to `https://ofijan.barakaagroplc.com/api` (see `src/shared/lib/config.ts`).
-   - If a local/other backend is needed, create `.env.local` with `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_BACKEND_URL`.
+- `npm install` (or `npm ci`) in the project root — `node_modules` is the only
+  artifact required. There is no `.env.local` or `.env` file to copy; the app
+  reads config from `src/shared/lib/config.ts` and environment variables that
+  have sensible defaults for local dev.
+- The `.freebuff/` directory is local tooling state (gitignored) and is NOT
+  required to run the app.
 
 ## How to run the server
 
-```
-npm run dev
-```
+1. Start the Next.js dev server with Turbopack (default port 3000):
 
-- Default URL: http://localhost:3000
-- Default port: 3000. If it is taken, use `next dev -p <port>` (e.g. `npm run dev -- -p 3001`).
-- ⚠️ Next.js 16 will NOT run two dev servers against the same project directory: if `next dev` is already running on the default port, a second `npm run dev -- -p 3001` exits immediately with "Another next dev server is already running." In that case reuse the existing server (check `netstat -ano | grep :3000` for the PID) instead of starting a new one.
-- Next.js 16 with Turbopack; the first page compile takes ~30–60s. `.next/` is created on first run (it is gitignored).
-- To run detached on Windows (Git Bash):
-  ```
-  nohup npm run dev > .freebuff/preview-<id>.log 2>&1 &
-  ```
-  Confirm it answers: `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000`
+   ```bash
+   npm run dev
+   ```
+
+2. To run on a specific port (e.g. when 3000 is already occupied by a zombie
+   `next` process that no longer answers HTTP):
+
+   ```bash
+   npm run dev -- -p 3001
+   ```
+
+3. Detached (survives the terminal session), with logs:
+
+   ```bash
+   nohup npm run dev -- -p 3001 > .freebuff/preview-<thread>.log 2>&1 &
+   ```
+
+4. Verify it answers before registering the preview:
+
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/
+   ```
+
+   Expect HTTP 200 after ~7s of compile time. Then register the preview with
+   the URL `http://localhost:3001` and the node PID found via
+   `netstat -ano | grep LISTENING | grep :3001`.
+
+Notes:
+
+- Known quirk: port 3000 can hold a dead listener from a crashed earlier
+  session (node `start-server.js` that never answers). Don't kill it blindly —
+  it may belong to another thread; just pick a free port like 3001.
+- First page compile takes a few seconds; later navigations are fast.
+- `next.config.ts` sets a dev CSP with `'unsafe-eval'` — required for
+  Turbopack dev mode.
