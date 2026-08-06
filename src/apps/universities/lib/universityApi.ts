@@ -2,24 +2,79 @@ import { fetchAPI } from '@shared/lib/apiClient';
 import type {
   University,
   UniversityReview,
-  UniversityListResponse,
-  UniversityDetailResponse,
   ReviewsResponse,
   ReviewFormData,
   UniversityFilters,
 } from './universityTypes';
 
 const BASE = '/universities';
-const COLLEGES_BASE = '/colleges';
 
-function extractList(res: any): any[] {
+export function extractList(res: any): any[] {
   if (Array.isArray(res)) return res;
   if (res?.data && Array.isArray(res.data)) return res.data;
   if (res?.data?.data && Array.isArray(res.data.data)) return res.data.data;
   if (res?.universities && Array.isArray(res.universities)) return res.universities;
-  if (res?.colleges && Array.isArray(res.colleges)) return res.colleges;
-  if (res?.data?.colleges && Array.isArray(res.data.colleges)) return res.data.colleges;
   return [];
+}
+
+export function normalizeUniversity(raw: any): University {
+  if (!raw || typeof raw !== 'object') return null as any;
+  const uniName = raw.name_en || raw.name_am || raw.name || raw.title || 'Unknown University';
+  const slug = raw.slug || raw.name_en?.toLowerCase().replace(/\s+/g, '-') || String(raw.id || '');
+  const instType = raw.institution_type || raw.type || '';
+  let normalizedType: 'public' | 'private' = 'public';
+  if (instType) {
+    const t = String(instType).toLowerCase();
+    if (t === 'private' || t === 'priv' || t === '1' || t === 'true') normalizedType = 'private';
+  }
+  return {
+    id: raw.id,
+    name: uniName,
+    slug,
+    short_name: raw.short_name,
+    description: raw.description || raw.about || '',
+    history: raw.history || '',
+    mission: raw.mission || '',
+    vision: raw.vision || '',
+    general_notes: raw.general_notes || raw.notes || '',
+    institution_type: normalizedType,
+    generation: raw.generation || '',
+    logo: raw.logo || raw.image || null,
+    cover_image: raw.cover_image || raw.banner || raw.image || null,
+    city: raw.city || raw.location || '',
+    region: raw.region || raw.state || '',
+    address: raw.address || '',
+    latitude: raw.latitude,
+    longitude: raw.longitude,
+    website: raw.website || '',
+    email: raw.email || '',
+    phone: raw.phone || raw.phone_number || '',
+    distance_from_addis: raw.distance_from_addis,
+    travel_time: raw.travel_time || '',
+    average_rating: Number(raw.average_rating || raw.rating || 0),
+    total_reviews: Number(raw.total_reviews || raw.reviews_count || 0),
+    rating_5_count: raw.rating_5_count,
+    rating_4_count: raw.rating_4_count,
+    rating_3_count: raw.rating_3_count,
+    rating_2_count: raw.rating_2_count,
+    rating_1_count: raw.rating_1_count,
+    campuses_count: raw.campuses_count || raw.campuses?.length || 0,
+    students_on_ofijan: raw.students_on_ofijan || 0,
+    study_plans_count: raw.study_plans_count || 0,
+    exam_attempts_count: raw.exam_attempts_count || 0,
+    is_active: raw.is_active,
+    created_at: raw.created_at || '',
+    updated_at: raw.updated_at || '',
+    campuses: raw.campuses || [],
+    travel_route: raw.travel_route || null,
+    social_media: raw.social_media || null,
+    reviews: raw.reviews || [],
+    related_universities: raw.related_universities || [],
+  };
+}
+
+export function normalizeList(res: any): University[] {
+  return extractList(res).map(normalizeUniversity).filter(Boolean);
 }
 
 export const universityExplorerAPI = {
@@ -33,29 +88,18 @@ export const universityExplorerAPI = {
     if (filters?.city) params.set('city', filters.city);
     const qs = params.toString();
     try {
-      const res = await fetchAPI<any>(`${BASE}${qs ? `?${qs}` : ''}`);
-      const list = extractList(res);
-      if (list.length > 0) return res;
-      throw new Error('empty');
+      return await fetchAPI<any>(`/api/universities${qs ? `?${qs}` : ''}`, {}, '');
     } catch {
-      return await fetchAPI<any>(`${COLLEGES_BASE}/list-all${qs ? `?${qs}` : ''}`);
+      return { data: [] };
     }
   },
 
   getBySlug: async (slug: string): Promise<any> => {
-    try {
-      return await fetchAPI<any>(`${BASE}/${slug}`);
-    } catch {
-      return await fetchAPI<any>(`${COLLEGES_BASE}/${slug}`);
-    }
+    return fetchAPI<any>(`${BASE}/${slug}`);
   },
 
   getById: async (id: string): Promise<any> => {
-    try {
-      return await fetchAPI<any>(`${BASE}/${id}`);
-    } catch {
-      return await fetchAPI<any>(`${COLLEGES_BASE}/${id}`);
-    }
+    return fetchAPI<any>(`${BASE}/${id}`);
   },
 
   getReviews: async (

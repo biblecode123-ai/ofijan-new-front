@@ -1176,11 +1176,6 @@ export const universityAPI = {
   // and different ids), so normalize to the { id, name } shape consumers
   // expect (the profile dropdown maps these directly).
   getUniversities: async (): Promise<{ data: { id: number | string; name: string }[] }> => {
-    // Preferred: the local /api/universities proxy, which strips the heavy
-    // nested payload (campuses, reviews, weather, travel routes — ~82KB) down
-    // to { id, name } server-side so the browser never downloads it. The
-    // proxy returns the exact shape this method already normalizes to, so the
-    // fallback below keeps the mapping for the direct-call path.
     try {
       const res = await fetch('/api/universities');
       if (res.ok) {
@@ -1196,19 +1191,9 @@ export const universityAPI = {
         };
       }
     } catch {
-      /* fall through to the direct backend call */
+      /* fall through */
     }
-
-    const res = await fetchAPI<any>('/universities');
-    const list = Array.isArray(res) ? res : (res?.data ?? []);
-    return {
-      data: (Array.isArray(list) ? list : [])
-        .map((u: any) => ({
-          id: u.id ?? u.name_en ?? u.name,
-          name: u.name_en || u.name_am || u.name || '',
-        }))
-        .filter((u: any) => u.name),
-    };
+    return { data: [] };
   },
   getDepartments: async (): Promise<any> => fetchAPI('/departments/list-all'),
   // Departments for a UNIVERSITY id — the backend exposes this under

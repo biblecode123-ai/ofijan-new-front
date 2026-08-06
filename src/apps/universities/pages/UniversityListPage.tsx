@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
-import { Search, SlidersHorizontal, X, GraduationCap, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Search, SlidersHorizontal, X, GraduationCap, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import UniversityCard from '../components/UniversityCard';
-import { universityExplorerAPI } from '../lib/universityApi';
-import type { University, UniversityFilters } from '../lib/universityTypes';
+import { useUniversityList } from '../hooks/useUniversity';
 import { cn } from '@shared/components/ui/utils';
 
 const tabs = [
@@ -29,73 +28,6 @@ const sortOptions = [
 
 const PER_PAGE = 12;
 
-function normalizeUniversity(raw: any): any {
-  if (!raw || typeof raw !== 'object') return null;
-  const uniName = raw.name_en || raw.name_am || raw.name || raw.college_name || raw.title || 'Unknown University';
-  const slug = raw.slug || raw.name_en?.toLowerCase().replace(/\s+/g, '-') || String(raw.id || '');
-  const instType = raw.institution_type || raw.type || raw.college_type || '';
-  let normalizedType = 'public';
-  if (instType) {
-    const t = String(instType).toLowerCase();
-    if (t === 'private' || t === 'priv' || t === '1' || t === 'true') normalizedType = 'private';
-    else if (t === 'public' || t === 'pub' || t === '0' || t === 'false') normalizedType = 'public';
-  }
-  return {
-    id: raw.id,
-    name: uniName,
-    slug: slug,
-    short_name: raw.short_name,
-    description: raw.description || raw.about || '',
-    history: raw.history || '',
-    mission: raw.mission || '',
-    vision: raw.vision || '',
-    general_notes: raw.general_notes || raw.notes || '',
-    institution_type: normalizedType,
-    generation: raw.generation || '',
-    logo: raw.logo || raw.image || null,
-    cover_image: raw.cover_image || raw.banner || raw.image || null,
-    city: raw.city || raw.location || '',
-    region: raw.region || raw.state || '',
-    address: raw.address || '',
-    latitude: raw.latitude,
-    longitude: raw.longitude,
-    website: raw.website || '',
-    email: raw.email || '',
-    phone: raw.phone || raw.phone_number || '',
-    distance_from_addis: raw.distance_from_addis,
-    travel_time: raw.travel_time || '',
-    average_rating: Number(raw.average_rating || raw.rating || 0),
-    total_reviews: Number(raw.total_reviews || raw.reviews_count || 0),
-    rating_5_count: raw.rating_5_count,
-    rating_4_count: raw.rating_4_count,
-    rating_3_count: raw.rating_3_count,
-    rating_2_count: raw.rating_2_count,
-    rating_1_count: raw.rating_1_count,
-    campuses_count: raw.campuses_count || raw.campuses?.length || 0,
-    students_on_ofijan: raw.students_on_ofijan || 0,
-    study_plans_count: raw.study_plans_count || 0,
-    exam_attempts_count: raw.exam_attempts_count || 0,
-    is_active: raw.is_active,
-    created_at: raw.created_at || '',
-    updated_at: raw.updated_at || '',
-    campuses: raw.campuses || [],
-    travel_route: raw.travel_route || null,
-    social_media: raw.social_media || null,
-    reviews: raw.reviews || [],
-    related_universities: raw.related_universities || [],
-  };
-}
-
-function extractList(res: any): any[] {
-  if (Array.isArray(res)) return res;
-  if (res?.data && Array.isArray(res.data)) return res.data;
-  if (res?.data?.data && Array.isArray(res.data.data)) return res.data.data;
-  if (res?.universities && Array.isArray(res.universities)) return res.universities;
-  if (res?.colleges && Array.isArray(res.colleges)) return res.colleges;
-  if (res?.data?.colleges && Array.isArray(res.data.colleges)) return res.data.colleges;
-  return [];
-}
-
 export default function UniversityListPage() {
   const [activeTab, setActiveTab] = useState('all');
   const [search, setSearch] = useState('');
@@ -103,30 +35,8 @@ export default function UniversityListPage() {
   const [sort, setSort] = useState<string>('name');
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
-  const [allData, setAllData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    universityExplorerAPI
-      .list()
-      .then((res) => {
-        if (cancelled) return;
-        const raw = extractList(res);
-        setAllData(raw.map(normalizeUniversity).filter(Boolean));
-      })
-      .catch((err: any) => {
-        if (cancelled) return;
-        setError(err?.message || 'Failed to load universities');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, []);
+  const { universities: allData, loading, error, refetch } = useUniversityList();
 
   const filtered = useMemo(() => {
     let list = [...allData];
@@ -146,17 +56,17 @@ export default function UniversityListPage() {
     }
 
     if (minRating > 0) {
-      list = list.filter((u) => Math.round(u.average_rating) >= minRating);
+      list = list.filter((u) => Math.round(u.average_rating || 0) >= minRating);
     }
 
     if (sort === 'name') {
       list.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sort === 'rating') {
-      list.sort((a, b) => b.average_rating - a.average_rating);
+      list.sort((a, b) => (b.average_rating || 0) - (a.average_rating || 0));
     } else if (sort === 'distance') {
       list.sort((a, b) => (a.distance_from_addis ?? 9999) - (b.distance_from_addis ?? 9999));
     } else if (sort === 'newest') {
-      list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      list.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
     }
 
     return list;
@@ -330,7 +240,14 @@ export default function UniversityListPage() {
               <X className="w-8 h-8 text-red-500" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Failed to load universities</h3>
-            <p className="text-sm text-gray-500">{error}</p>
+            <p className="text-sm text-gray-500 mb-4">{error}</p>
+            <button
+              onClick={refetch}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] text-white rounded-xl text-sm font-medium hover:bg-[#7c6fd4] transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Try Again
+            </button>
           </div>
         )}
 
