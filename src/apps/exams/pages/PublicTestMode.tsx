@@ -175,7 +175,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     fetchExamData();
   }, [resolvedExamId]);
 
-  const isGuestLimited = !isStudent || limitExceeded;
+  const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
@@ -230,7 +230,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 </div>
                 <h2 className="text-2xl font-bold text-gray-800 mb-2">Daily Limit Reached</h2>
                 <p className="text-xl text-gray-600 mb-6">
-                  You have exceeded your daily practice limit of 3 exams per day.
+                  {isStudent
+                    ? "You have reached your daily practice limit. Upgrade to Premium for unlimited access!"
+                    : "You have exceeded your daily practice limit of 3 exams per day."}
                 </p>
                 <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
                   <h3 className="font-bold text-primary mb-2">Want to take unlimited exams?</h3>
@@ -440,10 +442,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
           <div className="bg-card-bg rounded-xl shadow-2xl p-8 max-w-lg w-full relative z-10 text-center flex flex-col items-center">
-            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">{(limitExceeded && isStudent) ? "Daily limit reached! Upgrade to get unlimited access" : "Login to get the rest of the questions!"}</h3>
+            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">{isStudent ? "Upgrade to get unlimited access to all questions!" : "Login to get the rest of the questions!"}</h3>
             <div className="flex gap-4 w-full max-w-xs justify-center mx-auto">
-              <Link href={(limitExceeded && isStudent) ? "/pricing" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
-                {(limitExceeded && isStudent) ? "Upgrade Now" : "Login Now"}
+              <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
+                {isStudent ? "Upgrade Now" : "Login Now"}
               </Link>
               <button
                 onClick={() => setShowLoginModal(false)}

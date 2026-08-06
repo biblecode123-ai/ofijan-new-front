@@ -315,22 +315,24 @@ const PublicExamModeSelection: React.FC = () => {
           ))}
         </div>
 
-        {/* Help Tip */}
-        <div className="mt-12 bg-white rounded-2xl border border-gray-100 p-8 flex items-start gap-4 shadow-sm">
-          <div className="bg-blue-50 p-3 rounded-xl">
-            <Trophy className="w-6 h-6 text-blue-600" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Quick Tip</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              If you want to save your progress and see detailed explanations for each question, we recommend creating a free account. This allows you to track your improvement over time!
-            </p>
-            <div className="mt-4 flex gap-4">
-              <Link href="/register" className="text-primary font-bold text-sm hover:underline">Create Free Account</Link>
-              <Link href="/login" className="text-gray-500 font-bold text-sm hover:underline">Sign In</Link>
+        {/* Help Tip - only for guests */}
+        {!(typeof window !== 'undefined' && !!localStorage.getItem('token')) && (
+          <div className="mt-12 bg-white rounded-2xl border border-gray-100 p-8 flex items-start gap-4 shadow-sm">
+            <div className="bg-blue-50 p-3 rounded-xl">
+              <Trophy className="w-6 h-6 text-blue-600" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Quick Tip</h3>
+              <p className="text-gray-600 text-sm leading-relaxed">
+                If you want to save your progress and see detailed explanations for each question, we recommend creating a free account. This allows you to track your improvement over time!
+              </p>
+              <div className="mt-4 flex gap-4">
+                <Link href="/register" className="text-primary font-bold text-sm hover:underline">Create Free Account</Link>
+                <Link href="/login" className="text-gray-500 font-bold text-sm hover:underline">Sign In</Link>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
