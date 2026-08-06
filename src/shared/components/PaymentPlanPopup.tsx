@@ -36,7 +36,6 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
         const data = await paymentApi.getPlans();
         setPlans(data.plans || []);
       } catch (err) {
-        console.error("Failed to load plans:", err);
         setError("Failed to load plans. Please try again.");
       } finally {
         setLoading(false);

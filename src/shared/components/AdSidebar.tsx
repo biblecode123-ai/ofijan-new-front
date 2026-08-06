@@ -1,4 +1,5 @@
 import { X, Sparkles, Play } from 'lucide-react';
+import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
@@ -75,10 +76,12 @@ export default function AdSidebar() {
                 </div>
               ) : mediaUrl ? (
                 <div className="relative h-36 overflow-hidden bg-gray-100">
-                  <img
+                  <Image
                     src={mediaUrl}
                     alt={ad.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    fill
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    sizes="(max-width: 768px) 100vw, 320px"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                 </div>

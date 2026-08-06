@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_BASE_URL } from '@shared/lib/config';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com/api';
+const BASE_URL = API_BASE_URL;
 
 export async function GET(request: NextRequest) {
   try {
@@ -117,8 +118,7 @@ export async function GET(request: NextRequest) {
         },
       });
     }
-  } catch (error) {
-    console.error('Error fetching departments:', error);
+  } catch {
     return NextResponse.json({ data: [] }, { status: 500 });
   }
 }

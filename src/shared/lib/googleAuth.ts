@@ -1,5 +1,4 @@
-// Backend API configuration
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com';
+import { BACKEND_URL } from '@shared/lib/config';
 
 export interface GoogleUser {
   id: string;
@@ -79,7 +78,6 @@ export const initiateGoogleAuth = () => {
       });
     })
     .catch(error => {
-      console.error('Backend connection error:', error);
       throw new Error('Unable to connect to the authentication server. Please try again later.');
     });
 };
@@ -155,7 +153,6 @@ export const unlinkGoogleAccount = async (token: string) => {
     
     return await response.json();
   } catch (error) {
-    console.error('Unlink Google account error:', error);
     throw error;
   }
 };
@@ -178,7 +175,6 @@ export const checkGoogleLink = async (googleEmail: string, token: string) => {
     
     return await response.json();
   } catch (error) {
-    console.error('Check Google link error:', error);
     throw error;
   }
 };

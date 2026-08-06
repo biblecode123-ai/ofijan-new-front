@@ -187,7 +187,7 @@ function GoogleCallbackContent() {
               }
             }
           } catch (e) {
-            console.error('Failed to parse JSON response:', e);
+            // JSON parse failed - continue to fallback
           }
         }
         

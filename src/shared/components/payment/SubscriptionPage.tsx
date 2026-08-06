@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,11 +25,12 @@ import {
   RefreshCw,
   Info,
 } from "lucide-react";
-import { paymentApi } from "@/shared/lib/api";
+import { paymentApi, paymentErrorMessage } from "@/shared/lib/api";
 import Navbar from "@/shared/components/Navbar";
 import Footer from "@/shared/components/Footer";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { Toaster, toast } from "sonner";
+import { BACKEND_URL } from "@shared/lib/config";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -99,7 +101,7 @@ interface SubscriptionRecord {
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-const STORAGE_BASE = "https://ofijan.barakaagroplc.com/storage/";
+const STORAGE_BASE = `${BACKEND_URL}/storage/`;
 
 const STEPS: { key: Step; label: string }[] = [
   { key: "plans", label: "Choose Plan" },
@@ -205,6 +207,16 @@ export default function SubscriptionPage() {
 
   const [statusRefresh, setStatusRefresh] = useState(0);
 
+  // One-shot deep link from the banner's "Re-upload Receipt" CTA:
+  // /student/premium?step=re-upload lands directly on the re-upload form.
+  // Consumed on first apply so a later status refresh doesn't bounce the
+  // student back after they submit a new receipt.
+  const deepLinkStepRef = useRef<Step | null>(null);
+  useEffect(() => {
+    const step = new URLSearchParams(window.location.search).get("step");
+    if (step === "re-upload") deepLinkStepRef.current = "re-upload";
+  }, []);
+
   // Upload form state
   const [txId, setTxId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -307,6 +319,19 @@ export default function SubscriptionPage() {
       setStep("approved");
     } else {
       setStep("plans");
+    }
+
+    // A deep link to the re-upload step overrides the derived step so the
+    // banner's rose "Re-upload Receipt" CTA lands directly on the re-upload
+    // form even when the payment status maps elsewhere.
+    if (deepLinkStepRef.current === "re-upload") {
+      setStep("re-upload");
+      setReUploadReason(
+        payment?.reason ||
+          payment?.admin_note ||
+          "Your receipt needs to be re-uploaded.",
+      );
+      deepLinkStepRef.current = null;
     }
 
     } finally {
@@ -430,8 +455,9 @@ export default function SubscriptionPage() {
           description: "You already have a payment awaiting verification.",
         });
       } else {
-        setUploadError(err?.message || "Failed to submit payment proof. Please try again.");
-        toast.error(err?.message || "Failed to submit payment proof.");
+        const msg = paymentErrorMessage(err, "Failed to submit payment proof. Please try again.");
+        setUploadError(msg);
+        toast.error(msg);
       }
     } finally {
       setUploading(false);
@@ -477,8 +503,9 @@ export default function SubscriptionPage() {
       setStep("waiting");
       setStatusRefresh((n) => n + 1);
     } catch (err: any) {
-      setReUploadError(err?.message || "Failed to re-upload. Please try again.");
-      toast.error(err?.message || "Failed to re-upload the receipt.");
+      const msg = paymentErrorMessage(err, "Failed to re-upload. Please try again.");
+      setReUploadError(msg);
+      toast.error(msg);
     } finally {
       setReUploading(false);
     }
@@ -1026,10 +1053,12 @@ export default function SubscriptionPage() {
         </div>
 
         {latestPayment?.screenshot && (
-          <img
+          <Image
             src={receiptUrl(latestPayment.screenshot)}
             alt="Submitted receipt"
-            className="max-h-48 mx-auto rounded-xl border border-gray-200 mb-8"
+            width={384}
+            height={192}
+            className="max-h-48 mx-auto rounded-xl border border-gray-200 mb-8 object-contain"
           />
         )}
 

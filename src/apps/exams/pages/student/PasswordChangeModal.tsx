@@ -1,0 +1,144 @@
+"use client";
+
+import { useState } from 'react';
+import { Lock, Eye, EyeOff, X, AlertCircle, CheckCircle } from 'lucide-react';
+
+interface PasswordChangeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeModalProps) {
+  const [passwordData, setPasswordData] = useState({
+    current_password: '',
+    new_password: '',
+    new_password_confirmation: '',
+  });
+  const [showPasswordFields, setShowPasswordFields] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    if (passwordData.new_password !== passwordData.new_password_confirmation) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+    if (passwordData.new_password.length < 8) {
+      setPasswordError('New password must be at least 8 characters.');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(passwordData),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPasswordError(data.error ?? data.message ?? 'Failed to change password.');
+      } else {
+        setPasswordSuccess('Password changed successfully!');
+        setPasswordData({ current_password: '', new_password: '', new_password_confirmation: '' });
+        setTimeout(() => onClose(), 1500);
+      }
+    } catch {
+      setPasswordError('Network error. Please try again.');
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+        <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+          <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <Lock className="w-5 h-5 text-primary" />
+            Change Password
+          </h3>
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-full transition">
+            <X className="w-5 h-5 text-slate-400" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {passwordError && (
+            <div className="flex items-center gap-2 p-3 bg-rose-50 text-rose-600 rounded-lg text-sm">
+              <AlertCircle className="w-4 h-4" />
+              {passwordError}
+            </div>
+          )}
+          {passwordSuccess && (
+            <div className="flex items-center gap-2 p-3 bg-emerald-50 text-emerald-600 rounded-lg text-sm">
+              <CheckCircle className="w-4 h-4" />
+              {passwordSuccess}
+            </div>
+          )}
+
+          {(['current_password', 'new_password', 'new_password_confirmation'] as const).map((field) => {
+            const label = field === 'current_password' ? 'Current Password'
+              : field === 'new_password' ? 'New Password'
+              : 'Confirm New Password';
+            const showKey = field === 'current_password' ? 'current' : field === 'new_password' ? 'new' : 'confirm';
+            return (
+              <div key={field}>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
+                <div className="relative">
+                  <input
+                    type={showPasswordFields[showKey] ? 'text' : 'password'}
+                    value={passwordData[field]}
+                    onChange={(e) => setPasswordData({ ...passwordData, [field]: e.target.value })}
+                    className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    required
+                    minLength={8}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordFields({ ...showPasswordFields, [showKey]: !showPasswordFields[showKey] })}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
+                  >
+                    {showPasswordFields[showKey] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-semibold transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isChangingPassword || !passwordData.current_password || !passwordData.new_password || !passwordData.new_password_confirmation}
+              className="flex-1 py-3 bg-primary hover:bg-primary-dark disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+            >
+              {isChangingPassword ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                'Update Password'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

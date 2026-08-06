@@ -27,9 +27,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ user }, { status: 200 });
-  } catch (error) {
-    console.error('Error in /api/auth/me:', error);
-    // Return 500 instead of 401 to avoid automatic logout on network errors
+  } catch {
     return NextResponse.json({ user: null }, { status: 500 });
   }
 }

@@ -1,13 +1,26 @@
 import { NextResponse } from "next/server";
-
-const OFIJAN_API_BASE = "https://ofijan.barakaagroplc.com/api";
+import { API_BASE_URL } from '@shared/lib/config';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { fullName, email, phone, telegramUsername, preferredCategories, password } = body;
+    const {
+      fullName,
+      email,
+      phone,
+      telegramUsername,
+      preferredCategories,
+      password,
+      // Optional profile-at-signup fields. Ids are the stable source of truth
+      // (survive backend renames); names are kept as a fallback, mirroring the
+      // /student/profile update payload.
+      departmentId,
+      universityId,
+      department,
+      university,
+    } = body;
 
-    const response = await fetch(`${OFIJAN_API_BASE}/register`, {
+    const response = await fetch(`${API_BASE_URL}/register`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
@@ -17,10 +30,15 @@ export async function POST(request: Request) {
         name: fullName,
         email,
         password,
-        password_confirmation: password,
         telegram_username: telegramUsername,
         phone_number: phone,
-        role: "student"
+        role: "student",
+        // Only forward ids when actually resolved — a null id is a no-op for
+        // the stored column instead of a destructive null write.
+        ...(departmentId != null ? { department_id: departmentId } : {}),
+        ...(universityId != null ? { university_id: universityId } : {}),
+        ...(department ? { department, department_name: department } : {}),
+        ...(university ? { university, university_name: university } : {}),
       }),
     });
 
@@ -52,8 +70,7 @@ export async function POST(request: Request) {
     }
 
     return nextResponse;
-  } catch (error) {
-    console.error("Register error:", error);
+  } catch {
     return NextResponse.json({ error: "Network error" }, { status: 500 });
   }
 }

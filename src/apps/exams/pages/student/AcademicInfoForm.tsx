@@ -1,0 +1,114 @@
+"use client";
+
+import { RefObject } from 'react';
+import { GraduationCap, Building2 } from 'lucide-react';
+
+type FormData = {
+  department: string;
+  departmentId: number | string | null;
+  university: string;
+  universityId: number | string | null;
+  preferredCategories: string[];
+  [key: string]: unknown;
+};
+
+type Department = {
+  id: number | string;
+  name: string;
+  [key: string]: unknown;
+};
+
+type University = {
+  id: number | string;
+  name: string;
+};
+
+interface AcademicInfoFormProps {
+  formData: FormData;
+  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
+  isEditing: boolean;
+  departments: Department[];
+  departmentsLoading: boolean;
+  universities: University[];
+  universitySelectRef: RefObject<HTMLSelectElement | null>;
+}
+
+export default function AcademicInfoForm({
+  formData,
+  setFormData,
+  isEditing,
+  departments,
+  departmentsLoading,
+  universities,
+  universitySelectRef,
+}: AcademicInfoFormProps) {
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm font-medium text-black mb-2">Department</label>
+        <div className="relative">
+          <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+          <select
+            value={formData.department}
+            onChange={(e) => {
+              const name = e.target.value;
+              const dept = departments.find((d) => d.name === name) || null;
+              setFormData(prev => ({
+                ...prev,
+                department: dept?.name ?? '',
+                departmentId: dept?.id ?? null,
+              }));
+            }}
+            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
+            disabled={!isEditing}
+          >
+            <option value="">
+              {departmentsLoading ? 'Loading departments…' : 'Select your department'}
+            </option>
+            {departments.map((dept) => (
+              <option key={String(dept.id)} value={dept.name}>
+                {dept.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="text-xs text-gray-500 mt-2">
+          {formData.preferredCategories.length === 1
+            ? `Showing departments for ${formData.preferredCategories[0]}.`
+            : formData.preferredCategories.length > 1
+              ? 'Select exactly one category to filter departments.'
+              : 'Select a category above to filter departments.'}
+        </p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-black mb-2">University / Institution</label>
+        <div className="relative">
+          <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+          <select
+            ref={universitySelectRef}
+            value={formData.university}
+            onChange={(e) => {
+              const name = e.target.value;
+              const uni = universities.find((u) => u.name === name);
+              setFormData(prev => ({
+                ...prev,
+                university: name,
+                universityId: uni ? uni.id : null,
+              }));
+            }}
+            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
+            disabled={!isEditing}
+          >
+            <option value="">Select your university</option>
+            {universities.map((uni) => (
+              <option key={String(uni.id)} value={uni.name}>
+                {uni.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}

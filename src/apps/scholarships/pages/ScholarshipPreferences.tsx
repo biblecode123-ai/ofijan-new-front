@@ -71,7 +71,7 @@ export default function ScholarshipPreferences() {
           });
         }
       } catch (err) {
-        console.error('Failed to load preferences:', err);
+        // Preferences load failed - UI will show defaults
       } finally {
         setLoading(false);
       }

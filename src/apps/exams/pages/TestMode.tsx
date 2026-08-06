@@ -111,7 +111,7 @@ export default function TestMode() {
           }
         }
       } catch (e) {
-        console.error('Failed to load exam', e);
+        // Exam load failed - UI will show error state
       } finally {
         setIsLoading(false);
       }

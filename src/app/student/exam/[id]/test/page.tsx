@@ -74,7 +74,6 @@ const TestMode: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
-          console.error('Exam not found:', examId);
           setError('Exam not found');
           return;
         }
@@ -84,7 +83,6 @@ const TestMode: React.FC = () => {
         
         // Start exam attempt
         const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'test' }) as any;
-        console.log('Attempt response:', attemptRes);
         
         if (attemptRes && attemptRes.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
@@ -92,22 +90,18 @@ const TestMode: React.FC = () => {
           
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          console.log('Questions response:', questionsRes);
           
           if (questionsRes.data) {
             setQuestions(questionsRes.data as Question[]);
             setLimitInfo((questionsRes as any)?.limit_info || null);
           } else {
-            console.error('No questions data in response');
             setError('Failed to load exam questions');
           }
         } else {
-          console.error('No attempt in response:', attemptRes);
           setError('Failed to start exam attempt');
         }
         
       } catch (error) {
-        console.error('Error initializing exam:', error);
         setError('Failed to initialize exam: ' + (error as Error).message);
       } finally {
         setLoading(false);
@@ -185,7 +179,6 @@ const handleSubmitExam = async () => {
       setSubmitting(false);
       
     } catch (error) {
-      console.error('Error submitting exam:', error);
       setSubmitting(false);
     }
   };

@@ -15,8 +15,7 @@ export default function AdminDashboard() {
         setLoading(true);
         const response = await apiClient.admin.getDashboardStats();
         setStats(response);
-      } catch (err) {
-        console.error('Failed to fetch dashboard stats:', err);
+      } catch {
         setError('Failed to load dashboard data. Please try again later.');
       } finally {
         setLoading(false);

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Star, MapPin, ArrowRight } from 'lucide-react';
 import type { University } from '../lib/universityTypes';
 import { cn } from '@shared/components/ui/utils';
@@ -40,7 +41,7 @@ export default function RelatedUniversities({ universities, loading }: RelatedUn
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 bg-[#594fb6]/10 rounded-xl flex items-center justify-center flex-shrink-0">
                 {uni.logo ? (
-                  <img src={uni.logo} alt="" className="w-10 h-10 rounded-xl object-contain" />
+                  <Image src={uni.logo} alt="" width={40} height={40} className="w-10 h-10 rounded-xl object-contain" />
                 ) : (
                   <span className="text-[#594fb6] font-bold text-sm">
                     {uni.name.charAt(0)}

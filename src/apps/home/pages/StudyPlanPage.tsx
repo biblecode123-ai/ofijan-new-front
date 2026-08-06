@@ -359,7 +359,6 @@ export default function StudyPlanPage() {
       setPlan(buildGuestWeek(dept, themes, exams));
     } catch (e: any) {
       if (shouldCancel?.()) return;
-      console.warn("Guest preview data unavailable:", e?.message);
       setGuestData({ dept: null, themes: [], exams: [] });
     } finally {
       if (!shouldCancel?.()) setLoading(false);
@@ -408,7 +407,6 @@ export default function StudyPlanPage() {
       });
     } catch (e: any) {
       // Auth required or transient failure → keep the static sample plan.
-      console.warn("Study plan API unavailable, showing sample plan:", e?.message);
       setPlan(WEEK_PLAN);
       setLive(false);
     } finally {

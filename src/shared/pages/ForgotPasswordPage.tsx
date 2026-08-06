@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Trophy, Mail, ArrowLeft, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
@@ -60,7 +61,7 @@ export default function ForgotPasswordPage() {
             <div className="relative">
               <div className="absolute inset-0 bg-primary/15 rounded-2xl blur-xl animate-pulse" />
               <div className="relative w-24 h-24 rounded-2xl flex items-center justify-center shadow-lg bg-white border border-gray-150 group-hover:scale-110 transition-transform overflow-hidden">
-                <img src="/images/olmlnew.png" alt="Ofijan Logo" className="w-full h-full object-contain" />
+                <Image src="/images/olmlnew.png" alt="Ofijan Logo" width={96} height={96} priority className="object-contain" />
               </div>
               <Sparkles className="absolute -top-2 -right-2 w-6 h-6 text-yellow-500 animate-spin" />
             </div>

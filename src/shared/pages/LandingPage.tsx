@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { BookOpen, Search, ArrowLeft, FileText, GraduationCap, Briefcase, Building2, PenTool, Globe, X, BookOpen as StudyIcon, FileCheck as TestIcon, Gamepad2 as GameIcon } from 'lucide-react';
 import Image from 'next/image';
 import { mockExams } from '../../app/data/mockData';
+import { API_BASE_URL } from '@shared/lib/config';
 
 // Direct API fetch function for public endpoints
 const fetchAPI = async (endpoint: string, options: RequestInit = {}) => {
-  const BASE_URL = 'https://ofijan.barakaagroplc.com/api';
+  const BASE_URL = API_BASE_URL;
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -21,7 +22,6 @@ const fetchAPI = async (endpoint: string, options: RequestInit = {}) => {
     const data = await res.json();
     return { data, success: res.ok };
   } catch (err) {
-    console.error(`API Error - ${endpoint}:`, err);
     return { data: null, success: false };
   }
 };
@@ -183,7 +183,6 @@ export default function LandingPage() {
             setCategories(FALLBACK_CATEGORIES);
           }
         } catch (error) {
-          console.error('Error fetching categories:', error);
           // Use fallback categories on error
           setCategories(FALLBACK_CATEGORIES);
         }
@@ -246,7 +245,6 @@ export default function LandingPage() {
             setAllExams(mockExams);
           }
         } catch (error) {
-          console.error('Error fetching exams:', error);
           // Use mock data as fallback
           setAllExams(mockExams);
         }
@@ -350,7 +348,6 @@ export default function LandingPage() {
             ]);
           }
         } catch (error) {
-          console.error('Error fetching testimonials:', error);
           // Set fallback testimonials if all API attempts fail
           setTestimonials([
             {
@@ -394,7 +391,6 @@ export default function LandingPage() {
           setTestimonialsLoading(false);
         }
       } catch(e) {
-        console.error("Error fetching landing data", e);
         // Fallback to predefined categories on error
         setCategories(FALLBACK_CATEGORIES);
       } finally {

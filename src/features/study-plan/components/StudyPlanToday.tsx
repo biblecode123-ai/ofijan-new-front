@@ -34,7 +34,7 @@ export default function StudyPlanToday() {
         setPlan(p);
         setAllTasks(tasks);
       } catch (e) {
-        console.warn("Failed to load study plan:", e);
+        // Study plan load failed - UI will show empty state
       }
     }
     load();

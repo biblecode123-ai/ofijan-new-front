@@ -161,7 +161,6 @@ const StudyMode: React.FC = () => {
         }
         
       } catch (error) {
-        console.error('Error initializing exam:', error);
         router.push('/student/exam');
       } finally {
         setLoading(false);
@@ -265,7 +264,6 @@ const StudyMode: React.FC = () => {
       setPendingComplete(true);
       setShowPremiumModal(true);
     } catch (error) {
-      console.error('Error completing study session:', error);
       setSubmitting(false);
     }
   };

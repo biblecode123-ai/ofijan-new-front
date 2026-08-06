@@ -78,7 +78,7 @@ export default function PremiumStudentDashboard() {
             setStudyMaterials(materialsResponse.data);
           }
         } catch (err) {
-          console.error("Failed to fetch study materials:", err);
+          // Study materials are optional - continue loading
         }
 
         // Fetch leaderboard
@@ -88,7 +88,7 @@ export default function PremiumStudentDashboard() {
             setLeaderboard(leaderboardResponse.data);
           }
         } catch (err) {
-          console.error("Failed to fetch leaderboard:", err);
+          // Leaderboard is optional - continue loading
         }
 
         // Fetch exam categories
@@ -98,10 +98,10 @@ export default function PremiumStudentDashboard() {
             setCategories(categoriesResponse.data);
           }
         } catch (err) {
-          console.error("Failed to fetch categories:", err);
+          // Categories are optional - continue loading
         }
       } catch (error) {
-        console.error("Failed to fetch premium data:", error);
+        // Premium data fetch failed - UI will show empty state
       } finally {
         setLoading(false);
       }

@@ -1,4 +1,6 @@
-import { Link, useLocation } from 'react-router';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import Image from 'next/image';
 import { LayoutDashboard, FileText, HelpCircle, Users, CreditCard, Trophy, MessageCircle, Settings } from 'lucide-react';
 
 const navigation = [
@@ -16,7 +18,7 @@ interface AdminLayoutProps {
 }
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
-  const location = useLocation();
+  const pathname = usePathname();
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -24,12 +26,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       <div className="w-64 bg-black text-white flex flex-col fixed h-full">
         {/* Logo */}
         <div className="p-6 border-b border-white/10">
-          <Link to="/admin/dashboard" className="flex items-center gap-3">
+          <Link href="/admin/dashboard" className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
-              <img 
+              <Image 
                 src="/ofijan-logo.svg" 
                 alt="Ofijan Logo" 
-                className="w-full h-full object-contain"
+                width={36}
+                height={36}
+                priority
+                className="object-contain"
               />
             </div>
             <div>
@@ -42,12 +47,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         {/* Navigation */}
         <nav className="flex-1 p-4 space-y-1">
           {navigation.map((item) => {
-             const isActive = location.pathname === item.to;
+             const isActive = pathname === item.to;
             const Icon = item.icon;
             return (
                <Link
                  key={item.name}
-                 to={item.href}
+                 href={item.href}
                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${
                   isActive
                     ? 'bg-primary text-white'

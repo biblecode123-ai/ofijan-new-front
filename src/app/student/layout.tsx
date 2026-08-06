@@ -27,7 +27,7 @@ export default function StudentProtectedLayout({
           router.replace(loginHref);
         }
       } catch (error) {
-        console.error('Auth check error:', error);
+        // Auth check failed - redirect to login
         router.replace(loginHref);
       }
     }

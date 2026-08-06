@@ -14,7 +14,6 @@ export type PublicUser = {
 
 export async function getUserBySessionToken(token: string): Promise<PublicUser | null> {
   if (!token) {
-    console.log("No token provided to getUserBySessionToken");
     return null;
   }
 
@@ -40,7 +39,6 @@ export async function getUserBySessionToken(token: string): Promise<PublicUser |
     }
 
     if (!response.ok) {
-      console.log("Profile endpoint returned:", response.status, response.statusText);
       return null;
     }
 
@@ -48,7 +46,6 @@ export async function getUserBySessionToken(token: string): Promise<PublicUser |
     const user = data.user || data.data?.user || data.data || data;
     return user;
   } catch (error) {
-    console.error("Error fetching user:", error);
     return null;
   }
 }
@@ -76,6 +73,5 @@ export async function deleteSession(token: string): Promise<void> {
       });
     }
   } catch (error) {
-    console.error("Error logging out:", error);
   }
 }

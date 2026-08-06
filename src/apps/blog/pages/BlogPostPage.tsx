@@ -2,11 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Calendar, Share2, Heart, MessageCircle, Send } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
+import { sanitizeHtml } from '@shared/lib/sanitize';
 
 interface BlogPostPageProps {
   slug?: string;
@@ -173,7 +175,7 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
           setComments((res as any).comments);
         }
      } catch (err) {
-       console.warn('Failed to fetch comments');
+       // Comments fetch failed - UI will show empty state
      }
    };
 
@@ -196,12 +198,11 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
          setLiked(res.liked);
          setLikesCount(res.likes_count);
        }
-     } catch (err) {
-       console.warn('Failed to toggle like');
-       // Optimistic update fallback
-       setLiked(!liked);
-       setLikesCount(liked ? likesCount - 1 : likesCount + 1);
-     }
+      } catch (err) {
+        // Like toggle failed - optimistic update already applied
+        setLiked(!liked);
+        setLikesCount(liked ? likesCount - 1 : likesCount + 1);
+      }
    };
 
    const handleShare = async () => {
@@ -217,9 +218,9 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
          setShareSuccess(true);
          setTimeout(() => setShareSuccess(false), 2000);
        }
-     } catch (err) {
-       console.warn('Share failed');
-     }
+      } catch (err) {
+        // Share failed - silently ignore
+      }
    };
 
    const handleSubmitComment = async (e: React.FormEvent) => {
@@ -235,11 +236,10 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
           setComments([...comments, commentData]);
           setNewComment('');
         }
-     } catch (err) {
-       console.warn('Failed to add comment');
-       // Show error to user
-       alert('Failed to add comment. Please make sure you are logged in.');
-     } finally {
+      } catch (err) {
+        // Comment add failed - show error to user
+        alert('Failed to add comment. Please make sure you are logged in.');
+      } finally {
        setIsSubmittingComment(false);
      }
    };
@@ -307,16 +307,20 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
       </header>
 
       {post.image && (
-        <img 
-          src={post.image} 
-          alt={post.title} 
-          className="w-full h-[400px] object-cover rounded-3xl mb-12 shadow-sm"
-        />
+        <div className="relative w-full h-[400px] rounded-3xl mb-12 shadow-sm overflow-hidden">
+          <Image 
+            src={post.image} 
+            alt={post.title} 
+            fill
+            sizes="(max-width: 768px) 100vw, 800px"
+            className="object-cover"
+          />
+        </div>
       )}
 
       <div 
         className="prose prose-lg max-w-none prose-primary text-gray-700 leading-relaxed"
-        dangerouslySetInnerHTML={{ __html: post.content }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content || '') }}
       />
       
       {/* Comments Section */}

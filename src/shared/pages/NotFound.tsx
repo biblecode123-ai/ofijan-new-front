@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from 'next/link';
 import { Home, Search } from 'lucide-react';
 
 export default function NotFound() {
@@ -16,14 +16,14 @@ export default function NotFound() {
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link
-            to="/"
+            href="/"
             className="inline-flex items-center gap-2 px-8 py-4 bg-[#594fb6] hover:bg-[#4a409d] text-white rounded-lg font-semibold transition"
           >
             <Home className="w-5 h-5" />
             Go Home
           </Link>
           <Link
-            to="/exams"
+            href="/exams"
             className="inline-flex items-center gap-2 px-8 py-4 bg-card-bg hover:bg-gray-50 text-[#594fb6] border-2 border-[#594fb6] rounded-lg font-semibold transition"
           >
             <Search className="w-5 h-5" />

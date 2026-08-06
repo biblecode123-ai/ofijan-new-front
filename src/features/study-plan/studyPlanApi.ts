@@ -96,8 +96,8 @@ export const studyPlanApi = {
           /* tasks generated asynchronously */
         }
       }
-    } catch (e) {
-      console.warn("Backend study plan creation failed, using client-side generator:", e);
+    } catch {
+      /* fallback to client-side generator */
     }
 
     // Fallback: Client-side personalized plan generator (uses weekly schedule)

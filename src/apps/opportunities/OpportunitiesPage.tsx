@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   Search, Filter, GraduationCap, Briefcase, Calendar, BookOpen, Award,
@@ -60,7 +61,7 @@ export default function OpportunitiesPage() {
         const unique = Array.from(new Map(allAds.map(a => [a.id, a])).values());
         setAds(unique);
       } catch (e) {
-        console.warn('Failed to fetch opportunities:', e);
+        // Opportunities fetch failed - UI will show empty state
       } finally {
         setLoading(false);
       }
@@ -191,15 +192,7 @@ export default function OpportunitiesPage() {
                   }}>
                     {mediaUrl && (
                       <div className="h-40 overflow-hidden bg-gray-100">
-                        <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-                      </div>
-                    )}
-                    <div className="p-5">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className={`px-2 py-0.5 bg-gradient-to-r ${cat.color} text-white text-[10px] font-bold rounded-full uppercase`}>
-                          {cat.label}
-                        </span>
-                        <span className="text-[10px] text-gray-400">Featured</span>
+                        <Image src={mediaUrl} alt={ad.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
                       </div>
                       <h3 className="font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">{ad.title}</h3>
                       {ad.description && <p className="text-sm text-gray-500 line-clamp-2">{ad.description}</p>}
@@ -290,7 +283,7 @@ export default function OpportunitiesPage() {
                 <div key={ad.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-gray-100 group">
                   {mediaUrl && (
                     <div className="h-40 overflow-hidden bg-gray-100 relative">
-                      <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                      <Image src={mediaUrl} alt={ad.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
                       <div className="absolute top-2 left-2">
                         <span className={`px-2.5 py-1 bg-gradient-to-r ${cat.color} text-white text-[10px] font-bold rounded-lg uppercase`}>
                           {cat.label}
@@ -342,7 +335,7 @@ export default function OpportunitiesPage() {
                 <div key={ad.id} className="bg-white rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all border border-gray-100 group flex items-center gap-4">
                   {mediaUrl && (
                     <div className="w-20 h-16 sm:w-24 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
-                      <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+                      <Image src={mediaUrl} alt={ad.title} width={96} height={80} className="w-full h-full object-cover" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">

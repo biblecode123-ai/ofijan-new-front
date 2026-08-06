@@ -1,20 +1,24 @@
-import { Outlet, useLocation } from 'react-router';
+import { usePathname } from 'next/navigation';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 
-export default function RootLayout() {
-  const location = useLocation();
+interface RootLayoutProps {
+  children: React.ReactNode;
+}
+
+export default function RootLayout({ children }: RootLayoutProps) {
+  const pathname = usePathname();
   
   // Check if current page is using StudentLayout, AdminLayout, or EncoderLayout
   // These layouts have their own navigation, so we skip the Navbar
-  const isStudentPage = location.pathname.startsWith('/student/dashboard') ||
-                        location.pathname.startsWith('/student/exam') ||
-                        location.pathname.startsWith('/student/profile') ||
-                        location.pathname.startsWith('/student/testimony') ||
-                        location.pathname.startsWith('/student/leaderboard');
+  const isStudentPage = pathname.startsWith('/student/dashboard') ||
+                        pathname.startsWith('/student/exam') ||
+                        pathname.startsWith('/student/profile') ||
+                        pathname.startsWith('/student/testimony') ||
+                        pathname.startsWith('/student/leaderboard');
   
-  const isAdminPage = location.pathname.startsWith('/admin/');
-  const isEncoderPage = location.pathname.startsWith('/encoder/');
+  const isAdminPage = pathname.startsWith('/admin/');
+  const isEncoderPage = pathname.startsWith('/encoder/');
   
   // Pages that use custom layouts
   const hasCustomLayout = isStudentPage || isAdminPage || isEncoderPage;
@@ -27,7 +31,7 @@ export default function RootLayout() {
   return (
     <>
       {!hasCustomLayout && <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />}
-      <Outlet />
+      {children}
       {!hasCustomLayout && <Footer />}
     </>
   );

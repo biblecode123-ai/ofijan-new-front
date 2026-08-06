@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
+import Image from 'next/image';
 import { X, ExternalLink, Play, Image as ImageIcon, ChevronRight } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
@@ -42,7 +43,7 @@ function AdSlide({ ad, onAdClick }: { ad: Ad; onAdClick?: (ad: Ad) => void }) {
   if (mediaUrl) {
     return (
       <div className="relative w-full h-full cursor-pointer" onClick={handleClick}>
-        <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+        <Image src={mediaUrl} alt={ad.title} fill className="object-cover" sizes="100%" />
       </div>
     );
   }
@@ -85,7 +86,7 @@ function AdSlideshow({ ad, onAdClick }: { ad: Ad; onAdClick?: (ad: Ad) => void }
       {item.media_type === 'video' ? (
         <video src={item.url} autoPlay muted loop playsInline className="w-full h-full object-cover" />
       ) : (
-        <img src={item.url} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+        <Image src={item.url} alt={ad.title} fill className="object-cover" sizes="100%" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
       {total > 1 && (

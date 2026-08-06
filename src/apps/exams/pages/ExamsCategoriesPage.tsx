@@ -162,7 +162,7 @@ const ExamsCategoriesPage: React.FC = () => {
           setCategories(processedCategories);
         }
       } catch (err) {
-        console.warn('API unavailable, using mock categories');
+        // API unavailable - use mock categories
         setCategories(mockCategories);
       } finally {
         setLoading(false);

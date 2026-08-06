@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function QuizPage() {
   return (
     <div className="min-h-screen bg-purple-900 text-white flex flex-col items-center justify-center p-8">

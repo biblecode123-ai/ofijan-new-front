@@ -123,27 +123,15 @@ export default function LoginPage() {
           if (token) {
             localStorage.setItem('token', token);
             
-            // Create a minimal user object if profile fetch fails
-            const fallbackUser = {
-              id: 'temp',
-              name: 'User',
-              email: 'user@example.com',
-              role: 'student',
-              is_premium: false
-            };
-            
-            // Try to fetch user data, but if it fails, still proceed with fallback
+            // Fetch user profile data using the token
             (async () => {
               try {
                 const userRes = await fetch(`${API_URL}/profile`, {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 
-                console.log('Profile fetch response status:', userRes.status);
-                
                 if (userRes.ok) {
                   const userData = await userRes.json();
-                  console.log('Profile fetch response data:', userData);
                   const user = userData.data?.user || userData.user || userData.data || userData;
                   if (user) {
                     localStorage.setItem('user', JSON.stringify(user));
@@ -151,20 +139,15 @@ export default function LoginPage() {
                     router.replace(redirectTo || '/student/dashboard');
                     return;
                   }
-                } else {
-                  console.error('Profile fetch failed with status:', userRes.status);
-                  const errorText = await userRes.text();
-                  console.error('Error response:', errorText);
                 }
-              } catch (err) {
-                console.error('Failed to fetch user data:', err);
+              } catch {
+                // Profile fetch failed
               }
               
-              // Use fallback user if profile fetch fails
-              console.log('Using fallback user data');
-              localStorage.setItem('user', JSON.stringify(fallbackUser));
-              auth.login(token, fallbackUser);
-              router.replace(redirectTo || '/student/dashboard');
+              // If we get here, profile fetch failed or returned no user
+              localStorage.removeItem('token');
+              setGoogleError('Failed to retrieve user profile. Please try again.');
+              setIsGoogleLoading(false);
             })();
           }
           window.removeEventListener('message', messageHandler);
@@ -189,7 +172,6 @@ export default function LoginPage() {
       }, 1000);
 
     } catch (err: any) {
-      console.error(err);
       setGoogleError(err.message || 'Could not connect to Google authentication.');
       setIsGoogleLoading(false);
     }
@@ -219,8 +201,7 @@ export default function LoginPage() {
 
       const data = await response.json();
 
-      console.log('Login API response status:', response.status);
-      console.log('Login API response data:', data);
+
 
       if (!response.ok) {
         setError(data.message || data.error || 'Login failed. Please try again.');
@@ -228,9 +209,6 @@ export default function LoginPage() {
       }
 
       if (data.token && data.user) {
-        console.log('Login successful - User data:', data.user);
-        console.log('Login successful - Token:', data.token);
-        
         if (rememberMe) {
           localStorage.setItem('remembered_email', email);
         } else {
@@ -242,11 +220,9 @@ export default function LoginPage() {
         const isPremium = data.user.is_premium || false;
         router.replace(redirectTo || defaultDashboard(isPremium));
       } else {
-          console.error('Invalid response structure. Missing token or user.');
           setError('Invalid response structure from server.');
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError('Network error. Please check your connection and try again.');
     } finally {
       setIsLoading(false);
@@ -282,9 +258,11 @@ export default function LoginPage() {
             const opacity = opacities[i % opacities.length];
             return (
               <div key={i} className="flex items-center justify-center">
-                <img 
+                <Image 
                   src="/images/olml.png" 
                   alt="Ofijan Logo Background" 
+                  width={48}
+                  height={48}
                   className={`${size} object-contain ${opacity}`}
                   style={{
                     animation: 'float 6s ease-in-out infinite',

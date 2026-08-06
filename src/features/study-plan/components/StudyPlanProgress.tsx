@@ -30,7 +30,7 @@ export default function StudyPlanProgress() {
         setMetrics(m);
         setAdaptiveItems(a);
       } catch (e) {
-        console.warn("Failed to load progress metrics:", e);
+        // Progress metrics load failed - UI will show empty state
       } finally {
         setLoading(false);
       }

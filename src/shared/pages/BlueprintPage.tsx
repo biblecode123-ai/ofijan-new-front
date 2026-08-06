@@ -229,7 +229,7 @@ export default function BlueprintPage() {
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
                 <Building2 className="w-3.5 h-3.5 text-yellow-300" />
                 <span className="text-sm font-bold">{stats.colleges}</span>
-                <span className="text-xs text-white/70">Colleges</span>
+                <span className="text-xs text-white/70">Universities</span>
               </div>
             </div>
           )}
@@ -271,7 +271,7 @@ export default function BlueprintPage() {
                 setQuery(e.target.value);
                 setDeptPage(1);
               }}
-              placeholder="Search departments, colleges, or categories…"
+              placeholder="Search departments, universities, or categories…"
               className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
             />
           </div>
@@ -436,7 +436,7 @@ export default function BlueprintPage() {
                           )}
                         </div>
                         <p className="text-xs text-gray-500 mt-0.5">
-                          {dept.college?.name || "No college assigned"}
+                          {dept.college?.name || "No university assigned"}
                         </p>
                       </div>
                       <span

@@ -48,7 +48,7 @@ export default function StudyPlanMainPage() {
       const { plan } = await studyPlanApi.getCurrentStudyPlan();
       setPlans(plan ? [plan] : []);
     } catch (e) {
-      console.warn("Failed to load study plans:", e);
+      // Study plans load failed - UI will show empty state
     } finally {
       setLoading(false);
     }

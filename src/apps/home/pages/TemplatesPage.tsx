@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { apiClient } from '@shared/lib/apiClient';
 import { Download, Search, FileText, Lock, Layout } from 'lucide-react';
 import Loader from '@shared/components/Loader';
@@ -26,12 +27,9 @@ export default function TemplatesPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        console.log('Fetching templates for page:', currentPage);
         setLoading(true);
         
         const response = await apiClient.templates.list(currentPage);
-        console.log('Templates API response:', response);
-        
         // Handle both { data: [] } and direct [] formats
         let data: Template[];
         if (Array.isArray(response)) {
@@ -39,22 +37,18 @@ export default function TemplatesPage() {
         } else if (response && response.data && Array.isArray(response.data)) {
           data = response.data;
         } else {
-          console.warn('Unexpected API response format:', response);
           data = [];
         }
         
-        console.log('Processed templates data:', data);
         setTemplates(data);
         
         if (response?.pagination && typeof response.pagination === 'object') {
           try {
             setTotalPages(Math.max(1, Number(response.pagination.last_page || 1)));
           } catch (paginationError) {
-            console.error('Error setting pagination:', paginationError);
             setTotalPages(1);
           }
         } else {
-          console.log('No pagination data in response');
           setTotalPages(1);
         }
 
@@ -62,14 +56,11 @@ export default function TemplatesPage() {
         if (categories.length <= 1 && data.length > 0) {
           try {
             const uniqueCategories = ['All', ...new Set(data.map((t: Template) => t?.category).filter(Boolean) as string[])];
-            console.log('Extracted template categories:', uniqueCategories);
             setCategories(uniqueCategories);
           } catch (categoryError) {
-            console.error('Error extracting categories:', categoryError);
           }
         }
       } catch (error) {
-        console.error('Failed to fetch templates', error);
         setTemplates([]);
         setCategories(['All']);
       } finally {
@@ -88,19 +79,14 @@ export default function TemplatesPage() {
 
   const handleDownload = async (id: number) => {
     try {
-      console.log('Attempting to download template:', id);
       const res = await apiClient.templates.download(id);
-      console.log('Download response:', res);
       
       if (res && res.success && res.download_url) {
-        console.log('Opening download URL:', res.download_url);
         window.open(res.download_url, '_blank');
       } else {
-        console.warn('Invalid download response:', res);
         throw new Error('Invalid download response');
       }
     } catch (error: any) {
-      console.error('Download failed:', error);
       alert(error.message || 'Failed to download template. Premium subscription may be required.');
     }
   };
@@ -156,10 +142,12 @@ export default function TemplatesPage() {
               <div key={template.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 group">
                 <div className="aspect-video relative overflow-hidden bg-gray-100">
                   {template.preview_images?.[0] || template.thumbnail ? (
-                    <img 
+                    <Image 
                       src={template.preview_images?.[0] || template.thumbnail} 
                       alt={template.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">

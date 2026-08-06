@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import Link from 'next/link';
 import { Plus, Edit, Trash2, Clock, Trophy, Filter } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
@@ -215,18 +215,7 @@ function AddQuestionForm({ onClose }: { onClose: () => void }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, this would save to backend
-    console.log('New gaming question:', {
-      category,
-      type,
-      question,
-      options,
-      correctAnswer,
-      explanation,
-      weight,
-      timeLimit,
-      difficulty,
-    });
+    // TODO: save to backend
     onClose();
   };
 

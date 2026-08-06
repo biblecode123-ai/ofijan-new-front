@@ -68,7 +68,7 @@ export default function StudentDashboard() {
           setFeaturedExams((examRes.value.data || []).slice(0, 8));
         }
       } catch (e) {
-        console.warn('Dashboard fetch error:', e);
+        // Dashboard fetch failed - UI will show empty state
       } finally {
         setLoading(false);
       }

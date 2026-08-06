@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ThumbsUp, MessageCircle, Share2, Bookmark,
   Globe, MoreHorizontal, Search, TrendingUp,
@@ -128,7 +129,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
         alert('Link copied to clipboard!');
       }
     } catch (err) {
-      console.error('Error sharing:', err);
+      // Share failed - silently ignore
     }
   };
 
@@ -170,7 +171,13 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
       {post.media && post.media.length > 0 && (
         <Link href={`/blog/${post.slug || post.id}`}>
           <div style={styles.imageWrap}>
-            <img src={post.media[0].media_url || post.media[0].url} alt={post.title} style={styles.postImage} />
+            <Image 
+              src={post.media[0].media_url || post.media[0].url} 
+              alt={post.title} 
+              fill
+              sizes="(max-width: 768px) 100vw, 680px"
+              style={styles.postImage}
+            />
           </div>
         </Link>
       )}
@@ -328,7 +335,7 @@ const BlogListingPage: React.FC = () => {
         setCategories(fallbacks);
       }
     } catch (err) {
-      console.error('Error fetching categories:', err);
+      // Categories fetch failed - use fallbacks
       const fallbacks = [
         { id: 'academics', name: 'Academics', slug: 'academics', posts_count: 0 },
         { id: 'english', name: 'English Language', slug: 'english-language', posts_count: 0 },
@@ -363,7 +370,7 @@ const BlogListingPage: React.FC = () => {
       setPosts((prev: Post[]) => append ? [...prev, ...data] : data);
       setHasMore(data.length >= 10);
     } catch (err) {
-      console.error('Error fetching posts:', err);
+      // Posts fetch failed - UI will show empty state
       setHasMore(false);
     } finally {
       setLoading(false);
@@ -377,7 +384,7 @@ const BlogListingPage: React.FC = () => {
       const res = await apiClient.ads.getActiveAds();
       if (res?.data) setAds(res.data);
     } catch (e) {
-      console.warn('Ads API fetch failed or not reachable:', e);
+      // Ads API fetch failed - silently ignore
     }
   }, []);
 
@@ -618,7 +625,7 @@ const BlogListingPage: React.FC = () => {
               {ads.length > 0 ? (
                 ads.map((ad: any) => (
                   <div key={ad.id} style={{ marginBottom: 12 }}>
-                    <img src={ad.image_url} alt={ad.title} style={{ width: '100%', borderRadius: 8 }} />
+                    <Image src={ad.image_url} alt={ad.title} width={320} height={180} style={{ width: '100%', borderRadius: 8 }} />
                     <p style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>{ad.title}</p>
                     <a href={ad.link} style={{ fontSize: 12, color: '#594fb6' }}>Learn More</a>
                   </div>

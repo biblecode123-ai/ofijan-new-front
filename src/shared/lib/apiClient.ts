@@ -230,9 +230,6 @@ export async function fetchAPI<T = unknown>(
     const error = err as ApiErrorWithProps;
     const isExpectedError =
       error?.status === 401 || error?.status === 403 || error?.status === 404 || error?.status === 500;
-    if (!isExpectedError) {
-      console.warn(`API Error - ${endpoint}:`, err instanceof Error ? err.message : 'Unknown error');
-    }
     throw err;
   }
 }
@@ -308,7 +305,6 @@ export const authAPI: AuthAPI = {
     try {
       await fetchAPI('/logout', { method: 'POST' });
     } catch {
-      console.warn('Logout endpoint failed, proceeding with local logout');
     } finally {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
@@ -319,7 +315,6 @@ export const authAPI: AuthAPI = {
     try {
       await fetchAPI('/logout-all', { method: 'POST' });
     } catch {
-      console.warn('Logout-all endpoint failed');
     } finally {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
@@ -342,7 +337,6 @@ export const authAPI: AuthAPI = {
           };
         }
       } catch (e) {
-        console.warn("Failed to fetch dashboard stats", e);
       }
       return { data: { total_exams_taken: 0, average_score: 0, time_spent: "0h", current_rank: "-" } };
     },
@@ -369,7 +363,6 @@ export const authAPI: AuthAPI = {
         });
         return { data: mappedExams };
       } catch (e) {
-        console.warn("Failed to fetch exams", e);
         return { data: [] };
       }
     },
@@ -390,7 +383,6 @@ export const authAPI: AuthAPI = {
         });
         return { data: mappedExams, pagination: res.pagination || null };
       } catch (e) {
-        console.warn(`Failed to fetch exams for category: ${slug}`, e);
         return { data: [], pagination: null };
       }
     },
@@ -460,22 +452,11 @@ export const authAPI: AuthAPI = {
     },
     updateProfile: async (data: UpdateProfileData) => {
       try {
-        console.log('API Client - updateProfile called with:', data);
-        console.log('API Client - Request endpoint: /profile');
-        console.log('API Client - Request method: PUT');
-        console.log('API Client - Request body JSON:', JSON.stringify(data, null, 2));
         const res = await fetchAPI<any>('/profile', { method: 'PUT', body: JSON.stringify(data) });
-        console.log('API Client - Raw response:', res);
-        console.log('API Client - Full response structure:', JSON.stringify(res, null, 2));
         const userData = res.user || res.data?.user || res;
-        console.log('API Client - Extracted user data:', userData);
-        console.log('API Client - User data has preferences?', 'preferences' in userData);
-        console.log('API Client - User data has preferredCategories?', 'preferredCategories' in userData);
-        console.log('API Client - User data has preferred_categories?', 'preferred_categories' in userData);
         Object.assign(currentUser, userData);
         return { data: userData };
       } catch (error) {
-        console.error('API Client - updateProfile error:', error);
         throw error;
       }
     },
@@ -717,12 +698,9 @@ export const indexAPI: IndexAPI = {
       if (page > 1) {
         endpoint += `?page=${page}`;
       }
-      console.log('Fetching from endpoint:', endpoint);
       const res = await fetchAPI<any>(endpoint, {}, API_BASE_URL);
-      console.log('API response:', res);
       // Try multiple possible data structures
       let dataRaw = res.data || res.exams || res;
-      console.log('Raw data:', dataRaw);
       // If dataRaw is an object with pagination, extract the array
       if (dataRaw && typeof dataRaw === 'object' && !Array.isArray(dataRaw)) {
         if (dataRaw.data) dataRaw = dataRaw.data;
@@ -738,10 +716,8 @@ export const indexAPI: IndexAPI = {
           duration: e.duration || e.time_limit || 60
         };
       });
-      console.log('Processed data:', data);
       return { data, pagination: res.pagination || null };
     } catch (error) {
-      console.error('Error in getPublicExams:', error);
       return { data: [], pagination: null };
     }
   },
@@ -1514,12 +1490,8 @@ export const apiClient = {
           answers.map((answer: any) => attemptAPI.submitAnswer(answer))
         );
         const failed = results.filter(r => r.status === 'rejected');
-        if (failed.length > 0) {
-          console.warn('Some answers failed to submit:', failed);
-        }
         return { success: true, submitted: results.length - failed.length, failed: failed.length };
       } catch (e) {
-        console.error('Failed to submit answers:', e);
         return { success: false, error: e instanceof Error ? e.message : String(e) };
       }
     },

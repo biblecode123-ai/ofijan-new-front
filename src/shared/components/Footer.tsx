@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { Facebook, Youtube, Music, Send } from "lucide-react";
 
 export default function Footer() {
@@ -23,10 +24,13 @@ export default function Footer() {
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-lg overflow-hidden">
-                <img 
+                <Image 
                   src="/images/olml.png" 
                   alt="Ofijan Logo" 
-                  className="w-full h-full object-contain brightness-0 invert"
+                  width={40}
+                  height={40}
+                  priority
+                  className="object-contain brightness-0 invert"
                 />
               </div>
               <span className="text-2xl font-bold text-white">Ofijan</span>

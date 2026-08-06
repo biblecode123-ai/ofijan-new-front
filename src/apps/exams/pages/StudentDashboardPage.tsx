@@ -10,7 +10,7 @@ async function StudentDashboardWithData() {
 
     return <StudentDashboardClient data={data} />;
   } catch (error) {
-    console.error("Failed to fetch dashboard data:", error);
+    // Dashboard data fetch failed - render with empty data
     return (
       <StudentDashboardClient
         data={{

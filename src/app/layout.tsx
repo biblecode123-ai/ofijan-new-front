@@ -7,7 +7,10 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
-  preload: true,
+  // The font is applied to <body> via CSS variable with `display: swap`, so
+  // the preload link is rarely consumed in time — Chrome logs a
+  // "preloaded using link preload but not used" warning for it.
+  preload: false,
 });
 
 export const metadata: Metadata = {

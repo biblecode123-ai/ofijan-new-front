@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { GraduationCap, Briefcase, Calendar, BookOpen, ChevronRight, Clock, Sparkles } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
@@ -69,7 +70,7 @@ export default function DashboardOpportunityWidget({
         });
         setAds(valid.slice(0, maxItems));
       } catch (e) {
-        console.warn('Failed to fetch opportunities:', e);
+        // Opportunities fetch failed - widget will remain hidden
       } finally {
         setLoading(false);
       }
@@ -109,7 +110,7 @@ export default function DashboardOpportunityWidget({
             >
               {mediaUrl ? (
                 <div className="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
-                  <img src={mediaUrl} alt={ad.title} className="w-full h-full object-cover" loading="lazy" />
+                  <Image src={mediaUrl} alt={ad.title} width={40} height={40} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${colorClass}`}>

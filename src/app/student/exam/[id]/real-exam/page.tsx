@@ -93,7 +93,6 @@ const RealExamMode: React.FC = () => {
         }
         
       } catch (error) {
-        console.error('Error initializing real exam:', error);
         router.push('/student/exam');
       } finally {
         setLoading(false);
@@ -193,7 +192,6 @@ const RealExamMode: React.FC = () => {
       setSubmitting(false);
       
     } catch (error) {
-      console.error('Error submitting real exam:', error);
       setSubmitting(false);
     }
   };
