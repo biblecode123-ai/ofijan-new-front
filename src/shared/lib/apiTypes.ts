@@ -28,6 +28,9 @@ export interface User {
   must_change_password?: boolean;
   telegram_username?: string;
   premium_expires_at?: string;
+  department?: string;
+  department_name?: string;
+  department_id?: number;
 }
 
 export interface Student {

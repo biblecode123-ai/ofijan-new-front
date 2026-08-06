@@ -4,6 +4,7 @@ import { type ReactNode, useState, useEffect } from "react";
 import Image from "next/image";
 import SearchBar from "@shared/components/SearchBar";
 import type { HomepageViewModel } from "../lib/homeTypes";
+import { TrendingUp, Target, Award, Zap } from "lucide-react";
 
 // Move outside component so it is not re-created on every render
 const SLIDES = [
@@ -115,8 +116,30 @@ export default function HomeInteractive({
             Learn, study and test your limits with OFIJAN!
           </p>
 
-          <div className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500">
-            <SearchBar />
+          <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-2 sm:p-6 border border-white/20 shadow-2xl">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <TrendingUp className="w-5 h-5 text-emerald-400" />
+                <h3 className="text-white font-bold text-sm sm:text-base">Boost Your Success</h3>
+              </div>
+              <p className="text-white/90 text-xs sm:text-sm text-center mb-2 leading-relaxed">
+                Professionalize your study and increase your exam passing rate with our smart learning platform
+              </p>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="bg-white/10 rounded-xl p-2 text-center">
+                  <Target className="w-5 h-5 text-blue-400 mx-auto mb-1" />
+                  <p className="text-white text-[10px] sm:text-xs font-semibold">Targeted Practice</p>
+                </div>
+                <div className="bg-white/10 rounded-xl p-2 text-center">
+                  <Award className="w-5 h-5 text-yellow-400 mx-auto mb-1" />
+                  <p className="text-white text-[10px] sm:text-xs font-semibold">Track Progress</p>
+                </div>
+                <div className="bg-white/10 rounded-xl p-2 text-center">
+                  <Zap className="w-5 h-5 text-orange-400 mx-auto mb-1" />
+                  <p className="text-white text-[10px] sm:text-xs font-semibold">Fast Results</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

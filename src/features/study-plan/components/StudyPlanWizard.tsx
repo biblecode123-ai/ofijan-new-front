@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
-import CategoryFilteredDepartmentPicker from '@shared/components/CategoryFilteredDepartmentPicker';
+import DepartmentSelector from '@shared/components/student/blueprint/DepartmentSelector';
 import { studyPlanApi } from '../studyPlanApi';
 import { sortTopicsByPriority } from '../studyPlanSlice';
 import { cn } from '@shared/components/ui/utils';
@@ -114,7 +114,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
       setLoading(true);
       try {
         const res = await apiClient.auth.getProfile();
-        const profile = res.user || res.data || res;
+        const profile = res.user || res;
         const dept = profile.department || profile.department_name;
         const deptId = profile.department_id;
 
@@ -331,51 +331,9 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
             )}
 
             {(showDeptPicker || !studentDept || deptConfirmed === false && showDeptPicker) && (
-              <CategoryFilteredDepartmentPicker
-                value={selectedDepartment?.id ?? null}
-                keepSelection
-                autoSelectFirst
+              <DepartmentSelector
+                selectedId={selectedDepartment?.id ?? null}
                 onSelect={(dept) => setSelectedDepartment(dept)}
-                renderPicker={({ departments, loading: deptLoading, selectedId, onSelect }) =>
-                  deptLoading ? (
-                    <div className="py-16 text-center">
-                      <Loader2 className="w-8 h-8 text-[#594fb6] animate-spin mx-auto mb-3" />
-                      <p className="text-sm text-gray-500">Loading departments...</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto pr-1">
-                      {departments.map((dept) => {
-                        const isSelected = selectedId != null && String(selectedId) === String(dept.id);
-                        return (
-                          <button
-                            key={String(dept.id)}
-                            type="button"
-                            onClick={() => onSelect(dept)}
-                            className={cn(
-                              'flex items-center gap-4 p-4 rounded-2xl border text-left transition-all',
-                              isSelected
-                                ? 'bg-[#594fb6]/5 border-[#594fb6] ring-2 ring-[#594fb6]/20 shadow-md'
-                                : 'bg-white border-gray-200 hover:border-[#594fb6]/40'
-                            )}
-                          >
-                            <div
-                              className={cn(
-                                'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
-                                isSelected ? 'bg-[#594fb6] text-white' : 'bg-gray-100 text-gray-600'
-                              )}
-                            >
-                              <Building2 className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h4 className="font-bold text-gray-900 text-sm truncate">{dept.name}</h4>
-                            </div>
-                            {isSelected && <Check className="w-5 h-5 text-[#594fb6] shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )
-                }
               />
             )}
 
