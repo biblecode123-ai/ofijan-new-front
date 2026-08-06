@@ -61,9 +61,9 @@ export default function QuestionFeedbackButton({ questionId, examAttemptId }: Qu
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={() => setOpen(false)}>
           <div
-            className="relative w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 sm:p-6 animate-in slide-in-from-bottom duration-200"
+            className="relative w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-200 p-5 sm:p-6 animate-in slide-in-from-bottom duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <button onClick={() => setOpen(false)} className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 p-1">
@@ -80,7 +80,7 @@ export default function QuestionFeedbackButton({ questionId, examAttemptId }: Qu
             ) : (
               <>
                 <h3 className="text-sm font-bold text-gray-900 mb-0.5">Feedback on this Question</h3>
-                <p className="text-xs text-gray-400 mb-4">Help us improve the learning experience.</p>
+                <p className="text-xs text-gray-500 mb-4">Help us improve the learning experience.</p>
 
                 <div className="flex flex-wrap gap-1.5 mb-4">
                   {FEEDBACK_TYPES.map((ft) => (
