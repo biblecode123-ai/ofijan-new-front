@@ -18,7 +18,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const mode = searchParams?.get?.('mode') || '';
   const isStudyMode = mode === 'study';
 
-  const isStudent = pathname.startsWith("/student");
+  const isStudent = pathname.startsWith("/student") || (typeof window !== 'undefined' && !!localStorage.getItem('token'));
   const basePath = isStudent ? "/student/exam" : "/exams";
 
   const params = useParams() as any;
@@ -191,6 +191,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       setShowLoginModal(true);
       return;
     }
+    if (targetIndex < 0 || targetIndex >= questions.length) return;
     setCurrentQuestionIndex(targetIndex);
     if (isStudyMode) {
       setShowFeedback(answers[targetIndex] !== undefined);
@@ -403,13 +404,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 <p className="text-2xl font-bold text-black">{percentage}%</p>
               </div>
             </div>
-            <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
-              <h3 className="font-bold text-primary mb-2">Want to see explanations and save your progress?</h3>
-              <p className="text-primary text-sm mb-4">Sign up for free to access detailed analytics, save your exam history, and unlock all questions!</p>
-              <Link href="/register" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition">
-                Create Free Account
-              </Link>
-            </div>
+            {!isStudent && (
+              <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
+                <h3 className="font-bold text-primary mb-2">Want to see explanations and save your progress?</h3>
+                <p className="text-primary text-sm mb-4">Sign up for free to access detailed analytics, save your exam history, and unlock all questions!</p>
+                <Link href="/register" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition">
+                  Create Free Account
+                </Link>
+              </div>
+            )}
             <Link href={basePath} className="text-gray-500 hover:text-black">Return to Exams List</Link>
           </div>
         </div>
