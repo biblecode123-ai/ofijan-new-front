@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Check,
-  X,
   Zap,
   Crown,
   Sparkles,
@@ -12,13 +11,13 @@ import {
   BookOpen,
   Gamepad2,
   BarChart3,
-  MessageCircle,
   Star,
   ArrowRight,
   Loader2,
 } from "lucide-react";
 import { paymentApi, platformApi } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
+import { isPaidPlan } from "../lib/plans";
 
 interface PlanData {
   id: number;
@@ -33,21 +32,9 @@ interface PlanData {
   features: Record<string, any>;
 }
 
-// Default features for Free vs Premium when API doesn't provide feature_limits
-const FREE_FEATURES = [
-  { text: "Access to 5 free exams per day", included: true },
-  { text: "Study mode for all categories", included: true },
-  { text: "Basic progress tracking", included: true },
-  { text: "Daily quiz access", included: true },
-  { text: "Leaderboard participation", included: true },
-  { text: "Unlimited exam access", included: false },
-  { text: "Gaming mode", included: false },
-  { text: "Detailed explanations", included: false },
-  { text: "Advanced analytics & reports", included: false },
-  { text: "Priority support", included: false },
-  { text: "Ad-free experience", included: false },
-];
-
+// Premium plan features (fallback when the API doesn't provide feature_limits).
+// There is deliberately no free-plan card: the free tier is the default
+// account state for non-premium users, not a purchasable payment plan.
 const PREMIUM_FEATURES = [
   { text: "Unlimited exam access", included: true },
   { text: "All study modes unlocked", included: true },
@@ -64,9 +51,9 @@ const PREMIUM_FEATURES = [
 
 const FAQ_ITEMS = [
   {
-    question: "How does the Free plan work?",
+    question: "What do I get before upgrading?",
     answer:
-      "The Free plan gives you access to a limited number of exams per day across all categories. You can use study mode and track basic progress, but some features like Gaming mode and detailed explanations are reserved for Premium users.",
+      "Every new account starts on the free tier with access to a limited number of exams per day across all categories, study mode, and basic progress tracking. Gaming mode, detailed explanations, and unlimited access are reserved for Premium users.",
   },
   {
     question: "What payment methods do you accept?",
@@ -145,8 +132,12 @@ export default function PricingPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  const freePlan = plans.find((p) => !p.is_premium) || plans[0];
-  const premiumPlan = plans.find((p) => p.is_premium) || plans[1];
+  // Only paid plans are shown — the free tier is the default state for
+  // non-premium accounts, not a plan users pay for. Never fall back to a
+  // free plan masquerading as the premium card.
+  const premiumPlan =
+    plans.find((p) => p.is_premium && isPaidPlan(p)) ||
+    plans.find(isPaidPlan);
 
   if (loading) {
     return (
@@ -188,88 +179,19 @@ export default function PricingPage() {
             </span>
           </h1>
           <p className="text-lg sm:text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed">
-            Start free and upgrade when you&apos;re ready. Get unlimited access
+            Get unlimited access
             to all exams, gaming mode, and advanced analytics.
           </p>
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-5xl mx-auto mb-20">
-          {/* Free Plan Card */}
-          {freePlan && (
-            <div
-              className={`relative bg-white border border-gray-200 rounded-3xl p-8 lg:p-10 transition-all duration-700 delay-100 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 group ${
-                billingAnimation
-                  ? "opacity-100 translate-y-0"
-                  : "opacity-0 translate-y-12"
-              }`}
-            >
-              <div className="mb-8">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <BookOpen className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-bold text-gray-900">
-                      {freePlan.name}
-                    </h3>
-                    <p className="text-sm text-gray-500">For getting started</p>
-                  </div>
-                </div>
-                <p className="text-gray-500 text-sm leading-relaxed">
-                  {freePlan.description ||
-                    "Perfect for exploring the platform and basic exam preparation."}
-                </p>
-              </div>
-
-              <div className="mb-8">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-bold text-gray-900">Free</span>
-                </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  No credit card required
-                </p>
-              </div>
-
-              <Link
-                href="/register"
-                className="block w-full py-4 px-6 text-center bg-primary hover:bg-primary-dark border border-primary text-white font-semibold rounded-2xl transition-all duration-300 mb-8 group/btn"
-              >
-                <span className="flex items-center justify-center gap-2">
-                  Get Started
-                  <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                </span>
-              </Link>
-
-              <div className="space-y-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  What&apos;s included
-                </p>
-                {FREE_FEATURES.map((feature, idx) => (
-                  <div key={idx} className="flex items-start gap-3">
-                    {feature.included ? (
-                      <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <Check className="w-3 h-3 text-primary" />
-                      </div>
-                    ) : (
-                      <div className="w-5 h-5 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <X className="w-3 h-3 text-gray-400" />
-                      </div>
-                    )}
-                    <span
-                      className={`text-sm ${
-                        feature.included ? "text-gray-700" : "text-gray-400"
-                      }`}
-                    >
-                      {feature.text}
-                    </span>
-                  </div>
-                ))}
-              </div>
+        <div className="grid grid-cols-1 gap-6 lg:gap-8 max-w-xl mx-auto mb-20">
+          {/* Premium Plan Card */}
+          {!premiumPlan && (
+            <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center">
+              <p className="text-gray-500">{error || "No pricing plans available at the moment."}</p>
             </div>
           )}
-
-          {/* Premium Plan Card */}
           {premiumPlan && (
             <div
               className={`relative bg-gradient-to-br from-primary/5 via-white to-primary/[0.02] border-2 border-primary/30 rounded-3xl p-8 lg:p-10 transition-all duration-700 delay-200 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/10 group ${
@@ -335,7 +257,7 @@ export default function PricingPage() {
 
               <div className="space-y-4">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Everything in Free, plus
+                  Everything included
                 </p>
                 {PREMIUM_FEATURES.map((feature, idx) => (
                   <div key={idx} className="flex items-start gap-3">
@@ -531,7 +453,7 @@ export default function PricingPage() {
             </h2>
             <p className="text-gray-500 max-w-lg mx-auto mb-8 text-lg">
               Join thousands of students who have improved their scores with
-              Ofijan. Start for free, upgrade when you&apos;re ready.
+              Ofijan. Create your account today and upgrade when you&apos;re ready.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
@@ -539,7 +461,7 @@ export default function PricingPage() {
                 className="px-8 py-4 bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-bold rounded-2xl transition-all duration-300 shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:scale-105 flex items-center gap-2"
               >
                 <Zap className="w-5 h-5" />
-                Start Free Today
+                Create Account
               </Link>
               <Link
                 href="/exams"

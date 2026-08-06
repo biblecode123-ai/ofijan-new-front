@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Crown, X, Check, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
 import { paymentApi } from "@shared/lib/api";
+import { isPaidPlan } from "@shared/lib/plans";
 import type { Plan } from "@shared/lib/apiTypes";
 import PaymentFlow from "./payment/PaymentFlow";
 
@@ -34,7 +35,9 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
       try {
         setLoading(true);
         const data = await paymentApi.getPlans();
-        setPlans(data.plans || []);
+        // Only purchasable (paid) plans belong in a payment popup — the free
+        // tier is the default account state, not something users pay for.
+        setPlans((data.plans || []).filter(isPaidPlan));
       } catch (err) {
         setError("Failed to load plans. Please try again.");
       } finally {

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Check, Crown, Loader2 } from "lucide-react";
 import { Plan } from "@/shared/lib/apiTypes";
 import { paymentApi } from "@/shared/lib/api";
+import { isPaidPlan } from "@/shared/lib/plans";
 
 interface PlanSelectionProps {
   onPlanSelect: (plan: Plan) => void;
@@ -25,7 +26,9 @@ export default function PlanSelection({
       try {
         setLoading(true);
         const data = await paymentApi.getPlans();
-        setPlans(data.plans || []);
+        // Payment selection only lists paid plans — the free tier is the
+        // default account state and has nothing to pay for.
+        setPlans((data.plans || []).filter(isPaidPlan));
         setError(null);
       } catch (err) {
         setError("Failed to load plans. Please try again.");

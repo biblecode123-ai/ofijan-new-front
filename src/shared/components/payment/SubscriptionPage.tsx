@@ -26,6 +26,7 @@ import {
   Info,
 } from "lucide-react";
 import { paymentApi, paymentErrorMessage } from "@/shared/lib/api";
+import { isPaidPlan } from "@/shared/lib/plans";
 import Navbar from "@/shared/components/Navbar";
 import Footer from "@/shared/components/Footer";
 import { useAuth } from "@/shared/contexts/AuthContext";
@@ -676,7 +677,11 @@ export default function SubscriptionPage() {
       );
     }
 
-    if (plans.length === 0) {
+    const paidPlans = plans.filter(isPaidPlan);
+
+    // The free tier is the default account state, not a purchasable plan —
+    // never render it as a selectable payment card.
+    if (plans.length === 0 || paidPlans.length === 0) {
       return (
         <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center">
           <Crown className="w-12 h-12 text-gray-300 mx-auto mb-4" />
@@ -686,8 +691,7 @@ export default function SubscriptionPage() {
       );
     }
 
-    const paidPlans = plans.filter((p) => Number(p.price) > 0);
-    const cards = paidPlans.length > 0 ? paidPlans : plans;
+    const cards = paidPlans;
 
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -1,9 +1,22 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL } from '@shared/lib/config';
+import { isRateLimited, recordFailure, clearAttempts, clientIp } from '@shared/lib/rateLimit';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+
+    // Abuse guard: only FAILED registrations count, and the key is IP +
+    // account so a shared campus connection (or a missing X-Forwarded-For
+    // header) can't lock everyone out behind one bucket.
+    const rateKey = `register:${clientIp(request)}:${String(body?.email ?? "").trim().toLowerCase()}`;
+    if (isRateLimited(rateKey)) {
+      return NextResponse.json(
+        { error: "Too many registration attempts. Please try again in a few minutes." },
+        { status: 429 },
+      );
+    }
+
     const {
       fullName,
       email,
@@ -42,15 +55,34 @@ export async function POST(request: Request) {
       }),
     });
 
-    const data = await response.json();
+    // Read as text first: the backend can answer with an HTML error page
+    // instead of JSON, and throwing in response.json() would skip the
+    // rate-limit failure recording (and hide the real message). Strip a
+    // leading UTF-8 BOM — the backend BOM-prefixes some responses, which
+    // would otherwise make JSON.parse throw on an otherwise valid body.
+    const raw = await response.text().catch(() => "");
+    let data: any = {};
+    try {
+      data = raw ? JSON.parse(raw.replace(/^\uFEFF/, "")) : {};
+    } catch {
+      /* HTML / empty body */
+    }
     
     if (!response.ok) {
+      // Count only client-side failures (4xx) — a backend outage (5xx) is
+      // not the user's fault and shouldn't burn their retry allowance.
+      if (response.status < 500) recordFailure(rateKey);
+      const err = typeof data.error === "string" ? data.error : undefined;
+      const msg = typeof data.message === "string" ? data.message : undefined;
       return NextResponse.json({ 
-        error: data.error || data.message || "Registration failed",
-        message: data.message || data.error || "Registration failed",
+        error: err || msg || "Registration failed",
+        message: msg || err || "Registration failed",
         errors: data.errors || null
       }, { status: response.status });
     }
+
+    // A successful registration clears the failure history for this IP.
+    clearAttempts(rateKey);
 
     const tokenPayload = data.token || data.access_token || data.data?.token || data.data?.access_token;
     const userPayload = data.user || data.data?.user;

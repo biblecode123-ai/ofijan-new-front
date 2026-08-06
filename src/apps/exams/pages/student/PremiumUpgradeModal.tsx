@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { ShieldCheck, Upload, X, AlertCircle, CheckCircle } from 'lucide-react';
 import { paymentApi, paymentErrorMessage } from '@shared/lib/api';
 import { apiClient } from '@shared/lib/apiClient';
+import { isPaidPlan } from '@shared/lib/plans';
 
 interface PremiumUpgradeModalProps {
   isOpen: boolean;
@@ -22,7 +23,9 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
   const [accountsLoading, setAccountsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const premiumPlan = plans.find((p: any) => p.name?.toLowerCase().includes('premium')) || plans[0];
+  const premiumPlan =
+    plans.find((p: any) => p.name?.toLowerCase().includes('premium')) ||
+    plans[0];
 
   useEffect(() => {
     if (isOpen && paymentAccounts.length === 0) {
@@ -32,7 +35,8 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
         apiClient.payment.getPlans(),
       ]).then(([acctRes, planRes]) => {
         setPaymentAccounts(acctRes.accounts || []);
-        setPlans(planRes.plans || []);
+        // Only paid plans belong in a payment flow — free is the default state.
+        setPlans((planRes.plans || []).filter(isPaidPlan));
       }).finally(() => setAccountsLoading(false));
     }
   }, [isOpen, paymentAccounts.length]);

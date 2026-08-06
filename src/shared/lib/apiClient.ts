@@ -1484,6 +1484,36 @@ export const apiClient = {
     },
     submitFeedback: feedbackAPI.submit,
     getDashboardStats: indexAPI.getDashboardStats,
+
+    // Question statistics
+    getQuestionStats: async (questionId: number | string) => {
+      try {
+        const res = await fetchAPI<any>(`/student/questions/${questionId}/stats`);
+        return res?.data || res;
+      } catch {
+        return null;
+      }
+    },
+    trackHint: async (questionId: number | string, examId: number | string) => {
+      try {
+        await fetchAPI(`/student/questions/${questionId}/hint`, { method: 'POST', body: JSON.stringify({ exam_id: examId }) });
+      } catch {}
+    },
+    trackAiExplanation: async (questionId: number | string, examId: number | string) => {
+      try {
+        await fetchAPI(`/student/questions/${questionId}/ai-explanation`, { method: 'POST', body: JSON.stringify({ exam_id: examId }) });
+      } catch {}
+    },
+    trackBookmark: async (questionId: number | string, examId: number | string) => {
+      try {
+        await fetchAPI(`/student/questions/${questionId}/bookmark`, { method: 'POST', body: JSON.stringify({ exam_id: examId }) });
+      } catch {}
+    },
+    trackReport: async (questionId: number | string, examId: number | string) => {
+      try {
+        await fetchAPI(`/student/questions/${questionId}/report`, { method: 'POST', body: JSON.stringify({ exam_id: examId }) });
+      } catch {}
+    },
   },
   leaderboard: {
     getTop: leaderboardAPI.getTop,

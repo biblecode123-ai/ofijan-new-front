@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2, Target, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2, Target, AlertTriangle, Gauge } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { mockExams, mockQuestions } from '@/app/data/mockData';
 import { apiClient } from '@shared/lib/apiClient';
@@ -70,8 +70,17 @@ export default function StudyMode() {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number | string | null>>({});
   const [examFinished, setExamFinished] = useState(false);
+  const [questionStats, setQuestionStats] = useState<any>(null);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
   const { showPromo, dismissPromo, trackQuestionAttempt } = usePremiumPromo();
+
+  // Fetch question stats when question changes
+  useEffect(() => {
+    if (!examFinished && questions[currentQuestionIndex]) {
+      const q = questions[currentQuestionIndex];
+      apiClient.student.getQuestionStats(q.id).then(setQuestionStats);
+    }
+  }, [currentQuestionIndex, examFinished]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -422,6 +431,34 @@ export default function StudyMode() {
 
           {/* Question Card */}
           <div className="bg-card-bg border border-gray-200 rounded-xl p-8 mb-6">
+            {questionStats && (
+              <div className="flex items-center gap-3 mb-4">
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                  questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
+                  questionStats.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-700' :
+                  questionStats.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                  questionStats.difficulty === 'hard' ? 'bg-orange-100 text-orange-700' :
+                  'bg-red-100 text-red-700'
+                }`}>
+                  <Gauge className="w-3.5 h-3.5" />
+                  {questionStats.difficulty || 'Unknown'}
+                </span>
+                {questionStats.confidence && (
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
+                    questionStats.confidence === 'high' ? 'bg-blue-100 text-blue-600' :
+                    questionStats.confidence === 'medium' ? 'bg-gray-100 text-gray-600' :
+                    'bg-gray-50 text-gray-400'
+                  }`}>
+                    {questionStats.confidence} confidence
+                  </span>
+                )}
+                {questionStats.your_attempts > 0 && (
+                  <span className="text-xs text-gray-400">
+                    Your attempts: {questionStats.your_attempts} | Last: {questionStats.your_last_result}
+                  </span>
+                )}
+              </div>
+            )}
             <h2 className="text-xl font-semibold text-black mb-6">
               {currentQuestion.question}
             </h2>
