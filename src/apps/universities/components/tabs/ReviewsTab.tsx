@@ -256,6 +256,8 @@ export default function ReviewsTab({ university }: ReviewsTabProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  if (!university?.id) return null;
+
   const {
     reviews,
     meta,

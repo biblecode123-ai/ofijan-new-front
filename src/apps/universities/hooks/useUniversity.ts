@@ -71,12 +71,17 @@ export function useUniversityReviews(universityId: string | undefined, page = 1,
     setError(null);
     try {
       const res = await universityExplorerAPI.getReviews(universityId, page, sort);
-      const raw = res?.data || res;
-      setReviews(Array.isArray(raw) ? raw : []);
+      const payload = res?.data || res;
+      const reviewsList = payload?.reviews || (Array.isArray(payload) ? payload : []);
+      setReviews(reviewsList);
       setMeta(res?.meta || null);
-      if (res?.average_rating !== undefined) setAverageRating(res.average_rating);
-      if (res?.total_reviews !== undefined) setTotalReviews(res.total_reviews);
-      if (res?.rating_distribution) setRatingDistribution(res.rating_distribution);
+      const avg = payload?.avg_rating ?? res?.average_rating ?? 0;
+      const total = payload?.total_reviews ?? res?.total_reviews ?? 0;
+      if (avg !== undefined) setAverageRating(Number(avg));
+      if (total !== undefined) setTotalReviews(Number(total));
+      if (payload?.rating_distribution || res?.rating_distribution) {
+        setRatingDistribution(payload?.rating_distribution || res.rating_distribution);
+      }
     } catch (err: any) {
       setError(err?.message || 'Failed to load reviews');
     } finally {
