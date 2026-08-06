@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   AlertTriangle,
   BookMarked,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   FileSignature,
   Layers,
@@ -23,8 +22,7 @@ import {
 import useSWR from "swr";
 import { blueprintAPI } from "../../lib/apiClient";
 import type { Blueprint, BlueprintCourse } from "../../lib/apiTypes";
-import BlueprintProgress from "./BlueprintProgress";
-import BlueprintCourseCard from "./BlueprintCourseCard";
+import BlueprintOverviewTable from "./BlueprintOverviewTable";
 
 export interface BlueprintDepartmentRef {
   id: number | string;
@@ -42,9 +40,6 @@ const treeKey = (deptId: number | string) => ["blueprints", "tree", String(deptI
 export default function DepartmentBlueprint({ department }: DepartmentBlueprintProps) {
   const pathname = usePathname();
   const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
-  const [collapsedThemes, setCollapsedThemes] = useState<Set<string | number>>(new Set());
-  const [expandAll, setExpandAll] = useState(true);
-
   const {
     data: treeResponse,
     error,
@@ -80,25 +75,6 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
 
   const status = error && typeof error === "object" ? (error as { status?: number }).status : undefined;
   const unauthorized = status === 401 || status === 403;
-
-  const toggleTheme = (id: string | number) => {
-    setCollapsedThemes((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleAllThemes = () => {
-    if (expandAll) {
-      const allIds = new Set((active?.themes || []).map((t) => t.id));
-      setCollapsedThemes(allIds);
-    } else {
-      setCollapsedThemes(new Set());
-    }
-    setExpandAll(!expandAll);
-  };
 
   const handlePrint = () => {
     window.print();
@@ -184,22 +160,6 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
         </div>
       )}
 
-      {/* Expand/Collapse controls */}
-      {!isLoading && !error && active && (active.themes || []).length > 0 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-gray-600">
-            {(active.themes || []).length} theme{(active.themes || []).length === 1 ? "" : "s"} • {stats.courses} course{stats.courses === 1 ? "" : "s"}
-          </p>
-          <button
-            onClick={toggleAllThemes}
-            className="text-xs font-semibold text-[#594fb6] hover:underline flex items-center gap-1"
-          >
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandAll ? "" : "-rotate-90"}`} />
-            {expandAll ? "Collapse all" : "Expand all"}
-          </button>
-        </div>
-      )}
-
       {isLoading && (
         <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <div className="mx-auto mb-4 h-10 w-10 rounded-xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center">
@@ -252,163 +212,26 @@ export default function DepartmentBlueprint({ department }: DepartmentBlueprintP
             </div>
             <h4 className="text-sm font-bold text-gray-800">No blueprint published yet</h4>
             <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
-              The official exam roadmap for <span className="font-semibold text-gray-700">{department.name}</span> has not been published. Here&apos;s a preview of what it will include:
+              The official exam roadmap for <span className="font-semibold text-gray-700">{department.name}</span> has not been published yet.
             </p>
           </div>
 
-          {/* Theme preview table */}
-          <div className="p-4">
-            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Themes Overview</p>
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">#</th>
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Theme Name</th>
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Share %</th>
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Courses</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[1, 2, 3].map((i) => (
-                    <tr key={i} className="border-b border-gray-100 last:border-0">
-                      <td className="px-3 py-2.5 text-gray-300">{i}</td>
-                      <td className="px-3 py-2.5 text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-gray-300">—</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Course details preview table */}
-          <div className="p-4 border-t border-gray-100">
-            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Course Details</p>
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-xs min-w-[700px]">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Code</th>
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Course Name</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Weight</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Hours</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Items</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Cognitive</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Attitude</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Psychomotor</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Outcomes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[1, 2, 3].map((i) => (
-                    <tr key={i} className="border-b border-gray-100 last:border-0">
-                      <td className="px-3 py-2.5 text-gray-300">CS10{i}</td>
-                      <td className="px-3 py-2.5 text-gray-300">Course name</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—%</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Outcomes preview */}
-          <div className="p-4 border-t border-gray-100">
-            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Learning Outcomes per Course</p>
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-xs min-w-[600px]">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Chapter</th>
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Topic</th>
-                    <th className="px-3 py-2.5 text-left font-bold text-gray-600">Objective Statement</th>
-                    <th className="px-3 py-2.5 text-center font-bold text-gray-600">Share %</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[1, 2, 3].map((i) => (
-                    <tr key={i} className="border-b border-gray-100 last:border-0">
-                      <td className="px-3 py-2.5 text-gray-300">Chapter {i}</td>
-                      <td className="px-3 py-2.5 text-gray-300">Topic name</td>
-                      <td className="px-3 py-2.5 text-gray-300">Objective statement...</td>
-                      <td className="px-3 py-2.5 text-center text-gray-300">—%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          {/* Placeholder table */}
+          <BlueprintOverviewTable blueprints={[]} />
         </div>
       )}
 
-      {!isLoading && !error && active && (
-        <div className="space-y-4 print:space-y-2">
-          {(active.themes || []).map((theme, tIndex) => {
-            const isCollapsed = collapsedThemes.has(theme.id);
-            const themeCourses = theme.courses || [];
-            const themeItems = themeCourses.reduce((acc, c) => acc + Number(c.item_distribution?.total_items || 0), 0);
+      {/* Blueprint overview table — real data */}
+      {!isLoading && !error && active && (active.themes || []).length > 0 && (
+        <BlueprintOverviewTable blueprints={blueprints} />
+      )}
 
-            return (
-              <div key={theme.id} className="rounded-2xl border border-gray-200 bg-white overflow-hidden print:border print:rounded-xl">
-                {/* Theme header */}
-                <button
-                  onClick={() => toggleTheme(theme.id)}
-                  className="w-full px-4 py-3.5 bg-gradient-to-r from-[#594fb6]/[0.07] to-[#7b6fd8]/[0.12] border-b border-gray-100 text-left hover:from-[#594fb6]/[0.1] hover:to-[#7b6fd8]/[0.15] transition-colors"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#594fb6] text-white text-xs font-bold shrink-0">
-                      {tIndex + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-bold text-gray-900">{theme.name || `Theme ${tIndex + 1}`}</h4>
-                      <div className="flex items-center gap-3 text-[11px] font-semibold text-gray-500">
-                        {themeCourses.length > 0 && (
-                          <span>{themeCourses.length} course{themeCourses.length === 1 ? "" : "s"}</span>
-                        )}
-                        {themeItems > 0 && (
-                          <span>{themeItems} items</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="w-40 shrink-0 hidden sm:block">
-                        <BlueprintProgress
-                          value={Number(theme.theme_share_percentage || 0)}
-                          size="sm"
-                          label="Share"
-                          color="bg-gradient-to-r from-[#594fb6] to-[#7b6fd8]"
-                        />
-                      </div>
-                      <ChevronDown
-                        className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
-                      />
-                    </div>
-                  </div>
-                </button>
-
-                {/* Courses */}
-                {!isCollapsed && (
-                  <div className="p-3 sm:p-4 space-y-3">
-                    {themeCourses.length === 0 ? (
-                      <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
-                    ) : (
-                      themeCourses.map((course) => (
-                        <BlueprintCourseCard key={course.id} course={course} />
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+      {/* Fallback: themes with no courses */}
+      {!isLoading && !error && active && (active.themes || []).length === 0 && (
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+          <Layers className="w-8 h-8 text-gray-300 mx-auto mb-3" />
+          <p className="text-sm font-semibold text-gray-600">No themes in this blueprint</p>
+          <p className="text-xs text-gray-400 mt-1">Themes, courses, and outcomes will appear here once published.</p>
         </div>
       )}
 
