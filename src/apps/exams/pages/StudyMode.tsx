@@ -604,6 +604,9 @@ export default function StudyMode() {
                       .replace(/\{\{grade_level\}\}/g, '')
                       .replace(/\{\{[^}]+\}\}/g, '');
 
+                    // Track AI explanation usage
+                    if (examId) apiClient.student.trackAiExplanation(currentQuestion.id, examId);
+
                     fetchExplanation({
                       questionId: String(currentQuestion.id),
                       questionText: currentQuestion.question || '',

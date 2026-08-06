@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock, Gauge } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 
@@ -82,6 +82,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackType, setFeedbackType] = useState('unclear');
   const [feedbackComment, setFeedbackComment] = useState('');
+  const [questionStats, setQuestionStats] = useState<any>(null);
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
@@ -92,6 +93,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [showAdModal, setShowAdModal] = useState(false);
 
   const QUESTION_LIMIT = 10;
+
+  // Fetch question stats when question changes (only for authenticated users)
+  useEffect(() => {
+    if (isStudent && questions[currentQuestionIndex]) {
+      const q = questions[currentQuestionIndex];
+      apiClient.student.getQuestionStats(q.id).then(setQuestionStats);
+    }
+  }, [currentQuestionIndex, isStudent]);
 
   useEffect(() => {
     const fetchExamData = async () => {
@@ -706,6 +715,29 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
             <div>
+              {isStudent && questionStats && (
+                <div className="flex items-center gap-2 mb-3">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
+                    questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
+                    questionStats.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-700' :
+                    questionStats.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                    questionStats.difficulty === 'hard' ? 'bg-orange-100 text-orange-700' :
+                    'bg-red-100 text-red-700'
+                  }`}>
+                    <Gauge className="w-3.5 h-3.5" />
+                    {questionStats.difficulty || 'Unknown'}
+                  </span>
+                  {questionStats.confidence && (
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${
+                      questionStats.confidence === 'high' ? 'bg-blue-100 text-blue-600' :
+                      questionStats.confidence === 'medium' ? 'bg-gray-100 text-gray-600' :
+                      'bg-gray-50 text-gray-400'
+                    }`}>
+                      {questionStats.confidence}
+                    </span>
+                  )}
+                </div>
+              )}
               <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">{String(currentQuestion.question || 'No question text')}</h3>
 
               <div className="space-y-1 max-w-2xl">
