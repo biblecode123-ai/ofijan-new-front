@@ -17,11 +17,8 @@ import {
   Sparkles,
   LayoutGrid,
   List,
-  Hash,
   type LucideIcon,
 } from "lucide-react";
-import { API_BASE_URL as API_BASE } from "../lib/config";
-
 // ---------------------------------------------------------------------------
 // Types (mirrors GET /api/dept-list)
 // ---------------------------------------------------------------------------
@@ -106,7 +103,9 @@ export default function BlueprintPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/dept-list`);
+      // Use the same /api/departments proxy as the student blueprint hooks so
+      // both surfaces share one source of truth (backend /dept-list).
+      const res = await fetch("/api/departments");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const json = JSON.parse(text.replace(/^\uFEFF/, ""));
@@ -142,18 +141,6 @@ export default function BlueprintPage() {
     });
     return counts;
   }, [departments]);
-
-  const stats = useMemo(() => {
-    const colleges = new Set<string>();
-    departments.forEach((d) => {
-      if (d.college?.name) colleges.add(d.college.name);
-    });
-    return {
-      total: departments.length,
-      categories: availableCats.length,
-      colleges: colleges.size,
-    };
-  }, [departments, availableCats]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -212,27 +199,6 @@ export default function BlueprintPage() {
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
             Select a department to view its official exam blueprint — courses, chapters, topics, and question distribution.
           </p>
-
-          {/* Stats bar */}
-          {!loading && departments.length > 0 && (
-            <div className="flex flex-wrap items-center gap-4 mt-6">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
-                <Hash className="w-3.5 h-3.5 text-yellow-300" />
-                <span className="text-sm font-bold">{stats.total}</span>
-                <span className="text-xs text-white/70">Departments</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
-                <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-                <span className="text-sm font-bold">{stats.categories}</span>
-                <span className="text-xs text-white/70">Categories</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">
-                <Building2 className="w-3.5 h-3.5 text-yellow-300" />
-                <span className="text-sm font-bold">{stats.colleges}</span>
-                <span className="text-xs text-white/70">Universities</span>
-              </div>
-            </div>
-          )}
         </div>
 
         <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
