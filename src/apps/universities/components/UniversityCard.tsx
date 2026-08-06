@@ -49,9 +49,9 @@ export default function UniversityCard({ university }: UniversityCardProps) {
           </span>
         </div>
         {/* Logo */}
-        {university.logo && (
-          <div className="absolute -bottom-6 left-4">
-            <div className="w-14 h-14 rounded-xl bg-white shadow-lg border-2 border-white overflow-hidden">
+        <div className="absolute -bottom-6 left-4">
+          <div className="w-14 h-14 rounded-xl bg-white shadow-lg border-2 border-white overflow-hidden flex items-center justify-center">
+            {university.logo ? (
               <Image
                 src={university.logo}
                 alt={`${uniName} logo`}
@@ -59,9 +59,13 @@ export default function UniversityCard({ university }: UniversityCardProps) {
                 height={56}
                 className="w-full h-full object-contain p-1"
               />
-            </div>
+            ) : (
+              <span className="text-lg font-bold text-[#594fb6]">
+                {uniName.charAt(0).toUpperCase()}
+              </span>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* Content */}
