@@ -774,31 +774,104 @@ export interface ApiError {
 export type StudyPlanStatus = "active" | "paused" | "completed" | "archived";
 export type StudyPlanTaskStatus = "pending" | "completed" | "skipped";
 
+export interface StudyPlanTarget {
+  id: number | string;
+  study_plan_id?: number | string;
+  target_type?: "course" | "chapter" | "topic" | "sub_topic";
+  course_id?: number | string | null;
+  chapter_id?: number | string | null;
+  topic_id?: number | string | null;
+  sub_topic_id?: number | string | null;
+  course?: { id: number | string; name?: string; code?: string } | null;
+  chapter?: { id: number | string; name?: string } | null;
+  topic?: { id: number | string; name?: string } | null;
+  subTopic?: { id: number | string; name?: string } | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface StudyPlanAvailability {
+  id: number | string;
+  study_plan_id?: number | string;
+  day_of_week?: number;
+  start_time?: string;
+  end_time?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface StudyPlan {
   id: number | string;
   student_id?: number | string;
+  student_name?: string;
+  student_email?: string;
   blueprint_id?: number | string | null;
   department_id?: number | string | null;
   department_name?: string;
+  department?: string;
   title?: string;
   name?: string;
   description?: string;
   goal_type?: string;
+  purpose?: string;
+  purpose_label?: string;
+  exam_type?: string;
+  stream?: string | null;
   exam_date?: string | null;
   target_exam_date?: string | null;
-  daily_hours?: number;
-  duration_days?: number;
-  status?: StudyPlanStatus;
   start_date?: string | null;
   end_date?: string | null;
+  daily_hours?: number;
+  daily_study_goal?: number;
+  daily_goal_minutes?: number;
+  duration_days?: number;
+  target_study_days?: number;
+  status?: StudyPlanStatus;
+  status_label?: string;
+  institution?: string;
+  university_name?: string;
   progress_percentage?: number | string;
+  overall_progress?: number;
+  progress?: number;
   total_tasks?: number;
   completed_tasks?: number;
   skipped_tasks?: number;
   pending_tasks?: number;
+  remaining_tasks?: number;
+  topics_completed?: number;
+  topics_remaining?: number;
+  total_topics?: number;
+  questions_answered?: number;
+  questions_correct?: number;
+  average_score?: number;
+  overall_accuracy?: number;
+  accuracy?: number;
+  total_study_time?: number;
+  total_study_minutes?: number;
+  total_study_hours?: number;
+  current_streak?: number;
+  est_completion?: string | null;
+  last_activity?: string | null;
+  selected_courses?: string[];
+  selected_courses_text?: string;
+  recent_activity?: {
+    last_topic_studied?: string;
+    last_question_attempted?: string;
+    last_login?: string | null;
+    last_study_session?: string | null;
+  };
+  learning_timeline?: {
+    id: number | string;
+    title: string;
+    status: string;
+    scheduled_date?: string | null;
+    completed_at?: string | null;
+  }[];
   created_at?: string;
   updated_at?: string;
   tasks?: StudyPlanTask[];
+  targets?: StudyPlanTarget[];
+  availabilities?: StudyPlanAvailability[];
   weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
 }
 
@@ -827,6 +900,13 @@ export interface StudyPlanTask {
 }
 
 export interface StudyPlanDashboard {
+  // Backend aggregate dashboard (GET /study-plans/dashboard).
+  active_study_plans?: number;
+  today_tasks?: number;
+  upcoming_tasks?: StudyPlanTask[];
+  unread_notifications?: number;
+
+  // Legacy plan/task embeds (kept for older consumers).
   plan?: StudyPlan | null;
   active_plan?: StudyPlan | null;
   tasks?: StudyPlanTask[];
