@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock, Gauge } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock, Gauge, ArrowLeft } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
+import { useAuth } from '@shared/contexts/AuthContext';
+import PremiumExamGate from '@shared/components/PremiumExamGate';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -20,6 +22,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
   const isStudent = pathname.startsWith("/student") || (typeof window !== 'undefined' && !!localStorage.getItem('token'));
   const basePath = isStudent ? "/student/exam" : "/exams";
+
+  const { user } = useAuth();
 
   const params = useParams() as any;
   const routerExamId = params?.id || params?.examId;
@@ -108,14 +112,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       try {
         setIsLoading(true);
 
-        const [examRes, questionsRes] = await Promise.allSettled([
+        const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
-          apiClient.exam.getQuestions(resolvedExamId, 'study')
+          apiClient.exam.getQuestions(resolvedExamId, 'study'),
+          // Full exam payload — unlike the public detail endpoint, /exams/{id}
+          // includes is_premium, so we can lock premium exams for non-premium users.
+          apiClient.student.getExam(resolvedExamId)
         ]);
 
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
-          setExam(examData);
+          const premiumData = premiumRes.status === 'fulfilled' ? (premiumRes.value as any)?.data : null;
+          const premium = Boolean(premiumData?.isPremium ?? examData?.is_premium);
+          setExam(examData ? { ...examData, isPremium: premium, is_premium: premium } : examData);
           if (!isStudyMode && (examData?.duration || examData?.total_time)) {
             setTimeLeft((examData.duration || examData.total_time) * 60);
           } else if (isStudyMode) {
@@ -159,7 +168,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 options: normalizedOptions,
                 correctAnswer: correctIndex,
                 explanation: q.explanation || qItem.explanation || 'No explanation provided.',
-                points: Number(q.points || qItem.points || 1)
+                points: Number(q.points || qItem.points || 1),
+                topic: q.topic || qItem.question?.topic || null,
+                topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null
               };
             });
 
@@ -184,6 +195,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     fetchExamData();
   }, [resolvedExamId]);
 
+  const isPremiumExam = !!(exam && (exam.isPremium === true || exam.is_premium === true));
+  const premiumLocked = isPremiumExam && !(user?.is_premium === true);
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
@@ -208,13 +221,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   };
 
   useEffect(() => {
-    if (examState === 'testing' && timeLeft > 0 && !isStudyMode) {
+    if (examState === 'testing' && timeLeft > 0 && !isStudyMode && !premiumLocked) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
-    } else if (examState === 'testing' && timeLeft === 0 && !isStudyMode && exam) {
+    } else if (examState === 'testing' && timeLeft === 0 && !isStudyMode && exam && !premiumLocked) {
       handleSubmit();
     }
-  }, [timeLeft, examState, isStudyMode, exam]);
+  }, [timeLeft, examState, isStudyMode, exam, premiumLocked]);
 
   if (isLoading) {
     return (
@@ -224,6 +237,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           <p className="text-xl text-gray-500 font-medium text-center">Loading Exam...</p>
         </div>
       </div>
+    );
+  }
+
+  if (premiumLocked) {
+    return (
+      <PremiumExamGate
+        examName={exam?.name || exam?.exam_title}
+        isStudent={isStudent}
+        backHref={basePath}
+      />
     );
   }
 
@@ -399,40 +422,191 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   if (examState === 'results') {
+    const wrongAnswers = questions
+      .map((q, i) => ({ q, i, answer: answers[i] }))
+      .filter(({ q, answer }) => {
+        if (answer === undefined || answer === null) return true;
+        const correct = q.correctAnswer;
+        if (typeof correct === 'number') return answer !== correct;
+        return String(answer) !== String(correct);
+      });
+
+    const topicGroups: Record<string, { count: number; questions: typeof wrongAnswers }> = {};
+    for (const item of wrongAnswers) {
+      const topicName = item.q.topic?.topic_name || item.q.topic_name || 'General';
+      if (!topicGroups[topicName]) topicGroups[topicName] = { count: 0, questions: [] };
+      topicGroups[topicName].count++;
+      topicGroups[topicName].questions.push(item);
+    }
+    const sortedTopics = Object.entries(topicGroups).sort((a, b) => b[1].count - a[1].count);
+
+    const getOptionLabel = (q: any, answer: any): string => {
+      if (answer === undefined || answer === null) return 'No answer';
+      if (q.type === 'true-false' || q.type === 'true_false') return String(answer);
+      if (typeof answer === 'number' && q.options?.[answer] !== undefined) return String(q.options[answer]);
+      return String(answer);
+    };
+
+    const passed = percentage >= 60;
+
     return (
-      <div className="flex flex-col bg-gray-50">
+      <div className="flex flex-col bg-gray-50 min-h-screen">
         <div className="flex-1 max-w-4xl mx-auto w-full px-4 py-12">
-          <div className="bg-card-bg rounded-xl shadow-sm border border-gray-200 p-8 text-center">
-            <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-6" />
-            <h2 className="text-3xl font-bold text-black mb-2">Exam Completed!</h2>
-            <div className="flex justify-center gap-8 mb-8 mt-6">
+          {/* Score Card */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center mb-8">
+            <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${passed ? 'bg-green-100' : 'bg-red-100'}`}>
+              {passed
+                ? <CheckCircle className="w-10 h-10 text-green-600" />
+                : <XCircle className="w-10 h-10 text-red-600" />}
+            </div>
+            <h2 className="text-3xl font-bold text-gray-900 mb-2">
+              {passed ? 'Great job!' : 'Keep practicing!'}
+            </h2>
+            <p className="text-gray-500 mb-6">
+              {passed ? 'You answered most questions correctly.' : 'Review the topics below to improve your score.'}
+            </p>
+            <div className="flex justify-center gap-10 mb-6">
               <div>
-                <p className="text-gray-500 mb-1">Score</p>
+                <p className="text-sm text-gray-500 mb-1">Score</p>
                 <p className="text-2xl font-bold text-primary">{score} / {totalPoints}</p>
               </div>
               <div>
-                <p className="text-gray-500 mb-1">Percentage</p>
-                <p className="text-2xl font-bold text-black">{percentage}%</p>
+                <p className="text-sm text-gray-500 mb-1">Percentage</p>
+                <p className={`text-2xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}`}>{percentage}%</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500 mb-1">Correct</p>
+                <p className="text-2xl font-bold text-gray-900">{questions.length - wrongAnswers.length} / {questions.length}</p>
               </div>
             </div>
-            {!isStudent && (
-              <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
-                <h3 className="font-bold text-primary mb-2">Want to see explanations and save your progress?</h3>
-                <p className="text-primary text-sm mb-4">Sign up for free to access detailed analytics, save your exam history, and unlock all questions!</p>
-                <Link href="/register" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition">
+            <div className="flex justify-center gap-4">
+              <Link href={basePath} className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition">
+                Back to Exams
+              </Link>
+              <button onClick={() => { setExamState('testing'); setCurrentQuestionIndex(0); setAnswers({}); }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
+                Try Again
+              </button>
+            </div>
+          </div>
+
+          {/* Upgrade CTA for non-premium */}
+          {!isStudent && (
+            <div className="bg-gradient-to-r from-primary/10 to-blue-50 border border-primary/20 rounded-xl p-6 mb-8">
+              <div className="flex items-center gap-3 mb-3">
+                <Crown className="w-6 h-6 text-amber-500" />
+                <h3 className="font-bold text-gray-900">Unlock Full Exam Access</h3>
+              </div>
+              <p className="text-gray-600 text-sm mb-4">
+                You only saw {questions.length} of many questions. Upgrade to Premium for unlimited questions, detailed explanations, and progress tracking.
+              </p>
+              <div className="flex gap-3">
+                <Link href="/register" className="px-5 py-2.5 bg-primary text-white font-bold rounded-lg text-sm hover:bg-primary-dark transition">
                   Create Free Account
                 </Link>
+                <Link href="/login" className="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-lg text-sm hover:bg-gray-50 transition">
+                  Sign In
+                </Link>
               </div>
-            )}
-            <Link href={basePath} className="text-gray-500 hover:text-black">Return to Exams List</Link>
-          </div>
+            </div>
+          )}
+
+          {isStudent && !(user?.is_premium === true) && (
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-6 mb-8">
+              <div className="flex items-center gap-3 mb-3">
+                <Crown className="w-6 h-6 text-amber-500" />
+                <h3 className="font-bold text-gray-900">Want all {realTotalQuestions} questions?</h3>
+              </div>
+              <p className="text-gray-600 text-sm mb-4">
+                You answered {questions.length} questions. Upgrade to Premium to access all questions with no limits.
+              </p>
+              <Link href="/student/premium" className="inline-block px-5 py-2.5 bg-amber-500 text-white font-bold rounded-lg text-sm hover:bg-amber-600 transition">
+                Upgrade to Premium
+              </Link>
+            </div>
+          )}
+
+          {/* Weak Points */}
+          {wrongAnswers.length > 0 && (
+            <div className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <AlertTriangle className="w-5 h-5 text-amber-500" />
+                <h3 className="text-xl font-bold text-gray-900">Questions You Missed</h3>
+              </div>
+              <p className="text-gray-500 mb-4">Review these topics to improve your score.</p>
+
+              <div className="space-y-6">
+                {sortedTopics.map(([topicName, data]) => (
+                  <div key={topicName} className="bg-white rounded-xl border border-gray-200 p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="font-bold text-gray-900 text-lg">{topicName}</h4>
+                      <span className="text-sm font-medium text-red-600 bg-red-50 px-3 py-1 rounded-full">
+                        {data.count} wrong {data.count === 1 ? 'question' : 'questions'}
+                      </span>
+                    </div>
+                    <div className="space-y-4">
+                      {data.questions.map(({ q, i, answer }) => (
+                        <div key={i} className="bg-gray-50 rounded-lg p-4">
+                          <p className="font-medium text-gray-900 mb-2">
+                            <span className="text-gray-400 mr-2">Q{i + 1}.</span>
+                            {q.question}
+                          </p>
+                          <div className="flex flex-col gap-1 text-sm">
+                            <p className="text-red-600">
+                              <span className="font-medium">Your answer:</span> {getOptionLabel(q, answer)}
+                            </p>
+                            <p className="text-green-600">
+                              <span className="font-medium">Correct answer:</span> {getOptionLabel(q, q.correctAnswer)}
+                            </p>
+                          </div>
+                          {q.explanation && q.explanation !== 'No explanation provided.' && (
+                            <p className="mt-2 text-sm text-gray-500 italic">{q.explanation}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {wrongAnswers.length === 0 && (
+            <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center mb-8">
+              <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
+              <p className="font-semibold text-green-800">Perfect score! You got all questions correct.</p>
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white flex flex-col min-h-screen relative pt-4">
+    <div className="bg-white flex flex-col min-h-screen relative">
+      {/* Exam header: name + back navigation */}
+      <div className="bg-primary/5 border-b border-primary/10">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+          <Link
+            href={`${isStudent ? '/student/exam' : '/exam'}/${resolvedExamId}/select-mode`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:border-primary hover:text-primary transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Link>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
+              {exam?.name || exam?.exam_title || `Exam #${resolvedExamId}`}
+            </h1>
+            {isPremiumExam && (
+              <span className="inline-flex items-center gap-1 text-amber-600 text-xs font-semibold bg-amber-50 px-2 py-0.5 rounded">
+                <Lock className="w-3 h-3" />
+                Premium
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
       {isStudyMode && (
         <div className="bg-primary/5 border-b border-primary/10 py-2">
           <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, LayoutDashboard, FileText, BookOpen, GraduationCap } from 'lucide-react';
+import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
@@ -380,39 +380,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                             <UserIcon className="w-4 h-4 text-blue-400 group-hover:text-blue-300" />
                           </div>
                           <span className="font-medium">My Profile</span>
-                        </Link>
-                        
-                        <Link
-                          href="/student/dashboard"
-                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-purple-500/20 group-hover:bg-purple-500/30 flex items-center justify-center transition-colors">
-                            <LayoutDashboard className="w-4 h-4 text-purple-400 group-hover:text-purple-300" />
-                          </div>
-                          <span className="font-medium">Dashboard</span>
-                        </Link>
-
-                        <Link
-                          href="/student/universities"
-                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-indigo-500/20 group-hover:bg-indigo-500/30 flex items-center justify-center transition-colors">
-                            <GraduationCap className="w-4 h-4 text-indigo-400 group-hover:text-indigo-300" />
-                          </div>
-                          <span className="font-medium">Universities</span>
-                        </Link>
-                        
-                        <Link
-                          href="/student/exam"
-                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-green-500/20 group-hover:bg-green-500/30 flex items-center justify-center transition-colors">
-                            <BookOpen className="w-4 h-4 text-green-400 group-hover:text-green-300" />
-                          </div>
-                          <span className="font-medium">My Exams</span>
                         </Link>
                       </div>
                       
