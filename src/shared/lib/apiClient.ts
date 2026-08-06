@@ -440,7 +440,8 @@ export const authAPI: AuthAPI = {
               options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => opt.option_text || opt) : [],
               correctAnswer: correctIndex >= 0 ? correctIndex : 0,
               explanation: qItem.explanation || q.explanation || 'No explanation provided.',
-              points: Number(qItem.points || q.points) || 1
+              points: Number(qItem.points || q.points) || 1,
+              topic: q.topic || qItem.question?.topic || null
             };
           });
           return { data: mappedQuestions };

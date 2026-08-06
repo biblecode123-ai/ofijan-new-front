@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2 } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2, Target, AlertTriangle } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { mockExams, mockQuestions } from '@/app/data/mockData';
 import { apiClient } from '@shared/lib/apiClient';
@@ -68,6 +68,8 @@ export default function StudyMode() {
   const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [answers, setAnswers] = useState<Record<number, number | string | null>>({});
+  const [examFinished, setExamFinished] = useState(false);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
   const { showPromo, dismissPromo, trackQuestionAttempt } = usePremiumPromo();
 
@@ -102,7 +104,8 @@ export default function StudyMode() {
               if (qItem.correctAnswer !== undefined && Array.isArray(qItem.options) && typeof qItem.options[0] === 'string') {
                 return {
                   ...qItem,
-                  correctAnswer: qItem.correctAnswer || 0
+                  correctAnswer: qItem.correctAnswer || 0,
+                  topic: qItem.topic || null
                 };
               }
               
@@ -131,7 +134,8 @@ export default function StudyMode() {
                 type: q.question_type || q.type || 'multiple-choice',
                 correctAnswer: correctIndex >= 0 ? correctIndex : (q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0)),
                 explanation: q.explanation || qItem.explanation || 'No explanation provided.',
-                points: q.points || 1
+                points: q.points || 1,
+                topic: q.topic || qItem.question?.topic || null
               };
             });
             setQuestions(mapped);
@@ -195,6 +199,155 @@ export default function StudyMode() {
     );
   }
 
+  // ── Results screen ──────────────────────────────────────────────
+  if (examFinished) {
+    const totalPoints = questions.reduce((sum, q) => sum + (q.points || 1), 0);
+    const score = questions.reduce((s, q, i) => {
+      const a = answers[i];
+      if (a === null || a === undefined) return s;
+      const correct = q.correctAnswer;
+      if (typeof correct === 'number' && a === correct) return s + (q.points || 1);
+      if (typeof correct === 'string' && String(a) === correct) return s + (q.points || 1);
+      return s;
+    }, 0);
+    const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
+    const PASS_THRESHOLD = 60;
+    const passed = percentage >= PASS_THRESHOLD;
+
+    const wrongAnswers = questions
+      .map((q, i) => ({ q, i, answer: answers[i] }))
+      .filter(({ q, answer }) => {
+        if (answer === null || answer === undefined) return true;
+        const correct = q.correctAnswer;
+        if (typeof correct === 'number') return answer !== correct;
+        return String(answer) !== String(correct);
+      });
+
+    const weakTopics: Record<string, { count: number; questions: typeof wrongAnswers }> = {};
+    for (const item of wrongAnswers) {
+      const topicName = item.q.topic?.topic_name || 'General';
+      if (!weakTopics[topicName]) weakTopics[topicName] = { count: 0, questions: [] };
+      weakTopics[topicName].count++;
+      weakTopics[topicName].questions.push(item);
+    }
+    const sortedTopics = Object.entries(weakTopics).sort((a, b) => b[1].count - a[1].count);
+
+    const getOptionLabel = (q: any, answer: number | string | null): string => {
+      if (answer === null || answer === undefined) return 'No answer';
+      if (q.type === 'true-false' || q.type === 'true_false') return String(answer);
+      if (typeof answer === 'number' && q.options?.[answer] !== undefined) return String(q.options[answer]);
+      return String(answer);
+    };
+
+    return (
+      <div className="min-h-screen flex flex-col bg-gray-50">
+        <Navbar isLoggedIn={true} userRole="student" />
+        <main className="flex-1 py-8">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="mb-6">
+              <Link href="/student/exam" className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-4">
+                <ArrowLeft className="w-4 h-4" /> Back to Exams
+              </Link>
+            </div>
+
+            {/* Score Card */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8 text-center">
+              <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${passed ? 'bg-green-100' : 'bg-red-100'}`}>
+                {passed
+                  ? <CheckCircle className="w-10 h-10 text-green-600" />
+                  : <XCircle className="w-10 h-10 text-red-600" />}
+              </div>
+              <h2 className="text-3xl font-bold text-gray-900 mb-2">
+                {passed ? 'Congratulations, you passed!' : 'Keep practicing, you\'ll get there!'}
+              </h2>
+              <p className="text-gray-500 mb-6">
+                {passed
+                  ? 'Great job! You met the passing score.'
+                  : `You need ${PASS_THRESHOLD}% to pass. Review the topics below and try again.`}
+              </p>
+
+              <div className="flex justify-center gap-10 mb-6">
+                <div>
+                  <p className="text-sm text-gray-500 mb-1">Score</p>
+                  <p className="text-2xl font-bold text-primary">{score} / {totalPoints}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500 mb-1">Percentage</p>
+                  <p className={`text-2xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}`}>{percentage}%</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500 mb-1">Pass Mark</p>
+                  <p className="text-2xl font-bold text-gray-700">{PASS_THRESHOLD}%</p>
+                </div>
+              </div>
+
+              <div className="flex justify-center gap-4">
+                <Link href="/student/exam" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition">
+                  Back to Exams
+                </Link>
+                <button onClick={() => { setExamFinished(false); setCurrentQuestionIndex(0); setSelectedAnswer(null); setShowFeedback(false); setAnswers({}); }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
+                  Try Again
+                </button>
+              </div>
+            </div>
+
+            {/* Weak Points */}
+            {sortedTopics.length > 0 && (
+              <div className="mb-8">
+                <div className="flex items-center gap-2 mb-4">
+                  <AlertTriangle className="w-5 h-5 text-amber-500" />
+                  <h3 className="text-xl font-bold text-gray-900">Weak Points</h3>
+                </div>
+                <p className="text-gray-500 mb-4">Review these topics to improve your score.</p>
+
+                <div className="space-y-6">
+                  {sortedTopics.map(([topicName, data]) => (
+                    <div key={topicName} className="bg-white rounded-xl border border-gray-200 p-6">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="font-bold text-gray-900 text-lg">{topicName}</h4>
+                        <span className="text-sm font-medium text-red-600 bg-red-50 px-3 py-1 rounded-full">
+                          {data.count} wrong {data.count === 1 ? 'question' : 'questions'}
+                        </span>
+                      </div>
+                      <div className="space-y-4">
+                        {data.questions.map(({ q, i, answer }) => (
+                          <div key={i} className="bg-gray-50 rounded-lg p-4">
+                            <p className="font-medium text-gray-900 mb-2">
+                              <span className="text-gray-400 mr-2">Q{i + 1}.</span>
+                              {q.question}
+                            </p>
+                            <div className="flex flex-col gap-1 text-sm">
+                              <p className="text-red-600">
+                                <span className="font-medium">Your answer:</span> {getOptionLabel(q, answer)}
+                              </p>
+                              <p className="text-green-600">
+                                <span className="font-medium">Correct answer:</span> {getOptionLabel(q, q.correctAnswer)}
+                              </p>
+                            </div>
+                            {q.explanation && q.explanation !== 'No explanation provided.' && (
+                              <p className="mt-2 text-sm text-gray-500 italic">{q.explanation}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {wrongAnswers.length === 0 && (
+              <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+                <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
+                <p className="font-semibold text-green-800">Perfect score! No weak points found.</p>
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   const currentQuestion = questions[currentQuestionIndex];
   const isCorrect =
     selectedAnswer !== null &&
@@ -205,6 +358,7 @@ export default function StudyMode() {
 
   const handleSubmit = () => {
     if (selectedAnswer !== null) {
+      setAnswers(prev => ({ ...prev, [currentQuestionIndex]: selectedAnswer }));
       setShowFeedback(true);
       trackQuestionAttempt();
     }
@@ -216,8 +370,7 @@ export default function StudyMode() {
       setSelectedAnswer(null);
       setShowFeedback(false);
     } else {
-      // Show feedback modal when finishing all questions
-      setShowFeedbackModal(true);
+      setExamFinished(true);
     }
   };
 
