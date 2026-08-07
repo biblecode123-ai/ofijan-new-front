@@ -440,16 +440,22 @@ export const leaderboardApi = {
  */
 export const tutorMarketplaceApi = {
   /** Browse available tutors + showcased students (public). */
-  getMarketplace: () => fetchApiV1('/tutors/marketplace', { method: 'GET' }),
+  getMarketplace: (params?: { region?: string; page?: number }) => {
+    const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    return fetchApiV1(`/tutors/marketplace${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
   /** List active tutors, optionally filtered by `grade_level` / `subject` (public). */
   getTutors: (params?: { grade_level?: string | number; subject?: string; page?: number }) => {
     const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
     return fetchApiV1(`/tutors${query ? `?${query}` : ''}`, { method: 'GET' });
   },
   /** Distinct subjects tutors have registered, optionally filtered by `grade_level` (public). */
-  getSubjects: (gradeLevel?: string | number) => {
-    const query = gradeLevel != null && gradeLevel !== '' ? `?grade_level=${encodeURIComponent(String(gradeLevel))}` : '';
-    return fetchApiV1(`/tutors/subjects${query}`, { method: 'GET' });
+  getSubjects: (gradeLevel?: string | number, region?: string | null) => {
+    const params = new URLSearchParams();
+    if (gradeLevel != null && gradeLevel !== '') params.set('grade_level', String(gradeLevel));
+    if (region && region.trim() !== '') params.set('region', region.trim());
+    const query = params.toString();
+    return fetchApiV1(`/tutors/subjects${query ? `?${query}` : ''}`, { method: 'GET' });
   },
   /** Submit a request for a tutor — no auth required (Workflow B). */
   requestTutor: (data: Record<string, unknown>) =>
@@ -466,6 +472,26 @@ export const tutorMarketplaceApi = {
   getApplicationStatus: () => fetchApiV1('/tutor-applications/status', { method: 'GET' }),
   /** Get the authenticated user's own application details. */
   getMyApplication: () => fetchApiV1('/tutor-applications/mine', { method: 'GET' }),
+  /** Upload a verification document to a tutor application (auth required). */
+  uploadApplicationDocument: (applicationId: number | string, documentType: string, file: File) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const formData = new FormData();
+    formData.append('document_type', documentType);
+    formData.append('document', file);
+    return fetch(`${API_BASE_URL_WITH_VERSION}/tutor-applications/${applicationId}/documents`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
+      body: formData,
+    }).then(async res => {
+      if (!res.ok) {
+        throw await buildError(res, "Failed to upload document");
+      }
+      return res.json();
+    });
+  },
 };
 
 /**

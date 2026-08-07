@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Search, GraduationCap, Star, MessageSquare, Users, BadgeCheck,
-  X, Sparkles, BookOpen,
-  Send, CheckCircle2, Award, Loader2, LogIn
+  X, Sparkles, BookOpen, UploadCloud, FileText, MapPin,
+  Send, CheckCircle2, Award, Loader2, LogIn, Check
 } from "lucide-react";
 import { tutorMarketplaceApi, tutorMessageApi, flattenValidationErrors } from "@shared/lib/api";
+import { regionalSubjectsForRegion } from "@shared/lib/regionalSubjects";
 import { useAuth } from "@shared/contexts/AuthContext";
 import LocationPicker, { type LocationValue } from "@shared/components/LocationPicker";
 
@@ -24,6 +25,8 @@ interface TutorSubject {
   id?: number;
   subject_name: string;
   grade_levels?: (string | number)[] | null;
+  // Regional subject rows (tutor_subjects.region) — same region as the profile.
+  region?: string | null;
 }
 
 interface Tutor {
@@ -34,6 +37,12 @@ interface Tutor {
   student?: { id: number; name: string } | null;
   grades?: TutorGrade[];
   subjects?: TutorSubject[];
+  // From tutor_profiles (2026_07_25_300100 migration): pricing lives on the
+  // profile itself, not just per-grade.
+  hourly_rate?: string | number | null;
+  currency?: string | null;
+  // Region from the tutor's apply-form LocationPicker — powers "Nearby tutors".
+  region?: string | null;
 }
 
 interface Showcase {
@@ -44,7 +53,7 @@ interface Showcase {
   end_date?: string | null;
   status?: string;
   student?: { id: number; name: string } | null;
-  tutorProfile?: { id: number; grades?: TutorGrade[] } | null;
+  tutorProfile?: { id: number; grades?: TutorGrade[]; average_rating?: string | number | null } | null;
 }
 
 interface MarketplacePayload {
@@ -63,21 +72,19 @@ function unwrap<T>(value: { data?: T[] } | T[] | undefined): T[] {
 }
 
 const GRADE_LEVELS = [6, 7, 8, 9, 10, 11, 12];
+const TUTORS_PER_PAGE = 6;
+const SHOWCASES_PER_PAGE = 3;
 
-const LEARNING_GOALS = [
-  { value: "entrance_exam", label: "Entrance Exam" },
-  { value: "exit_exam", label: "Exit Exam" },
-  { value: "coe", label: "COE" },
-  { value: "school_exam", label: "School Exam" },
-  { value: "university_course", label: "University Course" },
-  { value: "other", label: "Other" },
-];
-
-const TEACHING_MODES = [
-  { value: "online", label: "Online" },
-  { value: "physical", label: "Physical" },
-  { value: "both", label: "Both" },
-];
+function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: number; totalPages: number; onPageChange: (p: number) => void }) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex justify-center gap-1 mt-6">
+      <button onClick={() => onPageChange(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold disabled:opacity-50">Prev</button>
+      <span className="px-3 py-1.5 text-xs font-medium text-gray-500">{currentPage} / {totalPages}</span>
+      <button onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages} className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-semibold disabled:opacity-50">Next</button>
+    </div>
+  );
+}
 
 const WEEK_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -116,15 +123,27 @@ function Avatar({ name, size = "md" }: { name?: string; size?: "sm" | "md" | "lg
 }
 
 function tutorRate(tutor: Tutor): { label: string; value: string } {
+  const currency = (tutor.currency || "ETB").trim().toUpperCase() || "ETB";
+
+  // Authoritative: the profile-level rate (tutor_profiles.hourly_rate).
+  // Number() collapses null/""/whitespace to 0 and junk to NaN — both fail > 0.
+  const profileRate = Number(tutor.hourly_rate);
+  if (profileRate > 0) {
+    return { label: "Rate", value: `${currency} ${profileRate}/hr` };
+  }
+
   const grades = tutor.grades || [];
   const rates = grades
     .map(g => Number(g.hourly_rate))
     .filter(n => !Number.isNaN(n) && n > 0);
-  if (grades.some(g => g.is_negotiable)) return { label: "Negotiable", value: "Negotiable" };
-  if (rates.length === 0) return { label: "Rate", value: "Not set" };
-  const min = Math.min(...rates);
-  const max = Math.max(...rates);
-  return { label: "Rate", value: min === max ? `${min}/hr` : `${min}–${max}/hr` };
+  if (rates.length > 0) {
+    const min = Math.min(...rates);
+    const max = Math.max(...rates);
+    return { label: "Rate", value: min === max ? `${currency} ${min}/hr` : `${currency} ${min}–${max}/hr` };
+  }
+
+  // No concrete rate anywhere → negotiable.
+  return { label: "Negotiable", value: "Negotiable" };
 }
 
 // ─── Main page ─────────────────────────────────────────────────────────────
@@ -140,7 +159,16 @@ export default function TutorMarketplacePage() {
   const [search, setSearch] = useState("");
   const [gradeFilter, setGradeFilter] = useState<number | "all">("all");
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
+  const [regionFilter, setRegionFilter] = useState<string>("all");
   const [allSubjects, setAllSubjects] = useState<string[]>([]);
+  const [allRegions, setAllRegions] = useState<string[]>([]);
+  const [tutorPage, setTutorPage] = useState(1);
+  const [showcasePage, setShowcasePage] = useState(1);
+
+  useEffect(() => {
+    setTutorPage(1);
+    setShowcasePage(1);
+  }, [search, gradeFilter, subjectFilter]);
 
   // Request-a-tutor modal (public, Workflow B)
   const [requestOpen, setRequestOpen] = useState(false);
@@ -160,6 +188,13 @@ export default function TutorMarketplacePage() {
   const [applySubmitting, setApplySubmitting] = useState(false);
   const [applyResult, setApplyResult] = useState<string | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
+  // Verification document (uploaded after the application is created)
+  const [applyDocument, setApplyDocument] = useState<File | null>(null);
+  const [applyDocumentType, setApplyDocumentType] = useState("other");
+  const [applyApplicationId, setApplyApplicationId] = useState<number | null>(null);
+  const [applyDocSubmitting, setApplyDocSubmitting] = useState(false);
+  const [applyDocDone, setApplyDocDone] = useState(false);
+  const [applyDocError, setApplyDocError] = useState<string | null>(null);
   // Apply-form subjects filtered by the selected grades (GET /tutors/subjects)
   const [applySubjectOptions, setApplySubjectOptions] = useState<string[]>([]);
   const [applySubjectsLoading, setApplySubjectsLoading] = useState(false);
@@ -172,11 +207,11 @@ export default function TutorMarketplacePage() {
   const [messageSent, setMessageSent] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
 
-  const loadMarketplace = useCallback(async () => {
+  const loadMarketplace = useCallback(async (region?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const res = (await tutorMarketplaceApi.getMarketplace()) as MarketplacePayload;
+      const res = (await tutorMarketplaceApi.getMarketplace(region && region !== "all" ? { region } : undefined)) as MarketplacePayload;
       const data = res?.data;
       const tutorList = unwrap<Tutor>(data?.tutors);
       const showcaseList = unwrap<Showcase>(data?.showcases);
@@ -192,9 +227,11 @@ export default function TutorMarketplacePage() {
     }
   }, []);
 
+  // Load the marketplace on mount and whenever the "Nearby tutors" region
+  // filter changes — one effect covers both, avoiding a duplicate fetch.
   useEffect(() => {
-    loadMarketplace();
-  }, [loadMarketplace]);
+    loadMarketplace(regionFilter === "all" ? undefined : regionFilter);
+  }, [regionFilter, loadMarketplace]);
 
   // Subject filter options — the full registered-subject list (no grade filter)
   // feeds the directory's subject dropdown, per the doc: TutorProfile ↔ TutorSubject.
@@ -211,8 +248,10 @@ export default function TutorMarketplacePage() {
   }, []);
 
   // Load subjects for the selected grade so the Subject field reflects what
-  // tutors have actually registered for that grade level.
+  // tutors have actually registered for that grade level. For grades 6–8 the
+  // curriculum is region-based, so the requester's region is passed along too.
   const requestGrade = String(requestForm.grade_level || "");
+  const requestRegion = String(requestForm.region || "").trim();
   useEffect(() => {
     let cancelled = false;
     if (!requestGrade) {
@@ -223,7 +262,7 @@ export default function TutorMarketplacePage() {
     setSubjectsLoading(true);
     // Drop the previous grade's options so a stale list never flashes.
     setSubjectOptions([]);
-    tutorMarketplaceApi.getSubjects(requestGrade)
+    tutorMarketplaceApi.getSubjects(requestGrade, requestRegion || null)
       .then(res => {
         if (cancelled) return;
         const data = (res as { data?: unknown })?.data;
@@ -232,7 +271,7 @@ export default function TutorMarketplacePage() {
       .catch(() => { if (!cancelled) setSubjectOptions([]); })
       .finally(() => { if (!cancelled) setSubjectsLoading(false); });
     return () => { cancelled = true; };
-  }, [requestGrade]);
+  }, [requestGrade, requestRegion]);
 
   // Become-a-tutor: only show subjects registered for the grades the tutor
   // selected (union across grades, via GET /tutors/subjects?grade_level=N).
@@ -241,6 +280,7 @@ export default function TutorMarketplacePage() {
     return Array.isArray(arr) ? (arr as string[]).map(String) : [];
   })();
   const applyGradesKey = [...applyGrades].sort().join(",");
+  const applyRegion = String(applyForm.region || "").trim();
   useEffect(() => {
     let cancelled = false;
     if (applyGrades.length === 0) {
@@ -252,7 +292,7 @@ export default function TutorMarketplacePage() {
     // Drop the previous grades' options so a stale list never flashes.
     setApplySubjectOptions([]);
     let succeeded = false;
-    Promise.all(applyGrades.map(g => tutorMarketplaceApi.getSubjects(g)))
+    Promise.all(applyGrades.map(g => tutorMarketplaceApi.getSubjects(g, applyRegion || null)))
       .then(results => {
         if (cancelled) return;
         succeeded = true;
@@ -276,7 +316,7 @@ export default function TutorMarketplacePage() {
       });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyGradesKey]);
+  }, [applyGradesKey, applyRegion]);
 
   const filteredTutors = useMemo(() => {
     return tutors.filter(t => {
@@ -294,15 +334,37 @@ export default function TutorMarketplacePage() {
         const names = (t.subjects || []).map(s => s.subject_name.toLowerCase());
         if (!names.includes(subjectFilter.toLowerCase())) return false;
       }
+      if (regionFilter !== "all") {
+        // Match the profile region OR any regional subject row (nearby tutors).
+        const profileRegion = String(t.region || "").toLowerCase();
+        const subjectRegions = (t.subjects || []).map(s => String(s.region || "").toLowerCase());
+        const haystack = [profileRegion, ...subjectRegions].join(" ");
+        if (!haystack.includes(regionFilter.toLowerCase())) return false;
+      }
       return true;
     });
-  }, [tutors, search, gradeFilter, subjectFilter]);
+  }, [tutors, search, gradeFilter, subjectFilter, regionFilter]);
 
   const gradeCounts = useMemo(() => {
     const counts = new Map<number, number>();
     tutors.forEach(t => (t.grades || []).forEach(g => counts.set(g.grade_level, (counts.get(g.grade_level) || 0) + 1)));
     return counts;
   }, [tutors]);
+
+  // Unique regions seen across profiles + regional subject rows — powers the
+  // "Nearby tutors" dropdown without a backend round-trip.
+  const regionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    tutors.forEach(t => {
+      const candidates = [String(t.region || "").trim(), ...(t.subjects || []).map(s => String(s.region || "").trim())];
+      [...new Set(candidates)].filter(Boolean).forEach(r => counts.set(r, (counts.get(r) || 0) + 1));
+    });
+    return counts;
+  }, [tutors]);
+
+  useEffect(() => {
+    setAllRegions([...regionCounts.keys()].sort((a, b) => a.localeCompare(b)));
+  }, [regionCounts]);
 
   // ── Request a tutor ──────────────────────────────────────────────────────
   const openRequest = useCallback(() => {
@@ -320,8 +382,9 @@ export default function TutorMarketplacePage() {
       const payload: Record<string, unknown> = {
         ...requestForm,
         teaching_mode: "physical",
-        // Learning Goal is optional — send null instead of an empty string.
-        learning_goal: requestForm.learning_goal || null,
+        subject: Array.isArray(requestForm.subject)
+          ? requestForm.subject
+          : (requestForm.subject ? String(requestForm.subject).split(",").map(s => s.trim()).filter(Boolean) : []),
       };
       const res = (await tutorMarketplaceApi.requestTutor(payload)) as {
         success?: boolean;
@@ -345,6 +408,12 @@ export default function TutorMarketplacePage() {
     if (!isLoggedIn) return;
     setApplyResult(null);
     setApplyError(null);
+    setApplyDocument(null);
+    setApplyDocumentType("other");
+    setApplyApplicationId(null);
+    setApplyDocSubmitting(false);
+    setApplyDocDone(false);
+    setApplyDocError(null);
     setApplyForm({
       full_name: user?.name || "",
       email: user?.email || "",
@@ -361,11 +430,14 @@ export default function TutorMarketplacePage() {
     try {
       const payload: Record<string, unknown> = {
         ...applyForm,
+        // Teaching Mode was removed from the form — sessions are physical by default.
+        teaching_mode: "physical",
         subjects: Array.isArray(applyForm.subjects) ? applyForm.subjects : (applyForm.subjects ? String(applyForm.subjects).split(",").map(s => s.trim()).filter(Boolean) : []),
         grade_levels: Array.isArray(applyForm.grade_levels) ? applyForm.grade_levels : (applyForm.grade_levels ? String(applyForm.grade_levels).split(",").map(s => s.trim()).filter(Boolean) : []),
       };
-      const res = (await tutorMarketplaceApi.apply(payload)) as { success?: boolean; message?: string };
+      const res = (await tutorMarketplaceApi.apply(payload)) as { success?: boolean; message?: string; data?: { id?: number } };
       setApplyResult(res?.message || "Application submitted! We'll review it shortly.");
+      setApplyApplicationId(res?.data?.id != null ? Number(res.data.id) : null);
     } catch (e) {
       const err = e as Error & { errors?: unknown };
       setApplyError(flattenValidationErrors(err?.errors) || err.message || "Could not submit your application");
@@ -373,6 +445,21 @@ export default function TutorMarketplacePage() {
       setApplySubmitting(false);
     }
   }, [applyForm]);
+
+  const submitApplyDocument = useCallback(async () => {
+    if (!applyDocument || applyApplicationId == null) return;
+    setApplyDocSubmitting(true);
+    setApplyDocError(null);
+    try {
+      await tutorMarketplaceApi.uploadApplicationDocument(applyApplicationId, applyDocumentType, applyDocument);
+      setApplyDocDone(true);
+    } catch (e) {
+      const err = e as Error & { errors?: unknown };
+      setApplyDocError(flattenValidationErrors(err?.errors) || err.message || "Could not upload the document");
+    } finally {
+      setApplyDocSubmitting(false);
+    }
+  }, [applyDocument, applyDocumentType, applyApplicationId]);
 
   const setFormField = useCallback((key: string, value: unknown) => {
     setRequestForm(prev => ({ ...prev, [key]: value }));
@@ -522,20 +609,25 @@ export default function TutorMarketplacePage() {
             </h2>
             <p className="text-sm text-gray-500 mb-5">Students who excelled — and now help others do the same.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {showcases.map(s => {
+              {showcases.slice((showcasePage - 1) * SHOWCASES_PER_PAGE, showcasePage * SHOWCASES_PER_PAGE).map(s => {
                 const grades = s.tutorProfile?.grades || [];
                 const levels = [...new Set(grades.map(g => g.grade_level))].sort();
                 const name = s.student?.name || "Top Achiever";
+                const rating = Number(s.tutorProfile?.average_rating);
+                // NaN > 0 is false, so null/missing ratings naturally skip the chip.
+                const hasRating = rating > 0;
                 return (
                   <div key={s.id} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center gap-4">
                     <Avatar name={name} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <h3 className="font-bold text-gray-900 truncate">{name}</h3>
-                        <span className="px-2 py-0.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-white text-[9px] font-bold rounded-full uppercase flex items-center gap-1">
-                          <Award className="w-2.5 h-2.5" />
-                          {s.profile_type === "competition" ? "Competition Winner" : "Top Achiever"}
-                        </span>
+                        {hasRating && (
+                          <span className="px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold rounded-full flex items-center gap-1" title="Top rated tutor">
+                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                            {rating.toFixed(1)}
+                          </span>
+                        )}
                       </div>
                       {levels.length > 0 && (
                         <p className="text-xs text-gray-400 mt-1">Teaches: Grade {levels.join(", ")}</p>
@@ -551,6 +643,7 @@ export default function TutorMarketplacePage() {
                 );
               })}
             </div>
+            <Pagination currentPage={showcasePage} totalPages={Math.ceil(showcases.length / SHOWCASES_PER_PAGE)} onPageChange={setShowcasePage} />
           </div>
         )}
 
@@ -587,6 +680,17 @@ export default function TutorMarketplacePage() {
               >
                 <option value="all">All subjects</option>
                 {allSubjects.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <select
+                value={regionFilter}
+                onChange={e => { setRegionFilter(e.target.value); setTutorPage(1); }}
+                className="px-3 py-2 rounded-xl text-xs font-semibold bg-white text-gray-600 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                aria-label="Filter by region"
+              >
+                <option value="all">All regions</option>
+                {allRegions.map(r => (
+                  <option key={r} value={r}>{r}{regionCounts.get(r) ? ` (${regionCounts.get(r)})` : ""}</option>
+                ))}
               </select>
               <button
                 onClick={() => setGradeFilter("all")}
@@ -630,7 +734,7 @@ export default function TutorMarketplacePage() {
               <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
               <p className="text-gray-600 font-medium mb-1">{error}</p>
               <p className="text-sm text-gray-400 mb-4">Tutors will appear here once they join the marketplace.</p>
-              <button onClick={loadMarketplace} className="px-4 py-2 bg-primary/10 text-primary text-sm font-semibold rounded-xl hover:bg-primary/20 transition">
+              <button onClick={() => loadMarketplace()} className="px-4 py-2 bg-primary/10 text-primary text-sm font-semibold rounded-xl hover:bg-primary/20 transition">
                 Retry
               </button>
             </div>
@@ -643,12 +747,16 @@ export default function TutorMarketplacePage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredTutors.map(tutor => {
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredTutors.slice((tutorPage - 1) * TUTORS_PER_PAGE, tutorPage * TUTORS_PER_PAGE).map(tutor => {
                 const rate = tutorRate(tutor);
                 const levels = [...new Set((tutor.grades || []).map(g => g.grade_level))].sort((a, b) => a - b);
                 const subjects = [...new Set((tutor.subjects || []).map(s => s.subject_name).filter(Boolean))].slice(0, 4);
                 const name = tutor.student?.name || "Anonymous Tutor";
+                const region = String(tutor.region || "").trim()
+                  || [...new Set((tutor.subjects || []).map(s => String(s.region || "").trim()).filter(Boolean))][0]
+                  || "";
                 return (
                   <div key={tutor.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col group">
                     <div className="flex items-center gap-4 mb-4">
@@ -658,6 +766,13 @@ export default function TutorMarketplacePage() {
                         <div className="flex items-center gap-1.5 text-xs text-gray-400 mt-0.5">
                           <BadgeCheck className="w-3.5 h-3.5 text-emerald-500" />
                           <span className="uppercase text-[10px] font-semibold tracking-wide">Verified Tutor</span>
+                          {region && (
+                            <span className="flex items-center gap-0.5 text-emerald-600">
+                              <span className="text-gray-300">•</span>
+                              <MapPin className="w-3 h-3" />
+                              <span className="normal-case tracking-normal text-[11px] font-medium">{region}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
@@ -709,8 +824,10 @@ export default function TutorMarketplacePage() {
                 );
               })}
             </div>
-          )}
-        </div>
+            <Pagination currentPage={tutorPage} totalPages={Math.ceil(filteredTutors.length / TUTORS_PER_PAGE)} onPageChange={setTutorPage} />
+          </>
+        )}
+      </div>
 
         {/* ── Become a tutor CTA ── */}
         <div className="mt-14 rounded-3xl overflow-hidden relative">
@@ -817,43 +934,70 @@ export default function TutorMarketplacePage() {
                     <select className={inputCls} value={String(requestForm.grade_level || "")}
                       onChange={e => {
                         setFormField("grade_level", e.target.value);
-                        // Subject list is grade-specific — clear a stale pick.
-                        setFormField("subject", "");
+                        // Subject list is grade-specific — clear stale picks.
+                        setFormField("subject", []);
                       }}>
                       <option value="">Select grade...</option>
                       {GRADE_LEVELS.map(g => <option key={g} value={g}>Grade {g}</option>)}
                     </select>
                   </Field>
-                  <Field label="Subject" required>
-                    {requestGrade && subjectOptions.length > 0 ? (
-                      <select className={inputCls} value={String(requestForm.subject || "")}
-                        onChange={e => setFormField("subject", e.target.value)}>
-                        <option value="">Select subject...</option>
-                        {subjectOptions.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    ) : (
-                      <input className={inputCls}
-                        placeholder={requestGrade ? (subjectsLoading ? "Loading subjects..." : "Type a subject (no tutors registered for this grade yet)") : "Select a grade first, or type a subject"}
-                        value={String(requestForm.subject || "")}
-                        onChange={e => setFormField("subject", e.target.value)} />
-                    )}
-                    {requestGrade && subjectsLoading && (
-                      <span className="block text-[11px] text-gray-400 mt-1">Loading subjects for Grade {requestGrade}...</span>
-                    )}
-                  </Field>
-                  <Field label="Learning Goal (optional)">
-                    <select className={inputCls} value={String(requestForm.learning_goal || "")}
-                      onChange={e => setFormField("learning_goal", e.target.value)}>
-                      <option value="">Select goal...</option>
-                      {LEARNING_GOALS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
-                    </select>
-                  </Field>
-                  {String(requestForm.learning_goal) === "other" && (
-                    <Field label="Describe your goal">
-                      <input className={inputCls} placeholder="Tell us more..." value={String(requestForm.learning_goal_other || "")}
-                        onChange={e => setFormField("learning_goal_other", e.target.value)} />
+                  <div className="sm:col-span-2">
+                    <Field label="Subjects" required>
+                      {!requestGrade ? (
+                        <p className="text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5">
+                          Select a grade level above to see available subjects.
+                        </p>
+                      ) : subjectsLoading ? (
+                        <p className="text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 flex items-center gap-1.5">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading subjects...
+                        </p>
+                      ) : subjectOptions.length === 0 ? (
+                        <input className={inputCls}
+                          placeholder="Type a subject (no tutors registered for this grade yet)"
+                          value={String(requestForm.subject || "")}
+                          onChange={e => setFormField("subject", e.target.value.split(",").map(s => s.trim()).filter(Boolean))} />
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap gap-2">
+                            {subjectOptions.map(subj => {
+                              const arr: string[] = Array.isArray(requestForm.subject) ? (requestForm.subject as string[]) : [];
+                              const active = arr.includes(subj);
+                              return (
+                                <label key={subj} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer border transition-all select-none ${
+                                  active ? "bg-primary/10 border-primary/50 text-primary" : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                                }`}>
+                                  <input
+                                    type="checkbox"
+                                    className="sr-only"
+                                    checked={active}
+                                    onChange={() => setFormField("subject", active ? arr.filter(s => s !== subj) : [...arr, subj])}
+                                  />
+                                  <span className={`w-4 h-4 rounded border flex items-center justify-center transition-all shrink-0 ${
+                                    active ? "bg-primary border-primary" : "bg-white border-gray-300"
+                                  }`}>
+                                    {active && <Check className="w-3 h-3 text-white" />}
+                                  </span>
+                                  {subj}
+                                </label>
+                              );
+                            })}
+                          </div>
+                          {Array.isArray(requestForm.subject) && (requestForm.subject as string[]).length > 0 && (
+                            <p className="text-[11px] text-gray-400 mt-1.5">
+                              {(requestForm.subject as string[]).length} selected
+                            </p>
+                          )}
+                        </>
+                      )}
+                      {requestGrade && ["6", "7", "8"].includes(requestGrade) && requestRegion && regionalSubjectsForRegion(requestRegion).length > 0 && (
+                        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
+                          <Sparkles className="w-3 h-3 inline-block mr-1 -mt-0.5" />
+                          Grades 6–8 in {requestRegion} also teach:{' '}
+                          <span className="font-semibold">{regionalSubjectsForRegion(requestRegion).join(", ")}</span>
+                        </p>
+                      )}
                     </Field>
-                  )}
+                  </div>
                   <div className="sm:col-span-2">
                     <Field label="Location — City / Area">
                       <LocationPicker
@@ -939,15 +1083,78 @@ export default function TutorMarketplacePage() {
 
             <div className="overflow-y-auto px-6 py-5">
               {applyResult ? (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center mb-4">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                <div className="py-4">
+                  <div className="text-center">
+                    <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center mb-4">
+                      <CheckCircle2 className="w-8 h-8 text-emerald-500" />
+                    </div>
+                    <h4 className="text-lg font-bold text-gray-900 mb-2">Application submitted! 🎉</h4>
+                    <p className="text-sm text-gray-500 mb-5">{applyResult}</p>
                   </div>
-                  <h4 className="text-lg font-bold text-gray-900 mb-2">Application submitted! 🎉</h4>
-                  <p className="text-sm text-gray-500 mb-6">{applyResult}</p>
-                  <button onClick={() => setApplyOpen(false)} className="px-6 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-xl hover:shadow-md hover:shadow-primary/25 transition-all">
-                    Done
-                  </button>
+
+                  {applyDocDone ? (
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-2 text-emerald-600 text-sm font-semibold mb-4">
+                        <CheckCircle2 className="w-5 h-5" /> Document uploaded & pending review
+                      </div>
+                      <button onClick={() => setApplyOpen(false)} className="px-6 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-xl hover:shadow-md hover:shadow-primary/25 transition-all">
+                        Done
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <FileText className="w-4 h-4 text-primary" />
+                        <span className="text-sm font-bold text-gray-800">Upload a verification document</span>
+                      </div>
+                      <p className="text-xs text-gray-500 mb-3">
+                        We need a supporting document (national ID, certificate, or photo) to verify your application.
+                      </p>
+                      <select className={inputCls + " mb-2"} value={applyDocumentType} onChange={e => setApplyDocumentType(e.target.value)}>
+                        <option value="national_id">National ID / Kebele ID</option>
+                        <option value="certificate">Academic Certificate</option>
+                        <option value="profile_photo">Profile Photo</option>
+                        <option value="other">Other</option>
+                      </select>
+                      <label className={`flex flex-col items-center justify-center gap-2 px-4 py-5 rounded-xl border-2 border-dashed cursor-pointer transition-all text-center mb-3 ${
+                        applyDocument ? "border-primary/60 bg-primary/5" : "border-gray-300 bg-white hover:border-primary/40 hover:bg-primary/5"
+                      }`}>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                          className="sr-only"
+                          onChange={e => setApplyDocument(e.target.files?.[0] ?? null)}
+                        />
+                        {applyDocument ? (
+                          <>
+                            <FileText className="w-6 h-6 text-primary" />
+                            <span className="text-xs font-semibold text-gray-800 break-all max-w-full">{applyDocument.name}</span>
+                          </>
+                        ) : (
+                          <>
+                            <UploadCloud className="w-6 h-6 text-gray-400" />
+                            <span className="text-xs font-semibold text-gray-600">Click to upload (PDF, JPG, PNG, DOC)</span>
+                          </>
+                        )}
+                      </label>
+                      {applyDocError && (
+                        <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-2">{applyDocError}</p>
+                      )}
+                      <button
+                        onClick={submitApplyDocument}
+                        disabled={applyDocSubmitting || !applyDocument}
+                        className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark text-white font-bold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {applyDocSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : <><UploadCloud className="w-4 h-4" /> Upload Document</>}
+                      </button>
+                      <button
+                        onClick={() => setApplyOpen(false)}
+                        className="w-full mt-2 py-2.5 text-sm font-semibold text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition"
+                      >
+                        Skip for now
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -965,9 +1172,6 @@ export default function TutorMarketplacePage() {
                       <option value="">Select...</option>
                       {EDUCATION_LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
                     </select>
-                  </Field>
-                  <Field label="University (optional)">
-                    <input className={inputCls} placeholder="e.g. AAU" value={String(applyForm.university || "")} onChange={e => setApplyField("university", e.target.value)} />
                   </Field>
                   <Field label="Field of Study (optional)">
                     <input className={inputCls} placeholder="e.g. Mathematics" value={String(applyForm.field_of_study || "")} onChange={e => setApplyField("field_of_study", e.target.value)} />
@@ -1003,27 +1207,82 @@ export default function TutorMarketplacePage() {
                           No subjects registered for the selected grades yet. Please add more grades or contact support.
                         </p>
                       ) : (
-                        <div className="flex flex-wrap gap-1.5 mb-2">
-                          {applySubjectOptions.map(subj => {
-                            const arr: string[] = Array.isArray(applyForm.subjects) ? (applyForm.subjects as string[]) : [];
-                            const active = arr.includes(subj);
-                            return (
-                              <button key={subj} type="button" onClick={() => toggleInArray("subjects", subj)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? "bg-primary text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
-                                {subj}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        <>
+                          <div className="flex flex-wrap gap-2 mb-2">
+                            {applySubjectOptions.map(subj => {
+                              const arr: string[] = Array.isArray(applyForm.subjects) ? (applyForm.subjects as string[]) : [];
+                              const active = arr.includes(subj);
+                              return (
+                                <label key={subj} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer border transition-all select-none ${
+                                  active ? "bg-primary/10 border-primary/50 text-primary" : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                                }`}>
+                                  <input
+                                    type="checkbox"
+                                    className="sr-only"
+                                    checked={active}
+                                    onChange={() => toggleInArray("subjects", subj)}
+                                  />
+                                  <span className={`w-4 h-4 rounded border flex items-center justify-center transition-all shrink-0 ${
+                                    active ? "bg-primary border-primary" : "bg-white border-gray-300"
+                                  }`}>
+                                    {active && <Check className="w-3 h-3 text-white" />}
+                                  </span>
+                                  {subj}
+                                </label>
+                              );
+                            })}
+                          </div>
+                          {Array.isArray(applyForm.subjects) && (applyForm.subjects as string[]).length > 0 && (
+                            <p className="text-[11px] text-gray-400">
+                              {(applyForm.subjects as string[]).length} selected
+                            </p>
+                          )}
+                        </>
+                      )}
+                      {applyGrades.some(g => ["6", "7", "8"].includes(String(g))) && applyRegion && regionalSubjectsForRegion(applyRegion).length > 0 && (
+                        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
+                          <Sparkles className="w-3 h-3 inline-block mr-1 -mt-0.5" />
+                          Grades 6–8 in {applyRegion} also teach:{' '}
+                          <span className="font-semibold">{regionalSubjectsForRegion(applyRegion).join(", ")}</span>
+                        </p>
                       )}
                     </Field>
                   </div>
-                  <Field label="Teaching Mode" required>
-                    <select className={inputCls} value={String(applyForm.teaching_mode || "")} onChange={e => setApplyField("teaching_mode", e.target.value)}>
-                      <option value="">Select...</option>
-                      {TEACHING_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                    </select>
-                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field label="Verification Document" required>
+                      <div className="space-y-2.5">
+                        <select className={inputCls} value={applyDocumentType} onChange={e => setApplyDocumentType(e.target.value)}>
+                          <option value="national_id">National ID / Kebele ID</option>
+                          <option value="certificate">Academic Certificate</option>
+                          <option value="profile_photo">Profile Photo</option>
+                          <option value="other">Other</option>
+                        </select>
+                        <label className={`flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl border-2 border-dashed cursor-pointer transition-all text-center ${
+                          applyDocument ? "border-primary/60 bg-primary/5" : "border-gray-300 bg-gray-50 hover:border-primary/40 hover:bg-primary/5"
+                        }`}>
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                            className="sr-only"
+                            onChange={e => setApplyDocument(e.target.files?.[0] ?? null)}
+                          />
+                          {applyDocument ? (
+                            <>
+                              <FileText className="w-7 h-7 text-primary" />
+                              <span className="text-xs font-semibold text-gray-800 break-all max-w-full">{applyDocument.name}</span>
+                              <span className="text-[11px] text-gray-400">{(applyDocument.size / 1024).toFixed(0)} KB — click to replace</span>
+                            </>
+                          ) : (
+                            <>
+                              <UploadCloud className="w-7 h-7 text-gray-400" />
+                              <span className="text-xs font-semibold text-gray-600">Click to upload (PDF, JPG, PNG, DOC)</span>
+                              <span className="text-[11px] text-gray-400">Max 5 MB — used to verify your identity & qualifications</span>
+                            </>
+                          )}
+                        </label>
+                      </div>
+                    </Field>
+                  </div>
                   <Field label="Hourly Rate (ETB)">
                     <input type="number" min="0" className={inputCls} placeholder="e.g. 300"
                       value={applyForm.hourly_rate == null ? "" : String(applyForm.hourly_rate)}
@@ -1149,10 +1408,11 @@ export default function TutorMarketplacePage() {
                   </button>
                 </div>
               )}
-            </div>
           </div>
         </div>
+      </div>
       )}
+
     </div>
   );
 }
