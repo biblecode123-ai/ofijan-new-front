@@ -3,6 +3,24 @@ import { API_BASE_URL as CONFIG_API_BASE_URL, API_BASE_URL_WITH_VERSION } from '
 export const API_BASE_URL = CONFIG_API_BASE_URL;
 
 /**
+ * Read a response body as JSON without letting a non-JSON body throw the raw
+ * `Failed to execute 'json' on 'Response': Unexpected token '<', "<!DOCTYPE…`
+ * DOMException. Backends often answer with an HTML page instead of JSON — a
+ * 404/500 error page, an SPA fallback, or a not-yet-deployed endpoint. Reads
+ * as text, strips a leading UTF-8 BOM, and returns `null` when the body isn't
+ * valid JSON so callers can decide how to phrase the error.
+ */
+async function parseJsonBody(response: Response): Promise<any> {
+  const raw = await response.text().catch(() => "");
+  if (!raw.trim()) return null;
+  try {
+    return JSON.parse(raw.replace(/^\uFEFF/, ""));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Core fetch wrapper that automatically includes authentication tokens
  */
 export async function fetchApi(endpoint: string, options: RequestInit = {}) {
@@ -22,11 +40,15 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `API Error: ${response.status}`);
+    const errorData = await parseJsonBody(response);
+    throw new Error(errorData?.message || `API Error: ${response.status}`);
   }
 
-  return response.json();
+  const data = await parseJsonBody(response);
+  if (data === null) {
+    throw new Error('The server returned an invalid response. Please try again.');
+  }
+  return data;
 }
 
 /**
@@ -52,11 +74,15 @@ async function fetchApiV1(endpoint: string, options: RequestInit = {}) {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `API Error: ${response.status}`);
+    const errorData = await parseJsonBody(response);
+    throw new Error(errorData?.message || `API Error: ${response.status}`);
   }
 
-  return response.json();
+  const data = await parseJsonBody(response);
+  if (data === null) {
+    throw new Error('The server returned an invalid response. Please try again.');
+  }
+  return data;
 }
 
 /** Cap on how many validation-error lines a single error message shows. */
@@ -322,16 +348,34 @@ export const paymentApi = {
    * of which wrapping shape the backend returns.
    */
   getMySubscription: async () => {
-    const normalize = (res: any) =>
-      res?.subscription ?? res?.data?.subscription ?? res?.data ?? res ?? null;
+    // Normalizes the envelope into `{ subscription, is_premium, premium_expires_at }`
+    // regardless of which wrapping shape the backend returns. is_premium is the
+    // authoritative flag — a user can be premium via the legacy users table even
+    // when no matching subscriptions row exists, so the card must not rely on
+    // the subscription object alone.
+    const normalize = (res: any) => {
+      const p =
+        res?.data && typeof res.data === 'object' && 'subscription' in res.data
+          ? res.data
+          : res ?? {};
+      const hasSubscriptionShape = 'subscription' in p || 'is_premium' in p || 'premium_expires_at' in p;
+      // Old deployments may return the bare subscription object as the payload
+      // — treat it as the subscription when no envelope keys are present.
+      const subscription = p?.subscription ?? res?.subscription ?? (hasSubscriptionShape ? null : (p ?? null));
+      return {
+        subscription,
+        is_premium: Boolean(p?.is_premium ?? res?.is_premium ?? false),
+        premium_expires_at: p?.premium_expires_at ?? res?.premium_expires_at ?? null,
+      };
+    };
     try {
-      return { subscription: normalize(await fetchApiV1('/subscriptions/my', { method: 'GET' })) };
+      return normalize(await fetchApiV1('/subscriptions/my', { method: 'GET' }));
     } catch {
       // Any failure falls back to the unversioned path — the two deployments
       // serve the endpoint at different bases, so retrying maximizes the
       // chance of a valid answer. If the fallback also fails the error
       // propagates to the caller, which renders an explicit error state.
-      return { subscription: normalize(await fetchApi('/subscriptions/my', { method: 'GET' })) };
+      return normalize(await fetchApi('/subscriptions/my', { method: 'GET' }));
     }
   },
   initiatePayment: (data: { plan_id: number }) => fetchApiV1('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
@@ -377,6 +421,11 @@ export const leaderboardApi = {
   getMonthly: () => fetchApi('/leaderboard/monthly', { method: 'GET' }),
   getAllTime: () => fetchApi('/leaderboard/all-time', { method: 'GET' }),
   getTop: () => fetchApi('/leaderboard/top', { method: 'GET' }),
+  /**
+   * Current user's rank + leaderboard entry per period (daily/weekly/
+   * monthly/all_time). Response: { daily: {position, entry}, ... }.
+   */
+  getUserPositions: (userId: number | string) => fetchApi(`/leaderboard/user/${userId}`, { method: 'GET' }),
 };
 
 /**
@@ -392,10 +441,15 @@ export const leaderboardApi = {
 export const tutorMarketplaceApi = {
   /** Browse available tutors + showcased students (public). */
   getMarketplace: () => fetchApiV1('/tutors/marketplace', { method: 'GET' }),
-  /** List active tutors, optionally filtered by `grade_level` (public). */
-  getTutors: (params?: { grade_level?: string | number; page?: number }) => {
+  /** List active tutors, optionally filtered by `grade_level` / `subject` (public). */
+  getTutors: (params?: { grade_level?: string | number; subject?: string; page?: number }) => {
     const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
     return fetchApiV1(`/tutors${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+  /** Distinct subjects tutors have registered, optionally filtered by `grade_level` (public). */
+  getSubjects: (gradeLevel?: string | number) => {
+    const query = gradeLevel != null && gradeLevel !== '' ? `?grade_level=${encodeURIComponent(String(gradeLevel))}` : '';
+    return fetchApiV1(`/tutors/subjects${query}`, { method: 'GET' });
   },
   /** Submit a request for a tutor — no auth required (Workflow B). */
   requestTutor: (data: Record<string, unknown>) =>
@@ -424,7 +478,25 @@ export const tutorMarketplaceApi = {
  */
 export const tutorMessageApi = {
   /** List the current user's messages (paginated, newest first). */
-  getMyMessages: () => fetchApiV1('/messages', { method: 'GET' }),
+  getMyMessages: (page = 1) => fetchApiV1(`/messages${page > 1 ? `?page=${page}` : ''}`, { method: 'GET' }),
+  /**
+   * Conversations grouped server-side by the other party. Each entry is
+   * { user: {id,name,email}, unread_count, message_count, last_message,
+   *   page, has_more, messages }.
+   * Pass { with: userId, page: n } to load page n of one conversation's
+   * thread (older history) while keeping the rest of the grouping on page 1.
+   * Pass { since: ISO8601 } for a lightweight delta poll — only conversations
+   * with new messages since that timestamp, plus meta.server_time to use as
+   * the next anchor.
+   * Pass { search: name } to filter conversations by the other party's name
+   * (case-insensitive contains, server-side).
+   */
+  getConversations: (params?: { with?: number | string; page?: number; since?: string; search?: string }) => {
+    const query = params
+      ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString()
+      : '';
+    return fetchApiV1(`/messages/conversations${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
   /** Send a message to a tutor (receiver_id is the tutor's user id). */
   send: (data: { receiver_id: number | string; message: string }) =>
     fetchApiV1('/messages/send', { method: 'POST', body: JSON.stringify(data) }),

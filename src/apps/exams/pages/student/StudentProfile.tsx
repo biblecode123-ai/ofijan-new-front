@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useRef } from 'react';
-import { Edit2, Save, Crown, Lock } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
+import { Edit2, Save, Crown, Lock, Trophy, MessageSquare } from 'lucide-react';
+import { leaderboardApi, tutorMessageApi } from '@shared/lib/api';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
@@ -30,6 +32,9 @@ export default function StudentProfile() {
   const [isEditing, setIsEditing] = useState(false);
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [lbPositions, setLbPositions] = useState<Record<string, { position?: number; entry?: { score?: number | string; total_points?: number | string; points_earned?: number | string } | null }>>({});
+  const [lbLoading, setLbLoading] = useState(true);
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const [pendingPayment, setPendingPayment] = useState<any>(null);
   const [pendingRetryKey, setPendingRetryKey] = useState(0);
   const universitySelectRef = useRef<HTMLSelectElement>(null);
@@ -42,6 +47,60 @@ export default function StudentProfile() {
   } = useStudentData();
 
   const isPremiumUser = user?.is_premium === true;
+
+  // Fetch the current user's leaderboard rank + score (GET /leaderboard/user/{id}).
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) {
+      setLbLoading(false);
+      return;
+    }
+    leaderboardApi.getUserPositions(user.id)
+      .then((res) => {
+        if (cancelled) return;
+        const data = (res as Record<string, unknown>)?.data ?? res;
+        setLbPositions(typeof data === "object" && data !== null ? (data as typeof lbPositions) : {});
+      })
+      .catch(() => { if (!cancelled) setLbPositions({}); })
+      .finally(() => { if (!cancelled) setLbLoading(false); });
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  // Fetch the user's total unread tutor messages — one request on load.
+  // Uses GET /messages/conversations (not GET /messages) because it returns
+  // authoritative per-conversation unread_count; a single page of /messages
+  // would only see the newest 10 and undercount.
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) {
+      setUnreadCount(null);
+      return;
+    }
+    tutorMessageApi.getConversations()
+      .then((res) => {
+        if (cancelled) return;
+        const data = (res as { data?: Array<{ unread_count?: number }> })?.data;
+        const total = Array.isArray(data)
+          ? data.reduce((sum, c) => sum + (Number(c?.unread_count) || 0), 0)
+          : 0;
+        setUnreadCount(total);
+      })
+      .catch(() => { if (!cancelled) setUnreadCount(0); });
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  // Prefer all_time, then any period that has an entry.
+  const lbPeriod = (() => {
+    const order = ["all_time", "monthly", "weekly", "daily"];
+    for (const key of order) {
+      if (lbPositions[key]?.entry) return key;
+    }
+    return "all_time";
+  })();
+  const lbData = lbPositions[lbPeriod] ?? {};
+  const lbPosition = lbData.position ?? null;
+  const lbEntry = lbData.entry ?? null;
+  const lbScore = Number(lbEntry?.total_points ?? lbEntry?.score ?? lbEntry?.points_earned ?? 0);
 
   if (isLoading) {
     return (
@@ -176,6 +235,73 @@ export default function StudentProfile() {
             <div className="space-y-6">
               <PremiumStatusCard pendingPayment={pendingPayment} onUpgrade={() => setIsPremiumModalOpen(true)} refreshKey={pendingRetryKey} />
               <AccountStatsCard dashboardStats={dashboardStats} />
+
+              {/* Leaderboard — moved here from the navbar; shows the user's own rank + score */}
+              <Link
+                href="/student/leaderboard"
+                className="block bg-card-bg rounded-xl p-5 border border-gray-200 hover:border-primary/40 hover:shadow-md transition-all group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
+                    <Trophy className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-black text-sm group-hover:text-primary transition-colors">Leaderboard</h3>
+                      {lbLoading ? (
+                        <span className="text-[11px] text-gray-400 animate-pulse">Loading rank...</span>
+                      ) : lbEntry != null && lbPosition != null ? (
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          lbPosition === 1
+                            ? 'bg-yellow-100 text-yellow-700 border border-yellow-300'
+                            : lbPosition <= 3
+                              ? 'bg-amber-50 text-amber-700 border border-amber-300'
+                              : 'bg-primary/10 text-primary border border-primary/20'
+                        }`}>
+                          #{lbPosition}
+                        </span>
+                      ) : null}
+                    </div>
+                    {!lbLoading && lbEntry != null && lbPosition != null ? (
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        <span className="font-bold text-gray-800">{lbScore.toLocaleString()}</span> pts · {lbPeriod.replace('_', ' ')}
+                      </p>
+                    ) : !lbLoading ? (
+                      <p className="text-xs text-gray-500 mt-0.5">Not ranked yet — take an exam to join →</p>
+                    ) : (
+                      <p className="text-xs text-gray-400 mt-0.5">See how you rank against other students →</p>
+                    )}
+                  </div>
+                </div>
+              </Link>
+
+              {/* Messages — tutor conversations (backend: GET /messages/conversations) */}
+              <Link
+                href="/student/messages"
+                className="block bg-card-bg rounded-xl p-5 border border-gray-200 hover:border-primary/40 hover:shadow-md transition-all group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
+                    <MessageSquare className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-black text-sm group-hover:text-primary transition-colors">Messages</h3>
+                      {unreadCount != null && unreadCount > 0 && (
+                        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-0.5 truncate">
+                      {unreadCount != null && unreadCount > 0
+                        ? `${unreadCount} unread · Chat with your tutors →`
+                        : 'Chat with your tutors →'}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+
               <SecurityCard onChangePassword={() => setIsPasswordModalOpen(true)} lastActivityAt={lastActivityAt} />
             </div>
           </div>

@@ -20,6 +20,12 @@ interface TutorGrade {
   is_negotiable: boolean;
 }
 
+interface TutorSubject {
+  id?: number;
+  subject_name: string;
+  grade_levels?: (string | number)[] | null;
+}
+
 interface Tutor {
   id: number;
   student_id?: number;
@@ -27,6 +33,7 @@ interface Tutor {
   status?: string;
   student?: { id: number; name: string } | null;
   grades?: TutorGrade[];
+  subjects?: TutorSubject[];
 }
 
 interface Showcase {
@@ -132,11 +139,16 @@ export default function TutorMarketplacePage() {
 
   const [search, setSearch] = useState("");
   const [gradeFilter, setGradeFilter] = useState<number | "all">("all");
+  const [subjectFilter, setSubjectFilter] = useState<string>("all");
+  const [allSubjects, setAllSubjects] = useState<string[]>([]);
 
   // Request-a-tutor modal (public, Workflow B)
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestForm, setRequestForm] = useState<Record<string, unknown>>({});
   const [requestSubmitting, setRequestSubmitting] = useState(false);
+  // Subjects fetched from the backend once a grade is chosen (GET /tutors/subjects)
+  const [subjectOptions, setSubjectOptions] = useState<string[]>([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(false);
   const [requestResult, setRequestResult] = useState<{ id: number; recommendations?: unknown[] } | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
 
@@ -148,6 +160,9 @@ export default function TutorMarketplacePage() {
   const [applySubmitting, setApplySubmitting] = useState(false);
   const [applyResult, setApplyResult] = useState<string | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
+  // Apply-form subjects filtered by the selected grades (GET /tutors/subjects)
+  const [applySubjectOptions, setApplySubjectOptions] = useState<string[]>([]);
+  const [applySubjectsLoading, setApplySubjectsLoading] = useState(false);
 
   // Message-a-tutor modal (auth, POST /messages/send)
   const [messageOpen, setMessageOpen] = useState(false);
@@ -181,6 +196,88 @@ export default function TutorMarketplacePage() {
     loadMarketplace();
   }, [loadMarketplace]);
 
+  // Subject filter options — the full registered-subject list (no grade filter)
+  // feeds the directory's subject dropdown, per the doc: TutorProfile ↔ TutorSubject.
+  useEffect(() => {
+    let cancelled = false;
+    tutorMarketplaceApi.getSubjects()
+      .then(res => {
+        if (cancelled) return;
+        const data = (res as { data?: unknown })?.data;
+        setAllSubjects(Array.isArray(data) ? data.filter((s): s is string => typeof s === "string") : []);
+      })
+      .catch(() => { if (!cancelled) setAllSubjects([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Load subjects for the selected grade so the Subject field reflects what
+  // tutors have actually registered for that grade level.
+  const requestGrade = String(requestForm.grade_level || "");
+  useEffect(() => {
+    let cancelled = false;
+    if (!requestGrade) {
+      setSubjectOptions([]);
+      setSubjectsLoading(false);
+      return;
+    }
+    setSubjectsLoading(true);
+    // Drop the previous grade's options so a stale list never flashes.
+    setSubjectOptions([]);
+    tutorMarketplaceApi.getSubjects(requestGrade)
+      .then(res => {
+        if (cancelled) return;
+        const data = (res as { data?: unknown })?.data;
+        setSubjectOptions(Array.isArray(data) ? data.filter((s): s is string => typeof s === "string") : []);
+      })
+      .catch(() => { if (!cancelled) setSubjectOptions([]); })
+      .finally(() => { if (!cancelled) setSubjectsLoading(false); });
+    return () => { cancelled = true; };
+  }, [requestGrade]);
+
+  // Become-a-tutor: only show subjects registered for the grades the tutor
+  // selected (union across grades, via GET /tutors/subjects?grade_level=N).
+  const applyGrades = (() => {
+    const arr = applyForm.grade_levels;
+    return Array.isArray(arr) ? (arr as string[]).map(String) : [];
+  })();
+  const applyGradesKey = [...applyGrades].sort().join(",");
+  useEffect(() => {
+    let cancelled = false;
+    if (applyGrades.length === 0) {
+      setApplySubjectOptions([]);
+      setApplySubjectsLoading(false);
+      return;
+    }
+    setApplySubjectsLoading(true);
+    // Drop the previous grades' options so a stale list never flashes.
+    setApplySubjectOptions([]);
+    let succeeded = false;
+    Promise.all(applyGrades.map(g => tutorMarketplaceApi.getSubjects(g)))
+      .then(results => {
+        if (cancelled) return;
+        succeeded = true;
+        const merged = new Set<string>();
+        results.forEach(res => {
+          const data = (res as { data?: unknown })?.data;
+          if (Array.isArray(data)) data.forEach(s => { if (typeof s === "string") merged.add(s); });
+        });
+        setApplySubjectOptions([...merged].sort());
+        // Prune already-picked subjects that aren't registered for the new grade set.
+        setApplyForm(prev => {
+          const arr = Array.isArray(prev.subjects) ? (prev.subjects as string[]) : [];
+          const pruned = arr.filter(s => merged.has(s));
+          return pruned.length === arr.length ? prev : { ...prev, subjects: pruned };
+        });
+      })
+      .catch(() => { if (!cancelled) setApplySubjectOptions([]); })
+      .finally(() => {
+        if (!cancelled) setApplySubjectsLoading(false);
+        if (cancelled && !succeeded) setApplySubjectOptions([]);
+      });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyGradesKey]);
+
   const filteredTutors = useMemo(() => {
     return tutors.filter(t => {
       const q = search.trim().toLowerCase();
@@ -193,9 +290,13 @@ export default function TutorMarketplacePage() {
         const levels = (t.grades || []).map(g => g.grade_level);
         if (levels.length > 0 && !levels.includes(gradeFilter)) return false;
       }
+      if (subjectFilter !== "all") {
+        const names = (t.subjects || []).map(s => s.subject_name.toLowerCase());
+        if (!names.includes(subjectFilter.toLowerCase())) return false;
+      }
       return true;
     });
-  }, [tutors, search, gradeFilter]);
+  }, [tutors, search, gradeFilter, subjectFilter]);
 
   const gradeCounts = useMemo(() => {
     const counts = new Map<number, number>();
@@ -215,7 +316,14 @@ export default function TutorMarketplacePage() {
     setRequestSubmitting(true);
     setRequestError(null);
     try {
-      const res = (await tutorMarketplaceApi.requestTutor(requestForm)) as {
+      // Teaching Mode was removed from the form — sessions are physical by default.
+      const payload: Record<string, unknown> = {
+        ...requestForm,
+        teaching_mode: "physical",
+        // Learning Goal is optional — send null instead of an empty string.
+        learning_goal: requestForm.learning_goal || null,
+      };
+      const res = (await tutorMarketplaceApi.requestTutor(payload)) as {
         success?: boolean;
         message?: string;
         data?: { id?: number; recommendations?: unknown[] };
@@ -471,6 +579,15 @@ export default function TutorMarketplacePage() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={subjectFilter}
+                onChange={e => setSubjectFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl text-xs font-semibold bg-white text-gray-600 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                aria-label="Filter by subject"
+              >
+                <option value="all">All subjects</option>
+                {allSubjects.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
               <button
                 onClick={() => setGradeFilter("all")}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${gradeFilter === "all" ? "bg-primary text-white shadow-sm" : "bg-white text-gray-600 border border-gray-200 hover:border-primary/30"}`}
@@ -530,6 +647,7 @@ export default function TutorMarketplacePage() {
               {filteredTutors.map(tutor => {
                 const rate = tutorRate(tutor);
                 const levels = [...new Set((tutor.grades || []).map(g => g.grade_level))].sort((a, b) => a - b);
+                const subjects = [...new Set((tutor.subjects || []).map(s => s.subject_name).filter(Boolean))].slice(0, 4);
                 const name = tutor.student?.name || "Anonymous Tutor";
                 return (
                   <div key={tutor.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col group">
@@ -553,10 +671,20 @@ export default function TutorMarketplacePage() {
                     </p>
 
                     {levels.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-5">
+                      <div className="flex flex-wrap gap-1.5 mb-2">
                         {levels.map(level => (
                           <span key={level} className="px-2.5 py-1 bg-primary/10 text-primary text-[11px] font-semibold rounded-lg">
                             Grade {level}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {subjects.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-5">
+                        {subjects.map(subject => (
+                          <span key={subject} className="px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold rounded-lg">
+                            {subject}
                           </span>
                         ))}
                       </div>
@@ -685,18 +813,35 @@ export default function TutorMarketplacePage() {
                     <input type="email" className={inputCls} placeholder="you@example.com" value={String(requestForm.requester_email || "")}
                       onChange={e => setFormField("requester_email", e.target.value)} />
                   </Field>
-                  <Field label="Subject" required>
-                    <input className={inputCls} placeholder="e.g. Mathematics, Physics" value={String(requestForm.subject || "")}
-                      onChange={e => setFormField("subject", e.target.value)} />
-                  </Field>
                   <Field label="Grade Level" required>
                     <select className={inputCls} value={String(requestForm.grade_level || "")}
-                      onChange={e => setFormField("grade_level", e.target.value)}>
+                      onChange={e => {
+                        setFormField("grade_level", e.target.value);
+                        // Subject list is grade-specific — clear a stale pick.
+                        setFormField("subject", "");
+                      }}>
                       <option value="">Select grade...</option>
                       {GRADE_LEVELS.map(g => <option key={g} value={g}>Grade {g}</option>)}
                     </select>
                   </Field>
-                  <Field label="Learning Goal" required>
+                  <Field label="Subject" required>
+                    {requestGrade && subjectOptions.length > 0 ? (
+                      <select className={inputCls} value={String(requestForm.subject || "")}
+                        onChange={e => setFormField("subject", e.target.value)}>
+                        <option value="">Select subject...</option>
+                        {subjectOptions.map(s => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    ) : (
+                      <input className={inputCls}
+                        placeholder={requestGrade ? (subjectsLoading ? "Loading subjects..." : "Type a subject (no tutors registered for this grade yet)") : "Select a grade first, or type a subject"}
+                        value={String(requestForm.subject || "")}
+                        onChange={e => setFormField("subject", e.target.value)} />
+                    )}
+                    {requestGrade && subjectsLoading && (
+                      <span className="block text-[11px] text-gray-400 mt-1">Loading subjects for Grade {requestGrade}...</span>
+                    )}
+                  </Field>
+                  <Field label="Learning Goal (optional)">
                     <select className={inputCls} value={String(requestForm.learning_goal || "")}
                       onChange={e => setFormField("learning_goal", e.target.value)}>
                       <option value="">Select goal...</option>
@@ -709,13 +854,6 @@ export default function TutorMarketplacePage() {
                         onChange={e => setFormField("learning_goal_other", e.target.value)} />
                     </Field>
                   )}
-                  <Field label="Teaching Mode" required>
-                    <select className={inputCls} value={String(requestForm.teaching_mode || "")}
-                      onChange={e => setFormField("teaching_mode", e.target.value)}>
-                      <option value="">Select mode...</option>
-                      {TEACHING_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                    </select>
-                  </Field>
                   <div className="sm:col-span-2">
                     <Field label="Location — City / Area">
                       <LocationPicker
@@ -835,22 +973,6 @@ export default function TutorMarketplacePage() {
                     <input className={inputCls} placeholder="e.g. Mathematics" value={String(applyForm.field_of_study || "")} onChange={e => setApplyField("field_of_study", e.target.value)} />
                   </Field>
                   <div className="sm:col-span-2">
-                    <Field label="Subjects You Can Teach" required>
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {["Mathematics", "Physics", "Chemistry", "Biology", "English", "Amharic", "Geography", "History", "ICT", "Accounting"].map(subj => {
-                          const arr: string[] = Array.isArray(applyForm.subjects) ? (applyForm.subjects as string[]) : [];
-                          const active = arr.includes(subj);
-                          return (
-                            <button key={subj} type="button" onClick={() => toggleInArray("subjects", subj)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? "bg-primary text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
-                              {subj}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </Field>
-                  </div>
-                  <div className="sm:col-span-2">
                     <Field label="Grade Levels" required>
                       <div className="flex flex-wrap gap-1.5">
                         {GRADE_LEVELS.map(g => {
@@ -864,6 +986,36 @@ export default function TutorMarketplacePage() {
                           );
                         })}
                       </div>
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Field label="Subjects You Can Teach" required>
+                      {applyGrades.length === 0 ? (
+                        <p className="text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5">
+                          Select grade levels above to see available subjects.
+                        </p>
+                      ) : applySubjectsLoading ? (
+                        <p className="text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 flex items-center gap-1.5">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading subjects...
+                        </p>
+                      ) : applySubjectOptions.length === 0 ? (
+                        <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
+                          No subjects registered for the selected grades yet. Please add more grades or contact support.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                          {applySubjectOptions.map(subj => {
+                            const arr: string[] = Array.isArray(applyForm.subjects) ? (applyForm.subjects as string[]) : [];
+                            const active = arr.includes(subj);
+                            return (
+                              <button key={subj} type="button" onClick={() => toggleInArray("subjects", subj)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? "bg-primary text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
+                                {subj}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </Field>
                   </div>
                   <Field label="Teaching Mode" required>

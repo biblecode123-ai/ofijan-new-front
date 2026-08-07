@@ -444,22 +444,32 @@ export default function TutorRequestStatusPage({ requestId }: { requestId: strin
                             </span>
                           )}
                         </div>
-                        <button
-                          onClick={() => rec.tutor_profile_id != null && togglePreferred(Number(rec.tutor_profile_id))}
-                          disabled={rec.tutor_profile_id == null || assigned}
-                          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 ${isSelected
-                            ? "bg-primary text-white hover:bg-primary-dark"
-                            : "bg-white border border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary"
-                          } disabled:opacity-50 disabled:cursor-not-allowed`}
-                        >
-                          {assigned ? (
-                            <><CheckCircle2 className="w-4 h-4" /> Assigned</>
-                          ) : isSelected ? (
-                            <><CheckCircle2 className="w-4 h-4" /> Preferred</>
-                          ) : (
-                            <><ThumbsUp className="w-4 h-4" /> Select as Preferred</>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {tp?.user?.id != null && (
+                            <Link
+                              href={`/student/messages?with=${encodeURIComponent(String(tp.user.id))}&name=${encodeURIComponent(tutorName)}`}
+                              className="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-white"
+                            >
+                              <MessageSquare className="w-4 h-4" /> Message
+                            </Link>
                           )}
-                        </button>
+                          <button
+                            onClick={() => rec.tutor_profile_id != null && togglePreferred(Number(rec.tutor_profile_id))}
+                            disabled={rec.tutor_profile_id == null || assigned}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-1.5 ${isSelected
+                              ? "bg-primary text-white hover:bg-primary-dark"
+                              : "bg-white border border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary"
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            {assigned ? (
+                              <><CheckCircle2 className="w-4 h-4" /> Assigned</>
+                            ) : isSelected ? (
+                              <><CheckCircle2 className="w-4 h-4" /> Preferred</>
+                            ) : (
+                              <><ThumbsUp className="w-4 h-4" /> Select as Preferred</>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -11,8 +11,21 @@ interface PremiumStatusCardProps {
   refreshKey: number;
 }
 
+function formatDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKey }: PremiumStatusCardProps) {
   const [subscription, setSubscription] = useState<any>(null);
+  const [isPremium, setIsPremium] = useState(false);
+  const [premiumExpiresAt, setPremiumExpiresAt] = useState<string | null>(null);
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
   const [subscriptionError, setSubscriptionError] = useState(false);
   const [subscriptionRetryKey, setSubscriptionRetryKey] = useState(0);
@@ -27,6 +40,8 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
         if (!cancelled) {
           const sub = res?.subscription ?? null;
           setSubscription(sub && typeof sub === 'object' && Object.keys(sub).length > 0 ? sub : null);
+          setIsPremium(Boolean(res?.is_premium));
+          setPremiumExpiresAt(res?.premium_expires_at ?? null);
         }
       } catch {
         if (!cancelled) setSubscriptionError(true);
@@ -41,6 +56,10 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
   const subscriptionStatus = (() => {
     if (subscriptionLoading) return 'loading';
     if (subscriptionError) return 'error';
+    // Backend is_premium is authoritative — covers legacy users with no
+    // subscriptions row (the old "Free Plan" false-negative bug).
+    if (isPremium) return 'active';
+
     if (!subscription) return 'none';
 
     const rawStatus = String(subscription.status || '').toLowerCase();
@@ -68,6 +87,9 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
   })();
 
   const planName = subscription?.plan?.name ?? subscription?.plan_name ?? subscription?.planName ?? 'Premium';
+  const expiryLabel = formatDate(
+    premiumExpiresAt ?? subscription?.end_date ?? subscription?.expires_at ?? subscription?.expiry_date,
+  );
 
   return (
     <div className="bg-linear-to-br from-primary/10 to-indigo-500/10 rounded-xl p-6 border border-primary/20 relative overflow-hidden group">
@@ -88,17 +110,32 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
           <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded uppercase">Free Plan</span>
         )}
       </h3>
-      <p className="text-sm text-gray-600 mb-4 relative z-10">
+      <p className="text-sm text-gray-600 mb-1 relative z-10">
         {subscriptionStatus === 'loading'
           ? "Checking your subscription status…"
           : subscriptionStatus === 'error'
             ? "We couldn't verify your subscription right now. Try again in a moment."
             : subscriptionStatus === 'active'
-              ? `You're on the ${planName} plan — enjoy unlimited exams, gaming modes, and AI-powered performance insights.`
+              ? `You're on the ${planName} plan — unlimited exams, all gaming modes, and AI-powered performance insights are unlocked.`
               : subscriptionStatus === 'expired'
-                ? "Your premium subscription has expired. Renew to unlock all exams, gaming modes, and AI-powered performance insights."
-                : "Unlock all exams, gaming modes, and AI-powered performance insights."}
+                ? "Your premium access has ended. Renew to restore unlimited exams, gaming modes, and AI-powered performance insights."
+                : "You're on the Free Plan. Practice exams, track your progress, and build study plans — upgrade for unlimited exams, all gaming modes, and AI-powered performance insights."}
       </p>
+      {subscriptionStatus === 'active' && expiryLabel && (
+        <p className="text-xs text-gray-500 mb-4 relative z-10">
+          <span className="inline-flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" />
+            Active until {expiryLabel}
+          </span>
+        </p>
+      )}
+      {subscriptionStatus !== 'active' && subscriptionStatus !== 'loading' && (
+        <p className="text-xs text-gray-500 mb-4 relative z-10">
+          {subscriptionStatus === 'expired'
+            ? 'Renew anytime to pick up where you left off.'
+            : 'No credit card needed to start — upgrade when you are ready.'}
+        </p>
+      )}
       {subscriptionStatus === 'active' ? (
         <a
           href="/student/premium/status"

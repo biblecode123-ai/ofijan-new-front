@@ -11,8 +11,8 @@ interface PasswordChangeModalProps {
 export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeModalProps) {
   const [passwordData, setPasswordData] = useState({
     current_password: '',
-    new_password: '',
-    new_password_confirmation: '',
+    password: '',
+    password_confirmation: '',
   });
   const [showPasswordFields, setShowPasswordFields] = useState({
     current: false,
@@ -25,17 +25,25 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
 
   if (!isOpen) return null;
 
+  // Must mirror the backend validation (min 12 + one of each class) so the
+  // user gets immediate feedback instead of a round-trip 422.
+  const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$/;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError('');
     setPasswordSuccess('');
 
-    if (passwordData.new_password !== passwordData.new_password_confirmation) {
+    if (passwordData.password !== passwordData.password_confirmation) {
       setPasswordError('New passwords do not match.');
       return;
     }
-    if (passwordData.new_password.length < 8) {
-      setPasswordError('New password must be at least 8 characters.');
+    if (passwordData.password.length < 12) {
+      setPasswordError('New password must be at least 12 characters.');
+      return;
+    }
+    if (!PASSWORD_RULE.test(passwordData.password)) {
+      setPasswordError('New password must include an uppercase letter, a lowercase letter, a number, and a special character (@$!%*?&).');
       return;
     }
 
@@ -48,10 +56,16 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
       });
       const data = await res.json();
       if (!res.ok) {
-        setPasswordError(data.error ?? data.message ?? 'Failed to change password.');
+        // Surface the first field error from the backend's errors object if
+        // present (e.g. "Current password is incorrect"), else the message.
+        const fieldError =
+          data.errors && typeof data.errors === 'object'
+            ? Object.values(data.errors).flat().find((m) => typeof m === 'string')
+            : null;
+        setPasswordError(String(fieldError ?? data.error ?? data.message ?? 'Failed to change password.'));
       } else {
         setPasswordSuccess('Password changed successfully!');
-        setPasswordData({ current_password: '', new_password: '', new_password_confirmation: '' });
+        setPasswordData({ current_password: '', password: '', password_confirmation: '' });
         setTimeout(() => onClose(), 1500);
       }
     } catch {
@@ -88,11 +102,11 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
             </div>
           )}
 
-          {(['current_password', 'new_password', 'new_password_confirmation'] as const).map((field) => {
+          {(['current_password', 'password', 'password_confirmation'] as const).map((field) => {
             const label = field === 'current_password' ? 'Current Password'
-              : field === 'new_password' ? 'New Password'
+              : field === 'password' ? 'New Password'
               : 'Confirm New Password';
-            const showKey = field === 'current_password' ? 'current' : field === 'new_password' ? 'new' : 'confirm';
+            const showKey = field === 'current_password' ? 'current' : field === 'password' ? 'new' : 'confirm';
             return (
               <div key={field}>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
@@ -103,7 +117,7 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
                     onChange={(e) => setPasswordData({ ...passwordData, [field]: e.target.value })}
                     className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     required
-                    minLength={8}
+                    minLength={12}
                   />
                   <button
                     type="button"
@@ -127,7 +141,7 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
             </button>
             <button
               type="submit"
-              disabled={isChangingPassword || !passwordData.current_password || !passwordData.new_password || !passwordData.new_password_confirmation}
+              disabled={isChangingPassword || !passwordData.current_password || !passwordData.password || !passwordData.password_confirmation}
               className="flex-1 py-3 bg-primary hover:bg-primary-dark disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
             >
               {isChangingPassword ? (

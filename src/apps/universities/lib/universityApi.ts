@@ -1,4 +1,5 @@
 import { fetchAPI } from '@shared/lib/apiClient';
+import { FALLBACK_UNIVERSITIES } from '@shared/lib/universitiesFallback';
 import type {
   University,
   UniversityReview,
@@ -8,6 +9,27 @@ import type {
 } from './universityTypes';
 
 const BASE = '/universities';
+
+function getPlaceholderUniversity(fallback: any): University {
+  return {
+    id: Number(fallback.id),
+    name: fallback.name_en,
+    slug: String(fallback.id),
+    institution_type: (fallback.institution_type?.toLowerCase() === 'private' ? 'private' : 'public') as 'public' | 'private',
+    description: 'Detailed information is not currently available for this university.',
+    history: '',
+    mission: '',
+    vision: '',
+    general_notes: '',
+    campuses: [],
+    social_media: { id: 0, university_id: Number(fallback.id) },
+    travel_route: { id: 0, university_id: Number(fallback.id), distance_from_addis: 0, travel_time: 'N/A' },
+    reviews: [],
+    related_universities: [],
+    average_rating: 0,
+    total_reviews: 0,
+  };
+}
 
 export function extractList(res: any): any[] {
   if (Array.isArray(res)) return res;
@@ -104,7 +126,13 @@ export const universityExplorerAPI = {
   getById: async (id: string): Promise<any> => {
     try {
       return await fetchAPI<any>(`${BASE}/${id}`);
-    } catch {
+    } catch (err: any) {
+      if (err.status === 404) {
+        const fallback = FALLBACK_UNIVERSITIES.find((u) => String(u.id) === String(id));
+        if (fallback) {
+          return { data: getPlaceholderUniversity(fallback) };
+        }
+      }
       return { data: null };
     }
   },

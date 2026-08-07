@@ -13,7 +13,9 @@ export default function StudentProtectedLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
-  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
+  // Preserve query params (e.g. ?with=123 on /student/messages) so the user
+  // lands back on the exact thread after logging in.
+  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname + (typeof window !== 'undefined' ? window.location.search : ''))}` : "/login";
 
   useEffect(() => {
     setMounted(true);

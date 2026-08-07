@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Trophy, Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, MessageSquare } from 'lucide-react';
+import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
-import MessagesBell from './MessagesBell';
 
 
 interface NavbarProps {
@@ -111,7 +110,6 @@ export default function Navbar({ userRole }: NavbarProps) {
 
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
-    { label: 'Leaderboard', path: '/student/leaderboard' },
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
     { label: 'Short Notes', path: '/short-notes' },
@@ -123,7 +121,6 @@ export default function Navbar({ userRole }: NavbarProps) {
 
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
-    { label: 'Leaderboard', path: '/leaderboard' },
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
     { label: 'Short Notes', path: '/short-notes' },
@@ -319,8 +316,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                 </div>
               ) : (
                 <div className="flex items-center gap-2 ml-2 relative">
-                  {/* Unread messages bell (desktop) — backend message routes are student-only */}
-                  {user?.role === 'student' && <MessagesBell />}
                   <div className="flex items-center gap-3 relative" ref={userMenuRef}>
                   <div 
                     className={`flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105 relative ${isUserPage ? 'text-white' : ''}`}
@@ -386,6 +381,16 @@ export default function Navbar({ userRole }: NavbarProps) {
                             <UserIcon className="w-4 h-4 text-blue-400 group-hover:text-blue-300" />
                           </div>
                           <span className="font-medium">My Profile</span>
+                        </Link>
+                        <Link
+                          href="/student/leaderboard"
+                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-amber-500/20 group-hover:bg-amber-500/30 flex items-center justify-center transition-colors">
+                            <Trophy className="w-4 h-4 text-amber-400 group-hover:text-amber-300" />
+                          </div>
+                          <span className="font-medium">Leaderboard</span>
                         </Link>
                       </div>
                       
@@ -578,17 +583,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {/* Messages (mobile) — backend message routes are student-only */}
-                    {user?.role === 'student' && (
-<div className="flex items-center justify-between px-2 py-1 bg-white/5 rounded-xl">
-                      <span className="flex items-center gap-3 px-2 text-gray-300 text-sm font-medium">
-                        <MessageSquare className="w-4 h-4" />
-                        Messages
-                      </span>
-                      <MessagesBell />
-                    </div>
-                    )}
-
                     <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
                       {user?.avatar ? (
                         <Image
@@ -611,6 +605,10 @@ export default function Navbar({ userRole }: NavbarProps) {
                     <Link href="/student/profile" className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
                       <UserIcon className="w-4 h-4" />
                       Profile
+                    </Link>
+                    <Link href="/student/leaderboard" className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                      Leaderboard
                     </Link>
                     <button onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }} className="w-full py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 font-medium hover:bg-red-500/20 transition text-sm flex items-center justify-center gap-3">
                       <LogOut className="w-4 h-4" />
