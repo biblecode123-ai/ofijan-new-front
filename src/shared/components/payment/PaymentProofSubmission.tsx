@@ -181,7 +181,7 @@ export default function PaymentProofSubmission({
             value={formData.amount}
             onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-            placeholder="199.00"
+            placeholder={selectedPlan?.price ? `${selectedPlan.price} ETB` : "e.g. 200.00"}
             required
           />
         </div>

@@ -3,13 +3,43 @@
 import { useState, useEffect } from 'react';
 import { Crown, Zap, X, Check } from 'lucide-react';
 import PaymentFlow from './payment/PaymentFlow';
+import { paymentApi } from '@/shared/lib/api';
+import { isPaidPlan } from '@/shared/lib/plans';
 
 interface PremiumPromoModalProps {
   onClose: () => void;
 }
 
+function formatETB(price: number): string {
+  // Trim trailing zeros: 200 -> "200", 199.5 -> "199.5".
+  return Number.isInteger(price) ? String(price) : price.toFixed(2).replace(/\.?0+$/, '');
+}
+
 export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
   const [showPaymentFlow, setShowPaymentFlow] = useState(false);
+  // Real starting price from the backend plans (e.g. Premium = 200 ETB).
+  const [startingPrice, setStartingPrice] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await paymentApi.getPlans();
+        const paidPrices = (data.plans || [])
+          .filter(isPaidPlan)
+          .map((p) => Number(p.price))
+          .filter((n) => !Number.isNaN(n) && n > 0);
+        if (!cancelled && paidPrices.length > 0) {
+          setStartingPrice(Math.min(...paidPrices));
+        }
+      } catch {
+        // Leave startingPrice null — the price box just omits the number.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Close on Escape key press.
   useEffect(() => {
@@ -101,7 +131,9 @@ export default function PremiumPromoModal({ onClose }: PremiumPromoModalProps) {
           </div>
 
           <div className="bg-gray-50 rounded-xl p-4 mb-6 text-center">
-            <div className="text-3xl font-bold text-gray-900 mb-1">Starting from 199 ETB</div>
+            <div className="text-3xl font-bold text-gray-900 mb-1">
+              {startingPrice !== null ? `Starting from ${formatETB(startingPrice)} ETB` : 'Flexible pricing'}
+            </div>
             <div className="text-sm text-gray-500">Choose your plan • Flexible pricing</div>
           </div>
 
