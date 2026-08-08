@@ -1058,3 +1058,77 @@ export interface BlueprintCoverage {
   total_items: number;
   themes: BlueprintCoverageTheme[];
 }
+
+// ==================== QUIZ ENGINE (dual-timer, server-authoritative) ====================
+
+/** A published quiz available in the 24h window (GET /quiz-engine/quizzes). */
+export interface QuizEngineQuiz {
+  id: string;
+  title: string;
+  description?: string | null;
+  duration_minutes: number;
+  /** ISO end of the 24h availability window. */
+  expires_at: string | null;
+  /** Server clock at response time — the ONLY clock the availability countdown may use. */
+  server_time: string;
+  /** Whole seconds left in the availability window at response time. */
+  remaining_availability: number;
+  total_questions: number;
+}
+
+export type QuizEngineAttemptStatus = 'in_progress' | 'submitted' | 'expired';
+
+export interface QuizEngineOption {
+  option_id: number;
+  option_text: string;
+}
+
+export interface QuizEngineQuestion {
+  question_id: number;
+  question_text: string;
+  question_type: string;
+  options: QuizEngineOption[];
+  position: number;
+}
+
+/** Full attempt view (GET /quiz-engine/attempts/{attempt}) — dual-timer contract. */
+export interface QuizEngineAttempt {
+  id: string;
+  quiz_id: string;
+  quiz_title: string | null;
+  status: QuizEngineAttemptStatus;
+  started_at: string | null;
+  /** ISO end of the personal attempt timer. */
+  expires_at: string | null;
+  /** Server clock at response time — the ONLY clock the attempt timer may use. */
+  server_time: string;
+  /** Authoritative whole seconds left in the attempt at response time. */
+  remaining_seconds: number;
+  total_questions: number;
+  questions: QuizEngineQuestion[];
+}
+
+/** Single-answer save response (POST /quiz-engine/attempts/{attempt}/answers). */
+export interface QuizEngineAnswerSave {
+  attempt_id: string;
+  question_id: number;
+  selected_option_id: number;
+  is_correct?: boolean;
+}
+
+/** Final result payload (POST/GET .../submit + .../result). */
+export interface QuizEngineResult {
+  attempt_id: string;
+  status: QuizEngineAttemptStatus;
+  total_questions: number;
+  answered_questions: number;
+  correct_answers: number;
+  wrong_answers: number;
+  unanswered_questions: number;
+  score: number;
+  percentage: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  time_used_seconds: number;
+}
+

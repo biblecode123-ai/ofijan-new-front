@@ -77,6 +77,9 @@ export interface HomeExam {
   /** Number of times this exam has been attempted (drives "Featured / most attempted" ranking). */
   attempts?: number;
 
+  /** Quiz Engine fields */
+  status?: 'available' | 'not_started' | 'in_progress' | 'completed' | 'expired';
+  expires_at?: string;
 }
 
 

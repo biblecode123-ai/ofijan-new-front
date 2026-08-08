@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy } from 'lucide-react';
+import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, BookOpenText } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
@@ -198,6 +198,20 @@ export default function Navbar({ userRole }: NavbarProps) {
                   >
                     Home
                     {pathname === '/' && (
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                    )}
+                  </Link>
+
+                  <Link
+                    href="/student/exam"
+                    className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname.startsWith('/student/exam')
+                      ? 'text-white'
+                      : 'text-gray-300 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <BookOpenText className="w-4 h-4" />
+                    Quiz Engine
+                    {pathname.startsWith('/student/exam') && (
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
@@ -466,6 +480,21 @@ export default function Navbar({ userRole }: NavbarProps) {
                   >
                     Home
                     {pathname === '/' && (
+                      <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                    )}
+                  </Link>
+
+                  <Link
+                    href="/student/exam"
+                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname.startsWith('/student/exam')
+                        ? 'text-white'
+                        : 'text-gray-300 hover:text-white hover:bg-white/10'
+                      }`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <BookOpenText className="w-5 h-5" />
+                    Quiz Engine
+                    {pathname.startsWith('/student/exam') && (
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>

@@ -55,23 +55,35 @@ export default function HomeExamList({
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((exam) => (
-          <button
-            key={exam.id}
-            type="button"
-            onClick={() => setSelectedExam(exam)}
-            className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all text-left border border-gray-100 hover:border-[#594fb6] group"
-          >
-            <TestIcon className="w-6 h-6 text-[#594fb6] mb-4" />
-            <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-1">{exam.name}</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              {(exam.duration ?? 0) > 0 ? `${exam.duration ?? 0} min` : '—'}
-            </p>
-            <span className="text-[#594fb6] font-bold text-sm inline-flex items-center gap-1">
-              Start Practice <ArrowRight className="w-4 h-4" />
-            </span>
-          </button>
-        ))}
+        {filtered.map((exam) => {
+          const isExpired = exam.status === 'expired';
+          
+          return (
+            <button
+              key={exam.id}
+              type="button"
+              onClick={() => !isExpired && setSelectedExam(exam)}
+              disabled={isExpired}
+              className={`bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-all text-left border ${
+                isExpired ? 'border-gray-200 opacity-75 cursor-not-allowed' : 'border-gray-100 hover:border-[#594fb6]'
+              } group`}
+            >
+              <TestIcon className={`w-6 h-6 mb-4 ${isExpired ? 'text-gray-400' : 'text-[#594fb6]'}`} />
+              <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-1">{exam.name}</h3>
+              <p className="text-sm text-gray-500 mb-2">
+                {(exam.duration ?? 0) > 0 ? `${exam.duration ?? 0} min` : '—'}
+              </p>
+              {exam.status && (
+                <div className={`text-xs font-bold mb-4 uppercase ${isExpired ? 'text-red-500' : 'text-green-600'}`}>
+                  {exam.status.replace('_', ' ')}
+                </div>
+              )}
+              <span className={`${isExpired ? 'text-gray-400' : 'text-[#594fb6]'} font-bold text-sm inline-flex items-center gap-1`}>
+                {isExpired ? 'Quiz Expired' : 'Start Practice'} <ArrowRight className="w-4 h-4" />
+              </span>
+            </button>
+          );
+        })}
       </div>
       {filtered.length === 0 && (
         <div className="text-center py-12 text-gray-600">No exams found for this category.</div>

@@ -439,8 +439,12 @@ export const leaderboardApi = {
  * (e.g. https://ofijan.barakaagroplc.com/api/v1/tutors/marketplace).
  */
 export const tutorMarketplaceApi = {
-  /** Browse available tutors + showcased students (public). */
-  getMarketplace: (params?: { region?: string; page?: number }) => {
+  /**
+   * Browse available tutors + showcased students (public).
+   * Pass `lat`/`lng` (from the request form's LocationPicker or browser
+   * geolocation) to have the backend sort tutors by Haversine distance.
+   */
+  getMarketplace: (params?: { region?: string; page?: number; lat?: number; lng?: number }) => {
     const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
     return fetchApiV1(`/tutors/marketplace${query ? `?${query}` : ''}`, { method: 'GET' });
   },
@@ -502,6 +506,36 @@ export const tutorMarketplaceApi = {
  * - POST /messages/send        → send a message `{ receiver_id, message }`
  * - PUT /messages/{id}/read    → mark one message as read
  */
+// ============================================================================
+// QUIZ ENGINE API (dual-timer, server-authoritative)
+// ============================================================================
+/**
+ * Student quiz engine — all endpoints are auth'd (Laravel Sanctum) and
+ * ownership-checked server-side. The timers MUST be driven by the backend's
+ * `server_time` + `expires_at` fields returned in each payload — never the
+ * local browser clock.
+ */
+export const quizEngineApi = {
+  /** Public: list currently available (published, unexpired) quizzes. */
+  list: () => fetchApiV1('/quiz-engine/quizzes', { method: 'GET' }),
+  /** Start (or idempotently resume) the student's attempt for a quiz. */
+  start: (quizId: string) => fetchApiV1(`/quiz-engine/quizzes/${quizId}/start`, { method: 'POST' }),
+  /** Fetch the latest attempt for a quiz (refresh recovery). */
+  resume: (quizId: string) => fetchApiV1(`/quiz-engine/quizzes/${quizId}/resume`, { method: 'POST' }),
+  /** Authoritative attempt state + timer data (refresh recovery). */
+  getAttempt: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}`, { method: 'GET' }),
+  /** Auto-save a single answer in the background. */
+  saveAnswer: (attemptId: string, questionId: number, selectedOptionId: number) =>
+    fetchApiV1(`/quiz-engine/attempts/${attemptId}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({ question_id: questionId, selected_option_id: selectedOptionId }),
+    }),
+  /** Finalize the attempt (idempotent — duplicate calls return the same attempt). */
+  submit: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}/submit`, { method: 'POST' }),
+  /** Final result payload. */
+  getResult: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}/result`, { method: 'GET' }),
+};
+
 export const tutorMessageApi = {
   /** List the current user's messages (paginated, newest first). */
   getMyMessages: (page = 1) => fetchApiV1(`/messages${page > 1 ? `?page=${page}` : ''}`, { method: 'GET' }),

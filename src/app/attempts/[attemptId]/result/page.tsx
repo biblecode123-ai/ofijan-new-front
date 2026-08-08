@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw } from "lucide-react";
+import { quizEngineApi } from "@shared/lib/api";
+import type { QuizEngineResult } from "@shared/lib/apiTypes";
+
+/** Final result page for a submitted/expired attempt. */
+export default function AttemptResultPage() {
+  const params = useParams<{ attemptId: string }>();
+  const attemptId = params?.attemptId ?? null;
+  const router = useRouter();
+  const [result, setResult] = useState<QuizEngineResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!attemptId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = (await quizEngineApi.getResult(attemptId)) as { data?: unknown };
+        const data = (res?.data ?? res) as QuizEngineResult;
+        if (!cancelled) setResult(data);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load result");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [attemptId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error || !result) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+        <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm text-center max-w-md">
+          <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-3" />
+          <h1 className="font-bold text-gray-900 text-lg mb-2">Couldn't load your result</h1>
+          <p className="text-sm text-gray-500 mb-5">{error}</p>
+          <button
+            onClick={() => attemptId && router.push(`/attempts/${attemptId}/result`)}
+            className="px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const pct = Math.round((result.percentage ?? 0) * 100) / 100;
+  const passed = result.percentage >= 50;
+  const minutes = Math.floor((result.time_used_seconds ?? 0) / 60);
+  const seconds = (result.time_used_seconds ?? 0) % 60;
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <div className="text-center mb-8">
+          <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center ${passed ? "bg-emerald-50 border border-emerald-200" : "bg-red-50 border border-red-200"}`}>
+            {passed ? <Trophy className="w-8 h-8 text-emerald-500" /> : <Clock className="w-8 h-8 text-red-400" />}
+          </div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-2">
+            {passed ? "Quiz Completed!" : "Quiz Finished"}
+          </h1>
+          <p className="text-sm text-gray-500">
+            {result.status === "expired" ? "Submitted automatically when time ran out." : "Your attempt was submitted successfully."}
+          </p>
+        </div>
+
+        {/* Score ring */}
+        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-6">
+          <div className="flex items-center justify-center gap-6">
+            <div className="relative w-32 h-32">
+              <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#e5e7eb" strokeWidth="10" />
+                <circle
+                  cx="60" cy="60" r="52" fill="none"
+                  stroke={passed ? "#10b981" : "#ef4444"}
+                  strokeWidth="10" strokeLinecap="round"
+                  strokeDasharray={`${(Math.min(100, pct) / 100) * 326.7} 326.7`}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-3xl font-black text-gray-900 tabular-nums">{pct}%</span>
+                <span className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Score</span>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                <span className="font-semibold">{result.correct_answers}</span> correct
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <XCircle className="w-4 h-4 text-red-400" />
+                <span className="font-semibold">{result.wrong_answers}</span> wrong
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <MinusCircle className="w-4 h-4 text-gray-400" />
+                <span className="font-semibold">{result.unanswered_questions}</span> unanswered
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+            <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Answered</div>
+            <div className="font-bold text-gray-900 tabular-nums">{result.answered_questions} / {result.total_questions}</div>
+          </div>
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+            <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Time Used</div>
+            <div className="font-bold text-gray-900 tabular-nums">{minutes}m {String(seconds).padStart(2, "0")}s</div>
+          </div>
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm col-span-2 md:col-span-1">
+            <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Points</div>
+            <div className="font-bold text-gray-900 tabular-nums">{result.score}</div>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link
+            href="/quiz-engine"
+            className="flex-1 py-3.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2"
+          >
+            <RotateCcw className="w-4 h-4" /> Browse more quizzes
+          </Link>
+          <Link
+            href="/student"
+            className="flex-1 py-3.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-2xl hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center"
+          >
+            Back to dashboard
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}

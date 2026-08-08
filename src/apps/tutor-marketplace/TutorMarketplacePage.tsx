@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Search, GraduationCap, Star, MessageSquare, Users, BadgeCheck,
-  X, Sparkles, BookOpen, UploadCloud, FileText, MapPin,
+  X, Sparkles, BookOpen, UploadCloud, FileText, MapPin, LocateFixed, Navigation,
   Send, CheckCircle2, Award, Loader2, LogIn, Check
 } from "lucide-react";
 import { tutorMarketplaceApi, tutorMessageApi, flattenValidationErrors } from "@shared/lib/api";
@@ -43,6 +43,11 @@ interface Tutor {
   currency?: string | null;
   // Region from the tutor's apply-form LocationPicker — powers "Nearby tutors".
   region?: string | null;
+  // GPS from the apply-form LocationPicker — powers the distance sort.
+  gps_latitude?: number | string | null;
+  gps_longitude?: number | string | null;
+  // Backend-computed Haversine distance when the student passes lat/lng.
+  distance_km?: number | null;
 }
 
 interface Showcase {
@@ -122,6 +127,20 @@ function Avatar({ name, size = "md" }: { name?: string; size?: "sm" | "md" | "lg
   );
 }
 
+/** "Oromia Region, Ethiopia" → "Oromia" — compact label for chip markers. */
+function shortRegionName(region: string): string {
+  const first = region.split(",")[0].trim();
+  const trimmed = first.replace(/\s+Region$/i, "").trim();
+  return trimmed || first;
+}
+
+/** Human-readable "X km away" from a backend-computed Haversine distance. */
+function formatDistance(km: number): string {
+  if (!Number.isFinite(km) || km < 0) return "Unknown distance";
+  if (km < 1) return `${Math.max(1, Math.round(km * 1000))} m away`;
+  return `${km.toFixed(1)} km away`;
+}
+
 function tutorRate(tutor: Tutor): { label: string; value: string } {
   const currency = (tutor.currency || "ETB").trim().toUpperCase() || "ETB";
 
@@ -160,6 +179,12 @@ export default function TutorMarketplacePage() {
   const [gradeFilter, setGradeFilter] = useState<number | "all">("all");
   const [subjectFilter, setSubjectFilter] = useState<string>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
+  // Student's GPS (browser geolocation or the request form's LocationPicker).
+  // When set, the marketplace is fetched with lat/lng and tutors are sorted
+  // closest-first, with "X km away" shown on each card.
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [allSubjects, setAllSubjects] = useState<string[]>([]);
   const [allRegions, setAllRegions] = useState<string[]>([]);
   const [tutorPage, setTutorPage] = useState(1);
@@ -168,7 +193,7 @@ export default function TutorMarketplacePage() {
   useEffect(() => {
     setTutorPage(1);
     setShowcasePage(1);
-  }, [search, gradeFilter, subjectFilter]);
+  }, [search, gradeFilter, subjectFilter, userCoords]);
 
   // Request-a-tutor modal (public, Workflow B)
   const [requestOpen, setRequestOpen] = useState(false);
@@ -207,11 +232,17 @@ export default function TutorMarketplacePage() {
   const [messageSent, setMessageSent] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
 
-  const loadMarketplace = useCallback(async (region?: string) => {
+  const loadMarketplace = useCallback(async (opts?: { region?: string; lat?: number; lng?: number }) => {
     setLoading(true);
     setError(null);
     try {
-      const res = (await tutorMarketplaceApi.getMarketplace(region && region !== "all" ? { region } : undefined)) as MarketplacePayload;
+      const params: { region?: string; lat?: number; lng?: number } = {};
+      if (opts?.region && opts.region !== "all") params.region = opts.region;
+      if (opts?.lat != null && opts?.lng != null) {
+        params.lat = opts.lat;
+        params.lng = opts.lng;
+      }
+      const res = (await tutorMarketplaceApi.getMarketplace(params)) as MarketplacePayload;
       const data = res?.data;
       const tutorList = unwrap<Tutor>(data?.tutors);
       const showcaseList = unwrap<Showcase>(data?.showcases);
@@ -228,10 +259,38 @@ export default function TutorMarketplacePage() {
   }, []);
 
   // Load the marketplace on mount and whenever the "Nearby tutors" region
-  // filter changes — one effect covers both, avoiding a duplicate fetch.
+  // filter or the student's GPS changes — one effect covers all, avoiding
+  // duplicate fetches.
   useEffect(() => {
-    loadMarketplace(regionFilter === "all" ? undefined : regionFilter);
-  }, [regionFilter, loadMarketplace]);
+    loadMarketplace({
+      region: regionFilter === "all" ? undefined : regionFilter,
+      ...(userCoords ? { lat: userCoords.lat, lng: userCoords.lng } : {}),
+    });
+  }, [regionFilter, userCoords, loadMarketplace]);
+
+  /** Browser geolocation — powers the "Use my location" nearby sort. */
+  const locateMe = useCallback(() => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocationError("Geolocation is not supported in this browser.");
+      return;
+    }
+    setLocating(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setUserCoords({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        });
+        setLocating(false);
+      },
+      err => {
+        setLocationError(err.message || "Unable to get your location.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
 
   // Subject filter options — the full registered-subject list (no grade filter)
   // feeds the directory's subject dropdown, per the doc: TutorProfile ↔ TutorSubject.
@@ -342,8 +401,15 @@ export default function TutorMarketplacePage() {
         if (!haystack.includes(regionFilter.toLowerCase())) return false;
       }
       return true;
-    });
-  }, [tutors, search, gradeFilter, subjectFilter, regionFilter]);
+    })
+      // Keep the server's closest-first order even after client-side filtering.
+      .sort((a, b) => {
+        if (!userCoords) return 0;
+        const da = a.distance_km != null ? Number(a.distance_km) : Infinity;
+        const db = b.distance_km != null ? Number(b.distance_km) : Infinity;
+        return da - db;
+      });
+  }, [tutors, search, gradeFilter, subjectFilter, regionFilter, userCoords]);
 
   const gradeCounts = useMemo(() => {
     const counts = new Map<number, number>();
@@ -472,6 +538,11 @@ export default function TutorMarketplacePage() {
   /** Merge a LocationPicker result into the tutor-request form. */
   const handleRequestLocation = useCallback((loc: LocationValue) => {
     setRequestForm(prev => ({ ...prev, ...loc }));
+    // The picked location doubles as the student's "nearby" anchor — the
+    // marketplace refetches sorted by distance from these coordinates.
+    if (loc.gps_latitude != null && loc.gps_longitude != null) {
+      setUserCoords({ lat: Number(loc.gps_latitude), lng: Number(loc.gps_longitude) });
+    }
   }, []);
 
   /** Merge a LocationPicker result into the tutor-application form. */
@@ -652,7 +723,19 @@ export default function TutorMarketplacePage() {
           <h2 className="text-xl font-bold text-gray-900 mb-1 flex items-center gap-2">
             <GraduationCap className="w-5 h-5 text-primary" /> Tutor Directory
           </h2>
-          <p className="text-sm text-gray-500 mb-5">Browse available tutors and request the right fit for you.</p>
+          <p className="text-sm text-gray-500 mb-5">
+            {userCoords ? (
+              <span className="flex items-center gap-1.5">
+                <Navigation className="w-3.5 h-3.5 text-primary" />
+                Showing tutors sorted by distance from your location ({userCoords.lat.toFixed(4)}, {userCoords.lng.toFixed(4)}) — closest first.
+              </span>
+            ) : (
+              "Browse available tutors and request the right fit for you."
+            )}
+          </p>
+          {locationError && (
+            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-5">{locationError}</p>
+          )}
 
           {/* Controls */}
           <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
@@ -692,6 +775,24 @@ export default function TutorMarketplacePage() {
                   <option key={r} value={r}>{r}{regionCounts.get(r) ? ` (${regionCounts.get(r)})` : ""}</option>
                 ))}
               </select>
+              <button
+                onClick={locateMe}
+                disabled={locating}
+                title={userCoords ? "Tap to refresh your location — tutors sort closest-first" : "Sort tutors by distance from your location"}
+                className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 disabled:opacity-60 ${userCoords ? "bg-primary/10 text-primary border-primary/30" : "bg-white text-gray-600 border-gray-200 hover:border-primary/30"}`}
+              >
+                {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LocateFixed className="w-3.5 h-3.5" />}
+                {userCoords ? "Nearby tutors" : "Use my location"}
+              </button>
+              {userCoords && (
+                <button
+                  onClick={() => { setUserCoords(null); setLocationError(null); }}
+                  className="px-2.5 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
+                  title="Clear location — stop sorting by distance"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 onClick={() => setGradeFilter("all")}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${gradeFilter === "all" ? "bg-primary text-white shadow-sm" : "bg-white text-gray-600 border border-gray-200 hover:border-primary/30"}`}
@@ -752,11 +853,26 @@ export default function TutorMarketplacePage() {
                 {filteredTutors.slice((tutorPage - 1) * TUTORS_PER_PAGE, tutorPage * TUTORS_PER_PAGE).map(tutor => {
                 const rate = tutorRate(tutor);
                 const levels = [...new Set((tutor.grades || []).map(g => g.grade_level))].sort((a, b) => a - b);
-                const subjects = [...new Set((tutor.subjects || []).map(s => s.subject_name).filter(Boolean))].slice(0, 4);
+                // Dedup subjects by name but KEEP each row's region so
+                // region-specific rows (grades 6–8 mother tongues like
+                // Afaan Oromoo) can be tagged on the chip.
+                const subjectList: TutorSubject[] = [];
+                const seenSubjects = new Set<string>();
+                for (const s of tutor.subjects || []) {
+                  const name = s.subject_name;
+                  if (!name || seenSubjects.has(name)) continue;
+                  seenSubjects.add(name);
+                  subjectList.push(s);
+                  if (subjectList.length === 4) break;
+                }
                 const name = tutor.student?.name || "Anonymous Tutor";
                 const region = String(tutor.region || "").trim()
                   || [...new Set((tutor.subjects || []).map(s => String(s.region || "").trim()).filter(Boolean))][0]
                   || "";
+                // Mother-tongue subjects for the tutor's own region — these
+                // rows are region-specific even if the row's region is blank.
+                const tutorMotherTongues = regionalSubjectsForRegion(region);
+                const distanceKm = tutor.distance_km != null ? Number(tutor.distance_km) : null;
                 return (
                   <div key={tutor.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col group">
                     <div className="flex items-center gap-4 mb-4">
@@ -771,6 +887,13 @@ export default function TutorMarketplacePage() {
                               <span className="text-gray-300">•</span>
                               <MapPin className="w-3 h-3" />
                               <span className="normal-case tracking-normal text-[11px] font-medium">{region}</span>
+                            </span>
+                          )}
+                          {distanceKm != null && (
+                            <span className="flex items-center gap-0.5 text-sky-600">
+                              <span className="text-gray-300">•</span>
+                              <Navigation className="w-3 h-3" />
+                              <span className="normal-case tracking-normal text-[11px] font-medium">{formatDistance(distanceKm)}</span>
                             </span>
                           )}
                         </div>
@@ -795,13 +918,40 @@ export default function TutorMarketplacePage() {
                       </div>
                     )}
 
-                    {subjects.length > 0 && (
+                    {subjectList.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mb-5">
-                        {subjects.map(subject => (
-                          <span key={subject} className="px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold rounded-lg">
-                            {subject}
-                          </span>
-                        ))}
+                        {subjectList.map(subject => {
+                          // A chip is region-specific only when the subject IS a
+                          // mother-tongue curriculum subject for the row's region
+                          // (or the tutor's region). Every tutor_subjects row now
+                          // carries a region, so row-region presence alone would
+                          // badge Mathematics/Physics/etc. too — the name-in-map
+                          // check keeps the marker meaningful.
+                          const rowRegion = String(subject.region || "").trim();
+                          const rowTongues = regionalSubjectsForRegion(rowRegion);
+                          const inRowTongues = rowTongues.includes(subject.subject_name);
+                          const inTutorTongues = tutorMotherTongues.includes(subject.subject_name);
+                          const isRegional = inRowTongues || inTutorTongues;
+                          const chipRegion = (inRowTongues ? rowRegion : "")
+                            || (inTutorTongues ? region : "");
+                          return (
+                            <span
+                              key={subject.subject_name}
+                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg inline-flex items-center gap-1.5 ${isRegional ? "bg-amber-50 border border-amber-200 text-amber-700" : "bg-gray-50 border border-gray-200 text-gray-600"}`}
+                            >
+                              {subject.subject_name}
+                              {isRegional && chipRegion && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-1 py-px rounded bg-amber-100 text-amber-600 text-[9px] font-bold uppercase tracking-wide"
+                                  title={`Regional subject — ${chipRegion} (grades 6–8 mother-tongue curriculum)`}
+                                >
+                                  <MapPin className="w-2.5 h-2.5" />
+                                  {shortRegionName(chipRegion)}
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })}
                       </div>
                     )}
 
