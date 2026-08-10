@@ -10,7 +10,7 @@ import HomeMostAttempted from "./HomeMostAttempted";
 // Move outside component so it is not re-created on every render
 const SLIDES = [
   '/banner/ofijan 1.webp',
-  '/banner/ofijan 2.webp',
+  '/banner/ofijan 2.webp', 
   '/banner/ofijan 3.webp',
   '/banner/ofijan 4.webp',
 ];
