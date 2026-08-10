@@ -795,8 +795,10 @@ export const indexAPI: IndexAPI = {
         const json = await res.json();
         dept = json.data || json;
       } else {
-        const res2 = await fetchAPI<any>(`/departments/${id}`);
-        dept = res2.data || res2;
+        try {
+          const res2 = await fetchAPI<any>(`/departments/${id}`);
+          dept = res2.data || res2;
+        } catch { /* auth endpoint may fail for guests */ }
       }
       let exams = dept?.exams || [];
       // If proxy returned no exams, try authenticated endpoint (may include exams)
@@ -810,15 +812,37 @@ export const indexAPI: IndexAPI = {
           }
         } catch { /* auth endpoint may fail for guests */ }
       }
-      // Fallback: fetch all exams (has department field) and filter by department id
-      if (!exams.length && dept?.id) {
+      // Fallback: fetch from the public allexams endpoint (paginated, 50/page) and filter by
+      // department id. This also reconstructs dept metadata when dept itself is null
+      // (e.g. department not present in dept-list but has exams in allexams).
+      if (!exams.length) {
         try {
-          const allRes = await fetchAPI<any>('/exams?per_page=500');
-          const allExams = allRes?.data || allRes?.exams || (Array.isArray(allRes) ? allRes : []);
-          exams = (Array.isArray(allExams) ? allExams : []).filter((e: any) => {
-            const examDeptId = e.department?.id || e.department_id;
-            return String(examDeptId) === String(dept.id);
+          // Fetch first 4 pages in parallel (covers 200 exams which is most of the catalog)
+          const pageResults = await Promise.all(
+            [1, 2, 3, 4].map((page) =>
+              fetchAPI<any>(`/allexams?page=${page}`).catch(() => null)
+            )
+          );
+          const allExams: any[] = [];
+          for (const pageRes of pageResults) {
+            if (!pageRes) continue;
+            const pageData = pageRes?.data ?? (Array.isArray(pageRes) ? pageRes : []);
+            if (Array.isArray(pageData)) allExams.push(...pageData);
+          }
+          const filtered = allExams.filter((e: any) => {
+            const examDeptId = e.department?.id ?? e.department_id;
+            return String(examDeptId) === String(id);
           });
+          if (filtered.length) {
+            exams = filtered;
+            // Reconstruct dept from exam data when the proxy couldn't find it
+            if (!dept) {
+              const embeddedDept = filtered[0]?.department;
+              dept = embeddedDept
+                ? { id: embeddedDept.id, name: embeddedDept.name, ...embeddedDept }
+                : { id: Number(id), name: `Department ${id}` };
+            }
+          }
         } catch { /* ignore fallback failure */ }
       }
       return {

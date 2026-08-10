@@ -1,18 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+// import { Geist } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
 import { BACKEND_URL } from "@shared/lib/config";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-  // The font is applied to <body> via CSS variable with `display: swap`, so
-  // the preload link is rarely consumed in time — Chrome logs a
-  // "preloaded using link preload but not used" warning for it.
-  preload: false,
-});
+const geistSans = {
+  variable: "font-sans",
+};
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 

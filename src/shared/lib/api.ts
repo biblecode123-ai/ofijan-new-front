@@ -382,6 +382,58 @@ export const paymentApi = {
 };
 
 /**
+ * Admin Payment Endpoints
+ * All require auth:sanctum + role:admin middleware.
+ * Base: GET/POST /api/v1/admin/payments/...
+ */
+export const adminPaymentApi = {
+  /** GET /api/v1/admin/payments — All payments, paginated. Optional ?status filter */
+  getAll: (params?: { status?: string; page?: number }) => {
+    const query = params
+      ? new URLSearchParams(
+          Object.entries(params)
+            .filter(([, v]) => v != null && v !== '')
+            .map(([k, v]) => [k, String(v)])
+        ).toString()
+      : '';
+    return fetchApiV1(`/admin/payments${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+  /** GET /api/v1/admin/payments/pending — Pending + re_upload_requested payments */
+  getPending: () => fetchApiV1('/admin/payments/pending', { method: 'GET' }),
+  /** GET /api/v1/admin/payments/{id}/details — Full payment details */
+  getDetails: (id: number | string) =>
+    fetchApiV1(`/admin/payments/${id}/details`, { method: 'GET' }),
+  /** GET /api/v1/admin/payments/{id}/audit-log */
+  getAuditLog: (id: number | string) =>
+    fetchApiV1(`/admin/payments/${id}/audit-log`, { method: 'GET' }),
+  /** POST /api/v1/admin/payments/{id}/approve */
+  approve: (id: number | string) =>
+    fetchApiV1(`/admin/payments/${id}/approve`, { method: 'POST' }),
+  /** POST /api/v1/admin/payments/{id}/reject — requires { admin_note, rejection_reason? } */
+  reject: (id: number | string, data: { admin_note: string; rejection_reason?: string }) =>
+    fetchApiV1(`/admin/payments/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  /** POST /api/v1/admin/payments/{id}/request-re-upload — requires { admin_note } */
+  requestReUpload: (id: number | string, data: { admin_note: string }) =>
+    fetchApiV1(`/admin/payments/${id}/request-re-upload`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  /** GET /api/v1/admin/reports — Revenue + payment summary stats */
+  getReports: () => fetchApiV1('/admin/reports', { method: 'GET' }),
+  /** Admin Payment Accounts CRUD */
+  getPaymentAccounts: () => fetchApiV1('/admin/payment-accounts', { method: 'GET' }),
+  createPaymentAccount: (data: Record<string, unknown>) =>
+    fetchApiV1('/admin/payment-accounts', { method: 'POST', body: JSON.stringify(data) }),
+  updatePaymentAccount: (id: number | string, data: Record<string, unknown>) =>
+    fetchApiV1(`/admin/payment-accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deletePaymentAccount: (id: number | string) =>
+    fetchApiV1(`/admin/payment-accounts/${id}`, { method: 'DELETE' }),
+};
+
+/**
  * Platform Stats Endpoint
  * Note: This endpoint is currently not available on the backend
  */
@@ -506,6 +558,7 @@ export const tutorMarketplaceApi = {
  * - POST /messages/send        → send a message `{ receiver_id, message }`
  * - PUT /messages/{id}/read    → mark one message as read
  */
+
 // ============================================================================
 // QUIZ ENGINE API (dual-timer, server-authoritative)
 // ============================================================================
@@ -534,6 +587,43 @@ export const quizEngineApi = {
   submit: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}/submit`, { method: 'POST' }),
   /** Final result payload. */
   getResult: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}/result`, { method: 'GET' }),
+  /** League tiers + requester progression (GET /quiz-engine/leagues). */
+  leagues: () => fetchApiV1('/quiz-engine/leagues', { method: 'GET' }),
+  /** Enroll the student in a league so their XP/speed count on its boards (POST /quiz-engine/leagues/{league}/join). */
+  joinLeague: (leagueId: number | string) => fetchApiV1(`/quiz-engine/leagues/${leagueId}/join`, { method: 'POST' }),
+  /** Unenroll from a league (DELETE /quiz-engine/leagues/{league}/leave). */
+  leaveLeague: (leagueId: number | string) => fetchApiV1(`/quiz-engine/leagues/${leagueId}/leave`, { method: 'DELETE' }),
+  /** Per-league, per-period ranked XP board (GET /quiz-engine/leaderboard). */
+  leaderboard: (params?: { league_id?: number | string; period?: 'daily' | 'weekly' | 'monthly' | 'all_time'; page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null && v !== '')
+        .map(([k, v]) => [k, String(v)]),
+    ).toString();
+    return fetchApiV1(`/quiz-engine/leaderboard${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+  /** Fastest-correct-answers board (GET /quiz-engine/leaderboard/speed). */
+  speedLeaderboard: (params?: { league_id?: number | string; period?: 'daily' | 'weekly' | 'monthly' | 'all_time'; min_correct?: number; page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null && v !== '')
+        .map(([k, v]) => [k, String(v)]),
+    ).toString();
+    return fetchApiV1(`/quiz-engine/leaderboard/speed${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+  /** Student gamification profile — XP, league, streak (GET /quiz-engine/me). */
+  me: () => fetchApiV1('/quiz-engine/me', { method: 'GET' }),
+  /** Paginated own finalised attempts (GET /quiz-engine/history). */
+  history: (params?: { page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null)
+        .map(([k, v]) => [k, String(v)]),
+    ).toString();
+    return fetchApiV1(`/quiz-engine/history${query ? `?${query}` : ''}`, { method: 'GET' });
+  },
+  /** Own aggregate quiz statistics (GET /quiz-engine/stats). */
+  stats: () => fetchApiV1('/quiz-engine/stats', { method: 'GET' }),
 };
 
 export const tutorMessageApi = {

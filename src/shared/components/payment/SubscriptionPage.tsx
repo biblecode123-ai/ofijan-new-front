@@ -243,7 +243,9 @@ export default function SubscriptionPage() {
       const res = await paymentApi.getPlans();
       const raw: any[] = res.plans || [];
       const active = raw
-        .filter((p) => p.is_active !== false)
+        // isPaidPlan excludes the free tier (price = 0) — the default account
+        // state is not a purchasable plan, so it must never appear as a payment card.
+        .filter((p) => p.is_active !== false && isPaidPlan(p))
         .map((p) => ({
           id: p.id,
           name: p.name || "Plan",

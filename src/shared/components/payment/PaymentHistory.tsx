@@ -7,6 +7,15 @@ import { Payment, PaymentHistoryResponse } from "@/shared/lib/apiTypes";
 import { paymentApi } from "@/shared/lib/api";
 import { BACKEND_URL } from "@shared/lib/config";
 
+const STORAGE_BASE = `${BACKEND_URL}/storage/`;
+
+/** Normalize a receipt path to a full URL — handles both absolute http
+ * URLs and relative storage paths (strips a leading slash if present). */
+function receiptUrl(path?: string | null): string {
+  if (!path) return "";
+  return path.startsWith("http") ? path : `${STORAGE_BASE}${path.replace(/^\//, "")}`;
+}
+
 interface PaymentHistoryProps {
   refreshTrigger?: number;
 }
@@ -200,7 +209,7 @@ export default function PaymentHistory({ refreshTrigger }: PaymentHistoryProps) 
             </div>
             <div className="p-4">
               <Image
-                src={`${BACKEND_URL}/storage/${selectedPayment.screenshot}`}
+                src={receiptUrl(selectedPayment.screenshot)}
                 alt="Payment screenshot"
                 width={640}
                 height={480}

@@ -1059,7 +1059,126 @@ export interface BlueprintCoverage {
   themes: BlueprintCoverageTheme[];
 }
 
-// ==================== QUIZ ENGINE (dual-timer, server-authoritative) ====================
+
+// ==================== QUIZ ENGINE GAMIFICATION ====================
+// Mirrors GamificationController responses (GET /quiz-engine/leagues,
+// /quiz-engine/leaderboard, /quiz-engine/me).
+
+/** League tier as returned by /quiz-engine/leagues and /quiz-engine/me. */
+export interface QuizEngineLeague {
+  id: number;
+  name: string;
+  slug: string;
+  tier_order: number;
+  min_xp: number;
+  icon?: string | null;
+}
+
+/** GET /quiz-engine/leagues — tiers + requester progression. */
+export interface QuizEngineLeaguesResponse {
+  leagues: QuizEngineLeague[];
+  lifetime_xp: number;
+  my_league: QuizEngineLeague | null;
+  next_league: QuizEngineLeague | null;
+  xp_to_next_league: number | null;
+  /** League ids the student has explicitly joined — they compete on each. */
+  my_memberships?: number[];
+}
+
+export type QuizEngineLeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
+
+/** One ranked row on the quiz-engine leaderboard. */
+export interface QuizEngineLeaderboardRow {
+  rank: number;
+  user_id: number;
+  name: string | null;
+  avatar?: string | null;
+  league_id: number;
+  total_xp: number;
+  quizzes_completed: number;
+  is_current_user: boolean;
+}
+
+/** GET /quiz-engine/leaderboard — per-league, per-period XP board + my rank. */
+export interface QuizEngineLeaderboardResponse {
+  league_id: number;
+  period: QuizEngineLeaderboardPeriod;
+  period_start: string;
+  period_end: string;
+  leaderboard: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+    data: QuizEngineLeaderboardRow[];
+  };
+  me: {
+    user_id: number;
+    rank: number | null;
+    total_xp: number;
+    rank_delta: number | null;
+    is_current_user: boolean;
+  };
+}
+
+/** One ranked row on the fastest-correct-answers board (GET /quiz-engine/leaderboard/speed). */
+export interface QuizEngineSpeedRow {
+  rank: number;
+  user_id: number;
+  name: string | null;
+  avatar?: string | null;
+  league_id: number;
+  /** Mean seconds per correct answer — the speed metric (lower = faster). */
+  avg_response_seconds: number;
+  /** Correct answers measured in the window (tie-breaker + trust signal). */
+  correct_answers: number;
+  /** Fastest single correct answer in the window, in seconds. */
+  best_time_seconds: number;
+  is_current_user: boolean;
+}
+
+/** GET /quiz-engine/leaderboard/speed — per-league, per-period speed board. */
+export interface QuizEngineSpeedResponse {
+  league_id: number;
+  period: QuizEngineLeaderboardPeriod;
+  period_start: string;
+  period_end: string;
+  metric: 'avg_response_seconds';
+  leaderboard: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+    data: QuizEngineSpeedRow[];
+  };
+  me: {
+    user_id: number;
+    rank: number | null;
+    avg_response_seconds: number | null;
+    correct_answers: number;
+    rank_delta: number | null;
+    is_current_user: boolean;
+  };
+}
+
+/** Streak chip block on /quiz-engine/me. */
+export interface QuizEngineStreak {
+  current_streak: number;
+  longest_streak: number;
+  last_active_date: string | null;
+  is_at_risk: boolean;
+  next_milestone: { day: number; bonus_xp: number } | null;
+}
+
+/** GET /quiz-engine/me — the student's gamification profile. */
+export interface QuizEngineMeProfile {
+  lifetime_xp: number;
+  xp_earned_today: number;
+  my_league: QuizEngineLeague | null;
+  next_league: QuizEngineLeague | null;
+  xp_to_next_league: number | null;
+  streak: QuizEngineStreak;
+}
 
 /** A published quiz available in the 24h window (GET /quiz-engine/quizzes). */
 export interface QuizEngineQuiz {
@@ -1116,6 +1235,28 @@ export interface QuizEngineAnswerSave {
   is_correct?: boolean;
 }
 
+/** One option in the per-question review block (only present on finalised attempts). */
+export interface QuizEngineReviewOption {
+  option_id: number;
+  option_text: string;
+  is_correct: boolean;
+  /** True when the student selected this option. */
+  selected: boolean;
+}
+
+/** Per-question entry in the result review block. */
+export interface QuizEngineReviewQuestion {
+  question_id: number;
+  position: number;
+  question_text: string;
+  question_type: string;
+  answered: boolean;
+  is_correct: boolean;
+  selected_option_id: number | null;
+  explanation: string | null;
+  options: QuizEngineReviewOption[];
+}
+
 /** Final result payload (POST/GET .../submit + .../result). */
 export interface QuizEngineResult {
   attempt_id: string;
@@ -1130,5 +1271,43 @@ export interface QuizEngineResult {
   started_at: string | null;
   submitted_at: string | null;
   time_used_seconds: number;
+  /** Per-question review block — present once the attempt is finalised. */
+  questions?: QuizEngineReviewQuestion[];
+}
+
+/** One row in GET /quiz-engine/history. */
+export interface QuizEngineHistoryRow {
+  attempt_id: string;
+  quiz_id: string;
+  quiz_title: string | null;
+  status: QuizEngineAttemptStatus;
+  score: number;
+  percentage: number;
+  total_questions: number;
+  submitted_at: string | null;
+  time_used_seconds: number;
+}
+
+/** GET /quiz-engine/history — paginated own attempts. */
+export interface QuizEngineHistoryResponse {
+  history: QuizEngineHistoryRow[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+    per_page: number;
+  };
+}
+
+/** GET /quiz-engine/stats — the student's own aggregate quiz statistics. */
+export interface QuizEngineStats {
+  quizzes_completed: number;
+  questions_answered: number;
+  correct_answers: number;
+  incorrect_answers: number;
+  overall_accuracy: number;
+  total_points_earned: number;
+  current_streak: number;
+  best_streak: number;
 }
 

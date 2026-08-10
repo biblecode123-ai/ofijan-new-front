@@ -43,6 +43,28 @@ export async function GET(request: NextRequest) {
           }
         } catch { /* fall through */ }
 
+        // Last resort: scan allexams for exams belonging to this department and
+        // reconstruct the department object from embedded exam data.
+        // This handles departments that exist in the backend but are not in the
+        // public dept-list (e.g. newly created departments like id=89).
+        try {
+          const allexamsResponse = await fetch(`${BASE_URL}/v1/allexams?page=1`, {
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+          });
+          if (allexamsResponse.ok) {
+            const allexamsData = await allexamsResponse.json();
+            const exams: any[] = allexamsData?.data ?? (Array.isArray(allexamsData) ? allexamsData : []);
+            const matchingExam = exams.find((e: any) => {
+              const examDeptId = e.department?.id ?? e.department_id;
+              return String(examDeptId) === String(id);
+            });
+            if (matchingExam?.department) {
+              return NextResponse.json({ data: matchingExam.department });
+            }
+          }
+        } catch { /* ignore */ }
+
         return NextResponse.json({ data: null }, { status: 404 });
       }
 

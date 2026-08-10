@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  Clock, Loader2, AlertTriangle, WifiOff, Send, CheckCircle2, LogIn, Lock,
+  Clock, Loader2, AlertTriangle, WifiOff, Send, CheckCircle2, Lock,
+  ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { useAuth } from "@shared/contexts/AuthContext";
 import {
@@ -20,6 +21,9 @@ import {
  * - Answers auto-save in the background and are mirrored to localStorage.
  * - At 00:00 all inputs lock and the attempt auto-submits, then redirects to
  *   the result page.
+ * - Question navigator: answered (emerald ✓) / current (primary ring) /
+ *   unanswered (outline) chips that scroll to a question; Prev/Next buttons
+ *   move between questions; Submit opens a confirmation modal with counts.
  */
 export default function AttemptPlayerPage() {
   const params = useParams<{ attemptId: string }>();
@@ -35,12 +39,41 @@ export default function AttemptPlayerPage() {
     onSubmitted: id => router.push(`/attempts/${id}/result`),
   });
 
+  // LOOP 4 additions — pure UI state layered on the hook's data.
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+
   // If the student isn't authenticated the API will 401 — bounce to login.
   useEffect(() => {
     if (!isLoading && !isLoggedIn && attemptId) {
       router.replace(`/login?redirect=${encodeURIComponent(`/attempts/${attemptId}`)}`);
     }
   }, [isLoading, isLoggedIn, attemptId, router]);
+
+  // Memoised so the useCallback below keeps a stable dependency — the fallback
+  // `[]` literal would otherwise be a fresh reference on every render.
+  const questions = useMemo(() => attempt?.questions ?? [], [attempt]);
+  const totalQuestions = questions.length;
+  const answeredCount = questions.filter(q => answers[q.question_id] !== undefined).length;
+  // Clamp so a stale index (e.g. after refresh) never overflows the list.
+  const safeIndex = Math.min(currentIndex, Math.max(0, totalQuestions - 1));
+
+  const scrollToQuestion = useCallback((index: number) => {
+    const question = questions[index];
+    if (!question) return;
+    setCurrentIndex(index);
+    document
+      .getElementById(`question-${question.question_id}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [questions]);
+
+  const goPrev = useCallback(() => {
+    if (safeIndex > 0) scrollToQuestion(safeIndex - 1);
+  }, [safeIndex, scrollToQuestion]);
+
+  const goNext = useCallback(() => {
+    if (safeIndex < totalQuestions - 1) scrollToQuestion(safeIndex + 1);
+  }, [safeIndex, totalQuestions, scrollToQuestion]);
 
   if (status === "loading") {
     return (
@@ -58,7 +91,7 @@ export default function AttemptPlayerPage() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
         <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm text-center max-w-md">
           <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-          <h1 className="font-bold text-gray-900 text-lg mb-2">Couldn't load the attempt</h1>
+          <h1 className="font-bold text-gray-900 text-lg mb-2">Couldn&apos;t load the attempt</h1>
           <p className="text-sm text-gray-500 mb-5">{error}</p>
           <button
             onClick={retry}
@@ -79,7 +112,7 @@ export default function AttemptPlayerPage() {
           <h1 className="font-bold text-gray-900 text-lg mb-2">Quiz open in another tab</h1>
           <p className="text-sm text-gray-500 mb-5">{error}</p>
           <button
-            onClick={() => router.push("/quiz-engine")}
+            onClick={() => router.push("/quizzes")}
             className="px-5 py-2.5 bg-gray-900 text-white text-sm font-bold rounded-xl hover:bg-gray-800 transition-all"
           >
             Back to quizzes
@@ -116,6 +149,8 @@ export default function AttemptPlayerPage() {
         ? "bg-amber-400 text-amber-950"
         : "bg-gray-900 text-white";
 
+  const canSubmit = status === "in_progress" && !expiredOverlay && !submitting;
+
   return (
     <main className="min-h-screen bg-gray-50 pb-16">
       {/* Expiry overlay — locks everything and auto-submits */}
@@ -137,14 +172,76 @@ export default function AttemptPlayerPage() {
         </div>
       )}
 
+      {/* Submit confirmation modal */}
+      {showSubmitConfirm && !expiredOverlay && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4">
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl">
+            <div className="flex items-start justify-between mb-4">
+              <h2 className="text-xl font-extrabold text-gray-900">Submit Quiz?</h2>
+              <button
+                onClick={() => setShowSubmitConfirm(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                aria-label="Cancel submission"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2 mb-6">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500">Answered</span>
+                <span className="font-bold text-gray-900 tabular-nums">{answeredCount} / {totalQuestions}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500">Unanswered</span>
+                <span className="font-bold text-gray-900 tabular-nums">{Math.max(0, totalQuestions - answeredCount)}</span>
+              </div>
+              <div className="h-2 bg-gray-100 rounded-full overflow-hidden mt-3">
+                <div
+                  className="h-full bg-gradient-to-r from-primary to-primary-dark rounded-full transition-all duration-300"
+                  style={{ width: totalQuestions > 0 ? `${(answeredCount / totalQuestions) * 100}%` : "0%" }}
+                />
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-400 mb-6">
+              Once submitted, you cannot change your answers.
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowSubmitConfirm(false)}
+                className="flex-1 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowSubmitConfirm(false);
+                  void submit();
+                }}
+                disabled={submitting}
+                className="flex-1 py-3 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {submitting ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Submitting…</>
+                ) : (
+                  <><Send className="w-4 h-4" /> Submit</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-3xl mx-auto px-4 py-6">
         {/* Header + attempt timer */}
-        <div className="sticky top-0 z-40 -mx-4 px-4 py-3 bg-gray-50/95 backdrop-blur border-b border-gray-200/80 mb-6">
+        <div className="sticky top-0 z-40 -mx-4 px-4 py-3 bg-gray-50/95 backdrop-blur border-b border-gray-200/80 mb-5">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <h1 className="font-extrabold text-gray-900 truncate">{attempt.quiz_title || "Quiz"}</h1>
               <p className="text-xs text-gray-400 mt-0.5">
-                {attempt.total_questions} questions · Server-tracked timer
+                {totalQuestions} questions · Server-tracked timer
               </p>
             </div>
             <div className={`flex-shrink-0 rounded-2xl px-4 py-2.5 text-center ${timerTone(warningLevel)}`}>
@@ -154,6 +251,51 @@ export default function AttemptPlayerPage() {
               </div>
             </div>
           </div>
+
+          {/* Question navigator grid */}
+          {totalQuestions > 0 && (
+            <div className="mt-3">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-gray-500 mb-1.5">
+                <span>
+                  Answered <span className="text-gray-900 tabular-nums">{answeredCount}</span> / {totalQuestions}
+                </span>
+                <span className="hidden sm:flex items-center gap-3">
+                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> Answered</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary" /> Current</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full border border-gray-300" /> Unanswered</span>
+                </span>
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1.5 -mx-1 px-1 scrollbar-thin">
+                {questions.map((q, index) => {
+                  const isAnswered = answers[q.question_id] !== undefined;
+                  const isCurrent = index === safeIndex;
+                  return (
+                    <button
+                      key={q.question_id}
+                      type="button"
+                      onClick={() => scrollToQuestion(index)}
+                      aria-label={`Go to question ${index + 1}${isAnswered ? " (answered)" : ""}`}
+                      aria-current={isCurrent ? "true" : undefined}
+                      className={`flex-shrink-0 w-9 h-9 rounded-xl text-xs font-bold transition-all duration-150 flex items-center justify-center relative ${
+                        isCurrent
+                          ? "bg-primary text-white ring-2 ring-primary/30 shadow-md shadow-primary/20 scale-105"
+                          : isAnswered
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                            : "bg-white text-gray-500 border border-gray-200 hover:border-primary/40 hover:text-primary"
+                      }`}
+                    >
+                      {index + 1}
+                      {isAnswered && !isCurrent && (
+                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center">
+                          <CheckCircle2 className="w-2 h-2 text-white" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {offline && (
             <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-200 rounded-xl px-3 py-2">
@@ -170,14 +312,23 @@ export default function AttemptPlayerPage() {
 
         {/* Questions */}
         <div className="space-y-5">
-          {attempt.questions.map(q => {
+          {questions.map((q, index) => {
             const selected = answers[q.question_id];
             const answered = selected !== undefined;
+            const isCurrent = index === safeIndex;
             return (
-              <div key={q.question_id} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+              <div
+                key={q.question_id}
+                id={`question-${q.question_id}`}
+                className={`bg-white rounded-2xl p-5 border shadow-sm transition-all scroll-mt-40 ${
+                  isCurrent
+                    ? "border-primary/50 ring-2 ring-primary/10"
+                    : "border-gray-100"
+                }`}
+              >
                 <div className="flex items-start gap-3 mb-4">
-                  <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">
-                    {q.position + 1}
+                  <span className={`flex-shrink-0 w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center ${isCurrent ? "bg-primary text-white" : "bg-primary/10 text-primary"}`}>
+                    {index + 1}
                   </span>
                   <p className="text-sm font-semibold text-gray-900 leading-relaxed">{q.question_text}</p>
                 </div>
@@ -214,11 +365,34 @@ export default function AttemptPlayerPage() {
           })}
         </div>
 
+        {/* Prev / Next navigation */}
+        {totalQuestions > 1 && (
+          <div className="mt-6 flex items-center justify-between gap-3">
+            <button
+              onClick={goPrev}
+              disabled={safeIndex === 0}
+              className="inline-flex items-center gap-1.5 px-5 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-2xl hover:border-primary/40 hover:text-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4" /> Previous
+            </button>
+            <span className="text-xs font-semibold text-gray-400 tabular-nums">
+              Question {safeIndex + 1} of {totalQuestions}
+            </span>
+            <button
+              onClick={goNext}
+              disabled={safeIndex === totalQuestions - 1}
+              className="inline-flex items-center gap-1.5 px-5 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-2xl hover:border-primary/40 hover:text-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Submit */}
         <div className="mt-8">
           <button
-            onClick={() => void submit()}
-            disabled={submitting || expiredOverlay || status !== "in_progress"}
+            onClick={() => setShowSubmitConfirm(true)}
+            disabled={!canSubmit}
             className="w-full py-4 bg-gradient-to-r from-primary to-primary-dark text-white font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 hover:scale-[1.005] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {submitting ? (

@@ -82,7 +82,8 @@ export default function PaymentProofSubmission({
       submitFormData.append("plan_id", selectedPlan.id.toString());
       submitFormData.append("amount", formData.amount);
       submitFormData.append("screenshot", screenshot);
-      submitFormData.append("payment_account_id", selectedAccount.id.toString());
+      // NOTE: payment_account_id is intentionally omitted — it is not part of
+      // the /payments/submit-proof backend contract and causes a 500 error.
       if (formData.transactionId.trim()) {
         submitFormData.append("transaction_id", formData.transactionId.trim());
       }

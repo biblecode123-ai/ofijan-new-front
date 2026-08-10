@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw } from "lucide-react";
+import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw, ListChecks, History as HistoryIcon } from "lucide-react";
 import { quizEngineApi } from "@shared/lib/api";
-import type { QuizEngineResult } from "@shared/lib/apiTypes";
+import type { QuizEngineMeProfile, QuizEngineResult } from "@shared/lib/apiTypes";
 
 /** Final result page for a submitted/expired attempt. */
 export default function AttemptResultPage() {
@@ -13,6 +13,7 @@ export default function AttemptResultPage() {
   const attemptId = params?.attemptId ?? null;
   const router = useRouter();
   const [result, setResult] = useState<QuizEngineResult | null>(null);
+  const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,9 +22,18 @@ export default function AttemptResultPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = (await quizEngineApi.getResult(attemptId)) as { data?: unknown };
-        const data = (res?.data ?? res) as QuizEngineResult;
-        if (!cancelled) setResult(data);
+        const [res, meRes] = await Promise.all([
+          quizEngineApi.getResult(attemptId),
+          quizEngineApi.me().catch(() => null) // don't fail result page if gamification fails
+        ]);
+        const data = (res as { data?: QuizEngineResult })?.data ?? (res as unknown as QuizEngineResult);
+        if (!cancelled) {
+          setResult(data);
+          if (meRes) {
+            const meData = (meRes as { data?: QuizEngineMeProfile })?.data ?? (meRes as unknown as QuizEngineMeProfile);
+            setProfile(meData);
+          }
+        }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load result");
       } finally {
@@ -46,7 +56,7 @@ export default function AttemptResultPage() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
         <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm text-center max-w-md">
           <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-          <h1 className="font-bold text-gray-900 text-lg mb-2">Couldn't load your result</h1>
+          <h1 className="font-bold text-gray-900 text-lg mb-2">Couldn&apos;t load your result</h1>
           <p className="text-sm text-gray-500 mb-5">{error}</p>
           <button
             onClick={() => attemptId && router.push(`/attempts/${attemptId}/result`)}
@@ -130,18 +140,69 @@ export default function AttemptResultPage() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        {profile && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-8">
+            <h3 className="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-primary" /> 
+              Gamification Profile
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-primary/5 rounded-2xl p-4 border border-primary/10 flex flex-col justify-center">
+                <div className="text-xs uppercase tracking-wide text-primary font-bold mb-1">XP Earned Today</div>
+                <div className="text-2xl font-black text-primary tabular-nums">+{profile.xp_earned_today} XP</div>
+                <div className="text-sm text-gray-500 mt-1">Total Lifetime XP: <span className="font-bold text-gray-700">{profile.lifetime_xp}</span></div>
+              </div>
+              
+              <div className="space-y-3">
+                <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs uppercase tracking-wide text-gray-500 font-bold mb-1">League</div>
+                    <div className="font-bold text-gray-900">{profile.my_league?.name || "Unranked"}</div>
+                  </div>
+                  {profile.my_league?.icon && (
+                    <div className="text-2xl">{profile.my_league.icon}</div>
+                  )}
+                </div>
+                
+                <div className="bg-orange-50 rounded-2xl p-4 border border-orange-100 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs uppercase tracking-wide text-orange-600 font-bold mb-1">Current Streak</div>
+                    <div className="font-bold text-orange-700">{profile.streak?.current_streak || 0} Days</div>
+                  </div>
+                  <div className="text-2xl">🔥</div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-4 flex justify-end">
+              <Link
+                href="/leagues"
+                className="text-sm font-bold text-primary hover:text-primary-dark transition-all flex items-center gap-1"
+              >
+                View Leaderboard →
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Link
-            href="/quiz-engine"
-            className="flex-1 py-3.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2"
+            href={`/attempts/${result.attempt_id}/review`}
+            className="py-3.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2"
           >
-            <RotateCcw className="w-4 h-4" /> Browse more quizzes
+            <ListChecks className="w-4 h-4" /> Review Answers
           </Link>
           <Link
-            href="/student"
-            className="flex-1 py-3.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-2xl hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center"
+            href="/quizzes/history"
+            className="py-3.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-2xl hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-2"
           >
-            Back to dashboard
+            <HistoryIcon className="w-4 h-4" /> Quiz History
+          </Link>
+          <Link
+            href="/quizzes"
+            className="py-3.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-2xl hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-2"
+          >
+            <RotateCcw className="w-4 h-4" /> Browse quizzes
           </Link>
         </div>
       </div>

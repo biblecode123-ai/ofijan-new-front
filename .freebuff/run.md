@@ -31,35 +31,48 @@ A fresh checkout needs only:
    npm run dev
    ```
 
-3. To run on a specific port (e.g. when 3000 is already occupied by a zombie
-   `next` process that no longer answers HTTP):
+3. **Next.js 16 single-instance guard (important).** Since Next 16, `next dev`
+   refuses to start if another `next dev` server is already running for the
+   SAME directory — even on a different port. It prints
+   `⨯ Another next dev server is already running` with the existing server's
+   PID and exits. So before starting a second instance, check whether the
+   existing server on port 3000 actually answers HTTP:
 
    ```bash
-   npm run dev -- -p 3001
+   curl --noproxy '*' -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/
    ```
 
-4. Detached (survives the terminal session), with logs:
+   - If it answers `200`, it is the healthy dev server for this project —
+     register the preview against it directly (URL `http://localhost:3000`,
+     the node PID from `netstat -ano | grep LISTENING | grep :3000`). Do NOT
+     start a second server.
+   - If it does NOT answer (dead listener from a crashed session), find the
+     stale PID listening on 3000 and only then start fresh:
 
    ```bash
    nohup npm run dev -- -p 3001 > .freebuff/preview-<thread>.log 2>&1 &
    ```
 
-5. Verify it answers before registering the preview:
+   Detached with logs, this survives the terminal session. It answers after
+   ~30–45s of first compile on a slow filesystem (watch the log for
+   "✓ Ready in …s" and then a "✓ Compiled / …" line).
+
+4. Verify it answers before registering the preview:
 
    ```bash
-   curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/
+   curl --noproxy '*' -s -o /dev/null -w "%{http_code}" http://localhost:3001/
    ```
 
-   Expect HTTP 200 after ~30–45s of first compile on a slow filesystem (watch
-   the log for "✓ Ready in …s" and then a "✓ Compiled / …" line). Then
-   register the preview with the URL `http://localhost:3001` and the node PID
-   found via `netstat -ano | grep LISTENING | grep :3001`.
+   Then register the preview with the URL and the node PID found via
+   `netstat -ano | grep LISTENING | grep :3001`.
 
 Notes:
 
 - Known quirk: port 3000 can hold a dead listener from a crashed earlier
   session (node `start-server.js` that never answers). Don't kill it blindly —
-  it may belong to another thread; just pick a free port like 3001.
+  it may belong to another thread; health-check it first as in step 3.
+- `curl` needs `--noproxy '*'` here: a proxy env var makes plain `curl` return
+  `000` even when the server is fine.
 - First page compile takes a while on this filesystem (cold Turbopack cache
   can exceed a minute); later navigations are fast.
 - `next.config.ts` sets a dev CSP with `'unsafe-eval'` — required for

@@ -117,14 +117,16 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Study Material', path: '/study-materials' },
     { label: 'Tutorials', path: '/tutor-marketplace' },
     { label: 'Exams', path: '/student/exam' },
+    { label: 'Quizzes', path: '/quizzes' },
   ];
 
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
-    { label: 'Notes', path: '/short-notes' },
-    { label: 'Tutorials', path: '/tutor-marketplace' },
+    { label: 'Short Notes', path: '/short-notes' },
+    { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
+    { label: 'Quizzes', path: '/quizzes' },
   ];
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
@@ -501,21 +503,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                     <Home className="w-5 h-5" />
                     Home
                     {pathname === '/' && (
-                      <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
-                    )}
-                  </Link>
-
-                  <Link
-                    href="/student/exam"
-                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname.startsWith('/student/exam')
-                        ? 'text-white'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
-                      }`}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <BookOpenText className="w-5 h-5" />
-                    Quiz Engine
-                    {pathname.startsWith('/student/exam') && (
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
