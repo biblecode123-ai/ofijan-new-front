@@ -118,7 +118,7 @@ export default function HomeInteractive({
           </p>
 
           <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-2 sm:p-6 border border-white/20 shadow-2xl">
+            <div className="bg-white/10 rounded-2xl p-2 sm:p-6 border border-white/20 shadow-2xl">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <TrendingUp className="w-5 h-5 text-emerald-400" />
                 <h3 className="text-white font-bold text-sm sm:text-base">Boost Your Success</h3>
