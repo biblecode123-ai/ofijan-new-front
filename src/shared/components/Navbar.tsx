@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, BookOpenText } from 'lucide-react';
+import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, BookOpenText, Home, Layout, GraduationCap, FileText, Video, List, Ruler, Calendar } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
@@ -112,10 +112,10 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Dashboard', path: '/student/premium/dashboard' },
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
-    { label: 'Short Notes', path: '/short-notes' },
+    { label: 'Notes', path: '/short-notes' },
     { label: 'Blueprint', path: '/student/blueprint' },
     { label: 'Study Material', path: '/study-materials' },
-    { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
+    { label: 'Tutorials', path: '/tutor-marketplace' },
     { label: 'Exams', path: '/student/exam' },
   ];
 
@@ -123,8 +123,8 @@ export default function Navbar({ userRole }: NavbarProps) {
   const publicNavItems = [
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
-    { label: 'Short Notes', path: '/short-notes' },
-    { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
+    { label: 'Notes', path: '/short-notes' },
+    { label: 'Tutorials', path: '/tutor-marketplace' },
   ];
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
@@ -209,7 +209,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                       : 'text-gray-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
-                    <BookOpenText className="w-4 h-4" />
                     Quiz Engine
                     {pathname.startsWith('/student/exam') && (
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
@@ -227,7 +226,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                       aria-expanded={showExamsMenu}
                       aria-haspopup="true"
                     >
-                      Exam Categories
+                      Exams
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${showExamsMenu ? 'rotate-180' : ''}`} />
                       {isExamsActive && (
                         <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
@@ -451,6 +450,26 @@ export default function Navbar({ userRole }: NavbarProps) {
               {isPremiumStudent ? (
                 navItems.map((item) => {
                   const isActive = pathname === item.path;
+                  const getIcon = () => {
+                    switch (item.label) {
+                      case 'Study Plan':
+                        return <Calendar className="w-5 h-5" />;
+                      case 'Universities':
+                        return <GraduationCap className="w-5 h-5" />;
+                      case 'Notes':
+                        return <FileText className="w-5 h-5" />;
+                      case 'Blueprint':
+                        return <Ruler className="w-5 h-5" />;
+                      case 'Study Material':
+                        return <FileText className="w-5 h-5" />;
+                      case 'Tutorials':
+                        return <Video className="w-5 h-5" />;
+                      case 'Exams':
+                        return <BookOpenText className="w-5 h-5" />;
+                      default:
+                        return null;
+                    }
+                  };
                   return (
                     <Link
                       key={item.path}
@@ -461,6 +480,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                         }`}
                       onClick={() => setMobileMenuOpen(false)}
                     >
+                      {getIcon()}
                       {item.label}
                       {isActive && (
                         <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
@@ -478,6 +498,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                       }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
+                    <Home className="w-5 h-5" />
                     Home
                     {pathname === '/' && (
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
@@ -510,7 +531,8 @@ export default function Navbar({ userRole }: NavbarProps) {
                       aria-expanded={mobileExamsOpen}
                     >
                       <span className="flex items-center gap-3">
-                        Exam Categories
+                        <List className="w-5 h-5" />
+                        Exams
                         {isExamsActive && (
                           <span className="w-2 h-2 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
                         )}
@@ -524,6 +546,27 @@ export default function Navbar({ userRole }: NavbarProps) {
                             <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1 px-2">{group.title}</p>
                             {group.items.map((item) => {
                               const isActive = pathname === item.path;
+                              const getExamIcon = () => {
+                                switch (item.label) {
+                                  case 'Grade 6':
+                                  case 'Grade 8':
+                                  case 'Grade 12-natural':
+                                  case 'Grade 12-social':
+                                    return <GraduationCap className="w-4 h-4" />;
+                                  case 'Exit Exam':
+                                    return <Trophy className="w-4 h-4" />;
+                                  case 'COC':
+                                    return <AlertTriangle className="w-4 h-4" />;
+                                  case 'GAT':
+                                    return <BookOpenText className="w-4 h-4" />;
+                                  case 'Job Exam':
+                                    return <Layout className="w-4 h-4" />;
+                                  case 'Freshman Exam':
+                                    return <GraduationCap className="w-4 h-4" />;
+                                  default:
+                                    return <BookOpenText className="w-4 h-4" />;
+                                }
+                              };
                               return (
                                 <Link
                                   key={item.path}
@@ -537,7 +580,10 @@ export default function Navbar({ userRole }: NavbarProps) {
                                       : 'text-gray-300 hover:text-white hover:bg-white/10'
                                     }`}
                                 >
-                                  {item.label}
+                                  <span className="flex items-center gap-3">
+                                    {getExamIcon()}
+                                    {item.label}
+                                  </span>
                                   {isActive && (
                                     <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
                                   )}
@@ -558,6 +604,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                       }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
+                    <Layout className="w-5 h-5" />
                     Blueprint
                     {pathname === '/blueprint' && (
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
@@ -566,6 +613,20 @@ export default function Navbar({ userRole }: NavbarProps) {
 
                   {publicNavItems.map((item) => {
                     const isActive = pathname === item.path;
+                    const getIcon = () => {
+                      switch (item.label) {
+                        case 'Study Plan':
+                          return <Calendar className="w-5 h-5" />;
+                        case 'Universities':
+                          return <GraduationCap className="w-5 h-5" />;
+                        case 'Notes':
+                          return <FileText className="w-5 h-5" />;
+                        case 'Tutorials':
+                          return <Video className="w-5 h-5" />;
+                        default:
+                          return null;
+                      }
+                    };
                     return (
                       <Link
                         key={item.path}
@@ -576,6 +637,7 @@ export default function Navbar({ userRole }: NavbarProps) {
                           }`}
                         onClick={() => setMobileMenuOpen(false)}
                       >
+                        {getIcon()}
                         {item.label}
                         {isActive && (
                           <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>

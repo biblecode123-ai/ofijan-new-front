@@ -592,21 +592,34 @@ export default function TutorMarketplacePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ── Hero ── */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4c3fa8] to-[#3b2f8f] text-white">
-        <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.35) 0, transparent 40%), radial-gradient(circle at 80% 70%, rgba(255,255,255,0.25) 0, transparent 45%)" }} />
-        <div className="absolute -top-20 -right-20 w-72 h-72 bg-yellow-400/20 rounded-full blur-3xl" />
-        <div className="absolute -bottom-24 -left-16 w-80 h-80 bg-cyan-400/20 rounded-full blur-3xl" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-          <div className="flex items-center gap-2 text-yellow-300 text-xs font-bold uppercase tracking-widest mb-4">
-            <Sparkles className="w-4 h-4" /> Ofijan Tutor Marketplace
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+        <div
+          className="absolute inset-0 opacity-[0.12]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+          }}
+        />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5" />
+              OFIJAN TUTOR MARKETPLACE
+            </div>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight mb-4 max-w-3xl">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
             Find your perfect tutor.{" "}
-            <span className="bg-gradient-to-r from-yellow-300 to-amber-400 bg-clip-text text-transparent">Or become one.</span>
+            <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+              or become one.
+            </span>
           </h1>
-          <p className="text-white/80 text-base sm:text-lg max-w-2xl mb-8">
-            Browse vetted tutors for grades 6–12, entrance, exit and COC exams. Request a tutor
-            for free — our smart matching recommends the best-fit tutors in seconds. Skilled
+          <p className="text-base text-white/80 max-w-xl leading-relaxed mb-8">
+            Browse vetted tutors for grades 6 – 12, entrance, exit and COC exams. Request a tutor
+            for free. Our smart matching recommends the best-fit tutors in seconds. Skilled
             students can also join and earn by tutoring others.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -632,26 +645,12 @@ export default function TutorMarketplacePage() {
               </Link>
             )}
           </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10 max-w-3xl">
-            {[
-              { icon: Users, value: totalTutors || "—", label: "Active Tutors" },
-              { icon: Star, value: totalShowcases || "—", label: "Top Achievers" },
-              { icon: BookOpen, value: "6–12", label: "Grades Covered" },
-              { icon: BadgeCheck, value: "Free", label: "To Request" },
-            ].map(s => (
-              <div key={s.label} className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 flex items-center gap-3">
-                <s.icon className="w-8 h-8 text-yellow-300 flex-shrink-0" />
-                <div>
-                  <div className="text-xl font-extrabold leading-none">{s.value}</div>
-                  <div className="text-[11px] text-white/70 mt-1">{s.label}</div>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
+
+        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
+        </svg>
+      </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         {/* ── How it works ── */}

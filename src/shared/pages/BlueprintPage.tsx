@@ -197,7 +197,7 @@ export default function BlueprintPage() {
             </span>
           </h1>
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
-            Select a department to view its official exam blueprint — courses, chapters, topics, and question distribution.
+            Select a department to view its official exam blueprint courses, chapters, topics, and question distribution.
           </p>
         </div>
 
