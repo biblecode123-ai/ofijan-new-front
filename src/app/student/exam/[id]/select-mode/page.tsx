@@ -134,10 +134,10 @@ const ExamModeSelection: React.FC = () => {
   }, [examId]);
 
   const getAvailableModes = () => {
-    if (!exam || !category) return [];
+    if (!exam) return [];
     
     const modes = [];
-    const categorySlug = category.slug.toLowerCase();
+    const categorySlug = (category?.slug || exam.category || '').toString().toLowerCase();
     
     // Quiz category - Gaming mode only
     if (categorySlug === 'quiz') {

@@ -136,7 +136,7 @@ const PublicExamModeSelection: React.FC = () => {
     const categorySlug = category?.slug?.toLowerCase() || '';
     
     // Quiz category - Gaming mode only
-    if (categorySlug === 'quiz') {
+    if (categorySlug === 'quiz' || categorySlug.includes('quiz')) {
       modes.push({
         id: 'game',
         name: 'Gaming Mode',

@@ -103,27 +103,33 @@ export default function QuizEngineListPage() {
       router.push(`/login?redirect=${encodeURIComponent("/quizzes")}`);
       return;
     }
-    setStarting(quiz.id);
+    setStarting(String(quiz.id));
     try {
-      const res = (await quizEngineApi.start(quiz.id)) as { data?: { id?: string } };
+      const res = (await quizEngineApi.start(String(quiz.id))) as { data?: { id?: string } };
       const attemptId = res?.data?.id;
       if (!attemptId) throw new Error("No attempt was returned by the server");
       router.push(`/attempts/${attemptId}`);
     } catch (e) {
       const err = e as { code?: string; message?: string; status?: number };
       if (err?.code === "ATTEMPT_ALREADY_EXISTS" || err?.status === 409) {
-        // Completed earlier — resolve the attempt id and jump to the result.
         try {
-          const r = (await quizEngineApi.resume(quiz.id)) as { data?: { id?: string } };
+          const r = (await quizEngineApi.resume(String(quiz.id))) as { data?: { id?: string } };
           const id = r?.data?.id;
           if (id) {
             router.push(`/attempts/${id}/result`);
             return;
           }
         } catch {
-          /* fall through to generic error */
+          /* fall through */
         }
         setStartError("You already completed this quiz.");
+        return;
+      }
+      // Standard-exam quizzes aren't in the quiz-engine — hand off to the exam
+      // mode selection (Gaming mode). Genuine quiz-engine failures surface the
+      // real error instead of silently redirecting.
+      if (quiz.is_exam_table === true) {
+        router.push(`/student/exam/${quiz.id}/select-mode`);
         return;
       }
       setStartError(err?.code === "QUIZ_EXPIRED" ? "This quiz has expired." : (err?.message ?? "Failed to start quiz"));
@@ -349,7 +355,8 @@ function TodayQuizCard({
   onStart: () => void;
 }) {
   const availability = useAvailabilityCountdown(quiz.remaining_availability ?? null);
-  const expired = availability === null || availability <= 0 || quiz.expires_at === null;
+  const isExamTable = quiz.is_exam_table === true;
+  const expired = !isExamTable && (availability === null || availability <= 0 || quiz.expires_at === null);
   const minutes = quiz.duration_minutes ?? 0;
 
   const completed = attemptState !== "none" && attemptState !== null && attemptState?.status !== "in_progress";
@@ -377,10 +384,12 @@ function TodayQuizCard({
               <span className="bg-white/15 backdrop-blur rounded-lg px-3 py-1.5">
                 {minutes} {minutes === 1 ? "Minute" : "Minutes"}
               </span>
-              <span className={`backdrop-blur rounded-lg px-3 py-1.5 ${expired ? "bg-red-500/30" : "bg-emerald-400/25 text-emerald-100"}`}>
+              <span className={`backdrop-blur rounded-lg px-3 py-1.5 ${expired ? "bg-red-500/30" : isExamTable ? "bg-white/15 text-white/80" : "bg-emerald-400/25 text-emerald-100"}`}>
                 {expired
                   ? "Window closed"
-                  : `Open for ${formatCountdown(availability ?? 0)}`}
+                  : isExamTable
+                    ? "Always available"
+                    : `Open for ${formatCountdown(availability ?? 0)}`}
               </span>
             </div>
           </div>
@@ -447,7 +456,8 @@ function TodayQuizCard({
 
 function QuizCard({ quiz, starting, onStart }: { quiz: QuizEngineQuiz; starting: boolean; onStart: () => void }) {
   const availability = useAvailabilityCountdown(quiz.remaining_availability ?? null);
-  const expired = availability === null || availability <= 0 || quiz.expires_at === null;
+  const isExamTable = quiz.is_exam_table === true;
+  const expired = !isExamTable && (availability === null || availability <= 0 || quiz.expires_at === null);
   const minutes = quiz.duration_minutes ?? 0;
 
   return (
@@ -479,6 +489,8 @@ function QuizCard({ quiz, starting, onStart }: { quiz: QuizEngineQuiz; starting:
         <Clock className="w-4 h-4 flex-shrink-0" />
         {expired ? (
           <span>Quiz Expired</span>
+        ) : isExamTable ? (
+          <span>Always available</span>
         ) : (
           <span>Quiz available for: <span className="tabular-nums">{formatCountdown(availability ?? 0)}</span></span>
         )}

@@ -1186,13 +1186,17 @@ export interface QuizEngineQuiz {
   title: string;
   description?: string | null;
   duration_minutes: number;
-  /** ISO end of the 24h availability window. */
+  /** ISO end of the 24h availability window — null when always available (exam-table item). */
   expires_at: string | null;
   /** Server clock at response time — the ONLY clock the availability countdown may use. */
-  server_time: string;
-  /** Whole seconds left in the availability window at response time. */
-  remaining_availability: number;
+  server_time?: string;
+  /** Whole seconds left in the availability window at response time — null when always available. */
+  remaining_availability: number | null;
   total_questions: number;
+  /** True when the item comes from the standard exams table, not the quiz-engine. */
+  is_exam_table?: boolean;
+  /** Original exam id when is_exam_table is true. */
+  source_exam_id?: string | number;
 }
 
 export type QuizEngineAttemptStatus = 'in_progress' | 'submitted' | 'expired';

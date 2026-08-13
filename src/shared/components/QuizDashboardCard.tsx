@@ -44,7 +44,8 @@ export default function QuizDashboardCard() {
   }, [isLoggedIn]);
 
   const availability = quiz?.remaining_availability ?? null;
-  const expired = availability === null || availability <= 0 || quiz?.expires_at === null;
+  const isExamTable = quiz?.is_exam_table === true;
+  const expired = !isExamTable && (availability === null || availability <= 0 || quiz?.expires_at === null);
 
   return (
     <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-6">

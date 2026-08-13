@@ -37,10 +37,12 @@ export default function QuizDetailsPage() {
   const availability = useAvailabilityCountdown(
     quiz && quiz !== "unavailable" ? quiz.remaining_availability ?? null : null,
   );
+  const isExamTable = quiz !== null && quiz !== "unavailable" && quiz.is_exam_table === true;
   const expired =
-    availability === null ||
-    availability <= 0 ||
-    (quiz !== null && quiz !== "unavailable" && quiz.expires_at === null);
+    !isExamTable &&
+    (availability === null ||
+      availability <= 0 ||
+      (quiz !== null && quiz !== "unavailable" && quiz.expires_at === null));
 
   const loadQuiz = useCallback(async () => {
     if (!quizId) return;
@@ -90,16 +92,15 @@ export default function QuizDetailsPage() {
     }
     setStarting(true);
     try {
-      const res = (await quizEngineApi.start(quiz.id)) as { data?: { id?: string } };
+      const res = (await quizEngineApi.start(String(quiz.id))) as { data?: { id?: string } };
       const attemptId = res?.data?.id;
       if (!attemptId) throw new Error("No attempt was returned by the server");
       router.push(`/attempts/${attemptId}`);
     } catch (e) {
       const err = e as { code?: string; message?: string; status?: number };
       if (err?.code === "ATTEMPT_ALREADY_EXISTS" || err?.status === 409) {
-        // Completed earlier — resolve the attempt id and jump to the result.
         try {
-          const r = (await quizEngineApi.resume(quiz.id)) as { data?: { id?: string } };
+          const r = (await quizEngineApi.resume(String(quiz.id))) as { data?: { id?: string } };
           const id = r?.data?.id;
           if (id) {
             router.push(`/attempts/${id}/result`);
@@ -109,6 +110,13 @@ export default function QuizDetailsPage() {
           /* fall through */
         }
         setError("You already completed this quiz.");
+        return;
+      }
+      // Standard-exam quizzes aren't in the quiz-engine — hand off to the exam
+      // mode selection (Gaming mode). Genuine quiz-engine failures surface the
+      // real error instead of silently redirecting.
+      if (quiz.is_exam_table === true) {
+        router.push(`/student/exam/${quiz.id}/select-mode`);
         return;
       }
       setError(err?.code === "QUIZ_EXPIRED" ? "This quiz has expired." : (err?.message ?? "Failed to start quiz"));
@@ -188,7 +196,7 @@ export default function QuizDetailsPage() {
               <Fact
                 icon={<Clock className="w-4 h-4 text-primary" />}
                 label="Availability"
-                value={expired ? "Closed" : formatCountdown(availability ?? 0)}
+                value={expired ? "Closed" : isExamTable ? "Always open" : formatCountdown(availability ?? 0)}
                 valueClass={expired ? "text-red-600" : "text-emerald-600"}
               />
             </div>

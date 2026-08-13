@@ -2,7 +2,7 @@
 
 import { Trophy, Medal, Award, TrendingUp, TrendingDown, Crown, Flame, Zap, Timer, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { quizEngineApi } from "../lib/api";
+import { quizEngineApi, leaderboardApi } from "../lib/api";
 import type {
   QuizEngineLeaderboardPeriod,
   QuizEngineLeaderboardResponse,
@@ -106,19 +106,6 @@ function EmptyBoard({ icon, title, hint }: { icon: ReactNode; title: string; hin
   );
 }
 
-/**
- * Competitive Quiz leaderboard — two server-authoritative boards:
- *
- * 1. XP board    (GET /quiz-engine/leaderboard)       — per-league, per-period XP.
- * 2. Speed board (GET /quiz-engine/leaderboard/speed) — "fastest correct answers":
- *    mean response time per CORRECT answer (lower = better), computed server-side
- *    from answer timestamps. Speed is tracked separately from correctness; only
- *    correct answers on submitted attempts count toward a student's time.
- *
- * The `me` block carries a server-computed rank_delta (positive = climbed);
- * all_time has no previous window so its delta is null. Empty boards render
- * "No scores yet" with me.rank null rather than inventing ranks client-side.
- */
 export default function LeaderboardPage({ useStudentLayout = false }: LeaderboardPageProps) {
   const [leaguesData, setLeaguesData] = useState<QuizEngineLeaguesResponse | null>(null);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
@@ -130,7 +117,6 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Periods map 1:1 to backend LeagueLeaderboard constants.
   const periods: { key: QuizEngineLeaderboardPeriod; label: string }[] = [
     { key: "daily", label: "Daily" },
     { key: "weekly", label: "Weekly" },
@@ -143,14 +129,13 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
       const res = (await quizEngineApi.leagues()) as { data?: QuizEngineLeaguesResponse };
       const data = res?.data ?? (res as unknown as QuizEngineLeaguesResponse);
       setLeaguesData(data);
-      // Default the picker to the requester's own league when known.
       if (data?.my_league?.id && leagueId === null) {
         setLeagueId(data.my_league.id);
       } else if (data?.leagues?.length && leagueId === null) {
         setLeagueId(data.leagues[0].id);
       }
     } catch {
-      // Leagues are a nicety — the board can still render with a picked id.
+      // Leagues are optional
     }
   }, [leagueId]);
 
@@ -159,27 +144,97 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
       const res = (await quizEngineApi.me()) as { data?: QuizEngineMeProfile };
       setProfile(res?.data ?? (res as unknown as QuizEngineMeProfile));
     } catch {
-      // Profile header is optional; the board is the core content.
+      // Profile is optional
     }
   }, []);
 
   const loadBoard = useCallback(async () => {
-    // No league resolved yet (leagues endpoint failed or empty) — stop the
-    // spinner instead of hanging forever on a null league selection.
-    if (!leagueId) {
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {
-      const params = { league_id: leagueId, period, per_page: 50 };
       if (view === "speed") {
+        if (!leagueId) {
+          setLoading(false);
+          return;
+        }
+        const params = { league_id: leagueId, period, per_page: 50 };
         const res = (await quizEngineApi.speedLeaderboard(params)) as { data?: QuizEngineSpeedResponse };
         setSpeedBoard(res?.data ?? (res as unknown as QuizEngineSpeedResponse));
       } else {
-        const res = (await quizEngineApi.leaderboard(params)) as { data?: QuizEngineLeaderboardResponse };
-        setBoard(res?.data ?? (res as unknown as QuizEngineLeaderboardResponse));
+        // Try QuizEngine API first if leagueId is available
+        if (leagueId) {
+          try {
+            const params = { league_id: leagueId, period, per_page: 50 };
+            const res = (await quizEngineApi.leaderboard(params)) as { data?: QuizEngineLeaderboardResponse };
+            const data = res?.data ?? (res as unknown as QuizEngineLeaderboardResponse);
+            if (data?.leaderboard?.data?.length) {
+              setBoard(data);
+              return;
+            }
+          } catch {
+            // Fall through to core leaderboard API
+          }
+        }
+
+        // Fallback to core leaderboard API (/api/leaderboard/...)
+        try {
+          let fetchFallback: Promise<any>;
+          if (period === 'daily') fetchFallback = leaderboardApi.getDaily();
+          else if (period === 'weekly') fetchFallback = leaderboardApi.getWeekly();
+          else if (period === 'monthly') fetchFallback = leaderboardApi.getMonthly();
+          else fetchFallback = leaderboardApi.getAllTime();
+
+          const fbRes = (await fetchFallback) as any;
+          const envelope = fbRes && typeof fbRes === 'object' ? fbRes : {};
+          const payload =
+            envelope?.data && typeof envelope.data === 'object' && envelope.data !== null
+              ? envelope.data
+              : envelope;
+
+          // Leaderboard entries may be nested under .leaderboard / .entries / .data,
+          // or be a bare array.
+          const rawItems = payload?.leaderboard ?? payload?.entries ?? payload?.data ?? payload;
+          const items = Array.isArray(rawItems) ? rawItems : [];
+
+          // "Me" may live under the period key of the payload (or the envelope's
+          // user_details / me) — accept several shapes so the highlight degrades gracefully.
+          const perPeriod = payload?.user_details?.[period] ?? payload?.[period] ?? payload?.me ?? envelope?.me;
+          const meRank = perPeriod?.position ?? perPeriod?.rank ?? null;
+          const meXp = Number(
+            perPeriod?.entry?.total_points ?? perPeriod?.total_xp ?? perPeriod?.total_points ?? perPeriod?.points ?? 0,
+          );
+
+          setBoard({
+            league_id: Number(leagueId ?? 0),
+            period,
+            period_start: "",
+            period_end: "",
+            leaderboard: {
+              data: items.map((item: any, idx: number) => ({
+                rank: item.rank ?? idx + 1,
+                user_id: item.user_id ?? item.id ?? idx,
+                name: item.name ?? item.user_name ?? item.user?.name ?? "Student",
+                league_id: Number(item.league_id ?? 0),
+                total_xp: Number(item.total_points ?? item.total_xp ?? item.points ?? 0),
+                quizzes_completed: Number(item.quizzes_attempted ?? item.quizzes_completed ?? 0),
+                is_current_user: Boolean(item.is_current_user),
+              })),
+              current_page: 1,
+              per_page: items.length || 50,
+              total: items.length,
+              total_pages: 1,
+            },
+            me: {
+              user_id: Number(perPeriod?.user_id ?? perPeriod?.entry?.user_id ?? 0),
+              rank: perPeriod && meRank != null ? meRank : null,
+              total_xp: perPeriod && meRank != null ? meXp : 0,
+              rank_delta: null,
+              is_current_user: true,
+            },
+          });
+        } catch (fbErr) {
+          setError(fbErr instanceof Error ? fbErr.message : "Failed to load leaderboard");
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load leaderboard");

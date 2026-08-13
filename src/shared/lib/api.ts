@@ -569,8 +569,78 @@ export const tutorMarketplaceApi = {
  * local browser clock.
  */
 export const quizEngineApi = {
-  /** Public: list currently available (published, unexpired) quizzes. */
-  list: () => fetchApiV1('/quiz-engine/quizzes', { method: 'GET' }),
+  /** Public: list quiz-engine quizzes plus quiz-category exams (always available). */
+  list: async () => {
+    const examList: any[] = [];
+    const seenIds = new Set<string>();
+
+    // 1) Genuine quiz-engine quizzes (24h availability windows). These are the
+    //    authoritative /quiz-engine items with real expires_at + remaining_availability.
+    try {
+      const res = (await fetchApiV1('/quiz-engine/quizzes', { method: 'GET' })) as any;
+      const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      for (const item of items) {
+        if (item?.id && !seenIds.has(String(item.id))) {
+          seenIds.add(String(item.id));
+          examList.push(item);
+        }
+      }
+    } catch {
+      // quiz-engine unavailable — fall through to the exams table
+    }
+
+    // 2) Quiz-category exams from the standard exams table. These have no 24h
+    //    window, so expires_at/remaining_availability stay null and the UI
+    //    renders them as "Always available" instead of expired.
+    const examEndpoints = [
+      '/exams/daily-quizzes',
+      '/exams?category=quiz',
+      '/exams/public?category=quiz',
+      '/exams/public',
+      '/exams',
+    ];
+
+    for (const endpoint of examEndpoints) {
+      try {
+        const res = (await fetchApiV1(endpoint, { method: 'GET' })) as any;
+        const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : Array.isArray(res?.exams) ? res.exams : [];
+        for (const item of items) {
+          const catSlug = (item.category?.slug || item.category_slug || item.category_name || item.category_id || '').toString().toLowerCase();
+          const catName = (item.category?.name || item.category_title || '').toString().toLowerCase();
+          const title = (item.exam_title || item.title || '').toString().toLowerCase();
+
+          // Check if category or title matches quiz
+          const isQuizCategory =
+            endpoint === '/exams/daily-quizzes' ||
+            endpoint.includes('category=quiz') ||
+            catSlug.includes('quiz') ||
+            catName.includes('quiz') ||
+            title.includes('quiz');
+
+          if (isQuizCategory && item.id && !seenIds.has(String(item.id))) {
+            seenIds.add(String(item.id));
+            examList.push({
+              id: String(item.id),
+              title: item.exam_title || item.title || 'Quiz Exam',
+              description: item.description && item.description !== '0' ? item.description : 'Test your knowledge with this quiz exam.',
+              duration_minutes: item.duration_minutes || (item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30),
+              total_questions: item.questions_count || item.total_questions || (item.questions ? item.questions.length : 10),
+              starts_at: item.created_at || null,
+              expires_at: null,
+              remaining_availability: null,
+              is_exam_table: true,
+              source_exam_id: item.id,
+              category: item.category || { name: 'Quiz', slug: 'quiz' },
+            });
+          }
+        }
+      } catch {
+        // Ignore individual endpoint errors and try next fallback
+      }
+    }
+
+    return { data: examList };
+  },
   /** Start (or idempotently resume) the student's attempt for a quiz. */
   start: (quizId: string) => fetchApiV1(`/quiz-engine/quizzes/${quizId}/start`, { method: 'POST' }),
   /** Fetch the latest attempt for a quiz (refresh recovery). */
