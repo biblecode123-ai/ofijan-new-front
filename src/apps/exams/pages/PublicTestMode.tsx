@@ -97,6 +97,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [showAdModal, setShowAdModal] = useState(false);
 
   const QUESTION_LIMIT = 10;
+  const LOGGED_IN_QUESTION_LIMIT = 100;
 
   // Fetch question stats when question changes (only for authenticated users)
   useEffect(() => {
@@ -202,11 +203,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
       : questions.length;
-  const guestQuestionLimit = isGuestLimited
-    ? Number(limitInfo?.question_limit) > 0
-      ? Number(limitInfo?.question_limit)
-      : QUESTION_LIMIT
-    : realTotalQuestions;
+  const guestQuestionLimit = isStudent
+    ? LOGGED_IN_QUESTION_LIMIT
+    : isGuestLimited
+      ? Number(limitInfo?.question_limit) > 0
+        ? Number(limitInfo?.question_limit)
+        : QUESTION_LIMIT
+      : realTotalQuestions;
 
   const navigateToQuestion = (targetIndex: number) => {
     if (isGuestLimited && targetIndex >= guestQuestionLimit) {
@@ -862,7 +865,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
       {/* Timer Bar styled with the exact red box border layout */}
       {!isStudyMode && (
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-2 mt-3">
           <div className="inline-flex items-center gap-2 border border-red-500 rounded px-4 py-1.5 text-red-600 font-medium bg-white shadow-sm">
             <Clock className="w-4 h-4 text-red-600" />
             Time left {formatTime(timeLeft)} sec
