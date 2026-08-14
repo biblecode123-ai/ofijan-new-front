@@ -17,6 +17,7 @@ interface Exam {
   duration: number;
   hasGamingMode: boolean;
   isPremium: boolean;
+  audience?: string;
   /** False when the backend reported no time limit (total_time null). */
   hasTimeLimit?: boolean;
   description?: string;
@@ -90,6 +91,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
           duration: rawDuration || 60,
           hasGamingMode: true,
           isPremium: Boolean(examData.isPremium || examData.is_premium),
+          audience: examData.audience || 'public',
           hasTimeLimit: Boolean(rawDuration),
           description: examData.description,
         };

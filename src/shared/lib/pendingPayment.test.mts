@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizePendingPayment } from "./api.ts";
-import { resolvePendingBannerState } from "./pendingPaymentStatus.ts";
+import {
+  resolvePendingBannerState,
+  resolvePaymentUploadGate,
+} from "./pendingPaymentStatus.ts";
 
 const PENDING = {
   id: 7,
@@ -177,5 +180,50 @@ test("variant 'auto' (default) lets pending win over a re-upload", () => {
   assert.deepEqual(resolvePendingBannerState(null, [REJECTED]), {
     kind: "reupload",
     payment: REJECTED,
+  });
+});
+
+// ---------- resolvePaymentUploadGate ----------
+
+test("allows a first upload when nothing exists yet", () => {
+  assert.deepEqual(resolvePaymentUploadGate(null, []), { allowed: true });
+});
+
+test("blocks new uploads while a payment is pending", () => {
+  assert.deepEqual(resolvePaymentUploadGate(PENDING, []), {
+    allowed: false,
+    kind: "pending",
+    payment: PENDING,
+  });
+});
+
+test("blocks new uploads when the pending endpoint is empty but history shows pending", () => {
+  assert.deepEqual(resolvePaymentUploadGate(null, [APPROVED, PENDING]), {
+    allowed: false,
+    kind: "pending",
+    payment: PENDING,
+  });
+});
+
+test("allows a re-upload after rejection", () => {
+  assert.deepEqual(resolvePaymentUploadGate(null, [REJECTED]), {
+    allowed: true,
+  });
+  assert.deepEqual(resolvePaymentUploadGate(null, [APPROVED, REJECTED]), {
+    allowed: true,
+  });
+});
+
+test("allows uploads after approval", () => {
+  assert.deepEqual(resolvePaymentUploadGate(null, [APPROVED]), {
+    allowed: true,
+  });
+});
+
+test("pending wins over an older rejected payment in history", () => {
+  assert.deepEqual(resolvePaymentUploadGate(PENDING, [REJECTED]), {
+    allowed: false,
+    kind: "pending",
+    payment: PENDING,
   });
 });

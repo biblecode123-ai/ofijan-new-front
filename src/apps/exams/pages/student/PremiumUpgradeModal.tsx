@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import { ShieldCheck, Upload, X, AlertCircle, CheckCircle } from 'lucide-react';
+import { ShieldCheck, Upload, X, AlertCircle, CheckCircle, Clock, Loader2 } from 'lucide-react';
 import { paymentApi, paymentErrorMessage } from '@shared/lib/api';
 import { apiClient } from '@shared/lib/apiClient';
 import { isPaidPlan } from '@shared/lib/plans';
+import { usePaymentUploadGate } from '@shared/hooks/usePaymentUploadGate';
 
 interface PremiumUpgradeModalProps {
   isOpen: boolean;
@@ -21,6 +22,11 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
   const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
+  // A payment awaiting admin review blocks the upload form until the admin
+  // approves or rejects it. Re-checks each time the modal opens so a rejected
+  // payment (which unlocks re-upload) or an approved one is reflected.
+  const { gateLoading, blockedPayment, checkGate, setBlocked } =
+    usePaymentUploadGate(isOpen);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const premiumPlan =
@@ -28,7 +34,8 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
     plans[0];
 
   useEffect(() => {
-    if (isOpen && paymentAccounts.length === 0) {
+    if (!isOpen) return;
+    if (paymentAccounts.length === 0) {
       setAccountsLoading(true);
       Promise.all([
         apiClient.payment.getPaymentAccounts(),
@@ -79,8 +86,18 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
         setPreviewUrl(null);
       }, 2000);
     } catch (err: any) {
-      setUploadStatus('error');
-      setUploadError(paymentErrorMessage(err, 'Failed to upload. Please try again.'));
+      if (err?.status === 409) {
+        // Backend rejected the duplicate: a payment is already pending review.
+        setBlocked({ status: 'pending' });
+        // Bump the seq guard so a stale in-flight gate check (issued before
+        // this submission) can't clear the block with outdated "allowed" data.
+        checkGate();
+        setUploadStatus('error');
+        setUploadError('You already have a payment awaiting review. Please wait for the admin to approve or reject it.');
+      } else {
+        setUploadStatus('error');
+        setUploadError(paymentErrorMessage(err, 'Failed to upload. Please try again.'));
+      }
     } finally {
       setIsUploading(false);
     }
@@ -99,7 +116,23 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
         </div>
 
         <div className="p-8">
-          {uploadStatus === 'success' ? (
+          {gateLoading ? (
+            <div className="text-center py-16">
+              <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
+              <p className="text-slate-500">Checking payment status...</p>
+            </div>
+          ) : blockedPayment ? (
+            <div className="text-center py-10">
+              <div className="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Clock className="w-10 h-10 text-amber-600" />
+              </div>
+              <h4 className="text-2xl font-bold text-slate-900 mb-2">Payment Awaiting Review</h4>
+              <p className="text-slate-500 max-w-sm mx-auto">
+                You already have a payment pending admin verification. You can only submit a new
+                receipt after the admin approves or rejects your current payment.
+              </p>
+            </div>
+          ) : uploadStatus === 'success' ? (
             <div className="text-center py-10">
               <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                 <CheckCircle className="w-10 h-10 text-green-600" />

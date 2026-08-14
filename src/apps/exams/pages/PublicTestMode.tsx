@@ -125,7 +125,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
           const premiumData = premiumRes.status === 'fulfilled' ? (premiumRes.value as any)?.data : null;
           const premium = Boolean(premiumData?.isPremium ?? examData?.is_premium);
-          setExam(examData ? { ...examData, isPremium: premium, is_premium: premium } : examData);
+          const audience = premiumData?.audience ?? examData?.audience ?? 'public';
+          
+          setExam(examData ? { 
+            ...examData, 
+            isPremium: premium, 
+            is_premium: premium,
+            audience: audience 
+          } : examData);
           if (!isStudyMode && (examData?.duration || examData?.total_time)) {
             setTimeLeft((examData.duration || examData.total_time) * 60);
           } else if (isStudyMode) {
@@ -196,8 +203,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     fetchExamData();
   }, [resolvedExamId]);
 
-  const isPremiumExam = !!(exam && (exam.isPremium === true || exam.is_premium === true));
-  const premiumLocked = isPremiumExam && !(user?.is_premium === true);
+  const isPremiumExam = !!(exam && (exam.audience === 'premium' || exam.audience === 'tutorial' || exam.isPremium === true || exam.is_premium === true));
+  
+  // A tutorial exam is locked if the user is not a tutorial student
+  const tutorialLocked = exam?.audience === 'tutorial' && !(user?.is_tutorial === true);
+  
+  // A premium exam is locked if the user is not a premium student (tutorial students are also premium)
+  const premiumLocked = (isPremiumExam && !(user?.is_premium === true)) || tutorialLocked;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0

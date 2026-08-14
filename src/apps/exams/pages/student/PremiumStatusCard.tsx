@@ -25,6 +25,7 @@ function formatDate(iso?: string | null): string | null {
 export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKey }: PremiumStatusCardProps) {
   const [subscription, setSubscription] = useState<any>(null);
   const [isPremium, setIsPremium] = useState(false);
+  const [isTutorial, setIsTutorial] = useState(false);
   const [premiumExpiresAt, setPremiumExpiresAt] = useState<string | null>(null);
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
   const [subscriptionError, setSubscriptionError] = useState(false);
@@ -41,6 +42,7 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
           const sub = res?.subscription ?? null;
           setSubscription(sub && typeof sub === 'object' && Object.keys(sub).length > 0 ? sub : null);
           setIsPremium(Boolean(res?.is_premium));
+          setIsTutorial(Boolean(res?.is_tutorial || sub?.plan?.name?.toLowerCase().includes('tutorial')));
           setPremiumExpiresAt(res?.premium_expires_at ?? null);
         }
       } catch {
@@ -86,24 +88,24 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
     return 'none';
   })();
 
-  const planName = subscription?.plan?.name ?? subscription?.plan_name ?? subscription?.planName ?? 'Premium';
+  const planName = subscription?.plan?.name ?? subscription?.plan_name ?? subscription?.planName ?? (isTutorial ? 'Tutorial' : 'Premium');
   const expiryLabel = formatDate(
     premiumExpiresAt ?? subscription?.end_date ?? subscription?.expires_at ?? subscription?.expiry_date,
   );
 
   return (
-    <div className="bg-linear-to-br from-primary/10 to-indigo-500/10 rounded-xl p-6 border border-primary/20 relative overflow-hidden group">
+    <div className={`rounded-xl p-6 border relative overflow-hidden group ${isTutorial ? 'bg-linear-to-br from-purple-500/10 to-indigo-500/10 border-purple-500/20' : 'bg-linear-to-br from-primary/10 to-indigo-500/10 border-primary/20'}`}>
       <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition duration-500">
-        <ShieldCheck className="w-20 h-20 text-primary" />
+        <ShieldCheck className={`w-20 h-20 ${isTutorial ? 'text-purple-600' : 'text-primary'}`} />
       </div>
       <h3 className="font-bold text-black mb-2 relative z-10 flex items-center gap-2">
-        Premium Status
+        {isTutorial ? 'Tutorial Status' : 'Premium Status'}
         {subscriptionStatus === 'loading' ? (
           <span className="px-2 py-0.5 bg-gray-100 text-gray-500 text-[10px] font-bold rounded uppercase animate-pulse">Checking…</span>
         ) : subscriptionStatus === 'error' ? (
           <span className="px-2 py-0.5 bg-gray-200 text-gray-600 text-[10px] font-bold rounded uppercase">Unavailable</span>
         ) : subscriptionStatus === 'active' ? (
-          <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-bold rounded uppercase">Active · {planName}</span>
+          <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase ${isTutorial ? 'bg-purple-100 text-purple-700' : 'bg-green-100 text-green-700'}`}>Active · {planName}</span>
         ) : subscriptionStatus === 'expired' ? (
           <span className="px-2 py-0.5 bg-red-100 text-red-600 text-[10px] font-bold rounded uppercase">Expired</span>
         ) : (
@@ -116,9 +118,13 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
           : subscriptionStatus === 'error'
             ? "We couldn't verify your subscription right now. Try again in a moment."
             : subscriptionStatus === 'active'
-              ? `You're on the ${planName} plan — unlimited exams, all gaming modes, and AI-powered performance insights are unlocked.`
+              ? (isTutorial 
+                  ? `You're on the ${planName} plan — exclusive tutorial content, unlimited exams, and AI insights are unlocked.`
+                  : `You're on the ${planName} plan — unlimited exams, all gaming modes, and AI-powered performance insights are unlocked.`)
               : subscriptionStatus === 'expired'
-                ? "Your premium access has ended. Renew to restore unlimited exams, gaming modes, and AI-powered performance insights."
+                ? (isTutorial
+                  ? "Your tutorial access has ended. Renew to restore tutorial exclusives, unlimited exams, and AI-powered performance insights."
+                  : "Your premium access has ended. Renew to restore unlimited exams, gaming modes, and AI-powered performance insights.")
                 : "You're on the Free Plan. Practice exams, track your progress, and build study plans — upgrade for unlimited exams, all gaming modes, and AI-powered performance insights."}
       </p>
       {subscriptionStatus === 'active' && expiryLabel && (

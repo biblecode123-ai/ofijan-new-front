@@ -125,16 +125,18 @@ export default function StudentProfile() {
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="text-3xl font-bold text-black">My Profile</h1>
-                {/* Free / Premium badge driven by the backend is_premium flag */}
+                {/* Free / Premium / Tutorial badge driven by the backend is_premium / is_tutorial flag */}
                 <span
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
-                    isPremiumUser
+                    user?.is_tutorial
+                      ? 'bg-purple-100 text-purple-700 border border-purple-300'
+                      : isPremiumUser
                       ? 'bg-amber-100 text-amber-700 border border-amber-300'
                       : 'bg-gray-100 text-gray-600 border border-gray-300'
                   }`}
                 >
-                  {isPremiumUser ? <Crown className="w-3.5 h-3.5" /> : <Lock className="w-3 h-3" />}
-                  {isPremiumUser ? 'Premium' : 'Free Plan'}
+                  {user?.is_tutorial ? <Crown className="w-3.5 h-3.5" /> : isPremiumUser ? <Crown className="w-3.5 h-3.5" /> : <Lock className="w-3 h-3" />}
+                  {user?.is_tutorial ? 'Tutorial Student' : isPremiumUser ? 'Premium' : 'Free Plan'}
                 </span>
               </div>
               <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>

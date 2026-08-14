@@ -368,12 +368,17 @@ export default function PublicExamBrowser() {
                         <span className="px-3 py-1 bg-blue-100 text-primary text-xs font-semibold rounded-full">
                           {exam.category}
                         </span>
-                        {exam.isPremium && (
+                        {exam.audience === 'tutorial' ? (
+                          <span className="px-3 py-1 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full flex items-center gap-1">
+                            <Lock className="w-3 h-3" />
+                            Tutorial
+                          </span>
+                        ) : exam.audience === 'premium' || exam.isPremium ? (
                           <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-full flex items-center gap-1">
                             <Lock className="w-3 h-3" />
                             Premium
                           </span>
-                        )}
+                        ) : null}
                       </div> 
 
                       <h3 className="text-xl font-bold text-black mb-2">{exam.name}</h3>

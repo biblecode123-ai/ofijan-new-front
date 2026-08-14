@@ -103,6 +103,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
             hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
             isPremium: Boolean(examRecord.isPremium || examRecord.is_premium || false),
+            audience: String(examRecord.audience || ''),
             preferences: Array.isArray(examRecord.preferences) ? examRecord.preferences : [],
             examPassword: String(examRecord.examPassword || examRecord.password || ''),
             departmentName: String(

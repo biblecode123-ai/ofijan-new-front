@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Upload, X, Check, AlertCircle, Loader2 } from "lucide-react";
+import { Upload, X, Check, AlertCircle, Clock, Loader2 } from "lucide-react";
 import { Plan, PaymentAccount } from "@/shared/lib/apiTypes";
 import { paymentApi } from "@/shared/lib/api";
+import { usePaymentUploadGate } from "@/shared/hooks/usePaymentUploadGate";
 
 interface PaymentProofSubmissionProps {
   selectedPlan: Plan | null;
@@ -32,6 +33,11 @@ export default function PaymentProofSubmission({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  // A payment awaiting admin review blocks new uploads — the student must
+  // wait for the admin to approve or reject it before uploading again.
+  const { gateLoading, blockedPayment, checkGate, setBlocked } =
+    usePaymentUploadGate();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -105,7 +111,14 @@ export default function PaymentProofSubmission({
         setError(response.message || "Failed to submit payment proof.");
       }
     } catch (err: any) {
-      if (err.errors) {
+      if (err?.status === 409) {
+        // Backend rejected the duplicate: a payment is already pending review.
+        setBlocked({ status: "pending" });
+        // Bump the seq guard so a stale in-flight gate check (issued before
+        // this submission) can't clear the block with outdated "allowed" data.
+        checkGate();
+        setError("You already have a payment awaiting review. Please wait for the admin to approve or reject it.");
+      } else if (err.errors) {
         const errorMessages = Object.values(err.errors).flat();
         setError(errorMessages.join(", "));
       } else if (err?.message) {
@@ -117,6 +130,34 @@ export default function PaymentProofSubmission({
       setLoading(false);
     }
   };
+
+  if (gateLoading) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (blockedPayment) {
+    const amount =
+      blockedPayment.amount != null ? `${blockedPayment.amount} ETB` : "your payment";
+    return (
+      <div className="p-8 text-center">
+        <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Clock className="w-8 h-8 text-amber-600" />
+        </div>
+        <h3 className="text-xl font-semibold text-gray-900 mb-2">Payment Awaiting Review</h3>
+        <p className="text-gray-600 mb-4">
+          You already have {amount} pending admin verification. You can only submit a new
+          receipt after the admin approves or rejects your current payment.
+        </p>
+        <p className="text-sm text-gray-500">
+          You will be notified once your payment is reviewed.
+        </p>
+      </div>
+    );
+  }
 
   if (success) {
     return (

@@ -16,6 +16,7 @@ interface Exam {
   preferences?: string[];
   examPassword?: string;
   departmentName?: string;
+  audience?: string;
 }
 
 interface ExamCardProps {
@@ -61,12 +62,17 @@ export default function ExamCard({
           <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${categoryColor}`}>
             {exam.category}
           </span>
-          {exam.isPremium && (
-            <span className="flex items-center gap-1 text-amber-600 text-xs font-semibold bg-amber-50 px-2 py-1 rounded-lg">
+          {exam.audience === 'tutorial' ? (
+            <span className="flex items-center gap-1 text-purple-700 text-xs font-semibold bg-purple-100 px-2 py-1 rounded-lg border border-purple-200">
+              <Lock className="w-3 h-3" />
+              Tutorial
+            </span>
+          ) : exam.audience === 'premium' || exam.isPremium ? (
+            <span className="flex items-center gap-1 text-amber-600 text-xs font-semibold bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
               <Lock className="w-3 h-3" />
               Premium
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Exam name */}

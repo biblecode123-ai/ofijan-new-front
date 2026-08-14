@@ -20,6 +20,8 @@ interface RawApiUser {
   email: string;
   role: RoleObject | string;
   is_premium?: boolean;
+  is_tutorial?: boolean;
+  subscription_plan?: string;
   avatar?: string;
   [key: string]: unknown;
 }
@@ -32,6 +34,8 @@ export interface AuthUser {
   /** Always a lowercase slug, e.g. "student", "admin", "encoder" */
   role: string;
   is_premium: boolean;
+  is_tutorial: boolean;
+  subscription_plan?: string;
   avatar?: string;
   /** Department ID for dept-specific features like short notes */
   department_id?: number | string | null;
@@ -68,12 +72,14 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     roleSlug = String(raw.role || "student");
   }
 
-  return {
+    return {
     id: String(raw.id),
     name: raw.name,
     email: raw.email,
     role: roleSlug.toLowerCase(),
     is_premium: Boolean(raw.is_premium),
+    is_tutorial: Boolean(raw.is_tutorial),
+    subscription_plan: raw.subscription_plan ? String(raw.subscription_plan) : undefined,
     avatar: raw.avatar || undefined,
     department_id: (raw as any).department_id ?? null,
   };

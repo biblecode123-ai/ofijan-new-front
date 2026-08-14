@@ -14,6 +14,45 @@ export type PaymentBannerState =
   | null;
 
 /**
+ * Result of the "may the student submit a new payment proof" gate.
+ * A payment awaiting admin review blocks new uploads — the student must wait
+ * for the admin to approve or reject it before uploading again.
+ */
+export type PaymentUploadGate =
+  | { allowed: true }
+  | { allowed: false; kind: "pending"; payment: any };
+
+/**
+ * Decide whether the student may submit a NEW payment proof right now.
+ *
+ * Blocked (must wait) when a payment is pending admin review:
+ * - the dedicated pending-payment result, or
+ * - the most recent payment in the history is still `pending` (covers the
+ *   case where the pending endpoint isn't available or returns empty).
+ *
+ * Everything else — rejected / re-upload-requested (can re-upload), approved,
+ * or no payments at all (first upload) — is allowed. Approved payments don't
+ * block: the flow simply has nothing left to submit for them.
+ */
+export function resolvePaymentUploadGate(
+  pending: unknown,
+  payments: any[],
+): PaymentUploadGate {
+  if (pending) return { allowed: false, kind: "pending", payment: pending };
+
+  const latest = [...payments].sort(
+    (a, b) =>
+      new Date(b?.created_at || 0).getTime() -
+      new Date(a?.created_at || 0).getTime(),
+  )[0] ?? null;
+
+  if (latest && String(latest?.status || "").toLowerCase() === "pending") {
+    return { allowed: false, kind: "pending", payment: latest };
+  }
+  return { allowed: true };
+}
+
+/**
  * Which states a banner instance is allowed to show:
  * - `"auto"` (default): both — pending wins, else re-upload.
  * - `"pending"`: only the pending-verification state (never re-upload).

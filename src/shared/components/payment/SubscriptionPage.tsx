@@ -326,8 +326,15 @@ export default function SubscriptionPage() {
 
     // A deep link to the re-upload step overrides the derived step so the
     // banner's rose "Re-upload Receipt" CTA lands directly on the re-upload
-    // form even when the payment status maps elsewhere.
-    if (deepLinkStepRef.current === "re-upload") {
+    // form. Only honored when the latest payment actually needs a re-upload
+    // (rejected / re-upload requested) — a stale or bookmarked
+    // ?step=re-upload URL must never unlock the upload form while a payment
+    // is still awaiting review, is approved, or when no payment exists.
+    const needsAction =
+      status === "rejected" ||
+      status === "re_upload_requested" ||
+      status === "re-upload-requested";
+    if (deepLinkStepRef.current === "re-upload" && needsAction) {
       setStep("re-upload");
       setReUploadReason(
         payment?.reason ||
@@ -423,6 +430,15 @@ export default function SubscriptionPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPlan) return;
+    if (duplicatePending) {
+      // A payment is already awaiting admin review — do not submit again.
+      setStep("waiting");
+      setStatusRefresh((n) => n + 1);
+      toast.info("Payment already pending", {
+        description: "Please wait for the admin to approve or reject your current payment.",
+      });
+      return;
+    }
     if (!screenshot) {
       setUploadError("Please upload a payment receipt screenshot.");
       return;
@@ -486,6 +502,15 @@ export default function SubscriptionPage() {
   };
 
   const handleReUpload = async () => {
+    if (duplicatePending) {
+      // A payment is already awaiting admin review — do not re-upload.
+      setStep("waiting");
+      setStatusRefresh((n) => n + 1);
+      toast.info("Payment already pending", {
+        description: "Please wait for the admin to approve or reject your current payment.",
+      });
+      return;
+    }
     if (!latestPayment) return;
     if (!reUploadFile) {
       setReUploadError("Please upload a new receipt screenshot.");

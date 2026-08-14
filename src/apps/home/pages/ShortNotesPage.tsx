@@ -22,6 +22,8 @@ import {
   Sparkles,
   RefreshCw,
   Network,
+  Crown,
+  Lock,
   type LucideIcon,
 } from "lucide-react";
 
@@ -41,6 +43,7 @@ interface NoteTopic {
   downloadCount?: number;
   chapterName?: string;
   topicName?: string;
+  audience?: string;
 }
 
 interface DepartmentItem {
@@ -239,6 +242,7 @@ export default function ShortNotesPage() {
                       title: m.title || `Revision Note #${m.id}`,
                       points: contentLines.slice(0, 8),
                       materialType: m.type || m.material_type || "pdf",
+                      audience: m.audience,
                       filePath: m.file_path || null,
                       rating: m.rating,
                       downloadCount: m.download_count || 0,
@@ -364,6 +368,7 @@ export default function ShortNotesPage() {
                 title: m.title || `Revision Note #${m.id}`,
                 points: contentLines.slice(0, 8),
                 materialType: m.type || m.material_type || "pdf",
+                audience: m.audience,
                 filePath: m.file_path || null,
                 rating: m.rating,
                 downloadCount: m.download_count || 0,
@@ -800,11 +805,36 @@ export default function ShortNotesPage() {
             ) : (
               <>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {paginatedNotes.map((note) => (
+                  {paginatedNotes.map((note) => {
+                    const isLocked =
+                      (note.audience === 'premium' && !user?.is_premium) ||
+                      (note.audience === 'tutorial' && !user?.is_tutorial);
+                    return (
                     <div
                       key={note.id}
-                      className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg hover:border-[#594fb6]/40 transition-all"
+                      className={`relative bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all ${
+                        isLocked ? 'opacity-70 pointer-events-none' : 'hover:border-[#594fb6]/40'
+                      }`}
                     >
+                      {isLocked && (
+                        <div className="absolute inset-0 rounded-xl bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center z-10 gap-2">
+                          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${note.audience === 'tutorial' ? 'bg-purple-100' : 'bg-amber-100'}`}>
+                            <Lock className={`w-6 h-6 ${note.audience === 'tutorial' ? 'text-purple-600' : 'text-amber-600'}`} />
+                          </div>
+                          <p className="text-sm font-bold text-gray-700">
+                            {note.audience === 'tutorial' ? 'Tutorial Exclusive' : 'Premium Content'}
+                          </p>
+                          <Link
+                            href="/student/premium"
+                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto ${
+                              note.audience === 'tutorial' ? 'bg-purple-600 hover:bg-purple-700' : 'bg-amber-500 hover:bg-amber-600'
+                            }`}
+                          >
+                            <Crown className="w-3.5 h-3.5" />
+                            {note.audience === 'tutorial' ? 'Get Tutorial Plan' : 'Upgrade to Premium'}
+                          </Link>
+                        </div>
+                      )}
                       <div className="flex items-start gap-4 mb-4">
                         <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0">
                           <FileText className="w-5 h-5" />
@@ -817,6 +847,15 @@ export default function ShortNotesPage() {
                             {note.materialType && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-[10px] font-bold uppercase tracking-wide text-indigo-600">
                                 {String(note.materialType).replace(/_/g, " ")}
+                              </span>
+                            )}
+                            {note.audience && (
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
+                                note.audience === 'tutorial' ? 'bg-purple-100 text-purple-700' :
+                                note.audience === 'premium' ? 'bg-amber-100 text-amber-700' :
+                                'bg-emerald-100 text-emerald-700'
+                              }`}>
+                                {note.audience}
                               </span>
                             )}
                             {note.rating != null && Number(note.rating) > 0 && (
@@ -883,8 +922,8 @@ export default function ShortNotesPage() {
                           </Link>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    </div>);
+                  })}
                 </div>
 
                 {/* Pagination */}
