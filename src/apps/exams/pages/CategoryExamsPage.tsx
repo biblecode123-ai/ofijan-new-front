@@ -111,7 +111,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               examRecord.department_name || 
               ''
             ),
-            departmentId: departmentData?.id || examRecord.department_id || ''
+            departmentId: (departmentData?.id as string | number | undefined) || (examRecord.department_id as string | number | undefined) || undefined
           } as ExamCardData;
         })
         .filter((exam: ExamCardData | null): exam is ExamCardData => exam !== null);

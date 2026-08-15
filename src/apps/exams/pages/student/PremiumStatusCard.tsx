@@ -42,7 +42,7 @@ export default function PremiumStatusCard({ pendingPayment, onUpgrade, refreshKe
           const sub = res?.subscription ?? null;
           setSubscription(sub && typeof sub === 'object' && Object.keys(sub).length > 0 ? sub : null);
           setIsPremium(Boolean(res?.is_premium));
-          setIsTutorial(Boolean(res?.is_tutorial || sub?.plan?.name?.toLowerCase().includes('tutorial')));
+          setIsTutorial(Boolean((res as any)?.is_tutorial || sub?.plan?.name?.toLowerCase().includes('tutorial')));
           setPremiumExpiresAt(res?.premium_expires_at ?? null);
         }
       } catch {
