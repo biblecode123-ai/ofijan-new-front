@@ -15,6 +15,7 @@ import {
   ListTodo,
   CalendarClock,
   Bell,
+  RefreshCw,
 } from "lucide-react";
 
 export default function StudyPlanMainPage() {
@@ -89,29 +90,59 @@ export default function StudyPlanMainPage() {
 
   return (
     <StudentLayout>
-      <div className="min-h-screen bg-gray-50/50 py-10 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-[#594fb6] via-indigo-600 to-[#7b6fd8] rounded-3xl p-8 text-white shadow-lg mb-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold mb-3">
-                  <Target className="w-3.5 h-3.5" /> PERSONALIZED LEARNING
-                </div>
-                <h1 className="text-3xl font-extrabold">My Study Plans</h1>
-                <p className="text-sm text-white/80 mt-1">
-                  Create tailored study plans for exams, courses, or personal goals.
-                  Each plan generates a personalized timetable based on your schedule.
-                </p>
-              </div>
+      <div className="min-h-screen bg-gray-50">
+        {/* Hero Section */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+          <div
+            className="absolute inset-0 opacity-[0.12]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+              backgroundSize: "44px 44px",
+            }}
+          />
+          <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
 
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
+                <Target className="w-3.5 h-3.5" />
+                STUDY PLANS
+              </div>
               <button
-                onClick={() => setShowWizard(true)}
-                className="px-6 py-3 bg-white text-[#594fb6] font-bold rounded-2xl flex items-center gap-2 hover:bg-white/90 transition-all shadow-lg shrink-0"
+                onClick={loadPlans}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
               >
-                <Plus className="w-5 h-5" /> Create New Plan
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                Refresh
               </button>
             </div>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+              My{" "}
+              <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+                Study Plans
+              </span>
+            </h1>
+            <p className="text-base text-white/80 max-w-xl leading-relaxed">
+              Create tailored study plans for exams, courses, or personal goals. Each plan generates a personalized timetable based on your schedule.
+            </p>
+          </div>
+
+          <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
+          </svg>
+        </section>
+
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {/* Create Button */}
+          <div className="mb-6">
+            <button
+              onClick={() => setShowWizard(true)}
+              className="px-6 py-3 bg-[#594fb6] text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-[#4a409d] transition-all shadow-lg"
+            >
+              <Plus className="w-5 h-5" /> Create New Plan
+            </button>
           </div>
 
           {/* Dashboard aggregates (real backend counts) */}

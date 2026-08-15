@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   Clock, Play, Loader2, Lock, LogIn, AlertTriangle, Trophy, Flame,
   CheckCircle2, ChevronRight, Zap, Medal, RotateCcw, History as HistoryIcon,
+  RefreshCw, Sparkles,
 } from "lucide-react";
 import { quizEngineApi } from "@shared/lib/api";
 import { useAuth } from "@shared/contexts/AuthContext";
@@ -142,21 +143,51 @@ export default function QuizEngineListPage() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <div className="max-w-6xl mx-auto px-4 py-10">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 text-sm font-semibold text-primary mb-2">
-            <Trophy className="w-4 h-4" />
-            COMPETITIVE QUIZZES
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+        <div
+          className="absolute inset-0 opacity-[0.12]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+          }}
+        />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5" />
+              COMPETITIVE QUIZZES
+            </div>
+            <button
+              onClick={loadQuizzes}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
           </div>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2">
-            Find a challenge, earn XP, and climb the leaderboard.
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+            Find a challenge, earn{" "}
+            <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+              XP
+            </span>
+            , and climb the leaderboard.
           </h1>
-          <p className="text-gray-500 text-sm md:text-base">
-            Each quiz opens for a limited 24-hour window and runs on a personal attempt timer.
-            Times are tracked on the server — refresh or switch tabs and your timer picks up exactly where it was.
+          <p className="text-base text-white/80 max-w-xl leading-relaxed">
+            Each quiz opens for a limited 24-hour window and runs on a personal attempt timer. Times are tracked on the server — refresh or switch tabs and your timer picks up exactly where it was.
           </p>
         </div>
+
+        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
+        </svg>
+      </section>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
         {/* Gamification stats header */}
         {isLoggedIn && (

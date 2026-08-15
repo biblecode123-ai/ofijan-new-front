@@ -52,9 +52,10 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const filteredExams = useMemo(() => {
-    if (!searchQuery.trim()) return exams;
+    let result = exams.filter(exam => exam.totalQuestions >= 15);
+    if (!searchQuery.trim()) return result;
     const q = searchQuery.toLowerCase();
-    return exams.filter(exam =>
+    return result.filter(exam =>
       (exam.name || '').toLowerCase().includes(q) ||
       (exam.category || '').toLowerCase().includes(q) ||
       (exam.topic || '').toLowerCase().includes(q)

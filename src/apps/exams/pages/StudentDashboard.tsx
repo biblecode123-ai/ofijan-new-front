@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, Briefcase, Star, Gamepad2, FlaskConical, MessageSquare, User as UserIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, Briefcase, Star, Gamepad2, FlaskConical, MessageSquare, User as UserIcon, RefreshCw, Network } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
@@ -43,37 +43,37 @@ export default function StudentDashboard() {
       avatar: t.avatar || t.student_avatar || null,
   }));
 
-  useEffect(() => {
-    const fetch = async () => {
-      try {
-        const [catRes, deptRes, examRes] = await Promise.allSettled([
-          apiClient.index.getCategories(),
-          apiClient.index.getDepartments(),
-          apiClient.exam.listPublic(1),
-        ]);
+  const fetch = async () => {
+    try {
+      const [catRes, deptRes, examRes] = await Promise.allSettled([
+        apiClient.index.getCategories(),
+        apiClient.index.getDepartments(),
+        apiClient.exam.listPublic(1),
+      ]);
 
-        if (catRes.status === 'fulfilled') {
-          const data = (catRes.value.data || []).filter((c: any) => {
-            const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-            return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
-          });
-          setCategories(data);
-        }
-
-        if (deptRes.status === 'fulfilled') {
-          setDepartments(deptRes.value.data || []);
-        }
-
-        if (examRes.status === 'fulfilled') {
-          setFeaturedExams((examRes.value.data || []).slice(0, 8));
-        }
-      } catch (e) {
-        // Dashboard fetch failed - UI will show empty state
-      } finally {
-        setLoading(false);
+      if (catRes.status === 'fulfilled') {
+        const data = (catRes.value.data || []).filter((c: any) => {
+          const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+          return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+        });
+        setCategories(data);
       }
-    };
 
+      if (deptRes.status === 'fulfilled') {
+        setDepartments(deptRes.value.data || []);
+      }
+
+      if (examRes.status === 'fulfilled') {
+        setFeaturedExams((examRes.value.data || []).slice(0, 8));
+      }
+    } catch (e) {
+      // Dashboard fetch failed - UI will show empty state
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetch();
   }, []);
 
@@ -90,17 +90,54 @@ export default function StudentDashboard() {
 
   return (
     <StudentLayout>
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
-        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
-          {/* Hero */}
-          <div className="text-center mb-8 sm:mb-12 md:mb-16 lg:mb-20">
-            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-gray-900 mb-6 sm:mb-8 bg-gradient-to-r from-gray-900 via-[#594fb6] to-gray-900 bg-clip-text text-transparent leading-tight">
-              Browse by Department
+      <div className="min-h-screen bg-gray-50">
+        {/* Hero Section */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+          <div
+            className="absolute inset-0 opacity-[0.12]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+              backgroundSize: "44px 44px",
+            }}
+          />
+          <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
+                <Network className="w-3.5 h-3.5" />
+                EXAMS
+              </div>
+              <button
+                onClick={() => {
+                  setLoading(true);
+                  fetch().finally(() => setLoading(false));
+                }}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+            </div>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+              Browse by{" "}
+              <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+                Department
+              </span>
             </h1>
-            <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl text-gray-600 max-w-4xl sm:max-w-5xl lg:max-w-6xl mx-auto leading-relaxed px-4 font-normal">
-              Find exams tailored to your field of study
+            <p className="text-base text-white/80 max-w-xl leading-relaxed">
+              Find exams tailored to your field of study with comprehensive question banks and practice materials.
             </p>
           </div>
+
+          <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
+          </svg>
+        </section>
+
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
 
           {/* Quick Stats */}
           <div className="flex flex-wrap items-center justify-center gap-4 mb-10">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { Search, SlidersHorizontal, X, GraduationCap, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Search, SlidersHorizontal, X, GraduationCap, ChevronLeft, ChevronRight, RefreshCw, Building2 } from 'lucide-react';
 import UniversityCard from '../components/UniversityCard';
 import { useUniversityList } from '../hooks/useUniversity';
 import { cn } from '@shared/components/ui/utils';
@@ -88,23 +88,49 @@ export default function UniversityListPage() {
   const hasActiveFilters = search || minRating > 0 || sort !== 'name';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#594fb6] to-[#7c6fd4] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
-              <GraduationCap className="w-6 h-6" />
+    <div className="min-h-screen bg-gray-50">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+        <div
+          className="absolute inset-0 opacity-[0.12]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+          }}
+        />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
+              <Building2 className="w-3.5 h-3.5" />
+              UNIVERSITIES
             </div>
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-bold">Universities</h1>
-              <p className="text-white/70 text-sm sm:text-base mt-1">
-                Explore Ethiopian Universities before choosing where to study.
-              </p>
-            </div>
+            <button
+              onClick={refetch}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
           </div>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+            Ethiopian{" "}
+            <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
+              Universities
+            </span>
+          </h1>
+          <p className="text-base text-white/80 max-w-xl leading-relaxed">
+            Explore Ethiopian universities before choosing where to study. Find information about programs, ratings, and locations.
+          </p>
         </div>
-      </div>
+
+        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
+        </svg>
+      </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Tabs */}

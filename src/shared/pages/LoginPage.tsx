@@ -25,19 +25,13 @@ export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   const searchParams = useSearchParams();
+  const { isLoading: authLoading } = auth;
 
   const API_URL = API_BASE_URL_WITH_VERSION;
 
   const redirectTo = resolveRedirect(searchParams?.get('redirect'));
   const defaultDashboard = (premium: boolean) =>
     premium ? '/student/premium/dashboard' : '/student/dashboard';
-
-  // Redirect immediately if already logged in
-  useEffect(() => {
-    if (auth?.user) {
-      router.replace(redirectTo || defaultDashboard(Boolean(auth.user.is_premium)));
-    }
-  }, [auth, router, redirectTo]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +41,20 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  // Redirect immediately if already logged in
+  useEffect(() => {
+    if (auth?.user && !authLoading && !isLoggingIn) {
+      console.log('useEffect redirect - auth.user:', auth.user);
+      console.log('useEffect redirect - is_premium:', auth.user.is_premium);
+
+      // Always redirect based on premium status, ignore URL redirect parameter
+      const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
+      console.log('useEffect redirect to:', targetPath);
+      router.replace(targetPath);
+    }
+  }, [auth, router, authLoading, defaultDashboard, isLoggingIn]);
 
   // Load remembered email on mount
   useEffect(() => {
@@ -181,12 +189,17 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setIsLoading(true);
+    setIsLoggingIn(true);
 
     if (!auth) {
         setError('Auth system not initialized.');
         setIsLoading(false);
+        setIsLoggingIn(false);
         return;
     }
+
+    // Clear any stale cached user data before login
+    localStorage.removeItem('user');
 
     try {
       const response = await fetch('/api/auth/login', {
@@ -205,6 +218,7 @@ export default function LoginPage() {
 
       if (!response.ok) {
         setError(data.message || data.error || 'Login failed. Please try again.');
+        setIsLoggingIn(false);
         return;
       }
 
@@ -214,18 +228,30 @@ export default function LoginPage() {
         } else {
           localStorage.removeItem('remembered_email');
         }
-        
+
+        console.log('Login response data:', data);
+        console.log('User object:', data.user);
+        console.log('is_premium value:', data.user.is_premium);
+        console.log('is_premium type:', typeof data.user.is_premium);
+
         auth.login(data.token, data.user);
 
-        const isPremium = data.user.is_premium || false;
-        router.replace(redirectTo || defaultDashboard(isPremium));
+        const isPremium = Boolean(data.user.is_premium);
+        console.log('Final isPremium:', isPremium);
+
+        // Always redirect based on premium status, ignore URL redirect parameter
+        const targetPath = defaultDashboard(isPremium);
+        console.log('Redirecting to:', targetPath);
+        router.replace(targetPath);
       } else {
           setError('Invalid response structure from server.');
+          setIsLoggingIn(false);
       }
     } catch {
       setError('Network error. Please check your connection and try again.');
     } finally {
       setIsLoading(false);
+      setIsLoggingIn(false);
     }
   };
 
