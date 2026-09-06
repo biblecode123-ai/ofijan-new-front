@@ -138,7 +138,7 @@ export default function TestMode() {
     if (timeLeft > 0 && !isSubmitted && !isLoading) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
-    } else if (timeLeft === 0 && !isSubmitted && !isLoading && exam) {
+        } else if (timeLeft === 0 && !isSubmitted && !isLoading && exam && !isSubmitting) {
       handleSubmit();
     }
   }, [timeLeft, isSubmitted, isLoading, exam]);
