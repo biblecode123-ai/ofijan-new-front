@@ -15,7 +15,7 @@ export default function StudentProtectedLayout({
   const [mounted, setMounted] = useState(false);
   // Preserve query params (e.g. ?with=123 on /student/messages) so the user
   // lands back on the exact thread after logging in.
-  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname + (typeof window !== 'undefined' ? window.location.search : ''))}` : "/login";
+  const homeHref = "/";
 
   useEffect(() => {
     setMounted(true);
@@ -23,17 +23,9 @@ export default function StudentProtectedLayout({
 
   useEffect(() => {
     if (mounted && !isLoading && !isLoggedIn) {
-      try {
-        const hasToken = typeof window !== "undefined" && localStorage.getItem("token");
-        if (!hasToken) {
-          router.replace(loginHref);
-        }
-      } catch (error) {
-        // Auth check failed - redirect to login
-        router.replace(loginHref);
-      }
+      router.replace(homeHref);
     }
-  }, [mounted, isLoading, isLoggedIn, router, loginHref]);
+  }, [mounted, isLoading, isLoggedIn, router]);
 
   const showLoading = !mounted || isLoading;
 
