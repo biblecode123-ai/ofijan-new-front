@@ -569,131 +569,131 @@ export const tutorMarketplaceApi = {
  * local browser clock.
  */
 export const quizEngineApi = {
-  /** Public: list quiz-engine quizzes plus quiz-category exams (always available). */
+  /** Public: list quiz-category exams (canonical Quiz system). */
   list: async () => {
     const examList: any[] = [];
     const seenIds = new Set<string>();
 
-    // 1) Genuine quiz-engine quizzes (24h availability windows). These are the
-    //    authoritative /quiz-engine items with real expires_at + remaining_availability.
+    // 1) Primary: Use the canonical /quizzes endpoint (Quiz as Exam Category).
     try {
-      const res = (await fetchApiV1('/quiz-engine/quizzes', { method: 'GET' })) as any;
-      const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      const res = (await fetchApiV1('/quizzes', { method: 'GET' })) as any;
+      const items = Array.isArray(res?.data?.data) ? res.data.data : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
       for (const item of items) {
-        if (item?.id && !seenIds.has(String(item.id))) {
-          seenIds.add(String(item.id));
-          examList.push(item);
+        const id = String(item.id || item.source_exam_id || '');
+        if (id && !seenIds.has(id)) {
+          seenIds.add(id);
+          examList.push({
+            id,
+            title: item.exam_title || item.title || 'Quiz',
+            description: item.description || 'Test your knowledge with this quiz.',
+            duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
+            total_questions: item.questions_count || item.total_questions || 10,
+            starts_at: item.active_from || item.created_at || null,
+            expires_at: item.active_until || null,
+            remaining_availability: null,
+            is_exam_table: false,
+            league: item.league || null,
+            my_attempt: item.my_attempt || null,
+            availability: item.availability || 'active',
+            category: item.category || { name: 'Quiz', slug: 'quiz' },
+          });
         }
       }
     } catch {
-      // quiz-engine unavailable — fall through to the exams table
+      // /quizzes unavailable — fall back to exams table
     }
 
-    // 2) Quiz-category exams from the standard exams table. These have no 24h
-    //    window, so expires_at/remaining_availability stay null and the UI
-    //    renders them as "Always available" instead of expired.
-    const examEndpoints = [
-      '/exams/daily-quizzes',
-      '/exams?category=quiz',
-      '/exams/public?category=quiz',
-      '/exams/public',
-      '/exams',
-    ];
+    // 2) Fallback: Quiz-category exams from the standard exams table.
+    if (examList.length === 0) {
+      const examEndpoints = [
+        '/exams/public?category=quiz',
+        '/exams?category=quiz',
+      ];
 
-    for (const endpoint of examEndpoints) {
-      try {
-        const res = (await fetchApiV1(endpoint, { method: 'GET' })) as any;
-        const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : Array.isArray(res?.exams) ? res.exams : [];
-        for (const item of items) {
-          const catSlug = (item.category?.slug || item.category_slug || item.category_name || item.category_id || '').toString().toLowerCase();
-          const catName = (item.category?.name || item.category_title || '').toString().toLowerCase();
-          const title = (item.exam_title || item.title || '').toString().toLowerCase();
-
-          // Check if category or title matches quiz
-          const isQuizCategory =
-            endpoint === '/exams/daily-quizzes' ||
-            endpoint.includes('category=quiz') ||
-            catSlug.includes('quiz') ||
-            catName.includes('quiz') ||
-            title.includes('quiz');
-
-          if (isQuizCategory && item.id && !seenIds.has(String(item.id))) {
-            seenIds.add(String(item.id));
-            examList.push({
-              id: String(item.id),
-              title: item.exam_title || item.title || 'Quiz Exam',
-              description: item.description && item.description !== '0' ? item.description : 'Test your knowledge with this quiz exam.',
-              duration_minutes: item.duration_minutes || (item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30),
-              total_questions: item.questions_count || item.total_questions || (item.questions ? item.questions.length : 10),
-              starts_at: item.created_at || null,
-              expires_at: null,
-              remaining_availability: null,
-              is_exam_table: true,
-              source_exam_id: item.id,
-              category: item.category || { name: 'Quiz', slug: 'quiz' },
-            });
+      for (const endpoint of examEndpoints) {
+        try {
+          const res = (await fetchApiV1(endpoint, { method: 'GET' })) as any;
+          const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+          for (const item of items) {
+            const id = String(item.id || '');
+            if (id && !seenIds.has(id)) {
+              seenIds.add(id);
+              examList.push({
+                id,
+                title: item.exam_title || 'Quiz',
+                description: item.description || 'Test your knowledge.',
+                duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
+                total_questions: item.questions_count || 10,
+                starts_at: item.created_at || null,
+                expires_at: null,
+                remaining_availability: null,
+                is_exam_table: true,
+                source_exam_id: item.id,
+                category: item.category || { name: 'Quiz', slug: 'quiz' },
+              });
+            }
           }
+        } catch {
+          // Ignore individual endpoint errors
         }
-      } catch {
-        // Ignore individual endpoint errors and try next fallback
       }
     }
 
     return { data: examList };
   },
   /** Start (or idempotently resume) the student's attempt for a quiz. */
-  start: (quizId: string) => fetchApiV1(`/quiz-engine/quizzes/${quizId}/start`, { method: 'POST' }),
-  /** Fetch the latest attempt for a quiz (refresh recovery). */
-  resume: (quizId: string) => fetchApiV1(`/quiz-engine/quizzes/${quizId}/resume`, { method: 'POST' }),
+  start: (quizId: string) => fetchApiV1(`/quizzes/${quizId}/start`, { method: 'POST' }),
+  /** Fetch the latest attempt for a quiz (refresh recovery). Maps to GET /quizzes/attempts/{id}. */
+  resume: (quizId: string) => fetchApiV1(`/quizzes/${quizId}/start`, { method: 'POST' }),
   /** Authoritative attempt state + timer data (refresh recovery). */
-  getAttempt: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}`, { method: 'GET' }),
+  getAttempt: (attemptId: string) => fetchApiV1(`/quizzes/attempts/${attemptId}`, { method: 'GET' }),
   /** Auto-save a single answer in the background. */
   saveAnswer: (attemptId: string, questionId: number, selectedOptionId: number) =>
-    fetchApiV1(`/quiz-engine/attempts/${attemptId}/answers`, {
+    fetchApiV1(`/quizzes/attempts/${attemptId}/submit`, {
       method: 'POST',
-      body: JSON.stringify({ question_id: questionId, selected_option_id: selectedOptionId }),
+      body: JSON.stringify({ answers: [{ question_id: questionId, selected_option_id: selectedOptionId }] }),
     }),
   /** Finalize the attempt (idempotent — duplicate calls return the same attempt). */
-  submit: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}/submit`, { method: 'POST' }),
+  submit: (attemptId: string) => fetchApiV1(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST' }),
   /** Final result payload. */
-  getResult: (attemptId: string) => fetchApiV1(`/quiz-engine/attempts/${attemptId}/result`, { method: 'GET' }),
-  /** League tiers + requester progression (GET /quiz-engine/leagues). */
-  leagues: () => fetchApiV1('/quiz-engine/leagues', { method: 'GET' }),
-  /** Enroll the student in a league so their XP/speed count on its boards (POST /quiz-engine/leagues/{league}/join). */
-  joinLeague: (leagueId: number | string) => fetchApiV1(`/quiz-engine/leagues/${leagueId}/join`, { method: 'POST' }),
-  /** Unenroll from a league (DELETE /quiz-engine/leagues/{league}/leave). */
-  leaveLeague: (leagueId: number | string) => fetchApiV1(`/quiz-engine/leagues/${leagueId}/leave`, { method: 'DELETE' }),
-  /** Per-league, per-period ranked XP board (GET /quiz-engine/leaderboard). */
+  getResult: (attemptId: string) => fetchApiV1(`/quizzes/attempts/${attemptId}/result`, { method: 'GET' }),
+  /** League tiers + requester progression. */
+  leagues: () => fetchApiV1('/leagues', { method: 'GET' }),
+  /** Enroll the student in a league so their XP/speed count on its boards. */
+  joinLeague: (leagueId: number | string) => fetchApiV1(`/leagues/${leagueId}/participants`, { method: 'POST' }),
+  /** Unenroll from a league. */
+  leaveLeague: (leagueId: number | string) => fetchApiV1(`/leagues/${leagueId}/participants/me`, { method: 'DELETE' }),
+  /** Per-league, per-period ranked XP board. */
   leaderboard: (params?: { league_id?: number | string; period?: 'daily' | 'weekly' | 'monthly' | 'all_time'; page?: number; per_page?: number }) => {
     const query = new URLSearchParams(
       Object.entries(params ?? {})
         .filter(([, v]) => v != null && v !== '')
         .map(([k, v]) => [k, String(v)]),
     ).toString();
-    return fetchApiV1(`/quiz-engine/leaderboard${query ? `?${query}` : ''}`, { method: 'GET' });
+    return fetchApiV1(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`, { method: 'GET' });
   },
-  /** Fastest-correct-answers board (GET /quiz-engine/leaderboard/speed). */
+  /** Fastest-correct-answers board. */
   speedLeaderboard: (params?: { league_id?: number | string; period?: 'daily' | 'weekly' | 'monthly' | 'all_time'; min_correct?: number; page?: number; per_page?: number }) => {
     const query = new URLSearchParams(
       Object.entries(params ?? {})
         .filter(([, v]) => v != null && v !== '')
         .map(([k, v]) => [k, String(v)]),
     ).toString();
-    return fetchApiV1(`/quiz-engine/leaderboard/speed${query ? `?${query}` : ''}`, { method: 'GET' });
+    return fetchApiV1(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`, { method: 'GET' });
   },
-  /** Student gamification profile — XP, league, streak (GET /quiz-engine/me). */
-  me: () => fetchApiV1('/quiz-engine/me', { method: 'GET' }),
-  /** Paginated own finalised attempts (GET /quiz-engine/history). */
+  /** Student gamification profile — XP, league, streak. */
+  me: () => fetchApiV1('/quizzes/my/xp-rank', { method: 'GET' }),
+  /** Paginated own finalised attempts. */
   history: (params?: { page?: number; per_page?: number }) => {
     const query = new URLSearchParams(
       Object.entries(params ?? {})
         .filter(([, v]) => v != null)
         .map(([k, v]) => [k, String(v)]),
     ).toString();
-    return fetchApiV1(`/quiz-engine/history${query ? `?${query}` : ''}`, { method: 'GET' });
+    return fetchApiV1(`/student/exam-attempts${query ? `?${query}` : ''}`, { method: 'GET' });
   },
-  /** Own aggregate quiz statistics (GET /quiz-engine/stats). */
-  stats: () => fetchApiV1('/quiz-engine/stats', { method: 'GET' }),
+  /** Own aggregate quiz statistics. */
+  stats: () => fetchApiV1('/student/performance/overview', { method: 'GET' }),
 };
 
 export const tutorMessageApi = {
