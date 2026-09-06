@@ -62,29 +62,6 @@ const nextConfig: NextConfig = {
   turbopack: {},
   webpack: (config) => ({
     ...config,
-    optimization: {
-      ...config.optimization,
-      splitChunks: {
-        chunks: "all",
-        cacheGroups: {
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: "vendors",
-            chunks: "all",
-          },
-          framer: {
-            test: /[\\/]node_modules[\\/]framer-motion[\\/]/,
-            name: "framer-motion",
-            chunks: "async",
-          },
-          recharts: {
-            test: /[\\/]node_modules[\\/]recharts[\\/]/,
-            name: "recharts",
-            chunks: "async",
-          },
-        },
-      },
-    },
   }),
 };
 
