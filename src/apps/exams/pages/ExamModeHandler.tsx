@@ -318,7 +318,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                         <div className="w-2 h-2 bg-white rounded-full" />
                       )}
                     </div>
-                    <span className="text-gray-800">{option.option_text}</span>
+                    <span className="text-gray-800">{option.text}</span>
                   </div>
                 </button>
               ))}

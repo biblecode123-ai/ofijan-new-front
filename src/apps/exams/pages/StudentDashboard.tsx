@@ -72,6 +72,11 @@ export default function StudentDashboard() {
       } finally {
         setLoading(false);
       }
+    } catch (e) {
+      console.warn('Dashboard fetch error:', e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {

@@ -222,8 +222,8 @@ export default function TestMode() {
     try {
       const formattedAnswers = Object.entries(answers).map(([qIdx, ans]) => ({
         question_id: questions[Number(qIdx)].id,
-        selected_option_id: typeof ans === 'number' ? questions[Number(qIdx)].options[ans].id : null, // This assumes options have IDs
-        answer_text: typeof ans === 'string' ? ans : null
+        selected_option_id: typeof ans === 'number' ? questions[Number(qIdx)].options[ans].id : undefined,
+        answer_text: typeof ans === 'string' ? ans : undefined
       }));
 
       await apiClient.attempt.submitExam(attemptId, { answers: formattedAnswers });

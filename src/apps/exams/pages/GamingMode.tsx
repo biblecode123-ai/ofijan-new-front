@@ -120,8 +120,6 @@ const [exam, setExam] = useState<Exam | null>(null);
                 question: String(q.question_text || q.question || 'No question text'),
                 options: normalizedOptions,
                 type: q.question_type || q.type || 'multiple-choice',
-                correctAnswer: q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0),
-                explanation: q.explanation || qItem.explanation || 'No explanation provided.',
                 points: Number(q.points || 1)
               };
             });
@@ -202,12 +200,8 @@ const [exam, setExam] = useState<Exam | null>(null);
     );
   }
 
-  const isCorrect =
-    selectedAnswer !== null &&
-    ((typeof currentQuestion.correctAnswer === 'number' &&
-      selectedAnswer === currentQuestion.correctAnswer) ||
-      (typeof currentQuestion.correctAnswer === 'string' &&
-        selectedAnswer === currentQuestion.correctAnswer));
+  // Correctness is determined server-side upon submission
+  const isCorrect = false;
 
   if (isGameOver) {
     const rank = mockLeaderboard.findIndex((entry) => score >= entry.points) + 1 || mockLeaderboard.length + 1;
@@ -376,7 +370,7 @@ const [exam, setExam] = useState<Exam | null>(null);
                 <div className="space-y-3">
                   {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') &&
                     currentQuestion.options &&
-                     currentQuestion.options.map((option: string, index: number) => (
+                    currentQuestion.options.map((option: string | { id: string; text: string }, index: number) => (
                       <motion.button
                         key={index}
                         onClick={() => handleSelectAnswer(index)}
@@ -385,17 +379,11 @@ const [exam, setExam] = useState<Exam | null>(null);
                         whileTap={{ scale: showFeedback ? 1 : 0.98 }}
                         className={`w-full p-4 text-left border-2 rounded-lg transition ${
                           selectedAnswer === index
-                            ? showFeedback
-                              ? index === currentQuestion.correctAnswer
-                                ? 'border-green-500 bg-green-50'
-                                : 'border-red-500 bg-red-50'
-                              : 'border-primary bg-primary/5'
-                            : showFeedback && index === currentQuestion.correctAnswer
-                            ? 'border-green-500 bg-green-50'
+                            ? 'border-primary bg-primary/5'
                             : 'border-gray-300 hover:border-primary'
                         } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <span className="text-black">{String(option)}</span>
+                        <span className="text-black capitalize">{typeof option === 'string' ? option : option.text}</span>
                       </motion.button>
                     ))}
 
@@ -410,12 +398,8 @@ const [exam, setExam] = useState<Exam | null>(null);
                         className={`w-full p-4 text-left border-2 rounded-lg transition ${
                           selectedAnswer === option
                             ? showFeedback
-                              ? option === currentQuestion.correctAnswer
-                                ? 'border-green-500 bg-green-50'
-                                : 'border-red-500 bg-red-50'
+                              ? 'border-primary bg-primary/10'
                               : 'border-primary bg-primary/5'
-                            : showFeedback && option === currentQuestion.correctAnswer
-                            ? 'border-green-500 bg-green-50'
                             : 'border-gray-300 hover:border-primary'
                         } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       >
@@ -436,9 +420,8 @@ const [exam, setExam] = useState<Exam | null>(null);
                     }`}
                   >
                     <p className="font-semibold text-black mb-2">
-                      {isCorrect ? '🎉 Correct! +' + (currentQuestion.points * 10 + Math.floor(timeLeft * 2)) + ' points' : '❌ Incorrect'}
+                      Answer recorded! ⏳
                     </p>
-                    <p className="text-gray-700">{currentQuestion.explanation}</p>
                   </motion.div>
                 )}
               </motion.div>

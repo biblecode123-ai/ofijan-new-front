@@ -551,6 +551,41 @@ export const authAPI: AuthAPI = {
       } catch {
         return { data: ['study', 'test', 'gaming'] };
       }
+    },
+    getCategories: async () => {
+      try {
+        const res = await fetchAPI<any>('/exam-categories');
+        return { data: res.data || res || [] };
+      } catch {
+        return { data: [] };
+      }
+    },
+    getDailyQuizzes: async () => {
+      try {
+        const res = await fetchAPI<any>('/quizzes?category=quiz');
+        return { data: res.data || res || [] };
+      } catch {
+        return { data: [] };
+      }
+    },
+    getDailyQuizAnswers: async () => {
+      try {
+        const res = await fetchAPI<any>('/student/exam-attempts');
+        return { data: res.data || res || [] };
+      } catch {
+        return { data: [] };
+      }
+    },
+    submitDailyQuizAnswer: async (dailyQuizId: string | number, answerData: unknown) => {
+      try {
+        const res = await fetchAPI<any>(`/quizzes/${dailyQuizId}/submit`, {
+          method: 'POST',
+          body: JSON.stringify(answerData),
+        });
+        return { data: res };
+      } catch {
+        return { data: null };
+      }
     }
   }
 };

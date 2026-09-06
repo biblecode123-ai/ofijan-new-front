@@ -152,6 +152,7 @@ export default function ShortNotesPage() {
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [notes, setNotes] = useState<NoteTopic[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingDepts, setLoadingDepts] = useState(false);
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notesPage, setNotesPage] = useState(1);
@@ -262,15 +263,6 @@ export default function ShortNotesPage() {
               setLoadingDepts(false);
             }
           }
-        // Auto-select the first category that has departments
-        const firstWithDepts = fetchedCategories.find((cat) =>
-          data.some(
-            (d) =>
-              String(d.exam_category_id ?? d.category_id) === String(cat.id),
-          ),
-        );
-        if (firstWithDepts) {
-          setSelectedCategoryId(firstWithDepts.id);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load data");
@@ -330,17 +322,6 @@ export default function ShortNotesPage() {
     setDeptSearch("");
   }, []);
 
-  const handleDeptSelect = useCallback((dept: DepartmentItem) => {
-    setSelectedDept(dept);
-    setLoadingDepts(true);
-    setLoadingNotes(true);
-    fetchDeptNotes(dept).finally(() => {
-      setLoadingNotes(false);
-      setLoadingDepts(false);
-    });
-    setLoadingNotes(false);
-    notesRequestRef.current++; // invalidate any in-flight note request
-  }, []);
 
   // 3. Fetch short notes when a department is clicked
   const fetchDeptNotes = useCallback(
