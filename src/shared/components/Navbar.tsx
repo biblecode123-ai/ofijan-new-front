@@ -113,7 +113,6 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Universities', path: '/student/universities' },
     { label: 'Notes', path: '/short-notes' },
     { label: 'Blueprint', path: '/student/blueprint' },
-    { label: 'Study Material', path: '/study-materials' },
     { label: 'Tutorials', path: '/tutor-marketplace' },
     { label: 'Exams', path: '/student/exam' },
     { label: 'Quizzes', path: '/quizzes' },
@@ -124,7 +123,7 @@ export default function Navbar({ userRole }: NavbarProps) {
   const publicNavItems = [
     { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
-    { label: 'Short Notes', path: '/short-notes' },
+    { label: 'Notes', path: '/short-notes' },
     { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
     { label: 'Quizzes', path: '/quizzes' },
   ];
@@ -462,8 +461,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                         return <FileText className="w-5 h-5" />;
                       case 'Blueprint':
                         return <Ruler className="w-5 h-5" />;
-                      case 'Study Material':
-                        return <FileText className="w-5 h-5" />;
                       case 'Tutorials':
                         return <Video className="w-5 h-5" />;
                       case 'Exams':

@@ -463,12 +463,13 @@ export default function TestMode() {
                     Next
                   </button>
                 ) : (
-                  <button
-                    onClick={handleSubmit}
-                    className="flex-1 px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition"
-                  >
-                    Submit Test
-                  </button>
+                    <button
+                      onClick={handleSubmit}
+                      disabled={isSubmitting}
+                      className="flex-1 px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition disabled:opacity-50"
+                    >
+                      {isSubmitting ? 'Submitting...' : 'Submit Test'}
+                    </button>
                 )}
               </div>
             </div>
