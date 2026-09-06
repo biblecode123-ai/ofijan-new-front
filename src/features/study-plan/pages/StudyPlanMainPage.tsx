@@ -16,12 +16,16 @@ import {
   CalendarClock,
   Bell,
   RefreshCw,
+  AlertCircle,
+  BookOpen,
+  Sparkles,
 } from "lucide-react";
 
 export default function StudyPlanMainPage() {
   const [plans, setPlans] = useState<StudyPlan[]>([]);
   const [dashboard, setDashboard] = useState<StudyPlanDashboard | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showWizard, setShowWizard] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<StudyPlan | null>(null);
 
@@ -32,18 +36,49 @@ export default function StudyPlanMainPage() {
   const loadPlans = async () => {
     try {
       setLoading(true);
-      // Real backend data: the student's plan list + aggregate dashboard.
+      setError(null);
       const { plans, dashboard } = await studyPlanApi.getCurrentStudyPlan();
       setPlans(plans);
       setDashboard(dashboard ?? null);
     } catch (e) {
-      // Study plans load failed - UI will show empty state
+      console.error("Failed to load study plans:", e);
+      setError("Failed to load study plans. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) return <Loader />;
+  if (loading) {
+    return (
+      <StudentLayout>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <Loader />
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <StudentLayout>
+        <div className="min-h-screen bg-gray-50 py-12 px-4">
+          <div className="max-w-md mx-auto text-center">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-8 h-8 text-red-500" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
+            <p className="text-gray-600 mb-6">{error}</p>
+            <button
+              onClick={loadPlans}
+              className="px-6 py-3 bg-[#594fb6] text-white font-bold rounded-xl hover:bg-[#4a409d] transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </StudentLayout>
+    );
+  }
 
   // If viewing wizard
   if (showWizard) {
@@ -187,14 +222,36 @@ export default function StudyPlanMainPage() {
             </div>
           )}
 
+          {/* Empty State when no plans */}
+          {plans.length === 0 && !loading && (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
+              <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <BookOpen className="w-10 h-10 text-purple-500" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">No Study Plans Yet</h3>
+              <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                Create your first study plan to get a personalized timetable for your exam preparation.
+                We'll help you organize your study schedule based on your goals and available time.
+              </p>
+              <button
+                onClick={() => setShowWizard(true)}
+                className="px-8 py-4 bg-[#594fb6] text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-[#4a409d] transition-all shadow-lg mx-auto"
+              >
+                <Sparkles className="w-5 h-5" /> Create Your First Study Plan
+              </button>
+            </div>
+          )}
+
           {/* Study Plan Overview Table */}
-          <StudyPlanOverviewTable
-            plans={plans}
-            onSelectPlan={(plan) => {
-              if (plan.status === "active") setSelectedPlan(plan);
-            }}
-            onCreatePlan={() => setShowWizard(true)}
-          />
+          {plans.length > 0 && (
+            <StudyPlanOverviewTable
+              plans={plans}
+              onSelectPlan={(plan) => {
+                if (plan.status === "active") setSelectedPlan(plan);
+              }}
+              onCreatePlan={() => setShowWizard(true)}
+            />
+          )}
 
           {/* Create Another */}
           {plans.length > 0 && (
