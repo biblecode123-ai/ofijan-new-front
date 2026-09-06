@@ -15,7 +15,7 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
-import { paymentApi, platformApi } from "../lib/api";
+import { paymentApi, platformApi } from "../lib/apiClient";
 import { useAuth } from "../contexts/AuthContext";
 import { isPaidPlan } from "../lib/plans";
 

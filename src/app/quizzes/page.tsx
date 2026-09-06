@@ -8,7 +8,7 @@ import {
   CheckCircle2, ChevronRight, Zap, Medal, RotateCcw, History as HistoryIcon,
   RefreshCw, Sparkles,
 } from "lucide-react";
-import { quizEngineApi } from "@shared/lib/api";
+import { quizEngineApi } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAvailabilityCountdown, formatCountdown } from "@shared/hooks/useQuizEngine";
 import type { QuizEngineQuiz, QuizEngineMeProfile, QuizEngineAttempt, QuizEngineStats } from "@shared/lib/apiTypes";

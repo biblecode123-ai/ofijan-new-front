@@ -2,7 +2,7 @@
 
 import { Trophy, Medal, Award, TrendingUp, TrendingDown, Crown, Flame, Zap, Timer, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { quizEngineApi, leaderboardApi } from "../lib/api";
+import { quizEngineApi, leaderboardAPI } from "../lib/apiClient";
 import type {
   QuizEngineLeaderboardPeriod,
   QuizEngineLeaderboardResponse,
@@ -179,10 +179,10 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
         // Fallback to core leaderboard API (/api/leaderboard/...)
         try {
           let fetchFallback: Promise<any>;
-          if (period === 'daily') fetchFallback = leaderboardApi.getDaily();
-          else if (period === 'weekly') fetchFallback = leaderboardApi.getWeekly();
-          else if (period === 'monthly') fetchFallback = leaderboardApi.getMonthly();
-          else fetchFallback = leaderboardApi.getAllTime();
+          if (period === 'daily') fetchFallback = leaderboardAPI.getDaily();
+          else if (period === 'weekly') fetchFallback = leaderboardAPI.getWeekly();
+          else if (period === 'monthly') fetchFallback = leaderboardAPI.getMonthly();
+          else fetchFallback = leaderboardAPI.getAllTime();
 
           const fbRes = (await fetchFallback) as any;
           const envelope = fbRes && typeof fbRes === 'object' ? fbRes : {};

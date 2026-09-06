@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Clock, CheckCircle, XCircle, AlertCircle, Loader2, Eye, Calendar } from "lucide-react";
 import { Payment, PaymentHistoryResponse } from "@/shared/lib/apiTypes";
-import { paymentApi } from "@/shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 import { BACKEND_URL } from "@shared/lib/config";
 
 const STORAGE_BASE = `${BACKEND_URL}/storage/`;

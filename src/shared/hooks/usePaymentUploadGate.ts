@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { paymentApi } from "@/shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 import { resolvePaymentUploadGate } from "@/shared/lib/pendingPaymentStatus";
 
 /**

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { flattenValidationErrors } from "./api.ts";
+import { flattenValidationErrors } from "./apiClient";
 
 test("flattens Laravel array-of-messages errors into 'field: message' lines", () => {
   assert.equal(

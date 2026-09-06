@@ -25,7 +25,7 @@ import {
   RefreshCw,
   Info,
 } from "lucide-react";
-import { paymentApi, paymentErrorMessage } from "@/shared/lib/api";
+import { paymentApi, paymentErrorMessage } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@/shared/lib/plans";
 import Navbar from "@/shared/components/Navbar";
 import Footer from "@/shared/components/Footer";

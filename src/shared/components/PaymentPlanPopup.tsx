@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Crown, X, Check, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
-import { paymentApi } from "@shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@shared/lib/plans";
 import type { Plan } from "@shared/lib/apiTypes";
 import PaymentFlow from "./payment/PaymentFlow";

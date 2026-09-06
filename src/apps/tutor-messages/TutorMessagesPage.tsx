@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   MessageSquare, Send, Loader2, Inbox, ChevronLeft, ChevronUp, ArrowLeft, CheckCheck, User as UserIcon, Search, X,
 } from "lucide-react";
-import { tutorMessageApi, flattenValidationErrors } from "@shared/lib/api";
+import { tutorMessageApi, flattenValidationErrors } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 
 /**

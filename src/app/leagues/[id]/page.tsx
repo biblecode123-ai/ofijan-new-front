@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { quizEngineApi } from "@shared/lib/api";
+import { quizEngineApi } from "@shared/lib/apiClient";
 import { Loader2, Crown, Zap, Timer, Check, Plus, AlertTriangle, TrendingUp, TrendingDown } from "lucide-react";
 import type { QuizEngineLeaderboardResponse, QuizEngineLeaguesResponse, QuizEngineSpeedResponse } from "@shared/lib/apiTypes";
 

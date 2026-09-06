@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle, ChevronLeft, ChevronRight, History as HistoryIcon, CheckCircle2,
 } from "lucide-react";
-import { quizEngineApi } from "@shared/lib/api";
+import { quizEngineApi } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import type { QuizEngineHistoryResponse } from "@shared/lib/apiTypes";
 

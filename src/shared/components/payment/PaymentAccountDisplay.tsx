@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Copy, Check, Loader2, Building2, Smartphone, CreditCard, Banknote } from "lucide-react";
 import { PaymentAccount } from "@/shared/lib/apiTypes";
-import { paymentApi } from "@/shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 
 interface PaymentAccountDisplayProps {
   onAccountSelect?: (account: PaymentAccount) => void;

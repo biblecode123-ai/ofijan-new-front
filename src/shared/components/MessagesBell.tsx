@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageSquare, X, Loader2, Inbox, CheckCheck, Send } from "lucide-react";
-import { tutorMessageApi } from "@shared/lib/api";
+import { tutorMessageApi } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 
 /**

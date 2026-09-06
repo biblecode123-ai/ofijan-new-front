@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Check, Crown, Loader2 } from "lucide-react";
 import { Plan } from "@/shared/lib/apiTypes";
-import { paymentApi } from "@/shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@/shared/lib/plans";
 
 interface PlanSelectionProps {

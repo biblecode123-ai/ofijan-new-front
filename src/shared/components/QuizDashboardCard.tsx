@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Clock, Trophy, Flame, Play, ChevronRight, Zap } from "lucide-react";
-import { quizEngineApi } from "@shared/lib/api";
+import { quizEngineApi } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatCountdown } from "@shared/hooks/useQuizEngine";
 import type { QuizEngineQuiz, QuizEngineMeProfile } from "@shared/lib/apiTypes";

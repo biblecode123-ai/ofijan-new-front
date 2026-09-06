@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { ShieldCheck, CheckCircle, Clock } from 'lucide-react';
 import Link from 'next/link';
-import { paymentApi } from '@shared/lib/api';
+import { paymentApi } from '@shared/lib/apiClient';
 
 interface PremiumStatusCardProps {
   pendingPayment: any;

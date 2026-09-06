@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, ChevronRight, AlertTriangle } from "lucide-react";
-import { paymentApi } from "@shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import {
   resolvePendingBannerState,

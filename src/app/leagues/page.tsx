@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { quizEngineApi } from "@shared/lib/api";
+import { quizEngineApi } from "@shared/lib/apiClient";
 import { Loader2, Crown, Zap, Check, Plus, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import type { QuizEngineLeaguesResponse } from "@shared/lib/apiTypes";

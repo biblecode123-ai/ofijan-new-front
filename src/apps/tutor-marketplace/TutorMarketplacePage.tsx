@@ -7,7 +7,7 @@ import {
   X, Sparkles, BookOpen, UploadCloud, FileText, MapPin, LocateFixed, Navigation,
   Send, CheckCircle2, Award, Loader2, LogIn, Check
 } from "lucide-react";
-import { tutorMarketplaceApi, tutorMessageApi, flattenValidationErrors } from "@shared/lib/api";
+import { tutorMarketplaceApi, tutorMessageApi, flattenValidationErrors } from "@shared/lib/apiClient";
 import { regionalSubjectsForRegion } from "@shared/lib/regionalSubjects";
 import { useAuth } from "@shared/contexts/AuthContext";
 import LocationPicker, { type LocationValue } from "@shared/components/LocationPicker";

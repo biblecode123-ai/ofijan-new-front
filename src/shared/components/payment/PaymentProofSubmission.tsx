@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Upload, X, Check, AlertCircle, Clock, Loader2 } from "lucide-react";
 import { Plan, PaymentAccount } from "@/shared/lib/apiTypes";
-import { paymentApi } from "@/shared/lib/api";
+import { paymentApi } from "@shared/lib/apiClient";
 import { usePaymentUploadGate } from "@/shared/hooks/usePaymentUploadGate";
 
 interface PaymentProofSubmissionProps {

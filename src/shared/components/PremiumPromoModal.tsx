@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Crown, Zap, X, Check } from 'lucide-react';
 import PaymentFlow from './payment/PaymentFlow';
-import { paymentApi } from '@/shared/lib/api';
+import { paymentApi } from '@shared/lib/apiClient';
 import { isPaidPlan } from '@/shared/lib/plans';
 
 interface PremiumPromoModalProps {

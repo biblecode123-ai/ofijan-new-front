@@ -7,7 +7,7 @@ import {
   Loader2, ArrowLeft, RefreshCw, BadgeCheck, Users, BookOpen, Sparkles,
   ThumbsUp, Wallet, Target, MessageSquare, ShieldCheck
 } from "lucide-react";
-import { tutorMarketplaceApi, flattenValidationErrors } from "@shared/lib/api";
+import { tutorMarketplaceApi, flattenValidationErrors } from "@shared/lib/apiClient";
 
 // ─── Types (mirror TutorRequestResource from ofijan-backend) ────────────────
 

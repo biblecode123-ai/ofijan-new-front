@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { ShieldCheck, Upload, X, AlertCircle, CheckCircle, Clock, Loader2 } from 'lucide-react';
-import { paymentApi, paymentErrorMessage } from '@shared/lib/api';
+import { paymentApi, paymentErrorMessage } from '@shared/lib/apiClient';
 import { apiClient } from '@shared/lib/apiClient';
 import { isPaidPlan } from '@shared/lib/plans';
 import { usePaymentUploadGate } from '@shared/hooks/usePaymentUploadGate';

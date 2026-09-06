@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, ChevronLeft, Trophy,
 } from "lucide-react";
-import { quizEngineApi } from "@shared/lib/api";
+import { quizEngineApi } from "@shared/lib/apiClient";
 import type { QuizEngineResult, QuizEngineReviewQuestion } from "@shared/lib/apiTypes";
 
 /**

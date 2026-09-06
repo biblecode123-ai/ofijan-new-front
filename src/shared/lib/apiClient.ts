@@ -886,7 +886,9 @@ export const leaderboardAPI = {
   getAllTime: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/all-time'),
   getDaily: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/daily'),
   getWeekly: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/weekly'),
-  getMonthly: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/monthly')
+  getMonthly: async (): Promise<{ data: LeaderboardEntry[] }> => fetchAPI('/leaderboard/monthly'),
+  getOverall: async () => fetchAPI('/leaderboard'),
+  getUserPositions: (userId: number | string) => fetchAPI(`/leaderboard/user/${userId}`),
 };
 // ============================================================================
 // EXAM API (Public)
@@ -1719,4 +1721,314 @@ export const aiAPI = {
       return { success: false, message: err?.message || 'Failed to fetch explanation.' };
     }
   },
+};
+
+// ============================================================================
+// UTILITIES (migrated from api.ts — single source of truth)
+// ============================================================================
+
+const MAX_VALIDATION_LINES = 3;
+
+/**
+ * Flatten a Laravel validation-errors payload into readable lines.
+ */
+export function flattenValidationErrors(errors: unknown): string | null {
+  if (!errors || typeof errors !== "object" || Array.isArray(errors)) return null;
+  const lines = Object.entries(errors).flatMap(([field, messages]) => {
+    const list = Array.isArray(messages) ? messages : [messages];
+    return list
+      .filter((m): m is string => typeof m === "string" && m.trim().length > 0)
+      .map((m) => `${field}: ${m.trim()}`);
+  });
+  if (lines.length === 0) return null;
+  const shown = lines.slice(0, MAX_VALIDATION_LINES);
+  const suffix = lines.length > MAX_VALIDATION_LINES ? `… (${lines.length - MAX_VALIDATION_LINES} more)` : "";
+  return shown.join(", ") + suffix;
+}
+
+/**
+ * Parse a non-OK response body — handles both JSON and HTML error pages.
+ */
+async function buildApiError(res: Response, fallbackPrefix: string): Promise<Error> {
+  const status = res.status;
+  const raw = await res.text().catch(() => "");
+  let data: Record<string, unknown> = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { /* HTML / empty */ }
+  const flattened = flattenValidationErrors(data?.errors);
+  const message = flattened || (data?.message as string) || (data?.error as string)
+    || (status >= 500 ? `${fallbackPrefix}: ${status}` : (raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240)) || `${fallbackPrefix}: ${status}`);
+  const error = new Error(message) as Error & { status?: number; errors?: unknown };
+  error.status = status;
+  if (data?.errors) error.errors = data?.errors;
+  return error;
+}
+
+/**
+ * Map an API error to a user-facing payment message.
+ */
+export function paymentErrorMessage(err: unknown, fallback: string): string {
+  const status = (err as { status?: number } | undefined)?.status;
+  if (typeof status === "number" && status >= 500) {
+    return 'Our payment system hit a temporary issue. Please try again in a few minutes.';
+  }
+  return (err as Error | undefined)?.message || fallback;
+}
+
+/**
+ * Normalize API list responses into a plain array.
+ */
+function unwrapList(payload: unknown): any[] {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== "object") return [];
+  const rec = payload as Record<string, unknown>;
+  if (Array.isArray(rec.data)) return rec.data as any[];
+  const inner = rec.data as Record<string, unknown> | undefined;
+  if (inner && Array.isArray(inner.data)) return inner.data as any[];
+  if (inner && Array.isArray(inner.payments)) return inner.payments as any[];
+  if (inner && inner.payments && typeof inner.payments === "object") {
+    const nested = (inner.payments as Record<string, unknown>).data;
+    if (Array.isArray(nested)) return nested as any[];
+  }
+  if (Array.isArray(rec.plans)) return rec.plans as any[];
+  if (Array.isArray(rec.accounts)) return rec.accounts as any[];
+  if (Array.isArray(rec.payments)) return rec.payments as any[];
+  return [];
+}
+
+/**
+ * Normalize the /payments/my-pending response into a single payment object.
+ */
+export function normalizePendingPayment(payload: unknown): unknown {
+  const list = unwrapList(payload);
+  if (list.length > 0) return list[0];
+  const rec = (payload as Record<string, unknown>) || {};
+  const direct = rec.payment ?? null;
+  if (direct) return direct;
+  const inner = rec.data as Record<string, unknown> | undefined;
+  if (!inner || typeof inner !== "object") return null;
+  if (Array.isArray(inner.payments)) {
+    return inner.payments.length > 0 ? inner.payments[0] : null;
+  }
+  return inner.payment ?? (Object.keys(inner).length > 0 ? inner : null);
+}
+
+// ============================================================================
+// PAYMENT API (migrated from api.ts — uses v1 endpoints)
+// ============================================================================
+
+export const paymentApi = {
+  getPublicKey: () => fetchAPI('/payments/public-key'),
+  initialize: (data: any) => fetchAPI('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
+  verify: (reference: string) => fetchAPI(`/payments/verify/${reference}`),
+  getHistory: () => fetchAPI('/user/payments'),
+  getPlans: async () => ({ plans: unwrapList(await fetchAPI('/plans')) }),
+  getPaymentAccounts: async () => ({ accounts: unwrapList(await fetchAPI('/payment-accounts')) }),
+  getPaymentAccount: async (id: number) => {
+    const res = await fetchAPI(`/payment-accounts/${id}`);
+    const account = (res as Record<string, unknown>)?.account ?? (res as any)?.data ?? res;
+    return { account };
+  },
+  submitPaymentProof: (formData: FormData) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    return fetch(`${API_BASE_URL_WITH_VERSION}/payments/submit-proof`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+      body: formData,
+    }).then(async res => { if (!res.ok) throw await buildApiError(res, "Failed to submit payment proof"); return res.json(); });
+  },
+  getMyPayments: async () => {
+    const res = await fetchAPI('/payments/my');
+    const payments = unwrapList(res);
+    return { payments: { data: payments, current_page: 1, per_page: payments.length, total: payments.length } };
+  },
+  getPlanPaymentInstructions: async (planId: number | string) => fetchAPI(`/plans/${planId}/payment-instructions`),
+  getMyPendingPayment: async () => normalizePendingPayment(await fetchAPI('/payments/my-pending')),
+  reUploadPaymentProof: (paymentId: number | string, formData: FormData) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    return fetch(`${API_BASE_URL_WITH_VERSION}/payments/${paymentId}/re-upload`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+      body: formData,
+    }).then(async res => { if (!res.ok) throw await buildApiError(res, "Failed to re-upload payment proof"); return res.json(); });
+  },
+  getMySubscription: async () => {
+    const normalize = (res: any) => {
+      const p = res?.data && typeof res.data === 'object' && 'subscription' in res.data ? res.data : res ?? {};
+      const hasSubscriptionShape = 'subscription' in p || 'is_premium' in p || 'premium_expires_at' in p;
+      const subscription = p?.subscription ?? res?.subscription ?? (hasSubscriptionShape ? null : (p ?? null));
+      return { subscription, is_premium: Boolean(p?.is_premium ?? res?.is_premium ?? false), premium_expires_at: p?.premium_expires_at ?? res?.premium_expires_at ?? null };
+    };
+    try { return normalize(await fetchAPI('/subscriptions/my')); }
+    catch { return normalize(await fetchAPI('/subscriptions/my')); }
+  },
+  initiatePayment: (data: { plan_id: number }) => fetchAPI('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
+};
+
+export const adminPaymentApi = {
+  getAll: (params?: { status?: string; page?: number }) => {
+    const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    return fetchAPI(`/admin/payments${query ? `?${query}` : ''}`);
+  },
+  getPending: () => fetchAPI('/admin/payments/pending'),
+  getDetails: (id: number | string) => fetchAPI(`/admin/payments/${id}/details`),
+  getAuditLog: (id: number | string) => fetchAPI(`/admin/payments/${id}/audit-log`),
+  approve: (id: number | string) => fetchAPI(`/admin/payments/${id}/approve`, { method: 'POST' }),
+  reject: (id: number | string, data: { admin_note: string; rejection_reason?: string }) =>
+    fetchAPI(`/admin/payments/${id}/reject`, { method: 'POST', body: JSON.stringify(data) }),
+  requestReUpload: (id: number | string, data: { admin_note: string }) =>
+    fetchAPI(`/admin/payments/${id}/request-re-upload`, { method: 'POST', body: JSON.stringify(data) }),
+  getReports: () => fetchAPI('/admin/reports'),
+  getPaymentAccounts: () => fetchAPI('/admin/payment-accounts'),
+  createPaymentAccount: (data: Record<string, unknown>) => fetchAPI('/admin/payment-accounts', { method: 'POST', body: JSON.stringify(data) }),
+  updatePaymentAccount: (id: number | string, data: Record<string, unknown>) => fetchAPI(`/admin/payment-accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deletePaymentAccount: (id: number | string) => fetchAPI(`/admin/payment-accounts/${id}`, { method: 'DELETE' }),
+};
+
+// ============================================================================
+// QUIZ ENGINE API (migrated from api.ts — server-authoritative)
+// ============================================================================
+
+export const quizEngineApi = {
+  list: async () => {
+    const examList: any[] = [];
+    const seenIds = new Set<string>();
+    try {
+      const res = (await fetchAPI('/quizzes')) as any;
+      const items = Array.isArray(res?.data?.data) ? res.data.data : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      for (const item of items) {
+        const id = String(item.id || item.source_exam_id || '');
+        if (id && !seenIds.has(id)) {
+          seenIds.add(id);
+          examList.push({
+            id, title: item.exam_title || item.title || 'Quiz',
+            description: item.description || 'Test your knowledge with this quiz.',
+            duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
+            total_questions: item.questions_count || item.total_questions || 10,
+            starts_at: item.active_from || item.created_at || null, expires_at: item.active_until || null,
+            remaining_availability: null, is_exam_table: false, league: item.league || null,
+            my_attempt: item.my_attempt || null, availability: item.availability || 'active',
+            category: item.category || { name: 'Quiz', slug: 'quiz' },
+          });
+        }
+      }
+    } catch { /* /quizzes unavailable */ }
+    if (examList.length === 0) {
+      for (const endpoint of ['/exams/public?category=quiz', '/exams?category=quiz']) {
+        try {
+          const res = (await fetchAPI(endpoint)) as any;
+          const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+          for (const item of items) {
+            const id = String(item.id || '');
+            if (id && !seenIds.has(id)) {
+              seenIds.add(id);
+              examList.push({
+                id, title: item.exam_title || 'Quiz', description: item.description || 'Test your knowledge.',
+                duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
+                total_questions: item.questions_count || 10, starts_at: item.created_at || null, expires_at: null,
+                remaining_availability: null, is_exam_table: true, source_exam_id: item.id,
+                category: item.category || { name: 'Quiz', slug: 'quiz' },
+              });
+            }
+          }
+        } catch { /* ignore */ }
+      }
+    }
+    return { data: examList };
+  },
+  start: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
+  resume: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
+  getAttempt: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}`),
+  saveAnswer: (attemptId: string, questionId: number, selectedOptionId: number) =>
+    fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers: [{ question_id: questionId, selected_option_id: selectedOptionId }] }) }),
+  submit: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST' }),
+  getResult: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/result`),
+  leagues: () => fetchAPI('/leagues'),
+  joinLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/participants`, { method: 'POST' }),
+  leaveLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/participants/me`, { method: 'DELETE' }),
+  leaderboard: (params?: { league_id?: number | string; period?: string; page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
+    return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
+  },
+  speedLeaderboard: (params?: { league_id?: number | string; period?: string; min_correct?: number; page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
+    return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
+  },
+  me: () => fetchAPI('/quizzes/my/xp-rank'),
+  history: (params?: { page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
+    return fetchAPI(`/student/exam-attempts${query ? `?${query}` : ''}`);
+  },
+  stats: () => fetchAPI('/student/performance/overview'),
+};
+
+// ============================================================================
+// TUTOR MARKETPLACE + MESSAGES API (migrated from api.ts)
+// ============================================================================
+
+export const tutorMarketplaceApi = {
+  getMarketplace: (params?: { region?: string; page?: number; lat?: number; lng?: number }) => {
+    const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    return fetchAPI(`/tutors/marketplace${query ? `?${query}` : ''}`);
+  },
+  getTutors: (params?: { grade_level?: string | number; subject?: string; page?: number }) => {
+    const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    return fetchAPI(`/tutors${query ? `?${query}` : ''}`);
+  },
+  getSubjects: (gradeLevel?: string | number, region?: string | null) => {
+    const params = new URLSearchParams();
+    if (gradeLevel != null && gradeLevel !== '') params.set('grade_level', String(gradeLevel));
+    if (region && region.trim() !== '') params.set('region', region.trim());
+    const query = params.toString();
+    return fetchAPI(`/tutors/subjects${query ? `?${query}` : ''}`);
+  },
+  requestTutor: (data: Record<string, unknown>) => fetchAPI('/tutor-requests', { method: 'POST', body: JSON.stringify(data) }),
+  getTutorRequest: (id: number | string) => fetchAPI(`/tutor-requests/${id}`),
+  selectPreferredTutors: (id: number | string, tutorProfileIds: (number | string)[]) =>
+    fetchAPI(`/tutor-requests/${id}/preferred-tutors`, { method: 'POST', body: JSON.stringify({ tutor_profile_ids: tutorProfileIds }) }),
+  apply: (data: Record<string, unknown>) => fetchAPI('/tutor-applications', { method: 'POST', body: JSON.stringify(data) }),
+  getApplicationStatus: () => fetchAPI('/tutor-applications/status'),
+  getMyApplication: () => fetchAPI('/tutor-applications/mine'),
+  uploadApplicationDocument: (applicationId: number | string, documentType: string, file: File) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const formData = new FormData();
+    formData.append('document_type', documentType);
+    formData.append('document', file);
+    return fetch(`${API_BASE_URL_WITH_VERSION}/tutor-applications/${applicationId}/documents`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+      body: formData,
+    }).then(async res => { if (!res.ok) throw await buildApiError(res, "Failed to upload document"); return res.json(); });
+  },
+};
+
+export const tutorMessageApi = {
+  getMyMessages: (page = 1) => fetchAPI(`/messages${page > 1 ? `?page=${page}` : ''}`),
+  getConversations: (params?: { with?: number | string; page?: number; since?: string; search?: string }) => {
+    const query = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString() : '';
+    return fetchAPI(`/messages/conversations${query ? `?${query}` : ''}`);
+  },
+  send: (data: { receiver_id: number | string; message: string }) => fetchAPI('/messages/send', { method: 'POST', body: JSON.stringify(data) }),
+  markAsRead: (id: number | string) => fetchAPI(`/messages/${id}/read`, { method: 'PUT' }),
+};
+
+// ============================================================================
+// PUBLIC EXAMS API (migrated from api.ts)
+// ============================================================================
+
+export const publicExamsApi = {
+  getAll: () => fetchAPI('/exams/public'),
+  getCategories: () => fetchAPI('/exam-categories'),
+  getByCategory: (categoryId: string | number) => fetchAPI(`/exams/public/category/${categoryId}`),
+  getDetails: (id: string | number) => fetchAPI(`/exams/public/${id}`),
+  getQuestions: (id: string | number) => fetchAPI(`/exams/public/${id}/questions`),
+  startAttempt: (id: string | number, mode: string = 'test') => fetchAPI(`/exams/public/${id}/start`, { method: 'POST', body: JSON.stringify({ mode }) }),
+  submitAttempt: (attemptId: string | number, data: any) => fetchAPI(`/exams/public/attempt/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
+};
+
+// ============================================================================  
+// PLATFORM API (stub — backend endpoint not available)
+// ============================================================================
+
+export const platformApi = {
+  getStats: () => Promise.resolve({ data: null }),
 };

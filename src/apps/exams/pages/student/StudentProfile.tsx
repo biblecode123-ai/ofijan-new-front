@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Edit2, Save, Crown, Lock, Trophy, MessageSquare } from 'lucide-react';
-import { leaderboardApi, tutorMessageApi } from '@shared/lib/api';
+import { leaderboardAPI, tutorMessageApi } from '@shared/lib/apiClient';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
@@ -55,7 +55,7 @@ export default function StudentProfile() {
       setLbLoading(false);
       return;
     }
-    leaderboardApi.getUserPositions(user.id)
+    leaderboardAPI.getUserPositions(user.id)
       .then((res) => {
         if (cancelled) return;
         const data = (res as Record<string, unknown>)?.data ?? res;
