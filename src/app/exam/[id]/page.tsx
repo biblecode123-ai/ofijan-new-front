@@ -2,11 +2,14 @@
 
 import React, { useEffect, useState, Suspense, use } from 'react';
 import { useSearchParams } from 'next/navigation';
-import RealExamMode from '@shared/components/RealExamMode';
-import PublicTestMode from '@/apps/exams/pages/PublicTestMode';
-import PremiumExamGate from '@shared/components/PremiumExamGate';
+import dynamic from 'next/dynamic';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
+
+// Lazy-load heavy exam mode components to keep initial bundle small
+const RealExamMode = dynamic(() => import('@shared/components/RealExamMode'), { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div> });
+const PublicTestMode = dynamic(() => import('@/apps/exams/pages/PublicTestMode'), { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div> });
+const PremiumExamGate = dynamic(() => import('@shared/components/PremiumExamGate'), { ssr: false });
 
 function ExamContent({ id }: { id: string }) {
   const searchParams = useSearchParams();

@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Users, FileText, HelpCircle, TrendingUp, DollarSign, Loader2 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import dynamic from 'next/dynamic';
 import AdminLayout from '@shared/components/AdminLayout';
 import apiClient from '@/shared/lib/apiClient';
+
+// Lazy-load recharts (~500KB) to keep it out of the main bundle
+const ExamStatusChart = dynamic(() => import('./ExamStatusChart'), { ssr: false, loading: () => <div className="h-[300px] bg-gray-50 rounded-lg animate-pulse" /> });
 
 export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
@@ -59,18 +62,9 @@ export default function AdminDashboard() {
     total_users = 0
   } = stats;
 
-  // Placeholder charts data as the real chart data might need more complex aggregation
-  // For now, we use some derived data if available or simulated based on real totals
-   const questionsByExam = [
-     { name: 'Average', questions: total_exams > 0 ? Math.round(total_questions / total_exams) : 0 },
-   ];
 
-  const categoryData = [
-    { name: 'Active', value: active_exams },
-    { name: 'Inactive', value: total_exams - active_exams },
-  ];
 
-  const COLORS = ['#DC2626', '#3B82F6', '#10B981', '#F59E0B'];
+
 
   return (
     <AdminLayout>
@@ -145,25 +139,7 @@ export default function AdminDashboard() {
           {/* Pie Chart - Exam Status */}
           <div className="bg-card-bg border border-gray-200 rounded-xl p-6">
             <h2 className="text-lg font-bold text-black mb-4">Exam Status Distribution</h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
-                  outerRadius={100}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+            <ExamStatusChart activeExams={active_exams} inactiveExams={total_exams - active_exams} />
           </div>
         </div>
 
