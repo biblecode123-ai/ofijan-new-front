@@ -15,50 +15,55 @@ export default function PaymentPage() {
   const [loading, setLoading] = useState(true);
 
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'approved' | 'failed'>('pending');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [email, setEmail] = useState('');
+  const [paymentReference, setPaymentReference] = useState<string | null>(null);
 
+  // Poll for verification
   useEffect(() => {
-    const fetchExam = async () => {
-      setLoading(true);
-      if (examId) {
-        try {
-          const examIdStr = Array.isArray(examId) ? examId[0] : examId;
-          const res = await apiClient.student.getExam(examIdStr);
-          const examData = (res as any)?.data || (res as any)?.exam || res;
-          setExam(examData);
-        } catch (e) {
-          // Exam fetch failed - UI will show error state
+    if (!paymentReference || paymentStatus !== 'processing') return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await apiClient.payment.verify(paymentReference);
+        if (res.status === 'completed' || res.data?.status === 'completed') {
+          setPaymentStatus('approved');
+          clearInterval(interval);
+        } else if (res.status === 'failed' || res.data?.status === 'failed') {
+            setPaymentStatus('failed');
+            clearInterval(interval);
         }
+      } catch (e) {
+        console.error("Verification error:", e);
       }
-      setLoading(false);
-    };
-    fetchExam();
-  }, [examId]);
+    }, 3000); // Poll every 3 seconds
+
+    return () => clearInterval(interval);
+  }, [paymentReference, paymentStatus]);
 
   const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setPaymentStatus('processing');
 
     try {
+      // 1. Fetch available plans first to ensure we have the correct one
+      const plansRes = await apiClient.payment.getPlans();
+      const plan = plansRes.plans?.[0]; // Simplified selection, should be logic-based
+      if (!plan) throw new Error("No plans available");
+
+      // 2. Initialize payment
       const res = await apiClient.payment.initialize({
-        plan_id: 1, // Default plan ID for premium subscription
+        plan_id: plan.id,
         payment_method: "premium_subscription",
         return_url: window.location.origin + "/student/exam"
       });
 
       if (res.success && res.data?.payment_url) {
-        // Redirect to external payment gateway (Chapa or similar)
+        setPaymentReference(res.data.reference); // Store ref for verification
         window.location.href = res.data.payment_url;
       } else {
-        // Fallback for demo
-        setTimeout(() => {
-          const success = Math.random() > 0.2;
-          setPaymentStatus(success ? 'approved' : 'failed');
-        }, 2000);
+        setPaymentStatus('failed');
       }
     } catch (err) {
-      setTimeout(() => setPaymentStatus('failed'), 2000);
+      setPaymentStatus('failed');
     }
   };
 
@@ -221,34 +226,6 @@ export default function PaymentPage() {
               </div>
 
               <form onSubmit={handlePayment} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-black mb-2">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary focus:border-transparent"
-                    placeholder="+251 9XX XXX XXX"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-black mb-2">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary focus:border-transparent"
-                    placeholder="you@example.com"
-                    required
-                  />
-                </div>
-
                 <div className="pt-4">
                   <button
                     type="submit"
@@ -258,10 +235,6 @@ export default function PaymentPage() {
                     {paymentStatus === 'processing' ? 'Processing...' : 'Pay 200 ETB'}
                   </button>
                 </div>
-
-                <p className="text-xs text-center text-gray-500">
-                  By proceeding, you agree to Ofijan's Terms of Service
-                </p>
               </form>
 
               {/* Payment Methods */}
