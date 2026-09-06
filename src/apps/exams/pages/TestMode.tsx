@@ -14,9 +14,11 @@ export default function TestMode() {
   const examId = Array.isArray(id) ? id[0] : id;
   const navigate = useRouter();
   
+  const [attemptId, setAttemptId] = useState<number | string | null>(null);
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const parseCorrectAnswerIndex = (rawAnswer: any, options: any[]): number => {
     if (typeof rawAnswer === 'number' && Number.isInteger(rawAnswer)) {
@@ -63,61 +65,74 @@ export default function TestMode() {
       try {
         if (!examId) return;
         setIsLoading(true);
-        
-        const [examRes, questionsRes] = await Promise.allSettled([
-          apiClient.student.getExam(examId),
-          apiClient.student.getExamQuestions(examId)
-        ]);
-        
-        // 1. Handle Exam
-        if (examRes.status === 'fulfilled') {
-          const eVal = examRes.value as any;
-          const examData = eVal?.data || eVal?.exam || eVal;
-          setExam(examData);
-          if (examData?.duration || examData?.total_time) {
-            setTimeLeft((examData.duration || examData.total_time) * 60);
-          }
+
+        // 1. Fetch exam metadata
+        const examRes = await apiClient.student.getExam(examId as string);
+        const examData = examRes?.data;
+        if (!examData) throw new Error("Exam not found");
+        setExam(examData);
+        if (examData.duration || examData.total_time) {
+          setTimeLeft((examData.duration || examData.total_time) * 60);
         }
-        
-        // 2. Handle Questions
-        if (questionsRes.status === 'fulfilled') {
-          const qVal = questionsRes.value as any;
-          if (qVal?.error) {
-            setLimitExceeded(true);
-          }
-          
-          const rawQuestions = qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
-          if (Array.isArray(rawQuestions)) {
-            const mapped = rawQuestions.map((qItem: any, index: number) => {
-              const q = qItem.question || qItem;
-              const rawOptions = q.options || qItem.options || [];
-              const normalizedOptions = Array.isArray(rawOptions)
-                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
-                : [];
-                
-              return {
-                id: q.id || qItem.id || index,
-                question: String(q.question_text || q.question || 'No question text'),
-                options: normalizedOptions,
-                type: q.question_type || q.type || 'multiple-choice',
-                correctAnswer: parseCorrectAnswerIndex(
-                  q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer ?? 0),
-                  normalizedOptions
-                ),
-                points: q.points || 1
-              };
-            });
-            setQuestions(mapped);
-          }
+
+        // 2. Start attempt
+        const startRes = await apiClient.student.startExamAttempt(examId as string, 'test');
+        if (startRes.attempt?.id) {
+          setAttemptId(startRes.attempt.id);
+        } else {
+            throw new Error("Failed to start attempt");
         }
+
+        // 3. Fetch Questions
+        const qRes = await apiClient.student.getExamQuestions(examId as string);
+        if (qRes.error) {
+          setLimitExceeded(true);
+          return;
+        }
+
+        const rawQuestions = qRes.data || [];
+        const mapped = rawQuestions.map((qItem: any, index: number) => {
+          const q = qItem.question || qItem;
+          const rawOptions = q.options || qItem.options || [];
+          const normalizedOptions = Array.isArray(rawOptions)
+            ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
+            : [];
+
+          return {
+            id: q.id || qItem.id || index,
+            question: String(q.question_text || q.question || 'No question text'),
+            options: normalizedOptions,
+            type: q.question_type || q.type || 'multiple-choice',
+            correctAnswer: parseCorrectAnswerIndex(
+              q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer ?? 0),
+              normalizedOptions
+            ),
+            points: q.points || 1
+          };
+        });
+        setQuestions(mapped);
+
+        // 4. Load persisted progress
+        const savedProgress = localStorage.getItem(`ofijan_exam_progress_${examId}`);
+        if (savedProgress) {
+          setAnswers(JSON.parse(savedProgress));
+        }
+
       } catch (e) {
-        // Exam load failed - UI will show error state
+        console.error("Exam load failed:", e);
       } finally {
         setIsLoading(false);
       }
     };
     fetchExam();
-   }, [examId]);
+  }, [examId]);
+
+  // Persist progress
+  useEffect(() => {
+    if (Object.keys(answers).length > 0) {
+      localStorage.setItem(`ofijan_exam_progress_${examId}`, JSON.stringify(answers));
+    }
+  }, [answers, examId]);
 
   useEffect(() => {
     if (timeLeft > 0 && !isSubmitted && !isLoading) {
@@ -201,10 +216,28 @@ export default function TestMode() {
     }
   };
 
-  const handleSubmit = () => {
-    setIsSubmitted(true);
-    setShowResults(true);
-    setShowFeedbackModal(true);
+  const handleSubmit = async () => {
+    if (!attemptId) return;
+    setIsSubmitting(true);
+    try {
+      const formattedAnswers = Object.entries(answers).map(([qIdx, ans]) => ({
+        question_id: questions[Number(qIdx)].id,
+        selected_option_id: typeof ans === 'number' ? questions[Number(qIdx)].options[ans].id : null, // This assumes options have IDs
+        answer_text: typeof ans === 'string' ? ans : null
+      }));
+
+      await apiClient.attempt.submitExam(attemptId, { answers: formattedAnswers });
+      localStorage.removeItem(`ofijan_exam_progress_${examId}`);
+      
+      setIsSubmitted(true);
+      setShowResults(true);
+      setShowFeedbackModal(true);
+    } catch (e) {
+      console.error("Submission failed:", e);
+      alert("Failed to submit exam. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const calculateResults = () => {
