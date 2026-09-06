@@ -103,7 +103,6 @@ export default function Navbar({ userRole }: NavbarProps) {
       title: 'Admission & Practice',
       items: [
         { label: 'GAT', path: '/exams/gat' },
-        { label: 'Quiz', path: '/exams/quiz' },
       ],
     },
   ];
