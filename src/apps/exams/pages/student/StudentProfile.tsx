@@ -238,44 +238,66 @@ export default function StudentProfile() {
               <PremiumStatusCard pendingPayment={pendingPayment} onUpgrade={() => setIsPremiumModalOpen(true)} refreshKey={pendingRetryKey} />
               <AccountStatsCard dashboardStats={dashboardStats} />
 
-              {/* Leaderboard — moved here from the navbar; shows the user's own rank + score */}
-              <Link
-                href="/student/leaderboard"
-                className="block bg-card-bg rounded-xl p-5 border border-gray-200 hover:border-primary/40 hover:shadow-md transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
-                    <Trophy className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-bold text-black text-sm group-hover:text-primary transition-colors">Leaderboard</h3>
-                      {lbLoading ? (
-                        <span className="text-[11px] text-gray-400 animate-pulse">Loading rank...</span>
-                      ) : lbEntry != null && lbPosition != null ? (
-                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          lbPosition === 1
-                            ? 'bg-yellow-100 text-yellow-700 border border-yellow-300'
-                            : lbPosition <= 3
-                              ? 'bg-amber-50 text-amber-700 border border-amber-300'
-                              : 'bg-primary/10 text-primary border border-primary/20'
-                        }`}>
-                          #{lbPosition}
-                        </span>
-                      ) : null}
-                    </div>
-                    {!lbLoading && lbEntry != null && lbPosition != null ? (
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        <span className="font-bold text-gray-800">{lbScore.toLocaleString()}</span> pts · {lbPeriod.replace('_', ' ')}
-                      </p>
-                    ) : !lbLoading ? (
-                      <p className="text-xs text-gray-500 mt-0.5">Not ranked yet — take an exam to join →</p>
-                    ) : (
-                      <p className="text-xs text-gray-400 mt-0.5">See how you rank against other students →</p>
-                    )}
-                  </div>
+              {/* Leaderboard Ranking Card */}
+              <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-black flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-amber-500" />
+                    Leaderboard Ranking
+                  </h3>
+                  <Link
+                    href="/student/leaderboard"
+                    className="text-xs font-semibold text-primary hover:text-primary-dark transition"
+                  >
+                    View All →
+                  </Link>
                 </div>
-              </Link>
+
+                {lbLoading ? (
+                  <div className="text-center py-4">
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-xs text-gray-400 mt-2">Loading your rank...</p>
+                  </div>
+                ) : lbEntry != null && lbPosition != null ? (
+                  <>
+                    {/* Rank Display */}
+                    <div className="text-center mb-4">
+                      <div className={`inline-flex items-center justify-center w-20 h-20 rounded-full text-3xl font-bold ${
+                        lbPosition === 1 ? 'bg-gradient-to-br from-yellow-400 to-amber-500 text-white shadow-lg shadow-amber-300/30' :
+                        lbPosition <= 3 ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-orange-300/30' :
+                        lbPosition <= 10 ? 'bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/30' :
+                        'bg-gray-100 text-gray-700'
+                      }`}>
+                        {lbPosition === 1 ? '🥇' : lbPosition === 2 ? '🥈' : lbPosition === 3 ? '🥉' : `#${lbPosition}`}
+                      </div>
+                      <p className="text-sm text-gray-600 mt-2">
+                        You are ranked <span className="font-bold text-primary">#{lbPosition}</span>
+                      </p>
+                    </div>
+
+                    {/* Score Display */}
+                    <div className="bg-primary/5 rounded-xl p-4 text-center">
+                      <p className="text-xs text-gray-500 mb-1">Your Score</p>
+                      <p className="text-2xl font-bold text-primary">{lbScore.toLocaleString()} pts</p>
+                      <p className="text-xs text-gray-400 mt-1">{lbPeriod.replace('_', ' ')} ranking</p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-4">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Trophy className="w-8 h-8 text-gray-300" />
+                    </div>
+                    <p className="text-sm text-gray-600 mb-2">Not ranked yet</p>
+                    <p className="text-xs text-gray-500">Take an exam to join the leaderboard</p>
+                    <Link
+                      href="/student/exam"
+                      className="inline-block mt-3 px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition"
+                    >
+                      Browse Exams
+                    </Link>
+                  </div>
+                )}
+              </div>
 
               {/* Messages — tutor conversations (backend: GET /messages/conversations) */}
               <Link
