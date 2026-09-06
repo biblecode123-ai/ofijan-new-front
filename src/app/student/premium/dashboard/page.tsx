@@ -18,6 +18,9 @@ import {
   Trophy,
   Target,
   Zap,
+  Hash,
+  Clock,
+  BarChart3,
 } from "lucide-react";
 import { useAuth } from "@shared/contexts/AuthContext";
 import Navbar from "@shared/components/Navbar";
@@ -248,29 +251,100 @@ export default function PremiumStudentDashboard() {
             <>
               <h2 className="text-2xl font-bold text-gray-900 mb-6">Exam Categories</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {categories.map((category) => (
-                  <button
-                    key={category.id || category.name}
-                    onClick={() => setSelectedCategory(category.name)}
-                    className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-200 hover:border-[#594fb6] hover:scale-105 duration-300 text-left"
-                  >
-                    <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                      <div className="w-8 h-8 text-[#594fb6] flex items-center justify-center">
-                        {category.icon && (category.icon as React.ReactNode)}
+                {categories.map((category) => {
+                  // Determine difficulty level based on category name
+                  const getCategoryDifficulty = (name: string) => {
+                    const lower = name.toLowerCase();
+                    if (lower.includes('grade 6')) return { label: 'Beginner', color: 'bg-green-100 text-green-700' };
+                    if (lower.includes('grade 8')) return { label: 'Intermediate', color: 'bg-blue-100 text-blue-700' };
+                    if (lower.includes('grade 12')) return { label: 'Advanced', color: 'bg-orange-100 text-orange-700' };
+                    if (lower.includes('exit') || lower.includes('euee')) return { label: 'Expert', color: 'bg-red-100 text-red-700' };
+                    if (lower.includes('gat')) return { label: 'Aptitude', color: 'bg-purple-100 text-purple-700' };
+                    if (lower.includes('job')) return { label: 'Professional', color: 'bg-indigo-100 text-indigo-700' };
+                    if (lower.includes('coc')) return { label: 'Certificate', color: 'bg-amber-100 text-amber-700' };
+                    return { label: 'Mixed', color: 'bg-gray-100 text-gray-700' };
+                  };
+                  const difficulty = getCategoryDifficulty(category.name);
+
+                  return (
+                    <button
+                      key={category.id || category.name}
+                      onClick={() => setSelectedCategory(category.name)}
+                      className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all border border-gray-200 hover:border-[#594fb6] hover:scale-105 duration-300 text-left"
+                    >
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <div className="w-8 h-8 text-[#594fb6] flex items-center justify-center">
+                            {category.icon && (category.icon as React.ReactNode)}
+                          </div>
+                        </div>
+                        {/* Difficulty Badge */}
+                        <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${difficulty.color}`}>
+                          {difficulty.label}
+                        </span>
                       </div>
-                    </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
-                      {category.name}
-                    </h3>
-                    <p className="text-gray-600 text-sm mb-4 leading-relaxed line-clamp-2">
-                      {category.description}
-                    </p>
-                    <div className="flex items-center gap-1 text-[#594fb6] group-hover:translate-x-2 transition-transform">
-                      <span className="text-sm font-medium">Explore</span>
-                      <ArrowLeft className="w-4 h-4 rotate-180" />
-                    </div>
-                  </button>
-                ))}
+
+                      <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
+                        {category.name}
+                      </h3>
+
+                      <p className="text-gray-600 text-sm mb-4 leading-relaxed line-clamp-2">
+                        {category.description}
+                      </p>
+
+                      {/* Stats Row */}
+                      <div className="flex items-center gap-4 mb-4 text-xs text-gray-500">
+                        {category.exam_count && (
+                          <div className="flex items-center gap-1">
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>{category.exam_count} exams</span>
+                          </div>
+                        )}
+                        {category.total_questions && (
+                          <div className="flex items-center gap-1">
+                            <Hash className="w-3.5 h-3.5" />
+                            <span>{category.total_questions} questions</span>
+                          </div>
+                        )}
+                        {category.avg_duration && (
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>{category.avg_duration} min avg</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                        <div className="flex items-center gap-1 text-[#594fb6] group-hover:translate-x-2 transition-transform">
+                          <span className="text-sm font-medium">Explore</span>
+                          <ArrowLeft className="w-4 h-4 rotate-180" />
+                        </div>
+                        {/* Difficulty indicator dots */}
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((dot) => {
+                            const diffLevel = (() => {
+                              const l = category.name.toLowerCase();
+                              if (l.includes('grade 6')) return 1;
+                              if (l.includes('grade 8')) return 2;
+                              if (l.includes('grade 12')) return 3;
+                              if (l.includes('exit') || l.includes('euee')) return 4;
+                              if (l.includes('gat')) return 4;
+                              if (l.includes('job')) return 3;
+                              if (l.includes('coc')) return 2;
+                              return 2;
+                            })();
+                            return (
+                              <div
+                                key={dot}
+                                className={`w-1.5 h-1.5 rounded-full ${dot <= diffLevel ? 'bg-[#594fb6]' : 'bg-gray-200'}`}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </>
           ) : (
