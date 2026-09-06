@@ -109,22 +109,17 @@ export default function Navbar({ userRole }: NavbarProps) {
 
   const premiumStudentNavItems = [
     { label: 'Dashboard', path: '/student/premium/dashboard' },
-    { label: 'Study Plan', path: '/student/study-plan' },
-    { label: 'Universities', path: '/student/universities' },
-    { label: 'Notes', path: '/short-notes' },
-    { label: 'Blueprint', path: '/student/blueprint' },
-    { label: 'Tutorials', path: '/tutor-marketplace' },
     { label: 'Exams', path: '/student/exam' },
     { label: 'Quizzes', path: '/quizzes' },
+    { label: 'Study Plan', path: '/student/study-plan', premium: true },
+    { label: 'Notes', path: '/short-notes', premium: true },
+    { label: 'Blueprint', path: '/student/blueprint' },
     { label: 'My Performance', path: '/student/performance' },
   ];
 
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
-    { label: 'Study Plan', path: '/student/study-plan' },
     { label: 'Universities', path: '/student/universities' },
-    { label: 'Notes', path: '/short-notes' },
-    { label: 'Tutor Marketplace', path: '/tutor-marketplace' },
     { label: 'Quizzes', path: '/quizzes' },
   ];
 
@@ -461,8 +456,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                         return <FileText className="w-5 h-5" />;
                       case 'Blueprint':
                         return <Ruler className="w-5 h-5" />;
-                      case 'Tutorials':
-                        return <Video className="w-5 h-5" />;
                       case 'Exams':
                         return <BookOpenText className="w-5 h-5" />;
                       default:
@@ -605,8 +598,6 @@ export default function Navbar({ userRole }: NavbarProps) {
                           return <GraduationCap className="w-5 h-5" />;
                         case 'Notes':
                           return <FileText className="w-5 h-5" />;
-                        case 'Tutorials':
-                          return <Video className="w-5 h-5" />;
                         default:
                           return null;
                       }
