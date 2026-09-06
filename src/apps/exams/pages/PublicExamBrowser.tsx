@@ -105,7 +105,7 @@ export default function PublicExamBrowser() {
           .filter((c: any) => {
             const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
             if (slug.includes('quiz')) return isPremium;
-            return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+            return !['real-exam', 'weekly-quiz', 'monthly-quiz'].includes(slug);
           })
           .map((c: any) => ({
             name: c.name,

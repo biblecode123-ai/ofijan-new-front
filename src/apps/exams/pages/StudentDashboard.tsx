@@ -51,26 +51,27 @@ export default function StudentDashboard() {
         apiClient.exam.listPublic(1),
       ]);
 
-      if (catRes.status === 'fulfilled') {
-        const data = (catRes.value.data || []).filter((c: any) => {
-          const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
-          return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug);
-        });
-        setCategories(data);
-      }
+      try {
+        if (catRes.status === 'fulfilled') {
+          const data = (catRes.value.data || []).filter((c: any) => {
+            const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+            return !['real-exam', 'weekly-quiz', 'monthly-quiz'].includes(slug);
+          });
+          setCategories(data);
+        }
 
-      if (deptRes.status === 'fulfilled') {
-        setDepartments(deptRes.value.data || []);
-      }
+        if (deptRes.status === 'fulfilled') {
+          setDepartments(deptRes.value.data || []);
+        }
 
-      if (examRes.status === 'fulfilled') {
-        setFeaturedExams((examRes.value.data || []).slice(0, 8));
+        if (examRes.status === 'fulfilled') {
+          setFeaturedExams((examRes.value.data || []).slice(0, 8));
+        }
+      } catch (e) {
+        console.warn('Dashboard fetch error:', e);
+      } finally {
+        setLoading(false);
       }
-    } catch (e) {
-      // Dashboard fetch failed - UI will show empty state
-    } finally {
-      setLoading(false);
-    }
   };
 
   useEffect(() => {

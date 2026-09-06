@@ -118,6 +118,7 @@ export default function Navbar({ userRole }: NavbarProps) {
     { label: 'Tutorials', path: '/tutor-marketplace' },
     { label: 'Exams', path: '/student/exam' },
     { label: 'Quizzes', path: '/quizzes' },
+    { label: 'My Performance', path: '/student/performance' },
   ];
 
   // Public quick links shown for logged-out / non-premium users.

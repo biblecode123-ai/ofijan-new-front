@@ -121,7 +121,7 @@ export function useTopPlayers(limit = 10) {
 
 export function useDailyQuizzes() {
   const { data, error, isLoading } = useSWR<DailyQuiz[]>(
-    'exams/daily-quizzes',
+
     () => dailyQuizAPI.list().then((res: any) => res.data || []),
     {
       revalidateOnFocus: false,

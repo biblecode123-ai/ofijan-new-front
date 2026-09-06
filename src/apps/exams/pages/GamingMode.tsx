@@ -20,10 +20,10 @@ interface Question {
   id: string;
   question: string;
   type: 'multiple-choice' | 'true-false' | 'multiple_choice' | 'mcq' | 'true_false';
-  options?: string[];
-  correctAnswer: number | string;
+  options?: Array<{ id: string; text: string } | string>;
+  // SECURITY: No correctAnswer - correctness is server-side only
   points: number;
-  explanation: string;
+  // SECURITY: No explanation in question delivery - only after submission
 }
 
 export default function GamingMode() {
@@ -57,21 +57,10 @@ const [exam, setExam] = useState<Exam | null>(null);
     setSelectedAnswer(answer);
     setShowFeedback(true);
 
-    const isCorrect =
-      (typeof currentQuestion.correctAnswer === 'number' &&
-        answer === currentQuestion.correctAnswer) ||
-      (typeof currentQuestion.correctAnswer === 'string' &&
-        answer === currentQuestion.correctAnswer);
-
-    if (isCorrect) {
-      const timeBonus = Math.floor(timeLeft * 2);
-      const streakBonus = streak * 10;
-      const totalPoints = currentQuestion.points * 10 + timeBonus + streakBonus;
-      setScore(score + totalPoints);
-      setStreak(streak + 1);
-    } else {
-      setStreak(0);
-    }
+    // SECURITY: Correctness is determined server-side upon answer submission.
+    // Client-side scoring is REMOVED. The server returns the actual result.
+    // For now, we show feedback and move to next question.
+    // TODO: Submit answer to server and get actual correctness result
 
     setTimeout(() => handleNext(), 2000);
   };

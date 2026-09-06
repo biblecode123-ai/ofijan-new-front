@@ -423,26 +423,21 @@ export const authAPI: AuthAPI = {
           const mappedQuestions = rawQuestions.map((qItem: any, index: number) => {
             const q = qItem.question || qItem;
             const rawOptions = q.options || qItem.options || [];
-            let correctIndex = -1;
-            if (Array.isArray(rawOptions)) {
-              correctIndex = rawOptions.findIndex((opt: any) => {
-                if (!opt || typeof opt !== 'object') return false;
-                return opt.is_correct === true ||
-                  opt.is_correct === 1 ||
-                  opt.is_correct === '1' ||
-                  String(opt.is_correct).toLowerCase() === 'true';
-              });
-            }
+            // SECURITY: Student-facing endpoint NEVER returns answer keys.
+            // The backend strips is_correct, answer, and explanation for non-admin users.
+            // We ONLY expose question text, options (text only), and metadata.
             return {
               id: String(qItem.id || q.id || index),
               examId: String(id),
               type: q.question_type || 'multiple-choice',
               question: q.question_text || 'No question text provided',
-              options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => opt.option_text || opt) : [],
-              correctAnswer: correctIndex >= 0 ? correctIndex : 0,
-              explanation: qItem.explanation || q.explanation || 'No explanation provided.',
+              options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => ({
+                id: opt.id,
+                text: opt.option_text || opt,
+              })) : [],
               points: Number(qItem.points || q.points) || 1,
-              topic: q.topic || qItem.question?.topic || null
+              // SECURITY: No correctAnswer, no explanation, no is_correct
+              // Correctness is determined server-side upon answer submission
             };
           });
           return { data: mappedQuestions };
@@ -548,38 +543,6 @@ export const authAPI: AuthAPI = {
     },
     getCategoryStats: async (categories: string[]) => {
       return { data: { exams: 0, gamingQuestions: 0 } };
-    },
-    getDailyQuizzes: async () => {
-      try {
-        const res = await fetchAPI<any>('/exams/daily-quizzes');
-        return { data: res.data || res || [] };
-      } catch {
-        return { data: [] };
-      }
-    },
-    getDailyQuizAnswers: async () => {
-      try {
-        const res = await fetchAPI<any>('/student/daily-quiz-answers');
-        return { data: res.data || res || [] };
-      } catch {
-        return { data: [] };
-      }
-    },
-    getCategories: async () => {
-      try {
-        const res = await fetchAPI<any>('/exam-categories');
-        return { categories: res.categories || res.data || res || [] };
-      } catch {
-        return { categories: [] };
-      }
-    },
-    submitDailyQuizAnswer: async (dailyQuizId: string | number, answerData: unknown) => {
-      try {
-        const res = await fetchAPI(`/daily-quizzes/${dailyQuizId}/submit`, { method: 'POST', body: JSON.stringify(answerData) });
-        return { data: res, success: true };
-      } catch (e) {
-        return { success: false, error: e };
-      }
     },
     getExamModes: async (id: string) => {
       try {
@@ -917,7 +880,7 @@ export const examAPI = {
     const res = await fetchAPI<any>(url, {}, API_BASE_URL);
     return res.data || res;
   },
-  getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => fetchAPI('/exams/daily-quizzes')
+  getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => { return { exams: [] }; }
 };
 // ============================================================================
 // EXAM ATTEMPT API (Authenticated)
@@ -1188,7 +1151,7 @@ export const studyMaterialAPI = {
   }
 };
 export const dailyQuizAPI = {
-  list: async (): Promise<any> => fetchAPI('/exams/daily-quizzes')
+  list: async (): Promise<any> => { return { data: [] }; }
 };
 export const templateAPI = {
   list: async (page: number = 1): Promise<any> => fetchAPI(`/templates?page=${page}`, {}, API_BASE_URL),
@@ -1567,6 +1530,46 @@ export const apiClient = {
         return { success: false, error: e instanceof Error ? e.message : String(e) };
       }
     },
+
+    /**
+     * Get detailed attempt result with question review.
+     * Returns student's answers, correct answers, and explanations after submission.
+     */
+    getAttemptResult: async (attemptId: string | number): Promise<any> => {
+      try {
+        const res = await fetchAPI(`/student/exams/attempts/${attemptId}/result`);
+        return res;
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    /**
+     * Get comprehensive student performance overview.
+     * Aggregates performance across all attempts by course, topic, bloom level, etc.
+     */
+    getPerformanceOverview: async (): Promise<any> => {
+      try {
+        const res = await fetchAPI('/student/performance/overview');
+        return res;
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    /**
+     * Get historical performance trends.
+     * Returns month-by-month performance data showing improvement or decline.
+     */
+    getPerformanceTrends: async (): Promise<any> => {
+      try {
+        const res = await fetchAPI('/student/performance/trends');
+        return res;
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
     submitFeedback: feedbackAPI.submit,
     getDashboardStats: indexAPI.getDashboardStats,
 

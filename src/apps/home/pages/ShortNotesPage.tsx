@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
-import { apiClient } from "@shared/lib/apiClient";
+import { apiClient, fetchAPI } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import {
@@ -152,11 +152,15 @@ export default function ShortNotesPage() {
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [notes, setNotes] = useState<NoteTopic[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingDepts, setLoadingDepts] = useState(false);
   const [loadingNotes, setLoadingNotes] = useState(false);
+<<<<<<< HEAD
   const [error, setError] = useState<string | null>(null);
   const [notesPage, setNotesPage] = useState(1);
   const NOTES_PER_PAGE = 6;
+=======
+  // Guards against stale note responses when the user switches departments quickly.
+  const notesRequestRef = useRef(0);
+>>>>>>> b876497 (feat: update exam, dashboard components and add new modules)
 
   // Department search (debounced) + server-side pagination (10 per page)
   const [deptQuery, setDeptQuery] = useState("");
@@ -224,6 +228,7 @@ export default function ShortNotesPage() {
                 const meta = notesRes.meta?.pagination || notesRes.pagination || null;
                 totalPages = Number(meta?.total_pages || meta?.last_page || 1);
 
+<<<<<<< HEAD
                 const mapped = (list as any[])
                   .filter((m: any) => m.is_active !== 0 && m.is_active !== false)
                   .filter((m: any) => String(m.department_id ?? "") === String(deptId))
@@ -261,6 +266,17 @@ export default function ShortNotesPage() {
               setLoadingDepts(false);
             }
           }
+=======
+        // Auto-select the first category that has departments
+        const firstWithDepts = fetchedCategories.find((cat) =>
+          data.some(
+            (d) =>
+              String(d.exam_category_id ?? d.category_id) === String(cat.id),
+          ),
+        );
+        if (firstWithDepts) {
+          setSelectedCategoryId(firstWithDepts.id);
+>>>>>>> b876497 (feat: update exam, dashboard components and add new modules)
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load data");
@@ -314,6 +330,7 @@ export default function ShortNotesPage() {
     setNotes([]);
     setSelectedCourse("All");
     setQuery("");
+<<<<<<< HEAD
     setNotesPage(1);
     setDeptPage(1);
     setDeptQuery("");
@@ -328,12 +345,19 @@ export default function ShortNotesPage() {
       setLoadingNotes(false);
       setLoadingDepts(false);
     });
+=======
+    setLoadingNotes(false);
+    notesRequestRef.current++; // invalidate any in-flight note request
+>>>>>>> b876497 (feat: update exam, dashboard components and add new modules)
   }, []);
 
   // 3. Fetch short notes when a department is clicked
-  const fetchDeptNotes = useCallback(async (dept: DepartmentItem | null) => {
-    let fetchedNotes: NoteTopic[] = [];
+  const fetchDeptNotes = useCallback(
+    async (dept: DepartmentItem | null, requestId?: number) => {
+      let fetchedNotes: NoteTopic[] = [];
+      let apiFailed = false;
 
+<<<<<<< HEAD
     const deptId = dept?.id;
     if (deptId) {
       try {
@@ -381,15 +405,131 @@ export default function ShortNotesPage() {
         }
       } catch {
         /* fall through to empty state */
+=======
+      const deptId = dept?.id;
+      if (deptId) {
+        try {
+          // Pull up to 200 materials in one request so a department's notes
+          // aren't missed on later pages (the page-1 default hides real data).
+          const res = await fetchAPI<any>("/study-materials?page=1&per_page=200");
+          if (requestId != null && requestId !== notesRequestRef.current) {
+            return []; // stale response — a newer department was selected
+          }
+          const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
+          fetchedNotes = list
+            .filter(
+              (m: any) =>
+                !deptId ||
+                String(m.department_id) === String(deptId) ||
+                String(m.department?.id) === String(deptId),
+            )
+            .map((m: any, index: number) => ({
+              id: m.id || index + 1,
+              departmentId: deptId,
+              departmentName: dept?.name || "General",
+              category: m.course?.name || m.category || "Core Fundamentals",
+              path: `/exams`,
+              title: m.title || `Revision Note #${index + 1}`,
+              points: m.content
+                ? m.content.split("\n").filter(Boolean)
+                : [
+                    "Key formula & definition review",
+                    "Core exit-exam blueprint concepts",
+                    "High-yield problem solving steps",
+                  ],
+              tip:
+                m.description ||
+                `Focus on high-weight blueprint themes for ${dept?.name}.`,
+            }));
+        } catch {
+          apiFailed = true;
+        }
+>>>>>>> b876497 (feat: update exam, dashboard components and add new modules)
       }
-    }
 
+<<<<<<< HEAD
     // NOTE: No AI-generated placeholder notes — only real database content is shown.
     // When the backend has no materials for a department, an honest empty state is rendered.
     setNotes(fetchedNotes);
     setSelectedCourse("All");
     return fetchedNotes;
   }, []);
+=======
+      // Only fall back to generated notes when the API itself failed (so the
+      // page never goes blank while offline). When the API responds but a
+      // department genuinely has no notes, the empty state is shown instead —
+      // real data stays real.
+      if (fetchedNotes.length === 0 && dept && apiFailed) {
+        const examCat = categories.find(
+          (c) => String(c.id) === String(selectedCategoryId),
+        )?.name;
+        const examLabel = examCat ? examCat.replace(/-/g, " ") : "Exit Exam";
+        fetchedNotes = [
+          {
+            id: `note_${dept.id}_1`,
+            departmentId: dept.id,
+            departmentName: dept.name,
+            category: `${dept.name} Core Concepts`,
+            path: `/exams`,
+            title: `Essential ${dept.name} Fundamentals & Exam Rules`,
+            points: [
+              `Master core theoretical definitions and primary architectures in ${dept.name}.`,
+              `Understand standard methodology and problem-solving sequences tested in ${examLabel} assessments.`,
+              `Review key formulas, diagrams, and industry standards required for certification.`,
+            ],
+            tip: `Focus on high-frequency questions in ${dept.name} blueprint topics.`,
+          },
+          {
+            id: `note_${dept.id}_2`,
+            departmentId: dept.id,
+            departmentName: dept.name,
+            category: `Advanced ${dept.name}`,
+            path: `/exams`,
+            title: `Advanced ${dept.name} Applied Problem Solving`,
+            points: [
+              `Step-by-step calculation shortcuts for timed test conditions.`,
+              `Common pitfalls and wrong option distractors to avoid on exam day.`,
+              `High-yield case study breakdowns and practical scenario reviews.`,
+            ],
+            warning: `Double check unit conversions and edge cases during timed simulations.`,
+          },
+          {
+            id: `note_${dept.id}_3`,
+            departmentId: dept.id,
+            departmentName: dept.name,
+            category: `Ethics & Standards`,
+            path: `/exams`,
+            title: `Professional Standards & Quality Assurance in ${dept.name}`,
+            points: [
+              `Ethical considerations and regulatory compliance frameworks.`,
+              `Safety protocols, documentation standards, and verification guidelines.`,
+            ],
+            tip: `Ethics questions are direct scoring opportunities — memorize standard codes of conduct.`,
+          },
+        ];
+      }
+
+      setNotes(fetchedNotes);
+      setSelectedCourse("All");
+      return fetchedNotes;
+    },
+    [categories, selectedCategoryId],
+  );
+
+  const handleDeptSelect = useCallback(
+    (dept: DepartmentItem) => {
+      setSelectedDept(dept);
+      setLoadingNotes(true);
+      const requestId = ++notesRequestRef.current;
+      fetchDeptNotes(dept, requestId).finally(() => {
+        if (requestId === notesRequestRef.current) {
+          setLoadingNotes(false);
+        }
+      });
+    },
+    [fetchDeptNotes],
+  );
+>>>>>>> b876497 (feat: update exam, dashboard components and add new modules)
 
   // Derived course categories for the current department
   const courses = useMemo(() => ["All", ...new Set(notes.map((n) => n.category))], [notes]);
@@ -594,6 +734,7 @@ export default function ShortNotesPage() {
               </div>
             ))}
           </div>
+<<<<<<< HEAD
         ) : loadingDepts && departments.length === 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
             {Array.from({ length: 10 }).map((_, i) => (
@@ -646,6 +787,13 @@ export default function ShortNotesPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               {departments.map((dept) => {
                 const Icon = CATEGORY_ICONS[typeof dept.exam_category_id === 'number' ? dept.exam_category_id : parseInt(String(dept.exam_category_id))] || BookOpen;
+=======
+
+          {filteredDepartments.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {filteredDepartments.map((dept) => {
+                const isSelected = String(selectedDept?.id) === String(dept.id);
+>>>>>>> b876497 (feat: update exam, dashboard components and add new modules)
                 return (
                   <button
                     key={String(dept.id)}

@@ -24,7 +24,7 @@ export default function StudentDashboardCategories({ categories }: StudentDashbo
   const filteredCategories = categories.filter((c: any) => {
     const slug = (c.slug || c.name?.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
     const hasExams = (c.exam_count || c.exams_count || 0) > 0;
-    return !['real-exam', 'daily-quiz', 'weekly-quiz', 'monthly-quiz'].includes(slug) && hasExams;
+    return !['real-exam', 'weekly-quiz', 'monthly-quiz'].includes(slug) && hasExams;
   });
 
   const totalCatPages = Math.ceil(filteredCategories.length / CATS_PER_PAGE);
