@@ -15,10 +15,10 @@ const iconMap: Record<string, any> = {
   'grade-12-social': <GraduationCap className="w-8 h-8" />,
   'coc': <Building2 className="w-8 h-8" />,
   'exit-exam': <PenTool className="w-8 h-8" />,
-  'exit-exams': <PenTool className="w-8 h-8" />,
+
   'gat': <Award className="w-8 h-8" />,
   'job-exam': <Award className="w-8 h-8" />,
-  'job-exams': <Award className="w-8 h-8" />,
+
   'default': <Award className="w-8 h-8" />
 };
 
@@ -124,7 +124,7 @@ const ExamsCategoriesPage: React.FC = () => {
         
         const ALLOWED_SLUGS = [
           'grade-6', 'grade-8', 'grade-12', 'grade-12-natural', 'grade-12-social', 
-          'coc', 'exit-exam', 'exit-exams', 'gat', 'job-exam', 'job-exams'
+          'coc', 'exit-exam', 'gat', 'job-exam'
         ];
         
         let grade12Processed = false;

@@ -3,6 +3,15 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Hide the X-Powered-By: Next.js header (fingerprinting reduction).
   poweredByHeader: false,
+  // Permanent redirects: the plural category routes duplicate the canonical
+  // singular pages (same component, same content) — consolidate for SEO and
+  // fix the stale top-level links from the home/landing pages while at it.
+  redirects: async () => [
+    { source: "/exams/exit-exams", destination: "/exams/exit-exam", permanent: true },
+    { source: "/exams/job-exams", destination: "/exams/job-exam", permanent: true },
+    { source: "/exit-exams", destination: "/exams/exit-exam", permanent: true },
+    { source: "/job-exams", destination: "/exams/job-exam", permanent: true },
+  ],
   headers: async () => [
     {
       source: "/(.*)",

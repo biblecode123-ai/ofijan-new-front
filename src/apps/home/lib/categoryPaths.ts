@@ -10,8 +10,8 @@ export function categoryNameToPath(categoryName: string): string {
     "grade-8": "/grade-8",
     "grade-12": "/grade-12",
     coc: "/coc",
-    exit: "/exit-exams",
-    job: "/job-exams",
+    exit: "/exams/exit-exam",
+    job: "/exams/job-exam",
     gat: "/gat",
   };
 

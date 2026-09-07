@@ -481,8 +481,8 @@ export default function LandingPage() {
     if (slug === 'grade-8') path = '/grade-8';
     if (slug === 'grade-12') path = '/grade-12';
     if (slug === 'coc') path = '/coc';
-    if (slug === 'exit') path = '/exit-exams';
-    if (slug === 'job') path = '/job-exams';
+    if (slug === 'exit') path = '/exams/exit-exam';
+    if (slug === 'job') path = '/exams/job-exam';
     if (slug === 'gat') path = '/gat';
     
     window.location.href = path;
