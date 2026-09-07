@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, FileText, ArrowLeft, CheckCircle } from 'lucide-react';
-import DOMPurify from 'dompurify';
+import { Clock, ArrowLeft } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { useExamEngine } from '@shared/hooks/useExamEngine';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -22,16 +21,12 @@ export default function TestMode() {
     currentQuestionIndex,
     answers,
     timeLeft,
-    isSubmitted,
     currentQuestion,
-    progress,
-    answeredCount,
     startExam,
     selectAnswer,
     nextQuestion,
     prevQuestion,
     jumpToQuestion,
-    toggleFlag,
     submitExam,
   } = useExamEngine({ examId: examId as string, mode: 'test' });
 
@@ -150,17 +145,17 @@ export default function TestMode() {
                       <label
                         key={index}
                         className={`w-full p-4 text-left border-2 rounded-lg transition flex items-center gap-4 ${
-                          answers[currentQuestionIndex] === index
+                          answers[currentQuestion.id] === index
                             ? 'border-primary bg-primary/5'
                             : 'border-gray-300 hover:border-primary'
                         }`}
                       >
                         <input
                           type="radio"
-                          name={`question-${currentQuestionIndex}`}
+                          name={`question-${currentQuestion.id}`}
                           value={index}
-                          checked={answers[currentQuestionIndex] === index}
-                          onChange={() => selectAnswer(currentQuestionIndex, index)}
+                          checked={answers[currentQuestion.id] === index}
+                          onChange={() => selectAnswer(currentQuestion.id, index)}
                           className="h-5 w-5 text-primary border-gray-300 focus:ring-primary"
                         />
                         <span className="text-black">{String(option)}</span>
@@ -203,14 +198,14 @@ export default function TestMode() {
               <div className="bg-card-bg border border-gray-200 rounded-xl p-6 sticky top-6">
                 <h3 className="font-semibold text-black mb-4">Questions</h3>
                 <div className="grid grid-cols-5 lg:grid-cols-4 gap-2">
-                  {questions.map((_q: unknown, index: number) => (
+                  {questions.map((q, index) => (
                     <button
                       key={index}
                       onClick={() => jumpToQuestion(index)}
                       className={`w-10 h-10 rounded-lg font-semibold transition ${
                         currentQuestionIndex === index
                           ? 'bg-primary text-white'
-                          : answers[index] !== undefined
+                          : answers[q.id] !== undefined
                           ? 'bg-green-100 text-green-700 border border-green-300'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                       }`}
