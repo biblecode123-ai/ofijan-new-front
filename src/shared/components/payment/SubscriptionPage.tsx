@@ -587,10 +587,10 @@ export default function SubscriptionPage() {
             </div>
           </div>
           <Link
-            href="/student/premium/dashboard"
+            href="/"
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-primary rounded-xl font-bold text-sm hover:scale-105 transition shadow-lg"
           >
-            Go to Dashboard <ChevronRight className="w-4 h-4" />
+            Go to Home <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
 
@@ -1131,10 +1131,10 @@ export default function SubscriptionPage() {
         </div>
 
         <Link
-          href="/student/dashboard"
+          href="/"
           className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition shadow-lg shadow-primary/20"
         >
-          Go to Dashboard <ChevronRight className="w-4 h-4" />
+          Go to Home <ChevronRight className="w-4 h-4" />
         </Link>
       </div>
     );

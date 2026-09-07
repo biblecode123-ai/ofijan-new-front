@@ -251,10 +251,10 @@ const ExamModeSelection: React.FC = () => {
                 Browse All Exams
               </Link>
               <Link 
-                href="/student/dashboard" 
+                href="/" 
                 className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
               >
-                Back to Dashboard
+                Back to Home
               </Link>
             </div>
           </div>

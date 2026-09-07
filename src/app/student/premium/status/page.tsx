@@ -286,10 +286,10 @@ export default function PaymentStatusPage() {
                   </p>
                   <div className="flex gap-4 justify-center">
                     <button
-                      onClick={() => router.push('/student/dashboard')}
+                      onClick={() => router.push('/')}
                       className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
                     >
-                      Go to Dashboard
+                      Go to Home
                     </button>
                     <button
                       onClick={() => router.push('/student/exam')}

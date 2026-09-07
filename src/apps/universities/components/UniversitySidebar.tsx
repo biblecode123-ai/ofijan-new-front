@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { cn } from '@shared/components/ui/utils';
 
 const navItems = [
-  { label: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
+  { label: 'Home', path: '/', icon: LayoutDashboard },
   { label: 'Study Plan', path: '/student/study-plan', icon: BookOpen },
   { label: 'Exams', path: '/student/exam', icon: Brain },
   { label: 'Universities', path: '/student/universities', icon: GraduationCap },

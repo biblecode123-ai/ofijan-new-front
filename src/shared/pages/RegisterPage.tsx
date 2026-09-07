@@ -130,7 +130,7 @@ export default function RegisterPage() {
                   if (user) {
                     localStorage.setItem('user', JSON.stringify(user));
                     login(token, user);
-                    router.replace('/student/dashboard');
+                    router.replace('/');
                     return;
                   }
                 }
@@ -211,7 +211,7 @@ export default function RegisterPage() {
       } else if (data.token && typeof data.token === 'string') {
         localStorage.setItem('token', data.token);
       }
-      router.replace('/student/dashboard');
+      router.replace('/');
     } catch {
       setError('Network error. Please try again.');
     } finally {
