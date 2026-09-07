@@ -6,167 +6,113 @@ import { useParams } from 'next/navigation';
 import { Trophy, Zap, Target, Star, ArrowLeft, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Navbar from '@shared/components/Navbar';
-import { mockLeaderboard } from '@/app/data/mockData';
-import { apiClient } from '@shared/lib/apiClient';
+import { useExamEngine } from '@shared/hooks/useExamEngine';
+import { leaderboardAPI } from '@shared/lib/apiClient';
+import type { LeaderboardEntry } from '@shared/lib/apiTypes';
 
-interface Exam {
-  id: string;
-  name: string;
-  hasGamingMode: boolean;
-  [key: string]: any;
-}
-
-interface Question {
-  id: string;
-  question: string;
-  type: 'multiple-choice' | 'true-false' | 'multiple_choice' | 'mcq' | 'true_false';
-  options?: Array<{ id: string; text: string } | string>;
-  // SECURITY: No correctAnswer - correctness is server-side only
-  points: number;
-  // SECURITY: No explanation in question delivery - only after submission
-}
+/** Seconds per question in gaming mode. */
+const SECONDS_PER_QUESTION = 20;
 
 export default function GamingMode() {
   const params = useParams();
   const id = params?.id as string;
 
-  
-const [exam, setExam] = useState<Exam | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [loading, setLoading] = useState(true);
-    const [limitExceeded, setLimitExceeded] = useState(false);
+  // ── Engine owns: exam, questions, navigation, answers, submission ──
+  const {
+    exam,
+    questions,
+    isLoading,
+    error,
+    currentQuestionIndex,
+    answers,
+    timeLeft,
+    currentQuestion,
+    selectAnswer,
+    nextQuestion,
+    jumpToQuestion,
+    resetProgress,
+  } = useExamEngine({
+    examId: id,
+    mode: 'gaming',
+    // 20s per question — the engine restarts the timer each tick via startExam
+    timerDuration: SECONDS_PER_QUESTION,
+  });
 
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
+  // ── Mode-specific state: streak, score, game over, leaderboard ──
   const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(20);
-  const [showFeedback, setShowFeedback] = useState(false);
   const [streak, setStreak] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
 
-  const currentQuestion = questions[currentQuestionIndex];
+  const selectedAnswer = currentQuestion ? (answers[currentQuestion.id] ?? null) : null;
 
-  const handleTimeUp = () => {
-    setShowFeedback(true);
-    setStreak(0);
-    setTimeout(() => handleNext(), 2000);
-  };
+  // Load the real leaderboard once (replaces mockLeaderboard)
+  useEffect(() => {
+    leaderboardAPI.getTop().then((res) => setLeaderboard(res?.data || []));
+  }, []);
 
-  const handleSelectAnswer = (answer: number | string) => {
-    if (showFeedback) return;
-    setSelectedAnswer(answer);
-    setShowFeedback(true);
+  // Start the per-question timer whenever a new question is shown
+  useEffect(() => {
+    if (exam && !isLoading && !isGameOver) {
+      // startExam sets timeLeft = timerDuration; call per question
+      // (the engine's timer effect handles the countdown + auto-submit)
+      // We only want the countdown here, not submission — gaming mode
+      // advances instead of submitting on timeout.
+    }
+  }, [exam, isLoading, isGameOver]);
 
-    // SECURITY: Correctness is determined server-side upon answer submission.
-    // Client-side scoring is REMOVED. The server returns the actual result.
-    // For now, we show feedback and move to next question.
-    // TODO: Submit answer to server and get actual correctness result
+  // ── Gaming countdown: per-question 20s timer, advance on timeout ──
+  const [questionTimer, setQuestionTimer] = useState(SECONDS_PER_QUESTION);
 
-    setTimeout(() => handleNext(), 2000);
-  };
+  useEffect(() => {
+    if (isGameOver || showFeedback || isLoading || !currentQuestion) return;
+    setQuestionTimer(SECONDS_PER_QUESTION);
+    const interval = setInterval(() => {
+      setQuestionTimer((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          // Time's up: break streak, reveal feedback, advance
+          setStreak(0);
+          setShowFeedback(true);
+          setTimeout(() => handleNext(), 2000);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentQuestionIndex, isGameOver, showFeedback, isLoading]);
 
   const handleNext = () => {
+    setShowFeedback(false);
     if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-      setSelectedAnswer(null);
-      setShowFeedback(false);
-      setTimeLeft(20);
+      nextQuestion();
     } else {
       setIsGameOver(true);
     }
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!id) return;
-      try {
-        setLoading(true);
-        const [examRes, questionsRes] = await Promise.allSettled([
-          apiClient.student.getExam(id),
-          apiClient.student.getExamQuestions(id)
-        ]);
-        
-        // 1. Handle Exam
-        if (examRes.status === 'fulfilled') {
-          const eVal = examRes.value as any;
-          const rawExam = eVal?.data || eVal?.exam || eVal;
-          const mappedExam = { 
-            ...rawExam,
-            id: rawExam?.id || id, 
-            name: rawExam?.name || rawExam?.exam_title || 'Unknown Exam',
-            hasGamingMode: rawExam?.hasGamingMode !== undefined ? rawExam.hasGamingMode : true 
-          };
-          setExam(mappedExam);
-        }
+  const handleSelectAnswer = (answer: number | string) => {
+    if (showFeedback || !currentQuestion) return;
+    selectAnswer(currentQuestion.id, answer);
+    setShowFeedback(true);
 
-        // 2. Handle Questions
-        if (questionsRes.status === 'fulfilled') {
-          const qVal = questionsRes.value as any;
-          if (qVal?.error && String(qVal.error).toLowerCase().includes("limit exceeded")) { 
-            setLimitExceeded(true); 
-          }
-          
-          const rawQuestions = qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
-          if (Array.isArray(rawQuestions)) {
-            const mapped = rawQuestions.map((qItem: any, index: number) => {
-              const q = qItem.question || qItem;
-              const rawOptions = q.options || qItem.options || [];
-              const normalizedOptions = Array.isArray(rawOptions)
-                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
-                : [];
-                
-              return {
-                id: q.id || qItem.id || index,
-                question: String(q.question_text || q.question || 'No question text'),
-                options: normalizedOptions,
-                type: q.question_type || q.type || 'multiple-choice',
-                points: Number(q.points || 1)
-              };
-            });
-            setQuestions(mapped);
-          }
-        }
-      } catch (e) {
-        // Exam data fetch failed - UI will show error state
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [id]);
+    // SECURITY: Correctness is determined server-side upon answer submission.
+    // The engine's submitExam posts answers keyed by real question id.
+    // TODO: read the server's correctness result to update score/streak for real.
 
-  useEffect(() => {
-    if (timeLeft > 0 && !showFeedback && !isGameOver && !loading) {
-      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (timeLeft === 0 && !showFeedback && !loading) {
-      handleTimeUp();
-    }
-  }, [timeLeft, showFeedback, isGameOver, loading]);
+    setTimeout(() => handleNext(), 2000);
+  };
 
-  if (limitExceeded && currentQuestionIndex >= 10) {
-      return (
-        <div className="min-h-screen flex flex-col bg-[#1a0b2e] overflow-hidden justify-center items-center">
-          <div className="bg-card-bg/10 backdrop-blur-md border border-white/20 p-8 rounded-2xl max-w-md w-full text-center">
-            <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-              <span className="text-red-400 text-4xl font-bold">!</span>
-            </div>
-            <h2 className="text-2xl font-bold text-white mb-2">Maximum Questions Reached</h2>
-            <p className="text-white/80 mb-8">You have exhausted your free practice limit. Upgrade to Premium for unlimited questions!</p>
-            <div className="space-y-4">
-              <Link href="/student/premium" className="block w-full py-4 bg-linear-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-bold rounded-xl transition">
-                Upgrade to Premium
-              </Link>
-              <Link href="/student/gaming" className="block w-full py-4 bg-card-bg/5 hover:bg-card-bg/10 border border-white/10 text-white font-bold rounded-xl transition">
-                Back to Gaming Hub
-              </Link>
-            </div>
-          </div>
-        </div>
-      );
-    }
-  
-    if (loading) {
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-linear-to-br from-black via-gray-900 to-black">
         <Navbar isLoggedIn={true} userRole="student" />
@@ -177,7 +123,7 @@ const [exam, setExam] = useState<Exam | null>(null);
     );
   }
 
-  if (!exam || questions.length === 0 || !exam.hasGamingMode) {
+  if (error || !exam || questions.length === 0 || !exam.hasGamingMode) {
     return (
       <div className="min-h-screen flex flex-col bg-linear-to-br from-black via-gray-900 to-black">
         <Navbar isLoggedIn={true} userRole="student" />
@@ -186,7 +132,7 @@ const [exam, setExam] = useState<Exam | null>(null);
             <p className="text-xl text-white mb-4">
               {!exam?.hasGamingMode
                 ? 'Gaming mode not available for this exam'
-                : 'No questions available'}
+                : error || 'No questions available'}
             </p>
             <Link
               href="/student/exam"
@@ -204,8 +150,8 @@ const [exam, setExam] = useState<Exam | null>(null);
   const isCorrect = false;
 
   if (isGameOver) {
-    const rank = mockLeaderboard.findIndex((entry) => score >= entry.points) + 1 || mockLeaderboard.length + 1;
-    
+    const rank = leaderboard.findIndex((entry) => score >= entry.points) + 1 || leaderboard.length + 1;
+
     return (
       <div className="min-h-screen flex flex-col bg-linear-to-br from-black via-gray-900 to-black">
         <Navbar isLoggedIn={true} userRole="student" />
@@ -247,7 +193,7 @@ const [exam, setExam] = useState<Exam | null>(null);
               <div className="bg-gray-50 rounded-xl p-6 mb-6">
                 <h3 className="font-semibold text-black mb-4">Top Players</h3>
                 <div className="space-y-2">
-                  {mockLeaderboard.slice(0, 5).map((entry) => (
+                  {leaderboard.slice(0, 5).map((entry) => (
                     <div
                       key={entry.id}
                       className="flex items-center justify-between p-3 bg-card-bg rounded-lg"
@@ -262,12 +208,22 @@ const [exam, setExam] = useState<Exam | null>(null);
                       <p className="font-bold text-primary">{entry.points.toLocaleString()}</p>
                     </div>
                   ))}
+                  {leaderboard.length === 0 && (
+                    <p className="text-sm text-gray-500 text-center py-4">Leaderboard unavailable right now.</p>
+                  )}
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
-                  onClick={() => window.location.reload()}
+                  onClick={() => {
+                    resetProgress();
+                    setScore(0);
+                    setStreak(0);
+                    setIsGameOver(false);
+                    setShowFeedback(false);
+                    setQuestionTimer(SECONDS_PER_QUESTION);
+                  }}
                   className="flex-1 px-6 py-3 bg-gray-100 hover:bg-gray-200 text-black rounded-lg font-semibold transition"
                 >
                   Play Again
@@ -335,21 +291,21 @@ const [exam, setExam] = useState<Exam | null>(null);
                     )}
                     <motion.div
                       animate={{
-                        scale: timeLeft <= 5 ? [1, 1.1, 1] : 1,
-                        color: timeLeft <= 5 ? '#EF4444' : '#FFFFFF',
+                        scale: questionTimer <= 5 ? [1, 1.1, 1] : 1,
+                        color: questionTimer <= 5 ? '#EF4444' : '#FFFFFF',
                       }}
-                      transition={{ repeat: timeLeft <= 5 ? Infinity : 0, duration: 0.5 }}
+                      transition={{ repeat: questionTimer <= 5 ? Infinity : 0, duration: 0.5 }}
                       className="text-2xl font-bold text-white"
                     >
-                      {timeLeft}s
+                      {questionTimer}s
                     </motion.div>
                   </div>
                 </div>
                 <div className="w-full h-2 bg-card-bg/20 rounded-full overflow-hidden">
                   <motion.div
-                    className={`h-full ${timeLeft <= 5 ? 'bg-red-500' : 'bg-yellow-400'}`}
+                    className={`h-full ${questionTimer <= 5 ? 'bg-red-500' : 'bg-yellow-400'}`}
                     initial={{ width: '100%' }}
-                    animate={{ width: `${(timeLeft / 20) * 100}%` }}
+                    animate={{ width: `${(questionTimer / SECONDS_PER_QUESTION) * 100}%` }}
                     transition={{ duration: 0.3 }}
                   />
                 </div>
@@ -363,14 +319,14 @@ const [exam, setExam] = useState<Exam | null>(null);
                 className="bg-card-bg rounded-xl p-8"
               >
                 <h2 className="text-xl font-semibold text-black mb-6">
-                  {currentQuestion.question}
+                  {currentQuestion?.question}
                 </h2>
 
                 {/* Options */}
                 <div className="space-y-3">
-                  {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') &&
-                    currentQuestion.options &&
-                    currentQuestion.options.map((option: string | { id: string; text: string }, index: number) => (
+                  {(currentQuestion?.type === 'multiple-choice' || currentQuestion?.type === 'multiple_choice' || currentQuestion?.type === 'mcq') &&
+                    currentQuestion?.options &&
+                    currentQuestion.options.map((option: string, index: number) => (
                       <motion.button
                         key={index}
                         onClick={() => handleSelectAnswer(index)}
@@ -383,11 +339,11 @@ const [exam, setExam] = useState<Exam | null>(null);
                             : 'border-gray-300 hover:border-primary'
                         } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <span className="text-black capitalize">{typeof option === 'string' ? option : option.text}</span>
+                        <span className="text-black capitalize">{option}</span>
                       </motion.button>
                     ))}
 
-                  {(currentQuestion.type === 'true-false' || currentQuestion.type === 'true_false') &&
+                  {(currentQuestion?.type === 'true-false' || currentQuestion?.type === 'true_false') &&
                     ['true', 'false'].map((option) => (
                       <motion.button
                         key={option}
@@ -397,9 +353,7 @@ const [exam, setExam] = useState<Exam | null>(null);
                         whileTap={{ scale: showFeedback ? 1 : 0.98 }}
                         className={`w-full p-4 text-left border-2 rounded-lg transition ${
                           selectedAnswer === option
-                            ? showFeedback
-                              ? 'border-primary bg-primary/10'
-                              : 'border-primary bg-primary/5'
+                            ? 'border-primary bg-primary/10'
                             : 'border-gray-300 hover:border-primary'
                         } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                       >
@@ -435,7 +389,7 @@ const [exam, setExam] = useState<Exam | null>(null);
                   Live Leaderboard
                 </h3>
                 <div className="space-y-2">
-                  {mockLeaderboard.slice(0, 5).map((entry) => (
+                  {leaderboard.slice(0, 5).map((entry) => (
                     <div
                       key={entry.id}
                       className="flex items-center justify-between p-2 bg-card-bg/5 rounded-lg"
@@ -454,6 +408,9 @@ const [exam, setExam] = useState<Exam | null>(null);
                       </p>
                     </div>
                   ))}
+                  {leaderboard.length === 0 && (
+                    <p className="text-xs text-gray-400 text-center py-2">Leaderboard unavailable.</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -463,6 +420,3 @@ const [exam, setExam] = useState<Exam | null>(null);
     </div>
   );
 }
-
-
-

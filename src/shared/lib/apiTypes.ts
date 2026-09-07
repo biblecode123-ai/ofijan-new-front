@@ -104,6 +104,7 @@ export interface Exam {
   password?: string;
   exam_type?: string;
   pass_mark?: number;
+  hasGamingMode?: boolean;
   created_at?: string;
   createdBy?: User;
 }
