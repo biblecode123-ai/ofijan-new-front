@@ -16,6 +16,7 @@ export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -174,6 +175,12 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -184,6 +191,7 @@ export default function RegisterPage() {
           fullName: name,
           email: email.trim().toLowerCase(),
           password,
+          password_confirmation: confirmPassword,
           // Optional profile-at-signup: send stable ids (and names as a
           // fallback) so the new student's department/university are set
           // immediately — no second trip to /student/profile required.
@@ -433,6 +441,40 @@ export default function RegisterPage() {
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <label htmlFor="confirmPassword" className="text-xs font-medium text-gray-700">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  id="confirmPassword"
+                  type={showPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={`w-full pl-10 pr-10 py-2 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-gray-900 placeholder-gray-400 transition-all duration-300 text-xs ${
+                    confirmPassword && confirmPassword !== password
+                      ? 'border-red-300 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                  }`}
+                  placeholder="Re-enter your password"
+                  required
+                />
+                {confirmPassword && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                    {confirmPassword === password ? (
+                      <CheckCircle className="w-4 h-4 text-green-500" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-red-400" />
+                    )}
+                  </span>
+                )}
+              </div>
+              {confirmPassword && confirmPassword !== password && (
+                <p className="text-[11px] text-red-500">Passwords do not match.</p>
+              )}
+            </div>
+
             {/* Optional profile-at-signup: department (with exam-category tabs) + university */}
             <div className="pt-1">
               <div className="flex items-center gap-2">
@@ -519,7 +561,7 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={isLoading || !name || !email || !password || !agreedToTerms}
+              disabled={isLoading || !name || !email || !password || !confirmPassword || !agreedToTerms}
               className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-semibold text-xs shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]"
             >
               {isLoading ? (

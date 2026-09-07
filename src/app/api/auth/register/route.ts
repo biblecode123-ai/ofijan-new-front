@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       telegramUsername,
       preferredCategories,
       password,
+      password_confirmation,
       // Optional profile-at-signup fields. Ids are the stable source of truth
       // (survive backend renames); names are kept as a fallback, mirroring the
       // /student/profile update payload.
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
         name: fullName,
         email,
         password,
+        password_confirmation,
         telegram_username: telegramUsername,
         phone_number: phone,
         role: "student",
