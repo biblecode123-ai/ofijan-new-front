@@ -209,7 +209,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
         </div>
       </div>
       <Footer />
-    </div>
+    </div> 
   );
 }
 
