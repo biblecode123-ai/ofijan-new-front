@@ -50,6 +50,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   'grade-12': 'from-purple-500 to-violet-500',
   'coc': 'from-amber-500 to-yellow-500',
   'gat': 'from-indigo-500 to-blue-500',
+  'freshman-exam': 'from-teal-500 to-cyan-500',
+  'job-exam': 'from-rose-500 to-pink-500',
 };
 
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
