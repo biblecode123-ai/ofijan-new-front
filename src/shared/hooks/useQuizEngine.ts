@@ -36,13 +36,43 @@ interface UseQuizEngineOptions {
   onSubmitted?: (attemptId: string) => void;
 }
 
-interface PendingAnswer {
-  questionId: number;
-  selectedOptionId: number;
+/**
+ * Normalized question shape used by the player UI.
+ *
+ * The backend returns { id, order_number, options: [{ id, label, text }] }
+ * (QuizService::questionsPayload); we normalize once at fetch time so the
+ * rest of the app speaks a single contract.
+ */
+export interface QuizPlayerQuestion {
+  question_id: number;
+  question_text: string;
+  question_type: string;
+  position: number;
+  options: { option_id: number; option_text: string }[];
+}
+
+/** Normalize the backend questions payload into the player contract. */
+export function normalizeQuestions(raw: unknown): QuizPlayerQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((q: any, i: number) => ({
+      question_id: Number(q?.id ?? q?.question_id ?? 0),
+      question_text: String(q?.question_text ?? ""),
+      question_type: String(q?.question_type ?? "mcq"),
+      position: Number(q?.order_number ?? q?.position ?? i + 1),
+      options: Array.isArray(q?.options)
+        ? q.options.map((o: any, j: number) => ({
+            option_id: Number(o?.id ?? o?.option_id ?? j),
+            option_text: String(o?.text ?? o?.option_text ?? ""),
+          }))
+        : [],
+    }))
+    .filter(q => q.question_id > 0);
 }
 
 export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineOptions) {
   const [attempt, setAttempt] = useState<QuizEngineAttempt | null>(null);
+  const [questions, setQuestions] = useState<QuizPlayerQuestion[]>([]);
   const [status, setStatus] = useState<QuizEngineStatus>("loading");
   const [error, setError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -55,7 +85,6 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
   // Refs that must not recreate the ticker / cause duplicate sends.
   const attemptRef = useRef<QuizEngineAttempt | null>(null);
   const answersRef = useRef<Record<number, number>>({});
-  const pendingQueueRef = useRef<PendingAnswer[]>([]);
   const submittingRef = useRef(false);
   const expiredRef = useRef(false);
   const sessionTokenRef = useRef<string | null>(null);
@@ -134,7 +163,6 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     const onOffline = () => setOffline(true);
     const onOnline = () => {
       setOffline(false);
-      void flushQueue();
     };
     setOffline(typeof navigator !== "undefined" && navigator.onLine === false);
     window.addEventListener("offline", onOffline);
@@ -155,21 +183,6 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     }
   }, [lsAnswersKey]);
 
-  const flushQueue = useCallback(async () => {
-    const queue = pendingQueueRef.current;
-    if (queue.length === 0 || !attemptRef.current) return;
-    pendingQueueRef.current = [];
-    for (const item of queue) {
-      try {
-        await quizEngineApi.saveAnswer(attemptRef.current.id, item.questionId, item.selectedOptionId);
-      } catch {
-        // Re-queue anything that still fails; it will be retried on the next
-        // reconnect or before final submission.
-        pendingQueueRef.current.push(item);
-        break;
-      }
-    }
-  }, []);
 
   /** Load (or re-load) the attempt from the server — the ONLY source of truth. */
   const load = useCallback(async (): Promise<QuizEngineAttempt | null> => {
@@ -180,6 +193,10 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
       const data = res?.data ?? (res as unknown as QuizEngineAttempt);
       attemptRef.current = data;
       setAttempt(data);
+
+      // Normalize the backend's raw question payload (id / order_number /
+      // options[{id,text}]) into the player contract once, at the boundary.
+      setQuestions(normalizeQuestions((data as unknown as { questions?: unknown }).questions));
 
       if (data.status === "submitted") {
         setStatus("submitted");
@@ -272,6 +289,11 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
         : "critical";
 
   // ── Answer selection ─────────────────────────────────────────────────────
+  //
+  // IMPORTANT: answers are LOCAL-ONLY until final submission. The backend's
+  // quiz contract is submit-all-at-once — POSTing to /submit mid-quiz would
+  // finalize and grade the attempt (and award XP) on the first click.
+  // localStorage mirrors the map for refresh/offline recovery.
   const selectAnswer = useCallback((questionId: number, selectedOptionId: number) => {
     const current = answersRef.current;
     if (current[questionId] === selectedOptionId) return;
@@ -279,19 +301,6 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     answersRef.current = next;
     setAnswers(next);
     persistAnswers(next);
-
-    const attempt = attemptRef.current;
-    if (!attempt) return;
-
-    if (navigator.onLine) {
-      // Fire-and-forget background auto-save; failures go to the offline queue.
-      quizEngineApi.saveAnswer(attempt.id, questionId, selectedOptionId).catch(() => {
-        pendingQueueRef.current.push({ questionId, selectedOptionId });
-        setOffline(true);
-      });
-    } else {
-      pendingQueueRef.current.push({ questionId, selectedOptionId });
-    }
   }, [persistAnswers]);
 
   const doSubmit = useCallback(async (fromExpiry = false) => {
@@ -302,20 +311,17 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     setSubmitting(true);
     setSubmitError(null);
 
-    // Best-effort: flush any queued offline answers before final submission.
-    if (navigator.onLine && pendingQueueRef.current.length > 0) {
-      await flushQueue();
-    }
+    // Build the full answer list from the authoritative local map and submit
+    // it in ONE request — the only path that grades the attempt. Skipped
+    // questions are simply absent (the backend counts them as skipped).
+    const answerList = Object.entries(answersRef.current).map(([questionId, selectedOptionId]) => ({
+      question_id: Number(questionId),
+      selected_option_id: selectedOptionId,
+    }));
 
     try {
-      await quizEngineApi.submit(attempt.id);
-      if (fromExpiry) {
-        // The backend marks an expired attempt as STATUS_EXPIRED; treat the
-        // auto-submission as complete and head to the result page.
-        setStatus("submitted");
-      } else {
-        setStatus("submitted");
-      }
+      await quizEngineApi.submit(attempt.id, answerList);
+      setStatus("submitted");
       onSubmittedRef.current?.(attempt.id);
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : "Failed to submit quiz");
@@ -324,7 +330,7 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
       setSubmitting(false);
       setExpiredOverlay(false);
     }
-  }, [flushQueue, status]);
+  }, [status]);
 
   const retry = useCallback(() => {
     void load();
@@ -332,6 +338,8 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
 
   return {
     attempt,
+    /** Normalized player questions — the single contract the UI consumes. */
+    questions,
     status,
     error,
     answers,

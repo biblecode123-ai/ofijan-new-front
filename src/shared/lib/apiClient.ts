@@ -1942,9 +1942,13 @@ export const quizEngineApi = {
   start: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
   resume: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
   getAttempt: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}`),
-  saveAnswer: (attemptId: string, questionId: number, selectedOptionId: number) =>
-    fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers: [{ question_id: questionId, selected_option_id: selectedOptionId }] }) }),
-  submit: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST' }),
+  /**
+   * Submit the attempt. The backend grades and finalizes in ONE call —
+   * answers are sent here, never progressively (progressive posting to
+   * /submit would finalize the attempt on the first answer).
+   */
+  submit: (attemptId: string, answers: { question_id: number; selected_option_id: number }[] = []) =>
+    fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
   getResult: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/result`),
   leagues: () => fetchAPI('/leagues'),
   joinLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/participants`, { method: 'POST' }),

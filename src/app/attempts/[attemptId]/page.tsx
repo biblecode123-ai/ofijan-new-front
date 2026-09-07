@@ -32,7 +32,7 @@ export default function AttemptPlayerPage() {
   const { isLoggedIn, isLoading } = useAuth();
 
   const {
-    attempt, status, error, answers, remainingSeconds, warningLevel,
+    attempt, questions: engineQuestions, status, error, answers, remainingSeconds, warningLevel,
     offline, submitting, submitError, expiredOverlay,
     selectAnswer, submit, retry,
   } = useQuizEngine(attemptId, {
@@ -43,6 +43,19 @@ export default function AttemptPlayerPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
 
+  // Warn before closing/refreshing mid-quiz (the attempt itself survives on
+  // the server and resumes — this only prevents accidental data loss).
+  useEffect(() => {
+    if (status !== "in_progress") return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "Your quiz is still in progress. Are you sure you want to leave?";
+      return e.returnValue;
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [status]);
+
   // If the student isn't authenticated the API will 401 — bounce to login.
   useEffect(() => {
     if (!isLoading && !isLoggedIn && attemptId) {
@@ -50,9 +63,11 @@ export default function AttemptPlayerPage() {
     }
   }, [isLoading, isLoggedIn, attemptId, router]);
 
-  // Memoised so the useCallback below keeps a stable dependency — the fallback
-  // `[]` literal would otherwise be a fresh reference on every render.
-  const questions = useMemo(() => attempt?.questions ?? [], [attempt]);
+  // The hook normalizes the backend payload once; keep the sorted view memoized.
+  const questions = useMemo(
+    () => [...engineQuestions].sort((a, b) => a.position - b.position),
+    [engineQuestions],
+  );
   const totalQuestions = questions.length;
   const answeredCount = questions.filter(q => answers[q.question_id] !== undefined).length;
   // Clamp so a stale index (e.g. after refresh) never overflows the list.
