@@ -348,4 +348,4 @@ const AIExplanationCard: React.FC<AIExplanationCardProps> = ({
   );
 };
 
-export default AIExplanationCard;
+export default React.memo(AIExplanationCard);

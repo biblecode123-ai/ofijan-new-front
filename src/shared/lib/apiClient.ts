@@ -426,19 +426,23 @@ export const authAPI: AuthAPI = {
             // SECURITY: Student-facing endpoint NEVER returns answer keys.
             // The backend strips is_correct, answer, and explanation for non-admin users.
             // We ONLY expose question text, options (text only), and metadata.
-            return {
-              id: String(qItem.id || q.id || index),
-              examId: String(id),
-              type: q.question_type || 'multiple-choice',
-              question: q.question_text || 'No question text provided',
-              options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => ({
-                id: opt.id,
-                text: opt.option_text || opt,
-              })) : [],
-              points: Number(qItem.points || q.points) || 1,
-              // SECURITY: No correctAnswer, no explanation, no is_correct
-              // Correctness is determined server-side upon answer submission
-            };
+              return {
+                id: String(qItem.id || q.id || index),
+                examId: String(id),
+                type: q.question_type || 'multiple-choice',
+                stem_text: q.question_text || 'No question text provided',
+                instruction_text: q.question_instruction || null,
+                context: q.context ? {
+                  type: q.context.type || 'none',
+                  title: q.context.title || null,
+                  content: q.context.content || null,
+                } : { type: 'none', title: null, content: null },
+                options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => ({
+                  id: opt.id,
+                  text: opt.option_text || opt,
+                })) : [],
+                points: Number(qItem.points || q.points) || 1,
+              };
           });
           return { data: mappedQuestions };
         }

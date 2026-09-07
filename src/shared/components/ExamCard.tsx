@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Clock, Lock, HelpCircle, Gamepad2, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -26,7 +27,7 @@ interface ExamCardProps {
   onLockedClick?: () => void;
 }
 
-export default function ExamCard({
+function ExamCard({
   exam,
   showActions = true,
   onLockedClick,
@@ -133,3 +134,7 @@ export default function ExamCard({
     </div>
   );
 }
+
+// Memoized: rendered in .map() loops on 10+ pages; skips re-render when the
+// parent's state changes but this exam's data hasn't.
+export default memo(ExamCard);

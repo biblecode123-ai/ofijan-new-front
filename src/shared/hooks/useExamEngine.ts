@@ -16,15 +16,32 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiClient } from '@shared/lib/apiClient';
-import type { Exam, Question } from '@shared/lib/apiTypes';
+import type { Exam } from '@shared/lib/apiTypes';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// --- Types ---------------------------------------------------------------
+
+/**
+ * The engine's normalized question shape. Options are flattened to strings,
+ * correctAnswer is the option index (from is_correct), and id is the real
+ * question id (numeric). Mode components render from this shape only.
+ */
+export interface EngineQuestion {
+  id: number;
+  question: string;
+  question_text: string;
+  options: string[];
+  type: string;
+  correctAnswer?: number;
+  explanation?: string;
+  points: number;
+  topic?: { id: number; topic_name: string } | null;
+}
 
 export interface ExamEngineState {
   /** The exam metadata */
   exam: Exam | null;
   /** Normalized questions for this exam */
-  questions: Question[];
+  questions: EngineQuestion[];
   /** Whether data is still loading */
   isLoading: boolean;
   /** Error message if loading failed */
@@ -58,13 +75,15 @@ export interface ExamEngineActions {
   jumpToQuestion: (index: number) => void;
   /** Toggle flag on the current question */
   toggleFlag: () => void;
+  /** Clear answers, navigation, and submitted state ("Try Again") */
+  resetProgress: () => void;
   /** Submit the exam (called by timer or user) */
   submitExam: () => Promise<any>;
 }
 
 export interface UseExamEngineReturn extends ExamEngineState, ExamEngineActions {
   /** The current question object */
-  currentQuestion: Question | null;
+  currentQuestion: EngineQuestion | null;
   /** Progress percentage (0-100) */
   progress: number;
   /** Number of answered questions */
@@ -84,14 +103,14 @@ export interface UseExamEngineOptions {
   autoSubmitOnTimeout?: boolean;
 }
 
-// ─── Hook ────────────────────────────────────────────────────────────────────
+// --- Hook --------------------------------------------------------------------
 
 export function useExamEngine(options: UseExamEngineOptions): UseExamEngineReturn {
   const { examId, mode, timerDuration, autoSubmitOnTimeout = true } = options;
 
-  // ── State ──
+  // -- State --
   const [exam, setExam] = useState<Exam | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [questions, setQuestions] = useState<EngineQuestion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | number | null>(null);
@@ -111,7 +130,7 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     isSubmittedRef.current = isSubmitted;
   }, [isSubmitted]);
 
-  // ── Data Fetching ──
+  // -- Data Fetching --
   useEffect(() => {
     if (!examId || !mode) return;
 
@@ -152,15 +171,31 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
             const normalized = rawQuestions.map((qItem: any, index: number) => {
               const q = qItem.question || qItem;
               const rawOptions = q.options || qItem.options || [];
+              const normalizedOptions = Array.isArray(rawOptions)
+                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
+                : [];
+              
+              let correctIndex = -1;
+              if (Array.isArray(rawOptions)) {
+                correctIndex = rawOptions.findIndex((opt: any) =>
+                  opt && typeof opt === 'object' &&
+                  (opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === '1' ||
+                   String(opt.is_correct).toLowerCase() === 'true'));
+              }
+
               return {
-                id: q.id || qItem.id || index,
-                question: q.question_text || q.question || 'No question text',
-                options: Array.isArray(rawOptions)
-                  ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
-                  : [],
+                id: Number(q.id || qItem.id || index + 1),
+                question_text: String(q.question_text || q.question || 'No question text'),
+                question: String(q.question_text || q.question || 'No question text'),
+                options: normalizedOptions,
                 type: q.question_type || q.type || 'multiple-choice',
+                correctAnswer: correctIndex >= 0
+                  ? correctIndex
+                  : (q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer ?? undefined)),
+                explanation: q.explanation || qItem.explanation || undefined,
                 points: Number(q.points || 1),
-              } as Question;
+                topic: q.topic || qItem.question?.topic || undefined,
+              };
             });
             setQuestions(normalized);
           }
@@ -184,7 +219,7 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     fetchExamData();
   }, [examId, mode]);
 
-  // ── Timer ──
+  // -- Timer --
   useEffect(() => {
     if (!autoSubmitOnTimeout || timeLeft <= 0 || isSubmitted) return;
 
@@ -202,7 +237,7 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     return () => clearTimeout(timer);
   }, [timeLeft, isSubmitted, autoSubmitOnTimeout]);
 
-  // ── Initialize timer when exam is active ──
+  // -- Initialize timer when exam is active --
   const startExam = useCallback(() => {
     const duration = timerDuration ?? (exam?.duration ? exam.duration * 60 : 0);
     if (duration > 0) {
@@ -210,7 +245,7 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     }
   }, [timerDuration, exam]);
 
-  // ── Navigation ──
+  // -- Navigation --
   const nextQuestion = useCallback(() => {
     setCurrentQuestionIndex((prev) => Math.min(prev + 1, questions.length - 1));
   }, [questions.length]);
@@ -225,12 +260,12 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     }
   }, [questions.length]);
 
-  // ── Answer Selection ──
+  // -- Answer Selection --
   const selectAnswer = useCallback((questionId: number, answer: number | string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
   }, []);
 
-  // ── Flag ──
+  // -- Flag --
   const toggleFlag = useCallback(() => {
     const q = questions[currentQuestionIndex];
     if (q) {
@@ -238,7 +273,16 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     }
   }, [questions, currentQuestionIndex]);
 
-  // ── Submit ──
+  // -- Reset ("Try Again") --
+  const resetProgress = useCallback(() => {
+    setAnswers({});
+    setCurrentQuestionIndex(0);
+    setFlagged({});
+    setIsSubmitted(false);
+    isSubmittedRef.current = false;
+  }, []);
+
+  // -- Submit --
   const submitExam = useCallback(async () => {
     if (isSubmittedRef.current) return null;
     setIsSubmitted(true);
@@ -268,7 +312,7 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     submitRef.current = submitExam;
   }, [submitExam]);
 
-  // ── Derived ──
+  // -- Derived --
   const currentQuestion = questions[currentQuestionIndex] ?? null;
   const progress = questions.length > 0 ? ((currentQuestionIndex + 1) / questions.length) * 100 : 0;
   const answeredCount = Object.keys(answers).length;
@@ -294,6 +338,7 @@ export function useExamEngine(options: UseExamEngineOptions): UseExamEngineRetur
     prevQuestion,
     jumpToQuestion,
     toggleFlag,
+    resetProgress,
     submitExam,
     // Derived
     currentQuestion,

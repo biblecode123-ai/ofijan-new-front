@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Flag, X, Send, Check } from 'lucide-react';
 import { studentAPI } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
@@ -19,7 +19,7 @@ interface QuestionFeedbackButtonProps {
   examAttemptId?: number;
 }
 
-export default function QuestionFeedbackButton({ questionId, examAttemptId }: QuestionFeedbackButtonProps) {
+function QuestionFeedbackButton({ questionId, examAttemptId }: QuestionFeedbackButtonProps) {
   const { isLoggedIn } = useAuth();
   const [open, setOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -132,3 +132,7 @@ export default function QuestionFeedbackButton({ questionId, examAttemptId }: Qu
     </>
   );
 }
+
+// Memoized: one instance per question inside exam modes that re-render every
+// timer tick — memo prevents the flag button from re-rendering each second.
+export default memo(QuestionFeedbackButton);

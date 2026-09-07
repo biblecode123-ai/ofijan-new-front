@@ -30,8 +30,8 @@ export default function LoginPage() {
   const API_URL = API_BASE_URL_WITH_VERSION;
 
   const redirectTo = resolveRedirect(searchParams?.get('redirect'));
-  const defaultDashboard = (premium: boolean) =>
-    premium ? '/student/premium/dashboard' : '/student/dashboard';
+  // All users — premium or not — land on the index page after login.
+  const defaultDashboard = (_premium: boolean) => '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -144,7 +144,7 @@ export default function LoginPage() {
                   if (user) {
                     localStorage.setItem('user', JSON.stringify(user));
                     auth.login(token, user);
-                    router.replace(redirectTo || '/student/dashboard');
+                    router.replace(redirectTo || '/');
                     return;
                   }
                 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Star, X, Send } from 'lucide-react';
 import { studentAPI } from '@shared/lib/apiClient';
 
@@ -12,7 +12,7 @@ interface ExamFeedbackModalProps {
   onSubmitted: () => void;
 }
 
-export default function ExamFeedbackModal({ examId, examTitle, onClose, onSubmitted }: ExamFeedbackModalProps) {
+function ExamFeedbackModal({ examId, examTitle, onClose, onSubmitted }: ExamFeedbackModalProps) {
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -106,3 +106,7 @@ export default function ExamFeedbackModal({ examId, examTitle, onClose, onSubmit
     </div>
   );
 }
+
+// Memoized: rendered conditionally inside exam modes that re-render every
+// timer tick — memo prevents the modal from re-rendering each second.
+export default memo(ExamFeedbackModal);

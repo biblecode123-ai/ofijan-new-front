@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, BookOpenText, Home, Layout, GraduationCap, FileText, Video, List, Ruler, Calendar } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { memo, useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
 
@@ -13,7 +13,7 @@ interface NavbarProps {
   userRole?: 'student' | 'admin' | 'encoder';
 }
 
-export default function Navbar({ userRole }: NavbarProps) {
+function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -108,7 +108,7 @@ export default function Navbar({ userRole }: NavbarProps) {
   ];
 
   const premiumStudentNavItems = [
-    { label: 'Dashboard', path: '/student/premium/dashboard' },
+    { label: 'Home', path: '/' },
     { label: 'Exams', path: '/student/exam' },
     { label: 'Quizzes', path: '/quizzes' },
     { label: 'Study Plan', path: '/student/study-plan', premium: true },
@@ -186,14 +186,14 @@ export default function Navbar({ userRole }: NavbarProps) {
               ) : (
                 <>
                   <Link
-                    href={pathname === '/student/dashboard' ? '/' : '/student/dashboard'}
-                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname === '/' || pathname === '/student/dashboard'
+                    href="/"
+                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname === '/'
                         ? 'text-white'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                   >
-                    {pathname === '/student/dashboard' ? 'Home' : 'Dashboard'}
-                    {(pathname === '/' || pathname === '/student/dashboard') && (
+                    Home
+                    {pathname === '/' && (
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
@@ -483,16 +483,16 @@ export default function Navbar({ userRole }: NavbarProps) {
               ) : (
                 <>
                   <Link
-                    href={pathname === '/student/dashboard' ? '/' : '/student/dashboard'}
-                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname === '/' || pathname === '/student/dashboard'
+                    href="/"
+                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname === '/'
                         ? 'text-white'
                         : 'text-gray-300 hover:text-white hover:bg-white/10'
                       }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     <Home className="w-5 h-5" />
-                    {pathname === '/student/dashboard' ? 'Home' : 'Dashboard'}
-                    {(pathname === '/' || pathname === '/student/dashboard') && (
+                    Home
+                    {pathname === '/' && (
                       <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
                     )}
                   </Link>
@@ -725,3 +725,7 @@ export default function Navbar({ userRole }: NavbarProps) {
 }
 
 
+
+// Memoized: mounted inside exam modes that re-render every timer tick — memo
+// keeps the 727-line navbar from re-rendering each second.
+export default memo(Navbar);

@@ -1,11 +1,7 @@
-import { Suspense } from "react";
-import StudentDashboardPage from "@apps/exams/pages/StudentDashboardPage";
-import StudentDashboardSkeleton from "@apps/exams/components/student-dashboard/StudentDashboardSkeleton";
- 
-export default function StudentDashboardRoute() {
-  return (
-    <Suspense fallback={<StudentDashboardSkeleton />}>
-      <StudentDashboardPage />
-    </Suspense>
-  );
+import { redirect } from "next/navigation";
+
+// The index page is the single dashboard for all users (guest, logged-in,
+// premium). This legacy route redirects there so old links still work.
+export default function StudentDashboardRedirect() {
+  redirect("/");
 }

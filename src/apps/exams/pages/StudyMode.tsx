@@ -3,16 +3,17 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2, Target, AlertTriangle, Gauge } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2, AlertTriangle, Gauge } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
-import { mockExams, mockQuestions } from '@/app/data/mockData';
-import { apiClient } from '@shared/lib/apiClient';
+import { useExamEngine } from '@shared/hooks/useExamEngine';
+import type { EngineQuestion } from '@shared/hooks/useExamEngine';
 import AIExplanationCard from '@shared/components/AIExplanationCard';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 import PremiumPromoModal from '@shared/components/PremiumPromoModal';
 import { usePremiumPromo } from '@shared/hooks/usePremiumPromo';
+import { apiClient } from '@shared/lib/apiClient';
 
 const AI_PROMPT = `# AI Question Explanation Prompt
 
@@ -58,127 +59,62 @@ INSTRUCTIONS:
 export default function StudyMode() {
   const { id } = useParams();
   const examId = Array.isArray(id) ? id[0] : id;
-  
-  const [exam, setExam] = useState<any>(null);
-  const [questions, setQuestions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [limitExceeded, setLimitExceeded] = useState(false);
 
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
+  const {
+    exam,
+    questions,
+    isLoading,
+    error,
+    currentQuestionIndex,
+    answers,
+    currentQuestion,
+    startExam,
+    selectAnswer,
+    nextQuestion,
+    resetProgress,
+  } = useExamEngine({ examId: examId as string, mode: 'study' });
+
+  useEffect(() => {
+    if (exam && !isLoading) {
+      startExam();
+    }
+  }, [exam, isLoading, startExam]);
+
   const [showFeedback, setShowFeedback] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
-  const [answers, setAnswers] = useState<Record<number, number | string | null>>({});
   const [examFinished, setExamFinished] = useState(false);
   const [questionStats, setQuestionStats] = useState<any>(null);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
   const { showPromo, dismissPromo, trackQuestionAttempt } = usePremiumPromo();
 
+  // The selected answer for the current question (option index or text),
+  // keyed by the real question id so submission maps answers correctly.
+  const selectedAnswer = currentQuestion ? (answers[currentQuestion.id] ?? null) : null;
+
+  const handleSubmit = () => {
+    if (selectedAnswer !== null) {
+      setShowFeedback(true);
+      trackQuestionAttempt();
+    }
+  };
+
+  const handleNext = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      nextQuestion();
+      setShowFeedback(false);
+    } else {
+      setExamFinished(true);
+    }
+  };
+
   // Fetch question stats when question changes
   useEffect(() => {
-    if (!examFinished && questions[currentQuestionIndex]) {
-      const q = questions[currentQuestionIndex];
-      apiClient.student.getQuestionStats(q.id).then(setQuestionStats);
+    if (!examFinished && currentQuestion) {
+      apiClient.student.getQuestionStats(currentQuestion.id).then(setQuestionStats);
     }
-  }, [currentQuestionIndex, examFinished]);
+  }, [currentQuestionIndex, examFinished, currentQuestion]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!examId) return;
-      try {
-        setLoading(true);
-        const [examRes, questionsRes] = await Promise.allSettled([
-          apiClient.student.getExam(examId),
-          apiClient.student.getExamQuestions(examId)
-        ]);
-
-        // 1. Handle Exam
-        if (examRes.status === 'fulfilled') {
-          const eVal = examRes.value as any;
-          const examData = eVal?.data || eVal?.exam || eVal;
-          setExam(examData);
-        }
-
-        // 2. Handle Questions
-        if (questionsRes.status === 'fulfilled') {
-          const qVal = questionsRes.value as any;
-          if (qVal?.error && String(qVal.error).toLowerCase().includes("limit exceeded")) { 
-            setLimitExceeded(true); 
-          }
-          
-          const rawQuestions = qVal?.data?.questions || qVal?.data || qVal?.questions || (Array.isArray(qVal) ? qVal : []);
-          if (Array.isArray(rawQuestions)) {
-            const mapped = rawQuestions.map((qItem: any, index: number) => {
-              // qItem might already be mapped by apiClient.student.getExamQuestions
-              if (qItem.correctAnswer !== undefined && Array.isArray(qItem.options) && typeof qItem.options[0] === 'string') {
-                return {
-                  ...qItem,
-                  correctAnswer: qItem.correctAnswer || 0,
-                  topic: qItem.topic || null
-                };
-              }
-              
-              const q = qItem.question || qItem;
-              const rawOptions = q.options || qItem.options || [];
-              
-              let correctIndex = -1;
-              if (Array.isArray(rawOptions)) {
-                correctIndex = rawOptions.findIndex((opt: any) => {
-                  if (!opt || typeof opt !== 'object') return false;
-                  return opt.is_correct === true || 
-                         opt.is_correct === 1 || 
-                         opt.is_correct === '1' || 
-                         String(opt.is_correct).toLowerCase() === 'true';
-                });
-              }
-
-              const normalizedOptions = Array.isArray(rawOptions)
-                ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
-                : [];
-                
-              return {
-                id: q.id || qItem.id || index,
-                question: String(q.question_text || q.question || 'No question text'),
-                options: normalizedOptions,
-                type: q.question_type || q.type || 'multiple-choice',
-                correctAnswer: correctIndex >= 0 ? correctIndex : (q.correct_answer !== undefined ? q.correct_answer : (q.correctAnswer || 0)),
-                explanation: q.explanation || qItem.explanation || 'No explanation provided.',
-                points: q.points || 1,
-                topic: q.topic || qItem.question?.topic || null
-              };
-            });
-            setQuestions(mapped);
-          }
-        }
-      } catch (e) {
-        // Exam data fetch failed - UI will show error state
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [examId]);
-
-  if (limitExceeded && currentQuestionIndex >= 10) {
-    return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
-        <Navbar isLoggedIn={true} userRole="student" />
-        <div className="flex-1 flex items-center justify-center p-4">
-          <div className="bg-card-bg rounded-xl shadow-sm border border-red-100 p-8 max-w-md w-full text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4"><span className="text-red-600 text-3xl font-bold">!</span></div>
-            <h2 className="text-2xl font-bold text-text-main mb-2">Daily Limit Reached</h2>
-            <p className="text-gray-600 mb-6">You have exhausted your daily practice limit. Upgrade to premium for unlimited access.</p>
-            <div className="space-y-3">
-              <Link href="/student/premium" className="block w-full py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition font-medium">Upgrade to Premium</Link>
-              <Link href="/student/exam" className="block w-full py-3 bg-card-bg border-2 border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg transition font-medium">Back to Exams</Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-gray-50">
         <Navbar isLoggedIn={true} userRole="student" />
@@ -189,13 +125,13 @@ export default function StudyMode() {
     );
   }
 
-  if (!exam || questions.length === 0) {
+  if (error || !exam || !currentQuestion || questions.length === 0) {
     return (
       <div className="min-h-screen flex flex-col bg-gray-50">
         <Navbar isLoggedIn={true} userRole="student" />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
-            <p className="text-xl text-gray-600 mb-4">No questions available for this exam</p>
+            <p className="text-xl text-gray-600 mb-4">{error || "No questions available for this exam"}</p>
             <Link
               href="/student/exam"
               className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition"
@@ -211,8 +147,8 @@ export default function StudyMode() {
   // ── Results screen ──────────────────────────────────────────────
   if (examFinished) {
     const totalPoints = questions.reduce((sum, q) => sum + (q.points || 1), 0);
-    const score = questions.reduce((s, q, i) => {
-      const a = answers[i];
+    const score = questions.reduce((s, q) => {
+      const a = answers[q.id];
       if (a === null || a === undefined) return s;
       const correct = q.correctAnswer;
       if (typeof correct === 'number' && a === correct) return s + (q.points || 1);
@@ -220,11 +156,11 @@ export default function StudyMode() {
       return s;
     }, 0);
     const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
-    const PASS_THRESHOLD = Number(exam?.passMark) || 60;
+    const PASS_THRESHOLD = Number(exam?.pass_mark) || 60;
     const passed = percentage >= PASS_THRESHOLD;
 
     const wrongAnswers = questions
-      .map((q, i) => ({ q, i, answer: answers[i] }))
+      .map((q, i) => ({ q, i, answer: answers[q.id] }))
       .filter(({ q, answer }) => {
         if (answer === null || answer === undefined) return true;
         const correct = q.correctAnswer;
@@ -241,11 +177,17 @@ export default function StudyMode() {
     }
     const sortedTopics = Object.entries(weakTopics).sort((a, b) => b[1].count - a[1].count);
 
-    const getOptionLabel = (q: any, answer: number | string | null): string => {
+    const getOptionLabel = (q: EngineQuestion, answer: number | string | null | undefined): string => {
       if (answer === null || answer === undefined) return 'No answer';
       if (q.type === 'true-false' || q.type === 'true_false') return String(answer);
       if (typeof answer === 'number' && q.options?.[answer] !== undefined) return String(q.options[answer]);
       return String(answer);
+    };
+
+    const handleTryAgain = () => {
+      resetProgress();
+      setExamFinished(false);
+      setShowFeedback(false);
     };
 
     return (
@@ -294,7 +236,7 @@ export default function StudyMode() {
                 <Link href="/student/exam" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition">
                   Back to Exams
                 </Link>
-                <button onClick={() => { setExamFinished(false); setCurrentQuestionIndex(0); setSelectedAnswer(null); setShowFeedback(false); setAnswers({}); }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
+                <button onClick={handleTryAgain} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
                   Try Again
                 </button>
               </div>
@@ -357,31 +299,14 @@ export default function StudyMode() {
     );
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
+  const qAny = currentQuestion as any;
   const isCorrect =
     selectedAnswer !== null &&
-    ((typeof currentQuestion.correctAnswer === 'number' &&
-      selectedAnswer === currentQuestion.correctAnswer) ||
-      (typeof currentQuestion.correctAnswer === 'string' &&
-        selectedAnswer === currentQuestion.correctAnswer));
+    qAny.correctAnswer !== undefined &&
+    selectedAnswer === qAny.correctAnswer;
 
-  const handleSubmit = () => {
-    if (selectedAnswer !== null) {
-      setAnswers(prev => ({ ...prev, [currentQuestionIndex]: selectedAnswer }));
-      setShowFeedback(true);
-      trackQuestionAttempt();
-    }
-  };
-
-  const handleNext = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-      setSelectedAnswer(null);
-      setShowFeedback(false);
-    } else {
-      setExamFinished(true);
-    }
-  };
+  const isMcq = currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq';
+  const isTrueFalse = currentQuestion.type === 'true-false' || currentQuestion.type === 'true_false';
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -467,14 +392,14 @@ export default function StudyMode() {
             </h2>
 
             {/* Multiple Choice Options */}
-            {(currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq') && currentQuestion.options && (
+            {isMcq && currentQuestion.options && (
               <div className="space-y-3">
                 {currentQuestion.options.map((option: any, index: number) => (
                   <button
                     key={index}
                     onClick={() => {
                       if (!showFeedback) {
-                        setSelectedAnswer(index);
+                        selectAnswer(currentQuestion.id, index);
                       }
                     }}
                     disabled={showFeedback}
@@ -485,19 +410,19 @@ export default function StudyMode() {
                             ? 'border-green-500 bg-green-50'
                             : 'border-red-500 bg-red-50'
                           : 'border-primary bg-primary/5'
-                        : showFeedback && index === currentQuestion.correctAnswer
+                        : showFeedback && index === qAny.correctAnswer
                         ? 'border-green-500 bg-green-50'
                         : 'border-gray-300 hover:border-primary'
                     } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-black">{String(option)}</span>
-                      {showFeedback && index === currentQuestion.correctAnswer && (
+                      {showFeedback && index === qAny.correctAnswer && (
                         <CheckCircle className="w-5 h-5 text-green-500" />
                       )}
                       {showFeedback &&
                         selectedAnswer === index &&
-                        index !== currentQuestion.correctAnswer && (
+                        index !== qAny.correctAnswer && (
                           <XCircle className="w-5 h-5 text-red-500" />
                         )}
                     </div>
@@ -507,39 +432,30 @@ export default function StudyMode() {
             )}
 
             {/* True/False Options */}
-            {(currentQuestion.type === 'true-false' || currentQuestion.type === 'true_false') && (
+            {isTrueFalse && (
               <div className="space-y-3">
                 {['true', 'false'].map((option) => (
                   <button
                     key={option}
                     onClick={() => {
                       if (!showFeedback) {
-                        setSelectedAnswer(option);
+                        selectAnswer(currentQuestion.id, option);
                       }
                     }}
                     disabled={showFeedback}
                     className={`w-full p-4 text-left border-2 rounded-lg transition ${
                       selectedAnswer === option
                         ? showFeedback
-                          ? option === currentQuestion.correctAnswer
-                            ? 'border-green-500 bg-green-50'
-                            : 'border-red-500 bg-red-50'
+                          ? 'border-green-500 bg-green-50'
                           : 'border-primary bg-primary/5'
-                        : showFeedback && option === currentQuestion.correctAnswer
-                        ? 'border-green-500 bg-green-50'
                         : 'border-gray-300 hover:border-primary'
                     } ${showFeedback ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-black capitalize">{String(option)}</span>
-                      {showFeedback && option === currentQuestion.correctAnswer && (
+                      {showFeedback && selectedAnswer === option && (
                         <CheckCircle className="w-5 h-5 text-green-500" />
                       )}
-                      {showFeedback &&
-                        selectedAnswer === option &&
-                        option !== currentQuestion.correctAnswer && (
-                          <XCircle className="w-5 h-5 text-red-500" />
-                        )}
                     </div>
                   </button>
                 ))}
@@ -565,8 +481,8 @@ export default function StudyMode() {
                         <h4 className="font-semibold text-black mb-2">
                           {isCorrect ? 'Correct! 🎉' : 'Incorrect'}
                         </h4>
-                        {currentQuestion.explanation && currentQuestion.explanation !== 'No explanation provided.' && (
-                          <p className="text-gray-700">{currentQuestion.explanation}</p>
+                        {qAny.explanation && qAny.explanation !== 'No explanation provided.' && (
+                          <p className="text-gray-700">{qAny.explanation}</p>
                         )}
                       </div>
                     </div>
@@ -579,30 +495,29 @@ export default function StudyMode() {
                   questionId={String(currentQuestion.id)}
                   questionText={currentQuestion.question}
                   correctAnswer={
-                    currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq'
-                      ? String(currentQuestion.options?.[currentQuestion.correctAnswer] || currentQuestion.correctAnswer)
-                      : String(currentQuestion.correctAnswer)
+                    isMcq
+                      ? String(currentQuestion.options?.[qAny.correctAnswer] || qAny.correctAnswer)
+                      : String(qAny.correctAnswer)
                   }
                   options={currentQuestion.options}
-                  explanation={explanations[currentQuestion.id]}
-                  isLoading={!!loadingIds[currentQuestion.id]}
-                  error={errors[currentQuestion.id]}
+                  explanation={explanations[String(currentQuestion.id)]}
+                  isLoading={!!loadingIds[String(currentQuestion.id)]}
+                  error={errors[String(currentQuestion.id)]}
                   onFetch={(level) => {
-                    const studentAnsStr = 
-                      (currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq')
-                        ? String(currentQuestion.options?.[Number(selectedAnswer)] || selectedAnswer)
-                        : String(selectedAnswer);
+                    const studentAnsStr = isMcq
+                      ? String(currentQuestion.options?.[Number(selectedAnswer)] || selectedAnswer)
+                      : String(selectedAnswer);
 
                     const filledPrompt = AI_PROMPT
-                      .replace(/\{\{question\}\}/g, currentQuestion.question || currentQuestion.question_text || '')
+                      .replace(/\{\{question\}\}/g, currentQuestion.question || '')
                       .replace(/\{\{options\}\}/g, (currentQuestion.options || []).join('\n'))
                       .replace(/\{\{correct_answer\}\}/g, String(
-                        currentQuestion.type === 'multiple-choice' || currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'mcq'
-                          ? currentQuestion.options?.[currentQuestion.correctAnswer] || currentQuestion.correctAnswer
-                          : currentQuestion.correctAnswer
+                        isMcq
+                          ? currentQuestion.options?.[qAny.correctAnswer] || qAny.correctAnswer
+                          : qAny.correctAnswer
                       ))
                       .replace(/\{\{student_answer\}\}/g, studentAnsStr)
-                      .replace(/\{\{subject\}\}/g, exam?.category || exam?.topic || '')
+                      .replace(/\{\{subject\}\}/g, exam?.category?.name || '')
                       .replace(/\{\{difficulty\}\}/g, 'medium')
                       .replace(/\{\{grade_level\}\}/g, '')
                       .replace(/\{\{[^}]+\}\}/g, '');
@@ -613,14 +528,14 @@ export default function StudyMode() {
                     fetchExplanation({
                       questionId: String(currentQuestion.id),
                       questionText: currentQuestion.question || '',
-                      correctAnswer: String(currentQuestion.correctAnswer || ''),
+                      correctAnswer: String(qAny.correctAnswer ?? ''),
                       studentAnswer: studentAnsStr,
                       options: currentQuestion.options,
                       level: level || 'detailed',
                       promptTemplate: filledPrompt
                     });
                   }}
-                  onClearError={() => clearError(currentQuestion.id)}
+                  onClearError={() => clearError(String(currentQuestion.id))}
                 />
 
                 {/* Option Selection Stats */}
@@ -634,7 +549,7 @@ export default function StudyMode() {
                         const count = optStat?.count || 0;
                         const total = questionStats.option_breakdown.reduce((sum: number, o: any) => sum + (o.count || 0), 0);
                         const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                        const isCorrectOpt = idx === currentQuestion.correctAnswer;
+                        const isCorrectOpt = idx === qAny.correctAnswer;
                         return (
                           <div key={idx} className="flex items-center gap-3">
                             <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
@@ -675,10 +590,9 @@ export default function StudyMode() {
             ) : (
               <button
                 onClick={handleNext}
-                disabled={currentQuestionIndex === questions.length - 1}
-                className="flex-1 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
               >
-                {currentQuestionIndex === questions.length - 1 ? 'Finished' : 'Next Question'}
+                {currentQuestionIndex === questions.length - 1 ? 'Finish' : 'Next Question'}
                 {currentQuestionIndex < questions.length - 1 && (
                   <ChevronRight className="w-5 h-5" />
                 )}
@@ -688,12 +602,12 @@ export default function StudyMode() {
 
           {currentQuestionIndex === questions.length - 1 && showFeedback && (
             <div className="mt-6 text-center">
-              <Link
-                href="/student/exam"
+              <button
+                onClick={handleNext}
                 className="inline-block px-6 py-3 bg-black hover:bg-gray-800 text-white rounded-lg font-semibold transition"
               >
-                Back to Exams
-              </Link>
+                View Results
+              </button>
             </div>
           )}
         </div>
@@ -714,6 +628,3 @@ export default function StudyMode() {
     </div>
   );
 }
-
-
-
