@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, Gamepad2, FileText, Clock, Users, Trophy } from 'lucide-react';
-import { apiClient } from '@shared/lib/apiClient';
+import { apiClient, fetchAPI } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 
@@ -29,6 +28,16 @@ interface ExamCategory {
   slug: string;
 }
 
+/**
+ * Backend-authoritative allowed modes (canonical catalog names).
+ * The mode-selection UI only ever renders modes the backend will accept;
+ * the backend independently re-validates on attempt start.
+ */
+interface AllowedModesResponse {
+  exam_id: number;
+  allowed_modes: string[];
+}
+
 interface ExamModeSelectionProps {
   examId: string;
 }
@@ -38,6 +47,8 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
   
   const [exam, setExam] = useState<Exam | null>(null);
   const [category, setCategory] = useState<ExamCategory | null>(null);
+  /** Canonical mode names from the backend; null until loaded (then fall back to category heuristic). */
+  const [allowedModes, setAllowedModes] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,6 +131,21 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
         } catch {
           // Categories are optional
         }
+
+        // Authoritative allowed modes from the backend (per-exam config or
+        // category defaults). Falls back to the category heuristic below
+        // only if this endpoint fails.
+        try {
+          const payload = await fetchAPI<AllowedModesResponse | { data: AllowedModesResponse }>(
+            `/exams/${examId}/allowed-modes`,
+          );
+          const resolved = (payload as any)?.data ?? payload;
+          if (Array.isArray(resolved?.allowed_modes) && resolved.allowed_modes.length > 0) {
+            setAllowedModes(resolved.allowed_modes);
+          }
+        } catch {
+          // Backend unavailable — fall back to category-based derivation
+        }
         
       } catch (err) {
         setError('Failed to load exam details');
@@ -133,55 +159,65 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
     }
   }, [examId]);
 
+  const MODE_CARDS: Record<string, { id: string; name: string; description: string; icon: React.ReactNode; color: string; features: string[] }> = {
+    gaming: {
+      id: 'gaming',
+      name: 'Gaming Mode',
+      description: 'Fun, interactive quiz experience with points and achievements',
+      icon: <Gamepad2 className="w-8 h-8" />,
+      color: 'purple',
+      features: ['Points system', 'Achievements', 'Leaderboards', 'Fun interactions'],
+    },
+    real_state: {
+      id: 'real-exam',
+      name: 'Real Exam Mode',
+      description: 'Official exam simulation with strict timing and conditions',
+      icon: <FileText className="w-8 h-8" />,
+      color: 'red',
+      features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only'],
+    },
+    test: {
+      id: 'test',
+      name: 'Test Mode',
+      description: 'Standard exam experience with timed conditions',
+      icon: <Clock className="w-8 h-8" />,
+      color: 'blue',
+      features: ['Timed questions', 'Immediate results', 'Score tracking', 'Review answers'],
+    },
+    study: {
+      id: 'study',
+      name: 'Study Mode',
+      description: 'Learn at your own pace with detailed feedback',
+      icon: <BookOpen className="w-8 h-8" />,
+      color: 'green',
+      features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time'],
+    },
+  };
+
   const getAvailableModes = () => {
     if (!exam) return [];
-    
+
+    // Backend-authoritative list wins whenever available. Map canonical
+    // catalog names to their UI cards so only permitted modes render.
+    if (allowedModes && allowedModes.length > 0) {
+      return allowedModes
+        .map((name) => MODE_CARDS[name])
+        .filter(Boolean);
+    }
+
+    // Fallback (endpoint unavailable): derive from the category slug.
     const modes = [];
     const categorySlug = (category?.slug || exam.category || '').toString().toLowerCase();
-    
-    // Quiz category - Gaming mode only
+
     if (categorySlug === 'quiz' || categorySlug.includes('quiz')) {
-      modes.push({
-        id: 'gaming',
-        name: 'Gaming Mode',
-        description: 'Fun, interactive quiz experience with points and achievements',
-        icon: <Gamepad2 className="w-8 h-8" />,
-        color: 'purple',
-        features: ['Points system', 'Achievements', 'Leaderboards', 'Fun interactions']
-      });
+      modes.push(MODE_CARDS.gaming);
+    } else if (categorySlug === 'real-exam' || categorySlug === 'real-exams') {
+      modes.push(MODE_CARDS.real_state);
+    } else {
+      modes.push(MODE_CARDS.test);
+      modes.push(MODE_CARDS.study);
     }
-    // Real-exam category - Real Exam mode only
-    else if (categorySlug === 'real-exam' || categorySlug === 'real-exams') {
-      modes.push({
-        id: 'real-exam',
-        name: 'Real Exam Mode',
-        description: 'Official exam simulation with strict timing and conditions',
-        icon: <FileText className="w-8 h-8" />,
-        color: 'red',
-        features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only']
-      });
-    }
-    // Other categories - Test Mode and Study Mode
-    else {
-      modes.push({
-        id: 'test',
-        name: 'Test Mode',
-        description: 'Standard exam experience with timed conditions',
-        icon: <Clock className="w-8 h-8" />,
-        color: 'blue',
-        features: ['Timed questions', 'Immediate results', 'Score tracking', 'Review answers']
-      });
-      
-      modes.push({
-        id: 'study',
-        name: 'Study Mode',
-        description: 'Learn at your own pace with detailed feedback',
-        icon: <BookOpen className="w-8 h-8" />,
-        color: 'green',
-        features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time']
-      });
-    }
-    
+
     return modes;
   };
 
