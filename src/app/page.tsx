@@ -1,21 +1,9 @@
-import { Suspense } from "react";
-import HomePage from "@apps/home/pages/HomePage";
-import HomeSkeleton from "@apps/home/components/HomeSkeleton";
-import { getHomepageDataServer } from "@shared/lib/serverApi";
-
-export const revalidate = 60;
-
-async function HomeWithData() {
-  const data = await getHomepageDataServer();
-  return <HomePage data={data} />;
-}
+import StudentDashboard from "@apps/exams/pages/StudentDashboard";
 
 export default function Home() {
   return (
     <main>
-      <Suspense fallback={<HomeSkeleton />}>
-        <HomeWithData />
-      </Suspense>
+      <StudentDashboard />
     </main>
   );
 }
