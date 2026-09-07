@@ -46,12 +46,8 @@ export default function LoginPage() {
   // Redirect immediately if already logged in
   useEffect(() => {
     if (auth?.user && !authLoading && !isLoggingIn) {
-      console.log('useEffect redirect - auth.user:', auth.user);
-      console.log('useEffect redirect - is_premium:', auth.user.is_premium);
-
       // Always redirect based on premium status, ignore URL redirect parameter
       const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
-      console.log('useEffect redirect to:', targetPath);
       router.replace(targetPath);
     }
   }, [auth, router, authLoading, defaultDashboard, isLoggingIn]);
@@ -229,19 +225,12 @@ export default function LoginPage() {
           localStorage.removeItem('remembered_email');
         }
 
-        console.log('Login response data:', data);
-        console.log('User object:', data.user);
-        console.log('is_premium value:', data.user.is_premium);
-        console.log('is_premium type:', typeof data.user.is_premium);
-
         auth.login(data.token, data.user);
 
         const isPremium = Boolean(data.user.is_premium);
-        console.log('Final isPremium:', isPremium);
 
         // Always redirect based on premium status, ignore URL redirect parameter
         const targetPath = defaultDashboard(isPremium);
-        console.log('Redirecting to:', targetPath);
         router.replace(targetPath);
       } else {
           setError('Invalid response structure from server.');
