@@ -112,7 +112,9 @@ export default function QuizPerformancePage() {
         // Quiz-only scope: the backend limits the whole overview (including
         // the accuracy-trend recent_activity) to the quiz category.
         quizEngineApi.stats({ category: "quiz" }).catch(() => null),
-        quizEngineApi.xpHistory(30),
+        // 200-item cap (backend max) so the 14-day per-day aggregation below
+        // covers active students without truncating recent days.
+        quizEngineApi.xpHistory(200),
       ]);
       if (seq !== requestSeq.current) return;
       const ov = overviewRes ? unwrap<PerformanceOverview>(overviewRes) : null;
@@ -138,6 +140,33 @@ export default function QuizPerformancePage() {
 
   const attempts = overview?.recent_activity ?? [];
   const maxAccuracy = Math.max(100, ...attempts.map((a) => (a.total > 0 ? (a.correct / a.total) * 100 : 0)));
+
+  // XP earned per local day over the last 14 days (including today).
+  // Aggregated client-side from the authoritative xp-history ledger.
+  const xpByDay = (() => {
+    const days: { date: Date; label: string; xp: number }[] = [];
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      days.push({
+        date: d,
+        label: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+        xp: 0,
+      });
+    }
+    const index = new Map<string, number>();
+    days.forEach((day, i) => index.set(day.date.toDateString(), i));
+    xpHistory.forEach((item) => {
+      const key = new Date(item.created_at).toDateString();
+      const i = index.get(key);
+      if (i !== undefined) days[i].xp += item.xp_amount;
+    });
+    return days;
+  })();
+  const maxDayXp = Math.max(1, ...xpByDay.map((d) => d.xp));
+  const xpLast14d = xpByDay.reduce((sum, d) => sum + d.xp, 0);
 
   const stat = (label: string, value: string, sub?: string, icon?: React.ReactNode, color = "text-primary") => (
     <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
@@ -270,6 +299,55 @@ export default function QuizPerformancePage() {
               <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block ml-2" /> 50–74%
               <span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block ml-2" /> &lt;50%
             </p>
+          )}
+        </section>
+
+        {/* XP earned per day — last 14 days */}
+        <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                <Zap className="w-4 h-4" />
+              </span>
+              XP Per Day
+            </h2>
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+              last 14 days · {xpLast14d} XP total
+            </span>
+          </div>
+
+          {xpLast14d === 0 ? (
+            <div className="text-center py-12">
+              <Zap className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+              <p className="text-lg font-semibold text-gray-600">No XP in the last 14 days</p>
+              <p className="text-sm text-gray-500 mt-1">
+                Play a quiz to start earning XP — your daily totals will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-end gap-1.5 h-44">
+              {xpByDay.map((day) => {
+                const height = Math.max(3, Math.round((day.xp / maxDayXp) * 100));
+                return (
+                  <div
+                    key={day.date.toDateString()}
+                    className="group relative flex-1 flex flex-col items-center justify-end"
+                    title={`${day.label}: ${day.xp} XP`}
+                  >
+                    <div className="absolute bottom-full mb-1 hidden group-hover:block bg-gray-900 text-white text-[10px] rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+                      {day.xp} XP
+                    </div>
+                    <div
+                      className={`w-full max-w-8 rounded-t-md transition-all ${day.xp > 0 ? "bg-amber-400" : "bg-gray-200"}`}
+                      style={{ height: `${day.xp > 0 ? height : 3}%` }}
+                    />
+                    <span className="text-[9px] text-gray-400 mt-1 truncate w-full text-center">
+                      {day.date.toLocaleDateString(undefined, { weekday: "short" })}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
 
