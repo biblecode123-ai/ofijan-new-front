@@ -1968,7 +1968,10 @@ export const quizEngineApi = {
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
     return fetchAPI(`/student/exam-attempts${query ? `?${query}` : ''}`);
   },
-  stats: () => fetchAPI('/student/performance/overview'),
+  stats: (params?: { category?: string }) => {
+    const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();
+    return fetchAPI(`/student/performance/overview${query ? `?${query}` : ''}`);
+  },
 };
 
 // ============================================================================

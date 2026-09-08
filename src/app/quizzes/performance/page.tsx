@@ -109,14 +109,17 @@ export default function QuizPerformancePage() {
       const [rankRes, streakRes, overviewRes, xpRes] = await Promise.all([
         quizEngineApi.me(),
         quizEngineApi.myStreak(),
-        quizEngineApi.stats(),
+        // Quiz-only scope: the backend limits the whole overview (including
+        // the accuracy-trend recent_activity) to the quiz category.
+        quizEngineApi.stats({ category: "quiz" }).catch(() => null),
         quizEngineApi.xpHistory(30),
       ]);
       if (seq !== requestSeq.current) return;
+      const ov = overviewRes ? unwrap<PerformanceOverview>(overviewRes) : null;
+      setOverview(ov);
+      if (seq !== requestSeq.current) return;
       setRank(unwrap<XpRankData>(rankRes));
       setStreak(unwrap<StreakData>(streakRes));
-      const ov = unwrap<PerformanceOverview>(overviewRes);
-      setOverview(ov);
       const xpH = unwrap<XpHistoryItem[]>(xpRes);
       setXpHistory(Array.isArray(xpH) ? xpH : []);
     } catch (e) {
