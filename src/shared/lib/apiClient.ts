@@ -1972,6 +1972,10 @@ export const quizEngineApi = {
     const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();
     return fetchAPI(`/student/performance/overview${query ? `?${query}` : ''}`);
   },
+  trends: (params?: { category?: string }) => {
+    const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();
+    return fetchAPI(`/student/performance/trends${query ? `?${query}` : ''}`);
+  },
 };
 
 // ============================================================================

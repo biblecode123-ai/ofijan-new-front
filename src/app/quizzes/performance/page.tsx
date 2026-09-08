@@ -54,6 +54,26 @@ interface PerformanceOverview {
   recent_activity: RecentAttempt[];
 }
 
+interface MonthlyTrend {
+  month: string;
+  month_label: string;
+  total_attempts: number;
+  total_questions: number;
+  total_correct: number;
+  average_score: number;
+  accuracy: number;
+}
+
+interface PerformanceTrends {
+  trends: MonthlyTrend[];
+  summary?: {
+    improving: boolean;
+    overall_change: number;
+    total_months: number;
+    current_streak: number;
+  };
+}
+
 interface XpHistoryItem {
   id: number;
   source_type: string;
@@ -89,6 +109,7 @@ export default function QuizPerformancePage() {
   const [rank, setRank] = useState<XpRankData | null>(null);
   const [streak, setStreak] = useState<StreakData | null>(null);
   const [overview, setOverview] = useState<PerformanceOverview | null>(null);
+  const [trends, setTrends] = useState<PerformanceTrends | null>(null);
   const [xpHistory, setXpHistory] = useState<XpHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -106,12 +127,13 @@ export default function QuizPerformancePage() {
     setLoading(true);
     setError(null);
     try {
-      const [rankRes, streakRes, overviewRes, xpRes] = await Promise.all([
+      const [rankRes, streakRes, overviewRes, trendsRes, xpRes] = await Promise.all([
         quizEngineApi.me(),
         quizEngineApi.myStreak(),
         // Quiz-only scope: the backend limits the whole overview (including
         // the accuracy-trend recent_activity) to the quiz category.
         quizEngineApi.stats({ category: "quiz" }).catch(() => null),
+        quizEngineApi.trends({ category: "quiz" }).catch(() => null),
         // 200-item cap (backend max) so the 14-day per-day aggregation below
         // covers active students without truncating recent days.
         quizEngineApi.xpHistory(200),
@@ -119,6 +141,8 @@ export default function QuizPerformancePage() {
       if (seq !== requestSeq.current) return;
       const ov = overviewRes ? unwrap<PerformanceOverview>(overviewRes) : null;
       setOverview(ov);
+      const tr = trendsRes ? unwrap<PerformanceTrends>(trendsRes) : null;
+      setTrends(tr);
       if (seq !== requestSeq.current) return;
       setRank(unwrap<XpRankData>(rankRes));
       setStreak(unwrap<StreakData>(streakRes));
@@ -140,6 +164,9 @@ export default function QuizPerformancePage() {
 
   const attempts = overview?.recent_activity ?? [];
   const maxAccuracy = Math.max(100, ...attempts.map((a) => (a.total > 0 ? (a.correct / a.total) * 100 : 0)));
+
+  /** Monthly accuracy aggregates (quiz-scoped). Only months with attempts render. */
+  const monthlyTrends = (trends?.trends ?? []).filter((m) => m.total_attempts > 0);
 
   // XP earned per local day over the last 14 days (including today).
   // Aggregated client-side from the authoritative xp-history ledger.
@@ -301,6 +328,59 @@ export default function QuizPerformancePage() {
             </p>
           )}
         </section>
+
+        {/* Monthly accuracy trend — aggregate view from /student/performance/trends */}
+        {monthlyTrends.length > 0 && (
+          <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </span>
+                Monthly Trend
+              </h2>
+              {trends?.summary && (
+                <span
+                  className={`text-[11px] font-bold uppercase tracking-wide px-2 py-1 rounded-full ${
+                    trends.summary.improving
+                      ? "bg-emerald-50 text-emerald-700"
+                      : trends.summary.overall_change < 0
+                        ? "bg-rose-50 text-rose-700"
+                        : "bg-gray-100 text-gray-500"
+                  }`}
+                >
+                  {trends.summary.improving
+                    ? `↑ improving +${trends.summary.overall_change}%`
+                    : trends.summary.overall_change < 0
+                      ? `↓ ${trends.summary.overall_change}%`
+                      : "no change"}
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              {monthlyTrends.map((m) => {
+                const acc = Math.round(m.accuracy);
+                const barColor = acc >= 75 ? "bg-emerald-500" : acc >= 50 ? "bg-amber-400" : "bg-rose-500";
+                return (
+                  <div key={m.month} className="flex items-center gap-3">
+                    <span className="w-16 shrink-0 text-sm font-semibold text-gray-600">{m.month_label}</span>
+                    <div className="flex-1 h-6 bg-gray-100 rounded-lg overflow-hidden">
+                      <div
+                        className={`h-full rounded-lg transition-all ${barColor}`}
+                        style={{ width: `${Math.max(2, Math.min(100, acc))}%` }}
+                      />
+                    </div>
+                    <span className="w-24 shrink-0 text-right text-sm font-bold text-gray-900">{acc}%</span>
+                    <span className="hidden sm:block w-28 shrink-0 text-right text-xs text-gray-400">
+                      {m.total_attempts} attempt{m.total_attempts !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* XP earned per day — last 14 days */}
         <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
