@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, Gamepad2, FileText, Clock } from 'lucide-react';
+import { BookOpen, Gamepad2, FileText, Clock, Lock } from 'lucide-react';
 import { apiClient, fetchAPI } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import QuizPremiumModal from '@shared/components/QuizPremiumModal';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 interface Exam {
   id: number;
@@ -91,6 +93,7 @@ const MODE_CARDS: Record<string, ModeCard> = {
 
 const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }) => {
   const router = useRouter();
+  const { user, isLoggedIn } = useAuth();
 
   const [exam, setExam] = useState<Exam | null>(null);
   const [category, setCategory] = useState<ExamCategory | null>(null);
@@ -98,6 +101,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   const [allowedModes, setAllowedModes] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showPremium, setShowPremium] = useState(false);
 
   useEffect(() => {
     const fetchExamDetails = async () => {
@@ -235,7 +239,26 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
     return modes;
   };
 
+  const isPremiumUser = !!user?.is_premium;
+
+  /**
+   * Client-side premium lock — mirrors the category pages' QuizPremiumModal
+   * pattern so non-premium users never see a Start button that the backend
+   * will reject. Gaming Mode is premium-only; premium exams lock every mode.
+   * The backend re-validates entitlement on attempt start regardless.
+   */
+  const isModeLocked = (modeId: string) => {
+    if (isPremiumUser) return false;
+    if (modeId === 'gaming') return true;
+    if (exam?.isPremium) return true;
+    return false;
+  };
+
   const handleModeSelect = (modeId: string) => {
+    if (isModeLocked(modeId)) {
+      setShowPremium(true);
+      return;
+    }
     if (variant === 'public') {
       // Public runner reads ?mode= (real-exam → RealExamMode, else PublicTestMode).
       router.push(`/exam/${examId}?mode=${modeId}`);
@@ -287,38 +310,46 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {getAvailableModes().map((mode) => (
-          <div
-            key={mode.id}
-            className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-6 cursor-pointer border-2 border-transparent hover:border-primary/20 group"
-            onClick={() => handleModeSelect(mode.id)}
-          >
-            <div className="flex items-start gap-4">
-              <div className={`w-16 h-16 bg-${mode.color}-50 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform text-${mode.color}-600`}>
-                {mode.icon}
-              </div>
-              <div className="flex-1">
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors">
-                  {mode.name}
-                </h3>
-                <p className="text-gray-600 mb-4">{mode.description}</p>
-
-                <div className="space-y-2">
-                  {mode.features.map((feature, index) => (
-                    <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
-                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                      {feature}
-                    </div>
-                  ))}
+        {getAvailableModes().map((mode) => {
+          const locked = isModeLocked(mode.id);
+          return (
+            <div
+              key={mode.id}
+              className={`bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-6 cursor-pointer border-2 border-transparent hover:border-primary/20 group${locked ? ' opacity-90' : ''}`}
+              onClick={() => handleModeSelect(mode.id)}
+            >
+              <div className="flex items-start gap-4">
+                <div className={`w-16 h-16 bg-${mode.color}-50 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform text-${mode.color}-600`}>
+                  {mode.icon}
                 </div>
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors">
+                    {mode.name}
+                    {locked && (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-semibold">
+                        <Lock className="w-3 h-3" /> Premium
+                      </span>
+                    )}
+                  </h3>
+                  <p className="text-gray-600 mb-4">{mode.description}</p>
 
-                <button className="mt-6 w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
-                  Start {mode.name}
-                </button>
+                  <div className="space-y-2">
+                    {mode.features.map((feature, index) => (
+                      <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
+                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                        {feature}
+                      </div>
+                    ))}
+                  </div>
+
+                  <button className="mt-6 w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
+                    {locked ? 'Unlock with Premium' : `Start ${mode.name}`}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Help Section */}
@@ -394,13 +425,20 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
     return renderContent(exam);
   })();
 
+  const withModal = (content: React.ReactNode) => (
+    <>
+      {content}
+      {showPremium && <QuizPremiumModal onClose={() => setShowPremium(false)} isLoggedIn={isLoggedIn} />}
+    </>
+  );
+
   if (variant === 'public') {
     // The public runner pages render their own chrome (fixed navbar offsets
     // are baked into PublicTestMode), so mode selection stays bare here too.
-    return <div className="min-h-screen bg-gray-50">{body}</div>;
+    return withModal(<div className="min-h-screen bg-gray-50">{body}</div>);
   }
 
-  return <StudentLayout>{body}</StudentLayout>;
+  return withModal(<StudentLayout>{body}</StudentLayout>);
 };
 
 export default ExamModeSelection;
