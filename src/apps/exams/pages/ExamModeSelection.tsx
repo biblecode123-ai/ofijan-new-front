@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';import { useParams, useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, Gamepad2, FileText, Clock, Users, Trophy } from 'lucide-react';
+import { BookOpen, Gamepad2, FileText, Clock } from 'lucide-react';
 import { apiClient, fetchAPI } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
@@ -14,9 +15,7 @@ interface Exam {
   topic: string;
   totalQuestions: number;
   duration: number;
-  hasGamingMode: boolean;
   isPremium: boolean;
-  audience?: string;
   /** False when the backend reported no time limit (total_time null). */
   hasTimeLimit?: boolean;
   description?: string;
@@ -38,13 +37,61 @@ interface AllowedModesResponse {
   allowed_modes: string[];
 }
 
+type Variant = 'student' | 'public';
+
 interface ExamModeSelectionProps {
   examId: string;
+  /** student: full chrome, navigates to /student/exam/{id}/{mode}. public: bare chrome, navigates to /exam/{id}?mode={mode}. */
+  variant: Variant;
 }
 
-const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
+interface ModeCard {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ReactNode;
+  color: string;
+  features: string[];
+}
+
+const MODE_CARDS: Record<string, ModeCard> = {
+  gaming: {
+    id: 'gaming',
+    name: 'Gaming Mode',
+    description: 'Fun, interactive quiz experience with points and achievements',
+    icon: <Gamepad2 className="w-8 h-8" />,
+    color: 'purple',
+    features: ['Points system', 'Achievements', 'Leaderboards', 'Fun interactions'],
+  },
+  real_state: {
+    id: 'real-exam',
+    name: 'Real Exam Mode',
+    description: 'Official exam simulation with strict timing and conditions',
+    icon: <FileText className="w-8 h-8" />,
+    color: 'red',
+    features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only'],
+  },
+  test: {
+    id: 'test',
+    name: 'Test Mode',
+    description: 'Standard exam experience with timed conditions',
+    icon: <Clock className="w-8 h-8" />,
+    color: 'blue',
+    features: ['Timed questions', 'Immediate results', 'Score tracking', 'Review answers'],
+  },
+  study: {
+    id: 'study',
+    name: 'Study Mode',
+    description: 'Learn at your own pace with detailed feedback',
+    icon: <BookOpen className="w-8 h-8" />,
+    color: 'green',
+    features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time'],
+  },
+};
+
+const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }) => {
   const router = useRouter();
-  
+
   const [exam, setExam] = useState<Exam | null>(null);
   const [category, setCategory] = useState<ExamCategory | null>(null);
   /** Canonical mode names from the backend; null until loaded (then fall back to category heuristic). */
@@ -56,28 +103,29 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
     const fetchExamDetails = async () => {
       try {
         setLoading(true);
-        
+
         let examData: any = null;
-        
-        // Fetch exam details via student API
-        try {
-          const examRes = await apiClient.student.getExam(examId);
-          if (examRes.data && examRes.data.id) {
-            examData = examRes.data;
-          }
-        } catch (e) {
-          // Student exam fetch failed - try public API
+
+        // Student variant prefers the student API; public variant prefers the
+        // public API — each falls back to the other so a failed endpoint never
+        // blocks mode selection.
+        const studentFirst = variant === 'student';
+        const studentRes = studentFirst
+          ? await apiClient.student.getExam(examId).catch(() => null)
+          : null;
+        if (studentRes?.data?.id) {
+          examData = studentRes.data;
         }
-        
-        // Fallback to public exam API
         if (!examData) {
-          try {
-            const fallbackRes = await apiClient.exam.getById(examId);
-            if (fallbackRes.exam && fallbackRes.exam.id) {
-              examData = fallbackRes.exam;
-            }
-          } catch (e2) {
-            // Public exam fallback also failed
+          const publicRes = await apiClient.exam.getById(examId).catch(() => null);
+          if (publicRes?.exam?.id) {
+            examData = publicRes.exam;
+          }
+        }
+        if (!examData && !studentFirst) {
+          const studentFallback = await apiClient.student.getExam(examId).catch(() => null);
+          if (studentFallback?.data?.id) {
+            examData = studentFallback.data;
           }
         }
 
@@ -85,7 +133,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
           setError(`Exam with ID ${examId} not found`);
           return;
         }
-        
+
         // Normalize category
         const categoryName = typeof examData.category === 'object'
           ? examData.category?.name
@@ -98,11 +146,10 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
           name: examData.name || examData.exam_title || `Exam #${examId}`,
           category: String(categoryName),
           topic: typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
-          totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count || 0,
+          totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count
+            || (Array.isArray(examData.questions) ? examData.questions.length : 0),
           duration: rawDuration || 60,
-          hasGamingMode: true,
           isPremium: Boolean(examData.isPremium || examData.is_premium),
-          audience: examData.audience || 'public',
           hasTimeLimit: Boolean(rawDuration),
           description: examData.description,
         };
@@ -114,17 +161,17 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
             const countData = await countRes.json();
             const trueCount = Number(countData?.counts?.[String(examId)] || 0);
             if (trueCount > 0) normalizedExam.totalQuestions = trueCount;
-          } catch (e) {
+          } catch {
             // Failed to resolve question count - use default
           }
         }
         setExam(normalizedExam);
-        
-        // Fetch category details to determine available modes
+
+        // Fetch category details for the heuristic fallback below.
         try {
           const categoriesRes = await apiClient.index.getCategories();
           const categories = categoriesRes.data as ExamCategory[];
-          const examCategory = categories.find(cat => 
+          const examCategory = categories.find(cat =>
             cat.name?.toLowerCase() === normalizedExam.category?.toLowerCase()
           );
           setCategory(examCategory || null);
@@ -133,21 +180,23 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
         }
 
         // Authoritative allowed modes from the backend (per-exam config or
-        // category defaults). Falls back to the category heuristic below
-        // only if this endpoint fails.
-        try {
-          const payload = await fetchAPI<AllowedModesResponse | { data: AllowedModesResponse }>(
-            `/exams/${examId}/allowed-modes`,
-          );
-          const resolved = (payload as any)?.data ?? payload;
-          if (Array.isArray(resolved?.allowed_modes) && resolved.allowed_modes.length > 0) {
-            setAllowedModes(resolved.allowed_modes);
+        // category defaults). Requires auth — the public variant falls back
+        // to the category heuristic, and the backend re-validates on start.
+        if (variant === 'student') {
+          try {
+            const payload = await fetchAPI<AllowedModesResponse | { data: AllowedModesResponse }>(
+              `/exams/${examId}/allowed-modes`,
+            );
+            const resolved = (payload as any)?.data ?? payload;
+            if (Array.isArray(resolved?.allowed_modes) && resolved.allowed_modes.length > 0) {
+              setAllowedModes(resolved.allowed_modes);
+            }
+          } catch {
+            // Backend unavailable — fall back to category-based derivation
           }
-        } catch {
-          // Backend unavailable — fall back to category-based derivation
         }
-        
-      } catch (err) {
+
+      } catch {
         setError('Failed to load exam details');
       } finally {
         setLoading(false);
@@ -157,44 +206,9 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
     if (examId) {
       fetchExamDetails();
     }
-  }, [examId]);
+  }, [examId, variant]);
 
-  const MODE_CARDS: Record<string, { id: string; name: string; description: string; icon: React.ReactNode; color: string; features: string[] }> = {
-    gaming: {
-      id: 'gaming',
-      name: 'Gaming Mode',
-      description: 'Fun, interactive quiz experience with points and achievements',
-      icon: <Gamepad2 className="w-8 h-8" />,
-      color: 'purple',
-      features: ['Points system', 'Achievements', 'Leaderboards', 'Fun interactions'],
-    },
-    real_state: {
-      id: 'real-exam',
-      name: 'Real Exam Mode',
-      description: 'Official exam simulation with strict timing and conditions',
-      icon: <FileText className="w-8 h-8" />,
-      color: 'red',
-      features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only'],
-    },
-    test: {
-      id: 'test',
-      name: 'Test Mode',
-      description: 'Standard exam experience with timed conditions',
-      icon: <Clock className="w-8 h-8" />,
-      color: 'blue',
-      features: ['Timed questions', 'Immediate results', 'Score tracking', 'Review answers'],
-    },
-    study: {
-      id: 'study',
-      name: 'Study Mode',
-      description: 'Learn at your own pace with detailed feedback',
-      icon: <BookOpen className="w-8 h-8" />,
-      color: 'green',
-      features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time'],
-    },
-  };
-
-  const getAvailableModes = () => {
+  const getAvailableModes = (): ModeCard[] => {
     if (!exam) return [];
 
     // Backend-authoritative list wins whenever available. Map canonical
@@ -206,7 +220,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
     }
 
     // Fallback (endpoint unavailable): derive from the category slug.
-    const modes = [];
+    const modes: ModeCard[] = [];
     const categorySlug = (category?.slug || exam.category || '').toString().toLowerCase();
 
     if (categorySlug === 'quiz' || categorySlug.includes('quiz')) {
@@ -222,28 +236,128 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
   };
 
   const handleModeSelect = (modeId: string) => {
-    // Navigate to the appropriate exam page with mode
+    if (variant === 'public') {
+      // Public runner reads ?mode= (real-exam → RealExamMode, else PublicTestMode).
+      router.push(`/exam/${examId}?mode=${modeId}`);
+      return;
+    }
+    // Dedicated student mode runners.
     router.push(`/student/exam/${examId}/${modeId}`);
   };
 
-  if (loading) {
-    return (
-      <StudentLayout>
+  const renderContent = (currentExam: Exam) => (
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      {/* Exam Header */}
+      <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">{currentExam.name}</h1>
+            <p className="text-gray-600 mb-4">{currentExam.description || `Prepare for your ${currentExam.category} exam`}</p>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-gray-500" />
+                <span className="text-gray-600">
+                  {currentExam.totalQuestions > 0 ? `${currentExam.totalQuestions} Questions` : 'General'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-gray-500" />
+                <span className="text-gray-600">
+                  {currentExam.hasTimeLimit ? `${currentExam.duration} Minutes` : 'Unlimited'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-gray-500" />
+                <span className="text-gray-600">{currentExam.category}</span>
+              </div>
+            </div>
+          </div>
+          {currentExam.isPremium && (
+            <div className="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">
+              Premium
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mode Selection */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Choose Your Mode</h2>
+        <p className="text-gray-600 mb-6">Select the mode that best fits your learning style and goals</p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {getAvailableModes().map((mode) => (
+          <div
+            key={mode.id}
+            className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-6 cursor-pointer border-2 border-transparent hover:border-primary/20 group"
+            onClick={() => handleModeSelect(mode.id)}
+          >
+            <div className="flex items-start gap-4">
+              <div className={`w-16 h-16 bg-${mode.color}-50 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform text-${mode.color}-600`}>
+                {mode.icon}
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors">
+                  {mode.name}
+                </h3>
+                <p className="text-gray-600 mb-4">{mode.description}</p>
+
+                <div className="space-y-2">
+                  {mode.features.map((feature, index) => (
+                    <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
+                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                      {feature}
+                    </div>
+                  ))}
+                </div>
+
+                <button className="mt-6 w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
+                  Start {mode.name}
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Help Section */}
+      <div className="mt-12 bg-blue-50 rounded-xl p-6">
+        <h3 className="text-lg font-semibold text-blue-900 mb-3">Need Help Choosing?</h3>
+        <div className="space-y-3 text-sm text-blue-800">
+          <div>
+            <strong>Test Mode:</strong> Best for practice under exam conditions
+          </div>
+          <div>
+            <strong>Study Mode:</strong> Perfect for learning without time pressure
+          </div>
+          <div>
+            <strong>Gaming Mode:</strong> Great for engaging, competitive learning
+          </div>
+          <div>
+            <strong>Real Exam Mode:</strong> For official exam simulations
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const body = (() => {
+    if (loading) {
+      return (
         <div className="flex justify-center items-center min-h-96">
           <Loader />
         </div>
-      </StudentLayout>
-    );
-  }
+      );
+    }
 
-  if (error || !exam) {
-    return (
-      <StudentLayout>
+    if (error || !exam) {
+      return (
         <div className="text-center py-12">
           <div className="max-w-md mx-auto">
             <div className="mb-6">
               <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <FileText className="w-8 h-8 text-red-600" />
+                <FileText className="w-8 h-8 text-red-600" />
               </div>
             </div>
             <h2 className="text-2xl font-bold text-red-600 mb-4">Exam Not Found</h2>
@@ -255,18 +369,18 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
                 <strong>Looking for available exams?</strong>
               </p>
               <p className="text-blue-700 text-sm">
-                Try browsing our <Link href="/student/exam" className="text-blue-600 underline hover:text-blue-800">exam catalog</Link> to find the exam you're looking for.
+                Try browsing our <Link href="/exams" className="text-blue-600 underline hover:text-blue-800">exam catalog</Link> to find the exam you're looking for.
               </p>
             </div>
             <div className="flex gap-3 justify-center">
-              <Link 
-                href="/student/exam" 
+              <Link
+                href="/exams"
                 className="inline-block px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
                 Browse All Exams
               </Link>
-              <Link 
-                href="/" 
+              <Link
+                href="/"
                 className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
               >
                 Back to Home
@@ -274,110 +388,19 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId }) => {
             </div>
           </div>
         </div>
-      </StudentLayout>
-    );
+      );
+    }
+
+    return renderContent(exam);
+  })();
+
+  if (variant === 'public') {
+    // The public runner pages render their own chrome (fixed navbar offsets
+    // are baked into PublicTestMode), so mode selection stays bare here too.
+    return <div className="min-h-screen bg-gray-50">{body}</div>;
   }
 
-  const availableModes = getAvailableModes();
-
-  return (
-    <StudentLayout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Exam Header */}
-          <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
-            <div className="flex items-start justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">{exam.name}</h1>
-                <p className="text-gray-600 mb-4">{exam.description || `Prepare for your ${exam.category} exam`}</p>
-                <div className="flex flex-wrap gap-4 text-sm">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-gray-500" />
-                    <span className="text-gray-600">
-                      {exam.totalQuestions > 0 ? `${exam.totalQuestions} Questions` : 'General'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-gray-500" />
-                    <span className="text-gray-600">
-                      {exam.hasTimeLimit ? `${exam.duration} Minutes` : 'Unlimited'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-gray-500" />
-                    <span className="text-gray-600">{exam.category}</span>
-                  </div>
-                </div>
-              </div>
-              {exam.isPremium && (
-                <div className="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">
-                  Premium
-                </div>
-              )}
-            </div>
-          </div>
-
-        {/* Mode Selection */}
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Choose Your Mode</h2>
-            <p className="text-gray-600 mb-6">Select the mode that best fits your learning style and goals</p>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {availableModes.map((mode) => (
-              <div
-                key={mode.id}
-                className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-6 cursor-pointer border-2 border-transparent hover:border-primary/20 group"
-                onClick={() => handleModeSelect(mode.id)}
-              >
-                <div className="flex items-start gap-4">
-                  <div className={`w-16 h-16 bg-${mode.color}-50 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform text-${mode.color}-600`}>
-                    {mode.icon}
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors">
-                      {mode.name}
-                    </h3>
-                    <p className="text-gray-600 mb-4">{mode.description}</p>
-                    
-                    <div className="space-y-2">
-                      {mode.features.map((feature, index) => (
-                        <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
-                          <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                          {feature}
-                        </div>
-                      ))}
-                    </div>
-                    
-                    <button className="mt-6 w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
-                      Start {mode.name}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-        {/* Help Section */}
-          <div className="mt-12 bg-blue-50 rounded-xl p-6">
-            <h3 className="text-lg font-semibold text-blue-900 mb-3">Need Help Choosing?</h3>
-            <div className="space-y-3 text-sm text-blue-800">
-              <div>
-                <strong>Test Mode:</strong> Best for practice under exam conditions
-              </div>
-              <div>
-                <strong>Study Mode:</strong> Perfect for learning without time pressure
-              </div>
-              <div>
-                <strong>Gaming Mode:</strong> Great for engaging, competitive learning
-              </div>
-              <div>
-                <strong>Real Exam Mode:</strong> For official exam simulations
-              </div>
-            </div>
-          </div>
-      </div>
-    </StudentLayout>
-  );
+  return <StudentLayout>{body}</StudentLayout>;
 };
 
 export default ExamModeSelection;
