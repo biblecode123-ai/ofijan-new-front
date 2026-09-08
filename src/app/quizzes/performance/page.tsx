@@ -1,0 +1,326 @@
+"use client";
+
+import React, { useEffect, useState, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  Trophy,
+  Flame,
+  Target,
+  Zap,
+  ChevronLeft,
+  CheckCircle2,
+  Calendar,
+  Award,
+  HistoryIcon,
+  TrendingUp,
+} from "lucide-react";
+import { quizEngineApi } from "@shared/lib/apiClient";
+import { useAuth } from "@shared/contexts/AuthContext";
+
+interface XpRankData {
+  total_xp: number;
+  rank_all_time: number | null;
+  rank_daily: number | null;
+}
+
+interface StreakData {
+  current_streak: number;
+  longest_streak: number;
+  last_active_date: string | null;
+  next_milestone: { day: number; bonus_xp: number; name?: string } | null;
+}
+
+interface RecentAttempt {
+  date: string;
+  exam_title: string;
+  category?: string | null;
+  mode?: string | null;
+  score: number;
+  passed: boolean;
+  correct: number;
+  total: number;
+}
+
+interface PerformanceOverview {
+  overview: {
+    total_attempts: number;
+    exams_passed: number;
+    pass_rate: number;
+    average_score: number;
+    best_score: number;
+    overall_accuracy: number;
+  };
+  recent_activity: RecentAttempt[];
+}
+
+interface XpHistoryItem {
+  id: number;
+  source_type: string;
+  source_id: number | null;
+  xp_amount: number;
+  description: string | null;
+  exam: { id: number; title: string } | null;
+  league: { id: number; name: string } | null;
+  created_at: string;
+}
+
+function unwrap<T>(res: unknown): T {
+  if (res && typeof res === "object" && "data" in res) {
+    return (res as { data: T }).data;
+  }
+  return res as T;
+}
+
+function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  } catch {
+    return String(iso).slice(0, 10);
+  }
+}
+
+export default function QuizPerformancePage() {
+  const router = useRouter();
+  const { isLoggedIn, isLoading } = useAuth();
+
+  const [rank, setRank] = useState<XpRankData | null>(null);
+  const [streak, setStreak] = useState<StreakData | null>(null);
+  const [overview, setOverview] = useState<PerformanceOverview | null>(null);
+  const [xpHistory, setXpHistory] = useState<XpHistoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const requestSeq = useRef(0);
+
+  // Auth guard — performance is student-only data.
+  useEffect(() => {
+    if (!isLoading && !isLoggedIn) {
+      router.replace(`/login?redirect=${encodeURIComponent("/quizzes/performance")}`);
+    }
+  }, [isLoading, isLoggedIn, router]);
+
+  const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const [rankRes, streakRes, overviewRes, xpRes] = await Promise.all([
+        quizEngineApi.me(),
+        quizEngineApi.myStreak(),
+        quizEngineApi.stats(),
+        quizEngineApi.xpHistory(30),
+      ]);
+      if (seq !== requestSeq.current) return;
+      setRank(unwrap<XpRankData>(rankRes));
+      setStreak(unwrap<StreakData>(streakRes));
+      const ov = unwrap<PerformanceOverview>(overviewRes);
+      setOverview(ov);
+      const xpH = unwrap<XpHistoryItem[]>(xpRes);
+      setXpHistory(Array.isArray(xpH) ? xpH : []);
+    } catch (e) {
+      if (seq !== requestSeq.current) return;
+      setError(e instanceof Error ? e.message : "Failed to load performance");
+    } finally {
+      if (seq === requestSeq.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoggedIn]);
+
+  const attempts = overview?.recent_activity ?? [];
+  const maxAccuracy = Math.max(100, ...attempts.map((a) => (a.total > 0 ? (a.correct / a.total) * 100 : 0)));
+
+  const stat = (label: string, value: string, sub?: string, icon?: React.ReactNode, color = "text-primary") => (
+    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1.5">
+        {icon && <span className={`w-4 h-4 ${color}`}>{icon}</span>}
+        {label}
+      </div>
+      <div className="text-2xl font-extrabold text-gray-900">{value}</div>
+      {sub && <div className="text-xs text-gray-500 mt-0.5">{sub}</div>}
+    </div>
+  );
+
+  if (loading && !rank) {
+    return (
+      <main className="min-h-screen bg-gray-50">
+        <div className="max-w-4xl mx-auto px-4 py-10">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">Quiz Performance</h1>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100 animate-pulse">
+                <div className="h-3 w-2/3 bg-gray-200 rounded mb-3" />
+                <div className="h-6 w-1/2 bg-gray-200 rounded" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 bg-white rounded-2xl p-5 border border-gray-100 animate-pulse">
+            <div className="h-4 w-1/3 bg-gray-200 rounded mb-3" />
+            <div className="h-3 w-full bg-gray-200 rounded" />
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      <div className="max-w-4xl mx-auto px-4 py-10">
+        <div className="flex items-center justify-between mb-2">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 flex items-center gap-2">
+            <TrendingUp className="w-7 h-7 text-primary" /> Quiz Performance
+          </h1>
+          <Link
+            href="/quizzes"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-primary transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" /> Back to Quizzes
+          </Link>
+        </div>
+        <p className="text-sm text-gray-500 mb-8">Your accuracy trend and every XP award, from the authoritative quiz engine.</p>
+
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-2xl p-4 text-red-700">
+            <p className="font-semibold">Couldn&apos;t load performance</p>
+            <p className="text-sm mt-1">{error}</p>
+            <button
+              onClick={() => void load()}
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-red-700 hover:underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Stats strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          {stat("Total XP", String(rank?.total_xp ?? 0), "lifetime", <Zap className="w-4 h-4 text-amber-500" />, "text-amber-500")}
+          {stat("All-Time Rank", rank?.rank_all_time ? `#${rank.rank_all_time}` : "—", "by XP", <Trophy className="w-4 h-4 text-primary" />, "text-primary")}
+          {stat("Daily Rank", rank?.rank_daily ? `#${rank.rank_daily}` : "—", "today", <Target className="w-4 h-4 text-blue-500" />, "text-blue-500")}
+          {stat("Current Streak", `${streak?.current_streak ?? 0}d`, streak?.longest_streak ? `${streak.longest_streak}d best` : undefined, <Flame className="w-4 h-4 text-orange-500" />, "text-orange-500")}
+        </div>
+
+        {/* Accuracy trend */}
+        <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4" />
+              </span>
+              Accuracy Trend
+            </h2>
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+              last {attempts.length} attempt{attempts.length !== 1 ? "s" : ""}
+            </span>
+          </div>
+
+          {attempts.length === 0 ? (
+            <div className="text-center py-12">
+              <CheckCircle2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+              <p className="text-lg font-semibold text-gray-600">No completed quizzes yet</p>
+              <p className="text-sm text-gray-500 mt-1">
+                Complete your first quiz to start building your accuracy trend.
+              </p>
+              <Link
+                href="/quizzes"
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:text-primary-dark"
+              >
+                Browse quizzes <ChevronLeft className="w-3.5 h-3.5 rotate-180" />
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-end gap-2 h-48">
+              {attempts.slice(-10).map((a, i) => {
+                const acc = a.total > 0 ? Math.round((a.correct / a.total) * 100) : 0;
+                const height = Math.max(4, Math.round((acc / maxAccuracy) * 100));
+                return (
+                  <div
+                    key={i}
+                    className="group relative flex-1 flex flex-col items-center justify-end"
+                    title={`${a.exam_title}: ${a.correct}/${a.total} (${acc}%)`}
+                  >
+                    <div className="absolute bottom-full mb-1 hidden group-hover:block bg-gray-900 text-white text-[10px] rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+                      {acc}%
+                    </div>
+                    <div
+                      className={`w-full max-w-10 rounded-t-md transition-all ${acc >= 75 ? "bg-emerald-500" : acc >= 50 ? "bg-amber-400" : "bg-rose-500"}`}
+                      style={{ height: `${height}%` }}
+                    />
+                    <span className="text-[9px] text-gray-400 mt-1 truncate w-full text-center">
+                      {a.date ? String(a.date).slice(5) : `#${i + 1}`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {attempts.length > 0 && (
+            <p className="text-xs text-gray-400 mt-4 flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> ≥75%
+              <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block ml-2" /> 50–74%
+              <span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block ml-2" /> &lt;50%
+            </p>
+          )}
+        </section>
+
+        {/* XP history */}
+        <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                <Award className="w-4 h-4" />
+              </span>
+              XP History
+            </h2>
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">newest first</span>
+          </div>
+
+          {xpHistory.length === 0 ? (
+            <div className="text-center py-12">
+              <Award className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+              <p className="text-lg font-semibold text-gray-600">No XP earned yet</p>
+              <p className="text-sm text-gray-500 mt-1">
+                Answer questions correctly in quizzes to earn XP and climb the leaderboard.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {xpHistory.map((item) => (
+                <li key={item.id} className="flex items-start gap-3 py-3.5">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      item.source_type === "STREAK_MILESTONE" ? "bg-orange-500/10 text-orange-500" : "bg-primary/10 text-primary"
+                    }`}
+                  >
+                    {item.source_type === "STREAK_MILESTONE" ? (
+                      <Flame className="w-4.5 h-4.5" />
+                    ) : (
+                      <Zap className="w-4.5 h-4.5" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm truncate">
+                      {item.description || item.exam?.title || (item.source_type === "STREAK_MILESTONE" ? "Streak milestone" : "Quiz answer")}
+                    </p>
+                    <p className="text-xs text-gray-500 flex items-center gap-1">
+                      <Calendar className="w-3 h-3" /> {formatDate(item.created_at)}
+                      {item.league && <span className="text-gray-400">· {item.league.name}</span>}
+                    </p>
+                  </div>
+                  <span className="text-sm font-extrabold text-amber-600 shrink-0">+{item.xp_amount} XP</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

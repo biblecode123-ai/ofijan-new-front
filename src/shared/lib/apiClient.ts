@@ -1962,6 +1962,8 @@ export const quizEngineApi = {
     return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
   },
   me: () => fetchAPI('/quizzes/my/xp-rank'),
+  xpHistory: (limit = 30) => fetchAPI(`/quizzes/my/xp-history?limit=${limit}`),
+  myStreak: () => fetchAPI('/quizzes/my/streak'),
   history: (params?: { page?: number; per_page?: number }) => {
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
     return fetchAPI(`/student/exam-attempts${query ? `?${query}` : ''}`);

@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Clock, Play, Loader2, Lock, LogIn, AlertTriangle, Trophy, Flame,
   CheckCircle2, ChevronRight, Zap, Medal, RotateCcw, History as HistoryIcon,
-  RefreshCw, Sparkles,
+  RefreshCw, Sparkles, TrendingUp,
 } from "lucide-react";
 import { quizEngineApi } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
@@ -226,12 +226,18 @@ export default function QuizEngineListPage() {
         {/* Quiz History link — always available to logged-in students, independent
             of the stats endpoint (which may not be deployed everywhere). */}
         {isLoggedIn && (
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex justify-end gap-4">
             <Link
               href="/quizzes/history"
               className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:text-primary-dark transition-colors"
             >
               <HistoryIcon className="w-4 h-4" /> Quiz History <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              href="/quizzes/performance"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:text-primary-dark transition-colors"
+            >
+              <TrendingUp className="w-4 h-4" /> Performance <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}
