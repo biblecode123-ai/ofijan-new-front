@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Search, Building2, ArrowRight, GraduationCap, Grid3X3, List, X } from 'lucide-react';
+import { ArrowLeft, Search, Building2, ArrowRight, GraduationCap, Grid3X3, List, X, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -64,10 +64,13 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   
   const isQuiz = String(slug).toLowerCase().includes('quiz');
   const isQuizLocked = isQuiz && (!user || !user.is_premium);
-  const { res, loading, error: swrError, validating } = useExamsByCategory(slug as string, page);
+  const { res, loading, error: swrError, validating, mutate } = useExamsByCategory(slug as string, page);
   const [exams, setExams] = useState<ExamCardData[]>([]);
   const [allPublicExams, setAllPublicExams] = useState<any[] | null>(null);
   const [isFallbackLoading, setIsFallbackLoading] = useState(false);
+  /** True when the public-exams fallback itself failed — the only case where
+   *  "no exams found" would be a lie (we couldn't actually confirm the category is empty). */
+  const [fallbackError, setFallbackError] = useState(false);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -80,6 +83,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   const openQuizPremium = () => setShowQuizPremium(true);
   const closeQuizPremium = () => setShowQuizPremium(false);
+
+  /** Every fetch path exhausted with no data — show a real error, not a fake empty state. */
+  const loadFailed = !loading && !isFallbackLoading && !validating && exams.length === 0 && fallbackError;
+
+  const handleRetry = () => {
+    setFallbackError(false);
+    // Revalidate the primary endpoint; if it errors again, the effect
+    // re-triggers the public-exams fallback automatically.
+    mutate();
+  };
 
   useEffect(() => {
     const processData = (data: any[]) => {
@@ -128,6 +141,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
     const triggerFallback = () => {
       if (allPublicExams || isFallbackLoading) return;
+      setFallbackError(false);
       setIsFallbackLoading(true);
       apiClient.index.getPublicExams(1, null)
         .then(allRes => {
@@ -159,7 +173,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             last_page: Math.ceil(filtered.length / prev.per_page) || 1
           }));
         })
-        .catch(err => {})
+        .catch(() => setFallbackError(true))
         .finally(() => setIsFallbackLoading(false));
     };
 
@@ -369,7 +383,21 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
       {isExitExam ? (
         <>
-          {getDepartmentGroups().length > 0 ? (
+          {loadFailed ? (
+            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+              <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+              <p className="text-xl font-semibold text-gray-700">Couldn't load exams</p>
+              <p className="text-gray-500 mt-2 max-w-md mx-auto">
+                Something went wrong while fetching exams for this category. Check your connection and try again.
+              </p>
+              <button
+                onClick={handleRetry}
+                className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition"
+              >
+                Retry
+              </button>
+            </div>
+          ) : getDepartmentGroups().length > 0 ? (
             <>
               <div className="flex items-center gap-2 mb-6">
                 <Building2 className="w-5 h-5 text-gray-500" />
@@ -422,7 +450,21 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </>
       ) : (
         <>
-          {getFilteredExams().length > 0 ? (
+          {loadFailed ? (
+            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+              <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+              <p className="text-xl font-semibold text-gray-700">Couldn't load exams</p>
+              <p className="text-gray-500 mt-2 max-w-md mx-auto">
+                Something went wrong while fetching exams for this category. Check your connection and try again.
+              </p>
+              <button
+                onClick={handleRetry}
+                className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition"
+              >
+                Retry
+              </button>
+            </div>
+          ) : getFilteredExams().length > 0 ? (
             <>
               {viewMode === 'grid' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
