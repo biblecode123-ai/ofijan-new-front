@@ -1191,6 +1191,55 @@ export const studyMaterialAPI = {
     return res.blob();
   }
 };
+
+// ============================================================================
+// PROTECTED SHORT NOTE VIEWER API
+// ============================================================================
+export interface ShortNoteProtectionFlags {
+  watermark_enabled: boolean;
+  watermark_text: string;
+  blur_on_focus_loss: boolean;
+  copy_protection: boolean;
+  print_disabled: boolean;
+  download_disabled: boolean;
+  viewer_label: string;
+}
+
+export interface ShortNoteDetail {
+  id: number;
+  title: string;
+  description?: string | null;
+  content?: string | null;
+  material_type?: string | null;
+  course?: { id: number; name: string; code?: string } | null;
+  chapter?: { id: number; name: string } | null;
+  topic?: { id: number; name: string } | null;
+  protection: ShortNoteProtectionFlags | null;
+  reading?: { view_count: number; rating: string | number };
+}
+
+/** Protected short-note viewer endpoints. Content is auth-gated server-side. */
+export const shortNoteAPI = {
+  /** Lean list (no content) for discovery/navigation. */
+  list: async (params: { page?: number; course_id?: number | string; chapter_id?: number | string; search?: string; per_page?: number } = {}): Promise<{ data: ShortNoteDetail[]; meta?: any }> => {
+    const q = new URLSearchParams();
+    if (params.page) q.set('page', String(params.page));
+    if (params.course_id != null) q.set('course_id', String(params.course_id));
+    if (params.chapter_id != null) q.set('chapter_id', String(params.chapter_id));
+    if (params.search) q.set('search', params.search);
+    if (params.per_page) q.set('per_page', String(params.per_page));
+    const query = q.toString();
+    const res = await fetchAPI<any>(`/short-notes${query ? `?${query}` : ''}`);
+    return { data: res.data || [], meta: res.meta };
+  },
+
+  /** Protected detail — auth required; returns sanitized content + protection flags. */
+  get: async (id: number | string): Promise<ShortNoteDetail> => {
+    const res = await fetchAPI<any>(`/short-notes/${id}`);
+    return (res.data || res) as ShortNoteDetail;
+  },
+};
+
 export const dailyQuizAPI = {
   list: async (): Promise<any> => { return { data: [] }; }
 };
@@ -1471,12 +1520,12 @@ export const studyPlanAPI = {
   },
   // ── Mastery tracking ────────────────────────────────────────────────────
   getMasteryByCourse: async (): Promise<{ data: StudyMasteryEntry[] }> => {
-    const res = await fetchAPI<any>('/study-mastery/courses');
+    const res = await fetchAPI<any>('/study-mastery/by-course');
     const list = res.data?.mastery || res.mastery || (Array.isArray(res.data) ? res.data : []);
     return { data: Array.isArray(list) ? list : [] };
   },
   getMasteryByTopic: async (): Promise<{ data: StudyMasteryEntry[] }> => {
-    const res = await fetchAPI<any>('/study-mastery/topics');
+    const res = await fetchAPI<any>('/study-mastery/by-topic');
     const list = res.data?.mastery || res.mastery || (Array.isArray(res.data) ? res.data : []);
     return { data: Array.isArray(list) ? list : [] };
   },
