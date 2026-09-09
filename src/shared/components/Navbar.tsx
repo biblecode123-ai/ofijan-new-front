@@ -6,6 +6,9 @@ import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, 
 import { memo, useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
+import {
+  NAV_EXAM_CATEGORY_GROUPS,
+} from '../lib/examCategories';
 
 
 interface NavbarProps {
@@ -79,33 +82,10 @@ function Navbar({ userRole }: NavbarProps) {
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
 
-  // Static nav items — hardcoded to avoid an extra API round-trip on every page load.
-  // The nine exam categories are grouped by context into a single dropdown.
-  const examCategoryGroups = [
-    {
-      title: 'School & National',
-      items: [
-        { label: 'Grade 8', path: '/exams/grade-8' },
-        { label: 'Grade 12-natural', path: '/exams/grade-12-natural' },
-        { label: 'Grade 12-social', path: '/exams/grade-12-social' },
-      ],
-    },
-    {
-      title: 'University & Career',
-      items: [
-        { label: 'Exit Exam', path: '/exams/exit-exam' },
-        { label: 'Freshman', path: '/exams/freshman-exam' },
-        { label: 'COC', path: '/exams/coc' },
-        { label: 'Job Exam', path: '/exams/job-exam' },
-      ],
-    },
-    {
-      title: 'Admission & Practice',
-      items: [
-        { label: 'GAT', path: '/exams/gat' },
-      ],
-    },
-  ];
+  // Exam-category menu groups resolve from the shared examCategories module
+  // (single source of truth for labels/slugs/paths site-wide — a rename there
+  // updates this menu automatically).
+  const examCategoryGroups = NAV_EXAM_CATEGORY_GROUPS;
 
   const premiumStudentNavItems = [
     { label: 'Home', path: '/' },
@@ -510,22 +490,24 @@ function Navbar({ userRole }: NavbarProps) {
                             <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1 px-2">{group.title}</p>
                             {group.items.map((item) => {
                               const isActive = pathname === item.path;
+                              // Icon keyed on the stable slug (not the label)
+                              // so renames in the shared module can't break it.
                               const getExamIcon = () => {
-                                switch (item.label) {
-                                  case 'Grade 6':
-                                  case 'Grade 8':
-                                  case 'Grade 12-natural':
-                                  case 'Grade 12-social':
+                                switch (item.slug) {
+                                  case 'grade-6':
+                                  case 'grade-8':
+                                  case 'grade-12-natural':
+                                  case 'grade-12-social':
                                     return <GraduationCap className="w-4 h-4" />;
-                                  case 'Exit Exam':
+                                  case 'exit-exam':
                                     return <Trophy className="w-4 h-4" />;
-                                  case 'COC':
+                                  case 'coc':
                                     return <AlertTriangle className="w-4 h-4" />;
-                                  case 'GAT':
+                                  case 'gat':
                                     return <BookOpenText className="w-4 h-4" />;
-                                  case 'Job Exam':
+                                  case 'job-exam':
                                     return <Layout className="w-4 h-4" />;
-                                  case 'Freshman Exam':
+                                  case 'freshman-exam':
                                     return <GraduationCap className="w-4 h-4" />;
                                   default:
                                     return <BookOpenText className="w-4 h-4" />;

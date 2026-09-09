@@ -26,6 +26,8 @@ export interface ExamCategoryMeta {
   id: number;
   name: string;
   slug: string;
+  /** Route override for categories that live outside /exams/{slug}. */
+  path?: string;
 }
 
 export const EXAM_CATEGORY_LIST: ExamCategoryMeta[] = [
@@ -36,8 +38,8 @@ export const EXAM_CATEGORY_LIST: ExamCategoryMeta[] = [
   { id: 5, name: "Exit Exam", slug: "exit-exam" },
   { id: 6, name: "Job Exam", slug: "job-exam" },
   { id: 7, name: "GAT", slug: "gat" },
-  { id: 8, name: "Real Exam", slug: "real-exam" },
-  { id: 9, name: "Quiz", slug: "quiz" },
+  { id: 8, name: "Real Exam", slug: "real-exam", path: "/real-exam" },
+  { id: 9, name: "Quiz", slug: "quiz", path: "/quizzes" },
   { id: 10, name: "Grade 12-social", slug: "grade-12-social" },
   { id: 11, name: "Freshman Exam", slug: "freshman-exam" },
 ];
@@ -94,6 +96,55 @@ export function examCategoryName(
   const numId = parseId(id);
   return (numId !== null && EXAM_CATEGORY_NAMES[numId]) || fallback;
 }
+
+/**
+ * Link target for a category: uses the explicit `path` override when the
+ * category lives outside /exams/{slug} (Quiz → /quizzes, Real Exam →
+ * /real-exam), otherwise /exams/{slug}. Unknown slugs still get the
+ * conventional route so new backend categories link sensibly by default.
+ */
+export function examCategoryHref(slugOrId: number | string): string {
+  const cat =
+    typeof slugOrId === "number"
+      ? EXAM_CATEGORY_LIST.find((c) => c.id === slugOrId)
+      : EXAM_CATEGORY_LIST.find((c) => c.slug === slugOrId);
+  if (cat) return cat.path ?? `/exams/${cat.slug}`;
+  return typeof slugOrId === "string" ? `/exams/${slugOrId}` : "/exams";
+}
+
+// ── Navbar Exams menu ────────────────────────────────────────────────
+// Curated grouping + ordering of categories for the navbar dropdown.
+// Labels/paths are resolved from EXAM_CATEGORY_LIST, so a rename here or in
+// the list above updates the menu automatically.
+
+const NAV_GROUP_IDS: Record<string, number[]> = {
+  "School & National": [2, 3, 10], // Grade 8, Grade 12-natural, Grade 12-social
+  "University & Career": [5, 11, 4, 6], // Exit Exam, Freshman Exam, COC, Job Exam
+  "Admission & Practice": [7], // GAT
+};
+
+export interface ExamCategoryNavItem {
+  id: number;
+  slug: string;
+  label: string;
+  path: string;
+}
+
+export interface ExamCategoryNavGroup {
+  title: string;
+  items: ExamCategoryNavItem[];
+}
+
+/** Grouped exam categories for navbar-style menus (label + href per item). */
+export const NAV_EXAM_CATEGORY_GROUPS: ExamCategoryNavGroup[] = Object.entries(
+  NAV_GROUP_IDS,
+).map(([title, ids]) => ({
+  title,
+  items: ids.map((id) => {
+    const cat = EXAM_CATEGORY_LIST.find((c) => c.id === id)!;
+    return { id: cat.id, slug: cat.slug, label: cat.name, path: cat.path ?? `/exams/${cat.slug}` };
+  }),
+}));
 
 /** Badge color classes for a category id. */
 export function examCategoryColor(id: number | string | null | undefined): string {

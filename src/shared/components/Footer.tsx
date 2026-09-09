@@ -2,20 +2,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Facebook, Youtube, Music, Send } from "lucide-react";
+import { EXAM_CATEGORY_LIST, examCategoryHref } from "@shared/lib/examCategories";
 
 export default function Footer() {
-  // Static exam categories — hardcoded to avoid an extra API round-trip on every page load.
-  const examCategories = [
-    { name: "Quiz", slug: "quiz" },
-    { name: "Grade 8", slug: "grade-8" },
-    { name: "Grade 12-natural", slug: "grade-12-natural" },
-    { name: "COC", slug: "coc" },
-    { name: "Exit Exam", slug: "exit-exam" },
-    { name: "Job Exam", slug: "job-exam" },
-    { name: "GAT", slug: "gat" },
-    { name: "Grade 12-social", slug: "grade-12-social" },
-    { name: "Freshman", slug: "freshman-exam" },
-  ];
+  // Categories come from the shared examCategories module (single source of
+  // truth for labels/slugs site-wide); hrefs handle the Quiz/Real Exam route
+  // overrides via examCategoryHref.
 
   return (
     <footer className="bg-[#594fb6]">
@@ -69,9 +61,9 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-bold text-white/90 uppercase tracking-wider mb-5">Exam Categories</h4>
             <ul className="space-y-3">
-              {examCategories.map((cat) => (
+              {EXAM_CATEGORY_LIST.map((cat) => (
                 <li key={cat.slug}>
-                  <Link href={`/exams/${cat.slug}`} className="text-sm text-white/60 hover:text-white transition-colors">
+                  <Link href={examCategoryHref(cat.slug)} className="text-sm text-white/60 hover:text-white transition-colors">
                     {cat.name}
                   </Link>
                 </li>
