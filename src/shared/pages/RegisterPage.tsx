@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { markProfileSetupPending } from '../lib/profileNudge';
 import { BACKEND_URL } from '../lib/config';
 
 export default function RegisterPage() {
@@ -106,6 +107,7 @@ export default function RegisterPage() {
                   if (user) {
                     localStorage.setItem('user', JSON.stringify(user));
                     login(token, user);
+                    markProfileSetupPending();
                     router.replace('/');
                     return;
                   }
@@ -187,6 +189,7 @@ export default function RegisterPage() {
       } else if (data.token && typeof data.token === 'string') {
         localStorage.setItem('token', data.token);
       }
+      markProfileSetupPending();
       router.replace('/');
     } catch {
       setError('Network error. Please try again.');
