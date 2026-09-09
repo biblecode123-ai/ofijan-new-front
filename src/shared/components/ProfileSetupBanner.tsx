@@ -7,54 +7,57 @@ import { useAuth } from "@shared/contexts/AuthContext";
 import {
   PROFILE_SETUP_NUDGE_KEY,
   PROFILE_SETUP_NUDGE_DISMISSED_KEY,
+  dismissProfileSetup,
+  shouldShowProfileSetup,
 } from "@shared/lib/profileNudge";
 
 /**
  * One-time welcome banner shown after a new user signs up but hasn't set a
- * department/university yet. Links straight to /student/profile and can be
- * dismissed with "Later" (persisted in localStorage so it doesn't nag again).
+ * department/university yet. Links straight to /student/profile.
+ *
+ * "Later" snoozes the nudge for 3 days (persisted in localStorage) instead of
+ * hiding it forever — a gentle reminder appears in a future session.
  * Disappears automatically once the student completes their profile.
  */
 export default function ProfileSetupBanner() {
   const { user } = useAuth();
   const [visible, setVisible] = useState(false);
 
-  useEffect(() => {
-    // Student completed their profile (or isn't a student) — nothing to nudge.
-    if (!user || !user.id || user.department_id) {
-      if (typeof window !== "undefined" && user?.department_id) {
-        try {
-          window.localStorage.removeItem(PROFILE_SETUP_NUDGE_KEY);
-          window.localStorage.removeItem(PROFILE_SETUP_NUDGE_DISMISSED_KEY);
-        } catch {
-          /* ignore */
-        }
-      }
-      setVisible(false);
-      return;
-    }
+  const userId = user?.id;
+  const hasDepartment = Boolean(user?.department_id);
 
-    let pending = false;
-    let dismissed = false;
-    try {
-      pending = window.localStorage.getItem(PROFILE_SETUP_NUDGE_KEY) === "1";
-      dismissed =
-        window.localStorage.getItem(PROFILE_SETUP_NUDGE_DISMISSED_KEY) === "1";
-    } catch {
-      /* storage unavailable — keep the nudge hidden rather than crash */
-    }
-    setVisible(pending && !dismissed);
-  }, [user?.id, user?.department_id]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      // Microtask deferral keeps setState out of the synchronous effect path.
+      await Promise.resolve();
+      if (cancelled) return;
+
+      // Student completed their profile (or isn't a student) — nothing to nudge.
+      if (!userId || hasDepartment) {
+        if (typeof window !== "undefined" && hasDepartment) {
+          try {
+            window.localStorage.removeItem(PROFILE_SETUP_NUDGE_KEY);
+            window.localStorage.removeItem(PROFILE_SETUP_NUDGE_DISMISSED_KEY);
+          } catch {
+            /* ignore */
+          }
+        }
+        setVisible(false);
+        return;
+      }
+
+      setVisible(shouldShowProfileSetup());
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, hasDepartment]);
 
   if (!visible) return null;
 
   const handleLater = () => {
-    try {
-      window.localStorage.removeItem(PROFILE_SETUP_NUDGE_KEY);
-      window.localStorage.setItem(PROFILE_SETUP_NUDGE_DISMISSED_KEY, "1");
-    } catch {
-      /* ignore */
-    }
+    dismissProfileSetup();
     setVisible(false);
   };
 
@@ -81,7 +84,7 @@ export default function ProfileSetupBanner() {
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
-            href="/student/profile"
+            href="/student/profile?focus=academic"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#594fb6] text-xs font-bold hover:bg-yellow-50 transition-colors shadow-sm"
           >
             Set up profile <ArrowRight className="w-3.5 h-3.5" />
