@@ -211,6 +211,9 @@ export async function fetchAPI<T = unknown>(
     const res = await fetch(`${baseUrl}${endpoint}`, { ...options, headers });
     const data = (await res.json()) as T;
     if (!res.ok) {
+      if (res.status === 401) {
+        console.error(`[API 401] Unauthorized access to ${baseUrl}${endpoint}`, { status: res.status });
+      }
       const errorData = data as unknown as ApiError;
       const message = String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
@@ -982,6 +985,48 @@ export const studentAPI = {
   submitTestimonial: async (data: { testimonial: string; rating: number; course_or_exam?: string }): Promise<any> =>
     fetchAPI('/student/testimonials', { method: 'POST', body: JSON.stringify(data) }),
 };
+// ============================================================================
+// TUTORIAL PACKAGE API — department-focused subscription plan.
+// Purchase reuses the existing payment flow (initiate → proof → approval).
+// ============================================================================
+export interface TutorialPackageInfo {
+  plan: {
+    id: number;
+    name: string;
+    price: string;
+    currency: string;
+    duration_days: number;
+    description: string | null;
+    is_active: boolean;
+  };
+  eligibility: { has_phone: boolean; has_department: boolean; eligible: boolean; missing: string[] };
+  department: { id: number; name: string } | null;
+  state: 'active' | 'pending' | 'not_purchased';
+  subscription: { id: number; status: string; start_date: string | null; end_date: string | null } | null;
+  pending_payment: { id: number; status: string; amount: string } | null;
+}
+
+export const tutorialAPI = {
+  getPackage: async (): Promise<TutorialPackageInfo> => {
+    const res = await fetchAPI<any>('/tutorial-package');
+    return ((res as any)?.data ?? res) as TutorialPackageInfo;
+  },
+  purchase: async (): Promise<{ message?: string; payment?: { id: number; status: string; amount: string }; plan?: { id: number; name: string; price: string } }> => {
+    const res = await fetchAPI<any>('/tutorial-package/purchase', { method: 'POST', body: JSON.stringify({}) });
+    return ((res as any)?.data ?? res) as any;
+  },
+  getDepartmentExams: async (page = 1, perPage = 12): Promise<{ department: { id: number; name: string } | null; exams: any[]; total: number; lastPage: number }> => {
+    const res = await fetchAPI<any>(`/tutorial-package/department-exams?page=${page}&per_page=${perPage}`);
+    const data = (res as any)?.data ?? res ?? {};
+    return {
+      department: data.department ?? null,
+      exams: Array.isArray(data.data) ? data.data : [],
+      total: Number(data?.meta?.total ?? data?.total ?? 0),
+      lastPage: Number(data?.meta?.last_page ?? 1),
+    };
+  },
+};
+
 // ============================================================================
 // PAYMENT & SUBSCRIPTION API
 // ============================================================================
@@ -1945,12 +1990,26 @@ export const quizEngineApi = {
   list: async () => {
     const examList: any[] = [];
     const seenIds = new Set<string>();
-    try {
-      const res = (await fetchAPI('/quizzes')) as any;
-      const items = Array.isArray(res?.data?.data) ? res.data.data : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
-      for (const item of items) {
-        const id = String(item.id || item.source_exam_id || '');
-        if (id && !seenIds.has(id)) {
+
+    // Quiz is its own exam category (slug 'quiz'); the /quizzes page must only
+    // ever surface exams in that category. The backend scopes /quizzes and
+    // /quizzes/public to the quiz category, and the hard category guard below
+    // also rejects any legacy exam payload that lists other categories.
+    const collect = async (endpoint: string, isExamTable: boolean) => {
+      try {
+        const res = (await fetchAPI(endpoint)) as any;
+        const items = Array.isArray(res?.data?.data)
+          ? res.data.data
+          : Array.isArray(res?.data?.exams) ? res.data.exams
+            : Array.isArray(res?.data) ? res.data
+              : Array.isArray(res?.exams) ? res.exams
+                : Array.isArray(res) ? res : [];
+        let added = 0;
+        for (const item of items) {
+          const id = String(item.id || item.source_exam_id || '');
+          const catSlug = String(item?.category?.slug ?? item?.category?.name ?? '').toLowerCase();
+          if (catSlug && !catSlug.includes('quiz')) continue; // never other exam categories
+          if (!id || seenIds.has(id)) continue;
           seenIds.add(id);
           examList.push({
             id, title: item.exam_title || item.title || 'Quiz',
@@ -1958,34 +2017,29 @@ export const quizEngineApi = {
             duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
             total_questions: item.questions_count || item.total_questions || 10,
             starts_at: item.active_from || item.created_at || null, expires_at: item.active_until || null,
-            remaining_availability: null, is_exam_table: false, league: item.league || null,
+            remaining_availability: null, is_exam_table: isExamTable, league: item.league || null,
             my_attempt: item.my_attempt || null, availability: item.availability || 'active',
             category: item.category || { name: 'Quiz', slug: 'quiz' },
           });
+          added++;
         }
+        return added;
+      } catch {
+        return 0;
       }
-    } catch { /* /quizzes unavailable */ }
-    if (examList.length === 0) {
-      for (const endpoint of ['/exams/public?category=quiz', '/exams?category=quiz']) {
-        try {
-          const res = (await fetchAPI(endpoint)) as any;
-          const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
-          for (const item of items) {
-            const id = String(item.id || '');
-            if (id && !seenIds.has(id)) {
-              seenIds.add(id);
-              examList.push({
-                id, title: item.exam_title || 'Quiz', description: item.description || 'Test your knowledge.',
-                duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
-                total_questions: item.questions_count || 10, starts_at: item.created_at || null, expires_at: null,
-                remaining_availability: null, is_exam_table: true, source_exam_id: item.id,
-                category: item.category || { name: 'Quiz', slug: 'quiz' },
-              });
-            }
-          }
-        } catch { /* ignore */ }
-      }
-    }
+    };
+
+    // 1. The quiz-engine list for signed-in students (server-scoped to quiz).
+    // 2. Its null-user public twin (no attempt/XP data) — the guest-safe path.
+    // 3. The quiz exam-category catalog as a last-resort legacy fallback.
+    //    `/exams?category=quiz` and `/exams/public?category=quiz` are NOT used:
+    //    `/exams` ignores the category param (it would dump every exam category
+    //    onto this page) and the public exam list hides quiz exams from
+    //    non-premium users, so it can never be a reliable source.
+    await collect('/quizzes', false);
+    if (examList.length === 0) await collect('/quizzes/public', false);
+    if (examList.length === 0) await collect('/exams/public/category/quiz', true);
+
     return { data: examList };
   },
   start: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
