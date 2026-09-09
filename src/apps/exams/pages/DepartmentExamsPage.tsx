@@ -8,7 +8,7 @@ import ExamCard from '@shared/components/ExamCard';
 import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resolveExamCounts';
 import Loader from '@shared/components/Loader';
 import Navbar from '@shared/components/Navbar';
-import Footer from '@shared/components/Footer';
+import Footer from '@shared/components/Footer'; 
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode }) {
