@@ -1,22 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Building2, BookOpen, ChevronRight, Search, ChevronLeft } from "lucide-react";
 import { useDepartments } from "@features/blueprint/hooks";
+import { examCategoryName, EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
+import { useExamCategories } from "@shared/hooks/useExamCategories";
 
 const DEPTS_PER_PAGE = 20;
-
-const CATEGORY_NAMES: Record<number, string> = {
-  1: "Quiz",
-  2: "Grade 8",
-  3: "Grade 12-natural",
-  4: "COC",
-  5: "Exit Exam",
-  6: "Job Exam",
-  7: "GAT",
-  10: "Grade 12-social",
-  11: "Freshman Exam",
-};
 
 interface DepartmentSelectorProps {
   selectedId: number | string | null;
@@ -29,12 +19,19 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
   const [catFilter, setCatFilter] = useState<number | "all">("all");
   const [page, setPage] = useState(1);
 
+  // Runtime category names (API-backed) with the static module as fallback.
+  const { categories: examCategories } = useExamCategories();
+  const categoryName = useCallback(
+    (id: number) => examCategories.find((c) => c.id === id)?.name ?? examCategoryName(id, "Other"),
+    [examCategories],
+  );
+
   const availableCats = useMemo(() => {
     const set = new Set<number>();
     departments.forEach((d: any) => {
       if (d.exam_category_id != null) set.add(d.exam_category_id);
     });
-    return Array.from(set).sort((a, b) => (CATEGORY_NAMES[a] || "").localeCompare(CATEGORY_NAMES[b] || ""));
+    return Array.from(set).sort((a, b) => (EXAM_CATEGORY_NAMES[a] || "").localeCompare(EXAM_CATEGORY_NAMES[b] || ""));
   }, [departments]);
 
   const categoryCounts = useMemo(() => {
@@ -53,7 +50,7 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
       .filter((d: any) => catFilter === "all" || d.exam_category_id === catFilter)
       .filter((d: any) => {
         if (!q) return true;
-        return [d.name, d.department_name, d.college?.name, CATEGORY_NAMES[d.exam_category_id]]
+        return [d.name, d.department_name, d.college?.name, EXAM_CATEGORY_NAMES[d.exam_category_id]]
           .filter(Boolean)
           .join(" ")
           .toLowerCase()
@@ -66,7 +63,7 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * DEPTS_PER_PAGE, safePage * DEPTS_PER_PAGE);
 
-  const categoryName = (id: number) => CATEGORY_NAMES[id] || "Other";
+  // Preserved historical fallback: unknown ids render as "Other".
 
   if (isLoading) {
     return (
@@ -128,7 +125,9 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
             All
             <span className="ml-1 text-[10px] opacity-70">{departments.length}</span>
           </button>
-          {availableCats.map((id) => (
+          {availableCats.map((id) => {
+            const tabName = categoryName(id);
+            return (
             <button
               key={id}
               type="button"
@@ -139,10 +138,11 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
                   : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
               }`}
             >
-              {categoryName(id)}
+              {tabName}
               <span className="ml-1 text-[10px] opacity-70">{categoryCounts.get(id) || 0}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
 

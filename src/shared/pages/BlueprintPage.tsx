@@ -3,22 +3,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Building2,
   Search,
   RefreshCw,
   AlertTriangle,
   Network,
   BookOpenCheck,
-  GraduationCap,
-  Briefcase,
-  Target,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   LayoutGrid,
   List,
-  type LucideIcon,
 } from "lucide-react";
+import {
+  examCategoryColor as categoryColor,
+  examCategoryIcon,
+  examCategoryName,
+  EXAM_CATEGORY_NAMES,
+} from "@shared/lib/examCategories";
+import { useExamCategories } from "@shared/hooks/useExamCategories";
 // ---------------------------------------------------------------------------
 // Types (mirrors GET /api/dept-list)
 // ---------------------------------------------------------------------------
@@ -38,52 +39,9 @@ interface DepartmentBlueprint {
 }
 
 // ---------------------------------------------------------------------------
-// Category metadata
+// Category metadata: shared source of truth in @shared/lib/examCategories
+// (imported above as categoryName / categoryColor / examCategoryIcon).
 // ---------------------------------------------------------------------------
-
-const CATEGORY_NAMES: Record<number, string> = {
-  1: "Quiz",
-  2: "Grade 8",
-  3: "Grade 12-natural",
-  4: "COC",
-  5: "Exit Exam",
-  6: "Job Exam",
-  7: "GAT",
-  10: "Grade 12-social",
-  11: "Freshman Exam",
-};
-
-const CATEGORY_COLORS: Record<number, string> = {
-  1: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  2: "bg-blue-100 text-blue-800 border-blue-200",
-  3: "bg-purple-100 text-purple-800 border-purple-200",
-  4: "bg-amber-100 text-amber-800 border-amber-200",
-  5: "bg-red-100 text-red-800 border-red-200",
-  6: "bg-orange-100 text-orange-800 border-orange-200",
-  7: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  10: "bg-violet-100 text-violet-800 border-violet-200",
-  11: "bg-teal-100 text-teal-800 border-teal-200",
-};
-
-const CATEGORY_ICONS: Record<number, LucideIcon> = {
-  1: Sparkles,
-  2: BookOpenCheck,
-  3: GraduationCap,
-  4: Building2,
-  5: GraduationCap,
-  6: Briefcase,
-  7: Target,
-  10: BookOpenCheck,
-  11: GraduationCap,
-};
-
-function categoryName(id?: number | null): string {
-  return (id !== null && id !== undefined && CATEGORY_NAMES[id]) || "General";
-}
-
-function categoryColor(id?: number | null): string {
-  return (id !== null && id !== undefined && CATEGORY_COLORS[id]) || "bg-gray-100 text-gray-700 border-gray-200";
-}
 
 // ---------------------------------------------------------------------------
 // Main page
@@ -98,6 +56,15 @@ export default function BlueprintPage() {
   const [deptPage, setDeptPage] = useState(1);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const DEPTS_PER_PAGE = 24;
+
+  // Category tab labels come from the runtime /exam-categories API (bundled
+  // fallback when unreachable), so new backend categories appear without a
+  // code change.
+  const { categories: examCategories } = useExamCategories();
+  const categoryName = useCallback(
+    (id?: number | null) => examCategories.find((c) => c.id === id)?.name ?? examCategoryName(id),
+    [examCategories],
+  );
 
   const fetchBlueprints = useCallback(async () => {
     setLoading(true);
@@ -129,7 +96,7 @@ export default function BlueprintPage() {
         set.add(d.exam_category_id);
       }
     });
-    return Array.from(set).sort((a, b) => (CATEGORY_NAMES[a] || "").localeCompare(CATEGORY_NAMES[b] || ""));
+    return Array.from(set).sort((a, b) => (EXAM_CATEGORY_NAMES[a] || "").localeCompare(EXAM_CATEGORY_NAMES[b] || ""));
   }, [departments]);
 
   const categoryCounts = useMemo(() => {
@@ -155,7 +122,7 @@ export default function BlueprintPage() {
         return hay.includes(q);
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [departments, query, catFilter]);
+  }, [departments, query, catFilter, categoryName]);
 
   const totalDeptPages = Math.max(1, Math.ceil(filtered.length / DEPTS_PER_PAGE));
   const safeDeptPage = Math.min(deptPage, totalDeptPages);
@@ -257,7 +224,9 @@ export default function BlueprintPage() {
                 All
                 <span className="ml-1.5 text-[10px] opacity-70">{departments.length}</span>
               </button>
-              {availableCats.map((id) => (
+              {availableCats.map((id) => {
+                const tabName = examCategories.find((c) => c.id === id)?.name ?? categoryName(id);
+                return (
                 <button
                   key={id}
                   onClick={() => {
@@ -270,10 +239,11 @@ export default function BlueprintPage() {
                       : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
                   }`}
                 >
-                  {categoryName(id)}
+                  {tabName}
                   <span className="ml-1.5 text-[10px] opacity-70">{categoryCounts.get(id) || 0}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
             {/* View toggle */}
             <div className="hidden sm:flex items-center border border-gray-200 rounded-lg overflow-hidden">
@@ -345,7 +315,7 @@ export default function BlueprintPage() {
             {viewMode === "grid" ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                 {paginatedDepts.map((dept) => {
-                  const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
+                  const Icon = examCategoryIcon(dept.exam_category_id, BookOpenCheck);
                   return (
                     <Link
                       key={dept.id}
@@ -382,7 +352,7 @@ export default function BlueprintPage() {
             ) : (
               <div className="space-y-2">
                 {paginatedDepts.map((dept) => {
-                  const Icon = CATEGORY_ICONS[dept.exam_category_id ?? -1] || BookOpenCheck;
+                  const Icon = examCategoryIcon(dept.exam_category_id, BookOpenCheck);
                   return (
                     <Link
                       key={dept.id}

@@ -4,21 +4,16 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
+import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
+import { useExamCategories } from "@shared/hooks/useExamCategories";
 
 const PAGE_SIZE = 8;
 
-/** Exam category tabs shown above the departments grid, keyed by backend id. */
-const CATEGORY_TABS: { id: number; name: string }[] = [
-  { id: 4, name: "COC" },
-  { id: 5, name: "Exit Exam" },
-  { id: 11, name: "Freshman Exam" },
-  { id: 7, name: "GAT" },
-  { id: 3, name: "Grade 12-natural" },
-  { id: 10, name: "Grade 12-social" },
-  { id: 2, name: "Grade 8" },
-  { id: 6, name: "Job Exam" },
-  { id: 1, name: "Quiz" },
-];
+/** Exam category tabs shown above the departments grid, keyed by backend id
+ * (kept alphabetical, as the previous hand-written list was). */
+const CATEGORY_TABS: { id: number; name: string }[] = [...EXAM_CATEGORY_LIST].sort(
+  (a, b) => a.name.localeCompare(b.name),
+);
 
 /** Resolve the exam category name a department belongs to (by id, then via its exams). */
 function resolveCategoryName(
@@ -56,6 +51,10 @@ export default function HomeDepartmentsGrid({
   const [page, setPage] = useState(1);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
 
+  // Tabs come from the runtime /exam-categories API (new backend categories
+  // appear without a code change), falling back to the bundled list.
+  const { categories: runtimeCategories } = useExamCategories();
+
   // Rank by exam activity: the backend exposes no per-department attempt
   // counts publicly, so the number of published exams is the closest proxy.
   const ranked = useMemo(() => {
@@ -68,7 +67,11 @@ export default function HomeDepartmentsGrid({
       .map((dept) => ({ dept, categoryName: resolveCategoryName(dept, categories) }));
   }, [departments, categories]);
 
-  const activeTab = CATEGORY_TABS.find((t) => t.id === activeCategoryId) || null;
+  const tabs: { id: number; name: string }[] =
+    runtimeCategories.length > 0
+      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name }))
+      : CATEGORY_TABS;
+  const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
   // Filter by the selected exam category tab, then by search query.
   const filtered = useMemo(() => {
@@ -137,7 +140,7 @@ export default function HomeDepartmentsGrid({
         >
           All
         </button>
-        {CATEGORY_TABS.map((tab) => {
+        {tabs.map((tab) => {
           return (
             <button
               key={tab.id}

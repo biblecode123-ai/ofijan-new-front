@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
-import { apiClient, fetchAPI } from "@shared/lib/apiClient";
+import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import {
@@ -15,17 +15,20 @@ import {
   ArrowRight,
   Download,
   Star,
-  Building2,
   ChevronRight,
   ChevronLeft,
   GraduationCap,
-  Sparkles,
   RefreshCw,
   Network,
   Crown,
   Lock,
-  type LucideIcon,
 } from "lucide-react";
+import {
+  examCategoryColor as categoryColor,
+  examCategoryIcon,
+  examCategoryName as categoryName,
+} from "@shared/lib/examCategories";
+import { useExamCategories, type ExamCategoryItem as SharedExamCategoryItem } from "@shared/hooks/useExamCategories";
 
 interface NoteTopic {
   id: number | string;
@@ -55,72 +58,12 @@ interface DepartmentItem {
   exams?: unknown[];
 }
 
-interface ExamCategoryItem {
-  id: number | string;
-  name: string;
-  slug?: string;
-  exam_count?: number;
-  question_count?: number;
-}
+/** Exam-category tab items come from @shared/hooks/useExamCategories
+ * (runtime /exam-categories API, bundled EXAM_CATEGORY_LIST as fallback). */
+export type { SharedExamCategoryItem as ExamCategoryItem };
 
-/** Fallback tab list when the categories API is unreachable. */
-const FALLBACK_CATEGORIES: ExamCategoryItem[] = [
-  { id: 5, name: "Exit Exam", slug: "exit-exam" },
-  { id: 4, name: "COC", slug: "coc" },
-  { id: 7, name: "GAT", slug: "gat" },
-  { id: 3, name: "Grade 12-natural", slug: "grade-12-natural" },
-  { id: 10, name: "Grade 12-social", slug: "grade-12-social" },
-  { id: 2, name: "Grade 8", slug: "grade-8" },
-  { id: 6, name: "Job Exam", slug: "job-exam" },
-  { id: 11, name: "Freshman Exam", slug: "freshman-exam" },
-];
-
-// Category metadata matching BlueprintPage style
-const CATEGORY_NAMES: Record<number, string> = {
-  1: "Quiz",
-  2: "Grade 8",
-  3: "Grade 12-natural",
-  4: "COC",
-  5: "Exit Exam",
-  6: "Job Exam",
-  7: "GAT",
-  10: "Grade 12-social",
-  11: "Freshman Exam",
-};
-
-const CATEGORY_COLORS: Record<number, string> = {
-  1: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  2: "bg-blue-100 text-blue-800 border-blue-200",
-  3: "bg-purple-100 text-purple-800 border-purple-200",
-  4: "bg-amber-100 text-amber-800 border-amber-200",
-  5: "bg-red-100 text-red-800 border-red-200",
-  6: "bg-orange-100 text-orange-800 border-orange-200",
-  7: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  10: "bg-violet-100 text-violet-800 border-violet-200",
-  11: "bg-teal-100 text-teal-800 border-teal-200",
-};
-
-const CATEGORY_ICONS: Record<number, LucideIcon> = {
-  1: Sparkles,
-  2: BookOpen,
-  3: GraduationCap,
-  4: Building2,
-  5: GraduationCap,
-  6: Building2,
-  7: Sparkles,
-  10: BookOpen,
-  11: GraduationCap,
-};
-
-function categoryName(id?: number | string | null): string {
-  const numId = typeof id === 'string' ? parseInt(id, 10) : id;
-  return (numId !== null && numId !== undefined && CATEGORY_NAMES[numId]) || "General";
-}
-
-function categoryColor(id?: number | string | null): string {
-  const numId = typeof id === 'string' ? parseInt(id, 10) : id;
-  return (numId !== null && numId !== undefined && CATEGORY_COLORS[numId]) || "bg-gray-100 text-gray-700 border-gray-200";
-}
+// Category metadata (name/color/icon) comes from the shared module
+// `@shared/lib/examCategories` — single source of truth for all surfaces.
 
 /** Page-number list with ellipsis for many pages. */
 function deptPageNumbers(current: number, total: number): (number | "…")[] {
@@ -140,8 +83,8 @@ function deptPageNumbers(current: number, total: number): (number | "…")[] {
 export default function ShortNotesPage() {
   const { user } = useAuth();
 
-  // Exam category tabs (from API)
-  const [categories, setCategories] = useState<ExamCategoryItem[]>([]);
+  // Exam category tabs — runtime /exam-categories API with bundled fallback
+  const { categories } = useExamCategories();
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | string | null>(null);
 
   // All departments (from API, filtered by the selected category)
@@ -180,18 +123,9 @@ export default function ShortNotesPage() {
       setLoading(true);
       setError(null);
       try {
-        // Fetch categories for the tabs (real API data)
-        let fetchedCategories: ExamCategoryItem[] = [];
-        try {
-          const catsRes = await apiClient.index.getCategories();
-          fetchedCategories = (catsRes?.data || []) as ExamCategoryItem[];
-        } catch {
-          /* fall back below */
-        }
-        if (fetchedCategories.length === 0) {
-          fetchedCategories = FALLBACK_CATEGORIES;
-        }
-        setCategories(fetchedCategories);
+        // Category tabs are handled by useExamCategories (runtime API with
+        // bundled fallback); this effect only auto-selects the user's
+        // department and loads its notes.
 
         // If user has a department_id, auto-select that department (fetched by id)
         if (user?.department_id) {
@@ -231,9 +165,8 @@ export default function ShortNotesPage() {
                   .filter((m: any) => String(m.department_id ?? "") === String(deptId))
                   .map((m: any) => {
                     const courseName = m.course?.name || m.chapter?.name || m.category || "Core Notes";
-                    const contentLines = (m.content || m.description || "")
-                      .split(/\r?\n/)
-                      .map((s: string) => s.trim())
+                    const contentLines = (m.content_bullets?.length ? m.content_bullets : (m.content || m.description || "").split(/\r?\n/))
+                      .map((s: string) => String(s).trim())
                       .filter(Boolean);
                     return {
                       id: m.id || `note_${userDept.id}_${m.title}`,
@@ -272,6 +205,15 @@ export default function ShortNotesPage() {
     }
     loadInitialData();
   }, [user]);
+
+  // Sync a department-driven category selection once runtime categories load.
+  useEffect(() => {
+    if (categories.length === 0 || selectedDept === null) return;
+    const deptCatId = selectedDept.exam_category_id ?? selectedDept.category_id;
+    if (deptCatId != null && selectedCategoryId === null) {
+      setSelectedCategoryId(deptCatId);
+    }
+  }, [categories, selectedDept, selectedCategoryId]);
 
   // 2. Fetch one page of departments from the proxy (server-side pagination + filters)
   //    Gated on `loading` so we don't fire a wasted request before the initial
@@ -327,7 +269,6 @@ export default function ShortNotesPage() {
   const fetchDeptNotes = useCallback(
     async (dept: DepartmentItem | null, requestId?: number) => {
       let fetchedNotes: NoteTopic[] = [];
-      let apiFailed = false;
 
       const deptId = dept?.id;
       if (deptId) {
@@ -336,6 +277,9 @@ export default function ShortNotesPage() {
           let page = 1;
           let totalPages = 1;
           while (page <= totalPages && page <= 20) {
+            if (requestId != null && requestId !== notesRequestRef.current) {
+              return []; // stale response — a newer department was selected
+            }
             const res = await apiClient.studyMaterials.list({
               page,
               department_id: deptId,
@@ -350,9 +294,8 @@ export default function ShortNotesPage() {
               .map((m: any) => {
                 const courseName =
                   m.course?.name || m.chapter?.name || m.category || "Core Notes";
-                const contentLines = (m.content || m.description || "")
-                  .split(/\r?\n/)
-                  .map((s: string) => s.trim())
+                const contentLines = (m.content_bullets?.length ? m.content_bullets : (m.content || m.description || "").split(/\r?\n/))
+                  .map((s: string) => String(s).trim())
                   .filter(Boolean);
                 return {
                   id: m.id || `note_${dept.id}_${m.title}`,
@@ -374,45 +317,16 @@ export default function ShortNotesPage() {
             fetchedNotes = fetchedNotes.concat(mapped);
             page += 1;
           }
-          // Pull up to 200 materials in one request so a department's notes
-          // aren't missed on later pages (the page-1 default hides real data).
-          const res = await fetchAPI<any>("/study-materials?page=1&per_page=200");
-          if (requestId != null && requestId !== notesRequestRef.current) {
-            return []; // stale response — a newer department was selected
-          }
-          const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-          fetchedNotes = list
-            .filter(
-              (m: any) =>
-                !deptId ||
-                String(m.department_id) === String(deptId) ||
-                String(m.department?.id) === String(deptId),
-            )
-            .map((m: any, index: number) => ({
-              id: m.id || index + 1,
-              departmentId: deptId,
-              departmentName: dept?.name || "General",
-              category: m.course?.name || m.category || "Core Fundamentals",
-              path: `/exams`,
-              title: m.title || `Revision Note #${index + 1}`,
-              points: m.content
-                ? m.content.split("\n").filter(Boolean)
-                : [
-                    "Key formula & definition review",
-                    "Core exit-exam blueprint concepts",
-                    "High-yield problem solving steps",
-                  ],
-              tip:
-                m.description ||
-                `Focus on high-weight blueprint themes for ${dept?.name}.`,
-            }));
         } catch {
-          apiFailed = true;
+          /* API unreachable or empty — the honest empty state is rendered below. */
         }
       }
 
     // NOTE: No AI-generated placeholder notes — only real database content is shown.
     // When the backend has no materials for a department, an honest empty state is rendered.
+    if (requestId != null && requestId !== notesRequestRef.current) {
+      return []; // stale response — a newer department was selected
+    }
     setNotes(fetchedNotes);
     setSelectedCourse("All");
     return fetchedNotes;
@@ -619,7 +533,7 @@ export default function ShortNotesPage() {
                     : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
                 }`}
               >
-                {categoryName(cat.id)}
+                {cat.name || categoryName(cat.id)}
               </button>
             ))}
           </div>
@@ -686,7 +600,7 @@ export default function ShortNotesPage() {
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               {departments.map((dept) => {
-                const Icon = CATEGORY_ICONS[typeof dept.exam_category_id === 'number' ? dept.exam_category_id : parseInt(String(dept.exam_category_id))] || BookOpen;
+                const Icon = examCategoryIcon(dept.exam_category_id, BookOpen);
                 return (
                   <button
                     key={String(dept.id)}
@@ -798,7 +712,7 @@ export default function ShortNotesPage() {
                           setSelectedCourse(c);
                           setNotesPage(1);
                         }}
-                        className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                        className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
                           selectedCourse === c
                             ? "bg-[#594fb6] text-white border-[#594fb6]"
                             : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
@@ -886,7 +800,7 @@ export default function ShortNotesPage() {
                               {note.category}
                             </span>
                             {note.materialType && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-[10px] font-bold uppercase tracking-wide text-indigo-600">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#594fb6]/10 border border-[#594fb6]/20 text-[10px] font-bold uppercase tracking-wide text-[#594fb6]">
                                 {String(note.materialType).replace(/_/g, " ")}
                               </span>
                             )}
@@ -949,7 +863,7 @@ export default function ShortNotesPage() {
                           {note.filePath && (
                             <Link
                               href={`/study-materials`}
-                              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-600 hover:underline"
+                              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
                             >
                               <Download className="w-4 h-4" />
                               Open Material
