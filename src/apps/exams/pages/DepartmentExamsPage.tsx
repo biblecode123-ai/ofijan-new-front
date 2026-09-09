@@ -13,7 +13,7 @@ import Footer from '@shared/components/Footer';
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode }) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false }; 
   }
   static getDerivedStateFromError() { return { hasError: true }; }
   render() {
