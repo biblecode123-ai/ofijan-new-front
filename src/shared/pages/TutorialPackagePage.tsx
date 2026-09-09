@@ -88,7 +88,7 @@ export default function TutorialPackagePage() {
       const apiErr = err as { errors?: { missing?: string[] }; message?: string };
       const missing: string[] = apiErr?.errors?.missing ?? [];
       if (missing.length) {
-        router.push("/student/profile");
+        router.push("/student/profile?focus=academic");
         return;
       }
       alert(apiErr?.message || "Could not start the purchase. Please try again.");
@@ -266,7 +266,7 @@ export default function TutorialPackagePage() {
                   <RequirementRow ok={eligibility.has_department} label="Department" />
                 </ul>
                 <Link
-                  href="/student/profile"
+                  href="/student/profile?focus=academic"
                   className="mt-6 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-6 py-3 font-semibold text-white hover:bg-purple-700"
                 >
                   Complete Profile <ArrowRight className="h-4 w-4" />

@@ -175,6 +175,14 @@ export function useStudentData() {
     return categories.find((c) => c.name === formData.preferredCategories[0]) ?? null;
   }, [formData.preferredCategories, categories]);
 
+  // Category-filtered department loading.
+  //
+  // NOTE: the former standalone <CategoryFilteredDepartmentPicker> component
+  // (removed in 1a89d90 when registration stopped collecting department) is
+  // superseded by this hook + <AcademicInfoForm> pairing: exactly one selected
+  // preferred category filters the department list, and the saved department is
+  // re-validated against it. If another surface ever needs a category-filtered
+  // department picker, reuse/extract this pairing instead of recreating one.
   useEffect(() => {
     let cancelled = false;
     setDepartmentsLoading(true);
@@ -222,8 +230,10 @@ export function useStudentData() {
       await apiClient.student.updateProfile({
         name: formData.name, email: formData.email,
         phone_number: formData.phone, telegram_username: formData.telegramId,
-        ...(formData.departmentId != null ? { department_id: formData.departmentId } : {}),
-        ...(formData.universityId != null ? { university_id: formData.universityId, college_id: null } : {}),
+        // Always send the ids (null included) so CLEARING a department/university
+        // actually persists — the backend validates nullable ids with exists:.
+        department_id: formData.departmentId,
+        university_id: formData.universityId,
         department: formData.department, department_name: formData.department,
         university: formData.university, university_name: formData.university,
         preferences: formData.preferredCategories,

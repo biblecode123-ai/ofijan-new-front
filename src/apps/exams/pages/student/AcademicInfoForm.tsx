@@ -31,6 +31,8 @@ interface AcademicInfoFormProps {
   departmentsLoading: boolean;
   universities: University[];
   universitySelectRef: RefObject<HTMLSelectElement | null>;
+  /** Optional ref so callers can scroll-to + focus the department select. */
+  departmentSelectRef?: RefObject<HTMLSelectElement | null>;
 }
 
 export default function AcademicInfoForm({
@@ -41,6 +43,7 @@ export default function AcademicInfoForm({
   departmentsLoading,
   universities,
   universitySelectRef,
+  departmentSelectRef,
 }: AcademicInfoFormProps) {
   return (
     <div className="space-y-4">
@@ -49,6 +52,7 @@ export default function AcademicInfoForm({
         <div className="relative">
           <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
           <select
+            ref={departmentSelectRef}
             value={formData.department}
             onChange={(e) => {
               const name = e.target.value;

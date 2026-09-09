@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Edit2, Save, Crown, Lock, Trophy, MessageSquare } from 'lucide-react';
 import { leaderboardAPI, tutorMessageApi } from '@shared/lib/apiClient';
 import Navbar from '@shared/components/Navbar';
@@ -23,11 +24,12 @@ import StaleUniversityBanner from './StaleUniversityBanner';
 export default function StudentProfile() {
   const { isLoggedIn, user, refreshUser } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  if (!isLoggedIn) {
-    router.push('/login');
-    return null;
-  }
+  // Redirect logged-out visitors (effect, not render, to keep hook order valid).
+  useEffect(() => {
+    if (!isLoggedIn) router.replace('/login');
+  }, [isLoggedIn, router]);
 
   const [isEditing, setIsEditing] = useState(false);
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
@@ -38,6 +40,7 @@ export default function StudentProfile() {
   const [pendingPayment, setPendingPayment] = useState<any>(null);
   const [pendingRetryKey, setPendingRetryKey] = useState(0);
   const universitySelectRef = useRef<HTMLSelectElement>(null);
+  const departmentSelectRef = useRef<HTMLSelectElement>(null);
 
   const {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
@@ -60,14 +63,47 @@ export default function StudentProfile() {
     }
   };
 
+  // Deep link: /student/profile?focus=academic (from the profile-setup banner)
+  // lands directly in edit mode with the academic section scrolled into view
+  // and the department select focused — no hunting for the edit button.
+  useEffect(() => {
+    if (searchParams.get('focus') !== 'academic') return;
+    if (isLoading) return; // wait for form data before scrolling/focusing
+
+    let cancelled = false;
+    (async () => {
+      // Microtask deferral keeps setState out of the synchronous effect path.
+      await Promise.resolve();
+      if (cancelled) return;
+      setIsEditing(true);
+
+      requestAnimationFrame(() => {
+        departmentSelectRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        departmentSelectRef.current?.focus({ preventScroll: true });
+      });
+    })();
+
+    // Clean the query param so a manual page refresh doesn't re-trigger.
+    router.replace('/student/profile', { scroll: false });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, isLoading, router]);
+
   const isPremiumUser = user?.is_premium === true;
 
   // Fetch the current user's leaderboard rank + score (GET /leaderboard/user/{id}).
   useEffect(() => {
     let cancelled = false;
     if (!user?.id) {
-      setLbLoading(false);
-      return;
+      (async () => {
+        await Promise.resolve();
+        if (!cancelled) setLbLoading(false);
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
     leaderboardAPI.getUserPositions(user.id)
       .then((res) => {
@@ -87,8 +123,13 @@ export default function StudentProfile() {
   useEffect(() => {
     let cancelled = false;
     if (!user?.id) {
-      setUnreadCount(null);
-      return;
+      (async () => {
+        await Promise.resolve();
+        if (!cancelled) setUnreadCount(null);
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
     tutorMessageApi.getConversations()
       .then((res) => {
@@ -115,6 +156,9 @@ export default function StudentProfile() {
   const lbPosition = lbData.position ?? null;
   const lbEntry = lbData.entry ?? null;
   const lbScore = Number(lbEntry?.total_points ?? lbEntry?.score ?? lbEntry?.points_earned ?? 0);
+
+  // All hooks have run — only now may we branch the render.
+  if (!isLoggedIn) return null;
 
   if (isLoading) {
     return (
@@ -223,6 +267,7 @@ export default function StudentProfile() {
                       departmentsLoading={departmentsLoading}
                       universities={universities}
                       universitySelectRef={universitySelectRef}
+                      departmentSelectRef={departmentSelectRef}
                     />
                   </div>
                 </div>

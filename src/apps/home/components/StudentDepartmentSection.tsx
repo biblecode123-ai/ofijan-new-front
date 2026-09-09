@@ -123,7 +123,7 @@ export default function StudentDepartmentSection() {
                   </div>
                 </div>
                 <Link
-                  href="/student/profile"
+                  href="/student/profile?focus=academic"
                   className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-purple-700"
                 >
                   Complete Profile <ArrowRight className="h-4 w-4" />

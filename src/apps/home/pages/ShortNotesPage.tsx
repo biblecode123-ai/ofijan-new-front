@@ -485,7 +485,7 @@ export default function ShortNotesPage() {
                   Update your profile with your department to automatically see relevant short notes.
                 </p>
                 <Link
-                  href="/student/profile"
+                  href="/student/profile?focus=academic"
                   className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
                 >
                   Set Department <ArrowRight className="w-4 h-4" />

@@ -101,7 +101,7 @@ export default function DepartmentTutorialPage() {
               Add your department to see your department&apos;s exams and tutorial resources first.
             </p>
             <Link
-              href="/student/profile"
+              href="/student/profile?focus=academic"
               className="mt-5 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-6 py-3 font-semibold text-white hover:bg-purple-700"
             >
               Complete Profile <ArrowRight className="h-4 w-4" />
