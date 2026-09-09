@@ -9,6 +9,8 @@ import {
   Target,
   Zap,
   ChevronLeft,
+  ChevronDown,
+  ChevronRight,
   CheckCircle2,
   Calendar,
   Award,
@@ -64,6 +66,18 @@ interface MonthlyTrend {
   accuracy: number;
 }
 
+interface MonthAttempt {
+  attempt_id: number;
+  date: string;
+  exam_title: string;
+  category?: string | null;
+  mode?: string | null;
+  score: number;
+  passed: boolean;
+  correct: number;
+  total: number;
+}
+
 interface PerformanceTrends {
   trends: MonthlyTrend[];
   summary?: {
@@ -114,6 +128,11 @@ export default function QuizPerformancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestSeq = useRef(0);
+  const [drillMonth, setDrillMonth] = useState<string | null>(null);
+  const [drillAttempts, setDrillAttempts] = useState<MonthAttempt[]>([]);
+  const [drillLoading, setDrillLoading] = useState(false);
+  const [drillError, setDrillError] = useState<string | null>(null);
+  const drillSeq = useRef(0);
 
   // Auth guard — performance is student-only data.
   useEffect(() => {
@@ -164,6 +183,31 @@ export default function QuizPerformancePage() {
 
   const attempts = overview?.recent_activity ?? [];
   const maxAccuracy = Math.max(100, ...attempts.map((a) => (a.total > 0 ? (a.correct / a.total) * 100 : 0)));
+
+  // Drill-down: fetch the attempt list for the selected month (quiz-scoped).
+  const openMonth = useCallback(async (month: string) => {
+    if (drillMonth === month && !drillError) {
+      setDrillMonth(null); // toggle closed
+      return;
+    }
+    setDrillMonth(month);
+    setDrillError(null);
+    if (drillMonth === month) return; // retry after an error — refetch below
+    const seq = ++drillSeq.current;
+    setDrillLoading(true);
+    setDrillAttempts([]);
+    try {
+      const res = await quizEngineApi.attemptsByMonth(month, { category: "quiz" });
+      if (seq !== drillSeq.current) return;
+      const data = unwrap<{ attempts: MonthAttempt[] }>(res);
+      setDrillAttempts(Array.isArray(data.attempts) ? data.attempts : []);
+    } catch (e) {
+      if (seq !== drillSeq.current) return;
+      setDrillError(e instanceof Error ? e.message : "Failed to load attempts");
+    } finally {
+      if (seq === drillSeq.current) setDrillLoading(false);
+    }
+  }, [drillMonth, drillError]);
 
   /** Monthly accuracy aggregates (quiz-scoped). Only months with attempts render. */
   const monthlyTrends = (trends?.trends ?? []).filter((m) => m.total_attempts > 0);
@@ -362,19 +406,81 @@ export default function QuizPerformancePage() {
               {monthlyTrends.map((m) => {
                 const acc = Math.round(m.accuracy);
                 const barColor = acc >= 75 ? "bg-emerald-500" : acc >= 50 ? "bg-amber-400" : "bg-rose-500";
+                const isSelected = drillMonth === m.month;
                 return (
-                  <div key={m.month} className="flex items-center gap-3">
-                    <span className="w-16 shrink-0 text-sm font-semibold text-gray-600">{m.month_label}</span>
-                    <div className="flex-1 h-6 bg-gray-100 rounded-lg overflow-hidden">
-                      <div
-                        className={`h-full rounded-lg transition-all ${barColor}`}
-                        style={{ width: `${Math.max(2, Math.min(100, acc))}%` }}
-                      />
-                    </div>
-                    <span className="w-24 shrink-0 text-right text-sm font-bold text-gray-900">{acc}%</span>
-                    <span className="hidden sm:block w-28 shrink-0 text-right text-xs text-gray-400">
-                      {m.total_attempts} attempt{m.total_attempts !== 1 ? "s" : ""}
-                    </span>
+                  <div key={m.month}>
+                    <button
+                      type="button"
+                      onClick={() => void openMonth(m.month)}
+                      aria-expanded={isSelected}
+                      className={`w-full flex items-center gap-3 rounded-lg px-1 py-1 -mx-1 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${isSelected ? "bg-gray-50" : ""}`}
+                      title={`Show ${m.month_label} attempts`}
+                    >
+                      <span className="w-16 shrink-0 text-sm font-semibold text-gray-600">{m.month_label}</span>
+                      <div className="flex-1 h-6 bg-gray-100 rounded-lg overflow-hidden">
+                        <div
+                          className={`h-full rounded-lg transition-all ${barColor}`}
+                          style={{ width: `${Math.max(2, Math.min(100, acc))}%` }}
+                        />
+                      </div>
+                      <span className="w-24 shrink-0 text-right text-sm font-bold text-gray-900">{acc}%</span>
+                      <span className="hidden sm:block w-28 shrink-0 text-right text-xs text-gray-400">
+                        {m.total_attempts} attempt{m.total_attempts !== 1 ? "s" : ""}
+                      </span>
+                      <ChevronDown className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${isSelected ? "rotate-180" : ""}`} />
+                    </button>
+                    {isSelected && (
+                      <div className="mt-2 mb-1 ml-2 mr-1 rounded-xl border border-gray-100 bg-gray-50/60 p-3">
+                        {drillLoading ? (
+                          <div className="flex items-center gap-2 py-3 text-sm text-gray-500">
+                            <span className="w-4 h-4 border-2 border-gray-300 border-t-primary rounded-full animate-spin" />
+                            Loading attempts…
+                          </div>
+                        ) : drillError ? (
+                          <div className="py-3 text-sm">
+                            <p className="text-red-600 font-medium">{drillError}</p>
+                            <button
+                              type="button"
+                              onClick={() => void openMonth(m.month)}
+                              className="mt-1 text-xs font-bold text-primary hover:underline"
+                            >
+                              Retry
+                            </button>
+                          </div>
+                        ) : drillAttempts.length === 0 ? (
+                          <p className="py-3 text-sm text-gray-500">No quiz attempts recorded for {m.month_label}.</p>
+                        ) : (
+                          <ul className="divide-y divide-gray-200/70">
+                            {drillAttempts.map((a) => (
+                              <li key={a.attempt_id}>
+                                <Link
+                                  href={`/attempts/${a.attempt_id}/result`}
+                                  className="flex items-center gap-3 py-2.5 group"
+                                >
+                                  <span
+                                    className={`w-11 shrink-0 text-center text-xs font-extrabold rounded-md px-1.5 py-1 ${
+                                      a.passed ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"
+                                    }`}
+                                  >
+                                    {Math.round(a.score)}%
+                                  </span>
+                                  <span className="flex-1 min-w-0">
+                                    <span className="block text-sm font-semibold text-gray-900 truncate group-hover:text-primary transition-colors">
+                                      {a.exam_title}
+                                    </span>
+                                    <span className="block text-xs text-gray-400">
+                                      {formatDate(a.date)}
+                                      {a.mode ? ` · ${a.mode}` : ""} · {a.correct}/{a.total} correct
+                                    </span>
+                                  </span>
+                                  <ChevronRight className="w-4 h-4 shrink-0 text-gray-300 group-hover:text-primary transition-colors" />
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

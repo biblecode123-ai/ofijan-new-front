@@ -2025,6 +2025,10 @@ export const quizEngineApi = {
     const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();
     return fetchAPI(`/student/performance/trends${query ? `?${query}` : ''}`);
   },
+  attemptsByMonth: (month: string, params?: { category?: string }) => {
+    const query = new URLSearchParams(Object.entries({ month, ...(params?.category ? { category: params.category } : {}) }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
+    return fetchAPI(`/student/performance/attempts-by-month${query ? `?${query}` : ''}`);
+  },
 };
 
 // ============================================================================
