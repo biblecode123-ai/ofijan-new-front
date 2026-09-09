@@ -21,7 +21,7 @@ import SecurityCard from './SecurityCard';
 import StaleUniversityBanner from './StaleUniversityBanner';
 
 export default function StudentProfile() {
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, refreshUser } = useAuth();
   const router = useRouter();
 
   if (!isLoggedIn) {
@@ -45,6 +45,20 @@ export default function StudentProfile() {
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit,
   } = useStudentData();
+
+  // Refresh the auth session after a successful profile save so the
+  // department/university show up everywhere immediately (e.g. the
+  // one-time profile-setup banner disappears once the student completes it).
+  const handleProfileSubmit = async (e: React.FormEvent) => {
+    const saved = await handleSubmit(e);
+    if (saved) {
+      try {
+        await refreshUser();
+      } catch {
+        /* non-fatal — the server already persisted the profile */
+      }
+    }
+  };
 
   const isPremiumUser = user?.is_premium === true;
 
@@ -173,7 +187,7 @@ export default function StudentProfile() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleProfileSubmit} className="space-y-6">
                 <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
                   <h2 className="text-xl font-bold text-black mb-6">Basic Information</h2>
                   <PersonalInfoForm
