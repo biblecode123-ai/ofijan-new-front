@@ -133,6 +133,10 @@ const ExamsCategoriesPage: React.FC = () => {
           const catName = (cat.name || '').toLowerCase();
           const slug = (cat.slug || getCategorySlug(cat.name || '')).toLowerCase();
           
+          if (slug === 'quiz') {
+            console.warn(`[DEBUG] Category "${catName}" generated slug "quiz", which is invalid for /exams/ route.`);
+          }
+          
           if (slug.includes('grade-12-natural') || slug.includes('grade-12-social')) {
             grade12Processed = true;
           }

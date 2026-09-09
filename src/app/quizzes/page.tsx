@@ -23,7 +23,7 @@ import type { QuizEngineQuiz, QuizEngineMeProfile, QuizEngineAttempt, QuizEngine
  */
 export default function QuizEngineListPage() {
   const router = useRouter();
-  const { isLoggedIn, isLoading: authLoading } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>([]);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
   const [stats, setStats] = useState<QuizEngineStats | null>(null);
@@ -39,8 +39,20 @@ export default function QuizEngineListPage() {
     try {
       const res = (await quizEngineApi.list()) as { data?: unknown };
       const data = Array.isArray(res?.data) ? res.data : [];
-      setQuizzes(data as QuizEngineQuiz[]);
-      if (data.length === 0) {
+      
+      // Premium gating: Hide quizzes from non-premium users
+      const isPremium = !!user?.is_premium;
+      const filteredData = isPremium 
+        ? (data as QuizEngineQuiz[])
+        : (data as QuizEngineQuiz[]).filter(q => {
+            // If the backend doesn't have is_premium on the quiz, 
+            // we assume all quizzes are premium-gated as per user instructions.
+            // Adjust logic if specific quizzes are not premium.
+            return false; 
+          });
+
+      setQuizzes(filteredData);
+      if (filteredData.length === 0) {
         setError("No quizzes are available right now. Check back soon!");
       }
     } catch (e) {
