@@ -5,6 +5,7 @@ import { Clock, ArrowLeft } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { useExamEngine } from '@shared/hooks/useExamEngine';
 import ProtectedExamShell from '@shared/components/ProtectedExamShell';
+import { useAuth } from '@shared/contexts/AuthContext';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 import PremiumPromoModal from '@shared/components/PremiumPromoModal';
@@ -34,6 +35,7 @@ export default function TestMode() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const { showPromo, dismissPromo } = usePremiumPromo();
+  const { user } = useAuth();
 
   useEffect(() => {
     if (exam && !isLoading) {
