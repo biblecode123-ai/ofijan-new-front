@@ -7,6 +7,7 @@ import { Trophy, Zap, Target, Star, ArrowLeft, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Navbar from '@shared/components/Navbar';
 import { useExamEngine } from '@shared/hooks/useExamEngine';
+import ProtectedExamShell from '@shared/components/ProtectedExamShell';
 import { leaderboardAPI } from '@shared/lib/apiClient';
 import type { LeaderboardEntry } from '@shared/lib/apiTypes';
 
@@ -247,6 +248,7 @@ export default function GamingMode() {
       <Navbar isLoggedIn={true} userRole="student" />
 
       <main className="flex-1 py-8">
+        <ProtectedExamShell identifier={`STU · EX-${exam.id}`} enabled={true}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Main Content */}
@@ -416,6 +418,7 @@ export default function GamingMode() {
             </div>
           </div>
         </div>
+        </ProtectedExamShell>
       </main>
     </div>
   );

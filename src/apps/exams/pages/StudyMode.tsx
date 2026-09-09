@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { CheckCircle, XCircle, ChevronRight, BookOpen, ArrowLeft, Loader2, AlertTriangle, Gauge } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { useExamEngine } from '@shared/hooks/useExamEngine';
+import ProtectedExamShell from '@shared/components/ProtectedExamShell';
 import type { EngineQuestion } from '@shared/hooks/useExamEngine';
 import AIExplanationCard from '@shared/components/AIExplanationCard';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
@@ -313,6 +314,7 @@ export default function StudyMode() {
       <Navbar isLoggedIn={true} userRole="student" />
 
       <main className="flex-1 py-8">
+        <ProtectedExamShell identifier={`STU · EX-${examId}`} enabled={true}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="mb-6">
@@ -611,6 +613,7 @@ export default function StudyMode() {
             </div>
           )}
         </div>
+        </ProtectedExamShell>
       </main>
 
       {/* Exam Feedback Modal */}

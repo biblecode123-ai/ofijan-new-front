@@ -8,6 +8,7 @@ import {
   ThumbsUp, Wallet, Target, MessageSquare, ShieldCheck
 } from "lucide-react";
 import { tutorMarketplaceApi, flattenValidationErrors } from "@shared/lib/apiClient";
+import { ActionButton } from "@/shared/components/ui/ActionButton";
 
 // ─── Types (mirror TutorRequestResource from ofijan-backend) ────────────────
 
@@ -500,13 +501,13 @@ export default function TutorRequestStatusPage({ requestId }: { requestId: strin
                 <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mt-2 inline-block">{saveError}</p>
               )}
             </div>
-            <button
-              onClick={() => void savePreferred()}
+            <ActionButton
+              actionType="save"
+              onClick={() => savePreferred()}
               disabled={saving || selectedCount === 0}
+              label={saving ? "Saving..." : "Save Preferred Tutors"}
               className="px-6 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-xl hover:shadow-lg hover:shadow-primary/25 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
-            >
-              {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : <><ThumbsUp className="w-4 h-4" /> Save Preferred Tutors</>}
-            </button>
+            />
           </div>
         )}
 

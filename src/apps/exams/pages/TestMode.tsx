@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Clock, ArrowLeft } from 'lucide-react';
 import Navbar from '@shared/components/Navbar';
 import { useExamEngine } from '@shared/hooks/useExamEngine';
+import ProtectedExamShell from '@shared/components/ProtectedExamShell';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 import PremiumPromoModal from '@shared/components/PremiumPromoModal';
@@ -94,6 +95,7 @@ export default function TestMode() {
       <Navbar isLoggedIn={true} userRole="student" />
 
       <main className="flex-1 py-8">
+        <ProtectedExamShell identifier={`STU-${user?.id ?? 'guest'} · EX-${examId}`} enabled={true}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Main Content */}
@@ -218,6 +220,7 @@ export default function TestMode() {
             </div>
           </div>
         </div>
+        </ProtectedExamShell>
       </main>
       
       {showFeedbackModal && (
