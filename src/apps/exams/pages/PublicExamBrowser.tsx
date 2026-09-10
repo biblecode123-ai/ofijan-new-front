@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Search, BookOpen, Clock, FileText, Lock, LogIn, UserPlus, Building2, ChevronDown } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import { departmentsStore } from '@shared/hooks/useDepartments';
 import { useAuth } from '@shared/contexts/AuthContext';
 
 const GUEST_EXAM_LIMIT = 5;
@@ -91,8 +92,7 @@ export default function PublicExamBrowser() {
       }
 
       try {
-        const deptRes = await apiClient.index.getDepartments();
-        departmentsData = deptRes.data || [];
+        departmentsData = await departmentsStore.load();
       } catch (e) {
       }
       

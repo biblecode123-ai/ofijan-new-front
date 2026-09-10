@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { GraduationCap, Building2, Award, ChevronRight, ChevronLeft, Grid3X3, List, Search, X } from 'lucide-react';
 
 import { apiClient } from '@shared/lib/apiClient';
+import { departmentsStore } from '@shared/hooks/useDepartments';
 import Loader from '@shared/components/Loader';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamCategories, type ExamCategoryItem } from '@shared/hooks/useExamCategories';
@@ -97,19 +98,23 @@ const ExamsCategoriesPage: React.FC = () => {
   const clearSearch = useCallback(() => setSearchQuery(''), []);
 
   useEffect(() => {
+    const unsubscribe = departmentsStore.subscribe((state) => {
+      if (state.data.length > 0) setDepartments(state.data as unknown as Department[]);
+    });
     const fetchData = async () => {
       try {
-        try {
-          const deptRes = await apiClient.index.getDepartments();
-          setDepartments((deptRes.data || []) as Department[]);
-        } catch {
-          // departments optional
-        }
+        // Shared runtime store: module-cached (dedup across surfaces),
+        // TTL/focus-revalidated. Departments are optional on this page.
+        const list = await departmentsStore.load();
+        if (list.length > 0) setDepartments(list as unknown as Department[]);
+      } catch {
+        // departments optional
       } finally {
         setLoading(false);
       }
     };
     fetchData();
+    return unsubscribe;
   }, []);
 
   const getCategorySlugWithSplit = (cat: CategoryView) => {

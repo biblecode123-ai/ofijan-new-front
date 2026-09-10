@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createRuntimeListStore, useRuntimeList } from "@shared/lib/runtimeListStore";
 import { API_BASE_URL, API_VERSION } from "@shared/lib/config";
 import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
 
@@ -8,23 +8,21 @@ import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
  * Runtime exam-category list shared by every tab surface (Short Notes,
  * Blueprint, student blueprint picker, Home departments grid, Exams page).
  *
- * The list is fetched from the backend `/exam-categories` endpoint and cached
- * at module level, so new categories added in the backend appear without a
- * code change. When the API is unreachable (or returns nothing usable), it
- * falls back to the bundled `EXAM_CATEGORY_LIST` from
- * `@shared/lib/examCategories`.
+ * Built on the shared `createRuntimeListStore` factory (module cache,
+ * TTL-based stale-while-revalidate, listener fan-out, focus/visibility
+ * revalidation, `refresh()` escape hatch — see runtimeListStore.ts).
  *
  * Cache busting (so a backend deploy reaches an open SPA without a full page
- * reload):
- *  - The cache carries a TTL (mirroring the backend's own 300s index cache).
- *    A mount past the TTL serves the cached list immediately (no spinner) and
- *    revalidates in the background.
- *  - Every mounted consumer subscribes to updates, so one revalidation
- *    refreshes every tab surface at once.
- *  - Returning to the tab (focus/visibility) revalidates when stale — a
- *    long-lived tab picks up a deploy the next time the user looks at it.
- *  - `refresh()` / `refreshExamCategories()` force an immediate re-fetch
- *    (e.g. right after an admin creates/updates/deletes a category).
+ * reload): a mount past the TTL serves the cached list immediately and
+ * revalidates in the background; returning to the tab revalidates when stale;
+ * `refreshExamCategories()` forces an immediate re-fetch.
+ *
+ * Propagation of CMS admin edits (category CRUD lives in ofijan-cms, a
+ * separate app that cannot reach into this browser): every backend mutation
+ * (store/update/activate/deactivate/destroy) busts the backend's cached
+ * listing, so the next TTL/focus revalidation here serves fresh data — no
+ * reload needed. `refreshExamCategories()` exists for any SPA surface that
+ * itself learns of a category change (e.g. future in-SPA admin features).
  */
 
 export interface ExamCategoryItem {
@@ -36,109 +34,47 @@ export interface ExamCategoryItem {
   question_count?: number;
 }
 
-/** Mirrors the backend's 300s exam_categories_index_* cache. */
-const CACHE_TTL_MS = 5 * 60 * 1000;
+function fetchExamCategories(): Promise<ExamCategoryItem[]> {
+  return (async () => {
+    const res = await fetch(`${API_BASE_URL}/${API_VERSION}/exam-categories`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-let cache: ExamCategoryItem[] | null = null;
-let cacheIsFallback = false;
-let cacheFetchedAt = 0;
-let inflight: Promise<ExamCategoryItem[]> | null = null;
+    const json = await res.json();
+    const list = (Array.isArray(json) ? json : json?.data ?? []) as Array<Record<string, unknown>>;
 
-/** All mounted hook consumers — revalidation pushes to every one of them. */
-const listeners = new Set<(list: ExamCategoryItem[], isFallback: boolean) => void>();
+    const categories = list
+      .filter((c) => c && c.id != null && String(c.name ?? "").trim() !== "")
+      .map((c) => ({
+        id: typeof c.id === "number" ? c.id : Number(c.id),
+        name: String(c.name).trim(),
+        slug: c.slug ? String(c.slug) : undefined,
+        description: c.description ? String(c.description) : undefined,
+        exam_count: typeof c.exam_count === "number" ? c.exam_count : undefined,
+        question_count: typeof c.question_count === "number" ? c.question_count : undefined,
+      }))
+      .filter((c) => Number.isFinite(c.id));
 
-function isStale(): boolean {
-  return cache === null || Date.now() - cacheFetchedAt > CACHE_TTL_MS;
-}
-
-function notifyListeners(): void {
-  if (!cache) return;
-  for (const listener of listeners) {
-    listener(cache, cacheIsFallback);
-  }
-}
-
-async function loadCategories(force = false): Promise<ExamCategoryItem[]> {
-  // Fresh enough — serve the cache as-is (stale-while-revalidate below
-  // handles the expired case without blocking the UI).
-  if (cache && !force && !isStale()) return cache;
-  if (inflight) return inflight;
-
-  inflight = (async () => {
-    let result: ExamCategoryItem[];
-    try {
-      const res = await fetch(`${API_BASE_URL}/${API_VERSION}/exam-categories`, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const json = await res.json();
-      const list = (Array.isArray(json) ? json : json?.data ?? []) as Array<Record<string, unknown>>;
-
-      const categories = list
-        .filter((c) => c && c.id != null && String(c.name ?? "").trim() !== "")
-        .map((c) => ({
-          id: typeof c.id === "number" ? c.id : Number(c.id),
-          name: String(c.name).trim(),
-          slug: c.slug ? String(c.slug) : undefined,
-          description: c.description ? String(c.description) : undefined,
-          exam_count: typeof c.exam_count === "number" ? c.exam_count : undefined,
-          question_count: typeof c.question_count === "number" ? c.question_count : undefined,
-        }))
-        .filter((c) => Number.isFinite(c.id));
-
-      if (categories.length === 0) throw new Error("empty category list");
-      cache = categories;
-      cacheIsFallback = false;
-      cacheFetchedAt = Date.now();
-      result = categories;
-    } catch {
-      if (cache === null) {
-        // API unreachable on first load — fall back to the bundled static
-        // list so the UI still renders tabs.
-        cache = [...EXAM_CATEGORY_LIST];
-        cacheIsFallback = true;
-        cacheFetchedAt = Date.now();
-      }
-      // Refresh failure with an existing list: keep serving the old data and
-      // leave the timestamp untouched so the next mount/focus retries.
-      result = cache;
-    } finally {
-      inflight = null;
-    }
-
-    notifyListeners();
-    return result;
+    if (categories.length === 0) throw new Error("empty category list");
+    return categories;
   })();
-
-  return inflight;
 }
+
+export const examCategoriesStore = createRuntimeListStore<ExamCategoryItem>({
+  fetcher: fetchExamCategories,
+  // API unreachable on first load — fall back to the bundled static list so
+  // the UI still renders tabs.
+  fallback: () => [...EXAM_CATEGORY_LIST],
+});
 
 /**
  * Force an immediate re-fetch of the category list. Safe to call from
- * anywhere (hooks or plain modules) — e.g. after admin category CRUD.
+ * anywhere (hooks or plain modules) — e.g. after an in-SPA category change.
  */
 export function refreshExamCategories(): Promise<ExamCategoryItem[]> {
-  return loadCategories(true);
-}
-
-// One global focus/visibility hook for the whole app, attached lazily the
-// first time any consumer mounts. Revalidating only when stale keeps this
-// free (at most one background fetch per TTL window per return-to-tab).
-let lifecycleListenerAttached = false;
-function ensureLifecycleListener(): void {
-  if (lifecycleListenerAttached || typeof window === "undefined") return;
-  lifecycleListenerAttached = true;
-
-  const revalidateIfStale = () => {
-    if (isStale()) void loadCategories();
-  };
-
-  window.addEventListener("focus", revalidateIfStale);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") revalidateIfStale();
-  });
+  return examCategoriesStore.refresh();
 }
 
 export function useExamCategories(): {
@@ -149,35 +85,6 @@ export function useExamCategories(): {
   /** Force an immediate re-fetch (e.g. after admin category CRUD). */
   refresh: () => Promise<ExamCategoryItem[]>;
 } {
-  const [categories, setCategories] = useState<ExamCategoryItem[]>(cache ?? []);
-  const [isLoading, setIsLoading] = useState(cache === null);
-  const [isFallback, setIsFallback] = useState(cacheIsFallback);
-
-  useEffect(() => {
-    let active = true;
-    const listener = (list: ExamCategoryItem[], fallback: boolean) => {
-      setCategories(list);
-      setIsFallback(fallback);
-      setIsLoading(false);
-    };
-    listeners.add(listener);
-    ensureLifecycleListener();
-
-    // Resolves with cached data immediately, or with fresh data once the
-    // (TTL-expired) background revalidation lands — either way the listener
-    // above has already pushed the latest list into state.
-    loadCategories().then((list) => {
-      if (!active) return;
-      listener(list, cacheIsFallback);
-    });
-
-    return () => {
-      active = false;
-      listeners.delete(listener);
-    };
-  }, []);
-
-  const refresh = useCallback(() => refreshExamCategories(), []);
-
-  return { categories, isLoading, isFallback, refresh };
+  const { data, isLoading, isFallback, refresh } = useRuntimeList(examCategoriesStore);
+  return { categories: data, isLoading, isFallback, refresh };
 }

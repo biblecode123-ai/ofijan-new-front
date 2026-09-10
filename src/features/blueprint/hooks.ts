@@ -1,7 +1,8 @@
 "use client";
 
 import useSWR from "swr";
-import { blueprintAPI, apiClient } from "@shared/lib/apiClient";
+import { blueprintAPI } from "@shared/lib/apiClient";
+import { useDepartments as useSharedDepartments } from "@shared/hooks/useDepartments";
 import type { Blueprint } from "@shared/lib/apiTypes";
 
 // ---------------------------------------------------------------------------
@@ -9,7 +10,6 @@ import type { Blueprint } from "@shared/lib/apiTypes";
 // ---------------------------------------------------------------------------
 
 const key = {
-  departments: () => "blueprint-departments",
   departmentBlueprints: (deptId: number | string) => `blueprint-list-${deptId}`,
   tree: (deptId: number | string) => `blueprint-tree-${deptId}`,
 };
@@ -17,18 +17,6 @@ const key = {
 // ---------------------------------------------------------------------------
 // Fetchers
 // ---------------------------------------------------------------------------
-
-async function fetchDepartments() {
-  try {
-    const res = await fetch("/api/departments");
-    if (res.ok) {
-      const json = await res.json();
-      return json.data || [];
-    }
-  } catch { /* fallback */ }
-  const res = await apiClient.index.getDepartments();
-  return res.data || [];
-}
 
 async function fetchDepartmentBlueprints(deptId: number | string) {
   const res = await blueprintAPI.getDepartmentBlueprints(deptId);
@@ -46,18 +34,16 @@ async function fetchBlueprintTree(departmentId: number | string) {
 // Hooks
 // ---------------------------------------------------------------------------
 
-/** Fetch all departments (for the department selector). */
+/**
+ * Fetch all departments (for the department selector).
+ *
+ * Delegates to the shared runtime-list hook (module cache, TTL-based
+ * stale-while-revalidate, focus/visibility revalidation, `refresh()`),
+ * replacing the former private SWR hook that had `revalidateOnFocus: false`
+ * and a separate fetch path.
+ */
 export function useDepartments() {
-  const { data, error, isLoading, mutate } = useSWR(
-    key.departments(),
-    fetchDepartments,
-    {
-      revalidateOnFocus: false,
-      dedupingInterval: 300_000, // 5 min cache
-      errorRetryCount: 2,
-    },
-  );
-  return { departments: data || [], error, isLoading, refresh: mutate };
+  return useSharedDepartments();
 }
 
 /** Fetch blueprints for a specific department. */

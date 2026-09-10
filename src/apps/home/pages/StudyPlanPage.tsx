@@ -27,6 +27,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
+import { departmentsStore } from "@shared/hooks/useDepartments";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { studyPlanApi } from "../../../features/study-plan/studyPlanApi";
@@ -330,8 +331,7 @@ export default function StudyPlanPage() {
   const loadGuestData = useCallback(async (shouldCancel?: () => boolean) => {
     setLoading(true);
     try {
-      const deptRes = await apiClient.index.getDepartments();
-      const list = (deptRes.data || []) as any[];
+      const list = (await departmentsStore.load()) as any[];
       // Feature the department with the most real exams.
       const featured =
         [...list]

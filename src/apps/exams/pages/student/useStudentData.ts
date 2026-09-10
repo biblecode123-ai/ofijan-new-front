@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { apiClient } from '@shared/lib/apiClient';
 import { EXAM_CATEGORY_LIST } from '@shared/lib/examCategories';
+import { universitiesStore } from '@shared/hooks/useUniversities';
+import { departmentsStore, type DepartmentItem } from '@shared/hooks/useDepartments';
 
 export type StudentFormData = {
   name: string;
@@ -26,7 +28,7 @@ export type DashboardStats = {
 export type Department = {
   id: number | string;
   name: string;
-  exam_category_id?: number | string;
+  exam_category_id?: number | string | null;
   [key: string]: unknown;
 };
 
@@ -135,9 +137,12 @@ export function useStudentData() {
           setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
         }
 
+        // Shared runtime list (module cache + TTL + focus revalidation):
+        // identical data the profile dropdown would fetch directly, but
+        // deduplicated across surfaces and refreshed on return-to-tab.
         try {
-          const univRes = await apiClient.university.getUniversities();
-          const list = (univRes?.data ?? []).filter((u: any) => u.name);
+          const univList = await universitiesStore.load();
+          const list = univList.filter((u) => u.name);
           setUniversities(list);
           if (savedUnivValue) {
             const saved = list.find(
@@ -184,31 +189,39 @@ export function useStudentData() {
   // preferred category filters the department list, and the saved department is
   // re-validated against it. If another surface ever needs a category-filtered
   // department picker, reuse/extract this pairing instead of recreating one.
+  // Category-filtered department loading, backed by the shared runtime
+  // department store (fetched once at module level, filtered client-side —
+  // switching the preferred category no longer refetches, and TTL/focus
+  // revalidation keeps the list fresh alongside every other surface).
   useEffect(() => {
     let cancelled = false;
     setDepartmentsLoading(true);
-    apiClient.index
-      .getDepartments(activeDeptCategory == null ? undefined : { exam_category_id: activeDeptCategory.id })
-      .then((res) => {
-        if (cancelled) return;
-        const raw = Array.isArray(res.data) ? res.data : [];
-        const list = raw
-          .map((d: any) => ({ ...d, id: d.id ?? d.name, name: d.name || d.department_name || '' }))
-          .filter((d) => d.name);
-        setDepartments(list);
-        setFormData((prev) => {
-          if (
-            (prev.departmentId != null || prev.department) &&
-            !list.some((d) => String(d.id) === String(prev.departmentId) || String(d.name) === String(prev.department))
-          ) {
-            return { ...prev, department: '', departmentId: null };
-          }
-          return prev;
-        });
-      })
-      .catch(() => { if (!cancelled) setDepartments([]); })
-      .finally(() => { if (!cancelled) setDepartmentsLoading(false); });
-    return () => { cancelled = true; };
+    const apply = (list: DepartmentItem[]) => {
+      if (cancelled) return;
+      const filtered =
+        activeDeptCategory == null
+          ? list
+          : list.filter((d) => String(d.exam_category_id ?? '') === String(activeDeptCategory.id));
+      setDepartments(filtered);
+      setFormData((prev) => {
+        if (
+          (prev.departmentId != null || prev.department) &&
+          !filtered.some((d) => String(d.id) === String(prev.departmentId) || String(d.name) === String(prev.department))
+        ) {
+          return { ...prev, department: '', departmentId: null };
+        }
+        return prev;
+      });
+      setDepartmentsLoading(false);
+    };
+
+    const unsubscribe = departmentsStore.subscribe((state) => apply(state.data));
+    departmentsStore
+      .load()
+      .then(apply)
+      .catch(() => { if (!cancelled) { setDepartments([]); setDepartmentsLoading(false); } });
+
+    return () => { cancelled = true; unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDeptCategory?.id]);
 

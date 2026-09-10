@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, T
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
 import { examCategoryIconForSlug } from '@shared/lib/examCategories';
+import { departmentsStore } from '@shared/hooks/useDepartments';
 import { useAuth } from '@shared/contexts/AuthContext';
 import SearchBar from '@shared/components/SearchBar';
 
@@ -49,7 +50,7 @@ export default function StudentDashboard() {
     try {
       const [catRes, deptRes, examRes] = await Promise.allSettled([
         apiClient.index.getCategories(),
-        apiClient.index.getDepartments(),
+        departmentsStore.load(),
         apiClient.exam.listPublic(1),
       ]);
 
@@ -63,7 +64,7 @@ export default function StudentDashboard() {
         }
 
         if (deptRes.status === 'fulfilled') {
-          setDepartments(deptRes.value.data || []);
+          setDepartments(deptRes.value || []);
         }
 
         if (examRes.status === 'fulfilled') {
