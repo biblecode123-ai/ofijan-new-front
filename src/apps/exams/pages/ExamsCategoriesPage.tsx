@@ -81,9 +81,11 @@ const ExamsCategoriesPage: React.FC = () => {
   const filteredDepartments = useMemo(() => {
     if (!searchQuery.trim()) return departments;
     const q = searchQuery.toLowerCase();
+    // College is no longer displayed on department cards, so it no longer
+    // matches search either — the department's exam category does.
     return departments.filter(dept =>
       (dept.name || '').toLowerCase().includes(q) ||
-      (dept.college?.name || '').toLowerCase().includes(q)
+      (EXAM_CATEGORY_NAMES[Number(dept.exam_category_id)] || '').toLowerCase().includes(q)
     );
   }, [departments, searchQuery]);
 

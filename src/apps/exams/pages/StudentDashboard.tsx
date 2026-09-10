@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, FlaskConical, RefreshCw } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
-import { examCategoryIconForSlug, isStudentFacingCategory } from '@shared/lib/examCategories';
+import { examCategoryIconForSlug, isStudentFacingCategory, EXAM_CATEGORY_NAMES } from '@shared/lib/examCategories';
 import { departmentsStore } from '@shared/hooks/useDepartments';
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import SearchBar from '@shared/components/SearchBar';
@@ -229,8 +229,9 @@ export default function StudentDashboard() {
                       <Building2 className="w-6 h-6" />
                     </div>
                     <h3 className="font-semibold text-ink group-hover:text-primary transition-colors">{dept.name}</h3>
-                    {dept.college?.name && (
-                      <p className="text-xs text-ink-soft mt-0.5">{dept.college.name}</p>
+                    {/* Exam category the department belongs to (id → bundled name). */}
+                    {EXAM_CATEGORY_NAMES[Number(dept.exam_category_id)] && (
+                      <p className="text-xs text-ink-soft mt-0.5">{EXAM_CATEGORY_NAMES[Number(dept.exam_category_id)]}</p>
                     )}
                   </Link>
                 ))}
