@@ -160,3 +160,57 @@ export function examCategoryIcon(
   const numId = parseId(id);
   return (numId !== null && EXAM_CATEGORY_ICONS[numId]) || fallback;
 }
+
+// ── Slug/id-icon + gradient lookups for surfaces that only hold a slug or name ──
+
+/** Lucide icon for a category slug or name (e.g. "grade-8" or "Grade 8"). */
+export function examCategoryIconForSlug(slugOrName: string | null | undefined, fallback: LucideIcon = DEFAULT_ICON): LucideIcon {
+  const key = String(slugOrName ?? "").toLowerCase().trim();
+  if (!key) return fallback;
+  const cat = EXAM_CATEGORY_LIST.find(
+    (c) => c.slug === key || c.name.toLowerCase() === key ||
+      key.includes(c.slug) || key.startsWith(c.name.toLowerCase()),
+  );
+  if (cat) return EXAM_CATEGORY_ICONS[cat.id] ?? fallback;
+  return fallback;
+}
+
+/** Tailwind gradient classes per category id (hero/heading backdrops). */
+export const EXAM_CATEGORY_GRADIENTS: Record<number, string> = {
+  1: "from-green-500 to-emerald-500",
+  2: "from-blue-500 to-cyan-500",
+  3: "from-purple-500 to-violet-500",
+  4: "from-amber-500 to-yellow-500",
+  5: "from-red-500 to-orange-500",
+  6: "from-rose-500 to-pink-500",
+  7: "from-indigo-500 to-blue-500",
+  8: "from-rose-500 to-orange-500",
+  9: "from-yellow-500 to-orange-500",
+  10: "from-violet-500 to-fuchsia-500",
+  11: "from-teal-500 to-cyan-500",
+};
+
+/**
+ * Gradient classes for a category slug or name, with a sane default when the
+ * category is unknown (new backend categories get the default, not a crash).
+ */
+export function examCategoryGradient(slugOrName: string | null | undefined, fallback = "from-primary to-purple-600"): string {
+  const key = String(slugOrName ?? "").toLowerCase().trim();
+  if (!key) return fallback;
+  const cat = EXAM_CATEGORY_LIST.find(
+    (c) => c.slug === key || c.name.toLowerCase() === key ||
+      key.includes(c.slug) || key.startsWith(c.name.toLowerCase()),
+  );
+  if (cat) return EXAM_CATEGORY_GRADIENTS[cat.id] ?? fallback;
+  return fallback;
+}
+
+/** Slug for a category name (e.g. "Grade 12 Exams" → "grade-12"); null when unknown. */
+export function examCategorySlugForName(name: string | null | undefined): string | null {
+  const key = String(name ?? "").toLowerCase().trim();
+  if (!key) return null;
+  const cat = EXAM_CATEGORY_LIST.find(
+    (c) => key === c.name.toLowerCase() || key.startsWith(c.name.toLowerCase()),
+  );
+  return cat ? cat.slug : null;
+}

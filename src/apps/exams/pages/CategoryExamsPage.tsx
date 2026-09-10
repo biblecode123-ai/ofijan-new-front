@@ -13,6 +13,7 @@ import { ListSkeleton } from '@shared/components/Skeleton';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { examCategoryGradient } from '@shared/lib/examCategories';
 
 interface ExamCardData {
   id: string;
@@ -39,20 +40,10 @@ interface CategoryExamsPageProps {
   slug?: string;
 }
 
-const CATEGORY_COLORS: Record<string, string> = {
-  'exit exam': 'from-red-500 to-orange-500',
-  'exit-exam': 'from-red-500 to-orange-500',
-  'grade 6': 'from-green-500 to-emerald-500',
-  'grade-6': 'from-green-500 to-emerald-500',
-  'grade 8': 'from-blue-500 to-cyan-500',
-  'grade-8': 'from-blue-500 to-cyan-500',
-  'grade 12': 'from-purple-500 to-violet-500',
-  'grade-12': 'from-purple-500 to-violet-500',
-  'coc': 'from-amber-500 to-yellow-500',
-  'gat': 'from-indigo-500 to-blue-500',
-  'freshman-exam': 'from-teal-500 to-cyan-500',
-  'job-exam': 'from-rose-500 to-pink-500',
-};
+// Gradients resolve through the shared metadata module — one source for all
+// category colors, covering new backend categories via the default fallback.
+const gradientFor = (categorySlug: string): string =>
+  examCategoryGradient(String(categorySlug).toLowerCase());
 
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
   const params = useParams<any>();
@@ -285,7 +276,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     );
   }
 
-  const gradient = CATEGORY_COLORS[String(slug).toLowerCase()] || 'from-primary to-purple-600';
+  const gradient = gradientFor(String(slug));
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">

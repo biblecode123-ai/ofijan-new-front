@@ -1,16 +1,11 @@
-"use client";
-
-import { useState } from "react";
+"use client";import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, BookOpen, GraduationCap, Award, Building2, Target, Briefcase, Gamepad2, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, BookOpen } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { examCategoryIconForSlug } from "@shared/lib/examCategories";
 
 const CATS_PER_PAGE = 9;
 
-const iconMap: Record<string, any> = {
-  'exit-exam': GraduationCap, 'grade-6': BookOpen, 'grade-8': BookOpen,
-  'grade-12': Award, 'grade-12-natural': Award, 'grade-12-social': Award,
-  'coc': Building2, 'gat': Target, 'job-exam': Briefcase, 'quiz': Gamepad2, 'real-exam': Star,
-};
 
 interface StudentDashboardCategoriesProps {
   categories: any[];
@@ -40,10 +35,12 @@ export default function StudentDashboardCategories({ categories }: StudentDashbo
           {filteredCategories.length} categories
         </p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {paginatedCats.map((cat: any) => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">        {paginatedCats.map((cat: any) => {
           const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
-          const Icon = iconMap[slug] || BookOpen;
+          // Icon resolves through the shared metadata module (single source of
+          // truth), falling back to BookOpen for unknown/new categories.
+          const Icon: LucideIcon = examCategoryIconForSlug(slug, BookOpen);
+
           return (
               <Link
                 key={cat.id || cat.name}

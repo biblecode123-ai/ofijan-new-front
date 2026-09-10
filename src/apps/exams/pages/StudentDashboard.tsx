@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, Briefcase, Star, Gamepad2, FlaskConical, MessageSquare, User as UserIcon, RefreshCw, Network } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, Star, FlaskConical, User as UserIcon, RefreshCw, Network } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
+import { examCategoryIconForSlug } from '@shared/lib/examCategories';
 import { useAuth } from '@shared/contexts/AuthContext';
 import SearchBar from '@shared/components/SearchBar';
 
@@ -88,11 +90,13 @@ export default function StudentDashboard() {
   const totalDeptPages = Math.ceil(departments.length / DEPTS_PER_PAGE);
   const paginatedDepts = departments.slice((deptPage - 1) * DEPTS_PER_PAGE, deptPage * DEPTS_PER_PAGE);
 
-  const iconMap: Record<string, any> = {
-    'exit-exam': GraduationCap, 'grade-6': BookOpen, 'grade-8': BookOpen,
-    'grade-12': Award, 'grade-12-natural': Award, 'grade-12-social': Award,
-    'coc': Building2, 'gat': Target, 'job-exam': Briefcase, 'quiz': Gamepad2, 'real-exam': Star,
-  };
+  // Category icons resolve through the shared metadata module (single source
+  // of truth), falling back to BookOpen for unknown/new categories.
+  const iconFor = (category: any): LucideIcon =>
+    examCategoryIconForSlug(
+      category?.slug || category?.name,
+      BookOpen as LucideIcon,
+    );
 
   return (
     <StudentLayout>
@@ -189,7 +193,7 @@ export default function StudentDashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {paginatedCats.map((cat: any) => {
                   const slug = String(cat.slug || cat.name || '').toLowerCase().replace(/\s+/g, '-');
-                  const Icon = iconMap[slug] || BookOpen;
+                  const Icon = iconFor(cat);
                   const examCount = Number(cat.exam_count || cat.exams_count || 0);
                   const questionCount = Number(cat.total_questions || cat.questions_count || 0);
                   return (

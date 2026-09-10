@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { apiClient } from '@shared/lib/apiClient';
+import { EXAM_CATEGORY_LIST } from '@shared/lib/examCategories';
 
 export type StudentFormData = {
   name: string;
@@ -32,10 +33,10 @@ export type Department = {
 export type University = { id: number | string; name: string };
 export type Category = { id: number; name: string };
 
-const DEFAULT_CATEGORIES = [
-  'General Knowledge', 'Grade 6', 'Grade 8', 'Grade 12',
-  'Mock Exam', 'Exit Exam', 'Model Exam', 'CoC',
-];
+// Single-source-of-truth fallback: the shared exam-categories module (same
+// list the navbar/footer/tabs use). Previously this was an invented ad-hoc
+// name list that drifted from every other surface.
+const DEFAULT_CATEGORIES: string[] = EXAM_CATEGORY_LIST.map((c) => c.name);
 
 /** "2026-07-01T00:00:00.000000Z" -> "Jul 2026" */
 function formatMemberSince(iso?: string): string {
