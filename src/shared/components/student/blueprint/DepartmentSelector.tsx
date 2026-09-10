@@ -65,6 +65,18 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
 
   // Preserved historical fallback: unknown ids render as "Other".
 
+  // Error before loading: a failed first fetch leaves isLoading true (the
+  // store keeps no cache on failure), so the failure message must win or the
+  // skeleton would spin forever. With cached data a failed refresh keeps
+  // serving it — only an empty list escalates to the error box.
+  if (error && departments.length === 0) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
+        <p className="text-sm text-red-700">Failed to load departments.</p>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -87,14 +99,6 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
             </div>
           ))}
         </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
-        <p className="text-sm text-red-700">Failed to load departments.</p>
       </div>
     );
   }

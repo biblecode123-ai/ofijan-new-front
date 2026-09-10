@@ -25,6 +25,10 @@ function fetchUniversities(): Promise<UniversityItem[]> {
     const res = await fetch("/api/universities", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
+    // The proxy serves its own static list with HTTP 200 + fallback:true when
+    // the backend is down — that is NOT real data, so treat it as failure so
+    // the store records isFallback/error (consumers gate on isFallback).
+    if (json?.fallback === true) throw new Error("university proxy served fallback");
     const list = (Array.isArray(json) ? json : json?.data ?? []) as Array<Record<string, unknown>>;
     const universities = list
       .map((u) => ({

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, Gamepad2, FileText, Clock, Lock } from 'lucide-react';
 import { apiClient, fetchAPI } from '@shared/lib/apiClient';
+import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import QuizPremiumModal from '@shared/components/QuizPremiumModal';
@@ -52,42 +53,39 @@ interface ModeCard {
   name: string;
   description: string;
   icon: React.ReactNode;
-  color: string;
   features: string[];
 }
 
+// One visual treatment for every mode — the mode's own name and description
+// carry the distinction, not a per-mode color.
 const MODE_CARDS: Record<string, ModeCard> = {
   gaming: {
     id: 'gaming',
     name: 'Gaming Mode',
-    description: 'Fun, interactive quiz experience with points and achievements',
-    icon: <Gamepad2 className="w-8 h-8" />,
-    color: 'purple',
-    features: ['Points system', 'Achievements', 'Leaderboards', 'Fun interactions'],
+    description: 'Earn points and climb the leaderboard while you practice',
+    icon: <Gamepad2 className="w-7 h-7" />,
+    features: ['Points for every correct answer', 'Streak tracking', 'Leaderboards'],
   },
   real_state: {
     id: 'real-exam',
     name: 'Real Exam Mode',
-    description: 'Official exam simulation with strict timing and conditions',
-    icon: <FileText className="w-8 h-8" />,
-    color: 'red',
-    features: ['Strict timing', 'No feedback during exam', 'Official conditions', 'Final score only'],
+    description: 'The official exam, exactly as it will be: strict timing, score at the end',
+    icon: <FileText className="w-7 h-7" />,
+    features: ['Strict official timing', 'No feedback until you finish', 'Score and review at the end'],
   },
   test: {
     id: 'test',
     name: 'Test Mode',
-    description: 'Standard exam experience with timed conditions',
-    icon: <Clock className="w-8 h-8" />,
-    color: 'blue',
-    features: ['Timed questions', 'Immediate results', 'Score tracking', 'Review answers'],
+    description: 'A full timed run with your results right after',
+    icon: <Clock className="w-7 h-7" />,
+    features: ['Timed questions', 'Immediate results', 'Review every answer'],
   },
   study: {
     id: 'study',
     name: 'Study Mode',
-    description: 'Learn at your own pace with detailed feedback',
-    icon: <BookOpen className="w-8 h-8" />,
-    color: 'green',
-    features: ['No time pressure', 'Detailed explanations', 'Learn from mistakes', 'Unlimited time'],
+    description: 'Take it slow and learn from each question as you go',
+    icon: <BookOpen className="w-7 h-7" />,
+    features: ['No time pressure', 'Explanation for every question', 'Learn as you answer'],
   },
 };
 
@@ -138,10 +136,12 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           return;
         }
 
-        // Normalize category
-        const categoryName = typeof examData.category === 'object'
-          ? examData.category?.name
-          : (examData.category_name || examData.category || 'General');
+        // Normalize category. Guard null: typeof null === 'object', so a null
+        // category used to fall through as the string "undefined".
+        const rawCategory = examData.category;
+        const categoryName = rawCategory && typeof rawCategory === 'object'
+          ? (rawCategory.name || 'General')
+          : (examData.category_name || rawCategory || 'General');
 
         const rawDuration = examData.duration || examData.total_time;
 
@@ -149,7 +149,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           id: Number(examData.id),
           name: examData.name || examData.exam_title || `Exam #${examId}`,
           category: String(categoryName),
-          topic: typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
+          topic: examData.topic && typeof examData.topic === 'object' ? examData.topic?.topic_name : (examData.topic || 'General'),
           totalQuestions: examData.totalQuestions || examData.questions_count || examData.question_count
             || (Array.isArray(examData.questions) ? examData.questions.length : 0),
           duration: rawDuration || 60,
@@ -171,14 +171,14 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         }
         setExam(normalizedExam);
 
-        // Fetch category details for the heuristic fallback below.
+        // Fetch category details for the heuristic fallback below (shared
+        // runtime store — module-cached, deduplicated with every other surface).
         try {
-          const categoriesRes = await apiClient.index.getCategories();
-          const categories = categoriesRes.data as ExamCategory[];
+          const categories = await examCategoriesStore.load();
           const examCategory = categories.find(cat =>
             cat.name?.toLowerCase() === normalizedExam.category?.toLowerCase()
           );
-          setCategory(examCategory || null);
+          setCategory(examCategory ? { id: examCategory.id, name: examCategory.name, slug: examCategory.slug || "" } : null);
         } catch {
           // Categories are optional
         }
@@ -269,106 +269,100 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   };
 
   const renderContent = (currentExam: Exam) => (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      {/* Exam Header */}
-      <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
-        <div className="flex items-start justify-between">
+    <div className="max-w-4xl mx-auto px-4 py-10">
+      {/* Exam header */}
+      <div className="bg-white rounded-xl border border-line p-6 mb-10">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">{currentExam.name}</h1>
-            <p className="text-gray-600 mb-4">{currentExam.description || `Prepare for your ${currentExam.category} exam`}</p>
-            <div className="flex flex-wrap gap-4 text-sm">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-gray-500" />
-                <span className="text-gray-600">
-                  {currentExam.totalQuestions > 0 ? `${currentExam.totalQuestions} Questions` : 'General'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-gray-500" />
-                <span className="text-gray-600">
-                  {currentExam.hasTimeLimit ? `${currentExam.duration} Minutes` : 'Unlimited'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-gray-500" />
-                <span className="text-gray-600">{currentExam.category}</span>
-              </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink mb-2">{currentExam.name}</h1>
+            <p className="text-ink-soft mb-4">{currentExam.description || `Prepare for your ${currentExam.category} exam`}</p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+              <span className="inline-flex items-center gap-1.5">
+                <FileText className="w-4 h-4" />
+                {currentExam.totalQuestions > 0 ? `${currentExam.totalQuestions} questions` : 'General'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="w-4 h-4" />
+                {currentExam.hasTimeLimit ? `${currentExam.duration} minutes` : 'No time limit'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4" />
+                {currentExam.category}
+              </span>
             </div>
           </div>
           {currentExam.isPremium && (
-            <div className="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">
+            <span className="shrink-0 inline-flex items-center gap-1 bg-gold/15 text-gold-deep px-3 py-1 rounded-full text-sm font-semibold">
               Premium
-            </div>
+            </span>
           )}
         </div>
       </div>
 
-      {/* Mode Selection */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Choose Your Mode</h2>
-        <p className="text-gray-600 mb-6">Select the mode that best fits your learning style and goals</p>
+      {/* Mode selection */}
+      <div className="mb-6">
+        <h2 className="font-display text-xl font-bold text-ink mb-1">Choose how to practice</h2>
+        <p className="text-ink-soft">Every mode uses the same exam — pick the pace and feedback you want.</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {getAvailableModes().map((mode) => {
           const locked = isModeLocked(mode.id);
           return (
             <div
               key={mode.id}
-              className={`bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-6 cursor-pointer border-2 border-transparent hover:border-primary/20 group${locked ? ' opacity-90' : ''}`}
+              role="button"
+              tabIndex={locked ? -1 : 0}
+              aria-disabled={locked}
+              onKeyDown={(e) => {
+                if (!locked && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  handleModeSelect(mode.id);
+                }
+              }}
               onClick={() => handleModeSelect(mode.id)}
+              className={`group bg-white rounded-xl border p-6 cursor-pointer transition-colors ${
+                locked ? 'border-line opacity-90' : 'border-line hover:border-primary'
+              }`}
             >
               <div className="flex items-start gap-4">
-                <div className={`w-16 h-16 bg-${mode.color}-50 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform text-${mode.color}-600`}>
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0 text-primary">
                   {mode.icon}
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors">
+                  <h3 className="text-lg font-bold text-ink mb-1.5 flex items-center gap-2 flex-wrap">
                     {mode.name}
                     {locked && (
-                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 text-gold-deep px-2 py-0.5 text-xs font-semibold">
                         <Lock className="w-3 h-3" /> Premium
                       </span>
                     )}
                   </h3>
-                  <p className="text-gray-600 mb-4">{mode.description}</p>
+                  <p className="text-ink-soft text-sm mb-4">{mode.description}</p>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {mode.features.map((feature, index) => (
-                      <div key={index} className="flex items-center gap-2 text-sm text-gray-600">
-                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                      <div key={index} className="flex items-center gap-2 text-sm text-ink-soft">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary/50" aria-hidden="true"></span>
                         {feature}
                       </div>
                     ))}
                   </div>
 
-                  <button className="mt-6 w-full bg-primary text-white py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
+                  <span
+                    className={`mt-5 block w-full text-center py-2.5 rounded-lg font-semibold text-sm transition-colors ${
+                      locked
+                        ? 'bg-gold/15 text-gold-deep'
+                        : 'bg-primary text-white group-hover:bg-primary-dark'
+                    }`}
+                  >
                     {locked ? 'Unlock with Premium' : `Start ${mode.name}`}
-                  </button>
+                  </span>
                 </div>
               </div>
             </div>
           );
         })}
-      </div>
-
-      {/* Help Section */}
-      <div className="mt-12 bg-blue-50 rounded-xl p-6">
-        <h3 className="text-lg font-semibold text-blue-900 mb-3">Need Help Choosing?</h3>
-        <div className="space-y-3 text-sm text-blue-800">
-          <div>
-            <strong>Test Mode:</strong> Best for practice under exam conditions
-          </div>
-          <div>
-            <strong>Study Mode:</strong> Perfect for learning without time pressure
-          </div>
-          <div>
-            <strong>Gaming Mode:</strong> Great for engaging, competitive learning
-          </div>
-          <div>
-            <strong>Real Exam Mode:</strong> For official exam simulations
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -384,37 +378,27 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
 
     if (error || !exam) {
       return (
-        <div className="text-center py-12">
+        <div className="text-center py-16 px-4">
           <div className="max-w-md mx-auto">
-            <div className="mb-6">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <FileText className="w-8 h-8 text-red-600" />
-              </div>
+            <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <FileText className="w-7 h-7 text-primary" />
             </div>
-            <h2 className="text-2xl font-bold text-red-600 mb-4">Exam Not Found</h2>
-            <p className="text-gray-600 mb-6">
-              {error || `Exam with ID ${examId} not found in our database.`}
+            <h2 className="font-display text-2xl font-bold text-ink mb-2">Exam not found</h2>
+            <p className="text-ink-soft mb-6">
+              {error || `Exam with ID ${examId} is not available.`}
             </p>
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <p className="text-blue-800 text-sm mb-2">
-                <strong>Looking for available exams?</strong>
-              </p>
-              <p className="text-blue-700 text-sm">
-                Try browsing our <Link href="/exams" className="text-blue-600 underline hover:text-blue-800">exam catalog</Link> to find the exam you're looking for.
-              </p>
-            </div>
             <div className="flex gap-3 justify-center">
               <Link
                 href="/exams"
-                className="inline-block px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-semibold"
               >
-                Browse All Exams
+                Browse exams
               </Link>
               <Link
                 href="/"
-                className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+                className="inline-block px-6 py-3 border border-line text-ink rounded-lg hover:border-primary hover:text-primary transition-colors font-semibold"
               >
-                Back to Home
+                Back to home
               </Link>
             </div>
           </div>
@@ -435,7 +419,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   if (variant === 'public') {
     // The public runner pages render their own chrome (fixed navbar offsets
     // are baked into PublicTestMode), so mode selection stays bare here too.
-    return withModal(<div className="min-h-screen bg-gray-50">{body}</div>);
+    return withModal(<div className="min-h-screen bg-mist">{body}</div>);
   }
 
   return withModal(<StudentLayout>{body}</StudentLayout>);

@@ -1,12 +1,22 @@
 import type { Metadata, Viewport } from "next";
-// import { Geist } from "next/font/google";
+import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
 import { BACKEND_URL } from "@shared/lib/config";
 
-const geistSans = {
-  variable: "font-sans",
-};
+// Display face carries the scholastic personality (headings only);
+// Hanken Grotesk is the quiet, highly legible body/UI sans.
+const displayFont = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const hankenGrotesk = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -81,11 +91,11 @@ export default function RootLayout({
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
       </head>
       <body
-        className={`${geistSans.variable} antialiased flex flex-col min-h-screen`}
+        className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
         <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );
-}
+}

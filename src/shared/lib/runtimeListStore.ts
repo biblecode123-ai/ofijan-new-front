@@ -91,11 +91,18 @@ export function createRuntimeListStore<T>(options: {
       } catch (err) {
         lastError = err;
         if (cache === null) {
-          // First load failed — serve the fallback and stamp the clock so the
-          // API is not hammered; the next mount/focus past the TTL retries.
-          cache = fallback();
-          isFallbackData = true;
-          fetchedAt = Date.now();
+          const fb = fallback();
+          if (fb.length > 0) {
+            // First load failed — serve the fallback and stamp the clock so
+            // the API is not hammered; the next mount/focus past the TTL
+            // retries.
+            cache = fb;
+            isFallbackData = true;
+            fetchedAt = Date.now();
+          }
+          // An empty fallback (no bundled list) is NOT cached: keep the cache
+          // empty so every mount/focus retries — an offline start would
+          // otherwise pin the empty list until the TTL expires.
         }
         // Refresh failure with existing data: keep serving it and leave the
         // timestamp untouched so the next mount/focus retries immediately.
@@ -103,7 +110,10 @@ export function createRuntimeListStore<T>(options: {
         inflight = null;
       }
       emit();
-      return cache as T[];
+      // Never rejects: on failure this resolves with the cached/fallback list,
+      // or [] when even the fallback is empty (cache stays null so mounts keep
+      // retrying) — promise consumers must never see null.
+      return cache ?? ([] as T[]);
     })();
 
     return inflight;
@@ -115,6 +125,10 @@ export function createRuntimeListStore<T>(options: {
     snapshot,
     subscribe: (listener) => {
       listeners.add(listener);
+      // Late subscribers (and mounts racing a completed cache-hit load) get
+      // the current state immediately — a cache-hit load() resolves without
+      // emitting.
+      if (cache !== null) listener(snapshot());
       return () => listeners.delete(listener);
     },
   };

@@ -5,6 +5,7 @@ import { apiClient } from '@shared/lib/apiClient';
 import { EXAM_CATEGORY_LIST } from '@shared/lib/examCategories';
 import { universitiesStore } from '@shared/hooks/useUniversities';
 import { departmentsStore, type DepartmentItem } from '@shared/hooks/useDepartments';
+import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 
 export type StudentFormData = {
   name: string;
@@ -131,11 +132,9 @@ export function useStudentData() {
           })
           .catch(() => { /* fallback already handled */ });
 
-        const catRes = await apiClient.index.getCategories();
-        const rawCats = catRes.data || [];
-        if (Array.isArray(rawCats)) {
-          setCategories(rawCats.map((c: any) => ({ id: c.id, name: c.name || c.category_name })));
-        }
+        // Shared runtime store: same list every other category surface uses.
+        const catList = await examCategoriesStore.load();
+        setCategories(catList.map((c) => ({ id: c.id, name: c.name })));
 
         // Shared runtime list (module cache + TTL + focus revalidation):
         // identical data the profile dropdown would fetch directly, but
@@ -144,7 +143,11 @@ export function useStudentData() {
           const univList = await universitiesStore.load();
           const list = univList.filter((u) => u.name);
           setUniversities(list);
-          if (savedUnivValue) {
+          // On API failure the store serves its bundled fallback list — the
+          // saved university can't be validated against that (it isn't in the
+          // static list), so keep the saved value untouched, matching the old
+          // catch-and-skip behavior.
+          if (savedUnivValue && !universitiesStore.snapshot().isFallback) {
             const saved = list.find(
               (u: any) =>
                 String(u.name) === String(savedUnivValue) ||
@@ -202,6 +205,9 @@ export function useStudentData() {
         activeDeptCategory == null
           ? list
           : list.filter((d) => String(d.exam_category_id ?? '') === String(activeDeptCategory.id));
+      // '' (the subscribe replay's empty pre-first-load state) means "still
+      // loading" — only a real load result (success or fallback) settles it.
+      if (list.length === 0 && departmentsStore.snapshot().isLoading) return;
       setDepartments(filtered);
       setFormData((prev) => {
         if (
@@ -216,10 +222,9 @@ export function useStudentData() {
     };
 
     const unsubscribe = departmentsStore.subscribe((state) => apply(state.data));
-    departmentsStore
-      .load()
-      .then(apply)
-      .catch(() => { if (!cancelled) { setDepartments([]); setDepartmentsLoading(false); } });
+    // load() never rejects (failure resolves with the fallback or []), so
+    // apply() covers both success and failure paths.
+    departmentsStore.load().then(apply);
 
     return () => { cancelled = true; unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

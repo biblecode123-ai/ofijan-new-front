@@ -253,7 +253,6 @@ interface AuthAPI {
     getExamsByCategory: (slug: string, page?: number) => Promise<any>;
     getExam: (id: string) => Promise<any>;
     getExamQuestions: (id: string) => Promise<any>;
-    getCategories: () => Promise<any>;
     updateProfile: (data: UpdateProfileData) => Promise<any>;
     getProfile: () => Promise<any>;
     submitFeedback: (feedback: FeedbackData) => Promise<any>;
@@ -559,14 +558,6 @@ export const authAPI: AuthAPI = {
         return { data: ['study', 'test', 'gaming'] };
       }
     },
-    getCategories: async () => {
-      try {
-        const res = await fetchAPI<any>('/exam-categories');
-        return { data: res.data || res || [] };
-      } catch {
-        return { data: [] };
-      }
-    },
     getDailyQuizzes: async () => {
       try {
         const res = await fetchAPI<any>('/quizzes?category=quiz');
@@ -608,7 +599,6 @@ interface IndexAPI {
     testimonials: unknown[];
     departments: unknown[];
   }>;
-  getCategories: () => Promise<{ data: unknown[] }>;
   getPublicExams: (page?: number, category?: string | null) => Promise<{ data: unknown[], pagination?: any }>;
   getFeaturedPosts: (limit?: number) => Promise<{ data: unknown[] }>;
   getScholarships: (limit?: number) => Promise<{ data: unknown[] }>;
@@ -681,19 +671,6 @@ export const indexAPI: IndexAPI = {
     } catch {
       const { EMPTY_INDEX } = await import("./indexData");
       return EMPTY_INDEX;
-    }
-  },
-  getCategories: async () => {
-    try {
-      const res = await fetchAPI<any>('/exam-categories/statistics');
-      return { data: res.data || [] };
-    } catch {
-      try {
-        const res = await fetchAPI<any>('/exam-categories');
-        return { data: res.data || [] };
-      } catch {
-        return { data: [] };
-      }
     }
   },
   getPublicExams: async (page = 1, category: string | number | null = null) => {
@@ -902,8 +879,6 @@ export const leaderboardAPI = {
 // ============================================================================
 export const examAPI = {
   listPublic: async (page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public?page=${page}`, {}, API_BASE_URL),
-  getCategories: async (): Promise<{ categories: ExamCategory[] }> => fetchAPI('/exam-categories'),
-  getCategoriesWithExams: async (): Promise<{ data: unknown[] }> => fetchAPI('/exam-categories/available-exams'),
   getByCategory: async (categoryId: number | string, page = 1): Promise<PaginatedResponse<Exam>> => {
     try {
       return await fetchAPI(`/exams/public/category/${categoryId}?page=${page}`, {}, API_BASE_URL);
@@ -1295,38 +1270,6 @@ export const templateAPI = {
 export const feedbackAPI = {
   submit: async (data: FeedbackData): Promise<any> => fetchAPI('/feedback', { method: 'POST', body: JSON.stringify(data) })
 };
-export const universityAPI = {
-  // Real universities from the v1 /universities endpoint — NOT colleges.
-  // Each item carries id + name_en/name_am (colleges have a different table
-  // and different ids), so normalize to the { id, name } shape consumers
-  // expect (the profile dropdown maps these directly).
-  getUniversities: async (): Promise<{ data: { id: number | string; name: string }[] }> => {
-    try {
-      const res = await fetch('/api/universities');
-      if (res.ok) {
-        const json = await res.json();
-        const list = Array.isArray(json) ? json : (json.data ?? []);
-        return {
-          data: (Array.isArray(list) ? list : [])
-            .map((u: any) => ({
-              id: u.id ?? u.name_en ?? u.name,
-              name: u.name_en || u.name_am || u.name || '',
-            }))
-            .filter((u: any) => u.name),
-        };
-      }
-    } catch {
-      /* fall through */
-    }
-    return { data: [] };
-  },
-  getDepartments: async (): Promise<any> => fetchAPI('/departments/list-all'),
-  // Departments for a UNIVERSITY id — the backend exposes this under
-  // /universities/{id}/departments (probed live: 200 with the university's
-  // real departments). Previously this hit /colleges/{id}/departments, which
-  // is the wrong table now that the profile/dropdowns use university ids.
-  getUniversityDepartments: async (universityId: number | string): Promise<any> => fetchAPI(`/universities/${universityId}/departments`)
-};
 // ============================================================================
 // DEPARTMENT BLUEPRINT API (Curriculum Roadmap)
 // Auth required (student/admin/encoder). V1 endpoints at /api/v1/blueprints/*.
@@ -1599,10 +1542,6 @@ export const apiClient = {
       return { data: res.data || [] };
     },
 
-    getCategories: async () => {
-      const res = await examAPI.getCategories();
-      return { data: res.categories || [] };
-    },
     getExamQuestions: async (id: string | number) => {
       try {
         const res = await examAPI.getQuestions(id);
@@ -1753,7 +1692,6 @@ export const apiClient = {
   scholarship: scholarshipAPI,
   scholarshipType: scholarshipTypeAPI,
   feedback: feedbackAPI,
-  university: universityAPI,
   admin: adminAPI,
   ads: adsAPI,
   blueprint: blueprintAPI,

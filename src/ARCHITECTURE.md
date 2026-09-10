@@ -63,6 +63,36 @@ UI Components (TestMode, GamingMode, StudyMode)
 apiClient.ts → Backend
 ```
 
+## Shared Reference Lists (categories, departments, universities)
+
+Data every surface displays the same way flows through one owner per list:
+
+```
+runtimeListStore.ts   — core logic: module cache, 5-min TTL stale-while-revalidate,
+  (createRuntimeListStore)  single in-flight dedup, listener fan-out, focus/visibility
+                        revalidation, refresh(). Knows nothing about what it lists.
+        ↑ built by
+useExamCategories.ts / useDepartments.ts / useUniversities.ts
+                      — each owns one store: fetcher (route + normalization),
+                        fallback, and the public hook. Consumers import the store
+                        (imperative load/refresh) or the hook (subscribed state).
+        ↑ consumed by
+Pages, dashboards, pickers — UI only; no private fetchers or label/icon maps.
+```
+
+Rules of this layer:
+
+- **Policy lives in `examCategories.ts`** — category metadata (names, slugs,
+  icons, colors) and the `isStudentFacingCategory` visibility rule. A new
+  backend category or a visibility decision changes one file.
+- **State has one owner** — a surface either subscribes to the store or reads a
+  snapshot; it never keeps a second fetching copy of the same list.
+- **Data flows one way**: store → consumers; writes go through `refresh()` /
+  `refreshX()` (wired today to CMS-driven backend cache-busting, not SPA pushes).
+- **Query-parameterized fetching stays transport**: paged/filtered reads (e.g.
+  Short Notes department pages) use `apiClient` methods directly — the shared
+  stores are for the *full-list* concern only.
+
 ## API Layer (Single Source of Truth)
 
 **File:** `src/shared/lib/apiClient.ts`

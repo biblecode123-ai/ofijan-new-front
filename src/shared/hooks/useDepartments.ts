@@ -1,12 +1,12 @@
 "use client";
 
 import { createRuntimeListStore, useRuntimeList } from "@shared/lib/runtimeListStore";
-import { apiClient } from "@shared/lib/apiClient";
+import { apiClient, fetchAPI } from "@shared/lib/apiClient";
 
 /**
  * Runtime department list shared by every surface that needs the full list
- * (StudentDashboard, ExamsCategoriesPage departments tab, PublicExamBrowser,
- * StudyPlanPage guest preview, the blueprint DepartmentSelector).
+ * (StudentDashboard, ExamsCategoriesPage departments tab, StudyPlanPage guest
+ * preview, the blueprint DepartmentSelector).
  *
  * Built on the shared `createRuntimeListStore` factory (module cache,
  * TTL-based stale-while-revalidate, listener fan-out, focus/visibility
@@ -47,25 +47,26 @@ function fetchDepartments(): Promise<DepartmentItem[]> {
       if (res.ok) {
         const json = await res.json();
         const raw = (Array.isArray(json) ? json : json?.data ?? []) as RawDepartment[];
-        const list = raw.map(normalizeDepartment).filter((d) => d.name);
-        if (list.length === 0) throw new Error("empty department list");
-        return list;
+        return raw.map(normalizeDepartment).filter((d) => d.name);
       }
     } catch {
       /* fall through to the direct API */
     }
-    const res = await apiClient.index.getDepartments();
-    const raw = (Array.isArray(res.data) ? res.data : []) as RawDepartment[];
-    const list = raw.map(normalizeDepartment).filter((d) => d.name);
-    if (list.length === 0) throw new Error("empty department list");
-    return list;
+    // Direct fetchAPI (not indexAPI.getDepartments, which swallows errors
+    // into {data: []}): a real failure must throw so the store treats it as
+    // failure (retry on next mount/focus) instead of caching an empty list
+    // as a legitimate result.
+    const res = await fetchAPI<{ data?: unknown }>('/departments');
+    const raw = (Array.isArray(res?.data) ? res.data : []) as RawDepartment[];
+    return raw.map(normalizeDepartment).filter((d) => d.name);
   })();
 }
 
 export const departmentsStore = createRuntimeListStore<DepartmentItem>({
   fetcher: fetchDepartments,
   // No bundled department list exists — an unreachable API yields an empty
-  // list (consumers already render their own empty states).
+  // list, and an empty-but-successful API response is cached as a legitimate
+  // result (so consumers render their own empty states, not "failed to load").
   fallback: () => [],
 });
 

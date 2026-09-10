@@ -2,9 +2,9 @@
 
 import { type ReactNode, useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import SearchBar from "@shared/components/SearchBar";
 import type { HomepageViewModel } from "../lib/homeTypes";
-import { TrendingUp, Target, Award, Zap } from "lucide-react";
 import HomeMostAttempted from "./HomeMostAttempted";
 
 // Move outside component so it is not re-created on every render
@@ -38,7 +38,7 @@ export default function HomeInteractive({
   return (
     <div className="w-full">
       {/* Container with aspect ratio and background color for perceived performance */}
-      <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] landscape:h-screen -mt-16 relative z-0 bg-black overflow-hidden">
+      <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] landscape:h-screen -mt-16 relative z-0 bg-[#211c46] overflow-hidden">
         {SLIDES.map((slide, index) => (
           <div
             key={slide}
@@ -67,14 +67,14 @@ export default function HomeInteractive({
           </div>
         ))}
 
-        {/* Overlays */}
-        <div className="absolute inset-0 bg-black/50 z-0" />
+        {/* Overlay: deeper at the base so headline and actions stay readable over any slide */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#191530]/85 via-[#191530]/40 to-[#191530]/40" />
 
         {/* Combined Control Panel */}
         <div className="absolute bottom-6 right-6 flex items-center gap-3 z-20 bg-black/30 backdrop-blur-md rounded-2xl p-3 border border-white/10 shadow-2xl">
           <button
             onClick={() => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 hover:scale-110 group"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 group"
             aria-label="Previous slide"
           >
             <svg className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -90,7 +90,7 @@ export default function HomeInteractive({
                 aria-label={`Go to slide ${index + 1}`}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   index === currentSlide
-                    ? 'w-6 bg-white shadow-lg shadow-white/50'
+                    ? 'w-6 bg-white'
                     : 'w-2 bg-white/40 hover:bg-white/60 hover:w-3'
                 }`}
               />
@@ -99,7 +99,7 @@ export default function HomeInteractive({
 
           <button
             onClick={() => setCurrentSlide((prev) => (prev + 1) % SLIDES.length)}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 hover:scale-110 group"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 group"
             aria-label="Next slide"
           >
             <svg className="w-5 h-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,38 +108,24 @@ export default function HomeInteractive({
           </button>
         </div>
 
-        {/* Content */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 px-2 sm:px-4 md:px-6 text-center text-white">
-          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-5xl font-extrabold mb-1 sm:mb-2 md:mb-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            Welcome, Ethiopian Students!
+        {/* Content: one statement, one line of support, two actions */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 px-4 sm:px-6 md:px-8 text-center text-white">
+          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] mb-4 max-w-3xl [text-shadow:0_1px_14px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-bottom-4 duration-700">
+            Practice the exam that decides your next step
           </h1>
-          <p className="text-xs sm:text-sm md:text-lg lg:text-xl mb-4 sm:mb-8 md:mb-8 opacity-90 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-            Learn, study and test your limits with OFIJAN!
+          <p className="text-sm sm:text-base md:text-lg mb-6 opacity-90 max-w-xl leading-relaxed [text-shadow:0_1px_10px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
+            Exit exams, GAT, COC and department mocks — timed practice with instant feedback, free to start.
           </p>
 
-          <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
-            <div className="bg-white/10 rounded-2xl p-2 sm:p-6 border border-white/20 shadow-2xl">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <TrendingUp className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-white font-bold text-sm sm:text-base">Boost Your Success</h3>
-              </div>
-              <p className="text-white/90 text-xs sm:text-sm text-center mb-2 leading-relaxed">
-                Professionalize your study and increase your exam passing rate with our smart learning platform
-              </p>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="bg-white/10 rounded-xl p-2 text-center">
-                  <Target className="w-5 h-5 text-blue-400 mx-auto mb-1" />
-                  <p className="text-white text-[10px] sm:text-xs font-semibold">Targeted Practice</p>
-                </div>
-                <div className="bg-white/10 rounded-xl p-2 text-center">
-                  <Award className="w-5 h-5 text-yellow-400 mx-auto mb-1" />
-                  <p className="text-white text-[10px] sm:text-xs font-semibold">Track Progress</p>
-                </div>
-                <div className="bg-white/10 rounded-xl p-2 text-center">
-                  <Zap className="w-5 h-5 text-orange-400 mx-auto mb-1" />
-                  <p className="text-white text-[10px] sm:text-xs font-semibold">Fast Results</p>
-                </div>
-              </div>
+          <div className="flex flex-col sm:flex-row items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+            <Link
+              href="/exams"
+              className="w-full sm:w-auto px-7 py-3 bg-white text-[#211c46] rounded-lg font-bold text-sm hover:bg-gold transition-colors"
+            >
+              Browse exams
+            </Link>
+            <div className="w-full sm:w-80 md:w-96 rounded-2xl bg-white shadow-sm">
+              <SearchBar />
             </div>
           </div>
         </div>

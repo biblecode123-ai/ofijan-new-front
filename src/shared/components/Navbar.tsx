@@ -158,7 +158,7 @@ function Navbar({ userRole }: NavbarProps) {
                     >
                       {item.label}
                       {isActive && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                       )}
                     </Link>
                   );
@@ -174,7 +174,7 @@ function Navbar({ userRole }: NavbarProps) {
                   >
                     Home
                     {pathname === '/' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                     )}
                   </Link>
 
@@ -192,7 +192,7 @@ function Navbar({ userRole }: NavbarProps) {
                       Exams
                       <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${showExamsMenu ? 'rotate-180' : ''}`} />
                       {isExamsActive && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                       )}
                     </button>
 
@@ -217,7 +217,7 @@ function Navbar({ userRole }: NavbarProps) {
                                     >
                                       {item.label}
                                       {isActive && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
+                                        <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
                                       )}
                                     </Link>
                                   );
@@ -239,7 +239,7 @@ function Navbar({ userRole }: NavbarProps) {
                   >
                     Blueprint
                     {pathname === '/blueprint' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                     )}
                   </Link>
 
@@ -256,7 +256,7 @@ function Navbar({ userRole }: NavbarProps) {
                       >
                         {item.label}
                         {isActive && (
-                          <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                          <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                         )}
                       </Link>
                     );
@@ -277,7 +277,7 @@ function Navbar({ userRole }: NavbarProps) {
                   >
                     Login
                     {pathname === '/login' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                     )}
                   </Link>
                   <Link
@@ -286,7 +286,7 @@ function Navbar({ userRole }: NavbarProps) {
                   >
                     Sign Up
                     {pathname === '/register' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                     )}
                   </Link>
                 </div>
@@ -313,7 +313,7 @@ function Navbar({ userRole }: NavbarProps) {
                     <span className="text-sm font-medium text-white hidden sm:block">{user?.name}</span>
                     <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
                     {isUserPage && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                     )}
                   </div>
                   
@@ -442,7 +442,7 @@ function Navbar({ userRole }: NavbarProps) {
                       {getIcon()}
                       {item.label}
                       {isActive && (
-                        <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
                       )}
                     </Link>
                   );
@@ -460,7 +460,7 @@ function Navbar({ userRole }: NavbarProps) {
                     <Home className="w-5 h-5" />
                     Home
                     {pathname === '/' && (
-                      <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
                     )}
                   </Link>
 
@@ -478,7 +478,7 @@ function Navbar({ userRole }: NavbarProps) {
                         <List className="w-5 h-5" />
                         Exams
                         {isExamsActive && (
-                          <span className="w-2 h-2 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
+                          <span className="w-2 h-2 rounded-full bg-gold"></span>
                         )}
                       </span>
                       <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${mobileExamsOpen ? 'rotate-180' : ''}`} />
@@ -531,7 +531,7 @@ function Navbar({ userRole }: NavbarProps) {
                                     {item.label}
                                   </span>
                                   {isActive && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 shadow-[0_0_8px_rgba(234,179,8,0.6)]"></span>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
                                   )}
                                 </Link>
                               );
@@ -553,7 +553,7 @@ function Navbar({ userRole }: NavbarProps) {
                     <Layout className="w-5 h-5" />
                     Blueprint
                     {pathname === '/blueprint' && (
-                      <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                      <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
                     )}
                   </Link>
 
@@ -584,7 +584,7 @@ function Navbar({ userRole }: NavbarProps) {
                         {getIcon()}
                         {item.label}
                         {isActive && (
-                          <div className="ml-auto w-2 h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                          <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
                         )}
                       </Link>
                     );
@@ -602,7 +602,7 @@ function Navbar({ userRole }: NavbarProps) {
                     >
                       Login
                       {pathname === '/login' && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                       )}
                     </Link>
                     <Link 
@@ -612,7 +612,7 @@ function Navbar({ userRole }: NavbarProps) {
                     >
                       Sign Up
                       {pathname === '/register' && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600 rounded-full shadow-[0_0_8px_rgba(234,179,8,0.6),0_0_16px_rgba(234,179,8,0.4)] animate-pulse"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                       )}
                     </Link>
                   </div>

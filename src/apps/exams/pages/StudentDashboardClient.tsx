@@ -8,6 +8,8 @@ import StudentDashboardPromoWrapper from "./StudentDashboardPromoWrapper";
 import PendingPaymentBanner from "@shared/components/PendingPaymentBanner";
 import QuizDashboardCard from "@shared/components/QuizDashboardCard";
 import { apiClient } from "@shared/lib/apiClient";
+import { isStudentFacingCategory, examCategoryIconForSlug } from "@shared/lib/examCategories";
+import { examCategoriesStore } from "@shared/hooks/useExamCategories";
 import { useAuth } from "@shared/contexts/AuthContext";
 
 interface StudentDashboardClientProps {
@@ -26,15 +28,13 @@ export default function StudentDashboardClient({
     const fetchData = async () => {
       try {
         const [catRes, statsRes] = await Promise.allSettled([
-          apiClient.index.getCategories(),
+          examCategoriesStore.load(),
           apiClient.student.getPerformanceOverview(),
         ]);
 
         if (catRes.status === "fulfilled") {
-          const cats = (catRes.value.data || []).filter((c: any) => {
-            const slug = (c.slug || "").toLowerCase();
-            return !["real-exam", "weekly-quiz", "monthly-quiz"].includes(slug);
-          });
+          // Visibility policy lives once in the shared categories module.
+          const cats = catRes.value.filter((c) => isStudentFacingCategory(c.slug || c.name));
           setCategories(cats.slice(0, 6));
         }
 
@@ -54,19 +54,6 @@ export default function StudentDashboardClient({
     };
     fetchData();
   }, []);
-
-  const iconMap: Record<string, any> = {
-    "exit-exam": GraduationCap,
-    "grade-6": BookOpen,
-    "grade-8": BookOpen,
-    "grade-12": Award,
-    "grade-12-natural": Award,
-    "grade-12-social": Award,
-    coc: Target,
-    gat: Target,
-    "job-exam": Briefcase,
-    quiz: Gamepad2,
-  };
 
   return (
     <StudentDashboardPromoWrapper>
@@ -146,7 +133,7 @@ export default function StudentDashboardClient({
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {categories.map((cat) => {
                   const slug = (cat.slug || cat.name || "").toLowerCase().replace(/\s+/g, "-");
-                  const Icon = iconMap[slug] || BookOpen;
+                  const Icon = examCategoryIconForSlug(cat.slug || cat.name, BookOpen);
                   return (
                     <Link
                       key={cat.id}

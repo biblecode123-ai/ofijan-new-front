@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Trash2, Edit, Save, LogIn, UserPlus, Upload, Download, Check, X, Search } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { Button, ButtonProps } from '@/shared/components/ui/button';
-import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
+import { cn } from './utils';
+
+/** Props of the shared Button (incl. native button attrs + variant/size). */
+type ButtonProps = React.ComponentProps<typeof Button>;
 
 type ActionType = 'delete' | 'edit' | 'save' | 'login' | 'register' | 'upload' | 'download' | 'approve' | 'reject' | 'search';
 

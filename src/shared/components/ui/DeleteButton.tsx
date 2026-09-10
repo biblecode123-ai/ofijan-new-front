@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button, ButtonProps } from '@/shared/components/ui/button';
-import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/components/ui/button';
+import { cn } from './utils';
+
+/** Props of the shared Button (incl. native button attrs + variant/size). */
+type ButtonProps = React.ComponentProps<typeof Button>;
 
 interface DeleteButtonProps extends ButtonProps {
   onDelete: () => Promise<void> | void;

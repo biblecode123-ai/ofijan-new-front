@@ -14,7 +14,7 @@ export default async function HomePage({ data: initial }: HomePageProps) {
   const homepage = initial ?? (await getHomepageDataServer());
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+    <div className="min-h-screen bg-mist">
       <HomeInteractive
         data={homepage}
         departmentsView={<HomeDepartmentsGrid departments={homepage.departments} categories={homepage.categories} />}

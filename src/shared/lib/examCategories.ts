@@ -214,3 +214,21 @@ export function examCategorySlugForName(name: string | null | undefined): string
   );
   return cat ? cat.slug : null;
 }
+
+/**
+ * Admin/quiz categories hidden from student-facing category grids (the live
+ * quiz page fetches its own data; these would render as empty cards).
+ *
+ * The ONE place this visibility rule is defined — every dashboard, category
+ * page and browser that filters its grid uses it, so a new backend admin
+ * category appears in grids only after a single decision here.
+ */
+const STUDENT_HIDDEN_CATEGORY_SLUGS = new Set(["real-exam", "weekly-quiz", "monthly-quiz"]);
+
+export function isStudentFacingCategory(slugOrName: string | null | undefined): boolean {
+  const key = String(slugOrName ?? "").toLowerCase().trim();
+  if (!key) return true;
+  // Accept both slug and human-name forms ("real-exam" / "Real Exam").
+  const hyphenated = key.replace(/\s+/g, "-");
+  return !STUDENT_HIDDEN_CATEGORY_SLUGS.has(key) && !STUDENT_HIDDEN_CATEGORY_SLUGS.has(hyphenated);
+}
