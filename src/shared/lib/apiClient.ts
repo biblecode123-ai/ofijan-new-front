@@ -2,8 +2,7 @@
  * API Client for Ofijan Backend
  * Base URL: https://ofijan.barakaagroplc.com/api
  */
-import { useAuth } from '../contexts/AuthContext';
-import {
+import type {
   User,
   UpdateProfileData,
   LoginCredentials,
@@ -31,8 +30,8 @@ import {
   ApiError,
   ApiResponse,
   PaginatedResponse,
-} from './apiTypes';
-import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config';
+} from './apiTypes.ts';
+import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -168,7 +167,7 @@ interface SubscriptionPayment {
   created_at: string;
   updated_at: string;
 }
-import { currentUser, mockQuestions, mockExams, type Student } from '../../app/data/mockData';
+import { currentUser, mockQuestions, mockExams, type Student } from '../../app/data/mockData.ts';
 // Helper functions for user preferences
 const extractPreferences = (userData: Record<string, unknown>): string[] => {
   if (!userData || typeof userData !== 'object') return [];
@@ -1274,9 +1273,9 @@ export const feedbackAPI = {
 // DEPARTMENT BLUEPRINT API (Curriculum Roadmap)
 // Auth required (student/admin/encoder). V1 endpoints at /api/v1/blueprints/*.
 // ============================================================================
-import {
+import type {
   Blueprint,
-} from './apiTypes';
+} from './apiTypes.ts';
 
 export const blueprintAPI = {
   /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
@@ -1296,13 +1295,13 @@ export const blueprintAPI = {
 // STUDY PLAN API (Multi-stage study plan engine)
 // Auth required. Mirrors routes/api/v1/study-plan.php + legacy routes.
 // ============================================================================
-import {
+import type {
   StudyPlan,
   StudyPlanTask,
   StudyPlanDashboard,
   StudyAnalyticsOverview,
   StudyMasteryEntry,
-} from './apiTypes';
+} from './apiTypes.ts';
 
 /** Day-of-week index (Carbon: 0=Sunday … 6=Saturday) → day name. */
 const DAY_BY_INDEX = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

@@ -64,6 +64,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
@@ -112,6 +113,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       if (!resolvedExamId) return;
       try {
         setIsLoading(true);
+        setExamMissing(false);
 
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
@@ -121,6 +123,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           apiClient.student.getExam(resolvedExamId)
         ]);
 
+        if (examRes.status === 'rejected' && (examRes.reason as any)?.status === 404) {
+          setExamMissing(true);
+        }
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
           const premiumData = premiumRes.status === 'fulfilled' ? (premiumRes.value as any)?.data : null;
@@ -292,7 +297,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             ) : (
               <>
                 <p className="text-xl text-gray-600 mb-6">
-                  {authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
+                  {examMissing ? 'This exam is no longer available.' : authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
                 </p>
                 {authRequired && (
                   <div className="flex flex-col items-center gap-4 mb-8">
