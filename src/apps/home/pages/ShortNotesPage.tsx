@@ -821,7 +821,12 @@ export default function ShortNotesPage() {
                             )}
                           </div>
                           <h3 className="text-lg font-bold text-gray-900 leading-snug mt-1">
-                            {note.title}
+                            <Link
+                              href={`/short-notes/${note.id}`}
+                              className="transition-colors hover:text-[#594fb6]"
+                            >
+                              {note.title}
+                            </Link>
                           </h3>
                           {note.chapterName && (
                             <p className="text-xs text-gray-500 mt-0.5">
@@ -860,6 +865,13 @@ export default function ShortNotesPage() {
                           </span>
                         )}
                         <div className="flex items-center gap-3">
+                          <Link
+                            href={`/short-notes/${note.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#4a41a0]"
+                          >
+                            <BookOpen className="w-4 h-4" />
+                            Read note
+                          </Link>
                           {note.filePath && (
                             <Link
                               href={`/study-materials`}

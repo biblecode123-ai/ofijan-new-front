@@ -1221,6 +1221,8 @@ export interface ShortNoteProtectionFlags {
   copy_protection: boolean;
   print_disabled: boolean;
   download_disabled: boolean;
+  escalation_warn_at: number;
+  escalation_lock_at: number;
   viewer_label: string;
 }
 
@@ -1256,6 +1258,40 @@ export const shortNoteAPI = {
   get: async (id: number | string): Promise<ShortNoteDetail> => {
     const res = await fetchAPI<any>(`/short-notes/${id}`);
     return (res.data || res) as ShortNoteDetail;
+  },
+
+  /**
+   * Report a client-side protection event (copy attempt, screenshot key,
+   * print attempt, escape blur) for the server-side audit trail.
+   * Fire-and-forget: failures are swallowed so protection UX never degrades.
+   */
+  reportProtectionEvent: async (id: number | string, event: string): Promise<void> => {
+    try {
+      await fetchAPI(`/short-notes/${id}/protection-events`, {
+        method: 'POST',
+        body: JSON.stringify({ event }),
+      });
+    } catch {
+      /* non-fatal by design */
+    }
+  },
+
+
+  /**
+   * Re-authenticate a locked note viewer: the student confirms their own
+   * account password after repeated protection violations. Server-verified.
+   * Returns true when the note was unlocked.
+   */
+  reauthorize: async (id: number | string, password: string): Promise<boolean> => {
+    try {
+      await fetchAPI(`/short-notes/${id}/reauthorize`, {
+        method: 'POST',
+        body: JSON.stringify({ password }),
+      });
+      return true;
+    } catch {
+      return false;
+    }
   },
 };
 
