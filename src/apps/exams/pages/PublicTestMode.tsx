@@ -7,6 +7,7 @@ import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigat
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
+import ProtectedContent from '@shared/components/ProtectedContent';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -611,6 +612,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   return (
+    <ProtectedContent
+      watermarkText="OFIJAN PRACTICE EXAM"
+      viewerLabel={user?.name || 'guest'}
+      onViolation={(type) => {
+        // Practice mode: audit-only deterrence. No server violation channel
+        // here — blocking the interaction is the enforcement.
+        if (process.env.NODE_ENV !== 'production') console.debug('[protected]', type);
+      }}
+    >
     <div className="bg-white flex flex-col min-h-screen relative">
       {/* Exam header: name + back navigation */}
       <div className="bg-primary/5 border-b border-primary/10">
@@ -1134,5 +1144,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
       </div>
     </div>
+    </ProtectedContent>
   );
 }
