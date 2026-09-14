@@ -35,6 +35,7 @@ import {
   BookOpen,
   Eye,
   EyeOff,
+  ShieldAlert,
   ShieldCheck,
   Star,
 } from "lucide-react";
@@ -110,6 +111,12 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<number | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [strikes, setStrikes] = useState(0);
+  const [warned, setWarned] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
+  const [lockPassword, setLockPassword] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const savedScrollRef = useRef(0);
 
@@ -150,6 +157,66 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const watermarkEnabled = flags?.watermark_enabled !== false;
   const watermarkText = flags?.watermark_text || "OFIJAN PROTECTED CONTENT";
   const viewerLabel = flags?.viewer_label || user?.name || "";
+  const warnAt = Math.max(1, flags?.escalation_warn_at ?? 3);
+  const lockAt = Math.max(warnAt + 1, flags?.escalation_lock_at ?? 5);
+
+  // Violation reporting (server-side audit trail).
+  const lastReportRef = useRef<Record<string, number>>({});
+  const reportViolation = useCallback(
+    (event: string) => {
+      if (!note) return;
+      const now = Date.now();
+      // One report per event type per 10s window keeps the audit trail
+      // meaningful without spamming it during repeated attempts.
+      if (now - (lastReportRef.current[event] ?? 0) < 10_000) return;
+      lastReportRef.current[event] = now;
+      shortNoteAPI.reportProtectionEvent(note.id, event);
+      setStrikes((prev) => prev + 1);
+    },
+    [note]
+  );
+
+  // Progressive escalation: warn at warnAt strikes, lock at lockAt. Locking
+  // is client-side UX; the unlock itself is verified server-side.
+  useEffect(() => {
+    if (locked) return;
+    if (strikes >= lockAt) {
+      setLocked(true);
+      setWarned(false);
+      if (note) shortNoteAPI.reportProtectionEvent(note.id, "escalation_locked");
+    } else if (strikes >= warnAt && strikes > 0) {
+      setWarned(true);
+    }
+  }, [strikes, locked, warnAt, lockAt, note]);
+
+  const handleReauthorize = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!note || !lockPassword || unlocking) return;
+      setUnlocking(true);
+      setLockError(null);
+      const ok = await shortNoteAPI.reauthorize(note.id, lockPassword);
+      setUnlocking(false);
+      if (ok) {
+        setLocked(false);
+        setWarned(false);
+        setStrikes(0);
+        setLockPassword("");
+        lastReportRef.current = {};
+      } else {
+        setLockError("Incorrect password - the note stays locked.");
+      }
+    },
+    [note, lockPassword, unlocking]
+  );
+
+  // Reset escalation when a different note is opened.
+  useEffect(() => {
+    setStrikes(0);
+    setWarned(false);
+    setLocked(false);
+    setLockError(null);
+  }, [note?.id]);
 
   // ── Focus/visibility protection (preserves reading position) ───────────
   useEffect(() => {
@@ -158,11 +225,15 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       if (document.visibilityState === "hidden") {
         savedScrollRef.current = scrollRef.current?.scrollTop ?? 0;
         setHidden(true);
+        reportViolation("focus_loss");
       } else {
         setHidden(false);
       }
     };
-    const onBlur = () => setHidden(true);
+    const onBlur = () => {
+      setHidden(true);
+      reportViolation("focus_loss");
+    };
     const onFocus = () => setHidden(false);
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("blur", onBlur);
@@ -172,7 +243,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
     };
-  }, [blurOnBlur]);
+  }, [blurOnBlur, reportViolation]);
 
   // Restore reading position when the overlay clears.
   useEffect(() => {
@@ -187,30 +258,58 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     const root = scrollRef.current;
     if (!root) return;
 
-    const stop = (e: Event) => e.preventDefault();
+    const stop = (e: Event) => {
+      e.preventDefault();
+      if (e.type === "copy" || e.type === "cut") reportViolation("copy_attempt");
+    };
     const onKey = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      if (!mod) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        if (e.key === "Escape" && hidden) {
+          // Leaving the blurred state is an explicit user action - log it.
+          setHidden(false);
+          reportViolation("escape_blur_attempt");
+        }
+        return;
+      }
       const k = e.key.toLowerCase();
       // copy, cut, select-all, save, print, find-in-page-source helpers
       if (["c", "x", "a", "s", "p"].includes(k)) {
         e.preventDefault();
       }
+      if (k === "c" || k === "x") {
+        // Overwrite the clipboard so a lingering selection cannot leak.
+        navigator.clipboard
+          ?.writeText("Protected Ofijan content - copying is disabled.")
+          .catch(() => {});
+        reportViolation("copy_attempt");
+      }
+      if (k === "p") reportViolation("print_attempt");
+      if (k === "s") reportViolation("save_attempt");
     };
 
     root.addEventListener("copy", stop);
     root.addEventListener("cut", stop);
     root.addEventListener("dragstart", stop);
     root.addEventListener("contextmenu", stop);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen") {
+        // Windows copies the screen to the clipboard on PrintScreen -
+        // replace it with an empty string before it can be pasted.
+        navigator.clipboard?.writeText("").catch(() => {});
+        reportViolation("screenshot_attempt");
+      }
+    };
     document.addEventListener("keydown", onKey);
+    document.addEventListener("keyup", onKeyUp);
     return () => {
       root.removeEventListener("copy", stop);
       root.removeEventListener("cut", stop);
       root.removeEventListener("dragstart", stop);
       root.removeEventListener("contextmenu", stop);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keyup", onKeyUp);
     };
-  }, [copyProtection, loading]);
+  }, [copyProtection, loading, reportViolation, hidden]);
 
   // ── Print deterrence ───────────────────────────────────────────────────
   useEffect(() => {
@@ -224,6 +323,14 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       document.getElementById("ofijan-note-print-guard")?.remove();
     };
   }, [flags?.print_disabled]);
+
+  // Report print attempts from the browser menu (beforeprint covers
+  // menu-triggered printing that keydown interception cannot see).
+  useEffect(() => {
+    const onBeforePrint = () => reportViolation("print_attempt");
+    window.addEventListener("beforeprint", onBeforePrint);
+    return () => window.removeEventListener("beforeprint", onBeforePrint);
+  }, [reportViolation]);
 
   const sanitizedContent = useMemo(
     // Defense in depth: the backend already sanitizes; sanitize again client-side.
@@ -321,6 +428,40 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
 
   if (!note) return null;
 
+  if (locked) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <ShieldAlert className="mx-auto h-10 w-10 text-rose-500" />
+        <h2 className="mt-3 text-lg font-bold text-gray-900">Note locked</h2>
+        <p className="mt-1 text-sm text-gray-600">
+          Repeated protection violations were detected. Confirm your account password to continue reading.
+        </p>
+        <form onSubmit={handleReauthorize} className="mt-5 space-y-3 text-left">
+          <input
+            type="password"
+            value={lockPassword}
+            onChange={(e) => setLockPassword(e.target.value)}
+            placeholder="Your account password"
+            autoComplete="current-password"
+            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:border-[#594fb6] focus:outline-none focus:ring-2 focus:ring-[#594fb6]/30"
+            autoFocus
+          />
+          {lockError && <p className="text-xs font-semibold text-rose-600">{lockError}</p>}
+          <button
+            type="submit"
+            disabled={!lockPassword || unlocking}
+            className="w-full rounded-xl bg-[#594fb6] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#4a41a0] disabled:opacity-50"
+          >
+            {unlocking ? "Verifying..." : "Unlock note"}
+          </button>
+        </form>
+        <Link href="/short-notes" className="mt-4 inline-flex items-center text-sm font-bold text-[#594fb6] hover:underline">
+          <ArrowLeft className="mr-1 h-4 w-4" /> Back to short notes
+        </Link>
+      </div>
+    );
+  }
+
   // ── Viewer ─────────────────────────────────────────────────────────────
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
@@ -358,6 +499,15 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
         >
           {watermarkEnabled && viewerLabel && (
             <WatermarkLayer label={viewerLabel} text={watermarkText} />
+          )}
+
+          {warned && !locked && (
+            <div className="relative z-10 mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900" role="alert">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <p className="text-xs font-semibold">
+                Warning: repeated protection violations ({strikes}). The note locks and requires your password at {lockAt}.
+              </p>
+            </div>
           )}
 
           {note.description && (

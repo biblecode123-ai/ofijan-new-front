@@ -64,6 +64,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
@@ -80,6 +81,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
+  const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -112,6 +114,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       if (!resolvedExamId) return;
       try {
         setIsLoading(true);
+        setExamMissing(false);
 
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
@@ -121,6 +124,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           apiClient.student.getExam(resolvedExamId)
         ]);
 
+        if (examRes.status === 'rejected' && (examRes.reason as any)?.status === 404) {
+          setExamMissing(true);
+        }
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
           const premiumData = premiumRes.status === 'fulfilled' ? (premiumRes.value as any)?.data : null;
@@ -292,7 +298,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             ) : (
               <>
                 <p className="text-xl text-gray-600 mb-6">
-                  {authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
+                  {examMissing ? 'This exam is no longer available.' : authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
                 </p>
                 {authRequired && (
                   <div className="flex flex-col items-center gap-4 mb-8">
@@ -319,7 +325,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const currentQuestion = questions[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
+    if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
+  };
+
+  const handleSubmitAnswer = () => {
+    const answer = answers[currentQuestionIndex];
+    if (answer === undefined || answer === null) return;
+
+    setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
 
     if (isStudyMode) {
       setShowFeedback(true);
@@ -949,7 +963,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         value={index}
                         checked={isSelected}
                         onChange={() => handleAnswer(index)}
-                        disabled={showFeedback && isStudyMode}
+                        disabled={submittedQuestions[currentQuestionIndex]}
                         className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
                       />
                       <span className="font-bold text-gray-800">{letter}.</span>
@@ -1041,7 +1055,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 Previous
               </button>
 
-              {currentQuestionIndex === questions.length - 1 ? (
+              {isStudyMode && !submittedQuestions[currentQuestionIndex] ? (
+                <button
+                  onClick={handleSubmitAnswer}
+                  disabled={answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
+                  className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Submit Answer
+                </button>
+              ) : currentQuestionIndex === questions.length - 1 ? (
                 <button onClick={handleSubmit} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md">
                   Finish Exam
                 </button>

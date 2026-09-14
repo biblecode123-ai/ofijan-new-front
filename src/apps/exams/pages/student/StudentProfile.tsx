@@ -3,8 +3,8 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Edit2, Save, Crown, Lock, Trophy, MessageSquare } from 'lucide-react';
-import { leaderboardAPI, tutorMessageApi } from '@shared/lib/apiClient';
+import { Edit2, Save, Crown, Lock, Trophy } from 'lucide-react';
+import { leaderboardAPI } from '@shared/lib/apiClient';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
@@ -36,7 +36,6 @@ export default function StudentProfile() {
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [lbPositions, setLbPositions] = useState<Record<string, { position?: number; entry?: { score?: number | string; total_points?: number | string; points_earned?: number | string } | null }>>({});
   const [lbLoading, setLbLoading] = useState(true);
-  const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const [pendingPayment, setPendingPayment] = useState<any>(null);
   const [pendingRetryKey, setPendingRetryKey] = useState(0);
   const universitySelectRef = useRef<HTMLSelectElement>(null);
@@ -113,34 +112,6 @@ export default function StudentProfile() {
       })
       .catch(() => { if (!cancelled) setLbPositions({}); })
       .finally(() => { if (!cancelled) setLbLoading(false); });
-    return () => { cancelled = true; };
-  }, [user?.id]);
-
-  // Fetch the user's total unread tutor messages — one request on load.
-  // Uses GET /messages/conversations (not GET /messages) because it returns
-  // authoritative per-conversation unread_count; a single page of /messages
-  // would only see the newest 10 and undercount.
-  useEffect(() => {
-    let cancelled = false;
-    if (!user?.id) {
-      (async () => {
-        await Promise.resolve();
-        if (!cancelled) setUnreadCount(null);
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }
-    tutorMessageApi.getConversations()
-      .then((res) => {
-        if (cancelled) return;
-        const data = (res as { data?: Array<{ unread_count?: number }> })?.data;
-        const total = Array.isArray(data)
-          ? data.reduce((sum, c) => sum + (Number(c?.unread_count) || 0), 0)
-          : 0;
-        setUnreadCount(total);
-      })
-      .catch(() => { if (!cancelled) setUnreadCount(0); });
     return () => { cancelled = true; };
   }, [user?.id]);
 
@@ -358,32 +329,6 @@ export default function StudentProfile() {
                 )}
               </div>
 
-              {/* Messages — tutor conversations (backend: GET /messages/conversations) */}
-              <Link
-                href="/student/messages"
-                className="block bg-card-bg rounded-xl p-5 border border-gray-200 hover:border-primary/40 hover:shadow-md transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
-                    <MessageSquare className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-bold text-black text-sm group-hover:text-primary transition-colors">Messages</h3>
-                      {unreadCount != null && unreadCount > 0 && (
-                        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shadow-sm">
-                          {unreadCount > 99 ? '99+' : unreadCount}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500 mt-0.5 truncate">
-                      {unreadCount != null && unreadCount > 0
-                        ? `${unreadCount} unread · Chat with your tutors →`
-                        : 'Chat with your tutors →'}
-                    </p>
-                  </div>
-                </div>
-              </Link>
 
               <SecurityCard onChangePassword={() => setIsPasswordModalOpen(true)} lastActivityAt={lastActivityAt} />
             </div>

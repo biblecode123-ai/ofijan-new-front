@@ -2,8 +2,7 @@
  * API Client for Ofijan Backend
  * Base URL: https://ofijan.barakaagroplc.com/api
  */
-import { useAuth } from '../contexts/AuthContext';
-import {
+import type {
   User,
   UpdateProfileData,
   LoginCredentials,
@@ -31,8 +30,8 @@ import {
   ApiError,
   ApiResponse,
   PaginatedResponse,
-} from './apiTypes';
-import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config';
+} from './apiTypes.ts';
+import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -168,7 +167,7 @@ interface SubscriptionPayment {
   created_at: string;
   updated_at: string;
 }
-import { currentUser, mockQuestions, mockExams, type Student } from '../../app/data/mockData';
+import { currentUser, mockQuestions, mockExams, type Student } from '../../app/data/mockData.ts';
 // Helper functions for user preferences
 const extractPreferences = (userData: Record<string, unknown>): string[] => {
   if (!userData || typeof userData !== 'object') return [];
@@ -1222,6 +1221,8 @@ export interface ShortNoteProtectionFlags {
   copy_protection: boolean;
   print_disabled: boolean;
   download_disabled: boolean;
+  escalation_warn_at: number;
+  escalation_lock_at: number;
   viewer_label: string;
 }
 
@@ -1258,6 +1259,40 @@ export const shortNoteAPI = {
     const res = await fetchAPI<any>(`/short-notes/${id}`);
     return (res.data || res) as ShortNoteDetail;
   },
+
+  /**
+   * Report a client-side protection event (copy attempt, screenshot key,
+   * print attempt, escape blur) for the server-side audit trail.
+   * Fire-and-forget: failures are swallowed so protection UX never degrades.
+   */
+  reportProtectionEvent: async (id: number | string, event: string): Promise<void> => {
+    try {
+      await fetchAPI(`/short-notes/${id}/protection-events`, {
+        method: 'POST',
+        body: JSON.stringify({ event }),
+      });
+    } catch {
+      /* non-fatal by design */
+    }
+  },
+
+
+  /**
+   * Re-authenticate a locked note viewer: the student confirms their own
+   * account password after repeated protection violations. Server-verified.
+   * Returns true when the note was unlocked.
+   */
+  reauthorize: async (id: number | string, password: string): Promise<boolean> => {
+    try {
+      await fetchAPI(`/short-notes/${id}/reauthorize`, {
+        method: 'POST',
+        body: JSON.stringify({ password }),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };
 
 export const dailyQuizAPI = {
@@ -1274,9 +1309,9 @@ export const feedbackAPI = {
 // DEPARTMENT BLUEPRINT API (Curriculum Roadmap)
 // Auth required (student/admin/encoder). V1 endpoints at /api/v1/blueprints/*.
 // ============================================================================
-import {
+import type {
   Blueprint,
-} from './apiTypes';
+} from './apiTypes.ts';
 
 export const blueprintAPI = {
   /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
@@ -1296,13 +1331,13 @@ export const blueprintAPI = {
 // STUDY PLAN API (Multi-stage study plan engine)
 // Auth required. Mirrors routes/api/v1/study-plan.php + legacy routes.
 // ============================================================================
-import {
+import type {
   StudyPlan,
   StudyPlanTask,
   StudyPlanDashboard,
   StudyAnalyticsOverview,
   StudyMasteryEntry,
-} from './apiTypes';
+} from './apiTypes.ts';
 
 /** Day-of-week index (Carbon: 0=Sunday … 6=Saturday) → day name. */
 const DAY_BY_INDEX = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

@@ -14,6 +14,7 @@ import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamsByCategory } from '@shared/hooks/useOptimizedApi';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { examCategoryGradient } from '@shared/lib/examCategories';
+import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 
 interface ExamCardData {
   id: string;
@@ -36,6 +37,14 @@ interface DepartmentGroup {
   exams: ExamCardData[];
 }
 
+/** A department row as rendered on category pages (API list or exam-derived). */
+interface DepartmentRow {
+  id: string;
+  name: string;
+  /** Known exam count, or null when the backend didn't provide one. */
+  examCount?: number | null;
+}
+
 interface CategoryExamsPageProps {
   slug?: string;
 }
@@ -45,6 +54,18 @@ interface CategoryExamsPageProps {
 const gradientFor = (categorySlug: string): string =>
   examCategoryGradient(String(categorySlug).toLowerCase());
 
+/** Windowed page numbers for the pager: at most `max` buttons, sliding around the current page. */
+function getPageWindow(page: number, lastPage: number, max = 5): number[] {
+  const count = Math.min(max, lastPage);
+  let start = 1;
+  if (lastPage > max) {
+    if (page <= Math.ceil(max / 2)) start = 1;
+    else if (page >= lastPage - Math.floor(max / 2)) start = lastPage - max + 1;
+    else start = page - Math.floor(max / 2);
+  }
+  return Array.from({ length: count }, (_, i) => start + i);
+}
+
 const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
@@ -52,7 +73,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const [page, setPage] = useState(1);
   const [showQuizPremium, setShowQuizPremium] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  
+
   const isQuiz = String(slug).toLowerCase().includes('quiz');
   const isQuizLocked = isQuiz && (!user || !user.is_premium);
   const { res, loading, error: swrError, validating, mutate } = useExamsByCategory(slug as string, page);
@@ -65,11 +86,24 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
   const [searchQuery, setSearchQuery] = useState('');
 
+  // ---- Exit-exam departments: dedicated API fetch with pagination --------
+  const [categoryId, setCategoryId] = useState<number | string | null>(null);
+  const [apiDepartments, setApiDepartments] = useState<DepartmentRow[]>([]);
+  const [deptPagination, setDeptPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 12 });
+  const [deptPage, setDeptPage] = useState(1);
+  const [deptLoading, setDeptLoading] = useState(false);
+  const [deptFetchFailed, setDeptFetchFailed] = useState(false);
+  const [deptSearchInput, setDeptSearchInput] = useState('');
+  const [deptSearchQuery, setDeptSearchQuery] = useState('');
+
   useTrafficTracker('exam', slug as string);
 
-  const isExitExam = useMemo(() => {
+  // Categories rendered as a department grid: Exit Exam (62 university
+  // departments) and COC (43 occupation departments). GAT has a single
+  // self-named department, which adds nothing - it stays on the exam list.
+  const isDeptCategory = useMemo(() => {
     const s = String(slug).toLowerCase();
-    return s.includes('exit-exam') || s.includes('exit exam') || s === 'exit' || s === 'exitexam';
+    return s.includes('exit-exam') || s.includes('exit exam') || s === 'exit' || s === 'exitexam' || s === 'coc';
   }, [slug]);
 
   const openQuizPremium = () => setShowQuizPremium(true);
@@ -85,6 +119,93 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     mutate();
   };
 
+  // Resolve the backend exam-category id for this slug once. The
+  // examCategoriesStore falls back to the bundled static list when the API is
+  // unreachable, so this still resolves (e.g. Exit Exam -> id 5) offline.
+  useEffect(() => {
+    if (!isDeptCategory) return;
+    let cancelled = false;
+    const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+    examCategoriesStore.load().then((cats) => {
+      if (cancelled) return;
+      const target = norm(slug);
+      const found = cats.find((c) => norm(c.name) === target || norm(c.slug) === target);
+      setCategoryId(found ? found.id : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDeptCategory, slug]);
+
+  // Debounce the department search box.
+  useEffect(() => {
+    const t = setTimeout(() => setDeptSearchQuery(deptSearchInput.trim()), 300);
+    return () => clearTimeout(t);
+  }, [deptSearchInput]);
+  useEffect(() => {
+    setDeptPage(1);
+  }, [deptSearchQuery]);
+
+  // Paginated, category-filtered department fetch via the /api/departments
+  // proxy (server-side filtering + slicing, so the browser only receives one
+  // page at a time).
+  useEffect(() => {
+    if (!isDeptCategory || categoryId == null) return;
+    let cancelled = false;
+    setDeptLoading(true);
+    setDeptFetchFailed(false);
+    apiClient.index
+      .getDepartments({
+        exam_category_id: categoryId,
+        page: deptPage,
+        per_page: 12,
+        q: deptSearchQuery || undefined,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        let raw = Array.isArray(res.data) ? (res.data as any[]) : [];
+        let pag = res.pagination;
+        if (!pag) {
+          // Proxy unreachable: the client fallback returns the FULL
+          // unfiltered department list, so filter by category here and serve
+          // everything as a single page.
+          raw = raw.filter(
+            (d) => String(d.exam_category_id ?? d.category_id ?? '') === String(categoryId),
+          );
+          pag = { total: raw.length, per_page: raw.length || 1, current_page: 1, last_page: 1 };
+        }
+        setApiDepartments(
+          raw
+            .map((d: any) => ({
+              id: String(d.id ?? d.department_id ?? d.name ?? ''),
+              name: String(d.name || d.department_name || ''),
+              examCount:
+                typeof d.exam_count === 'number'
+                  ? d.exam_count
+                  : Array.isArray(d.exams)
+                    ? d.exams.length
+                    : null,
+            }))
+            .filter((d) => d.name),
+        );
+        setDeptPagination({
+          current_page: Number(pag.current_page || 1),
+          last_page: Number(pag.last_page || 1),
+          total: Number(pag.total || 0),
+          per_page: Number(pag.per_page || 12),
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setDeptFetchFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setDeptLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDeptCategory, categoryId, deptPage, deptSearchQuery]);
+
   useEffect(() => {
     const processData = (data: any[]) => {
       const mappedExams = data
@@ -93,17 +214,17 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
           const examRecord = exam as unknown as Record<string, unknown>;
           const categoryData = examRecord.category as Record<string, unknown> | string;
           const departmentData = examRecord.department as Record<string, unknown> | undefined;
-          
+
           return {
             id: String(examRecord.id || examRecord.exam_id || `exam-${index}`),
             name: String(examRecord.name || examRecord.exam_title || 'Untitled Exam'),
             category: String((categoryData as Record<string, unknown>)?.name || categoryData || slug),
             topic: String(examRecord.topic || (categoryData as Record<string, unknown>)?.name || slug),
             totalQuestions: Number(
-              examRecord.questions_count || 
-              examRecord.question_count || 
-              examRecord.totalQuestions || 
-              examRecord.total_questions || 
+              examRecord.questions_count ||
+              examRecord.question_count ||
+              examRecord.totalQuestions ||
+              examRecord.total_questions ||
               0
             ),
             duration: Math.max(1, Number(examRecord.duration || examRecord.total_time || 0)),
@@ -113,15 +234,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             preferences: Array.isArray(examRecord.preferences) ? examRecord.preferences : [],
             examPassword: String(examRecord.examPassword || examRecord.password || ''),
             departmentName: String(
-              departmentData?.name || 
-              examRecord.department_name || 
+              departmentData?.name ||
+              examRecord.department_name ||
               ''
             ),
             departmentId: (departmentData?.id as string | number | undefined) || (examRecord.department_id as string | number | undefined) || undefined
           } as ExamCardData;
         })
         .filter((exam: ExamCardData | null): exam is ExamCardData => exam !== null);
-      
+
       setExams(mappedExams);
 
       // Resolve true counts for exams whose metadata omitted them (null counts).
@@ -138,7 +259,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         .then(allRes => {
           const allData = Array.isArray(allRes.data) ? allRes.data : [];
           setAllPublicExams(allData);
-          
+
           // Normalize both sides: slug "grade-12-natural" -> "grade 12 natural" and
           // API category name "Grade 12-natural" -> "grade 12 natural"
           const normalizedSlug = String(slug).toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
@@ -146,20 +267,20 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             const examCat = String(exam.category?.name || exam.category?.category_name || exam.category || exam.category_name || '')
               .toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
             const examName = String(exam.name || exam.exam_title || '').toLowerCase();
-            
-            const isCatMatch = examCat.includes(normalizedSlug) || 
+
+            const isCatMatch = examCat.includes(normalizedSlug) ||
                               normalizedSlug.includes(examCat) ||
                               (normalizedSlug === 'exit exam' && examCat === 'exit exams') ||
                               (normalizedSlug === 'exit exams' && examCat === 'exit exam');
-            
+
             const isTitleMatch = examName.includes(normalizedSlug);
-            
+
             return isCatMatch || isTitleMatch;
           });
-          
+
           processData(filtered);
-          setPagination(prev => ({ 
-            ...prev, 
+          setPagination(prev => ({
+            ...prev,
             total: filtered.length,
             last_page: Math.ceil(filtered.length / prev.per_page) || 1
           }));
@@ -178,7 +299,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       const rawData = Array.isArray((res as any).exams) && (res as any).exams.length > 0
         ? (res as any).exams
         : (Array.isArray(res.data) ? res.data : []);
-      
+
       if (rawData.length > 0) {
         processData(rawData);
         if ((res as any).pagination) {
@@ -198,22 +319,22 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   const getFilteredExams = () => {
     let filtered = exams;
-    
+
     if (slug && (slug as string).includes('grade-12')) {
       const isNaturalPage = (slug as string).includes('natural');
       const isSocialPage = (slug as string).includes('social');
-      
+
       filtered = filtered.filter((exam: ExamCardData) => {
         const examCategory = (exam.category || '').toLowerCase();
         const isNaturalExam = examCategory.includes('natural');
         const isSocialExam = examCategory.includes('social');
-        
+
         if (isNaturalPage && isSocialExam && !isNaturalExam) return false;
         if (isSocialPage && isNaturalExam && !isSocialExam) return false;
         return true;
       });
     }
-    
+
     if (searchQuery) {
       filtered = filtered.filter((exam: ExamCardData) => {
         const examName = (exam.name || '').toLowerCase();
@@ -223,16 +344,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         return examName.includes(searchLower) || examTopic.includes(searchLower) || examDept.includes(searchLower);
       });
     }
-    
+
     return filtered;
   };
 
   const getDepartmentGroups = (): DepartmentGroup[] => {
     const filtered = getFilteredExams();
     const groups = new Map<string, DepartmentGroup>();
-    
+
     const ungrouped: ExamCardData[] = [];
-    
+
     filtered.forEach((exam) => {
       const deptName = exam.departmentName?.trim();
       if (deptName) {
@@ -250,7 +371,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     });
 
     const sorted = Array.from(groups.values()).sort((a, b) => a.name.localeCompare(b.name));
-    
+
     if (ungrouped.length > 0) {
       sorted.push({
         id: 'general',
@@ -258,7 +379,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         exams: ungrouped
       });
     }
-    
+
     return sorted;
   };
 
@@ -282,8 +403,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <div className="flex-1 pt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <Link 
-        href="/exams" 
+      <Link
+        href="/exams"
         className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-8 transition"
       >
         <ArrowLeft className="w-4 h-4" />
@@ -300,19 +421,19 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               {slug?.replace(/-/g, ' ')}
             </h1>
             <p className="text-gray-600">
-              {isExitExam
-                ? 'Select a department below to view its exit exams.'
+              {isDeptCategory
+                ? 'Select a department below to view its exams.'
                 : `Practice and excel in your ${slug?.replace(/-/g, ' ')} assessments.`
               }
             </p>
-            {!isExitExam && exams.length > 0 && (
+            {!isDeptCategory && exams.length > 0 && (
               <div className="flex items-center gap-4 mt-3 text-sm text-gray-500">
                 <span>{pagination.total} exam{pagination.total !== 1 ? 's' : ''} available</span>
               </div>
             )}
           </div>
         </div>
-        
+
         {/* Link to Quiz Engine if it's the quiz category */}
         {isQuiz && (
             <div className="mt-6 p-4 bg-primary/10 rounded-xl border border-primary/20 flex items-center justify-between">
@@ -336,70 +457,118 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       </div>
 
       {/* Search + View Controls */}
-      {!isExitExam && exams.length > 0 && (
+      {(isDeptCategory || exams.length > 0) && (
         <div className="flex items-center gap-3 mb-8">
           <div className="relative flex-1 max-w-xl">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search exams by name, topic, or department..."
+              value={isDeptCategory ? deptSearchInput : searchQuery}
+              onChange={(e) => (isDeptCategory ? setDeptSearchInput(e.target.value) : setSearchQuery(e.target.value))}
+              placeholder={isDeptCategory ? 'Search departments...' : 'Search exams by name, topic, or department...'}
               className="w-full pl-11 pr-10 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all shadow-sm"
             />
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600">
+            {(isDeptCategory ? deptSearchInput : searchQuery) && (
+              <button
+                onClick={() => (isDeptCategory ? setDeptSearchInput('') : setSearchQuery(''))}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"
+              >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
-          <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-              title="Grid view"
-            >
-              <Grid3X3 className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-2.5 transition-colors ${viewMode === 'list' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-              title="List view"
-            >
-              <List className="w-4 h-4" />
-            </button>
-          </div>
+          {!isDeptCategory && (
+            <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+                title="Grid view"
+              >
+                <Grid3X3 className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`p-2.5 transition-colors ${viewMode === 'list' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+                title="List view"
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {isExitExam ? (
-        <>
-          {loadFailed ? (
-            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
-              <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-              <p className="text-xl font-semibold text-gray-700">Couldn't load exams</p>
-              <p className="text-gray-500 mt-2 max-w-md mx-auto">
-                Something went wrong while fetching exams for this category. Check your connection and try again.
-              </p>
-              <button
-                onClick={handleRetry}
-                className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition"
-              >
-                Retry
-              </button>
-            </div>
-          ) : getDepartmentGroups().length > 0 ? (
+      {isDeptCategory ? (
+        (() => {
+          const derived = getDepartmentGroups();
+          // Prefer the dedicated paginated departments API; fall back to
+          // grouping the fetched exams when it is unavailable.
+          const usingDerived =
+            !categoryId ||
+            deptFetchFailed ||
+            (apiDepartments.length === 0 && derived.length > 0 && deptPage === 1 && !deptSearchQuery);
+          const shown: DepartmentRow[] = usingDerived
+            ? derived
+                .map((g) => ({ id: String(g.id), name: g.name, examCount: g.exams.length }))
+                .filter((d) => !deptSearchQuery || d.name.toLowerCase().includes(deptSearchQuery.toLowerCase()))
+            : apiDepartments;
+          const total = usingDerived ? shown.length : deptPagination.total;
+          const lastPage = usingDerived ? 1 : deptPagination.last_page;
+          const searching = !!deptSearchQuery;
+
+          if (loadFailed) {
+            return (
+              <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+                <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+                <p className="text-xl font-semibold text-gray-700">Couldn't load exams</p>
+                <p className="text-gray-500 mt-2 max-w-md mx-auto">
+                  Something went wrong while fetching exams for this category. Check your connection and try again.
+                </p>
+                <button
+                  onClick={handleRetry}
+                  className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition"
+                >
+                  Retry
+                </button>
+              </div>
+            );
+          }
+
+          if (deptLoading && shown.length === 0) {
+            return <ListSkeleton count={6} />;
+          }
+
+          if (shown.length === 0) {
+            return (
+              <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
+                <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <p className="text-xl text-gray-500">
+                  {searching ? 'No departments found matching your search.' : 'No departments found in this category.'}
+                </p>
+                {searching && (
+                  <button
+                    onClick={() => setDeptSearchInput('')}
+                    className="mt-4 text-primary hover:underline"
+                  >
+                    Clear search
+                  </button>
+                )}
+              </div>
+            );
+          }
+
+          return (
             <>
               <div className="flex items-center gap-2 mb-6">
                 <Building2 className="w-5 h-5 text-gray-500" />
                 <span className="text-gray-700 font-medium">Departments</span>
-                <span className="text-sm text-gray-400">({getDepartmentGroups().length} found)</span>
+                <span className="text-sm text-gray-400">({total} found)</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {getDepartmentGroups().map((dept) => (
+                {shown.map((dept) => (
                   <Link
-                    key={String(dept.id)}
+                    key={dept.id}
                     href={`/exams/department/${dept.id}`}
                     className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-primary relative overflow-hidden"
                   >
@@ -411,7 +580,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                       <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">
                         {dept.name}
                       </h3>
-                      <p className="text-sm text-gray-500 mt-1">{dept.exams.length} exam{dept.exams.length !== 1 ? 's' : ''}</p>
+                      {dept.examCount != null && (
+                        <p className="text-sm text-gray-500 mt-1">
+                          {dept.examCount} exam{dept.examCount !== 1 ? 's' : ''}
+                        </p>
+                      )}
                       <div className="flex items-center justify-end pt-4 border-t border-gray-100">
                         <span className="text-primary text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
                           Browse <ArrowRight className="w-4 h-4" />
@@ -421,24 +594,51 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                   </Link>
                 ))}
               </div>
-            </>
-          ) : (
-            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
-              <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <p className="text-xl text-gray-500">
-                {searchQuery ? 'No departments found matching your search.' : 'No departments found in this category.'}
-              </p>
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="mt-4 text-primary hover:underline"
-                >
-                  Clear search
-                </button>
+
+              {!usingDerived && lastPage > 1 && (
+                <div className="flex flex-col items-center gap-4 mt-12">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
+                      disabled={deptPage === 1}
+                      className="px-3 py-2 border border-gray-200 rounded-lg disabled:opacity-50 hover:bg-gray-50 transition"
+                    >
+                      Previous
+                    </button>
+
+                    <div className="flex items-center gap-1">
+                      {getPageWindow(deptPage, lastPage).map((pageNum) => (
+                        <button
+                          key={pageNum}
+                          onClick={() => setDeptPage(pageNum)}
+                          className={`w-10 h-10 rounded-lg transition ${
+                            deptPage === pageNum
+                              ? 'bg-primary text-white'
+                              : 'border border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      onClick={() => setDeptPage((p) => Math.min(lastPage, p + 1))}
+                      disabled={deptPage === lastPage}
+                      className="px-3 py-2 border border-gray-200 rounded-lg disabled:opacity-50 hover:bg-gray-50 transition"
+                    >
+                      Next
+                    </button>
+                  </div>
+
+                  <div className="text-sm text-gray-600">
+                    Page {deptPage} of {lastPage} • {total} total departments
+                  </div>
+                </div>
               )}
-            </div>
-          )}
-        </>
+            </>
+          );
+        })()
       ) : (
         <>
           {loadFailed ? (
@@ -470,7 +670,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                   ))}
                 </div>
               )}
-              
+
               <div className="mt-8 text-center text-sm text-gray-500">
                 Showing {getFilteredExams().length} of {pagination.total} exams
               </div>
@@ -494,7 +694,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </>
       )}
 
-      {!isExitExam && pagination.last_page > 1 && (
+      {!isDeptCategory && pagination.last_page > 1 && (
         <div className="flex flex-col items-center gap-4 mt-12">
           <div className="flex items-center gap-2">
             <button
@@ -504,36 +704,23 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
             >
               Previous
             </button>
-            
+
             <div className="flex items-center gap-1">
-              {Array.from({ length: Math.min(5, pagination.last_page) }, (_, i) => {
-                let pageNum;
-                if (pagination.last_page <= 5) {
-                  pageNum = i + 1;
-                } else if (page <= 3) {
-                  pageNum = i + 1;
-                } else if (page >= pagination.last_page - 2) {
-                  pageNum = pagination.last_page - 4 + i;
-                } else {
-                  pageNum = page - 2 + i;
-                }
-                
-                return (
-                  <button
-                    key={pageNum}
-                    onClick={() => setPage(pageNum)}
-                    className={`w-10 h-10 rounded-lg transition ${
-                      page === pageNum
-                        ? 'bg-primary text-white'
-                        : 'border border-gray-200 hover:bg-gray-50'
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                );
-              })}
+              {getPageWindow(page, pagination.last_page).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  onClick={() => setPage(pageNum)}
+                  className={`w-10 h-10 rounded-lg transition ${
+                    page === pageNum
+                      ? 'bg-primary text-white'
+                      : 'border border-gray-200 hover:bg-gray-50'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              ))}
             </div>
-            
+
             <button
               onClick={() => setPage(p => Math.min(pagination.last_page, p + 1))}
               disabled={page === pagination.last_page}
@@ -542,7 +729,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               Next
             </button>
           </div>
-          
+
           <div className="text-sm text-gray-600">
             Page {page} of {pagination.last_page} • {pagination.total} total exams
           </div>

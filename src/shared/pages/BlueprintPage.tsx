@@ -17,7 +17,7 @@ import {
   examCategoryColor as categoryColor,
   examCategoryIcon,
   examCategoryName,
-  EXAM_CATEGORY_NAMES,
+  EXAM_CATEGORY_LIST,
 } from "@shared/lib/examCategories";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 // ---------------------------------------------------------------------------
@@ -43,6 +43,9 @@ interface DepartmentBlueprint {
 // (imported above as categoryName / categoryColor / examCategoryIcon).
 // ---------------------------------------------------------------------------
 
+// Only the Exit Exam category is surfaced on this page.
+const EXIT_EXAM_CATEGORY_ID = EXAM_CATEGORY_LIST.find((c) => c.slug === "exit-exam")?.id ?? 5;
+
 // ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
@@ -52,7 +55,6 @@ export default function BlueprintPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [catFilter, setCatFilter] = useState<number | "all">("all");
   const [deptPage, setDeptPage] = useState(1);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const DEPTS_PER_PAGE = 24;
@@ -71,8 +73,9 @@ export default function BlueprintPage() {
     setError(null);
     try {
       // Use the same /api/departments proxy as the student blueprint hooks so
-      // both surfaces share one source of truth (backend /dept-list).
-      const res = await fetch("/api/departments");
+      // both surfaces share one source of truth (backend /dept-list), scoped to
+      // the Exit Exam category only.
+      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const json = JSON.parse(text.replace(/^\uFEFF/, ""));
@@ -89,30 +92,9 @@ export default function BlueprintPage() {
     fetchBlueprints();
   }, [fetchBlueprints]);
 
-  const availableCats = useMemo(() => {
-    const set = new Set<number>();
-    departments.forEach((d) => {
-      if (d.exam_category_id !== null && d.exam_category_id !== undefined) {
-        set.add(d.exam_category_id);
-      }
-    });
-    return Array.from(set).sort((a, b) => (EXAM_CATEGORY_NAMES[a] || "").localeCompare(EXAM_CATEGORY_NAMES[b] || ""));
-  }, [departments]);
-
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<number, number>();
-    departments.forEach((d) => {
-      if (d.exam_category_id !== null && d.exam_category_id !== undefined) {
-        counts.set(d.exam_category_id, (counts.get(d.exam_category_id) || 0) + 1);
-      }
-    });
-    return counts;
-  }, [departments]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return departments
-      .filter((d) => catFilter === "all" || d.exam_category_id === catFilter)
       .filter((d) => {
         if (!q) return true;
         const hay = [d.name, d.abbreviation, d.college?.name, categoryName(d.exam_category_id)]
@@ -122,7 +104,7 @@ export default function BlueprintPage() {
         return hay.includes(q);
       })
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [departments, query, catFilter, categoryName]);
+  }, [departments, query, categoryName]);
 
   const totalDeptPages = Math.max(1, Math.ceil(filtered.length / DEPTS_PER_PAGE));
   const safeDeptPage = Math.min(deptPage, totalDeptPages);
@@ -204,47 +186,11 @@ export default function BlueprintPage() {
                 setQuery(e.target.value);
                 setDeptPage(1);
               }}
-              placeholder="Search departments, universities, or categories…"
+              placeholder="Search Exit Exam departments or universities…"
               className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
             />
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-1">
-              <button
-                onClick={() => {
-                  setCatFilter("all");
-                  setDeptPage(1);
-                }}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
-                  catFilter === "all"
-                    ? "bg-[#594fb6] text-white border-[#594fb6]"
-                    : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
-                }`}
-              >
-                All
-                <span className="ml-1.5 text-[10px] opacity-70">{departments.length}</span>
-              </button>
-              {availableCats.map((id) => {
-                const tabName = examCategories.find((c) => c.id === id)?.name ?? categoryName(id);
-                return (
-                <button
-                  key={id}
-                  onClick={() => {
-                    setCatFilter(catFilter === id ? "all" : id);
-                    setDeptPage(1);
-                  }}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
-                    catFilter === id
-                      ? "bg-[#594fb6] text-white border-[#594fb6]"
-                      : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
-                  }`}
-                >
-                  {tabName}
-                  <span className="ml-1.5 text-[10px] opacity-70">{categoryCounts.get(id) || 0}</span>
-                </button>
-                );
-              })}
-            </div>
             {/* View toggle */}
             <div className="hidden sm:flex items-center border border-gray-200 rounded-lg overflow-hidden">
               <button
@@ -299,15 +245,12 @@ export default function BlueprintPage() {
         ) : filtered.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
             <Search className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-600 font-medium">No departments match your filters.</p>
+            <p className="text-gray-600 font-medium">No Exit Exam departments match your search.</p>
             <button
-              onClick={() => {
-                setQuery("");
-                setCatFilter("all");
-              }}
+              onClick={() => setQuery("")}
               className="mt-3 text-sm text-[#594fb6] font-semibold hover:underline"
             >
-              Clear filters
+              Clear search
             </button>
           </div>
         ) : (

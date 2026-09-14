@@ -118,6 +118,7 @@ const StudyMode: React.FC = () => {
   const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [submittedQuestions, setSubmittedQuestions] = useState<Record<number, boolean>>({});
   const [feedback, setFeedback] = useState<Record<number, AnswerFeedback>>({});
   const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
   const [answeredCount, setAnsweredCount] = useState(0);
@@ -172,22 +173,30 @@ const StudyMode: React.FC = () => {
     }
   }, [examId, router]);
 
-  const handleAnswerSelect = async (questionId: number, answer: string) => {
-    const alreadyAnswered = !!answers[questionId];
+  const handleAnswerSelect = (questionId: number, answer: string) => {
+    if (submittedQuestions[questionId]) return;
     setAnswers(prev => ({
       ...prev,
       [questionId]: answer,
     }));
+  };
 
-    if (!alreadyAnswered) {
+  const handleSubmitAnswer = () => {
+    const questionId = currentQuestion.id;
+    const answer = answers[questionId];
+    if (!answer) return;
+
+    const alreadySubmitted = !!submittedQuestions[questionId];
+    setSubmittedQuestions(prev => ({ ...prev, [questionId]: true }));
+
+    if (!alreadySubmitted) {
       setAnsweredCount(prev => prev + 1);
       if (answeredCount + 1 === 2) {
         setShowPremiumModal(true);
       }
     }
 
-    // Find the question data
-    const q = questions.find(q => q.id === questionId);
+    const q = currentQuestion;
     if (q) {
       const isCorrect = q.correct_answer ? answer === q.correct_answer : false;
 
@@ -416,10 +425,10 @@ const StudyMode: React.FC = () => {
                       checked={answers[currentQuestion.id] === option.toString()}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="mr-3"
-                      disabled={!!answers[currentQuestion.id]}
+                      disabled={submittedQuestions[currentQuestion.id]}
                     />
                     <span className="text-gray-900">{option}</span>
-                    {answers[currentQuestion.id] === option.toString() && currentFeedback && (
+                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option.toString() && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (
                           <CheckCircle className="w-5 h-5 text-green-500" />
@@ -453,10 +462,10 @@ const StudyMode: React.FC = () => {
                       checked={answers[currentQuestion.id] === option}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="mr-3"
-                      disabled={!!answers[currentQuestion.id]}
+                      disabled={submittedQuestions[currentQuestion.id]}
                     />
                     <span className="text-gray-900 capitalize">{option}</span>
-                    {answers[currentQuestion.id] === option && currentFeedback && (
+                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (
                           <CheckCircle className="w-5 h-5 text-green-500" />
@@ -478,9 +487,9 @@ const StudyMode: React.FC = () => {
                   className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
                   rows={6}
                   placeholder="Write your answer here..."
-                  disabled={!!answers[currentQuestion.id]}
+                  disabled={submittedQuestions[currentQuestion.id]}
                 />
-                {answers[currentQuestion.id] && (
+                {submittedQuestions[currentQuestion.id] && (
                   <button
                     onClick={() => toggleExplanation(currentQuestion.id)}
                     className="mt-3 flex items-center gap-2 text-blue-600 hover:text-blue-700"
@@ -570,7 +579,16 @@ const StudyMode: React.FC = () => {
             })}
           </div>
 
-          {currentQuestionIndex === questions.length - 1 ? (
+          {!submittedQuestions[currentQuestion.id] ? (
+            <button
+              onClick={handleSubmitAnswer}
+              disabled={!answers[currentQuestion.id]}
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            >
+              <CheckCircle className="w-5 h-5" />
+              Submit Answer
+            </button>
+          ) : currentQuestionIndex === questions.length - 1 ? (
             <button
               onClick={handleCompleteStudy}
               disabled={submitting}

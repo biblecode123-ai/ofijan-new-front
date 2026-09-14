@@ -142,32 +142,6 @@ const ExamsCategoriesPage: React.FC = () => {
         <p className="text-lg text-ink-soft">Browse by department or explore all exam categories</p>
       </div>
 
-      {/* Stats Bar */}
-      <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
-        <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
-          <Award className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold text-ink">{totalExams}</span>
-          <span className="text-sm text-ink-soft">Exams</span>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
-          <GraduationCap className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold text-ink">{totalQuestions.toLocaleString()}</span>
-          <span className="text-sm text-ink-soft">Questions</span>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
-          <Building2 className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold text-ink">{categories.length}</span>
-          <span className="text-sm text-ink-soft">Categories</span>
-        </div>
-        {departments.length > 0 && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
-            <Building2 className="w-4 h-4 text-primary" />
-            <span className="text-sm font-bold text-ink">{departments.length}</span>
-            <span className="text-sm text-ink-soft">Departments</span>
-          </div>
-        )}
-      </div>
-
       {/* Search + Controls */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-8">
         <div className="relative flex-1 max-w-xl">
@@ -260,21 +234,6 @@ const ExamsCategoriesPage: React.FC = () => {
                             <p className="text-sm text-ink-soft mt-1 line-clamp-2">
                               {cat.description || `Explore ${cat.name} exams and practice questions.`}
                             </p>
-                            {/* Boolean(): a plain `&&` with 0/0 renders a literal "0" */}
-                            {Boolean(cat.exam_count || cat.question_count) && (
-                              <div className="flex items-center gap-2 mt-3">
-                                {cat.exam_count ? (
-                                  <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                                    {cat.exam_count} exam{Number(cat.exam_count) !== 1 ? 's' : ''}
-                                  </span>
-                                ) : null}
-                                {cat.question_count ? (
-                                  <span className="text-xs font-medium text-ink-soft bg-mist px-2 py-0.5 rounded-full">
-                                    {cat.question_count} questions
-                                  </span>
-                                ) : null}
-                              </div>
-                            )}
                           </div>
                         </div>
                       </Link>
@@ -301,14 +260,7 @@ const ExamsCategoriesPage: React.FC = () => {
                             {cat.description || `Explore ${cat.name} exams.`}
                           </p>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          {cat.exam_count ? (
-                            <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full whitespace-nowrap">
-                              {cat.exam_count} exams
-                            </span>
-                          ) : null}
-                          <ChevronRight className="w-5 h-5 text-ink-soft group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-                        </div>
+                        <ChevronRight className="w-5 h-5 text-ink-soft group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                       </Link>
                     );
                   })}
