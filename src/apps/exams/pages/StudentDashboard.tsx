@@ -213,21 +213,34 @@ export default function StudentDashboard() {
             </div>
           )}
 
-          {/* Quick stats */}
+          {/* Quick stats — same shimmer as the personal row until the
+              category/department stores settle on first mount. */}
           <div className="flex flex-wrap items-center gap-3 mb-10">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
               <BookOpen className="w-4 h-4 text-primary" />
-              <span className="text-sm font-bold text-ink">{totalExams}</span>
+              {statsLoaded ? (
+                <span className="text-sm font-bold text-ink">{totalExams}</span>
+              ) : (
+                <Skeleton className="w-10 h-4 rounded bg-line" />
+              )}
               <span className="text-sm text-ink-soft">Exams</span>
             </div>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
               <Target className="w-4 h-4 text-primary" />
-              <span className="text-sm font-bold text-ink">{totalQuestions.toLocaleString()}</span>
+              {statsLoaded ? (
+                <span className="text-sm font-bold text-ink">{totalQuestions.toLocaleString()}</span>
+              ) : (
+                <Skeleton className="w-12 h-4 rounded bg-line" />
+              )}
               <span className="text-sm text-ink-soft">Questions</span>
             </div>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
               <Building2 className="w-4 h-4 text-primary" />
-              <span className="text-sm font-bold text-ink">{departments.length}</span>
+              {statsLoaded ? (
+                <span className="text-sm font-bold text-ink">{departments.length}</span>
+              ) : (
+                <Skeleton className="w-8 h-4 rounded bg-line" />
+              )}
               <span className="text-sm text-ink-soft">Departments</span>
             </div>
           </div>
