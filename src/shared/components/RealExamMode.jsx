@@ -1,247 +1,530 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { fetchAPI } from '@shared/lib/apiClient';
 
 /**
- * RealExamMode – a lightweight client‑side anti‑cheating wrapper.
+ * RealExamMode - server-authoritative high-control exam experience.
  *
- * Props:
- *   examId: string | number – unique identifier for the exam (used for localStorage keys).
- *   duration: number – exam time in seconds.
- *   questions: Array<any> – list of question objects (must contain at least an `id`).
- *   onSubmit: (answers: Record<string, any>) => void – callback when the exam is submitted.
- *   onAutoSave?: (answers: Record<string, any>) => void – optional callback for autosave.
+ * Every security decision lives on the backend (ofijan-backend
+ * RealExamService): the timer derives from expires_at + server_time,
+ * answers are idempotently autosaved per question, violations are reported
+ * and weighted server-side, and escalation (warn -> lock -> password
+ * re-auth, or auto-submit) is enforced by the API. This component renders
+ * that state machine - it never trusts the client clock or client counters.
+ *
+ * Escalation flow (mirrors the protected short-note viewer):
+ *   violation_score >= escalation_warn_at  -> amber warning banner
+ *   violation_score >= escalation_lock_at  -> attempt locked server-side,
+ *                                             content replaced by a password
+ *                                             re-auth gate (auto-submit off),
+ *                                             or the attempt is auto-submitted
+ *                                             (auto-submit on).
  */
-export default function RealExamMode({ examId, duration = 3600, questions = [], onSubmit, onAutoSave }) {
-  const [violations, setViolations] = useState(0);
-  const [warningMessage, setWarningMessage] = useState('');
-  const [timeLeft, setTimeLeft] = useState(duration);
-  const [answers, setAnswers] = useState(() => {
-    // Load saved answers if any
-    const saved = localStorage.getItem(`exam_${examId}_answers`);
-    return saved ? JSON.parse(saved) : {};
-  });
+
+const API = {
+  start: (examId, password) =>
+    fetchAPI(`/real-exams/${examId}/start`, {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+  questions: (attemptId) =>
+    fetchAPI(`/real-exam-attempts/${attemptId}/questions`),
+  saveAnswer: (attemptId, payload) =>
+    fetchAPI(`/real-exam-attempts/${attemptId}/answers`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  heartbeat: (attemptId) =>
+    fetchAPI(`/real-exam-attempts/${attemptId}/heartbeat`, { method: 'POST' }),
+  reportEvent: (attemptId, event_type, metadata = {}) =>
+    fetchAPI(`/real-exam-attempts/${attemptId}/events`, {
+      method: 'POST',
+      body: JSON.stringify({ event_type, metadata }),
+    }),
+  reauthorize: (attemptId, password) =>
+    fetchAPI(`/real-exam-attempts/${attemptId}/reauthorize`, {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+  submit: (attemptId) =>
+    fetchAPI(`/real-exam-attempts/${attemptId}/submit`, { method: 'POST' }),
+};
+
+function errStatus(err) {
+  return err && typeof err.status === 'number' ? err.status : null;
+}
+
+/** Seconds left until an ISO timestamp, from the server's own clock pair. */
+function remainingFrom(expiresAt, serverTime) {
+  if (!expiresAt) return 0;
+  const end = new Date(expiresAt).getTime();
+  const now = serverTime ? new Date(serverTime).getTime() : Date.now();
+  return Math.max(0, Math.floor((end - now) / 1000));
+}
+
+export default function RealExamMode({ examId }) {
+  /* lifecycle: password -> loading -> active -> locked -> submitted */
+  const [phase, setPhase] = useState('password');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [password, setPassword] = useState('');
+  const [attemptId, setAttemptId] = useState(null);
+  const [examTitle, setExamTitle] = useState('Real Exam');
+  const [questions, setQuestions] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [current, setCurrent] = useState(0);
+
+  const [expiresAt, setExpiresAt] = useState(null);
+  const [serverTime, setServerTime] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [violationScore, setViolationScore] = useState(0);
+  const [settings, setSettings] = useState({});
+  const [result, setResult] = useState(null);
+  const [reauthError, setReauthError] = useState('');
+
   const timerRef = useRef(null);
-  const autosaveRef = useRef(null);
-  const examContainerRef = useRef(null);
+  const heartbeatRef = useRef(null);
+  const attemptRef = useRef(null);
+  const phaseRef = useRef(phase);
 
-  // ------------------------------------------------------------
-  // Helper: register a violation and act accordingly
-  // ------------------------------------------------------------
-  const registerViolation = (reason) => {
-    setViolations((prev) => {
-      const newCount = prev + 1;
-      // Send to backend if you have an endpoint (placeholder)
-      // fetch('/api/exam/violation', {method: 'POST', body: JSON.stringify({examId, reason, count: newCount})});
-      if (newCount === 1) {
-        setWarningMessage('Warning: ' + reason);
-      } else if (newCount === 2) {
-        setWarningMessage('Final warning: ' + reason);
-      } else if (newCount >= 3) {
-        setWarningMessage('Exam will be submitted due to multiple violations.');
-        handleAutoSubmit();
-      }
-      return newCount;
-    });
-  };
+  useEffect(() => { attemptRef.current = attemptId; }, [attemptId]);
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
 
-  // ------------------------------------------------------------
-  // Auto‑submit routine (placeholder – calls onSubmit)
-  // ------------------------------------------------------------
-  const handleAutoSubmit = () => {
-    // Persist final answers before submit
-    localStorage.setItem(`exam_${examId}_answers`, JSON.stringify(answers));
-    if (onSubmit) {
-      onSubmit(answers);
-    }
-    // Clean intervals
+  const stopIntervals = useCallback(() => {
     clearInterval(timerRef.current);
-    clearInterval(autosaveRef.current);
-  };
+    clearInterval(heartbeatRef.current);
+  }, []);
 
-  // ------------------------------------------------------------
-  // Timer handling
-  // ------------------------------------------------------------
+  /* ── start / resume ────────────────────────────────────────── */
+
+  const beginAttempt = useCallback(async (pw) => {
+    setBusy(true);
+    setError('');
+    try {
+      const data = await API.start(examId, pw);
+      const attempt = data?.data || data;
+      setAttemptId(attempt.attempt_id);
+      setExpiresAt(attempt.expires_at);
+      setServerTime(attempt.server_time || new Date().toISOString());
+      setTimeLeft(remainingFrom(attempt.expires_at, attempt.server_time));
+      setSettings(attempt.settings || {});
+      setViolationScore(0);
+
+      const q = await API.questions(attempt.attempt_id);
+      const qd = q?.data || q;
+      setQuestions(qd.questions || []);
+      setExamTitle(`Real Exam #${examId}`);
+      setPhase('active');
+      return true;
+    } catch (err) {
+      const status = errStatus(err);
+      if (status === 422) {
+        setError(String(err.message || 'Incorrect exam password.'));
+      } else if (status === 403) {
+        setError(String(err.message || 'This exam is not available.'));
+        setPhase('error');
+      } else {
+        setError(String(err.message || 'Unable to start the exam.'));
+        setPhase('error');
+      }
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [examId]);
+
+  /* ── submission / result ───────────────────────────────────── */
+
+  const finish = useCallback(async (auto = false) => {
+    const id = attemptRef.current;
+    stopIntervals();
+    if (!id) return;
+    setBusy(true);
+    try {
+      const data = await API.submit(id);
+      const rd = data?.data || data;
+      setResult({
+        score: rd.score ?? rd.percentage ?? null,
+        passed: rd.passed,
+        auto,
+        answered: rd.answered_count,
+        total: rd.total_questions,
+      });
+    } catch (err) {
+      // Already-submitted duplicates return the snapshot; treat as success.
+      setResult((prev) => prev || { score: null, passed: null, auto });
+    } finally {
+      setBusy(false);
+      setPhase('submitted');
+    }
+  }, [stopIntervals]);
+
+  /* ── escalation reporting ──────────────────────────────────── */
+
+  const reportViolation = useCallback(async (event_type, metadata) => {
+    const id = attemptRef.current;
+    if (!id || phaseRef.current !== 'active') return;
+    try {
+      const data = await API.reportEvent(id, event_type, metadata);
+      const rd = data?.data || data || {};
+      if (typeof rd.violation_score === 'number') setViolationScore(rd.violation_score);
+      if (rd.auto_submitted) {
+        await finish(true);
+      } else if (
+        typeof rd.violation_score === 'number' &&
+        settings.escalation_lock_at &&
+        rd.violation_score >= settings.escalation_lock_at
+      ) {
+        // Server has locked the attempt; surface the re-auth gate. The next
+        // server response (423 on save) remains the authority.
+        setPhase('locked');
+      }
+    } catch (err) {
+      const status = errStatus(err);
+      if (status === 423) {
+        setPhase('locked');
+      } else if (status === 422) {
+        // Attempt no longer active (e.g. auto-submitted elsewhere).
+        await finish(true);
+      }
+      // Network errors: event is lost client-side; the audit trail is
+      // server-side and the next reported event still carries the score.
+    }
+  }, [finish, settings.escalation_lock_at]);
+
+  /* ── answer autosave (idempotent upsert server-side) ───────── */
+
+  const saveAnswer = useCallback(async (questionId, optionId) => {
+    const id = attemptRef.current;
+    if (!id) return;
+    setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
+    try {
+      await API.saveAnswer(id, { question_id: questionId, option_id: optionId });
+    } catch (err) {
+      const status = errStatus(err);
+      if (status === 423) {
+        setPhase('locked');
+      } else if (status === 422) {
+        setError(String(err.message || 'Answer could not be saved.'));
+      }
+      // Offline: answer stays local; the next selection re-saves both.
+    }
+  }, []);
+
+
+  /* ── heartbeat keeps the clock honest + detects expiry ─────── */
+
+  const heartbeat = useCallback(async () => {
+    const id = attemptRef.current;
+    if (!id || phaseRef.current !== 'active') return;
+    try {
+      const data = await API.heartbeat(id);
+      const hd = data?.data || data;
+      setServerTime(hd.server_time);
+      if (typeof hd.remaining_seconds === 'number') setTimeLeft(hd.remaining_seconds);
+    } catch (err) {
+      if (errStatus(err) === 423) {
+        // Finalized while away (expired or threshold auto-submit).
+        await finish(true);
+      }
+    }
+  }, [finish]);
+
+  /* ── timers ────────────────────────────────────────────────── */
+
   useEffect(() => {
+    if (phase !== 'active') return undefined;
     timerRef.current = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(timerRef.current);
-          handleAutoSubmit();
+          finish(true);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
-    return () => clearInterval(timerRef.current);
-  }, []);
+    heartbeatRef.current = setInterval(heartbeat, 30000);
+    return stopIntervals;
+  }, [phase, finish, heartbeat, stopIntervals]);
 
-  // ------------------------------------------------------------
-  // Autosave answers every 5 seconds
-  // ------------------------------------------------------------
+  /* ── proctoring listeners (report, never decide) ───────────── */
+
   useEffect(() => {
-    autosaveRef.current = setInterval(() => {
-      localStorage.setItem(`exam_${examId}_answers`, JSON.stringify(answers));
-      if (onAutoSave) {
-        onAutoSave(answers);
-      }
-    }, 5000);
-    return () => clearInterval(autosaveRef.current);
-  }, [answers, examId, onAutoSave]);
+    if (phase !== 'active') return undefined;
 
-  // ------------------------------------------------------------
-  // Event listeners for cheating detection
-  // ------------------------------------------------------------
-  useEffect(() => {
-    // 1. Fullscreen request on mount
-    const requestFullscreen = async () => {
-      if (examContainerRef.current && document.fullscreenEnabled) {
-        try {
-          await examContainerRef.current.requestFullscreen();
-        } catch (e) {
-          // Fullscreen request failed - continue without fullscreen
-        }
-      }
+    const onVisibility = () => {
+      if (document.hidden) reportViolation('TAB_SWITCH');
     };
-    requestFullscreen();
-
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        registerViolation('Exited fullscreen');
-      }
+    const onBlur = () => reportViolation('WINDOW_BLUR');
+    const onFullscreen = () => {
+      if (!document.fullscreenElement) reportViolation('FULLSCREEN_EXITED');
     };
-
-    // 2. Tab visibility change
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        registerViolation('Tab hidden');
-      }
-    };
-
-    // 3. Window blur/focus
-    const handleBlur = () => {
-      registerViolation('Window lost focus');
-    };
-
-    // 4. Block copy/paste/cut/contextmenu
-    const blockCopyPaste = (e) => {
+    const blocked = (e) => {
       e.preventDefault();
-      registerViolation('Attempted copy/paste/cut');
+      if (e.type === 'contextmenu') reportViolation('RIGHT_CLICK_ATTEMPT');
+      else reportViolation(e.type === 'paste' ? 'PASTE_ATTEMPT' : 'COPY_ATTEMPT');
     };
-
-    // 5. Block dev‑tool shortcuts
-    const blockDevTools = (e) => {
-      // F12
-      if (e.key === 'F12') {
+    const onKey = (e) => {
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase()))) {
         e.preventDefault();
-        registerViolation('Developer tools shortcut (F12)');
-        return;
-      }
-      // Ctrl+Shift+I / Ctrl+Shift+J / Ctrl+U
-      if (e.ctrlKey && e.shiftKey && (e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'j')) {
-        e.preventDefault();
-        registerViolation('Developer tools shortcut (Ctrl+Shift+I/J)');
-        return;
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'u') {
-        e.preventDefault();
-        registerViolation('View source shortcut (Ctrl+U)');
-        return;
+        reportViolation('DEVTOOLS_SUSPECTED');
       }
     };
 
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('blur', handleBlur);
-    document.addEventListener('copy', blockCopyPaste);
-    document.addEventListener('cut', blockCopyPaste);
-    document.addEventListener('paste', blockCopyPaste);
-    document.addEventListener('contextmenu', blockCopyPaste);
-    document.addEventListener('keydown', blockDevTools);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('fullscreenchange', onFullscreen);
+    document.addEventListener('copy', blocked);
+    document.addEventListener('cut', blocked);
+    document.addEventListener('paste', blocked);
+    document.addEventListener('contextmenu', blocked);
+    document.addEventListener('keydown', onKey);
 
-    // Cleanup on unmount
+    if (settings.fullscreen_required !== false && document.fullscreenEnabled) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+
     return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('blur', handleBlur);
-      document.removeEventListener('copy', blockCopyPaste);
-      document.removeEventListener('cut', blockCopyPaste);
-      document.removeEventListener('paste', blockCopyPaste);
-      document.removeEventListener('contextmenu', blockCopyPaste);
-      document.removeEventListener('keydown', blockDevTools);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('fullscreenchange', onFullscreen);
+      document.removeEventListener('copy', blocked);
+      document.removeEventListener('cut', blocked);
+      document.removeEventListener('paste', blocked);
+      document.removeEventListener('contextmenu', blocked);
+      document.removeEventListener('keydown', onKey);
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     };
-  }, []);
+  }, [phase, reportViolation, settings.fullscreen_required]);
 
-  // ------------------------------------------------------------
-  // Answer handling – simple example for multiple‑choice questions
-  // ------------------------------------------------------------
-  const handleAnswerChange = (questionId, value) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [questionId]: value,
-    }));
+  const warnAt = settings.escalation_warn_at ?? 3;
+  const showWarn = phase === 'active' && violationScore >= warnAt;
+
+  /* ── re-auth (locked phase) ────────────────────────────────── */
+
+  const doReauth = async (e) => {
+    e.preventDefault();
+    setReauthError('');
+    setBusy(true);
+    try {
+      await API.reauthorize(attemptRef.current, password);
+      setViolationScore(0);
+      setPhase('active');
+    } catch (err) {
+      setReauthError(String(err.message || 'Incorrect password.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  // ------------------------------------------------------------
-  // Optional: randomize question order on first render
-  // ------------------------------------------------------------
-  const [shuffledQuestions] = useState(() => {
-    const arr = [...questions];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  });
+  /* ── password gate ─────────────────────────────────────────── */
 
-  // ------------------------------------------------------------
-  // UI rendering
-  // ------------------------------------------------------------
+  if (phase === 'password') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <div className="w-full max-w-md bg-white rounded-xl shadow p-8">
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{examTitle}</h1>
+          <p className="text-sm text-gray-600 mb-6">
+            This is a proctored exam. Enter the exam password to begin. Your camera-style
+            proctoring protections (fullscreen, tab detection, copy blocking) activate on start.
+          </p>
+          <form onSubmit={(e) => { e.preventDefault(); beginAttempt(password); }}>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Exam password"
+              className="w-full border border-gray-300 rounded-lg p-3 mb-3 focus:ring-2 focus:ring-red-500 focus:outline-none"
+              autoFocus
+            />
+            {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
+            <button
+              type="submit"
+              disabled={busy || !password}
+              className="w-full py-3 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 transition"
+            >
+              {busy ? 'Verifying…' : 'Start Exam'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── error ─────────────────────────────────────────────────── */
+
+  if (phase === 'error') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <div className="w-full max-w-md bg-white rounded-xl shadow p-8 text-center">
+          <p className="text-red-600 mb-4">{error}</p>
+          <button
+            onClick={() => { setPhase('password'); setError(''); }}
+            className="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200"
+          >
+            Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── submitted ─────────────────────────────────────────────── */
+
+  if (phase === 'submitted') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <div className="w-full max-w-md bg-white rounded-xl shadow p-8 text-center">
+          <h1 className="text-xl font-bold text-gray-900 mb-2">Exam submitted</h1>
+          {result?.auto && (
+            <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mb-3">
+              Your exam was submitted automatically.
+            </p>
+          )}
+          <p className="text-sm text-gray-600 mb-1">
+            Answered {result?.answered ?? '—'} of {result?.total ?? '—'} questions.
+          </p>
+          {typeof result?.score === 'number' && (
+            <p className="text-3xl font-bold text-gray-900 my-4">{result.score}%</p>
+          )}
+          {result?.passed === true && <p className="text-green-700 font-medium">Passed</p>}
+          {result?.passed === false && <p className="text-red-600 font-medium">Not passed</p>}
+          <a href="/exams" className="inline-block mt-6 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200">
+            Back to Exams
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── locked: password re-auth gate ─────────────────────────── */
+
+  if (phase === 'locked') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <div className="w-full max-w-md bg-white rounded-xl shadow p-8">
+          <h1 className="text-xl font-bold text-gray-900 mb-2">Exam paused</h1>
+          <p className="text-sm text-gray-600 mb-6">
+            Multiple integrity violations were detected. Re-enter your account password to
+            continue. The exam clock keeps running while locked.
+          </p>
+          <form onSubmit={doReauth}>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Your account password"
+              className="w-full border border-gray-300 rounded-lg p-3 mb-3 focus:ring-2 focus:ring-red-500 focus:outline-none"
+              autoFocus
+            />
+            {reauthError && <p className="text-sm text-red-600 mb-3">{reauthError}</p>}
+            <button
+              type="submit"
+              disabled={busy || !password}
+              className="w-full py-3 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 transition"
+            >
+              {busy ? 'Verifying…' : 'Unlock and continue'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── active exam ───────────────────────────────────────────── */
+
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
+  const q = questions[current];
 
   return (
-    <div ref={examContainerRef} className="real-exam-mode p-4 bg-gray-50 min-h-screen">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Exam In Progress</h2>
-        <div className="text-lg font-mono text-gray-700">
-          Time Left: {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')}
+    <div className="min-h-screen bg-gray-50">
+      {/* header: title + server-anchored clock */}
+      <div className="bg-white border-b sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+          <h2 className="font-bold text-gray-900">{examTitle}</h2>
+          <div className={`font-mono text-lg ${timeLeft < 300 ? 'text-red-600' : 'text-gray-700'}`}>
+            {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')}
+          </div>
         </div>
       </div>
 
-      {/* Warning / Violation messages */}
-      {warningMessage && (
-        <div className="mb-4 p-3 bg-yellow-100 border border-yellow-300 text-yellow-800 rounded">
-          {warningMessage}
-        </div>
-      )}
-
-      {/* Questions */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleAutoSubmit();
-        }}
-        className="space-y-6"
-      >
-        {shuffledQuestions.map((q) => (
-          <div key={q.id} className="bg-white p-4 rounded shadow select-none">
-            <p className="mb-2 font-medium text-gray-900">{q.text}</p>
-            {/* Simple input – replace with your UI (radio, textarea, etc.) */}
-            <input
-              type="text"
-              className="w-full border border-gray-300 rounded p-2"
-              value={answers[q.id] || ''}
-              onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-            />
+      <div className="max-w-4xl mx-auto p-4">
+        {/* escalation warn banner (threshold from server settings) */}
+        {showWarn && (
+          <div className="mb-4 p-3 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg text-sm">
+            <strong>Warning:</strong> repeated integrity violations detected
+            ({violationScore}). At {settings.escalation_lock_at} the exam locks and requires
+            your password{settings.auto_submit_on_threshold === false ? '' : ' or submits automatically'}.
           </div>
-        ))}
-        <button
-          type="submit"
-          className="w-full py-3 bg-primary-600 text-white rounded hover:bg-primary-700 transition"
-        >
-          Submit Exam
-        </button>
-      </form>
+        )}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-300 text-red-700 rounded-lg text-sm">
+            {error}
+          </div>
+        )}
+
+        {/* progress */}
+        <div className="flex items-center justify-between mb-4 text-sm text-gray-500">
+          <span>Question {current + 1} of {questions.length}</span>
+          <span>{Object.keys(answers).length} answered</span>
+        </div>
+
+        {/* question card (content removed from DOM while locked) */}
+        {q && (
+          <div className="bg-white rounded-xl shadow p-6">
+            <p className="font-medium text-gray-900 mb-4">{q.question_text}</p>
+            <div className="space-y-2">
+              {(q.options || []).map((opt) => (
+                <label
+                  key={opt.id}
+                  className={`block border rounded-lg p-3 cursor-pointer transition ${
+                    answers[q.id] === opt.id
+                      ? 'border-red-500 bg-red-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`q-${q.id}`}
+                    className="mr-3"
+                    checked={answers[q.id] === opt.id}
+                    onChange={() => saveAnswer(q.id, opt.id)}
+                  />
+                  {opt.option_text}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* navigation */}
+        <div className="flex justify-between mt-6">
+          <button
+            onClick={() => setCurrent((i) => Math.max(0, i - 1))}
+            disabled={current === 0}
+            className="px-4 py-2 bg-white border rounded-lg disabled:opacity-40 hover:bg-gray-50"
+          >
+            Previous
+          </button>
+          {current < questions.length - 1 ? (
+            <button
+              onClick={() => setCurrent((i) => Math.min(questions.length - 1, i + 1))}
+              className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-black"
+            >
+              Next
+            </button>
+          ) : (
+            <button
+              onClick={() => finish(false)}
+              disabled={busy}
+              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+            >
+              {busy ? 'Submitting…' : 'Submit Exam'}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

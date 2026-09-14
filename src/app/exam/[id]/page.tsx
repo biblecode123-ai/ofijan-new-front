@@ -84,17 +84,7 @@ function ExamContent({ id }: { id: string }) {
     }
 
     return (
-      <RealExamMode
-        examId={id}
-        duration={exam?.duration ? exam.duration * 60 : 3600}
-        questions={questions as any}
-        onSubmit={(answers: any) => {
-          alert('Exam submitted successfully! Score tracking requires a free account.');
-          window.location.href = `/exam/${id}`;
-        }}
-        onAutoSave={(answers: any) => {
-        }}
-      />
+      <RealExamMode examId={id} />
     );
   }
 
