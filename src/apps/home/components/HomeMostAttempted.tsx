@@ -71,7 +71,7 @@ export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
                       </span>
                     )}
                   </div>
-                  <h3 className="text-base font-bold text-ink mb-3 group-hover/card:text-primary transition-colors line-clamp-2 min-h-[2.6rem]">
+                  <h3 className="text-base font-bold text-ink mb-3 group-hover/card:text-primary transition-colors line-clamp-2 min-h-[2.5rem]">
                     {name}
                   </h3>
                   <div className="flex items-center gap-3 text-xs text-ink-soft">

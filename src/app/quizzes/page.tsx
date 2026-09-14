@@ -154,9 +154,9 @@ export default function QuizEngineListPage() {
   const today = quizzes[0] ?? null;
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+    <main className="min-h-screen bg-mist">
+      {/* Hero Section — exam-paper grid on royal purple */}
+      <section className="relative overflow-hidden bg-primary text-white">
         <div
           className="absolute inset-0 opacity-[0.12]"
           style={{
@@ -164,16 +164,11 @@ export default function QuizEngineListPage() {
               "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
             backgroundSize: "44px 44px",
           }}
+          aria-hidden="true"
         />
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="flex items-center gap-3 mb-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5" />
-              COMPETITIVE QUIZZES
-            </div>
             <button
               onClick={loadQuizzes}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
@@ -182,21 +177,13 @@ export default function QuizEngineListPage() {
               Refresh
             </button>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-            Find a challenge, earn{" "}
-            <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
-              XP
-            </span>
-            , and climb the leaderboard.
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+            Find a challenge, earn XP, and climb the leaderboard.
           </h1>
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
             Each quiz opens for a limited 24-hour window and runs on a personal attempt timer. Times are tracked on the server — refresh or switch tabs and your timer picks up exactly where it was.
           </p>
         </div>
-
-        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
-        </svg>
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -211,7 +198,7 @@ export default function QuizEngineListPage() {
               sub={profile ? `${profile.lifetime_xp} lifetime` : "…"}
             />
             <StatCard
-              icon={<Medal className="w-4 h-4 text-amber-500" />}
+              icon={<Medal className="w-4 h-4 text-gold-deep" />}
               label="League"
               value={profile?.my_league?.name ?? "Unranked"}
               sub={profile?.xp_to_next_league != null ? `${profile.xp_to_next_league} XP to next` : undefined}
@@ -224,11 +211,11 @@ export default function QuizEngineListPage() {
             />
             <Link
               href="/leagues"
-              className="group bg-white rounded-2xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-primary/30 transition-all flex items-center justify-between"
+              className="group bg-white rounded-2xl p-4 border border-line hover:border-primary/30 transition-all flex items-center justify-between"
             >
               <div>
-                <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Leaderboard</div>
-                <div className="font-bold text-gray-900 group-hover:text-primary transition-colors">View rankings →</div>
+                <div className="text-xs text-ink-soft font-semibold mb-1">Leaderboard</div>
+                <div className="font-bold text-ink group-hover:text-primary transition-colors">View rankings →</div>
               </div>
               <Trophy className="w-5 h-5 text-primary/40 group-hover:text-primary transition-colors" />
             </Link>
@@ -258,15 +245,15 @@ export default function QuizEngineListPage() {
             stats !== null so a backend without the endpoint shows nothing instead
             of misleading zeros; the gamification header above still renders. */}
         {isLoggedIn && stats !== null && (
-          <div className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
+          <div className="mb-8 bg-white rounded-2xl border border-line p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-extrabold text-gray-900 flex items-center gap-2">
+              <h2 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Zap className="w-3.5 h-3.5" />
                 </span>
                 Your Quiz Stats
               </h2>
-              <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+              <span className="text-[11px] font-semibold text-ink-soft">
                 lifetime totals
               </span>
             </div>
@@ -282,7 +269,7 @@ export default function QuizEngineListPage() {
         )}
 
         {startError && (
-          <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center gap-2">
+          <div className="mb-6 px-4 py-3 bg-destructive/5 border border-destructive/20 text-destructive text-sm rounded-xl flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {startError}
           </div>
         )}
@@ -290,7 +277,7 @@ export default function QuizEngineListPage() {
         {/* Today's Quiz hero */}
         <section className="mb-10">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg md:text-xl font-extrabold text-gray-900 flex items-center gap-2">
+            <h2 className="font-display text-lg md:text-xl font-bold text-ink flex items-center gap-2">
               <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <Clock className="w-4 h-4" />
               </span>
@@ -299,10 +286,10 @@ export default function QuizEngineListPage() {
           </div>
 
           {loading ? (
-            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm animate-pulse">
-              <div className="h-6 w-1/3 bg-gray-200 rounded mb-4" />
-              <div className="h-4 w-2/3 bg-gray-200 rounded mb-3" />
-              <div className="h-10 w-40 bg-gray-100 rounded-xl" />
+            <div className="bg-white rounded-2xl p-6 border border-line animate-pulse">
+              <div className="h-6 w-1/3 bg-mist rounded mb-4" />
+              <div className="h-4 w-2/3 bg-mist rounded mb-3" />
+              <div className="h-10 w-40 bg-mist rounded-xl" />
             </div>
           ) : today ? (
             <TodayQuizCard
@@ -314,17 +301,17 @@ export default function QuizEngineListPage() {
               onStart={() => void startQuiz(today)}
             />
           ) : (
-            <div className="bg-white rounded-3xl p-8 border border-dashed border-gray-300 text-center">
-              <Clock className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-500 font-medium">Today&apos;s Quiz is not available right now.</p>
-              <p className="text-sm text-gray-400 mt-1">Check back soon — a new challenge is on the way.</p>
+            <div className="bg-white rounded-2xl p-8 border border-dashed border-line text-center">
+              <Clock className="w-10 h-10 text-line mx-auto mb-3" />
+              <p className="text-ink-soft font-medium">Today&apos;s Quiz is not available right now.</p>
+              <p className="text-sm text-ink-soft mt-1">Check back soon — a new challenge is on the way.</p>
             </div>
           )}
         </section>
 
         {/* All available quizzes */}
         <section>
-          <h2 className="text-lg md:text-xl font-extrabold text-gray-900 mb-4 flex items-center gap-2">
+          <h2 className="font-display text-lg md:text-xl font-bold text-ink mb-4 flex items-center gap-2">
             <span className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <Trophy className="w-4 h-4" />
             </span>
@@ -332,9 +319,9 @@ export default function QuizEngineListPage() {
           </h2>
 
           {error && quizzes.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
-              <Clock className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-600 font-medium mb-1">{error}</p>
+            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-line">
+              <Clock className="w-12 h-12 text-line mx-auto mb-3" />
+              <p className="text-ink-soft font-medium mb-1">{error}</p>
               <button
                 onClick={() => void loadQuizzes()}
                 className="mt-3 px-4 py-2 bg-primary/10 text-primary text-sm font-semibold rounded-xl hover:bg-primary/20 transition-all"
@@ -373,22 +360,22 @@ export default function QuizEngineListPage() {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-gray-50 rounded-xl px-3 py-2.5 text-center">
-      <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-0.5">{label}</div>
-      <div className="font-bold text-gray-900 text-lg tabular-nums truncate">{value}</div>
+    <div className="bg-mist rounded-xl px-3 py-2.5 text-center">
+      <div className="text-xs text-ink-soft font-semibold mb-0.5">{label}</div>
+      <div className="font-bold text-ink text-lg tabular-nums truncate">{value}</div>
     </div>
   );
 }
 
 function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+    <div className="bg-white rounded-2xl p-4 border border-line">
       <div className="flex items-center gap-2 mb-1">
         {icon}
-        <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{label}</div>
+        <div className="text-xs text-ink-soft font-semibold">{label}</div>
       </div>
-      <div className="font-black text-gray-900 text-lg leading-tight truncate">{value}</div>
-      {sub && <div className="text-[11px] text-gray-400 mt-0.5 truncate">{sub}</div>}
+      <div className="font-black text-ink text-lg leading-tight truncate">{value}</div>
+      {sub && <div className="text-[11px] text-ink-soft mt-0.5 truncate">{sub}</div>}
     </div>
   );
 }
@@ -412,17 +399,24 @@ function TodayQuizCard({
   const inProgress = attemptState !== "none" && attemptState !== null && attemptState?.status === "in_progress";
 
   return (
-    <div className="bg-gradient-to-br from-primary to-primary-dark rounded-3xl p-6 md:p-8 text-white shadow-xl shadow-primary/20 relative overflow-hidden">
-      <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 rounded-full" />
-      <div className="absolute top-20 right-10 w-24 h-24 bg-white/5 rounded-full" />
+    <div className="bg-primary rounded-2xl p-6 md:p-8 text-white relative overflow-hidden">
+      <div
+        className="absolute inset-0 opacity-[0.12]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+        }}
+        aria-hidden="true"
+      />
 
       <div className="relative">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-5">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-3">
+            <div className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-[11px] font-bold mb-3">
               <Trophy className="w-3.5 h-3.5" /> Today&apos;s Challenge
             </div>
-            <h3 className="text-2xl md:text-3xl font-extrabold leading-tight mb-2">{quiz.title}</h3>
+            <h3 className="font-display text-2xl md:text-3xl font-bold leading-tight mb-2">{quiz.title}</h3>
             {quiz.description && (
               <p className="text-white/70 text-sm mb-4 line-clamp-2">{quiz.description}</p>
             )}
@@ -433,7 +427,7 @@ function TodayQuizCard({
               <span className="bg-white/15 backdrop-blur rounded-lg px-3 py-1.5">
                 {minutes} {minutes === 1 ? "Minute" : "Minutes"}
               </span>
-              <span className={`backdrop-blur rounded-lg px-3 py-1.5 ${expired ? "bg-red-500/30" : isExamTable ? "bg-white/15 text-white/80" : "bg-emerald-400/25 text-emerald-100"}`}>
+              <span className={`rounded-lg px-3 py-1.5 ${expired ? "bg-white/25 text-white" : isExamTable ? "bg-white/15 text-white/80" : "bg-gold/90 text-ink"}`}>
                 {expired
                   ? "Window closed"
                   : isExamTable
@@ -510,28 +504,28 @@ function QuizCard({ quiz, starting, onStart }: { quiz: QuizEngineQuiz; starting:
   const minutes = quiz.duration_minutes ?? 0;
 
   return (
-    <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-md transition-all flex flex-col">
-      <h3 className="font-bold text-gray-900 text-lg leading-snug mb-1">{quiz.title}</h3>
+    <div className="bg-white rounded-2xl p-6 border border-line hover:border-primary/40 transition-all flex flex-col">
+      <h3 className="font-bold text-ink text-lg leading-snug mb-1">{quiz.title}</h3>
       {quiz.description && (
-        <p className="text-sm text-gray-500 mb-4 line-clamp-2">{quiz.description}</p>
+        <p className="text-sm text-ink-soft mb-4 line-clamp-2">{quiz.description}</p>
       )}
 
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="bg-gray-50 rounded-xl px-3 py-2.5">
-          <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Questions</div>
-          <div className="font-bold text-gray-900">{quiz.total_questions}</div>
+        <div className="bg-mist rounded-xl px-3 py-2.5">
+          <div className="text-xs text-ink-soft font-semibold">Questions</div>
+          <div className="font-bold text-ink">{quiz.total_questions}</div>
         </div>
-        <div className="bg-gray-50 rounded-xl px-3 py-2.5">
-          <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Duration</div>
-          <div className="font-bold text-gray-900">{minutes} {minutes === 1 ? "Minute" : "Minutes"}</div>
+        <div className="bg-mist rounded-xl px-3 py-2.5">
+          <div className="text-xs text-ink-soft font-semibold">Duration</div>
+          <div className="font-bold text-ink">{minutes} {minutes === 1 ? "Minute" : "Minutes"}</div>
         </div>
       </div>
 
       <div
         className={`mb-5 px-3 py-2.5 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
           expired
-            ? "bg-red-50 border-red-200 text-red-600"
-            : "bg-emerald-50 border-emerald-200 text-emerald-700"
+            ? "bg-destructive/5 border-destructive/20 text-destructive"
+            : "bg-primary/5 border-primary/20 text-primary"
         }`}
         title="Availability window ends at the server's expires_at — never your device clock"
       >
@@ -551,8 +545,8 @@ function QuizCard({ quiz, starting, onStart }: { quiz: QuizEngineQuiz; starting:
           disabled={expired || starting}
           className={`w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
             expired
-              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-              : "bg-gradient-to-r from-primary to-primary-dark text-white hover:shadow-lg hover:shadow-primary/25 hover:scale-[1.01] disabled:opacity-60"
+              ? "bg-mist text-ink-soft cursor-not-allowed"
+              : "bg-primary text-white hover:bg-primary-dark disabled:opacity-60"
           }`}
         >
           {starting ? (
@@ -565,7 +559,7 @@ function QuizCard({ quiz, starting, onStart }: { quiz: QuizEngineQuiz; starting:
         </button>
         <Link
           href={`/quizzes/${quiz.id}`}
-          className="w-full py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1"
+          className="w-full py-2.5 rounded-xl border border-line text-ink-soft text-sm font-semibold hover:border-primary/40 hover:text-primary transition-all flex items-center justify-center gap-1"
         >
           View details <ChevronRight className="w-3.5 h-3.5" />
         </Link>

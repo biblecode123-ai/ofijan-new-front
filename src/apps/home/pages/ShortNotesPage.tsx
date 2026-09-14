@@ -395,9 +395,9 @@ export default function ShortNotesPage() {
   if (loading) return <Loader />;
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* ============================ HERO ============================ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+    <main className="min-h-screen bg-mist">
+      {/* ============================ HERO — exam-paper grid on royal purple ============================ */}
+      <section className="relative overflow-hidden bg-primary text-white">
         <div
           className="absolute inset-0 opacity-[0.12]"
           style={{
@@ -405,16 +405,11 @@ export default function ShortNotesPage() {
               "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
             backgroundSize: "44px 44px",
           }}
+          aria-hidden="true"
         />
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="flex items-center gap-3 mb-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
-              <Network className="w-3.5 h-3.5" />
-              SHORT NOTES
-            </div>
             <button
               onClick={handleRefresh}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
@@ -423,22 +418,8 @@ export default function ShortNotesPage() {
               Refresh
             </button>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-            {selectedDept ? (
-              <>
-                {selectedDept.name}{" "}
-                <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
-                  Short Notes
-                </span>
-              </>
-            ) : (
-              <>
-                Department{" "}
-                <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
-                  Short Notes
-                </span>
-              </>
-            )}
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
+            {selectedDept ? `${selectedDept.name} short notes` : "Department short notes"}
           </h1>
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
             {selectedDept
@@ -446,26 +427,22 @@ export default function ShortNotesPage() {
               : "Select a department to view high-yield course summaries, key concepts, and fast review points for exam preparation."}
           </p>
         </div>
-
-        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
-        </svg>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         {/* ============================ ERROR ============================ */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-8">
-            <div className="w-11 h-11 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <div className="bg-destructive/5 border border-destructive/20 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-8">
+            <div className="w-11 h-11 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div className="flex-1">
-              <h2 className="font-bold text-red-800 mb-1">Could not load data</h2>
-              <p className="text-sm text-red-700">{error}</p>
+              <h2 className="font-bold text-destructive mb-1">Could not load data</h2>
+              <p className="text-sm text-destructive">{error}</p>
             </div>
             <button
               onClick={handleRefresh}
-              className="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
+              className="px-4 py-2 bg-destructive text-white rounded-xl text-sm font-semibold hover:bg-destructive/90 transition-colors"
             >
               Retry
             </button>
@@ -474,19 +451,19 @@ export default function ShortNotesPage() {
 
         {/* ============================ NO DEPARTMENT PROMPT ============================ */}
         {!loading && user && !user.department_id && !selectedDept && (
-          <div className="bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] border border-[#594fb6]/20 rounded-2xl p-6 mb-6">
+          <div className="bg-white border border-primary/20 rounded-2xl p-6 mb-6">
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <h3 className="font-bold text-gray-900 mb-1">Set your department for personalized notes</h3>
-                <p className="text-sm text-gray-600 mb-3">
+                <h3 className="font-bold text-ink mb-1">Set your department for personalized notes</h3>
+                <p className="text-sm text-ink-soft mb-3">
                   Update your profile with your department to automatically see relevant short notes.
                 </p>
                 <Link
                   href="/student/profile?focus=academic"
-                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
                 >
                   Set Department <ArrowRight className="w-4 h-4" />
                 </Link>
@@ -498,7 +475,7 @@ export default function ShortNotesPage() {
         {/* ============================ SEARCH + FILTER ============================ */}
         <div className="flex flex-col lg:flex-row gap-4 mb-6">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
             <input
               type="text"
               value={query}
@@ -507,7 +484,7 @@ export default function ShortNotesPage() {
                 setNotesPage(1);
               }}
               placeholder="Search notes…"
-              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
+              className="w-full pl-10 pr-4 py-3 bg-white border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-sm"
             />
           </div>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -517,8 +494,8 @@ export default function ShortNotesPage() {
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
                 selectedCategoryId === null
-                  ? "bg-[#594fb6] text-white border-[#594fb6]"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+                  ? "bg-primary text-white border-primary"
+                  : "bg-white text-ink-soft border-line hover:border-primary/40"
               }`}
             >
               All
@@ -529,8 +506,8 @@ export default function ShortNotesPage() {
                 onClick={() => handleCategoryChange(cat.id)}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
                   selectedCategoryId === cat.id
-                    ? "bg-[#594fb6] text-white border-[#594fb6]"
-                    : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+                    ? "bg-primary text-white border-primary"
+                    : "bg-white text-ink-soft border-line hover:border-primary/40"
                 }`}
               >
                 {cat.name || categoryName(cat.id)}
@@ -543,25 +520,25 @@ export default function ShortNotesPage() {
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
             {Array.from({ length: 18 }).map((_, i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
-                <div className="h-4 w-3/4 bg-gray-100 rounded mb-2" />
-                <div className="h-3 w-1/2 bg-gray-100 rounded" />
+              <div key={i} className="bg-white border border-line rounded-xl p-4 animate-pulse">
+                <div className="h-4 w-3/4 bg-mist rounded mb-2" />
+                <div className="h-3 w-1/2 bg-mist rounded" />
               </div>
             ))}
           </div>
         ) : loadingDepts && departments.length === 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
             {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
-                <div className="h-4 w-3/4 bg-gray-100 rounded mb-2" />
-                <div className="h-3 w-1/2 bg-gray-100 rounded" />
+              <div key={i} className="bg-white border border-line rounded-xl p-4 animate-pulse">
+                <div className="h-4 w-3/4 bg-mist rounded mb-2" />
+                <div className="h-3 w-1/2 bg-mist rounded" />
               </div>
             ))}
           </div>
         ) : departments.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
-            <Search className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-600 font-medium">
+          <div className="bg-white border border-line rounded-2xl p-12 text-center">
+            <Search className="w-10 h-10 text-line mx-auto mb-4" />
+            <p className="text-ink font-medium">
               {deptSearch
                 ? `No departments match "${deptSearch}".`
                 : "No departments match your filters."}
@@ -572,7 +549,7 @@ export default function ShortNotesPage() {
                 setDeptQuery("");
                 handleCategoryChange(null);
               }}
-              className="mt-3 text-sm text-[#594fb6] font-semibold hover:underline"
+              className="mt-3 text-sm text-primary font-semibold hover:underline"
             >
               Clear filters
             </button>
@@ -582,19 +559,19 @@ export default function ShortNotesPage() {
             {/* Department search + count */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
               <div className="relative w-full sm:max-w-xs">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={deptQuery}
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
+            <input
+              type="text"
+              value={deptQuery}
                   onChange={(e) => {
                     setDeptQuery(e.target.value);
                     setDeptPage(1);
                   }}
                   placeholder="Search departments…"
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-sm"
                 />
               </div>
-              <span className="text-xs font-semibold text-gray-500">
+              <span className="text-xs font-semibold text-ink-soft">
                 {deptTotal} department{deptTotal === 1 ? "" : "s"}
               </span>
             </div>
@@ -605,16 +582,16 @@ export default function ShortNotesPage() {
                   <button
                     key={String(dept.id)}
                     onClick={() => handleDeptSelect(dept)}
-                    className={`group bg-white border rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 text-left ${
-                      selectedDept?.id === dept.id ? "border-[#594fb6] shadow-md" : "border-gray-200"
+                    className={`group bg-white border rounded-xl p-4 hover:border-primary/40 transition-all text-left ${
+                      selectedDept?.id === dept.id ? "border-primary" : "border-line"
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                      <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
+                        <h3 className="text-sm font-bold text-ink leading-snug group-hover:text-primary transition-colors line-clamp-2">
                           {dept.name}
                         </h3>
                       </div>
@@ -636,24 +613,25 @@ export default function ShortNotesPage() {
                   <button
                     onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
                     disabled={safeDeptPage === 1}
-                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                    className="w-9 h-9 rounded-lg border border-line flex items-center justify-center text-ink-soft hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
                     aria-label="Previous page"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                   {deptPageNumbers(safeDeptPage, deptLastPage).map((p, i) =>
                     p === "…" ? (
-                      <span key={`e${i}`} className="px-1 text-gray-400 text-sm">
+                      <span key={`e${i}`} className="px-1 text-ink-soft text-sm">
                         …
                       </span>
                     ) : (
                       <button
                         key={p}
                         onClick={() => setDeptPage(p)}
+                        aria-current={p === safeDeptPage ? "page" : undefined}
                         className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
                           p === safeDeptPage
-                            ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
-                            : "border border-gray-200 text-gray-600 hover:bg-gray-100"
+                            ? "bg-primary text-white"
+                            : "border border-line text-ink-soft hover:border-primary hover:text-primary"
                         }`}
                       >
                         {p}
@@ -663,13 +641,13 @@ export default function ShortNotesPage() {
                   <button
                     onClick={() => setDeptPage((p) => Math.min(deptLastPage, p + 1))}
                     disabled={safeDeptPage === deptLastPage}
-                    className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                    className="w-9 h-9 rounded-lg border border-line flex items-center justify-center text-ink-soft hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
                     aria-label="Next page"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-center text-sm text-gray-500 mt-3">
+                <p className="text-center text-sm text-ink-soft mt-3">
                   Page {safeDeptPage} of {deptLastPage} • {deptTotal} departments
                 </p>
               </>
@@ -681,13 +659,13 @@ export default function ShortNotesPage() {
         {selectedDept && (
           <>
             {/* Selected Department Header */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
+            <div className="bg-white rounded-2xl border border-line p-6 mb-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <span className="text-xs font-bold text-[#594fb6] uppercase tracking-wider">
-                    {user?.department_id ? "YOUR DEPARTMENT" : "SELECTED DEPARTMENT"}
-                  </span>
-                  <h2 className="text-2xl font-bold text-gray-900 mt-1">
+                  <p className="text-xs font-semibold text-ink-soft">
+                    {user?.department_id ? "Your department" : "Selected department"}
+                  </p>
+                  <h2 className="font-display text-2xl font-bold text-ink mt-1">
                     {selectedDept.name} Notes
                   </h2>
                 </div>
@@ -700,7 +678,7 @@ export default function ShortNotesPage() {
                       setNotes([]);
                       setNotesPage(1);
                     }}
-                    className="px-3 py-2 rounded-lg text-xs font-bold border border-gray-200 text-gray-600 hover:border-[#594fb6]/40 hover:text-[#594fb6] transition-colors whitespace-nowrap"
+                    className="px-3 py-2 rounded-lg text-xs font-bold border border-line text-ink-soft hover:border-primary/40 hover:text-primary transition-colors whitespace-nowrap"
                   >
                     Change Department
                   </button>
@@ -714,8 +692,8 @@ export default function ShortNotesPage() {
                         }}
                         className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
                           selectedCourse === c
-                            ? "bg-[#594fb6] text-white border-[#594fb6]"
-                            : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
+                            ? "bg-primary text-white border-primary"
+                            : "bg-white text-ink-soft border-line hover:border-primary/40"
                         }`}
                       >
                         {c}
@@ -730,29 +708,29 @@ export default function ShortNotesPage() {
             {loadingNotes ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="bg-white border border-gray-200 rounded-xl p-6 animate-pulse">
-                    <div className="h-6 w-3/4 bg-gray-100 rounded mb-4" />
+                  <div key={i} className="bg-white border border-line rounded-xl p-6 animate-pulse">
+                    <div className="h-6 w-3/4 bg-mist rounded mb-4" />
                     <div className="space-y-2">
-                      <div className="h-4 w-full bg-gray-100 rounded" />
-                      <div className="h-4 w-5/6 bg-gray-100 rounded" />
-                      <div className="h-4 w-4/6 bg-gray-100 rounded" />
+                      <div className="h-4 w-full bg-mist rounded" />
+                      <div className="h-4 w-5/6 bg-mist rounded" />
+                      <div className="h-4 w-4/6 bg-mist rounded" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : filteredNotes.length === 0 ? (
-              <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
-                <StickyNote className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-600 font-medium">
+              <div className="bg-white border border-line rounded-2xl p-12 text-center">
+                <StickyNote className="w-10 h-10 text-line mx-auto mb-4" />
+                <p className="text-ink font-medium">
                   No short notes or books uploaded for {selectedDept.name} yet.
                 </p>
-                <p className="text-sm text-gray-500 mt-2">
+                <p className="text-sm text-ink-soft mt-2">
                   We pull these straight from the study materials library — check back
                   soon or browse the department's practice exams below.
                 </p>
                 <Link
                   href={`/exams`}
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
                 >
                   Browse {selectedDept.name} practice exams <ArrowRight className="w-4 h-4" />
                 </Link>
@@ -767,23 +745,21 @@ export default function ShortNotesPage() {
                     return (
                     <div
                       key={note.id}
-                      className={`relative bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all ${
-                        isLocked ? 'opacity-70 pointer-events-none' : 'hover:border-[#594fb6]/40'
+                      className={`relative bg-white border rounded-xl p-6 transition-all ${
+                        isLocked ? 'opacity-70 pointer-events-none' : 'border-line hover:border-primary/40'
                       }`}
                     >
                       {isLocked && (
-                        <div className="absolute inset-0 rounded-xl bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center z-10 gap-2">
-                          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${note.audience === 'tutorial' ? 'bg-purple-100' : 'bg-amber-100'}`}>
-                            <Lock className={`w-6 h-6 ${note.audience === 'tutorial' ? 'text-purple-600' : 'text-amber-600'}`} />
+                        <div className="absolute inset-0 rounded-xl bg-white/85 flex flex-col items-center justify-center z-10 gap-2">
+                          <div className="w-12 h-12 rounded-full flex items-center justify-center bg-gold/15">
+                            <Lock className="w-6 h-6 text-gold-deep" />
                           </div>
-                          <p className="text-sm font-bold text-gray-700">
+                          <p className="text-sm font-bold text-ink">
                             {note.audience === 'tutorial' ? 'Tutorial Exclusive' : 'Premium Content'}
                           </p>
                           <Link
                             href="/student/premium"
-                            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto ${
-                              note.audience === 'tutorial' ? 'bg-purple-600 hover:bg-purple-700' : 'bg-amber-500 hover:bg-amber-600'
-                            }`}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto bg-gold-deep hover:bg-gold-deep/90"
                           >
                             <Crown className="w-3.5 h-3.5" />
                             {note.audience === 'tutorial' ? 'Get Tutorial Plan' : 'Upgrade to Premium'}
@@ -791,40 +767,40 @@ export default function ShortNotesPage() {
                         </div>
                       )}
                       <div className="flex items-start gap-4 mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#594fb6]">
+                            <span className="text-xs font-semibold text-ink-soft">
                               {note.category}
                             </span>
                             {note.materialType && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#594fb6]/10 border border-[#594fb6]/20 text-[10px] font-bold uppercase tracking-wide text-[#594fb6]">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
                                 {String(note.materialType).replace(/_/g, " ")}
                               </span>
                             )}
                             {note.audience && (
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
-                                note.audience === 'tutorial' ? 'bg-purple-100 text-purple-700' :
-                                note.audience === 'premium' ? 'bg-amber-100 text-amber-700' :
-                                'bg-emerald-100 text-emerald-700'
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                note.audience === 'tutorial' ? 'bg-gold/15 text-gold-deep' :
+                                note.audience === 'premium' ? 'bg-gold/15 text-gold-deep' :
+                                'bg-primary/10 text-primary'
                               }`}>
                                 {note.audience}
                               </span>
                             )}
                             {note.rating != null && Number(note.rating) > 0 && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600">
-                                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              <span className="inline-flex items-center gap-0.5 text-xs font-bold text-gold-deep">
+                                <Star className="w-3 h-3 fill-gold text-gold" />
                                 {Number(note.rating).toFixed(1)}
                               </span>
                             )}
                           </div>
-                          <h3 className="text-lg font-bold text-gray-900 leading-snug mt-1">
+                          <h3 className="text-lg font-bold text-ink leading-snug mt-1">
                             {note.title}
                           </h3>
                           {note.chapterName && (
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-xs text-ink-soft mt-0.5">
                               {note.topicName ? `${note.chapterName} · ${note.topicName}` : note.chapterName}
                             </p>
                           )}
@@ -834,8 +810,8 @@ export default function ShortNotesPage() {
                         <ul className="space-y-2 mb-4">
                           {note.points.map((point, i) => (
                             <li key={i} className="flex gap-2">
-                              <Check className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-sm text-gray-700 leading-relaxed">
+                              <Check className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                              <span className="text-sm text-ink leading-relaxed">
                                 {point}
                               </span>
                             </li>
@@ -843,16 +819,16 @@ export default function ShortNotesPage() {
                         </ul>
                       )}
                       {note.warning && (
-                        <div className="flex gap-2 p-3 rounded-lg bg-rose-50 border border-rose-100">
-                          <AlertTriangle className="w-4 h-4 text-rose-500 mt-0.5 flex-shrink-0" />
-                          <p className="text-xs text-rose-800 font-medium leading-relaxed">
+                        <div className="flex gap-2 p-3 rounded-lg bg-destructive/5 border border-destructive/20">
+                          <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-destructive font-medium leading-relaxed">
                             {note.warning}
                           </p>
                         </div>
                       )}
-                      <div className="pt-4 mt-4 border-t border-gray-100 flex items-center justify-between gap-3 flex-wrap">
+                      <div className="pt-4 mt-4 border-t border-line flex items-center justify-between gap-3 flex-wrap">
                         {(note.points.length > 0 || note.downloadCount) && (
-                          <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
+                          <span className="text-xs text-ink-soft font-medium flex items-center gap-1.5">
                             <BookOpen className="w-3.5 h-3.5" />
                             {note.points.length > 0 && `${note.points.length} key concepts`}
                             {note.points.length > 0 && note.downloadCount ? ` · ` : ""}
@@ -863,7 +839,7 @@ export default function ShortNotesPage() {
                           {note.filePath && (
                             <Link
                               href={`/study-materials`}
-                              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
                             >
                               <Download className="w-4 h-4" />
                               Open Material
@@ -871,7 +847,7 @@ export default function ShortNotesPage() {
                           )}
                           <Link
                             href={`/exams`}
-                            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#594fb6] hover:underline"
+                            className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
                           >
                             Practice Exams <ArrowRight className="w-4 h-4" />
                           </Link>
@@ -887,7 +863,7 @@ export default function ShortNotesPage() {
                     <button
                       onClick={() => setNotesPage((p) => Math.max(1, p - 1))}
                       disabled={safeNotesPage === 1}
-                      className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                      className="w-9 h-9 rounded-lg border border-line flex items-center justify-center text-ink-soft hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
                       aria-label="Previous page"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
@@ -896,10 +872,11 @@ export default function ShortNotesPage() {
                       <button
                         key={p}
                         onClick={() => setNotesPage(p)}
+                        aria-current={p === safeNotesPage ? "page" : undefined}
                         className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
                           p === safeNotesPage
-                            ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
-                            : "border border-gray-200 text-gray-600 hover:bg-gray-100"
+                            ? "bg-primary text-white"
+                            : "border border-line text-ink-soft hover:border-primary hover:text-primary"
                         }`}
                       >
                         {p}
@@ -908,7 +885,7 @@ export default function ShortNotesPage() {
                     <button
                       onClick={() => setNotesPage((p) => Math.min(totalNotesPages, p + 1))}
                       disabled={safeNotesPage === totalNotesPages}
-                      className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
+                      className="w-9 h-9 rounded-lg border border-line flex items-center justify-center text-ink-soft hover:bg-primary hover:text-white hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
                       aria-label="Next page"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -916,7 +893,7 @@ export default function ShortNotesPage() {
                   </div>
                 )}
                 {totalNotesPages > 1 && (
-                  <p className="text-center text-sm text-gray-500 mt-3">
+                  <p className="text-center text-sm text-ink-soft mt-3">
                     Page {safeNotesPage} of {totalNotesPages} • {filteredNotes.length} notes
                   </p>
                 )}

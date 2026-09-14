@@ -240,32 +240,32 @@ export default function QuizPerformancePage() {
   const xpLast14d = xpByDay.reduce((sum, d) => sum + d.xp, 0);
 
   const stat = (label: string, value: string, sub?: string, icon?: React.ReactNode, color = "text-primary") => (
-    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1.5">
+    <div className="bg-white rounded-2xl p-4 border border-line">
+      <div className="flex items-center gap-2 text-xs text-ink-soft font-semibold mb-1.5">
         {icon && <span className={`w-4 h-4 ${color}`}>{icon}</span>}
         {label}
       </div>
-      <div className="text-2xl font-extrabold text-gray-900">{value}</div>
-      {sub && <div className="text-xs text-gray-500 mt-0.5">{sub}</div>}
+      <div className="text-2xl font-extrabold text-ink">{value}</div>
+      {sub && <div className="text-xs text-ink-soft mt-0.5">{sub}</div>}
     </div>
   );
 
   if (loading && !rank) {
     return (
-      <main className="min-h-screen bg-gray-50">
+      <main className="min-h-screen bg-mist">
         <div className="max-w-4xl mx-auto px-4 py-10">
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">Quiz Performance</h1>
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-ink mb-8">Quiz Performance</h1>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100 animate-pulse">
-                <div className="h-3 w-2/3 bg-gray-200 rounded mb-3" />
-                <div className="h-6 w-1/2 bg-gray-200 rounded" />
+              <div key={i} className="bg-white rounded-2xl p-5 border border-line animate-pulse">
+                <div className="h-3 w-2/3 bg-mist rounded mb-3" />
+                <div className="h-6 w-1/2 bg-mist rounded" />
               </div>
             ))}
           </div>
-          <div className="mt-8 bg-white rounded-2xl p-5 border border-gray-100 animate-pulse">
-            <div className="h-4 w-1/3 bg-gray-200 rounded mb-3" />
-            <div className="h-3 w-full bg-gray-200 rounded" />
+          <div className="mt-8 bg-white rounded-2xl p-5 border border-line animate-pulse">
+            <div className="h-4 w-1/3 bg-mist rounded mb-3" />
+            <div className="h-3 w-full bg-mist rounded" />
           </div>
         </div>
       </main>
@@ -273,28 +273,28 @@ export default function QuizPerformancePage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-mist">
       <div className="max-w-4xl mx-auto px-4 py-10">
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-ink flex items-center gap-2">
             <TrendingUp className="w-7 h-7 text-primary" /> Quiz Performance
           </h1>
           <Link
             href="/quizzes"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-primary transition-colors"
           >
             <ChevronLeft className="w-4 h-4" /> Back to Quizzes
           </Link>
         </div>
-        <p className="text-sm text-gray-500 mb-8">Your accuracy trend and every XP award, from the authoritative quiz engine.</p>
+        <p className="text-sm text-ink-soft mb-8">Your accuracy trend and every XP award, from the authoritative quiz engine.</p>
 
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-2xl p-4 text-red-700">
+          <div className="mb-6 bg-destructive/5 border border-destructive/20 rounded-2xl p-4 text-destructive">
             <p className="font-semibold">Couldn&apos;t load performance</p>
             <p className="text-sm mt-1">{error}</p>
             <button
               onClick={() => void load()}
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-red-700 hover:underline"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-destructive hover:underline"
             >
               Retry
             </button>
@@ -303,31 +303,31 @@ export default function QuizPerformancePage() {
 
         {/* Stats strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          {stat("Total XP", String(rank?.total_xp ?? 0), "lifetime", <Zap className="w-4 h-4 text-amber-500" />, "text-amber-500")}
+          {stat("Total XP", String(rank?.total_xp ?? 0), "lifetime", <Zap className="w-4 h-4 text-gold-deep" />, "text-gold-deep")}
           {stat("All-Time Rank", rank?.rank_all_time ? `#${rank.rank_all_time}` : "—", "by XP", <Trophy className="w-4 h-4 text-primary" />, "text-primary")}
-          {stat("Daily Rank", rank?.rank_daily ? `#${rank.rank_daily}` : "—", "today", <Target className="w-4 h-4 text-blue-500" />, "text-blue-500")}
-          {stat("Current Streak", `${streak?.current_streak ?? 0}d`, streak?.longest_streak ? `${streak.longest_streak}d best` : undefined, <Flame className="w-4 h-4 text-orange-500" />, "text-orange-500")}
+          {stat("Daily Rank", rank?.rank_daily ? `#${rank.rank_daily}` : "—", "today", <Target className="w-4 h-4 text-primary" />, "text-primary")}
+          {stat("Current Streak", `${streak?.current_streak ?? 0}d`, streak?.longest_streak ? `${streak.longest_streak}d best` : undefined, <Flame className="w-4 h-4 text-gold-deep" />, "text-gold-deep")}
         </div>
 
         {/* Accuracy trend */}
-        <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+        <section className="mb-8 bg-white rounded-2xl border border-line p-6">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+            <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
               <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                 <CheckCircle2 className="w-4 h-4" />
               </span>
               Accuracy Trend
             </h2>
-            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+            <span className="text-[11px] font-semibold text-ink-soft">
               last {attempts.length} attempt{attempts.length !== 1 ? "s" : ""}
             </span>
           </div>
 
           {attempts.length === 0 ? (
             <div className="text-center py-12">
-              <CheckCircle2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-lg font-semibold text-gray-600">No completed quizzes yet</p>
-              <p className="text-sm text-gray-500 mt-1">
+              <CheckCircle2 className="w-10 h-10 text-line mx-auto mb-3" />
+              <p className="text-lg font-semibold text-ink-soft">No completed quizzes yet</p>
+              <p className="text-sm text-ink-soft mt-1">
                 Complete your first quiz to start building your accuracy trend.
               </p>
               <Link
@@ -348,14 +348,14 @@ export default function QuizPerformancePage() {
                     className="group relative flex-1 flex flex-col items-center justify-end"
                     title={`${a.exam_title}: ${a.correct}/${a.total} (${acc}%)`}
                   >
-                    <div className="absolute bottom-full mb-1 hidden group-hover:block bg-gray-900 text-white text-[10px] rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+                    <div className="absolute bottom-full mb-1 hidden group-hover:block bg-ink text-white text-[10px] rounded px-1.5 py-0.5 whitespace-nowrap z-10">
                       {acc}%
                     </div>
                     <div
-                      className={`w-full max-w-10 rounded-t-md transition-all ${acc >= 75 ? "bg-emerald-500" : acc >= 50 ? "bg-amber-400" : "bg-rose-500"}`}
+                      className={`w-full max-w-10 rounded-t-md transition-all ${acc >= 75 ? "bg-primary" : acc >= 50 ? "bg-gold" : "bg-destructive"}`}
                       style={{ height: `${height}%` }}
                     />
-                    <span className="text-[9px] text-gray-400 mt-1 truncate w-full text-center">
+                    <span className="text-[9px] text-ink-soft mt-1 truncate w-full text-center">
                       {a.date ? String(a.date).slice(5) : `#${i + 1}`}
                     </span>
                   </div>
@@ -365,19 +365,19 @@ export default function QuizPerformancePage() {
           )}
 
           {attempts.length > 0 && (
-            <p className="text-xs text-gray-400 mt-4 flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> ≥75%
-              <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block ml-2" /> 50–74%
-              <span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block ml-2" /> &lt;50%
+            <p className="text-xs text-ink-soft mt-4 flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-primary inline-block" /> ≥75%
+              <span className="w-2.5 h-2.5 rounded-sm bg-gold inline-block ml-2" /> 50–74%
+              <span className="w-2.5 h-2.5 rounded-sm bg-destructive inline-block ml-2" /> &lt;50%
             </p>
           )}
         </section>
 
         {/* Monthly accuracy trend — aggregate view from /student/performance/trends */}
         {monthlyTrends.length > 0 && (
-          <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+          <section className="mb-8 bg-white rounded-2xl border border-line p-6">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+              <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
                 <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Calendar className="w-4 h-4" />
                 </span>
@@ -385,12 +385,12 @@ export default function QuizPerformancePage() {
               </h2>
               {trends?.summary && (
                 <span
-                  className={`text-[11px] font-bold uppercase tracking-wide px-2 py-1 rounded-full ${
+                  className={`text-[11px] font-bold px-2 py-1 rounded-full ${
                     trends.summary.improving
-                      ? "bg-emerald-50 text-emerald-700"
+                      ? "bg-primary/10 text-primary"
                       : trends.summary.overall_change < 0
-                        ? "bg-rose-50 text-rose-700"
-                        : "bg-gray-100 text-gray-500"
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-mist text-ink-soft"
                   }`}
                 >
                   {trends.summary.improving
@@ -405,7 +405,7 @@ export default function QuizPerformancePage() {
             <div className="space-y-3">
               {monthlyTrends.map((m) => {
                 const acc = Math.round(m.accuracy);
-                const barColor = acc >= 75 ? "bg-emerald-500" : acc >= 50 ? "bg-amber-400" : "bg-rose-500";
+                const barColor = acc >= 75 ? "bg-primary" : acc >= 50 ? "bg-gold" : "bg-destructive";
                 const isSelected = drillMonth === m.month;
                 return (
                   <div key={m.month}>
@@ -413,32 +413,32 @@ export default function QuizPerformancePage() {
                       type="button"
                       onClick={() => void openMonth(m.month)}
                       aria-expanded={isSelected}
-                      className={`w-full flex items-center gap-3 rounded-lg px-1 py-1 -mx-1 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${isSelected ? "bg-gray-50" : ""}`}
+                      className={`w-full flex items-center gap-3 rounded-lg px-1 py-1 -mx-1 text-left transition-colors hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${isSelected ? "bg-mist" : ""}`}
                       title={`Show ${m.month_label} attempts`}
                     >
-                      <span className="w-16 shrink-0 text-sm font-semibold text-gray-600">{m.month_label}</span>
-                      <div className="flex-1 h-6 bg-gray-100 rounded-lg overflow-hidden">
+                      <span className="w-16 shrink-0 text-sm font-semibold text-ink-soft">{m.month_label}</span>
+                      <div className="flex-1 h-6 bg-mist rounded-lg overflow-hidden">
                         <div
                           className={`h-full rounded-lg transition-all ${barColor}`}
                           style={{ width: `${Math.max(2, Math.min(100, acc))}%` }}
                         />
                       </div>
-                      <span className="w-24 shrink-0 text-right text-sm font-bold text-gray-900">{acc}%</span>
-                      <span className="hidden sm:block w-28 shrink-0 text-right text-xs text-gray-400">
+                      <span className="w-24 shrink-0 text-right text-sm font-bold text-ink">{acc}%</span>
+                      <span className="hidden sm:block w-28 shrink-0 text-right text-xs text-ink-soft">
                         {m.total_attempts} attempt{m.total_attempts !== 1 ? "s" : ""}
                       </span>
-                      <ChevronDown className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${isSelected ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`w-4 h-4 shrink-0 text-ink-soft transition-transform ${isSelected ? "rotate-180" : ""}`} />
                     </button>
                     {isSelected && (
-                      <div className="mt-2 mb-1 ml-2 mr-1 rounded-xl border border-gray-100 bg-gray-50/60 p-3">
+                      <div className="mt-2 mb-1 ml-2 mr-1 rounded-xl border border-line bg-mist/60 p-3">
                         {drillLoading ? (
-                          <div className="flex items-center gap-2 py-3 text-sm text-gray-500">
-                            <span className="w-4 h-4 border-2 border-gray-300 border-t-primary rounded-full animate-spin" />
+                          <div className="flex items-center gap-2 py-3 text-sm text-ink-soft">
+                            <span className="w-4 h-4 border-2 border-line border-t-primary rounded-full animate-spin" />
                             Loading attempts…
                           </div>
                         ) : drillError ? (
                           <div className="py-3 text-sm">
-                            <p className="text-red-600 font-medium">{drillError}</p>
+                            <p className="text-destructive font-medium">{drillError}</p>
                             <button
                               type="button"
                               onClick={() => void openMonth(m.month)}
@@ -448,9 +448,9 @@ export default function QuizPerformancePage() {
                             </button>
                           </div>
                         ) : drillAttempts.length === 0 ? (
-                          <p className="py-3 text-sm text-gray-500">No quiz attempts recorded for {m.month_label}.</p>
+                          <p className="py-3 text-sm text-ink-soft">No quiz attempts recorded for {m.month_label}.</p>
                         ) : (
-                          <ul className="divide-y divide-gray-200/70">
+                          <ul className="divide-y divide-line">
                             {drillAttempts.map((a) => (
                               <li key={a.attempt_id}>
                                 <Link
@@ -459,21 +459,21 @@ export default function QuizPerformancePage() {
                                 >
                                   <span
                                     className={`w-11 shrink-0 text-center text-xs font-extrabold rounded-md px-1.5 py-1 ${
-                                      a.passed ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"
+                                      a.passed ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"
                                     }`}
                                   >
                                     {Math.round(a.score)}%
                                   </span>
                                   <span className="flex-1 min-w-0">
-                                    <span className="block text-sm font-semibold text-gray-900 truncate group-hover:text-primary transition-colors">
+                                    <span className="block text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">
                                       {a.exam_title}
                                     </span>
-                                    <span className="block text-xs text-gray-400">
+                                    <span className="block text-xs text-ink-soft">
                                       {formatDate(a.date)}
                                       {a.mode ? ` · ${a.mode}` : ""} · {a.correct}/{a.total} correct
                                     </span>
                                   </span>
-                                  <ChevronRight className="w-4 h-4 shrink-0 text-gray-300 group-hover:text-primary transition-colors" />
+                                  <ChevronRight className="w-4 h-4 shrink-0 text-line group-hover:text-primary transition-colors" />
                                 </Link>
                               </li>
                             ))}
@@ -489,24 +489,24 @@ export default function QuizPerformancePage() {
         )}
 
         {/* XP earned per day — last 14 days */}
-        <section className="mb-8 bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+        <section className="mb-8 bg-white rounded-2xl border border-line p-6">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-gold/15 text-gold-deep flex items-center justify-center">
                 <Zap className="w-4 h-4" />
               </span>
               XP Per Day
             </h2>
-            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+            <span className="text-[11px] font-semibold text-ink-soft">
               last 14 days · {xpLast14d} XP total
             </span>
           </div>
 
           {xpLast14d === 0 ? (
             <div className="text-center py-12">
-              <Zap className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-lg font-semibold text-gray-600">No XP in the last 14 days</p>
-              <p className="text-sm text-gray-500 mt-1">
+              <Zap className="w-10 h-10 text-line mx-auto mb-3" />
+              <p className="text-lg font-semibold text-ink-soft">No XP in the last 14 days</p>
+              <p className="text-sm text-ink-soft mt-1">
                 Play a quiz to start earning XP — your daily totals will appear here.
               </p>
             </div>
@@ -520,14 +520,14 @@ export default function QuizPerformancePage() {
                     className="group relative flex-1 flex flex-col items-center justify-end"
                     title={`${day.label}: ${day.xp} XP`}
                   >
-                    <div className="absolute bottom-full mb-1 hidden group-hover:block bg-gray-900 text-white text-[10px] rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+                    <div className="absolute bottom-full mb-1 hidden group-hover:block bg-ink text-white text-[10px] rounded px-1.5 py-0.5 whitespace-nowrap z-10">
                       {day.xp} XP
                     </div>
                     <div
-                      className={`w-full max-w-8 rounded-t-md transition-all ${day.xp > 0 ? "bg-amber-400" : "bg-gray-200"}`}
+                      className={`w-full max-w-8 rounded-t-md transition-all ${day.xp > 0 ? "bg-gold" : "bg-line"}`}
                       style={{ height: `${day.xp > 0 ? height : 3}%` }}
                     />
-                    <span className="text-[9px] text-gray-400 mt-1 truncate w-full text-center">
+                    <span className="text-[9px] text-ink-soft mt-1 truncate w-full text-center">
                       {day.date.toLocaleDateString(undefined, { weekday: "short" })}
                     </span>
                   </div>
@@ -538,32 +538,32 @@ export default function QuizPerformancePage() {
         </section>
 
         {/* XP history */}
-        <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+        <section className="bg-white rounded-2xl border border-line p-6">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-gold/15 text-gold-deep flex items-center justify-center">
                 <Award className="w-4 h-4" />
               </span>
               XP History
             </h2>
-            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">newest first</span>
+            <span className="text-[11px] font-semibold text-ink-soft">newest first</span>
           </div>
 
           {xpHistory.length === 0 ? (
             <div className="text-center py-12">
-              <Award className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-lg font-semibold text-gray-600">No XP earned yet</p>
-              <p className="text-sm text-gray-500 mt-1">
+              <Award className="w-10 h-10 text-line mx-auto mb-3" />
+              <p className="text-lg font-semibold text-ink-soft">No XP earned yet</p>
+              <p className="text-sm text-ink-soft mt-1">
                 Answer questions correctly in quizzes to earn XP and climb the leaderboard.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-line">
               {xpHistory.map((item) => (
                 <li key={item.id} className="flex items-start gap-3 py-3.5">
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      item.source_type === "STREAK_MILESTONE" ? "bg-orange-500/10 text-orange-500" : "bg-primary/10 text-primary"
+                      item.source_type === "STREAK_MILESTONE" ? "bg-gold/15 text-gold-deep" : "bg-primary/10 text-primary"
                     }`}
                   >
                     {item.source_type === "STREAK_MILESTONE" ? (
@@ -573,15 +573,15 @@ export default function QuizPerformancePage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900 text-sm truncate">
+                    <p className="font-semibold text-ink text-sm truncate">
                       {item.description || item.exam?.title || (item.source_type === "STREAK_MILESTONE" ? "Streak milestone" : "Quiz answer")}
                     </p>
-                    <p className="text-xs text-gray-500 flex items-center gap-1">
+                    <p className="text-xs text-ink-soft flex items-center gap-1">
                       <Calendar className="w-3 h-3" /> {formatDate(item.created_at)}
-                      {item.league && <span className="text-gray-400">· {item.league.name}</span>}
+                      {item.league && <span className="text-ink-soft">· {item.league.name}</span>}
                     </p>
                   </div>
-                  <span className="text-sm font-extrabold text-amber-600 shrink-0">+{item.xp_amount} XP</span>
+                  <span className="text-sm font-extrabold text-gold-deep shrink-0">+{item.xp_amount} XP</span>
                 </li>
               ))}
             </ul>

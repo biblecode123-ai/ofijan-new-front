@@ -127,10 +127,10 @@ export default function QuizDetailsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <main className="min-h-screen bg-mist flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">Loading quiz…</p>
+          <p className="text-ink-soft text-sm">Loading quiz…</p>
         </div>
       </main>
     );
@@ -138,14 +138,14 @@ export default function QuizDetailsPage() {
 
   if (quiz === "unavailable" || !quiz) {
     return (
-      <main className="min-h-screen bg-gray-50">
+      <main className="min-h-screen bg-mist">
         <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-          <Clock className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <h1 className="text-2xl font-extrabold text-gray-900 mb-2">Quiz Not Available</h1>
-          <p className="text-gray-500 text-sm mb-2">
+          <Clock className="w-12 h-12 text-line mx-auto mb-4" />
+          <h1 className="font-display text-2xl font-bold text-ink mb-2">Quiz Not Available</h1>
+          <p className="text-ink-soft text-sm mb-2">
             {error ?? "This quiz is outside its availability window or has not been published yet."}
           </p>
-          <p className="text-gray-400 text-xs mb-6">Each quiz opens for a limited 24-hour window — check back when a new challenge goes live.</p>
+          <p className="text-ink-soft text-xs mb-6">Each quiz opens for a limited 24-hour window — check back when a new challenge goes live.</p>
           <Link
             href="/quizzes"
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all"
@@ -162,28 +162,36 @@ export default function QuizDetailsPage() {
   const inProgress = attemptState !== "none" && attemptState !== null && attemptState?.status === "in_progress";
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-mist">
       <div className="max-w-3xl mx-auto px-4 py-10">
         <Link
           href="/quizzes"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-primary transition-colors mb-6"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-primary transition-colors mb-6"
         >
           <ChevronLeft className="w-4 h-4" /> All Quizzes
         </Link>
 
-        <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-          {/* Hero */}
-          <div className="bg-gradient-to-br from-primary to-primary-dark px-6 md:px-8 py-8 text-white">
-            <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-3">
-              <Trophy className="w-3.5 h-3.5" /> Quiz #{quiz.id.slice(0, 4).toUpperCase()}
+        <div className="bg-white rounded-2xl border border-line overflow-hidden">
+          {/* Hero — exam-paper grid on royal purple */}
+          <div className="relative bg-primary px-6 md:px-8 py-8 text-white overflow-hidden">
+            <div
+              className="absolute inset-0 opacity-[0.12]"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+                backgroundSize: "44px 44px",
+              }}
+              aria-hidden="true"
+            />
+            <div className="relative">
+            <h1 className="font-display text-2xl md:text-3xl font-bold leading-tight mb-2">{quiz.title}</h1>
+            {quiz.description && <p className="text-white/75 text-sm">{quiz.description}</p>}
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold leading-tight mb-2">{quiz.title}</h1>
-            {quiz.description && <p className="text-white/70 text-sm">{quiz.description}</p>}
           </div>
 
           <div className="p-6 md:p-8">
             {error && (
-              <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center gap-2">
+              <div className="mb-6 px-4 py-3 bg-destructive/5 border border-destructive/20 text-destructive text-sm rounded-xl flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
               </div>
             )}
@@ -197,16 +205,16 @@ export default function QuizDetailsPage() {
                 icon={<Clock className="w-4 h-4 text-primary" />}
                 label="Availability"
                 value={expired ? "Closed" : isExamTable ? "Always open" : formatCountdown(availability ?? 0)}
-                valueClass={expired ? "text-red-600" : "text-emerald-600"}
+                valueClass={expired ? "text-destructive" : "text-primary"}
               />
             </div>
 
             {/* Rules */}
-            <div className="bg-gray-50 rounded-2xl border border-gray-100 p-5 mb-8">
-              <h2 className="font-bold text-gray-900 mb-3 flex items-center gap-2">
+            <div className="bg-mist rounded-2xl border border-line p-5 mb-8">
+              <h2 className="font-bold text-ink mb-3 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-primary" /> Rules
               </h2>
-              <ul className="space-y-2 text-sm text-gray-600">
+              <ul className="space-y-2 text-sm text-ink-soft">
                 <li className="flex gap-2"><span className="text-primary font-bold">•</span> You can attempt this quiz once.</li>
                 <li className="flex gap-2"><span className="text-primary font-bold">•</span> Each correct answer earns points.</li>
                 <li className="flex gap-2"><span className="text-primary font-bold">•</span> Incorrect answers do not earn points.</li>
@@ -222,7 +230,7 @@ export default function QuizDetailsPage() {
               {!isLoggedIn && !authLoading ? (
                 <Link
                   href={`/login?redirect=${encodeURIComponent(`/quizzes/${quiz.id}`)}`}
-                  className="flex-1 py-3.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 py-3.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all flex items-center justify-center gap-2"
                 >
                   <LogIn className="w-4 h-4" /> Log in to start
                 </Link>
@@ -231,14 +239,14 @@ export default function QuizDetailsPage() {
                   {completed ? (
                     <Link
                       href={attemptState ? `/attempts/${attemptState.id}/result` : "/quizzes"}
-                      className="flex-1 py-3.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2"
+                      className="flex-1 py-3.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all flex items-center justify-center gap-2"
                     >
                       <CheckCircle2 className="w-4 h-4" /> You already completed this quiz — View Result
                     </Link>
                   ) : inProgress && attemptState ? (
                     <Link
                       href={`/attempts/${attemptState.id}`}
-                      className="flex-1 py-3.5 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-2xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2"
+                      className="flex-1 py-3.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all flex items-center justify-center gap-2"
                     >
                       <Play className="w-4 h-4" /> Resume Attempt
                     </Link>
@@ -246,10 +254,10 @@ export default function QuizDetailsPage() {
                     <button
                       onClick={() => void startQuiz()}
                       disabled={expired || starting}
-                      className={`flex-1 py-3.5 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                      className={`flex-1 py-3.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
                         expired
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                          : "bg-gradient-to-r from-primary to-primary-dark text-white hover:shadow-lg hover:shadow-primary/25 disabled:opacity-60"
+                          ? "bg-mist text-ink-soft cursor-not-allowed"
+                          : "bg-primary text-white hover:bg-primary-dark disabled:opacity-60"
                       }`}
                     >
                       {starting ? (
@@ -266,7 +274,7 @@ export default function QuizDetailsPage() {
             </div>
 
             {expired && (
-              <p className="text-[11px] text-gray-400 text-center mt-3">
+              <p className="text-[11px] text-ink-soft text-center mt-3">
                 The 24-hour availability window for this quiz has closed.
               </p>
             )}
@@ -279,12 +287,12 @@ export default function QuizDetailsPage() {
 
 function Fact({ icon, label, value, valueClass }: { icon: React.ReactNode; label: string; value: string; valueClass?: string }) {
   return (
-    <div className="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+    <div className="bg-mist rounded-2xl p-3.5 border border-line">
       <div className="flex items-center gap-1.5 mb-1">
         {icon}
-        <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">{label}</div>
+        <div className="text-xs text-ink-soft font-semibold">{label}</div>
       </div>
-      <div className={`font-bold text-gray-900 text-sm tabular-nums truncate ${valueClass ?? ""}`}>{value}</div>
+      <div className={`font-bold text-ink text-sm tabular-nums truncate ${valueClass ?? ""}`}>{value}</div>
     </div>
   );
 }

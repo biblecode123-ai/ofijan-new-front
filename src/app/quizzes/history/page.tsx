@@ -59,14 +59,14 @@ export default function QuizHistoryPage() {
 
   if (loading && !data) {
     return (
-      <main className="min-h-screen bg-gray-50">
+      <main className="min-h-screen bg-mist">
         <div className="max-w-4xl mx-auto px-4 py-10">
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">Quiz History</h1>
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-ink mb-8">Quiz History</h1>
           <div className="space-y-3">
             {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100 animate-pulse">
-                <div className="h-4 w-1/3 bg-gray-200 rounded mb-3" />
-                <div className="h-3 w-1/2 bg-gray-200 rounded" />
+              <div key={i} className="bg-white rounded-2xl p-5 border border-line animate-pulse">
+                <div className="h-4 w-1/3 bg-mist rounded mb-3" />
+                <div className="h-3 w-1/2 bg-mist rounded" />
               </div>
             ))}
           </div>
@@ -76,32 +76,32 @@ export default function QuizHistoryPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-mist">
       <div className="max-w-4xl mx-auto px-4 py-10">
         <div className="flex items-center justify-between mb-2">
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-ink flex items-center gap-2">
             <HistoryIcon className="w-7 h-7 text-primary" /> Quiz History
           </h1>
           <Link
             href="/quizzes"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-primary transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-primary transition-colors"
           >
             <ChevronLeft className="w-4 h-4" /> Back to Quizzes
           </Link>
         </div>
-        <p className="text-sm text-gray-500 mb-8">Every completed quiz attempt, newest first.</p>
+        <p className="text-sm text-ink-soft mb-8">Every completed quiz attempt, newest first.</p>
 
         {error && (
-          <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center gap-2">
+          <div className="mb-6 px-4 py-3 bg-destructive/5 border border-destructive/20 text-destructive text-sm rounded-xl flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
           </div>
         )}
 
         {!data || data.history.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 border border-dashed border-gray-300 text-center">
-            <HistoryIcon className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-600 font-medium mb-1">No quiz history yet</p>
-            <p className="text-sm text-gray-400 mb-5">Complete a quiz and it will show up here.</p>
+          <div className="bg-white rounded-2xl p-12 border border-dashed border-line text-center">
+            <HistoryIcon className="w-12 h-12 text-line mx-auto mb-3" />
+            <p className="text-ink font-medium mb-1">No quiz history yet</p>
+            <p className="text-sm text-ink-soft mb-5">Complete a quiz and it will show up here.</p>
             <Link
               href="/quizzes"
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all"
@@ -111,11 +111,11 @@ export default function QuizHistoryPage() {
           </div>
         ) : (
           <>
-            <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-2xl border border-line overflow-hidden">
               {/* Desktop table */}
               <table className="hidden md:table w-full">
                 <thead>
-                  <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
+                  <tr className="text-left text-xs text-ink-soft border-b border-line bg-mist">
                     <th className="px-5 py-3.5 font-semibold">Quiz</th>
                     <th className="px-4 py-3.5 font-semibold text-right">Score</th>
                     <th className="px-4 py-3.5 font-semibold text-right">Accuracy</th>
@@ -126,26 +126,26 @@ export default function QuizHistoryPage() {
                 </thead>
                 <tbody>
                   {data.history.map(row => (
-                    <tr key={row.attempt_id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 transition-colors">
+                    <tr key={row.attempt_id} className="border-b border-line last:border-0 hover:bg-mist transition-colors">
                       <td className="px-5 py-4">
-                        <div className="font-bold text-gray-900 text-sm truncate max-w-[220px]">{row.quiz_title || "Quiz"}</div>
-                        <div className="text-[11px] text-gray-400 mt-0.5">{row.total_questions} questions</div>
+                        <div className="font-bold text-ink text-sm truncate max-w-[220px]">{row.quiz_title || "Quiz"}</div>
+                        <div className="text-[11px] text-ink-soft mt-0.5">{row.total_questions} questions</div>
                       </td>
                       <td className="px-4 py-4 text-right">
-                        <span className="font-bold text-gray-900 tabular-nums">{row.score}</span>
-                        <span className="text-gray-400 text-xs"> / {row.total_questions}</span>
+                        <span className="font-bold text-ink tabular-nums">{row.score}</span>
+                        <span className="text-ink-soft text-xs"> / {row.total_questions}</span>
                       </td>
                       <td className="px-4 py-4 text-right">
                         <span className={`inline-flex items-center gap-1 font-bold text-sm tabular-nums ${
-                          row.percentage >= 50 ? "text-emerald-600" : "text-red-500"
+                          row.percentage >= 50 ? "text-primary" : "text-destructive"
                         }`}>
                           <CheckCircle2 className="w-3.5 h-3.5" /> {row.percentage}%
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-right text-sm text-gray-600 tabular-nums">
+                      <td className="px-4 py-4 text-right text-sm text-ink-soft tabular-nums">
                         {formatDuration(row.time_used_seconds)}
                       </td>
-                      <td className="px-4 py-4 text-right text-sm text-gray-500 whitespace-nowrap">
+                      <td className="px-4 py-4 text-right text-sm text-ink-soft whitespace-nowrap">
                         {formatDate(row.submitted_at)}
                       </td>
                       <td className="px-5 py-4 text-right">
@@ -162,16 +162,16 @@ export default function QuizHistoryPage() {
               </table>
 
               {/* Mobile cards */}
-              <div className="md:hidden divide-y divide-gray-50">
+              <div className="md:hidden divide-y divide-line">
                 {data.history.map(row => (
-                  <Link key={row.attempt_id} href={`/attempts/${row.attempt_id}/result`} className="block p-5 hover:bg-gray-50/60 transition-colors">
+                  <Link key={row.attempt_id} href={`/attempts/${row.attempt_id}/result`} className="block p-5 hover:bg-mist transition-colors">
                     <div className="flex items-center justify-between gap-3 mb-2">
-                      <p className="font-bold text-gray-900 text-sm truncate">{row.quiz_title || "Quiz"}</p>
-                      <ChevronRight className="w-4 h-4 text-gray-300 flex-shrink-0" />
+                      <p className="font-bold text-ink text-sm truncate">{row.quiz_title || "Quiz"}</p>
+                      <ChevronRight className="w-4 h-4 text-line flex-shrink-0" />
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-gray-500">
-                      <span className="font-bold text-gray-900">{row.score} / {row.total_questions}</span>
-                      <span className={row.percentage >= 50 ? "text-emerald-600 font-bold" : "text-red-500 font-bold"}>{row.percentage}%</span>
+                    <div className="flex items-center gap-3 text-xs text-ink-soft">
+                      <span className="font-bold text-ink">{row.score} / {row.total_questions}</span>
+                      <span className={row.percentage >= 50 ? "text-primary font-bold" : "text-destructive font-bold"}>{row.percentage}%</span>
                       <span className="tabular-nums">{formatDuration(row.time_used_seconds)}</span>
                       <span className="ml-auto whitespace-nowrap">{formatDate(row.submitted_at)}</span>
                     </div>
@@ -186,17 +186,17 @@ export default function QuizHistoryPage() {
                 <button
                   onClick={() => goTo(data.meta.current_page - 1)}
                   disabled={data.meta.current_page <= 1}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl hover:border-primary/40 hover:text-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-line text-ink text-sm font-bold rounded-xl hover:border-primary/40 hover:text-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft className="w-4 h-4" /> Previous
                 </button>
-                <span className="text-xs font-semibold text-gray-500 tabular-nums">
+                <span className="text-xs font-semibold text-ink-soft tabular-nums">
                   Page {data.meta.current_page} of {data.meta.last_page} · {data.meta.total} attempts
                 </span>
                 <button
                   onClick={() => goTo(data.meta.current_page + 1)}
                   disabled={data.meta.current_page >= data.meta.last_page}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl hover:border-primary/40 hover:text-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white border border-line text-ink text-sm font-bold rounded-xl hover:border-primary/40 hover:text-primary transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Next <ChevronRight className="w-4 h-4" />
                 </button>

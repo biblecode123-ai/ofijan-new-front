@@ -250,77 +250,25 @@ export default function LoginPage() {
   }
 
   return (
-    // Main Container: Clean white background with smart design - optimized for 14-inch screens
-    <div className="min-h-screen bg-gradient-to-br from-white via-slate-50 to-blue-50 text-gray-900 flex items-start md:items-center justify-center overflow-hidden relative pt-0 md:pt-0 px-2 pb-0 md:px-4 md:pb-4 lg:px-8 lg:pb-8 border-t-4 border-t-yellow-500">
-      
-      {/* Animated gradient orbs */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-indigo-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000" />
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-cyan-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000" />
+    // Main container: quiet violet-tinted canvas, content does the talking
+    <div className="min-h-screen bg-mist text-ink flex items-start md:items-center justify-center overflow-hidden relative pt-0 md:pt-0 px-2 pb-0 md:px-4 md:pb-4 lg:px-8 lg:pb-8">
+
+      {/* Quiet violet-tinted background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
       </div>
-      
-      {/* Subtle grid pattern */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px)] bg-[size:40px_40px]" />
-      
-      {/* Logo Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 grid-rows-4 md:grid-rows-6 lg:grid-rows-8 w-full h-full">
-          {[...Array(64)].map((_, i) => {
-            const sizes = ['w-10 h-10 md:w-14 h-14 lg:w-18 h-18', 'w-12 h-12 md:w-16 h-16 lg:w-20 h-20', 'w-14 h-14 md:w-18 h-18 lg:w-22 h-22'];
-            const size = sizes[i % sizes.length];
-            const opacities = ['opacity-40', 'opacity-60', 'opacity-80'];
-            const opacity = opacities[i % opacities.length];
-            return (
-              <div key={i} className="flex items-center justify-center">
-                <Image 
-                  src="/images/olml.png" 
-                  alt="Ofijan Logo Background" 
-                  width={48}
-                  height={48}
-                  className={`${size} object-contain ${opacity}`}
-                  style={{
-                    animation: 'float 6s ease-in-out infinite',
-                    animationDelay: `${(i * 0.15)}s`
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
-        <style>{`
-          @keyframes float {
-            0%, 100% {
-              transform: translateY(0px) rotate(0deg);
-              opacity: 0.3;
-            }
-            50% {
-              transform: translateY(-10px) rotate(5deg);
-              opacity: 0.6;
-            }
-          }
-          @keyframes blob {
-            0%, 100% {
-              transform: translate(0px, 0px) scale(1);
-            }
-            33% {
-              transform: translate(30px, -50px) scale(1.1);
-            }
-            66% {
-              transform: translate(-20px, 20px) scale(0.9);
-            }
-          }
-          .animate-blob {
-            animation: blob 7s infinite;
-          }
-          .animation-delay-2000 {
-            animation-delay: 2s;
-          }
-          .animation-delay-4000 {
-            animation-delay: 4s;
-          }
-        `}</style>
-      </div>
+
+      {/* Exam-paper grid — the motif carried through the app */}
+      <div
+        className="absolute inset-0 opacity-[0.05] pointer-events-none"
+        style={{
+          backgroundImage:
+            "linear-gradient(var(--primary) 1px, transparent 1px), linear-gradient(90deg, var(--primary) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+        }}
+        aria-hidden="true"
+      />
 
       {/* Content Grid: Responsive sizing with glassmorphism - optimized for 14-inch screens */}
       <div className="w-full max-w-6xl lg:max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 lg:gap-16 items-center">
@@ -328,7 +276,7 @@ export default function LoginPage() {
         {/* --- LEFT PANEL: Branding with enhanced design - visible on 14-inch screens --- */}
         <div className="hidden lg:flex flex-col items-center lg:items-start text-center lg:text-left gap-6 p-6 lg:p-8">
           <Link href="/" className="inline-flex items-center gap-3 lg:gap-4 group">
-            <div className="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl group-hover:shadow-blue-200 group-hover:scale-105 transition-all duration-500">
+            <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl flex items-center justify-center bg-white border border-line">
                  <Image
                   src="/images/olml.png"
                   alt="Ofijan Logo"
@@ -339,42 +287,42 @@ export default function LoginPage() {
                 />
             </div>
             <div>
-              <span className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent group-hover:from-indigo-600 group-hover:to-blue-600 transition-all duration-500">Ofijan</span>
-              <p className="text-xs md:text-sm text-gray-500 mt-1 tracking-widest uppercase">Learning Platform</p>
+              <span className="font-display text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-ink">Ofijan</span>
+              <p className="text-xs md:text-sm text-ink-soft mt-1">Exam preparation for Ethiopia</p>
             </div>
           </Link>
 
           <div className="space-y-4 max-w-lg">
-            <h3 className="text-2xl md:text-3xl lg:text-3xl font-bold leading-tight text-gray-900">
-              Welcome back to your learning journey
-            </h3>
-            <p className="text-base md:text-lg text-gray-600 leading-relaxed">
-              Access your personalized dashboard, track your progress, and continue your educational experience with our smart learning platform.
+            <h2 className="font-display text-2xl md:text-3xl lg:text-3xl font-bold leading-tight text-ink">
+              Welcome back — your next exam is waiting
+            </h2>
+            <p className="text-base md:text-lg text-ink-soft leading-relaxed">
+              Pick up where you left off: timed practice, instant feedback, and progress tracking across every exam category.
             </p>
-            <div className="flex gap-4 pt-4">
-              <div className="flex items-center gap-2 text-gray-500">
-                <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                <span className="text-sm">AI-Powered</span>
-              </div>
-              <div className="flex items-center gap-2 text-gray-500">
-                <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" style={{ animationDelay: '0.5s' }} />
-                <span className="text-sm">Smart Analytics</span>
-              </div>
-              <div className="flex items-center gap-2 text-gray-500">
-                <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" style={{ animationDelay: '1s' }} />
-                <span className="text-sm">Personalized</span>
-              </div>
-            </div>
+            <ul className="space-y-2.5 pt-2 text-sm text-ink-soft">
+              <li className="flex items-center gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
+                Exit exams, GAT, COC and department mocks
+              </li>
+              <li className="flex items-center gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
+                Timed modes that mirror the real exam
+              </li>
+              <li className="flex items-center gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
+                Quizzes and leagues that make practice a habit
+              </li>
+            </ul>
           </div>
         </div>
 
         {/* --- RIGHT PANEL: The Login Card with enhanced design - optimized for 14-inch screens --- */}
-        <div className="bg-white md:rounded-2xl lg:rounded-3xl pl-4 pr-4 md:pl-6 md:pr-8 lg:pl-10 lg:pr-12 pt-3 md:pt-4 lg:pt-6 pb-3 shadow-2xl shadow-blue-100/50 border border-blue-100 w-full max-w-md md:max-w-lg lg:max-w-none mx-auto">
+        <div className="bg-white md:rounded-2xl lg:rounded-2xl pl-4 pr-4 md:pl-6 md:pr-8 lg:pl-10 lg:pr-12 pt-3 md:pt-4 lg:pt-6 pb-3 border border-line w-full max-w-md md:max-w-lg lg:max-w-none mx-auto">
 
           <div className="text-center mb-3 md:mb-4">
             {/* Mobile: Show logo and welcome text */}
             <div className="md:hidden flex flex-col items-center gap-3 mb-4">
-              <div className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-white border border-blue-100 shadow-xl">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-white border border-line">
                 <Image
                   src="/images/olml.png"
                   alt="Ofijan Logo"
@@ -385,43 +333,43 @@ export default function LoginPage() {
                 />
               </div>
               <div className="text-center">
-                <h3 className="text-xl lg:text-2xl font-bold text-gray-900 mb-1">Welcome back</h3>
-                <p className="text-xs text-gray-600">Sign in to access your smart dashboard</p>
+                <h2 className="font-display text-xl lg:text-2xl font-bold text-ink mb-1">Welcome back</h2>
+                <p className="text-xs text-ink-soft">Sign in to continue preparing</p>
               </div>
             </div>
 
             {/* Desktop/Tablet: Show sign in heading */}
-            <h2 className="hidden md:block text-lg md:text-xl lg:text-2xl font-bold text-gray-900 mb-1">Sign in to your account</h2>
-            <p className="hidden md:block text-xs text-gray-500">Enter your credentials to continue</p>
+            <h2 className="hidden md:block font-display text-lg md:text-xl lg:text-2xl font-bold text-ink mb-1">Sign in to your account</h2>
+            <p className="hidden md:block text-xs text-ink-soft">Enter your credentials to continue</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
             {googleError && (
-              <div className="rounded-xl bg-red-50 border border-red-200 p-3 md:p-4 text-xs md:text-sm text-red-600 flex items-center gap-3">
+              <div className="rounded-xl bg-destructive/5 border border-destructive/20 p-3 md:p-4 text-xs md:text-sm text-destructive flex items-center gap-3">
                 <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
                 <span className="font-medium">{googleError}</span>
               </div>
             )}
 
             {error && (
-              <div className="rounded-xl bg-red-50 border border-red-200 p-3 md:p-4 text-xs md:text-sm text-red-600 flex items-center gap-3">
+              <div className="rounded-xl bg-destructive/5 border border-destructive/20 p-3 md:p-4 text-xs md:text-sm text-destructive flex items-center gap-3">
                 <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
                 <span className="font-medium">{error}</span>
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-medium text-gray-700">
+              <label htmlFor="email" className="text-xs font-semibold text-ink">
                 Email address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-xs"
+                  className="w-full pl-10 pr-3 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
@@ -431,21 +379,21 @@ export default function LoginPage() {
 
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label htmlFor="password" className="text-xs font-medium text-gray-700">
-                  Password
-                </label>
-                <Link href="/forgot-password" className="text-xs text-blue-600 hover:text-blue-700 transition-colors font-medium">
+              <label htmlFor="password" className="text-xs font-semibold text-ink">
+                Password
+              </label>
+                <Link href="/forgot-password" className="text-xs text-primary hover:text-primary-dark transition-colors font-semibold">
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900 placeholder-gray-400 transition-all duration-300 text-xs"
+                  className="w-full pl-10 pr-10 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"
@@ -453,10 +401,10 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-ink-soft hover:text-ink transition-colors"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
             </div>
@@ -471,17 +419,17 @@ export default function LoginPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <div className="w-4 h-4 border-2 border-gray-300 rounded-lg bg-white peer-checked:bg-blue-600 peer-checked:border-blue-600 transition-all" />
+                  <div className="w-4 h-4 border-2 border-line rounded-md bg-white peer-checked:bg-primary peer-checked:border-primary transition-all" />
                   <CheckCircle className="absolute inset-0 w-4 h-4 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
                 </div>
-                <span className="text-xs text-gray-600">Remember me</span>
+                <span className="text-xs text-ink-soft">Remember me</span>
               </label>
             </div>
 
             <button
               type="submit"
               disabled={isLoading || !email || !password}
-              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-semibold text-xs shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:shadow-blue-500/40 hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isLoading ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -495,10 +443,10 @@ export default function LoginPage() {
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200" />
+                <div className="w-full border-t border-line" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white text-gray-400">Or continue with</span>
+                <span className="px-3 bg-white text-ink-soft">Or continue with</span>
               </div>
             </div>
 
@@ -506,10 +454,10 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isGoogleLoading}
-              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-semibold text-xs shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white border border-line hover:border-primary/40 text-ink rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isGoogleLoading ? (
-                <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-line border-t-primary rounded-full animate-spin" />
               ) : (
                 <>
                   <div className="w-4 h-4 flex items-center justify-center">
@@ -526,10 +474,10 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-3 pt-3 border-t border-gray-200">
-            <p className="text-center text-xs text-gray-600">
+          <div className="mt-3 pt-3 border-t border-line">
+            <p className="text-center text-xs text-ink-soft">
               Don&apos;t have an account?{' '}
-              <Link href="/register" className="text-blue-600 font-semibold hover:text-blue-700 transition-colors">
+              <Link href="/register" className="text-primary font-semibold hover:text-primary-dark transition-colors">
                 Sign up for free
               </Link>
             </p>
