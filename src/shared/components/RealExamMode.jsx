@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { fetchAPI } from '@shared/lib/apiClient';
+import ProtectedContent from '@shared/components/ProtectedContent';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 /**
  * RealExamMode - server-authoritative high-control exam experience.
@@ -62,6 +64,8 @@ function remainingFrom(expiresAt, serverTime) {
 }
 
 export default function RealExamMode({ examId }) {
+  const { user } = useAuth();
+
   /* lifecycle: password -> loading -> active -> locked -> submitted */
   const [phase, setPhase] = useState('password');
   const [error, setError] = useState('');
@@ -259,11 +263,9 @@ export default function RealExamMode({ examId }) {
     const onFullscreen = () => {
       if (!document.fullscreenElement) reportViolation('FULLSCREEN_EXITED');
     };
-    const blocked = (e) => {
-      e.preventDefault();
-      if (e.type === 'contextmenu') reportViolation('RIGHT_CLICK_ATTEMPT');
-      else reportViolation(e.type === 'paste' ? 'PASTE_ATTEMPT' : 'COPY_ATTEMPT');
-    };
+    // Copy/paste/right-click/screenshot/print blocking lives in the shared
+    // ProtectedContent wrapper (below) so the handlers exist exactly once —
+    // duplicated listeners would report each violation twice.
     const onKey = (e) => {
       if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase()))) {
         e.preventDefault();
@@ -274,10 +276,6 @@ export default function RealExamMode({ examId }) {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', onBlur);
     document.addEventListener('fullscreenchange', onFullscreen);
-    document.addEventListener('copy', blocked);
-    document.addEventListener('cut', blocked);
-    document.addEventListener('paste', blocked);
-    document.addEventListener('contextmenu', blocked);
     document.addEventListener('keydown', onKey);
 
     if (settings.fullscreen_required !== false && document.fullscreenEnabled) {
@@ -288,10 +286,6 @@ export default function RealExamMode({ examId }) {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('fullscreenchange', onFullscreen);
-      document.removeEventListener('copy', blocked);
-      document.removeEventListener('cut', blocked);
-      document.removeEventListener('paste', blocked);
-      document.removeEventListener('contextmenu', blocked);
       document.removeEventListener('keydown', onKey);
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     };
@@ -437,7 +431,33 @@ export default function RealExamMode({ examId }) {
   const seconds = timeLeft % 60;
   const q = questions[current];
 
+  // Identity shown on every watermark tile: name plus attempt id, so any
+  // screenshot of exam content is attributable to the account that took it.
+  const watermarkLabel = [user?.name || 'student', attemptId ? `attempt ${attemptId}` : null]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
+    <ProtectedContent
+      watermarkText={settings.watermark_enabled === false ? '' : (settings.watermark_text || 'OFIJAN PROTECTED EXAM')}
+      viewerLabel={watermarkLabel}
+      blurOnBlur
+      onViolation={(type) => {
+        if (
+          type === 'COPY_ATTEMPT' ||
+          type === 'CUT_ATTEMPT' ||
+          type === 'PASTE_ATTEMPT' ||
+          type === 'RIGHT_CLICK_ATTEMPT' ||
+          type === 'SCREENSHOT_ATTEMPT' ||
+          type === 'PRINT_ATTEMPT'
+        ) {
+          reportViolation(type);
+        } else if (type === 'FOCUS_LOSS') {
+          // RealExamMode's own listeners already report TAB_SWITCH / WINDOW_BLUR;
+          // skipping here prevents double-counting the same focus event.
+        }
+      }}
+    >
     <div className="min-h-screen bg-gray-50">
       {/* header: title + server-anchored clock */}
       <div className="bg-white border-b sticky top-0 z-10">
@@ -526,5 +546,6 @@ export default function RealExamMode({ examId }) {
         </div>
       </div>
     </div>
+    </ProtectedContent>
   );
 }
