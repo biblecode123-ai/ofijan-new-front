@@ -3,13 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, FlaskConical, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, FlaskConical, RefreshCw, TrendingUp, Trophy } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
 import { examCategoryIconForSlug, isStudentFacingCategory, EXAM_CATEGORY_NAMES } from '@shared/lib/examCategories';
 import { departmentsStore } from '@shared/hooks/useDepartments';
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import SearchBar from '@shared/components/SearchBar';
+import { Skeleton } from '@shared/components/Skeleton';
+import { useAuth } from '@shared/contexts/AuthContext';
 
 const CATS_PER_PAGE = 9;
 const DEPTS_PER_PAGE = 12;
@@ -21,13 +23,21 @@ export default function StudentDashboard() {
   const [loading, setLoading] = useState(true);
   const [catPage, setCatPage] = useState(1);
   const [deptPage, setDeptPage] = useState(1);
+  const [stats, setStats] = useState({ examsTaken: 0, averageScore: 0, quizzesCompleted: 0 });
+  // Holds the pills on a shimmer until the performance overviews land, so
+  // authed users never see the zeros that precede the real numbers.
+  const [statsLoaded, setStatsLoaded] = useState(false);
+
+  const { user } = useAuth();
 
   const fetch = async () => {
     try {
-      const [catRes, deptRes, examRes] = await Promise.allSettled([
+      const [catRes, deptRes, examRes, overviewRes, quizRes] = await Promise.allSettled([
         examCategoriesStore.load(),
         departmentsStore.load(),
         apiClient.exam.listPublic(1),
+        apiClient.student.getPerformanceOverview(),
+        apiClient.student.getPerformanceOverview('quiz'),
       ]);
 
       if (catRes.status === 'fulfilled') {
@@ -42,10 +52,32 @@ export default function StudentDashboard() {
       if (examRes.status === 'fulfilled') {
         setFeaturedExams((examRes.value.data || []).slice(0, 8));
       }
+
+      // Personal stats — guests get a {success:false} stub from the client,
+      // and the authed endpoint aggregates the signed-in user's attempts.
+      if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.overview) {
+        const overview = overviewRes.value.data.overview;
+        setStats((s) => ({
+          ...s,
+          examsTaken: overview.total_attempts || 0,
+          averageScore: overview.overall_accuracy || 0,
+        }));
+      }
+      // Quizzes are counted scoped to quiz categories — the unscoped
+      // total_attempts counts every exam attempt, not just quizzes.
+      if (quizRes.status === 'fulfilled' && quizRes.value?.data?.overview) {
+        setStats((s) => ({
+          ...s,
+          quizzesCompleted: quizRes.value.data.overview.total_attempts || 0,
+        }));
+      }
     } catch (e) {
       console.warn('Dashboard fetch error:', e);
     } finally {
       setLoading(false);
+      // One flip, not per-stat: the two overview responses arrive together
+      // via Promise.allSettled, so there is nothing to gain from finer grain.
+      setStatsLoaded(true);
     }
   };
 
@@ -146,6 +178,40 @@ export default function StudentDashboard() {
         </section>
 
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 max-w-7xl mx-auto">
+
+          {/* Personal stats — only rendered for signed-in students. Pills keep
+              the row's exact height; only the number slot shimmers. */}
+          {user && (
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                {statsLoaded ? (
+                  <span className="text-sm font-bold text-ink">{stats.examsTaken}</span>
+                ) : (
+                  <Skeleton className="w-6 h-4 rounded bg-line" />
+                )}
+                <span className="text-sm text-ink-soft">Exams taken</span>
+              </div>
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
+                <Target className="w-4 h-4 text-primary" />
+                {statsLoaded ? (
+                  <span className="text-sm font-bold text-ink">{Math.round(stats.averageScore)}%</span>
+                ) : (
+                  <Skeleton className="w-10 h-4 rounded bg-line" />
+                )}
+                <span className="text-sm text-ink-soft">Avg score</span>
+              </div>
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
+                <Trophy className="w-4 h-4 text-primary" />
+                {statsLoaded ? (
+                  <span className="text-sm font-bold text-ink">{stats.quizzesCompleted}</span>
+                ) : (
+                  <Skeleton className="w-6 h-4 rounded bg-line" />
+                )}
+                <span className="text-sm text-ink-soft">Quizzes done</span>
+              </div>
+            </div>
+          )}
 
           {/* Quick stats */}
           <div className="flex flex-wrap items-center gap-3 mb-10">

@@ -1656,10 +1656,16 @@ export const apiClient = {
     /**
      * Get comprehensive student performance overview.
      * Aggregates performance across all attempts by course, topic, bloom level, etc.
+     * Optional category scope (slug) — e.g. 'quiz' counts only quiz attempts
+     * (includes legacy time-limited quiz slugs, mirroring the backend).
      */
-    getPerformanceOverview: async (): Promise<any> => {
+    getPerformanceOverview: async (category?: string): Promise<any> => {
       try {
-        const res = await fetchAPI('/student/performance/overview');
+        const res = await fetchAPI(
+          category
+            ? `/student/performance/overview?category=${encodeURIComponent(category)}`
+            : '/student/performance/overview',
+        );
         return res;
       } catch (e) {
         return { success: false, error: e instanceof Error ? e.message : String(e) };

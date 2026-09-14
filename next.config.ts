@@ -51,11 +51,6 @@ const nextConfig: NextConfig = {
     optimizeCss: true,
     optimizePackageImports: [
       "lucide-react",
-      "@radix-ui/react-dialog",
-      "@radix-ui/react-dropdown-menu",
-      "@radix-ui/react-tabs",
-      "recharts",
-      "framer-motion",
     ],
     staleTimes: {
       dynamic: 30,

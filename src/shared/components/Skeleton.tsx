@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@shared/components/ui/utils';
 
 interface SkeletonProps {
   className?: string;
@@ -6,7 +7,7 @@ interface SkeletonProps {
 
 export const Skeleton: React.FC<SkeletonProps> = ({ className }) => {
   return (
-    <div className={`animate-pulse bg-gray-200/20 rounded ${className}`} />
+    <div className={cn('animate-pulse bg-gray-200/20 rounded', className)} />
   );
 };
 

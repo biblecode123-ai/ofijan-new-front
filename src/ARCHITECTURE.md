@@ -4,9 +4,9 @@
 
 Three repositories work as one system:
 
-- **ofijan-backend** — Laravel API (auth, exams, payments, quizzes, leaderboards)
-- **ofijan-cms** — Admin/teacher CMS (Next.js)
-- **ofijan-new-front** — Student-facing app (Next.js)
+- **ofijan-backend** — Laravel API (auth, exams, payments, subscriptions, short notes, study plans)
+- **ofijan-cms** — Admin/encoder/teacher CMS (Next.js), writes through the same backend API
+- **ofijan-new-front** — Student-facing app (Next.js App Router)
 
 This document covers `ofijan-new-front`.
 
@@ -14,52 +14,69 @@ This document covers `ofijan-new-front`.
 
 ```
 src/
-├── app/                          # Next.js App Router pages
-│   ├── (public)/                 # Public routes (home, exams, login)
-│   ├── student/                  # Student-protected routes
-│   └── api/                      # Next.js API routes (proxy to backend)
+├── app/                          # Next.js App Router
+│   ├── page.tsx, exams/, ...     # Public routes (home, exams, quizzes, short-notes)
+│   ├── student/                  # Student routes — gated by StudentProtectedLayout
+│   │   ├── layout.tsx            # Auth gate; PUBLIC_SEGMENTS allowlist
+│   │   ├── exam/                 # page.tsx mounts the StudentDashboard (exam hub)
+│   │   │   └── [id]/             # Exam player routes (see "Exam System")
+│   │   ├── dashboard/            # Legacy route — redirects to /
+│   │   └── universities/         # Public segment — no auth required
+│   ├── exam/[id]/                # Public (guest) exam player
+│   └── api/                      # Next.js API proxy routes (e.g. /api/universities)
 │
 ├── apps/                         # Feature domains
-│   ├── exams/                    # Exam system (modes, categories, profiles)
+│   ├── exams/
 │   │   ├── pages/
-│   │   │   ├── ExamModeHandler   # Thin router → delegates to mode components
-│   │   │   ├── TestMode          # UI only (owns timer, submit, results)
-│   │   │   ├── GamingMode        # UI only (owns streak, game-over, 20s timer)
-│   │   │   └── StudyMode         # UI only (owns AI explanation, feedback)
-│   │   └── components/
-│   ├── home/                     # Home page, short notes, study plans
-│   ├── admin/                    # Admin dashboard (lazy-loaded charts)
-│   └── ...                       # Blog, scholarships, universities
+│   │   │   ├── ExamModeHandler   # Exam state machine (loading→instructions→active→completed)
+│   │   │   ├── ExamModeSelection # Mode picker (student + public variants)
+│   │   │   ├── StudentDashboard  # THE live student dashboard (single component)
+│   │   │   ├── CategoryExamsPage / DepartmentExamsPage / ExamsCategoriesPage
+│   │   │   └── PublicTestMode    # Guest exam experience
+│   │   ├── pages/student/        # Payment, profile, performance, premium surfaces
+│   │   └── pages/categories/     # Category landing pages
+│   ├── home/                     # Home page, short notes, study materials
+│   ├── universities/             # University explorer (list + detail)
+│   └── ...                       # blog, opportunities, scholarships, tutor-messages
 │
 ├── shared/                       # Cross-cutting concerns
 │   ├── lib/
 │   │   ├── apiClient.ts          # SINGLE API layer (all backend calls)
-│   │   ├── apiTypes.ts           # All TypeScript types for API responses
-│   │   ├── config.ts             # API_BASE_URL, API_BASE_URL_WITH_VERSION
-│   │   └── auth/                 # Auth utilities
+│   │   ├── apiTypes.ts           # Shared API request/response types
+│   │   ├── config.ts             # API_BASE_URL constants
+│   │   ├── runtimeListStore.ts   # Shared-list store factory (see below)
+│   │   └── examCategories.ts     # Category metadata + visibility policy
 │   ├── hooks/
-│   │   ├── useExamEngine.ts      # Shared exam state machine (data, timer, nav)
-│   │   ├── useQuizEngine.ts      # Quiz engine hook
-│   │   ├── useAIExplanation.ts   # AI explanation hook
-│   │   └── usePremiumPromo.ts    # Premium upsell hook
+│   │   ├── useQuizEngine.ts      # Quiz lifecycle state machine
+│   │   ├── useAIExplanation.ts   # AI explanation fetching
+│   │   ├── useExamCategories.ts / useDepartments.ts / useUniversities.ts
+│   │   └── usePaymentUploadGate.ts / useOptimizedApi.ts / ...
 │   ├── contexts/
-│   │   └── AuthContext.tsx       # Auth state (user, token, login, logout)
-│   └── components/               # Shared UI components
+│   │   └── AuthContext.tsx       # Auth state (user, token, login, logout, bootstrap)
+│   └── components/               # Shared UI (Navbar, StudentLayout, SearchBar, ...)
+├── features/                     # Feature modules
+│   ├── blueprint/                # Blueprint flows (dept tree, readiness)
+│   └── study-plan/               # Study-plan pages (main, create, today, progress)
 │
-└── features/                     # Feature modules (blueprint, study-plan)
+└── styles/
+    └── theme.css                 # Design tokens: ink/mist/line/gold/primary, dark mode
 ```
+
+Blueprint and study-plan live as feature modules under `src/features/`, mounted
+by routes under `src/app/` (e.g. `/student/study-plan` →
+`features/study-plan/pages/StudyPlanMainPage`).
 
 ## Data Flow
 
 ```
 Backend (Laravel)
-    ↓ REST API
-apiClient.ts (single fetch wrapper + auth token)
-    ↓ Domain exports: examAPI, paymentApi, quizEngineApi, etc.
-useExamEngine / useQuizEngine / component state
-    ↓ State + actions
-UI Components (TestMode, GamingMode, StudyMode)
-    ↓ User interaction
+    ↓ REST API  (Bearer token on every request)
+apiClient.ts  (single fetch wrapper: fetchAPI → domain APIs)
+    ↓
+examCategories/departments/universities stores   |   component state   |   useQuizEngine
+    ↓ shared-list fan-out                        |   page-scoped       |   quiz pages
+UI components
+    ↓ user actions
 apiClient.ts → Backend
 ```
 
@@ -88,7 +105,7 @@ Rules of this layer:
 - **State has one owner** — a surface either subscribes to the store or reads a
   snapshot; it never keeps a second fetching copy of the same list.
 - **Data flows one way**: store → consumers; writes go through `refresh()` /
-  `refreshX()` (wired today to CMS-driven backend cache-busting, not SPA pushes).
+  `refreshX()` (wired to CMS-driven backend cache-busting, not SPA pushes).
 - **Query-parameterized fetching stays transport**: paged/filtered reads (e.g.
   Short Notes department pages) use `apiClient` methods directly — the shared
   stores are for the *full-list* concern only.
@@ -97,60 +114,107 @@ Rules of this layer:
 
 **File:** `src/shared/lib/apiClient.ts`
 
-All backend communication goes through this file. It exports:
+All backend communication goes through this file. Domain exports include:
 
 | Export | Domain |
 |--------|--------|
-| `authAPI` | Login, register, profile |
-| `examAPI` | Exam listing, CRUD |
-| `attemptAPI` | Exam attempts |
-| `studentAPI` | Student dashboard, exams by category |
-| `paymentApi` | Payment initialization, proof submission, subscription |
-| `adminPaymentApi` | Admin payment management |
-| `quizEngineApi` | Quiz lifecycle (list, start, save, submit, results) |
-| `leaderboardAPI` | Leaderboard data |
-| `tutorMarketplaceApi` | Tutor browsing, applications |
-| `tutorMessageApi` | Student-tutor messaging |
-| `studyPlanAPI` | Study plans CRUD |
-| `blueprintAPI` | Blueprint management |
-| `aiAPI` | AI question explanations |
-| `publicExamsApi` | Public exam browsing |
-| `flattenValidationErrors` | Utility: parse Laravel validation errors |
-| `paymentErrorMessage` | Utility: user-friendly payment errors |
-| `normalizePendingPayment` | Utility: normalize payment response shapes |
+| `authAPI` | Login, register, profile, password reset |
+| `examAPI` / `attemptAPI` | Exam listing, attempts lifecycle |
+| `studentAPI` | Student dashboard, performance overview (`getPerformanceOverview(category?)` supports `?category=` scoping) |
+| `paymentAPI` / `paymentApi` / `adminPaymentApi` | Plans, payment initiation, proof submission, admin approval |
+| `quizEngineApi` / `dailyQuizAPI` | Quiz lifecycle |
+| `studyPlanAPI` / `blueprintAPI` | Study plans CRUD, blueprint data |
+| `studyMaterialAPI` / `shortNoteAPI` | Study materials, protected short notes |
+| `leaderboardAPI` / `searchAPI` / `aiAPI` | Leaderboards, search, AI explanations |
+| `blogAPI` / `scholarshipAPI` / `notificationAPI` / `adsAPI` / `templateAPI` | Content surfaces |
+| `tutorMarketplaceApi` / `tutorMessageApi` | Tutor messaging (marketplace pages were removed; exports remain for the messaging surface) |
+| `flattenValidationErrors` | Parse Laravel validation errors for display |
+| `paymentErrorMessage` | User-friendly payment errors |
+| `normalizePendingPayment` | Normalize payment response shapes |
 
-## Exam Engine (State Machine)
+`apiClient` (the default export) aggregates the domain APIs under one object.
 
-**File:** `src/shared/hooks/useExamEngine.ts`
+## Exam System
 
-Owns: exam data, questions, attempt lifecycle, answer tracking, timer, navigation.
+**Core:** `src/apps/exams/pages/ExamModeHandler.tsx`
+
+One component owns the whole exam state machine — there is no separate engine
+hook anymore (`useExamEngine` was deleted with the superseded mode-page
+architecture):
 
 ```
-useExamEngine({ examId, mode })
-  → { exam, questions, answers, timeLeft, currentQuestionIndex, ... }
-  → { selectAnswer, nextQuestion, prevQuestion, submitExam, ... }
+ExamModeHandler({ examId, mode })
+  states: loading → instructions → active → paused → completed
+  owns:    attempt lifecycle (start/submit via apiClient), questions,
+           answers, timer, flagging, results rendering
 ```
 
-Mode components (TestMode, GamingMode, StudyMode) consume this hook and add only mode-specific UI and behavior (streaks, AI explanations, game-over states).
+Security model: student-facing question payloads never contain answer keys;
+correctness is determined server-side on answer submission.
+
+**Routes** (`src/app/student/exam/[id]/`):
+
+| Route | Implementation |
+|-------|----------------|
+| `[mode]/page.tsx` | Catch-all: dynamically imports `ExamModeHandler` (`ssr: false`, ~300KB chunk) |
+| `test/` | Dedicated test-mode page with submit-answer flow (free answer changes until submission) |
+| `study/` | Dedicated study-mode page (submit-answer flow, `AIExplanationCard`, `QuestionFeedbackButton`) |
+| `gaming/`, `real-exam/`, `real-mode/` | Dedicated mode pages on the same apiClient contracts |
+| `select-mode/` | `ExamModeSelection` (student variant) |
+
+Guests play through `src/app/exam/[id]/page.tsx` → `PublicTestMode`.
 
 ## Auth Flow
 
-1. **AuthContext** (`src/shared/contexts/AuthContext.tsx`) owns user state
-2. **Token** stored in `localStorage('token')`
-3. **apiClient** reads token on every request via `fetchAPI()`
-4. **401 response** → `handleAuthError` → logout → redirect to `/`
+1. **AuthContext** (`src/shared/contexts/AuthContext.tsx`) owns user state,
+   persists the token in `localStorage('token')`, and rehydrates via
+   `bootstrap()` on mount.
+2. **apiClient** attaches the token on every request via `fetchAPI()`.
+3. **401 responses are logged, not redirected** — `apiClient` never navigates.
+4. **Route protection lives in layouts**: `StudentProtectedLayout`
+   (`src/app/student/layout.tsx`) redirects unauthenticated visitors away from
+   `/student/*`. The `PUBLIC_SEGMENTS` allowlist (currently
+   `/student/universities`) opts public features living under `/student` out of
+   the gate.
+
+That last point is a deliberate rule learned the hard way: when the navbar
+shows a `/student/...` route to signed-out visitors, that segment must be in
+`PUBLIC_SEGMENTS` — otherwise the page loads and instantly bounces home.
 
 ## Performance
 
-- **Lazy loading:** Exam modes, recharts, heavy components use `next/dynamic`
-- **Code splitting:** Route-level splitting via App Router
-- **No dead code:** `useApi.ts` (964 lines) deleted — was unused
-- **Single API layer:** `api.ts` (726 lines) merged into `apiClient.ts` — no dual fetch wrappers
+- **Lazy loading:** `ExamModeHandler` is dynamically imported with `ssr: false`
+  and a loading shell; recharts and other heavy dependencies load per-route.
+- **Route-level code splitting** via the App Router.
+- **Dead code is actively removed** — audits (May–Sep 2026) deleted the unused
+  admin/tutor/old exam-mode/old dashboard subtrees, 47 unused shadcn ui-kit
+  components, and one-off leftovers (`PublicExamBrowser`, `MathContent`,
+  `googleAuth`, `useApi.ts`). Reachability is checked from all App Router entry
+  points before new abstractions are added.
 
 ## Key Decisions
 
-1. **One API file, not many modules** — `apiClient.ts` is large but every consumer imports from one place. Splitting into `api/exams.ts`, `api/payments.ts` etc. adds import complexity without proportional clarity gain at current scale.
+1. **One API file, not many modules** — `apiClient.ts` is large but every
+   consumer imports from one place. Splitting into `api/exams.ts`,
+   `api/payments.ts`, etc. adds import complexity without proportional clarity
+   gain at current scale.
 
-2. **Exam engine as a hook, not a context** — Exam state is page-scoped, not app-scoped. A hook gives each mode component its own state instance without context provider overhead.
+2. **Exam state in the handler, not a hook or context** — exam state is
+   page-scoped. `ExamModeHandler` owns it once; mode-specific pages add their
+   own flows on the same API contracts. The previous three-mode + shared-engine
+   architecture was replaced by this and the dead engine hook was deleted.
 
-3. **Mode files own their UI** — TestMode, GamingMode, StudyMode each render differently. They consume `useExamEngine` for shared logic but own their presentation. This keeps each mode independently modifiable.
+3. **One live dashboard** — `StudentDashboard.tsx` is the only student
+   dashboard component, mounted at `/student/exam` (the exam hub;
+   `/student` and `/student/dashboard` are legacy redirects to `/`). It reads
+   shared stores for categories/departments and adds personal stats
+   (`/student/performance/overview`, quiz-scoped count via `?category=quiz`)
+   only for signed-in users. The old `StudentDashboardPage → Client` split and
+   its section components are deleted.
+
+4. **Route protection in layouts, auth errors stay data** — pages and hooks
+   handle 401s as data; navigation decisions belong to the route layouts.
+
+5. **Design tokens over per-component colors** — `styles/theme.css` defines
+   `ink/mist/line/gold/primary` (light + dark) with a `font-display` utility;
+   surfaces consume semantic classes instead of raw Tailwind palette colors.
