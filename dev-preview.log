@@ -1,0 +1,15 @@
+▲ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:3100
+- Network:       http://192.168.137.1:3100
+✓ Ready in 5.7s
+⚠ Slow filesystem detected. The benchmark took 203ms. If C:\Users\PC\Documents\ofijan-new-front\.next/dev is a network drive, consider moving it to a local folder.
+See more: https://nextjs.org/docs/app/guides/local-development
+- Experiments (use with caution):
+  ✓ optimizeCss
+  · optimizePackageImports
+  · staleTimes
+
+○ Compiling / ...
+ GET / 200 in 33.7s (next.js: 30.9s, application-code: 2.8s)
+ GET /exam/10190/select-mode 200 in 1873ms (next.js: 1778ms, application-code: 95ms)
+[?25h
