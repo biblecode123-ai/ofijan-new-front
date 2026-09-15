@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock, Gauge, ArrowLeft } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
@@ -92,7 +92,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
-  const [feedbackType, setFeedbackType] = useState('unclear');
+  const [feedbackType, setFeedbackType] = useState<string | null>(null);
   const [feedbackComment, setFeedbackComment] = useState('');
   const [questionStats, setQuestionStats] = useState<any>(null);
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
@@ -678,8 +678,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       {/* Login Modal Overlay */}
       {showLoginModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
-          <div className="bg-card-bg rounded-xl shadow-2xl p-8 max-w-lg w-full relative z-10 text-center flex flex-col items-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}></div>
+          <div className="relative z-10 w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 shadow-2xl text-center flex flex-col items-center">
             <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">{isStudent ? "Upgrade to get unlimited access to all questions!" : "Login to get the rest of the questions!"}</h3>
             <div className="flex gap-4 w-full max-w-xs justify-center mx-auto">
               <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
@@ -699,8 +699,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       {/* Feedback Modal */}
       {showFeedbackModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowFeedbackModal(false)}></div>
-          <div className="bg-card-bg rounded-xl shadow-2xl p-6 max-w-md w-full relative z-10">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowFeedbackModal(false)}></div>
+          <div className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
             {feedbackSubmitted ? (
               <div className="text-center py-8">
                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -737,10 +737,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         <button
                           key={ft.value}
                           onClick={() => setFeedbackType(ft.value)}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all ${isActive ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 hover:border-gray-300 text-gray-600'}`}
+                          aria-pressed={isActive}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${isActive ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 hover:border-gray-300 text-gray-600'}`}
                         >
                           <Icon className="w-4 h-4 flex-shrink-0" />
-                          <span>{ft.label}</span>
+                          <span className="flex-1 text-left">{ft.label}</span>
+                          {isActive && <Check className="w-3.5 h-3.5 flex-shrink-0" />}
                         </button>
                       );
                     })}
@@ -767,6 +769,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       setShowLoginModal(true);
                       return;
                     }
+                    if (!feedbackType) return;
                     setFeedbackSubmitting(true);
                     try {
                       await apiClient.student.submitQuestionFeedback({
@@ -781,8 +784,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       setFeedbackSubmitting(false);
                     }
                   }}
-                  disabled={feedbackSubmitting}
-                  className="w-full py-2.5 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white rounded-lg font-medium text-sm flex items-center justify-center gap-2"
+                  disabled={feedbackSubmitting || !feedbackType}
+                  className="w-full py-2.5 bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium text-sm flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />
                   {feedbackSubmitting ? 'Submitting...' : 'Submit Feedback'}
@@ -935,7 +938,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             {flagged[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
           </button>
           {isStudyMode && (
-            <button onClick={() => { setShowFeedbackModal(true); setFeedbackSubmitted(false); setFeedbackComment(''); }} className="text-blue-700 hover:text-blue-900 font-medium text-sm flex items-center gap-1">
+            <button onClick={() => { setShowFeedbackModal(true); setFeedbackSubmitted(false); setFeedbackComment(''); setFeedbackType(null); }} className="text-blue-700 hover:text-blue-900 font-medium text-sm flex items-center gap-1">
               <MessageSquare className="w-4 h-4" />
               Give Feedback
             </button>
@@ -1002,6 +1005,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 })}
               </div>
 
+              {/* Answer-changed hint — shows only while the verdict is stale */}
+              {isStudyMode && isDirty && (
+                <div className="mt-6 animate-in fade-in slide-in-from-top-4 duration-300">
+                  <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5 rounded-lg">
+                    <Edit3 className="w-4 h-4 flex-shrink-0" />
+                    <span>
+                      Answer changed — tap <strong>Update Answer</strong> below to re-check it.
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Explanation Block for Study Mode */}
               {isStudyMode && showFeedback && !isDirty && currentQuestion.explanation && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
@@ -1066,9 +1081,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               <button onClick={() => setAnswers({ ...answers, [currentQuestionIndex]: undefined as any })} className="hover:text-gray-700">
                 Clear Choice
               </button>
-              <button onClick={() => setShowFeedback(true)} className="hover:text-gray-700">
-                Show me answer
-              </button>
+              {isStudyMode && (
+                <button onClick={() => setShowFeedback(true)} className="hover:text-gray-700">
+                  Show me answer
+                </button>
+              )}
             </div>
 
             <div className="flex justify-between items-center pt-4 border-t border-teal-200/40">

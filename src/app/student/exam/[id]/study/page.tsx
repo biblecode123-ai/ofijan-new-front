@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock, RotateCcw } from 'lucide-react';
+import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock, RotateCcw, Edit3 } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -514,6 +514,16 @@ const StudyMode: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Answer-changed hint — shows only while the verdict is stale */}
+          {isDirty && (
+            <div className="ml-11 mt-1 mb-6 flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-lg">
+              <Edit3 className="w-4 h-4 flex-shrink-0" />
+              <span>
+                Answer changed — tap <strong>Update Answer</strong> below to re-check it.
+              </span>
+            </div>
+          )}
 
           {/* AI Explanation Section */}
           {(() => {
