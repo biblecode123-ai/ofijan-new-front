@@ -850,6 +850,23 @@ export const indexAPI: IndexAPI = {
           }
         } catch { /* auth endpoint may fail for guests */ }
       }
+      // Fallback: some categories attach exams at the CATEGORY level only (e.g.
+      // freshman course exams seeded without a department_id), so departments in
+      // that category legitimately have an empty `exams` relation. When this
+      // department has no direct exams but does belong to an exam category,
+      // serve that category's public exam pool instead of an empty page.
+      if (!exams.length && dept) {
+        const categoryId = dept.exam_category_id ?? dept.exam_category?.id ?? dept.category_id;
+        if (categoryId != null) {
+          try {
+            const catRes = await fetchAPI<any>(`/exams/public/category/${categoryId}?per_page=100`, {}, API_BASE_URL);
+            const catExams = Array.isArray(catRes?.data) ? catRes.data : [];
+            if (catExams.length) {
+              exams = catExams;
+            }
+          } catch { /* category endpoint unavailable; fall through to allexams scan */ }
+        }
+      }
       // Fallback: fetch from the public allexams endpoint (paginated, 50/page) and filter by
       // department id. This also reconstructs dept metadata when dept itself is null
       // (e.g. department not present in dept-list but has exams in allexams).

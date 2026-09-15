@@ -7,6 +7,7 @@ import {
   Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, ChevronLeft, Trophy,
 } from "lucide-react";
 import { quizEngineApi } from "@shared/lib/apiClient";
+import MathText from "@shared/components/MathText";
 import type { QuizEngineResult, QuizEngineReviewQuestion } from "@shared/lib/apiTypes";
 
 /**
@@ -128,7 +129,7 @@ function ReviewCard({ q, index }: { q: QuizEngineReviewQuestion; index: number }
           {index + 1}
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900 leading-relaxed mb-1.5">{q.question_text}</p>
+          <p className="text-sm font-semibold text-gray-900 leading-relaxed mb-1.5"><MathText>{q.question_text}</MathText></p>
           <span className={`inline-flex items-center gap-1.5 text-xs font-bold rounded-full px-2.5 py-1 ${
             !q.answered
               ? "bg-gray-100 text-gray-500"
@@ -148,21 +149,21 @@ function ReviewCard({ q, index }: { q: QuizEngineReviewQuestion; index: number }
       </div>
 
       <div className="space-y-2">
-        <ReviewLine label="Your Answer" text={selected ? `${letterFor(selected.option_id, q)}. ${selected.option_text}` : "—"} tone={q.answered ? (q.is_correct ? "good" : "bad") : "muted"} />
-        <ReviewLine label="Correct Answer" text={correct ? `${letterFor(correct.option_id, q)}. ${correct.option_text}` : "—"} tone="good" />
+        <ReviewLine label="Your Answer" text={selected ? `${letterFor(selected.option_id, q)}. ${selected.option_text}` : "—"} tone={q.answered ? (q.is_correct ? "good" : "bad") : "muted"} mathText />
+        <ReviewLine label="Correct Answer" text={correct ? `${letterFor(correct.option_id, q)}. ${correct.option_text}` : "—"} tone="good" mathText />
       </div>
 
       {q.explanation && (
         <div className="mt-4 bg-primary/5 border border-primary/10 rounded-xl px-4 py-3">
           <p className="text-xs font-bold text-primary uppercase tracking-wide mb-1">Explanation</p>
-          <p className="text-sm text-gray-700 leading-relaxed">{q.explanation}</p>
+          <p className="text-sm text-gray-700 leading-relaxed"><MathText>{q.explanation}</MathText></p>
         </div>
       )}
     </div>
   );
 }
 
-function ReviewLine({ label, text, tone }: { label: string; text: string; tone: "good" | "bad" | "muted" }) {
+function ReviewLine({ label, text, tone, mathText }: { label: string; text: string; tone: "good" | "bad" | "muted"; mathText?: boolean }) {
   const toneClass =
     tone === "good" ? "text-emerald-700"
       : tone === "bad" ? "text-red-600"
@@ -170,7 +171,9 @@ function ReviewLine({ label, text, tone }: { label: string; text: string; tone: 
   return (
     <div className="flex items-start gap-3 bg-gray-50 rounded-xl px-4 py-2.5">
       <span className="flex-shrink-0 text-xs font-bold text-gray-400 uppercase tracking-wide pt-0.5 w-28">{label}</span>
-      <span className={`text-sm font-medium ${toneClass}`}>{text}</span>
+      <span className={`text-sm font-medium ${toneClass}`}>
+        {mathText ? <MathText>{text}</MathText> : text}
+      </span>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   ChevronLeft, ChevronRight, X,
 } from "lucide-react";
 import { useAuth } from "@shared/contexts/AuthContext";
+import MathText from "@shared/components/MathText";
 import {
   useQuizEngine, formatTimer, type WarningLevel,
 } from "@shared/hooks/useQuizEngine";
@@ -345,7 +346,7 @@ export default function AttemptPlayerPage() {
                   <span className={`flex-shrink-0 w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center ${isCurrent ? "bg-primary text-white" : "bg-primary/10 text-primary"}`}>
                     {index + 1}
                   </span>
-                  <p className="text-sm font-semibold text-gray-900 leading-relaxed">{q.question_text}</p>
+                  <p className="text-sm font-semibold text-gray-900 leading-relaxed"><MathText>{q.question_text}</MathText></p>
                 </div>
 
                 <div className="space-y-2">
@@ -366,7 +367,7 @@ export default function AttemptPlayerPage() {
                         <span className={`flex-shrink-0 w-4 h-4 rounded-full border-2 flex items-center justify-center ${active ? "border-primary" : "border-gray-300"}`}>
                           {active && <span className="w-2 h-2 rounded-full bg-primary" />}
                         </span>
-                        <span>{opt.option_text}</span>
+                        <span><MathText>{opt.option_text}</MathText></span>
                       </button>
                     );
                   })}

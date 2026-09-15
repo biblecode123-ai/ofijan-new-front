@@ -8,6 +8,7 @@ import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
+import MathText from '@shared/components/MathText';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -957,7 +958,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
-              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">{String(currentQuestion.question || 'No question text')}</h3>
+              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap"><MathText>{String(currentQuestion.question || 'No question text')}</MathText></h3>
 
               <div className="space-y-1 max-w-2xl">
                 {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
@@ -978,7 +979,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       />
                       <span className="font-bold text-gray-800">{letter}.</span>
                       <span className="flex-1 text-gray-800 text-lg">
-                        {String(option)}
+                        <MathText>{String(option)}</MathText>
                       </span>
                       {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
                       {showFeedback && isStudyMode && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
@@ -996,7 +997,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
                     <p className="text-blue-900 leading-relaxed text-lg">
-                      {currentQuestion.explanation}
+                      <MathText as="span">{currentQuestion.explanation}</MathText>
                     </p>
                   </div>
                 </div>

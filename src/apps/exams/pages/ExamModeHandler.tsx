@@ -6,6 +6,7 @@ import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Fl
 import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/lib/apiTypes";
 import { apiClient } from "@shared/lib/apiClient";
 import StudentLayout from '@shared/components/StudentLayout';
+import MathText from '@shared/components/MathText';
 import Loader from '@shared/components/Loader';
 
 interface Question {
@@ -292,9 +293,9 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
         {/* Question Content */}
         <div className="bg-white rounded-xl shadow-sm p-8 mb-6">
-          <h3 className="text-xl font-semibold text-gray-900 mb-6">
+          <MathText as="h3" className="text-xl font-semibold text-gray-900 mb-6">
             {question.question_text}
-          </h3>
+          </MathText>
 
           {question.options && question.options.length > 0 && (
             <div className="space-y-3">
@@ -318,7 +319,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                         <div className="w-2 h-2 bg-white rounded-full" />
                       )}
                     </div>
-                    <span className="text-gray-800">{option.text}</span>
+                    <span className="text-gray-800"><MathText>{option.text}</MathText></span>
                   </div>
                 </button>
               ))}
@@ -590,7 +591,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                   
                   <div className="flex-1">
                     <p className="font-medium text-gray-800 mb-2">
-                      {qr.question_number || index + 1}. {qr.question_text}
+                      {qr.question_number || index + 1}. <MathText>{qr.question_text}</MathText>
                     </p>
                     
                     {/* Student's Answer */}
@@ -599,7 +600,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                       <span className={`font-medium ${
                         qr.student_answer?.is_correct ? 'text-green-600' : 'text-red-600'
                       }`}>
-                        {qr.student_answer?.selected_option_text || qr.student_answer?.answer_text || 'Not answered'}
+                        {qr.student_answer?.selected_option_text ? <MathText>{qr.student_answer.selected_option_text}</MathText> : (qr.student_answer?.answer_text ? <MathText>{qr.student_answer.answer_text}</MathText> : 'Not answered')}
                       </span>
                     </div>
                     
@@ -608,7 +609,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                       <div className="mb-2">
                         <span className="text-sm text-gray-600">Correct answer: </span>
                         <span className="font-medium text-green-600">
-                          {qr.correct_answer.option_text}
+                        {qr.correct_answer?.option_text ? <MathText>{qr.correct_answer.option_text}</MathText> : null}
                         </span>
                       </div>
                     )}

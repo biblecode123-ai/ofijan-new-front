@@ -7,6 +7,7 @@ import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock } from 'lucide-reac
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import MathText from '@shared/components/MathText';
 
 // Premium Modal Component
 const PremiumModal = ({ onClose }: { onClose: () => void }) => (
@@ -397,7 +398,7 @@ const StudyMode: React.FC = () => {
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  {currentQuestion?.question}
+                  <MathText>{currentQuestion?.question ?? ''}</MathText>
                 </h3>
                 <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
                 <QuestionFeedbackButton questionId={currentQuestion.id} examAttemptId={attempt?.id} />
@@ -427,7 +428,7 @@ const StudyMode: React.FC = () => {
                       className="mr-3"
                       disabled={submittedQuestions[currentQuestion.id]}
                     />
-                    <span className="text-gray-900">{option}</span>
+                    <span className="text-gray-900"><MathText>{option}</MathText></span>
                     {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option.toString() && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (

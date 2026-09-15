@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Sparkles, ChevronDown, ChevronUp, RefreshCw, AlertTriangle } from "lucide-react";
 import type { ExplanationLevel } from "@shared/hooks/useAIExplanation";
 import { sanitizeHtml } from "@shared/lib/sanitize";
+import { renderMathInHtml } from "@shared/components/MathText";
 
 interface AIExplanationCardProps {
   questionId: string;
@@ -315,7 +316,7 @@ const AIExplanationCard: React.FC<AIExplanationCardProps> = ({
               fontSize: "0.875rem",
               lineHeight: "1.7",
             }}
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(explanation!) }}
+            dangerouslySetInnerHTML={{ __html: renderMathInHtml(renderMarkdown(explanation!)) }}
           />
 
           {/* Re-generate with different level */}
