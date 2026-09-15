@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 import ProfileSetupBanner from "./ProfileSetupBanner";
+import EmailVerificationBanner from "./auth/EmailVerificationBanner";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
@@ -30,6 +31,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
       {showMarketingChrome && <ProfileSetupBanner />}
+      {isLoggedIn && <EmailVerificationBanner />}
       {showMarketingChrome && <AdBanner position="top" />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
         <div className="grow">{children}</div>

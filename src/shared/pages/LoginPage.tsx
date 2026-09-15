@@ -8,6 +8,9 @@ import { useState, useEffect } from 'react';
 // Adjust this import based on your actual project structure
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL_WITH_VERSION } from '../lib/config';
+import { authAPI } from '../lib/apiClient';
+import TelegramLoginButton from '../components/auth/TelegramLoginButton';
+import type { TelegramAuthPayload } from '../hooks/useTelegramLogin';
 
 /**
  * Resolve a safe internal redirect target from the ?redirect= query param.
@@ -41,7 +44,36 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState('');
+  const [telegramError, setTelegramError] = useState('');
+  const [telegramUnknown, setTelegramUnknown] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  /**
+   * Telegram login (Phase 8/9): the widget data is re-verified server-side.
+   * A linked identity logs straight in; an unknown one does NOT auto-register —
+   * the student is pointed at the link flow in their profile instead.
+   */
+  const handleTelegramAuth = async (payload: TelegramAuthPayload) => {
+    setTelegramError('');
+    setTelegramUnknown(false);
+    try {
+      const res = await authAPI.telegramLogin(payload);
+      if (res.telegram_known === false) {
+        // No Ofijan account is linked to this Telegram identity yet (Phase 9).
+        setTelegramUnknown(true);
+        return;
+      }
+      if (res.token && res.user) {
+        // AuthResponse.user is the broader User type; auth.login expects the
+        // raw API shape (role as string|RoleObject). Cast through unknown to
+        // bridge the type variance without weakening the context contract.
+        auth.login(res.token, res.user as unknown as Parameters<typeof auth.login>[1]);
+        router.replace(redirectTo || '/');
+      }
+    } catch (e) {
+      setTelegramError(e instanceof Error ? e.message : 'Telegram login failed. Please try again.');
+    }
+  };
 
   // Redirect immediately if already logged in
   useEffect(() => {
@@ -472,6 +504,18 @@ export default function LoginPage() {
                 </>
               )}
             </button>
+
+            {/* Telegram login — official signed widget, verified server-side */}
+            <TelegramLoginButton onAuth={handleTelegramAuth} />
+            {telegramUnknown && (
+              <p className="text-xs text-center text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                This Telegram account isn&apos;t connected to an Ofijan account yet. Log in with
+                your email first, then connect Telegram from your profile — or register below.
+              </p>
+            )}
+            {telegramError && (
+              <p className="text-xs text-center text-red-600" role="alert">{telegramError}</p>
+            )}
           </form>
 
           <div className="mt-3 pt-3 border-t border-line">

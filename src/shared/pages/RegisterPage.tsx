@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles } from 'lucide-react';
+import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { markProfileSetupPending } from '../lib/profileNudge';
 import { BACKEND_URL } from '../lib/config';
+import { authAPI } from '../lib/apiClient';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,6 +23,10 @@ export default function RegisterPage() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState('');
+  // Post-registration state (spec: "Account created! Check your email")
+  const [justRegistered, setJustRegistered] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const [resendNote, setResendNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   // Department/university are intentionally NOT collected at signup —
   // students fill them later on /student/profile.
@@ -184,17 +189,50 @@ export default function RegisterPage() {
         return;
       }
 
+      // Persist the session so the resend-verification call is authenticated,
+      // but do NOT navigate away: the student first sees the "check your
+      // email" panel (spec #20). The EmailVerificationBanner also rides the
+      // session from here on.
       if (data.token && typeof data.token === 'string' && data.user) {
         login(data.token, data.user as any);
       } else if (data.token && typeof data.token === 'string') {
         localStorage.setItem('token', data.token);
       }
       markProfileSetupPending();
-      router.replace('/');
+      setJustRegistered(true);
     } catch {
       setError('Network error. Please try again.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  /**
+   * Resend the verification email (authenticated, backend-throttled at
+   * 3/hour). The 60s client cooldown keeps the button honest in between.
+   */
+  const handleResendVerification = async () => {
+    setResendNote(null);
+    try {
+      const res = await authAPI.resendVerification();
+      if (res.already_verified) {
+        setResendNote({ kind: 'ok', text: 'Your email is already verified — you can continue.' });
+        return;
+      }
+      setResendNote({ kind: 'ok', text: 'Verification email sent. Check your inbox.' });
+      setResendIn(60);
+      const started = Date.now();
+      const timer = setInterval(() => {
+        const left = 60 - Math.floor((Date.now() - started) / 1000);
+        if (left <= 0) {
+          clearInterval(timer);
+          setResendIn(0);
+        } else {
+          setResendIn(left);
+        }
+      }, 1000);
+    } catch {
+      setResendNote({ kind: 'error', text: 'Could not resend right now. Try again in a moment.' });
     }
   };
 
@@ -285,6 +323,47 @@ export default function RegisterPage() {
             </div>
           )}
 
+          {justRegistered ? (
+            <div className="text-center py-4 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                <Mail className="w-7 h-7 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-display text-xl font-bold text-ink">Account created!</h3>
+                <p className="text-sm text-ink-soft mt-2">
+                  We&apos;ve sent a verification link to
+                  <span className="block font-semibold text-ink">{email}</span>
+                </p>
+                <p className="text-xs text-ink-soft mt-2">Please check your inbox and verify your email address.</p>
+              </div>
+
+              {resendNote && (
+                <p className={`text-xs ${resendNote.kind === 'ok' ? 'text-emerald-600' : 'text-destructive'}`}>
+                  {resendNote.text}
+                </p>
+              )}
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={resendIn > 0}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white border border-line hover:border-primary/40 text-ink rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                >
+                  <RefreshCw className={`w-4 h-4 ${resendIn > 0 ? 'animate-spin' : ''}`} />
+                  {resendIn > 0 ? `Resend available in ${resendIn}s` : 'Resend verification email'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.replace('/')}
+                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm transition-all"
+                >
+                  Continue to Ofijan
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
           {error && (
             <div className="rounded-xl bg-destructive/5 border border-destructive/20 p-2 md:p-3 text-xs text-destructive flex items-center gap-2">
               <AlertCircle className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
@@ -454,6 +533,8 @@ export default function RegisterPage() {
               )}
             </button>
           </form>
+            </>
+          )}
 
           <div className="mt-3 pt-3 border-t border-line">
             <p className="text-center text-xs text-ink-soft">

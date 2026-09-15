@@ -19,6 +19,7 @@ import PremiumUpgradeModal from './PremiumUpgradeModal';
 import PremiumStatusCard from './PremiumStatusCard';
 import AccountStatsCard from './AccountStatsCard';
 import SecurityCard from './SecurityCard';
+import TelegramLinkCard from '@shared/components/auth/TelegramLinkCard';
 import StaleUniversityBanner from './StaleUniversityBanner';
 
 export default function StudentProfile() {
@@ -331,6 +332,7 @@ export default function StudentProfile() {
 
 
               <SecurityCard onChangePassword={() => setIsPasswordModalOpen(true)} lastActivityAt={lastActivityAt} />
+              <TelegramLinkCard telegram={user?.telegram ?? null} onLinked={() => void refreshUser()} />
             </div>
           </div>
         </div>

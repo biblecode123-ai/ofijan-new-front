@@ -8,6 +8,7 @@ import type {
   LoginCredentials,
   RegisterUserData,
   AuthResponse,
+  TelegramIdentity,
   Exam,
   ExamCategory,
   ExamWithQuestions,
@@ -241,6 +242,12 @@ export async function fetchAPI<T = unknown>(
 interface AuthAPI {
   login: (credentials: LoginCredentials) => Promise<AuthResponse>;
   register: (userData: RegisterUserData) => Promise<AuthResponse>;
+  telegramLogin: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_known?: boolean }>;
+  telegramLink: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_linked?: boolean }>;
+  telegramUnlink: () => Promise<{ message?: string }>;
+  telegramStatus: () => Promise<{ telegram_linked: boolean; telegram?: TelegramIdentity | null }>;
+  resendVerification: () => Promise<{ already_verified?: boolean; message?: string }>;
+  verifyEmailToken: (params: URLSearchParams) => Promise<{ already_verified?: boolean; email?: string }>;
   getProfile: () => Promise<{ user: User }>;
   updateProfile: (data: UpdateProfileData) => Promise<{ user: User }>;
   changePassword: (data: { current_password: string; password: string; password_confirmation: string }) => Promise<void>;
@@ -295,6 +302,56 @@ export const authAPI: AuthAPI = {
       method: 'PUT',
       body: JSON.stringify(data),
     });
+  },
+  // --- Telegram login / linking (Phase D) ---------------------------------
+  telegramLogin: async (payload: Record<string, string>): Promise<AuthResponse & { telegram_known?: boolean }> => {
+    return fetchAPI('/auth/telegram', {
+      method: 'POST',
+      body: JSON.stringify({ telegram: payload }),
+    });
+  },
+  telegramLink: async (payload: Record<string, string>): Promise<AuthResponse & { telegram_linked?: boolean }> => {
+    return fetchAPI('/auth/telegram/link', {
+      method: 'POST',
+      body: JSON.stringify({ telegram: payload }),
+    });
+  },
+  telegramUnlink: async (): Promise<{ message?: string }> => {
+    return fetchAPI('/auth/telegram', {
+      method: 'DELETE',
+    });
+  },
+  telegramStatus: async (): Promise<{ telegram_linked: boolean; telegram?: TelegramIdentity | null }> => {
+    return fetchAPI('/auth/telegram/status');
+  },
+  resendVerification: async (): Promise<{ already_verified?: boolean; message?: string }> => {
+    return fetchAPI('/auth/email/verification-notification', {
+      method: 'POST',
+    });
+  },
+  verifyEmailToken: async (params: URLSearchParams): Promise<{ already_verified?: boolean; email?: string }> => {
+    // The signed URL's query (expires/signature) must reach the backend
+    // byte-for-byte: the route is GET /auth/email/verify/{userId}/{hash}
+    // with signature+expires in the query, validated by Laravel's 'signed'
+    // middleware. Raw fetch keeps the exact bytes and skips the auth header
+    // (the link arrives by email and is unauthenticated by design).
+    const userId = params.get("id");
+    const hash = params.get("hash");
+    if (!userId || !hash) {
+      throw new Error("Invalid verification link: missing parameters.");
+    }
+    const query = new URLSearchParams(params);
+    query.delete("id");
+    query.delete("hash");
+    const qs = query.toString();
+    const res = await fetch(
+      `${API_BASE_URL_WITH_VERSION}/auth/email/verify/${encodeURIComponent(userId)}/${encodeURIComponent(hash)}${qs ? `?${qs}` : ""}`,
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(String((data as { message?: string })?.message || "Verification failed."));
+    }
+    return data as { already_verified?: boolean; email?: string };
   },
   changePassword: async (data: { current_password: string; password: string; password_confirmation: string }): Promise<void> => {
     return fetchAPI('/change-password', {

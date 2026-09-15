@@ -15,7 +15,8 @@ export interface RegisterUserData {
   email: string;
   password: string;
   telegram_username?: string;
-  telegram_chat_id?: string;
+  // telegram_chat_id removed (audit F-3): chat IDs are only ever set by the
+  // verified bot link flow, never by client-supplied registration data.
 }
 
 export interface User {
@@ -51,6 +52,24 @@ export interface AuthResponse {
   token: string;
   token_type: 'Bearer';
   must_change_password?: boolean;
+}
+
+/** Telegram identity as exposed by UserResource / auth endpoints. */
+export interface TelegramIdentity {
+  telegram_user_id: string;
+  username?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  photo_url?: string | null;
+  linked_at?: string | null;
+}
+
+/** Fields added to the auth user payload by the Telegram/email-verification work. */
+export interface AuthExtras {
+  email_verified?: boolean;
+  email_verified_at?: string | null;
+  telegram_linked?: boolean;
+  telegram?: TelegramIdentity | null;
 }
 
 export interface UpdateProfileData {
