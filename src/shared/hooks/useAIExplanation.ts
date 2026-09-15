@@ -22,9 +22,11 @@ interface UseAIExplanationReturn {
   errors: Record<string, string>;
   /**
    * Fetch an AI explanation for a question.
-   * No-ops if already cached or a request is in-flight.
+   * No-ops if already cached or a request is in-flight, unless { force: true }
+   * is passed — used when the student changes their answer and the cached
+   * explanation no longer matches the new choice.
    */
-  fetchExplanation: (params: FetchExplanationParams) => Promise<void>;
+  fetchExplanation: (params: FetchExplanationParams, options?: { force?: boolean }) => Promise<void>;
   /** Clear error for a specific question (e.g. to allow retry) */
   clearError: (questionId: string) => void;
 }
@@ -38,17 +40,21 @@ export function useAIExplanation(): UseAIExplanationReturn {
   const inFlight = useRef<Set<string>>(new Set());
 
   const fetchExplanation = useCallback(
-    async ({
-      questionId,
-      questionText,
-      correctAnswer,
-      studentAnswer,
-      options,
-      level = 'detailed',
-      promptTemplate,
-    }: FetchExplanationParams): Promise<void> => {
-      // Cache hit — already have this explanation
-      if (explanations[questionId]) return;
+    async (
+      {
+        questionId,
+        questionText,
+        correctAnswer,
+        studentAnswer,
+        options,
+        level = 'detailed',
+        promptTemplate,
+      }: FetchExplanationParams,
+      fetchOptions?: { force?: boolean }
+    ): Promise<void> => {
+      // Cache hit — already have this explanation (unless a force-refresh
+      // was requested, e.g. the student changed their answer)
+      if (explanations[questionId] && !fetchOptions?.force) return;
       // Already fetching this question
       if (inFlight.current.has(questionId)) return;
 

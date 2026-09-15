@@ -84,6 +84,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
+  /** The answer each submission verdict was issued for — lets students change
+   *  their mind mid-way: editing afterwards marks the question dirty (stale
+   *  verdict hidden) and re-submitting re-checks the new choice. */
+  const [submittedAnswer, setSubmittedAnswer] = useState<{ [key: number]: string | number }>({});
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -325,9 +329,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
+  // True when the student changed their selection after submitting — the
+  // displayed verdict no longer matches the current answer.
+  const isDirty =
+    isStudyMode &&
+    !!submittedQuestions[currentQuestionIndex] &&
+    answers[currentQuestionIndex] !== submittedAnswer[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
-    if (submittedQuestions[currentQuestionIndex]) return;
+    // Answers stay editable even after submission — changing the selection
+    // marks the question dirty (stale feedback hidden) until re-submitted.
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
   };
 
@@ -335,13 +346,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     const answer = answers[currentQuestionIndex];
     if (answer === undefined || answer === null) return;
 
+    const alreadySubmitted = !!submittedQuestions[currentQuestionIndex];
     setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
+    setSubmittedAnswer(prev => ({ ...prev, [currentQuestionIndex]: answer }));
 
     if (isStudyMode) {
       setShowFeedback(true);
     }
 
-    setAnsweredCount(prev => prev + 1);
+    if (!alreadySubmitted) {
+      setAnsweredCount(prev => prev + 1);
+    }
   };
 
   const toggleFlag = () => {
@@ -974,22 +989,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         value={index}
                         checked={isSelected}
                         onChange={() => handleAnswer(index)}
-                        disabled={submittedQuestions[currentQuestionIndex]}
                         className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
                       />
                       <span className="font-bold text-gray-800">{letter}.</span>
                       <span className="flex-1 text-gray-800 text-lg">
                         <MathText>{String(option)}</MathText>
                       </span>
-                      {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
-                      {showFeedback && isStudyMode && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
+                      {showFeedback && isStudyMode && !isDirty && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
+                      {showFeedback && isStudyMode && !isDirty && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
                     </label>
                   );
                 })}
               </div>
 
               {/* Explanation Block for Study Mode */}
-              {isStudyMode && showFeedback && currentQuestion.explanation && (
+              {isStudyMode && showFeedback && !isDirty && currentQuestion.explanation && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
@@ -1066,13 +1080,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 Previous
               </button>
 
-              {isStudyMode && !submittedQuestions[currentQuestionIndex] ? (
+              {isStudyMode && (!submittedQuestions[currentQuestionIndex] || isDirty) ? (
                 <button
                   onClick={handleSubmitAnswer}
                   disabled={answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
                   className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Submit Answer
+                  {isDirty ? 'Update Answer' : 'Submit Answer'}
                 </button>
               ) : currentQuestionIndex === questions.length - 1 ? (
                 <button onClick={handleSubmit} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md">

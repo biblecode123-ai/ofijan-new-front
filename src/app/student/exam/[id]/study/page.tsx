@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock } from 'lucide-react';
+import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock, RotateCcw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -120,6 +120,10 @@ const StudyMode: React.FC = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<Record<number, boolean>>({});
+  /** The answer each submission verdict was issued for — lets students change
+   *  their mind: editing afterwards marks the question "dirty" (stale verdict
+   *  hidden) and re-submitting re-evaluates correctness. */
+  const [submittedAnswer, setSubmittedAnswer] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState<Record<number, AnswerFeedback>>({});
   const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
   const [answeredCount, setAnsweredCount] = useState(0);
@@ -175,7 +179,8 @@ const StudyMode: React.FC = () => {
   }, [examId, router]);
 
   const handleAnswerSelect = (questionId: number, answer: string) => {
-    if (submittedQuestions[questionId]) return;
+    // Answers stay editable even after submission — changing the selection
+    // marks the question dirty (stale feedback hidden) until re-submitted.
     setAnswers(prev => ({
       ...prev,
       [questionId]: answer,
@@ -189,6 +194,7 @@ const StudyMode: React.FC = () => {
 
     const alreadySubmitted = !!submittedQuestions[questionId];
     setSubmittedQuestions(prev => ({ ...prev, [questionId]: true }));
+    setSubmittedAnswer(prev => ({ ...prev, [questionId]: answer }));
 
     if (!alreadySubmitted) {
       setAnsweredCount(prev => prev + 1);
@@ -228,7 +234,7 @@ const StudyMode: React.FC = () => {
         options: q.options,
         level: 'detailed',
         promptTemplate: filledPrompt,
-      });
+      }, { force: alreadySubmitted });
     }
   };
 
@@ -320,6 +326,11 @@ const StudyMode: React.FC = () => {
       : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
   const currentFeedback = feedback[currentQuestion.id];
+  // True when the student changed their selection after submitting — the
+  // displayed verdict (and its ✓/✗ styling) no longer matches the answer.
+  const isDirty =
+    !!submittedQuestions[currentQuestion.id] &&
+    answers[currentQuestion.id] !== submittedAnswer[currentQuestion.id];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
   return (
@@ -413,9 +424,11 @@ const StudyMode: React.FC = () => {
                     key={index}
                     className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
                       answers[currentQuestion.id] === option.toString()
-                        ? currentFeedback?.correct
-                          ? 'border-green-500 bg-green-50'
-                          : 'border-red-500 bg-red-50'
+                        ? isDirty
+                          ? 'border-primary bg-primary/10'
+                          : currentFeedback?.correct
+                            ? 'border-green-500 bg-green-50'
+                            : 'border-red-500 bg-red-50'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
@@ -426,10 +439,9 @@ const StudyMode: React.FC = () => {
                       checked={answers[currentQuestion.id] === option.toString()}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="mr-3"
-                      disabled={submittedQuestions[currentQuestion.id]}
                     />
                     <span className="text-gray-900"><MathText>{option}</MathText></span>
-                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option.toString() && currentFeedback && (
+                    {submittedQuestions[currentQuestion.id] && !isDirty && answers[currentQuestion.id] === option.toString() && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (
                           <CheckCircle className="w-5 h-5 text-green-500" />
@@ -450,9 +462,11 @@ const StudyMode: React.FC = () => {
                     key={option}
                     className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
                       answers[currentQuestion.id] === option
-                        ? currentFeedback?.correct
-                          ? 'border-green-500 bg-green-50'
-                          : 'border-red-500 bg-red-50'
+                        ? isDirty
+                          ? 'border-primary bg-primary/10'
+                          : currentFeedback?.correct
+                            ? 'border-green-500 bg-green-50'
+                            : 'border-red-500 bg-red-50'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
@@ -463,10 +477,9 @@ const StudyMode: React.FC = () => {
                       checked={answers[currentQuestion.id] === option}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="mr-3"
-                      disabled={submittedQuestions[currentQuestion.id]}
                     />
                     <span className="text-gray-900 capitalize">{option}</span>
-                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option && currentFeedback && (
+                    {submittedQuestions[currentQuestion.id] && !isDirty && answers[currentQuestion.id] === option && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (
                           <CheckCircle className="w-5 h-5 text-green-500" />
@@ -488,7 +501,6 @@ const StudyMode: React.FC = () => {
                   className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
                   rows={6}
                   placeholder="Write your answer here..."
-                  disabled={submittedQuestions[currentQuestion.id]}
                 />
                 {submittedQuestions[currentQuestion.id] && (
                   <button
@@ -580,14 +592,14 @@ const StudyMode: React.FC = () => {
             })}
           </div>
 
-          {!submittedQuestions[currentQuestion.id] ? (
+          {!submittedQuestions[currentQuestion.id] || isDirty ? (
             <button
               onClick={handleSubmitAnswer}
               disabled={!answers[currentQuestion.id]}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
             >
-              <CheckCircle className="w-5 h-5" />
-              Submit Answer
+              {isDirty ? <RotateCcw className="w-5 h-5" /> : <CheckCircle className="w-5 h-5" />}
+              {isDirty ? 'Update Answer' : 'Submit Answer'}
             </button>
           ) : currentQuestionIndex === questions.length - 1 ? (
             <button
