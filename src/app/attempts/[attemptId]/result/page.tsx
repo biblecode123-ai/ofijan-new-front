@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw, ListChecks, History as HistoryIcon } from "lucide-react";
-import { quizEngineApi } from "@shared/lib/apiClient";
+import { quizEngineApi, apiClient } from "@shared/lib/apiClient";
 import type { QuizEngineMeProfile, QuizEngineResult } from "@shared/lib/apiTypes";
 
 /** Final result page for a submitted/expired attempt. */
