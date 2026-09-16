@@ -9,6 +9,7 @@ import Navbar from "./Navbar";
 import ProfileSetupBanner from "./ProfileSetupBanner";
 import EmailVerificationBanner from "./auth/EmailVerificationBanner";
 import PasswordNudgeBanner from "./auth/PasswordNudgeBanner";
+import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
@@ -34,6 +35,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {showMarketingChrome && <ProfileSetupBanner />}
       {isLoggedIn && <EmailVerificationBanner />}
       {isLoggedIn && <PasswordNudgeBanner />}
+      {isLoggedIn && <RealExamPopup />}
       {showMarketingChrome && <AdBanner position="top" />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
         <div className="grow">{children}</div>
