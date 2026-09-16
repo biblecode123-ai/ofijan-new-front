@@ -7,7 +7,7 @@ import {
   Clock, Play, Loader2, Lock, LogIn, AlertTriangle, Trophy,
   CheckCircle2, ChevronLeft, ListChecks, Hourglass, Award, ShieldCheck,
 } from "lucide-react";
-import { quizEngineApi } from "@shared/lib/apiClient";
+import { quizEngineApi, quizAttemptStatusFrom, quizStartInGamingMode, quizExamIdFor, quizResultHref } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAvailabilityCountdown, formatCountdown } from "@shared/hooks/useQuizEngine";
 import type { QuizEngineQuiz, QuizEngineAttempt } from "@shared/lib/apiTypes";
@@ -27,7 +27,6 @@ export default function QuizDetailsPage() {
   const router = useRouter();
   const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [quiz, setQuiz] = useState<QuizEngineQuiz | null | "unavailable">(null);
-  const [attemptState, setAttemptState] = useState<QuizEngineAttempt | null | "none">(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -61,28 +60,22 @@ export default function QuizDetailsPage() {
     }
   }, [quizId]);
 
-  const loadAttempt = useCallback(async () => {
-    if (!quizId || !isLoggedIn) {
-      setAttemptState("none");
-      return;
-    }
-    try {
-      const res = (await quizEngineApi.resume(quizId)) as { data?: QuizEngineAttempt };
-      const data = res?.data ?? (res as unknown as QuizEngineAttempt);
-      setAttemptState(data ?? "none");
-    } catch {
-      setAttemptState("none");
-    }
-  }, [quizId, isLoggedIn]);
+  // Attempt state comes from the quiz payload's my_attempt (id + status).
+  // The resume endpoint is NOT called on page load: POSTing /quizzes/{id}/start
+  // just to render this page would create attempts as a side effect.
+  const attemptState =
+    quiz && quiz !== "unavailable"
+      ? quizAttemptStatusFrom((quiz as unknown as { my_attempt?: unknown }).my_attempt)
+      : null;
 
   useEffect(() => {
     void loadQuiz();
   }, [loadQuiz]);
 
-  useEffect(() => {
-    void loadAttempt();
-  }, [loadAttempt]);
-
+  // Quizzes are attempted through the standard exam flow in GAMING mode (the
+  // only mode the backend allows for the quiz category). The start endpoint
+  // resumes an ongoing attempt and refuses a completed one — both handled
+  // here without extra round-trips.
   const startQuiz = async () => {
     if (!quiz || quiz === "unavailable") return;
     setError(null);
@@ -91,38 +84,25 @@ export default function QuizDetailsPage() {
       return;
     }
     setStarting(true);
-    try {
-      const res = (await quizEngineApi.start(String(quiz.id))) as { data?: { id?: string } };
-      const attemptId = res?.data?.id;
-      if (!attemptId) throw new Error("No attempt was returned by the server");
-      router.push(`/attempts/${attemptId}`);
-    } catch (e) {
-      const err = e as { code?: string; message?: string; status?: number };
-      if (err?.code === "ATTEMPT_ALREADY_EXISTS" || err?.status === 409) {
-        try {
-          const r = (await quizEngineApi.resume(String(quiz.id))) as { data?: { id?: string } };
-          const id = r?.data?.id;
-          if (id) {
-            router.push(`/attempts/${id}/result`);
-            return;
-          }
-        } catch {
-          /* fall through */
-        }
-        setError("You already completed this quiz.");
-        return;
-      }
-      // Standard-exam quizzes aren't in the quiz-engine — hand off to the exam
-      // mode selection (Gaming mode). Genuine quiz-engine failures surface the
-      // real error instead of silently redirecting.
-      if (quiz.is_exam_table === true) {
-        router.push(`/student/exam/${quiz.id}/select-mode`);
-        return;
-      }
-      setError(err?.code === "QUIZ_EXPIRED" ? "This quiz has expired." : (err?.message ?? "Failed to start quiz"));
-    } finally {
-      setStarting(false);
+    const res = await quizStartInGamingMode(quiz.id);
+    if (res.ok) {
+      // The attempt is live — gaming mode resumes it (the start endpoint
+      // returns the existing attempt), so this is safe on double-clicks too.
+      router.push(`/student/exam/${quizExamIdFor(quiz.id)}/gaming`);
+      return;
     }
+    if (res.code === "QUIZ_ALREADY_COMPLETED") {
+      if (attemptState) {
+        router.push(quizResultHref(attemptState.id));
+        return;
+      }
+      setError("You already completed this quiz.");
+    } else if (res.code === "INSUFFICIENT_ENTITLEMENT") {
+      setError("This quiz is not included in your current subscription plan.");
+    } else {
+      setError(res.message);
+    }
+    setStarting(false);
   };
 
   if (loading) {
@@ -158,8 +138,8 @@ export default function QuizDetailsPage() {
   }
 
   const minutes = quiz.duration_minutes ?? 0;
-  const completed = attemptState !== "none" && attemptState !== null && attemptState?.status !== "in_progress";
-  const inProgress = attemptState !== "none" && attemptState !== null && attemptState?.status === "in_progress";
+  const completed = attemptState?.status === "completed";
+  const inProgress = attemptState?.status === "started" || attemptState?.status === "in_progress";
 
   return (
     <main className="min-h-screen bg-mist">
@@ -238,17 +218,17 @@ export default function QuizDetailsPage() {
                 <>
                   {completed ? (
                     <Link
-                      href={attemptState ? `/attempts/${attemptState.id}/result` : "/quizzes"}
+                      href={attemptState ? quizResultHref(attemptState.id) : "/quizzes"}
                       className="flex-1 py-3.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all flex items-center justify-center gap-2"
                     >
                       <CheckCircle2 className="w-4 h-4" /> You already completed this quiz — View Result
                     </Link>
                   ) : inProgress && attemptState ? (
                     <Link
-                      href={`/attempts/${attemptState.id}`}
+                      href={`/student/exam/${quizExamIdFor(quiz.id)}/gaming`}
                       className="flex-1 py-3.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all flex items-center justify-center gap-2"
                     >
-                      <Play className="w-4 h-4" /> Resume Attempt
+                      <Play className="w-4 h-4" /> Resume in Gaming Mode
                     </Link>
                   ) : (
                     <button
@@ -265,7 +245,7 @@ export default function QuizDetailsPage() {
                       ) : expired ? (
                         <><Lock className="w-4 h-4" /> Quiz Unavailable</>
                       ) : (
-                        <><Play className="w-4 h-4" /> Start Quiz</>
+                        <><Play className="w-4 h-4" /> Start in Gaming Mode</>
                       )}
                     </button>
                   )}

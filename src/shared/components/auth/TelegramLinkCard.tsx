@@ -6,7 +6,7 @@
  */
 
 import { useState } from "react";
-import { Send, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Send, ShieldCheck, ShieldAlert, Lock } from "lucide-react";
 import TelegramLoginButton from "./TelegramLoginButton";
 import { authAPI } from "../../lib/apiClient";
 import type { TelegramIdentity } from "../../lib/apiTypes";
@@ -16,9 +16,24 @@ interface TelegramLinkCardProps {
   telegram: TelegramIdentity | null;
   /** Refresh the session user after a successful link/unlink. */
   onLinked: () => void;
+  /**
+   * Whether disconnecting is currently allowed — mirrors the backend guard:
+   * unlink is refused when the account has NO other sign-in method (a password
+   * the user chose OR a linked Google identity). Only blocked when BOTH flags
+   * are explicitly false; undefined fields (older payloads) stay allowed, and
+   * the backend's 422 message still surfaces inline as the backstop.
+   */
+  canUnlink?: boolean;
+  /** Opens the first-time "Set Password" flow when the guard blocks disconnect. */
+  onRequestSetPassword?: () => void;
 }
 
-export default function TelegramLinkCard({ telegram, onLinked }: TelegramLinkCardProps) {
+export default function TelegramLinkCard({
+  telegram,
+  onLinked,
+  canUnlink,
+  onRequestSetPassword,
+}: TelegramLinkCardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,13 +81,37 @@ export default function TelegramLinkCard({ telegram, onLinked }: TelegramLinkCar
               </span>
             </span>
           </p>
-          <button
-            onClick={handleUnlink}
-            disabled={busy}
-            className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
-          >
-            {busy ? "Disconnecting..." : "Disconnect"}
-          </button>
+          {canUnlink === false ? (
+            <>
+              <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                <p className="text-xs font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+                  <Lock className="w-3.5 h-3.5" />
+                  Set a password first
+                </p>
+                <p className="text-xs text-amber-700 leading-relaxed">
+                  Telegram is the only way to sign in to this account right now. Set a password
+                  first so you always have a way back in, then you can disconnect Telegram.
+                </p>
+              </div>
+              {onRequestSetPassword && (
+                <button
+                  onClick={onRequestSetPassword}
+                  className="text-sm font-semibold text-amber-700 hover:text-amber-800 hover:underline"
+                >
+                  Set a password first →
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              onClick={handleUnlink}
+              disabled={busy}
+              className="text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+            >
+              {busy ? "Disconnecting..." : "Disconnect"}
+            </button>
+          )}
+          {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
         </>
       ) : (
         <>

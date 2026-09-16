@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
 import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
+import HomeQuizSection from "./HomeQuizSection";
 
 const PAGE_SIZE = 8;
 
@@ -73,6 +74,13 @@ export default function HomeDepartmentsGrid({
       : CATEGORY_TABS;
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
+  // The Quiz tab never filters departments — the quiz category holds quiz
+  // exams, not departments. It renders the dedicated quiz section instead:
+  // category-scoped quiz exams, each opened directly in gaming mode (the
+  // only mode the backend allows for quizzes).
+  const quizTab = tabs.find((t) => String(t.name).toLowerCase() === 'quiz');
+  const isQuizTab = quizTab != null && activeCategoryId === quizTab.id;
+
   // Filter by the selected exam category tab, then by search query.
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -125,6 +133,14 @@ export default function HomeDepartmentsGrid({
 
   if (departments.length === 0) return null;
 
+  // QUIZ TAB: the quiz category is exam-scoped, not department-scoped. Render
+  // the dedicated quiz section (quiz exams, gaming-mode entry) instead of the
+  // department grid.
+  if (isQuizTab) {
+    return <HomeQuizSection />;
+  }
+
+  const renderDepartmentRows = () => {
   return (
     <div className="mb-16">
       {/* Exam category tabs */}
@@ -285,4 +301,7 @@ export default function HomeDepartmentsGrid({
       )}
     </div>
   );
+  };
+
+  return renderDepartmentRows();
 }

@@ -9,7 +9,8 @@ import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resol
 import { academicYearKey, canonicalAcademicYearLabel } from '@shared/lib/academicYear';
 import Loader from '@shared/components/Loader';
 import Navbar from '@shared/components/Navbar';
-import Footer from '@shared/components/Footer'; 
+import Footer from '@shared/components/Footer';
+import { useAuth } from '@shared/contexts/AuthContext'; 
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode }) {
@@ -44,9 +45,15 @@ interface ExamItem {
   duration: number;
   hasGamingMode: boolean;
   isPremium: boolean;
+  /** Exam's audience excludes plan-less users (premium/tutorial) — hidden for them. */
+  gated: boolean;
 }
 
 function DepartmentExamsPageContent({ id }: { id: string }) {
+  const { user } = useAuth();
+  // Premium/tutorial plan holders keep gated exams visible; everyone else
+  // never sees an exam they cannot open.
+  const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
   const [department, setDepartment] = useState<any>(null);
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,12 +64,21 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   // this department actually has a year, per the department-page spec.
   const [yearTab, setYearTab] = useState<string>('all');
 
+  // Gated exams vanish for plan-less users BEFORE tabs/search see them, so
+  // counts, tabs and cards all agree. 'specific'-audience exams stay listed:
+  // assignment can't be judged client-side, and the mode-selection gate now
+  // handles a denied click gracefully.
+  const visibleExams = useMemo(
+    () => (isPlanHolder ? exams : exams.filter(exam => !exam.gated)),
+    [exams, isPlanHolder]
+  );
+
   // Academic-year tabs group near-duplicate labels ("2017 E.C." / "2017 EC" /
   // "2017") by their numeric core so one year never splits into many tabs.
   // The active tab stores the GROUP KEY; the button shows the canonical label.
   const yearGroups = useMemo(() => {
     const groups = new Map<string, { variants: Set<string>; firstSeen: string }>();
-    for (const exam of exams) {
+    for (const exam of visibleExams) {
       if (!exam.academicYear) continue;
       const key = academicYearKey(exam.academicYear) ?? exam.academicYear;
       const group = groups.get(key);
@@ -72,11 +88,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
     return Array.from(groups.entries())
       .map(([key, g]) => ({ key, label: canonicalAcademicYearLabel(g.variants, g.firstSeen) }))
       .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
-  }, [exams]);
+  }, [visibleExams]);
   const hasYearData = yearGroups.length > 0;
   const unclassifiedCount = useMemo(
-    () => exams.filter(exam => !exam.academicYear).length,
-    [exams]
+    () => visibleExams.filter(exam => !exam.academicYear).length,
+    [visibleExams]
   );
 
   // Drop the year tab if it no longer matches any group (e.g. data refresh).
@@ -89,7 +105,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   }, [yearGroups, yearTab, unclassifiedCount]);
 
   const filteredExams = useMemo(() => {
-    let result = exams.filter(exam => exam.totalQuestions >= 15);
+    let result = visibleExams.filter(exam => exam.totalQuestions >= 15);
     if (hasYearData) {
       result = result.filter(exam =>
         yearTab === 'all'
@@ -106,7 +122,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
       (exam.category || '').toLowerCase().includes(q) ||
       (exam.topic || '').toLowerCase().includes(q)
     );
-  }, [exams, searchQuery, yearTab, hasYearData]);
+  }, [visibleExams, searchQuery, yearTab, hasYearData]);
 
   useEffect(() => {
     async function fetchData() {
@@ -128,6 +144,10 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
           duration: Number(e.duration || e.total_time || 60),
           hasGamingMode: Boolean(e.hasGamingMode ?? true),
           isPremium: Boolean(e.isPremium || e.is_premium || false),
+          gated:
+            Boolean(e.isPremium || e.is_premium) ||
+            e.audience === 'premium' ||
+            e.audience === 'tutorial',
         }));
         setExams(mapped);
 
@@ -177,7 +197,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">{department.name}</h1>
                 <p className="text-gray-500 text-sm mt-1">
-                  {exams.length} exam{exams.length !== 1 ? 's' : ''} available
+                  {visibleExams.length} exam{visibleExams.length !== 1 ? 's' : ''} available
                 </p>
               </div>
             </div>
@@ -225,7 +245,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
           )}
 
           {/* Search + View Controls */}
-          {exams.length > 0 && (
+          {visibleExams.length > 0 && (
             <div className="flex items-center gap-3 mb-8">
               <div className="relative flex-1 max-w-xl">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -307,7 +327,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
           {(searchQuery || (hasYearData && yearTab !== 'all')) && filteredExams.length > 0 && (
             <p className="text-sm text-gray-500 text-center mt-6">
-              Showing {filteredExams.length} of {exams.length} exams
+              Showing {filteredExams.length} of {visibleExams.length} exams
             </p>
           )}
         </div>

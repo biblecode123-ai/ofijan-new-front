@@ -173,6 +173,14 @@ function mapRawExams(raw: unknown[]): HomeExam[] {
 
       isPremium: exam.isPremium === true || exam.is_premium === true,
 
+      academicYear:
+
+        exam.academic_year != null && String(exam.academic_year).trim() !== ""
+
+          ? String(exam.academic_year).trim()
+
+          : null,
+
       department_id: exam.department_id as string | number | undefined,
 
       attempts: examAttemptCount(exam),

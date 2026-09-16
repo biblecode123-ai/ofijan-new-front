@@ -43,6 +43,8 @@ export interface AuthUser {
   email_verified?: boolean;
   /** False = social sign-up that never chose a password (lockout-protection flag) */
   has_password?: boolean;
+  /** True = a Google identity is linked (alternative recovery method for the Telegram unlink guard) */
+  google_linked?: boolean;
   /** Linked Telegram identity, when present (Phase D) */
   telegram?: import('../lib/apiTypes').TelegramIdentity | null;
 }
@@ -91,6 +93,7 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     // Telegram/email-verification fields (may be absent on older payloads)
     email_verified: (raw as any).email_verified,
     has_password: (raw as any).has_password,
+    google_linked: (raw as any).google_linked,
     telegram: (raw as any).telegram ?? null,
   };
 }

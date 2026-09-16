@@ -2096,11 +2096,87 @@ export const adminPaymentApi = {
 // QUIZ ENGINE API (migrated from api.ts — server-authoritative)
 // ============================================================================
 
+/**
+ * Quiz → exam routing.
+ *
+ * Every Quiz (exam category slug 'quiz') is attempted through the STANDARD
+ * exam flow in gaming mode — the backend's quiz category allows only ['gaming']
+ * — and its gamification (XP, streak, league) is awarded on the exam-flow
+ * completion path. These helpers centralize that routing so /quizzes pages,
+ * the detail page and the home page can never drift apart.
+ */
+const quizExamIdMap = new Map<string, string>();
+
+/** The exam id a quiz id routes to (identity when they are the same row). */
+export function quizExamIdFor(quizId: string | number): string {
+  const key = String(quizId);
+  return quizExamIdMap.get(key) ?? key;
+}
+
+/** Normalize the /quizzes list payload's my_attempt into a client-friendly state. */
+export function quizAttemptStatusFrom(
+  myAttempt: unknown,
+): { id: string; status: 'started' | 'in_progress' | 'completed' } | null {
+  if (!myAttempt || typeof myAttempt !== 'object') return null;
+  const raw = myAttempt as { id?: unknown; status?: unknown };
+  if (raw.id == null) return null;
+  const status = String(raw.status ?? 'started');
+  return {
+    id: String(raw.id),
+    status: status === 'completed' ? 'completed' : status === 'in_progress' ? 'in_progress' : 'started',
+  };
+}
+
+/** Where an attempt's result lives (quiz result page renders exam-flow attempts too). */
+export function quizResultHref(attemptId: string | number): string {
+  return `/attempts/${attemptId}/result`;
+}
+
+/**
+ * Start (or resume) a quiz in gaming mode via the standard exam flow — the
+ * single sanctioned entry point for every Quiz. Returns the attempt row
+ * (real attempt id) on success or a structured error.
+ */
+export async function quizStartInGamingMode(
+  quizId: string | number,
+): Promise<{ ok: true; attemptId: number | string } | { ok: false; code: string; message: string }> {
+  const examId = quizExamIdFor(quizId);
+  try {
+    const res = (await apiClient.student.startExamAttempt(examId, {
+      exam_id: Number(examId),
+      mode: 'gaming',
+    })) as any;
+    const attempt = res?.attempt ?? res?.data?.attempt ?? (Number.isFinite(res?.data) ? { id: res.data } : null);
+    if (!attempt?.id) {
+      return { ok: false, code: 'START_FAILED', message: 'Failed to start this quiz. Please try again.' };
+    }
+    return { ok: true, attemptId: attempt.id };
+  } catch (e: any) {
+    const status = Number(e?.status ?? 0);
+    const message = String(e?.message ?? 'Failed to start this quiz.');
+    if (/already completed this quiz/i.test(message)) {
+      return { ok: false, code: 'QUIZ_ALREADY_COMPLETED', message: 'You already completed this quiz.' };
+    }
+    if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(message)) {
+      return { ok: false, code: 'INSUFFICIENT_ENTITLEMENT', message };
+    }
+    if (/no questions yet/i.test(message)) {
+      return { ok: false, code: 'NO_QUESTIONS', message: 'This quiz has no questions yet.' };
+    }
+    if (/has ended|expired/i.test(message)) {
+      return { ok: false, code: 'QUIZ_EXPIRED', message: 'This quiz has expired.' };
+    }
+    if (status === 401) {
+      return { ok: false, code: 'UNAUTHENTICATED', message };
+    }
+    return { ok: false, code: 'START_FAILED', message };
+  }
+}
+
 export const quizEngineApi = {
   list: async () => {
     const examList: any[] = [];
     const seenIds = new Set<string>();
-
     // Quiz is its own exam category (slug 'quiz'); the /quizzes page must only
     // ever surface exams in that category. The backend scopes /quizzes and
     // /quizzes/public to the quiz category, and the hard category guard below
@@ -2131,6 +2207,12 @@ export const quizEngineApi = {
             my_attempt: item.my_attempt || null, availability: item.availability || 'active',
             category: item.category || { name: 'Quiz', slug: 'quiz' },
           });
+          // Quiz attempts run through the standard exam flow in gaming mode —
+          // remember the real exam id behind each quiz id so the routing
+          // helpers resolve /quizzes/{id} without a second fetch.
+          if (isExamTable && item.category?.slug === 'quiz') {
+            quizExamIdMap.set(id, String(item.id));
+          }
           added++;
         }
         return added;

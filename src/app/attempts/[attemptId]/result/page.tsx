@@ -14,6 +14,7 @@ export default function AttemptResultPage() {
   const router = useRouter();
   const [result, setResult] = useState<QuizEngineResult | null>(null);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
+  const [recommendedNotes, setRecommendedNotes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,8 +28,13 @@ export default function AttemptResultPage() {
           quizEngineApi.me().catch(() => null) // don't fail result page if gamification fails
         ]);
         const data = (res as { data?: QuizEngineResult })?.data ?? (res as unknown as QuizEngineResult);
+        
+        // Fetch recommendations from exam-based attempt API
+        const attemptRes = await apiClient.attempt.getAttempt(attemptId).catch(() => ({}));
+        
         if (!cancelled) {
           setResult(data);
+          setRecommendedNotes((attemptRes as any).recommended_short_notes || []);
           if (meRes) {
             const meData = (meRes as { data?: QuizEngineMeProfile })?.data ?? (meRes as unknown as QuizEngineMeProfile);
             setProfile(meData);
@@ -139,6 +145,32 @@ export default function AttemptResultPage() {
             <div className="font-bold text-gray-900 tabular-nums">{result.score}</div>
           </div>
         </div>
+
+        {/* Recommended Short Notes */}
+        {recommendedNotes.length > 0 && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-8">
+            <h3 className="font-bold text-gray-900 text-lg mb-4 flex items-center gap-2">
+              📚 Recommended Short Notes
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">Review these notes based on the questions you missed.</p>
+            <div className="space-y-3">
+              {recommendedNotes.map((note) => (
+                <div key={note.id} className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
+                  <div>
+                    <div className="font-bold text-gray-900">{note.title}</div>
+                    <div className="text-xs text-gray-500">{note.topic.name} • {note.related_incorrect_question_count} missed questions</div>
+                  </div>
+                  <Link
+                    href={`/study-materials/${note.id}`}
+                    className="px-4 py-2 bg-white border border-gray-200 text-primary text-sm font-bold rounded-lg hover:border-primary/40 transition-all"
+                  >
+                    Read
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {profile && (
           <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-8">

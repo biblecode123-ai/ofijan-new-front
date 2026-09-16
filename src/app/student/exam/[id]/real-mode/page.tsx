@@ -8,6 +8,7 @@ import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import PremiumExamGate from '@shared/components/PremiumExamGate';
 
 interface Question {
   id: number;
@@ -53,6 +54,8 @@ const RealExamMode: React.FC = () => {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [loading, setLoading] = useState(true);
+  /** Exam requires a plan the user doesn't have — show the upgrade gate. */
+  const [premiumLocked, setPremiumLocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [examStarted, setExamStarted] = useState(false);
   const [warningShown, setWarningShown] = useState(false);
@@ -75,6 +78,13 @@ const RealExamMode: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
+          // A plan-gated exam surfaces here as an error message from the
+          // (both-gated) detail endpoints — show the upgrade gate, not a
+          // silent redirect.
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
+            setPremiumLocked(true);
+            return;
+          }
           router.push('/student/exam');
           return;
         }
@@ -82,9 +92,11 @@ const RealExamMode: React.FC = () => {
         const examData = examRes.data as Exam;
         setExam(examData);
         
-        // Start exam attempt
-        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'real-mode' as any });
-        if (attemptRes) {
+        // Start attempt (exam_id is required by the student route — without
+        // it the request 422s and pointlessly falls back to the public
+        // endpoint, where the 403 would arrive unstructured).
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'real-mode' as any }) as any;
+        if (attemptRes && attemptRes.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           setTimeRemaining(examData.duration * 60); // Convert to seconds
           
@@ -92,9 +104,24 @@ const RealExamMode: React.FC = () => {
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           setQuestions(questionsRes.data as Question[]);
           setLimitInfo((questionsRes as any)?.limit_info || null);
+        } else {
+          const startErr = attemptRes?.error;
+          const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(startMsg)) {
+            setPremiumLocked(true);
+            return;
+          }
+          router.push('/student/exam');
         }
         
       } catch (error) {
+        // The start-attempt fallback throws the backend's raw message; a
+        // plan restriction must show the upgrade gate, never a silent bounce.
+        const msg = (error as Error)?.message || '';
+        if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg)) {
+          setPremiumLocked(true);
+          return;
+        }
         router.push('/student/exam');
       } finally {
         setLoading(false);
@@ -310,6 +337,16 @@ const RealExamMode: React.FC = () => {
           <Loader />
         </div>
       </StudentLayout>
+    );
+  }
+
+  if (premiumLocked) {
+    return (
+      <PremiumExamGate
+        examName={exam?.name}
+        isStudent
+        backHref="/student/exam"
+      />
     );
   }
 

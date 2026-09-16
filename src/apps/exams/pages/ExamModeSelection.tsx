@@ -9,6 +9,7 @@ import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import QuizPremiumModal from '@shared/components/QuizPremiumModal';
+import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { useAuth } from '@shared/contexts/AuthContext';
 
 interface Exam {
@@ -99,6 +100,9 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   const [allowedModes, setAllowedModes] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // True when every detail endpoint answered 403 INSUFFICIENT_ENTITLEMENT —
+  // renders the shared premium gate instead of a misleading "Exam not found".
+  const [premiumLocked, setPremiumLocked] = useState(false);
   const [showPremium, setShowPremium] = useState(false);
 
   useEffect(() => {
@@ -107,31 +111,48 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         setLoading(true);
 
         let examData: any = null;
+        let publicRes: any = null;
+        let studentFallback: any = null;
 
         // Student variant prefers the student API; public variant prefers the
         // public API — each falls back to the other so a failed endpoint never
-        // blocks mode selection.
+        // blocks mode selection. Fetch errors are collected (not swallowed) so
+        // an entitlement denial can be recognized below.
         const studentFirst = variant === 'student';
         const studentRes = studentFirst
-          ? await apiClient.student.getExam(examId).catch(() => null)
+          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }))
           : null;
         if (studentRes?.data?.id) {
           examData = studentRes.data;
         }
         if (!examData) {
-          const publicRes = await apiClient.exam.getById(examId).catch(() => null);
+          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
           if (publicRes?.exam?.id) {
             examData = publicRes.exam;
           }
         }
         if (!examData && !studentFirst) {
-          const studentFallback = await apiClient.student.getExam(examId).catch(() => null);
+          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
           if (studentFallback?.data?.id) {
             examData = studentFallback.data;
           }
         }
 
         if (!examData) {
+          // Both detail endpoints are entitlement-gated: a free student opening
+          // a premium exam gets 403 from every path. Surface the upgrade gate
+          // (same contract the exam mode pages use) rather than "not found".
+          const msgs = [
+            (studentRes as any)?.error,
+            publicRes?.error,
+            studentFallback?.error,
+          ]
+            .filter(Boolean)
+            .join(' ');
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msgs)) {
+            setPremiumLocked(true);
+            return;
+          }
           setError(`Exam with ID ${examId} not found`);
           return;
         }
@@ -373,6 +394,16 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         <div className="flex justify-center items-center min-h-96">
           <Loader />
         </div>
+      );
+    }
+
+    if (premiumLocked) {
+      return (
+        <PremiumExamGate
+          examName={exam?.name}
+          isStudent={variant === 'student'}
+          backHref={variant === 'student' ? '/student/exam' : '/exams'}
+        />
       );
     }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { TrendingUp, Clock, ChevronRight } from "lucide-react";
+import { TrendingUp, Clock, ChevronRight, CalendarDays } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -79,6 +79,15 @@ export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         {duration} min
+                      </span>
+                    )}
+                    {exam.academicYear && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-slate-50 border border-line px-2 py-0.5 text-slate-600 font-medium"
+                        title="Academic year"
+                      >
+                        <CalendarDays className="w-3 h-3 text-slate-400" />
+                        {exam.academicYear}
                       </span>
                     )}
                     <span className="text-primary font-semibold ml-auto flex items-center gap-1 group-hover/card:gap-2 transition-all">

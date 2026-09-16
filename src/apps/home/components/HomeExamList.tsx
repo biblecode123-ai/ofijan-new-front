@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, FileCheck as TestIcon, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileCheck as TestIcon, Search, CalendarDays } from "lucide-react";
 import type { HomeExam } from "../lib/homeTypes";
 import HomeExamModeModal from "./HomeExamModeModal";
 
@@ -70,9 +70,18 @@ export default function HomeExamList({
             >
               <TestIcon className={`w-6 h-6 mb-4 ${isExpired ? 'text-gray-400' : 'text-[#594fb6]'}`} />
               <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-1">{exam.name}</h3>
-              <p className="text-sm text-gray-500 mb-2">
-                {(exam.duration ?? 0) > 0 ? `${exam.duration ?? 0} min` : '—'}
-              </p>
+              <div className="flex items-center gap-2 mb-2 text-sm text-gray-500">
+                <span>{(exam.duration ?? 0) > 0 ? `${exam.duration ?? 0} min` : '—'}</span>
+                {exam.academicYear && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-50 border border-gray-200 px-2 py-0.5 text-xs text-slate-600 font-medium"
+                    title="Academic year"
+                  >
+                    <CalendarDays className="w-3 h-3 text-gray-400" />
+                    {exam.academicYear}
+                  </span>
+                )}
+              </div>
               {exam.status && (
                 <div className={`text-xs font-bold mb-4 uppercase ${isExpired ? 'text-red-500' : 'text-green-600'}`}>
                   {exam.status.replace('_', ' ')}

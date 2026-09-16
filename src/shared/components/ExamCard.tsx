@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { Clock, Lock, HelpCircle, Gamepad2, BarChart3 } from "lucide-react";
+import { Clock, Lock, HelpCircle, Gamepad2, BarChart3, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -18,6 +18,8 @@ interface Exam {
   examPassword?: string;
   departmentName?: string;
   audience?: string;
+  /** Ethiopian-calendar year label ("2012", "2013 E.C.") — hidden when absent. */
+  academicYear?: string | null;
 }
 
 interface ExamCardProps {
@@ -51,6 +53,10 @@ function ExamCard({
   const categoryColor = categoryColors[exam.category] || "bg-gray-100 text-gray-700";
   const formattedDuration = exam.duration > 0 ? `${exam.duration} min` : '—';
   const formattedQuestions = exam.totalQuestions > 0 ? exam.totalQuestions : null;
+  const academicYear =
+    exam.academicYear && String(exam.academicYear).trim() !== ""
+      ? String(exam.academicYear).trim()
+      : null;
 
   return (
     <div className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-lg transition-all duration-200 hover:border-primary group relative overflow-hidden">
@@ -96,6 +102,15 @@ function ExamCard({
             <div className="flex items-center gap-1.5" title="Questions">
               <HelpCircle className="w-3.5 h-3.5 text-gray-400" />
               <span>{formattedQuestions} Q</span>
+            </div>
+          )}
+          {academicYear && (
+            <div
+              className="flex items-center gap-1.5 rounded-full bg-slate-50 border border-slate-200 px-2 py-0.5 text-slate-600"
+              title="Academic year"
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
+              <span className="font-medium">{academicYear}</span>
             </div>
           )}
           {exam.hasGamingMode && (

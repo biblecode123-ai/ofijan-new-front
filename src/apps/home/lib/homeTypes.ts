@@ -70,6 +70,10 @@ export interface HomeExam {
 
   isPremium?: boolean;
 
+  /** Ethiopian-calendar year label ("2012", "2013 E.C.") for the card badge. */
+
+  academicYear?: string | null;
+
   is_premium?: boolean;
 
   department_id?: string | number | null;

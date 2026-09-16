@@ -65,6 +65,28 @@ export default function StudentProfile() {
     }
   };
 
+  // Deep link: /student/profile?focus=security (from the password nudge
+  // banner) opens the first-time Set Password modal directly.
+  useEffect(() => {
+    if (searchParams.get('focus') !== 'security') return;
+    if (isLoading) return; // wait for user/session state before popping the modal
+
+    let cancelled = false;
+    (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      if (user?.has_password === false) {
+        setIsSetPasswordModalOpen(true);
+      }
+      // Clean the query param so a manual refresh doesn't re-trigger.
+      router.replace('/student/profile', { scroll: false });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, isLoading, router, user]);
+
   // Deep link: /student/profile?focus=academic (from the profile-setup banner)
   // lands directly in edit mode with the academic section scrolled into view
   // and the department select focused — no hunting for the edit button.
@@ -339,7 +361,12 @@ export default function StudentProfile() {
                 onChangePassword={() => setIsPasswordModalOpen(true)}
                 lastActivityAt={lastActivityAt}
               />
-              <TelegramLinkCard telegram={user?.telegram ?? null} onLinked={() => void refreshUser()} />
+              <TelegramLinkCard
+                telegram={user?.telegram ?? null}
+                onLinked={() => void refreshUser()}
+                canUnlink={user?.has_password !== false || user?.google_linked === true}
+                onRequestSetPassword={() => setIsSetPasswordModalOpen(true)}
+              />
             </div>
           </div>
         </div>

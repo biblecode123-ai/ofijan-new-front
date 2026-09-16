@@ -73,6 +73,9 @@ export interface AuthExtras {
   /** False = social sign-up (Telegram/Google) that never chose a password —
    *  the profile UI offers the "set your password" recovery flow. */
   has_password?: boolean;
+  /** True = a Google identity is linked — an alternative recovery method for
+   *  the Telegram unlink guard (password OR Google keeps you signed in). */
+  google_linked?: boolean;
 }
 
 export interface UpdateProfileData {
@@ -1220,6 +1223,10 @@ export interface QuizEngineQuiz {
   is_exam_table?: boolean;
   /** Original exam id when is_exam_table is true. */
   source_exam_id?: string | number;
+  /** Backend availability status: 'upcoming' | 'active' | 'expired'. */
+  availability?: string | null;
+  /** This student's attempt state (id + status), null when none. */
+  my_attempt?: { id: number | string; status: string } | null;
 }
 
 export type QuizEngineAttemptStatus = 'in_progress' | 'submitted' | 'expired';

@@ -29,6 +29,8 @@ interface ExamCardData {
   examPassword?: string;
   departmentName?: string;
   departmentId?: string | number;
+  /** Ethiopian-calendar year label for the card badge. */
+  academicYear?: string | null;
 }
 
 interface DepartmentGroup {
@@ -238,7 +240,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               examRecord.department_name ||
               ''
             ),
-            departmentId: (departmentData?.id as string | number | undefined) || (examRecord.department_id as string | number | undefined) || undefined
+            departmentId: (departmentData?.id as string | number | undefined) || (examRecord.department_id as string | number | undefined) || undefined,
+            academicYear:
+              examRecord.academic_year != null && String(examRecord.academic_year).trim() !== ''
+                ? String(examRecord.academic_year).trim()
+                : null,
           } as ExamCardData;
         })
         .filter((exam: ExamCardData | null): exam is ExamCardData => exam !== null);
