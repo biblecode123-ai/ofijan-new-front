@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
 import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resolveExamCounts';
+import { academicYearKey, canonicalAcademicYearLabel } from '@shared/lib/academicYear';
 import Loader from '@shared/components/Loader';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer'; 
@@ -38,6 +39,7 @@ interface ExamItem {
   name: string;
   category: string;
   topic: string;
+  academicYear: string | null;
   totalQuestions: number;
   duration: number;
   hasGamingMode: boolean;
@@ -50,9 +52,53 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  // Active academic-year tab; 'all' shows everything, '__none__' shows exams
+  // with no year set (unclassified). Only rendered when at least one exam in
+  // this department actually has a year, per the department-page spec.
+  const [yearTab, setYearTab] = useState<string>('all');
+
+  // Academic-year tabs group near-duplicate labels ("2017 E.C." / "2017 EC" /
+  // "2017") by their numeric core so one year never splits into many tabs.
+  // The active tab stores the GROUP KEY; the button shows the canonical label.
+  const yearGroups = useMemo(() => {
+    const groups = new Map<string, { variants: Set<string>; firstSeen: string }>();
+    for (const exam of exams) {
+      if (!exam.academicYear) continue;
+      const key = academicYearKey(exam.academicYear) ?? exam.academicYear;
+      const group = groups.get(key);
+      if (group) group.variants.add(exam.academicYear);
+      else groups.set(key, { variants: new Set([exam.academicYear]), firstSeen: exam.academicYear });
+    }
+    return Array.from(groups.entries())
+      .map(([key, g]) => ({ key, label: canonicalAcademicYearLabel(g.variants, g.firstSeen) }))
+      .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
+  }, [exams]);
+  const hasYearData = yearGroups.length > 0;
+  const unclassifiedCount = useMemo(
+    () => exams.filter(exam => !exam.academicYear).length,
+    [exams]
+  );
+
+  // Drop the year tab if it no longer matches any group (e.g. data refresh).
+  useEffect(() => {
+    const valid =
+      yearTab === 'all' ||
+      (yearTab === '__none__' && unclassifiedCount > 0) ||
+      yearGroups.some((g) => g.key === yearTab);
+    if (!valid) setYearTab('all');
+  }, [yearGroups, yearTab, unclassifiedCount]);
 
   const filteredExams = useMemo(() => {
     let result = exams.filter(exam => exam.totalQuestions >= 15);
+    if (hasYearData) {
+      result = result.filter(exam =>
+        yearTab === 'all'
+          ? true
+          : yearTab === '__none__'
+            ? !exam.academicYear
+            : academicYearKey(exam.academicYear) === yearTab
+      );
+    }
     if (!searchQuery.trim()) return result;
     const q = searchQuery.toLowerCase();
     return result.filter(exam =>
@@ -60,7 +106,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
       (exam.category || '').toLowerCase().includes(q) ||
       (exam.topic || '').toLowerCase().includes(q)
     );
-  }, [exams, searchQuery]);
+  }, [exams, searchQuery, yearTab, hasYearData]);
 
   useEffect(() => {
     async function fetchData() {
@@ -74,6 +120,10 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
           name: e.exam_title || e.name || 'Untitled Exam',
           category: dept?.name || e.category || 'General',
           topic: e.topic || dept?.name || 'General',
+          academicYear:
+            e.academic_year != null && String(e.academic_year).trim() !== ''
+              ? String(e.academic_year).trim()
+              : null,
           totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 0),
           duration: Number(e.duration || e.total_time || 60),
           hasGamingMode: Boolean(e.hasGamingMode ?? true),
@@ -133,6 +183,47 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
             </div>
           </div>
 
+          {/* Academic year tabs — only shown when at least one exam has a year */}
+          {hasYearData && (
+            <div className="flex flex-wrap items-center gap-2 mb-6">
+              <button
+                onClick={() => setYearTab('all')}
+                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+                  yearTab === 'all'
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+                }`}
+              >
+                All
+              </button>
+              {yearGroups.map((group) => (
+                <button
+                  key={group.key}
+                  onClick={() => setYearTab(group.key)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+                    yearTab === group.key
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+                  }`}
+                >
+                  {group.label}
+                </button>
+              ))}
+              {unclassifiedCount > 0 && (
+                <button
+                  onClick={() => setYearTab('__none__')}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+                    yearTab === '__none__'
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+                  }`}
+                >
+                  Unclassified ({unclassifiedCount})
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Search + View Controls */}
           {exams.length > 0 && (
             <div className="flex items-center gap-3 mb-8">
@@ -176,14 +267,27 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
                 {searchQuery ? <Search className="w-8 h-8 text-gray-400" /> : <Building2 className="w-8 h-8 text-gray-400" />}
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {searchQuery ? 'No Exams Found' : 'No Exams Available'}
+                {searchQuery
+                  ? 'No Exams Found'
+                  : yearTab !== 'all' && hasYearData
+                    ? 'No Exams for This Year'
+                    : 'No Exams Available'}
               </h3>
               <p className="text-gray-500">
-                {searchQuery ? 'No exams match your search.' : 'There are currently no exams in this department.'}
+                {searchQuery
+                  ? 'No exams match your search.'
+                  : yearTab !== 'all' && hasYearData
+                    ? `There are no exams classified under ${yearTab === '__none__' ? 'an academic year' : yearGroups.find((g) => g.key === yearTab)?.label ?? yearTab} in this department.`
+                    : 'There are currently no exams in this department.'}
               </p>
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="mt-4 text-primary hover:underline text-sm font-medium">
                   Clear search
+                </button>
+              )}
+              {!searchQuery && yearTab !== 'all' && hasYearData && (
+                <button onClick={() => setYearTab('all')} className="mt-4 block mx-auto text-primary hover:underline text-sm font-medium">
+                  Show all exams
                 </button>
               )}
             </div>
@@ -201,7 +305,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
             </div>
           )}
 
-          {searchQuery && filteredExams.length > 0 && (
+          {(searchQuery || (hasYearData && yearTab !== 'all')) && filteredExams.length > 0 && (
             <p className="text-sm text-gray-500 text-center mt-6">
               Showing {filteredExams.length} of {exams.length} exams
             </p>
