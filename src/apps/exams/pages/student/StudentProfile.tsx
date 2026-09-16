@@ -15,6 +15,7 @@ import PersonalInfoForm from './PersonalInfoForm';
 import PreferencesSection from './PreferencesSection';
 import AcademicInfoForm from './AcademicInfoForm';
 import PasswordChangeModal from './PasswordChangeModal';
+import SetPasswordModal from './SetPasswordModal';
 import PremiumUpgradeModal from './PremiumUpgradeModal';
 import PremiumStatusCard from './PremiumStatusCard';
 import AccountStatsCard from './AccountStatsCard';
@@ -35,6 +36,7 @@ export default function StudentProfile() {
   const [isEditing, setIsEditing] = useState(false);
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isSetPasswordModalOpen, setIsSetPasswordModalOpen] = useState(false);
   const [lbPositions, setLbPositions] = useState<Record<string, { position?: number; entry?: { score?: number | string; total_points?: number | string; points_earned?: number | string } | null }>>({});
   const [lbLoading, setLbLoading] = useState(true);
   const [pendingPayment, setPendingPayment] = useState<any>(null);
@@ -331,7 +333,12 @@ export default function StudentProfile() {
               </div>
 
 
-              <SecurityCard onChangePassword={() => setIsPasswordModalOpen(true)} lastActivityAt={lastActivityAt} />
+              <SecurityCard
+                hasPassword={user?.has_password !== false}
+                onSetPassword={() => setIsSetPasswordModalOpen(true)}
+                onChangePassword={() => setIsPasswordModalOpen(true)}
+                lastActivityAt={lastActivityAt}
+              />
               <TelegramLinkCard telegram={user?.telegram ?? null} onLinked={() => void refreshUser()} />
             </div>
           </div>
@@ -340,6 +347,11 @@ export default function StudentProfile() {
 
       <PremiumUpgradeModal isOpen={isPremiumModalOpen} onClose={() => setIsPremiumModalOpen(false)} onSuccess={() => setPendingRetryKey((k) => k + 1)} />
       <PasswordChangeModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} />
+      <SetPasswordModal
+        isOpen={isSetPasswordModalOpen}
+        onClose={() => setIsSetPasswordModalOpen(false)}
+        onSuccess={() => void refreshUser()}
+      />
       <Footer />
     </div>
   );

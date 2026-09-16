@@ -243,6 +243,7 @@ interface AuthAPI {
   login: (credentials: LoginCredentials) => Promise<AuthResponse>;
   register: (userData: RegisterUserData) => Promise<AuthResponse>;
   telegramLogin: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_known?: boolean }>;
+  telegramRegister: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_known?: boolean }>;
   telegramLink: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_linked?: boolean }>;
   telegramUnlink: () => Promise<{ message?: string }>;
   telegramStatus: () => Promise<{ telegram_linked: boolean; telegram?: TelegramIdentity | null }>;
@@ -306,6 +307,12 @@ export const authAPI: AuthAPI = {
   // --- Telegram login / linking (Phase D) ---------------------------------
   telegramLogin: async (payload: Record<string, string>): Promise<AuthResponse & { telegram_known?: boolean }> => {
     return fetchAPI('/auth/telegram', {
+      method: 'POST',
+      body: JSON.stringify({ telegram: payload }),
+    });
+  },
+  telegramRegister: async (payload: Record<string, string>): Promise<AuthResponse & { telegram_known?: boolean }> => {
+    return fetchAPI('/auth/telegram/register', {
       method: 'POST',
       body: JSON.stringify({ telegram: payload }),
     });
@@ -1654,8 +1661,56 @@ export const apiClient = {
     getExamQuestions: async (id: string | number) => {
       try {
         const res = await examAPI.getQuestions(id);
-        // ExamWithQuestions has 'questions' property, but we unwrap safely
-        const questions = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
+        // The endpoint wraps each item as { id, order_number, points,
+        // question: { question_text, question_type, options: [{id,
+        // option_text, is_correct?}], answer, explanation } }. Consumers
+        // expect a flat shape — unwrap here so pages never have to.
+        const rawItems = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
+        const questions = (Array.isArray(rawItems) ? rawItems : []).map((item: any, index: number) => {
+          const q = item?.question ?? item ?? {};
+          const rawOptions: any[] = Array.isArray(q.options) ? q.options : [];
+          const optionTexts = rawOptions.map((opt: any) =>
+            typeof opt === 'object' ? String(opt.option_text ?? opt.text ?? '') : String(opt)
+          );
+          // Real option ids aligned by index — submission payloads use these
+          // instead of array indexes.
+          const optionIds = rawOptions.every((opt: any) => opt && typeof opt === 'object' && Number.isFinite(Number(opt.id)))
+            ? rawOptions.map((opt: any) => Number(opt.id))
+            : undefined;
+
+          // Correct answer as option TEXT (study pages compare against the
+          // selected text). Prefer the is_correct flag, then resolve the
+          // backend's answer string ("D. Ordinary; Havoc" / "D") to an option.
+          let correctAnswer: string | undefined;
+          const flagged = rawOptions.find((opt: any) =>
+            opt && typeof opt === 'object' &&
+            (opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === '1' || String(opt.is_correct).toLowerCase() === 'true')
+          );
+          if (flagged) {
+            correctAnswer = String((flagged as any).option_text ?? (flagged as any).text ?? '');
+          } else if (typeof q.answer === 'string' && q.answer) {
+            const ans = q.answer.trim();
+            const byText = optionTexts.find((t) => t === ans);
+            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?\s*[.):-]?\s*(.*)$/);
+            const byLabel = labelMatch ? optionTexts[Number('abcdefghij'.indexOf(labelMatch[1].toLowerCase()))] : undefined;
+            const byTrailingText = labelMatch && labelMatch[2]
+              ? optionTexts.find((t) => t === labelMatch[2].trim())
+              : undefined;
+            correctAnswer = byText ?? byTrailingText ?? byLabel ?? ans;
+          }
+
+          return {
+            id: Number(q.id ?? item?.id ?? index),
+            question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : ''),
+            type: (q.question_type ?? 'multiple_choice') as string,
+            options: optionTexts,
+            optionIds,
+            correct_answer: correctAnswer,
+            explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
+            points: Number(q.points ?? item?.points ?? 1),
+            order: Number(item?.order_number ?? index + 1),
+          };
+        });
         // Surface the guest limit metadata so pages can show the REAL total
         // (limit_info.total_questions, e.g. 51) while keeping questions 11+ locked.
         const limit_info =
@@ -1668,6 +1723,8 @@ export const apiClient = {
       }
     },
     getExamAttempts: attemptAPI.getMyAttempts,
+    /** Per-answer submission (returns study-mode verdict + AI explanation). */
+    submitAnswer: attemptAPI.submitAnswer,
     startExamAttempt: async (examId: string | number, data?: any): Promise<any> => {
       try {
         // Try student-specific endpoint first

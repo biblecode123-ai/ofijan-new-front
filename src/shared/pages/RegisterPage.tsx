@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import TelegramLoginButton from '../components/auth/TelegramLoginButton';
+import type { TelegramAuthPayload } from '../hooks/useTelegramLogin';
 import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,6 +25,7 @@ export default function RegisterPage() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState('');
+  const [telegramError, setTelegramError] = useState('');
   // Post-registration state (spec: "Account created! Check your email")
   const [justRegistered, setJustRegistered] = useState(false);
   const [resendIn, setResendIn] = useState(0);
@@ -32,6 +35,26 @@ export default function RegisterPage() {
   // students fill them later on /student/profile.
 
   const API_URL = BACKEND_URL;
+
+  /**
+   * Telegram registration (mirrors LoginPage): a signed widget payload is
+   * created server-side as a student account. No department/university is
+   * collected — the student fills those in on /student/profile later, which
+   * the profile-setup nudge already encourages after this redirect.
+   */
+  const handleTelegramRegister = async (payload: TelegramAuthPayload) => {
+    setTelegramError('');
+    try {
+      const res = await authAPI.telegramRegister(payload);
+      if (res.token && res.user) {
+        markProfileSetupPending();
+        login(res.token, res.user as unknown as Parameters<typeof login>[1]);
+        router.replace('/');
+      }
+    } catch (e) {
+      setTelegramError(e instanceof Error ? e.message : 'Telegram registration failed. Please try again.');
+    }
+  };
 
   const handleGoogleRegister = async () => {
     setIsGoogleLoading(true);
@@ -532,6 +555,14 @@ export default function RegisterPage() {
                 </>
               )}
             </button>
+
+            {telegramError && (
+              <p className="text-sm text-red-600 flex items-start gap-1.5" role="alert">
+                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                {telegramError}
+              </p>
+            )}
+            <TelegramLoginButton onAuth={handleTelegramRegister} className="mt-1" />
           </form>
             </>
           )}

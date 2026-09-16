@@ -41,6 +41,8 @@ export interface AuthUser {
   department_id?: number | string | null;
   /** Whether the backend has confirmed the account's email address */
   email_verified?: boolean;
+  /** False = social sign-up that never chose a password (lockout-protection flag) */
+  has_password?: boolean;
   /** Linked Telegram identity, when present (Phase D) */
   telegram?: import('../lib/apiTypes').TelegramIdentity | null;
 }
@@ -88,6 +90,7 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     department_id: (raw as any).department_id ?? null,
     // Telegram/email-verification fields (may be absent on older payloads)
     email_verified: (raw as any).email_verified,
+    has_password: (raw as any).has_password,
     telegram: (raw as any).telegram ?? null,
   };
 }

@@ -70,6 +70,9 @@ export interface AuthExtras {
   email_verified_at?: string | null;
   telegram_linked?: boolean;
   telegram?: TelegramIdentity | null;
+  /** False = social sign-up (Telegram/Google) that never chose a password —
+   *  the profile UI offers the "set your password" recovery flow. */
+  has_password?: boolean;
 }
 
 export interface UpdateProfileData {
