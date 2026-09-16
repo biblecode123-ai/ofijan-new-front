@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, MessageSquare, X, Send, ThumbsUp, ThumbsDown, HelpCircle, Edit3, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
+import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -87,16 +88,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   /** The answer each submission verdict was issued for — lets students change
    *  their mind mid-way: editing afterwards marks the question dirty (stale
    *  verdict hidden) and re-submitting re-checks the new choice. */
-  const [submittedAnswer, setSubmittedAnswer] = useState<{ [key: number]: string | number }>({});
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
-  const [feedbackType, setFeedbackType] = useState<string | null>(null);
-  const [feedbackComment, setFeedbackComment] = useState('');
   const [questionStats, setQuestionStats] = useState<any>(null);
-  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
-  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
   const [premiumAccounts, setPremiumAccounts] = useState<any[]>([]);
@@ -186,6 +181,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 id: q.id || qItem.id || index,
                 question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
                 options: normalizedOptions,
+                // Real option ids aligned by index — submission must never
+                // send an array index where the backend expects an option id.
+                optionIds: Array.isArray(rawOptions) && rawOptions.every((opt: any) => opt && typeof opt === 'object' && Number.isFinite(Number(opt.id)))
+                  ? rawOptions.map((opt: any) => Number(opt.id))
+                  : undefined,
                 correctAnswer: correctIndex,
                 explanation: q.explanation || qItem.explanation || 'No explanation provided.',
                 points: Number(q.points || qItem.points || 1),
@@ -329,16 +329,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
-  // True when the student changed their selection after submitting — the
-  // displayed verdict no longer matches the current answer.
-  const isDirty =
-    isStudyMode &&
-    !!submittedQuestions[currentQuestionIndex] &&
-    answers[currentQuestionIndex] !== submittedAnswer[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
-    // Answers stay editable even after submission — changing the selection
-    // marks the question dirty (stale feedback hidden) until re-submitted.
+    // Lock the answer once submitted in study mode — the verdict and
+    // feedback must stay accurate to what the student actually answered.
+    if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
   };
 
@@ -348,7 +343,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
     const alreadySubmitted = !!submittedQuestions[currentQuestionIndex];
     setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
-    setSubmittedAnswer(prev => ({ ...prev, [currentQuestionIndex]: answer }));
 
     if (isStudyMode) {
       setShowFeedback(true);
@@ -370,9 +364,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       try {
         const formattedAnswers = Object.entries(answers).map(([index, value]) => {
           const question = questions[parseInt(index)];
+          // `value` is the selected option's array index (0-based) or a text
+          // answer. Resolve the index to the option's REAL id — the backend
+          // validates selected_option_id against question_options.id.
+          const optIndex = typeof value === 'number' ? value : -1;
+          const selectedOptionId =
+            optIndex >= 0 && Array.isArray(question?.optionIds)
+              ? question.optionIds[optIndex]
+              : undefined;
           return {
             question_id: question.id,
-            selected_option_id: typeof value === 'number' ? value : undefined,
+            selected_option_id: selectedOptionId,
             answer_text: typeof value === 'string' ? value : undefined
           };
         });
@@ -696,106 +698,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       )}
 
-      {/* Feedback Modal */}
-      {showFeedbackModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowFeedbackModal(false)}></div>
-          <div className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
-            {feedbackSubmitted ? (
-              <div className="text-center py-8">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <ThumbsUp className="w-8 h-8 text-green-600" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-800 mb-2">Feedback Submitted!</h3>
-                <p className="text-sm text-gray-500 mb-6">Thank you for helping us improve.</p>
-                <button onClick={() => setShowFeedbackModal(false)} className="px-6 py-2 bg-primary text-white rounded-lg font-medium text-sm">Close</button>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-gray-800">Feedback on this Question</h3>
-                  <button onClick={() => setShowFeedbackModal(false)} className="p-1 hover:bg-gray-100 rounded">
-                    <X className="w-5 h-5 text-gray-400" />
-                  </button>
-                </div>
-                <p className="text-xs text-gray-500 mb-4">Let us know what you think about this question. Your feedback helps improve the learning experience.</p>
-
-                <div className="mb-4">
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Feedback Type</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { value: 'wrong_answer', label: 'Wrong Answer', icon: XCircle },
-                      { value: 'unclear', label: 'Unclear', icon: HelpCircle },
-                      { value: 'typo', label: 'Typo/Error', icon: AlertTriangle },
-                      { value: 'difficult', label: 'Too Difficult', icon: ThumbsDown },
-                      { value: 'easy', label: 'Too Easy', icon: ThumbsUp },
-                      { value: 'other', label: 'Other', icon: Edit3 },
-                    ].map(ft => {
-                      const Icon = ft.icon;
-                      const isActive = feedbackType === ft.value;
-                      return (
-                        <button
-                          key={ft.value}
-                          onClick={() => setFeedbackType(ft.value)}
-                          aria-pressed={isActive}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${isActive ? 'border-primary bg-primary/10 text-primary' : 'border-gray-200 hover:border-gray-300 text-gray-600'}`}
-                        >
-                          <Icon className="w-4 h-4 flex-shrink-0" />
-                          <span className="flex-1 text-left">{ft.label}</span>
-                          {isActive && <Check className="w-3.5 h-3.5 flex-shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Comment (optional)</label>
-                  <textarea
-                    value={feedbackComment}
-                    onChange={e => setFeedbackComment(e.target.value)}
-                    placeholder="Tell us more about your feedback..."
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary resize-none"
-                    maxLength={1000}
-                  />
-                  <p className="text-xs text-gray-400 mt-1 text-right">{feedbackComment.length}/1000</p>
-                </div>
-
-                <button
-                  onClick={async () => {
-                    if (!isStudent) {
-                      setShowFeedbackModal(false);
-                      setShowLoginModal(true);
-                      return;
-                    }
-                    if (!feedbackType) return;
-                    setFeedbackSubmitting(true);
-                    try {
-                      await apiClient.student.submitQuestionFeedback({
-                        question_id: currentQuestion.id,
-                        feedback_type: feedbackType,
-                        comment: feedbackComment || undefined,
-                      });
-                      setFeedbackSubmitted(true);
-                    } catch {
-                      alert('Failed to submit feedback. Please try again.');
-                    } finally {
-                      setFeedbackSubmitting(false);
-                    }
-                  }}
-                  disabled={feedbackSubmitting || !feedbackType}
-                  className="w-full py-2.5 bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium text-sm flex items-center justify-center gap-2"
-                >
-                  <Send className="w-4 h-4" />
-                  {feedbackSubmitting ? 'Submitting...' : 'Submit Feedback'}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Ad Modal */}
       {showAdModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -937,11 +839,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             <Flag className="w-4 h-4" />
             {flagged[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
           </button>
-          {isStudyMode && (
-            <button onClick={() => { setShowFeedbackModal(true); setFeedbackSubmitted(false); setFeedbackComment(''); setFeedbackType(null); }} className="text-blue-700 hover:text-blue-900 font-medium text-sm flex items-center gap-1">
-              <MessageSquare className="w-4 h-4" />
-              Give Feedback
-            </button>
+          {isStudyMode && currentQuestion && (
+            <QuestionFeedbackButton
+              questionId={Number(currentQuestion.id)}
+              variant="link"
+              label="Give Feedback"
+              onRequireLogin={() => setShowLoginModal(true)}
+            />
           )}
         </div>
 
@@ -998,27 +902,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <span className="flex-1 text-gray-800 text-lg">
                         <MathText>{String(option)}</MathText>
                       </span>
-                      {showFeedback && isStudyMode && !isDirty && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
-                      {showFeedback && isStudyMode && !isDirty && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
+                      {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
+                      {showFeedback && isStudyMode && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
                     </label>
                   );
                 })}
               </div>
 
-              {/* Answer-changed hint — shows only while the verdict is stale */}
-              {isStudyMode && isDirty && (
-                <div className="mt-6 animate-in fade-in slide-in-from-top-4 duration-300">
-                  <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2.5 rounded-lg">
-                    <Edit3 className="w-4 h-4 flex-shrink-0" />
-                    <span>
-                      Answer changed — tap <strong>Update Answer</strong> below to re-check it.
-                    </span>
-                  </div>
-                </div>
-              )}
-
               {/* Explanation Block for Study Mode */}
-              {isStudyMode && showFeedback && !isDirty && currentQuestion.explanation && (
+              {isStudyMode && showFeedback && currentQuestion.explanation && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
@@ -1097,13 +989,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 Previous
               </button>
 
-              {isStudyMode && (!submittedQuestions[currentQuestionIndex] || isDirty) ? (
+              {isStudyMode && !submittedQuestions[currentQuestionIndex] ? (
                 <button
                   onClick={handleSubmitAnswer}
                   disabled={answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
                   className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isDirty ? 'Update Answer' : 'Submit Answer'}
+                  Submit Answer
                 </button>
               ) : currentQuestionIndex === questions.length - 1 ? (
                 <button onClick={handleSubmit} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md">

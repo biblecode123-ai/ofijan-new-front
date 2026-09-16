@@ -22,11 +22,9 @@ interface UseAIExplanationReturn {
   errors: Record<string, string>;
   /**
    * Fetch an AI explanation for a question.
-   * No-ops if already cached or a request is in-flight, unless { force: true }
-   * is passed — used when the student changes their answer and the cached
-   * explanation no longer matches the new choice.
+   * No-ops if already cached or a request is in-flight.
    */
-  fetchExplanation: (params: FetchExplanationParams, options?: { force?: boolean }) => Promise<void>;
+  fetchExplanation: (params: FetchExplanationParams) => Promise<void>;
   /** Clear error for a specific question (e.g. to allow retry) */
   clearError: (questionId: string) => void;
 }
@@ -49,12 +47,10 @@ export function useAIExplanation(): UseAIExplanationReturn {
         options,
         level = 'detailed',
         promptTemplate,
-      }: FetchExplanationParams,
-      fetchOptions?: { force?: boolean }
+      }: FetchExplanationParams
     ): Promise<void> => {
-      // Cache hit — already have this explanation (unless a force-refresh
-      // was requested, e.g. the student changed their answer)
-      if (explanations[questionId] && !fetchOptions?.force) return;
+      // Cache hit — already have this explanation
+      if (explanations[questionId]) return;
       // Already fetching this question
       if (inFlight.current.has(questionId)) return;
 

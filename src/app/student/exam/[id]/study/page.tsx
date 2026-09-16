@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock, RotateCcw, Edit3 } from 'lucide-react';
+import { BookOpen, CheckCircle, AlertCircle, Lightbulb, Lock } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import PremiumExamGate from '@shared/components/PremiumExamGate';
 import MathText from '@shared/components/MathText';
 
 // Premium Modal Component
@@ -78,6 +79,8 @@ interface Question {
   type: 'multiple_choice' | 'true_false' | 'essay' | 'matching';
   question: string;
   options?: string[];
+  /** Real question_option ids, aligned by index with `options`. */
+  optionIds?: number[];
   correct_answer?: string;
   explanation?: string;
   points: number;
@@ -123,7 +126,6 @@ const StudyMode: React.FC = () => {
   /** The answer each submission verdict was issued for — lets students change
    *  their mind: editing afterwards marks the question "dirty" (stale verdict
    *  hidden) and re-submitting re-evaluates correctness. */
-  const [submittedAnswer, setSubmittedAnswer] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState<Record<number, AnswerFeedback>>({});
   const [showExplanation, setShowExplanation] = useState<Record<number, boolean>>({});
   const [answeredCount, setAnsweredCount] = useState(0);
@@ -137,6 +139,8 @@ const StudyMode: React.FC = () => {
   } | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  /** Exam requires a plan the user doesn't have — show the upgrade gate. */
+  const [premiumLocked, setPremiumLocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const { explanations, loadingIds, errors, fetchExplanation, clearError } = useAIExplanation();
 
@@ -148,6 +152,11 @@ const StudyMode: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
+          // Plan-gated exam: surface the upgrade gate instead of a redirect.
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String((examRes as any).error))) {
+            setPremiumLocked(true);
+            return;
+          }
           router.push('/student/exam');
           return;
         }
@@ -155,8 +164,8 @@ const StudyMode: React.FC = () => {
         const examData = examRes.data as Exam;
         setExam(examData);
         
-        // Start exam attempt
-        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'study' });
+        // Start exam attempt (exam_id required by the student route)
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'study' });
         if (attemptRes) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           
@@ -167,6 +176,11 @@ const StudyMode: React.FC = () => {
         }
         
       } catch (error) {
+        const msg = (error as Error)?.message || '';
+        if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg)) {
+          setPremiumLocked(true);
+          return;
+        }
         router.push('/student/exam');
       } finally {
         setLoading(false);
@@ -179,22 +193,22 @@ const StudyMode: React.FC = () => {
   }, [examId, router]);
 
   const handleAnswerSelect = (questionId: number, answer: string) => {
-    // Answers stay editable even after submission — changing the selection
-    // marks the question dirty (stale feedback hidden) until re-submitted.
+    // Lock the answer once submitted — the verdict and feedback must stay
+    // accurate to what the student actually answered.
+    if (submittedQuestions[questionId]) return;
     setAnswers(prev => ({
       ...prev,
       [questionId]: answer,
     }));
   };
 
-  const handleSubmitAnswer = () => {
+  const handleSubmitAnswer = async () => {
     const questionId = currentQuestion.id;
     const answer = answers[questionId];
     if (!answer) return;
 
     const alreadySubmitted = !!submittedQuestions[questionId];
     setSubmittedQuestions(prev => ({ ...prev, [questionId]: true }));
-    setSubmittedAnswer(prev => ({ ...prev, [questionId]: answer }));
 
     if (!alreadySubmitted) {
       setAnsweredCount(prev => prev + 1);
@@ -205,21 +219,49 @@ const StudyMode: React.FC = () => {
 
     const q = currentQuestion;
     if (q) {
-      const isCorrect = q.correct_answer ? answer === q.correct_answer : false;
-
+      // Optimistic local verdict (answer keys are not in the questions
+      // payload), then the authoritative one from the per-answer endpoint.
+      const localIsCorrect = q.correct_answer ? answer === q.correct_answer : false;
       setFeedback(prev => ({
         ...prev,
         [questionId]: {
-          correct: isCorrect,
+          correct: localIsCorrect,
           explanation: q.explanation,
           correct_answer: q.correct_answer,
         }
       }));
 
+      // Persist the answer NOW with the real option id — the per-answer
+      // endpoint returns the authoritative verdict + AI explanation.
+      const optIndex = q.options ? q.options.indexOf(answer) : -1;
+      const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+      try {
+        const res = await apiClient.student.submitAnswer({
+          attempt_id: Number(attempt!.id),
+          question_id: questionId,
+          answer_text: answer,
+          ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+        } as any);
+        const fb = (res as any)?.feedback || (res as any)?.data?.feedback;
+        if (fb) {
+          setFeedback(prev => ({
+            ...prev,
+            [questionId]: {
+              correct: Boolean(fb.is_correct),
+              explanation: fb.explanation || q.explanation,
+              correct_answer: fb.correct_answer || q.correct_answer,
+            }
+          }));
+        }
+      } catch {
+        // Offline/failed: the optimistic verdict stands; completion still syncs.
+      }
+
+      const correctForPrompt = feedback[questionId]?.correct_answer || q.correct_answer;
       const filledPrompt = AI_PROMPT
         .replace(/\{\{question\}\}/g, q.question || '')
         .replace(/\{\{options\}\}/g, (q.options || []).join('\n'))
-        .replace(/\{\{correct_answer\}\}/g, q.correct_answer || 'Not specified')
+        .replace(/\{\{correct_answer\}\}/g, correctForPrompt || 'Not specified')
         .replace(/\{\{student_answer\}\}/g, answer)
         .replace(/\{\{subject\}\}/g, exam?.category || exam?.topic || '')
         .replace(/\{\{difficulty\}\}/g, 'medium')
@@ -229,12 +271,12 @@ const StudyMode: React.FC = () => {
       fetchExplanation({
         questionId: String(questionId),
         questionText: q.question,
-        correctAnswer: q.correct_answer || 'Not specified',
+        correctAnswer: correctForPrompt || 'Not specified',
         studentAnswer: answer,
         options: q.options,
         level: 'detailed',
         promptTemplate: filledPrompt,
-      }, { force: alreadySubmitted });
+      });
     }
   };
 
@@ -270,10 +312,18 @@ const StudyMode: React.FC = () => {
     try {
       setSubmitting(true);
       await apiClient.student.finishExamAttempt(attempt.id, {
-        answers: questions.map((q) => ({
-          question_id: q.id,
-          answer_text: answers[q.id]
-        })),
+        answers: questions.map((q) => {
+          const answer = answers[q.id];
+          // Resolve the selected option's REAL id (never an array index) so
+          // the backend scores against question_options.id.
+          const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
+          const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+          return {
+            question_id: q.id,
+            answer_text: answer,
+            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+          };
+        }),
         time_taken: 0
       });
       // Show premium modal before navigating if not already shown
@@ -291,6 +341,16 @@ const StudyMode: React.FC = () => {
           <Loader />
         </div>
       </StudentLayout>
+    );
+  }
+
+  if (premiumLocked) {
+    return (
+      <PremiumExamGate
+        examName={exam?.name}
+        isStudent
+        backHref="/student/exam"
+      />
     );
   }
 
@@ -326,11 +386,6 @@ const StudyMode: React.FC = () => {
       : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
   const currentFeedback = feedback[currentQuestion.id];
-  // True when the student changed their selection after submitting — the
-  // displayed verdict (and its ✓/✗ styling) no longer matches the answer.
-  const isDirty =
-    !!submittedQuestions[currentQuestion.id] &&
-    answers[currentQuestion.id] !== submittedAnswer[currentQuestion.id];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
   return (
@@ -424,9 +479,7 @@ const StudyMode: React.FC = () => {
                     key={index}
                     className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
                       answers[currentQuestion.id] === option.toString()
-                        ? isDirty
-                          ? 'border-primary bg-primary/10'
-                          : currentFeedback?.correct
+                        ? currentFeedback?.correct
                             ? 'border-green-500 bg-green-50'
                             : 'border-red-500 bg-red-50'
                         : 'border-gray-200 hover:border-gray-300'
@@ -441,7 +494,7 @@ const StudyMode: React.FC = () => {
                       className="mr-3"
                     />
                     <span className="text-gray-900"><MathText>{option}</MathText></span>
-                    {submittedQuestions[currentQuestion.id] && !isDirty && answers[currentQuestion.id] === option.toString() && currentFeedback && (
+                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option.toString() && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (
                           <CheckCircle className="w-5 h-5 text-green-500" />
@@ -462,9 +515,7 @@ const StudyMode: React.FC = () => {
                     key={option}
                     className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
                       answers[currentQuestion.id] === option
-                        ? isDirty
-                          ? 'border-primary bg-primary/10'
-                          : currentFeedback?.correct
+                        ? currentFeedback?.correct
                             ? 'border-green-500 bg-green-50'
                             : 'border-red-500 bg-red-50'
                         : 'border-gray-200 hover:border-gray-300'
@@ -479,7 +530,7 @@ const StudyMode: React.FC = () => {
                       className="mr-3"
                     />
                     <span className="text-gray-900 capitalize">{option}</span>
-                    {submittedQuestions[currentQuestion.id] && !isDirty && answers[currentQuestion.id] === option && currentFeedback && (
+                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option && currentFeedback && (
                       <div className="ml-auto">
                         {currentFeedback.correct ? (
                           <CheckCircle className="w-5 h-5 text-green-500" />
@@ -514,16 +565,6 @@ const StudyMode: React.FC = () => {
               </div>
             )}
           </div>
-
-          {/* Answer-changed hint — shows only while the verdict is stale */}
-          {isDirty && (
-            <div className="ml-11 mt-1 mb-6 flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-lg">
-              <Edit3 className="w-4 h-4 flex-shrink-0" />
-              <span>
-                Answer changed — tap <strong>Update Answer</strong> below to re-check it.
-              </span>
-            </div>
-          )}
 
           {/* AI Explanation Section */}
           {(() => {
@@ -602,14 +643,14 @@ const StudyMode: React.FC = () => {
             })}
           </div>
 
-          {!submittedQuestions[currentQuestion.id] || isDirty ? (
+          {!submittedQuestions[currentQuestion.id] ? (
             <button
               onClick={handleSubmitAnswer}
               disabled={!answers[currentQuestion.id]}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
             >
-              {isDirty ? <RotateCcw className="w-5 h-5" /> : <CheckCircle className="w-5 h-5" />}
-              {isDirty ? 'Update Answer' : 'Submit Answer'}
+              <CheckCircle className="w-5 h-5" />
+              Submit Answer
             </button>
           ) : currentQuestionIndex === questions.length - 1 ? (
             <button

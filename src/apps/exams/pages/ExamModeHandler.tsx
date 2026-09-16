@@ -11,17 +11,15 @@ import Loader from '@shared/components/Loader';
 
 interface Question {
   id: number;
-  question_text: string;
-  question_type: string;
-  options?: Option[];
+  question: string;
+  type: string;
+  options?: string[];
+  /** Real question_option ids, aligned by index with `options`. */
+  optionIds?: number[];
+  explanation?: string;
+  points: number;
   // SECURITY: Student-facing questions NEVER contain answer keys
   // Correctness is determined server-side upon answer submission
-}
-
-interface Option {
-  id: number;
-  text: string;
-  // SECURITY: No is_correct field - correctness is server-side only
 }
 
 interface Exam {
@@ -76,7 +74,9 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         // Fetch questions for this exam
         const questionsRes = await apiClient.student.getExamQuestions(examId);
         if (questionsRes.data) {
-          setQuestions(questionsRes.data as Question[]);
+          // apiClient normalizes the wrapped payload into the flat shape
+          // (question text, option texts, real optionIds) — cast straight through.
+          setQuestions(questionsRes.data as unknown as Question[]);
         }
         
         // Start exam attempt
@@ -168,8 +168,24 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
     try {
       setExamState('completed');
       
-      // Submit answers
-      const submitRes = await apiClient.student.submitAnswers(attemptId, answers);
+      // Submit answers — one request per answer with the REAL option id
+      // (never an index) plus the option text so the backend can score it.
+      const payload = questions
+        .map((q) => {
+          const answer = answers[q.id];
+          if (answer === undefined) return null;
+          const optIndex = typeof answer === 'number' ? answer : -1;
+          const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+          return {
+            attempt_id: Number(attemptId),
+            question_id: q.id,
+            selected_option: optIndex >= 0 ? (q.options?.[optIndex] ?? undefined) : undefined,
+            answer_text: optIndex >= 0 ? undefined : String(answer),
+            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+          };
+        })
+        .filter(Boolean);
+      const submitRes = await apiClient.student.submitAnswers(Number(attemptId), payload);
       
       if (submitRes.success) {
         setShowResults(true);
@@ -294,35 +310,38 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         {/* Question Content */}
         <div className="bg-white rounded-xl shadow-sm p-8 mb-6">
           <MathText as="h3" className="text-xl font-semibold text-gray-900 mb-6">
-            {question.question_text}
+            {question.question}
           </MathText>
 
           {question.options && question.options.length > 0 && (
             <div className="space-y-3">
-              {question.options.map((option, index) => (
+              {question.options.map((option, index) => {
+                const optionId = question.optionIds?.[index] ?? index;
+                return (
                 <button
-                  key={option.id}
-                  onClick={() => handleAnswerSelect(question.id, option.id)}
+                  key={optionId}
+                  onClick={() => handleAnswerSelect(question.id, index)}
                   className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                    userAnswer === option.id
+                    userAnswer === index
                       ? 'border-primary bg-primary/10'
                       : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                      userAnswer === option.id
+                      userAnswer === index
                         ? 'border-primary bg-primary'
                         : 'border-gray-300'
                     }`}>
-                      {userAnswer === option.id && (
+                      {userAnswer === index && (
                         <div className="w-2 h-2 bg-white rounded-full" />
                       )}
                     </div>
-                    <span className="text-gray-800"><MathText>{option.text}</MathText></span>
+                    <span className="text-gray-800"><MathText>{option}</MathText></span>
                   </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -8,6 +8,7 @@ import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 
@@ -16,6 +17,8 @@ interface Question {
   type: 'multiple_choice' | 'true_false' | 'essay' | 'matching';
   question: string;
   options?: string[];
+  /** Real question_option ids, aligned by index with `options`. */
+  optionIds?: number[];
   correct_answer?: string;
   explanation?: string;
   points: number;
@@ -56,6 +59,8 @@ const TestMode: React.FC = () => {
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Exam requires a plan the user doesn't have — show the upgrade gate. */
+  const [premiumLocked, setPremiumLocked] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   /** Guest question cap + real total from the backend limit_info payload. */
@@ -74,6 +79,13 @@ const TestMode: React.FC = () => {
         // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
+          // A plan-gated exam surfaces here as an error message from the
+          // (both-gated) detail endpoints — show the upgrade gate, not a
+          // generic failure.
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
+            setPremiumLocked(true);
+            return;
+          }
           setError('Exam not found');
           return;
         }
@@ -81,8 +93,10 @@ const TestMode: React.FC = () => {
         const examData = examRes.data as Exam;
         setExam(examData);
         
-        // Start exam attempt
-        const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: 'test' }) as any;
+        // Start exam attempt (exam_id is required by the student route —
+        // without it the request 422s and pointlessly falls back to the
+        // public endpoint).
+        const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'test' }) as any;
         
         if (attemptRes && attemptRes.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
@@ -91,18 +105,31 @@ const TestMode: React.FC = () => {
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           
-          if (questionsRes.data) {
+          if (questionsRes.data && questionsRes.data.length > 0) {
             setQuestions(questionsRes.data as Question[]);
             setLimitInfo((questionsRes as any)?.limit_info || null);
           } else {
             setError('Failed to load exam questions');
           }
         } else {
+          const startErr = attemptRes?.error;
+          const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(startMsg)) {
+            setPremiumLocked(true);
+            return;
+          }
           setError('Failed to start exam attempt');
         }
         
       } catch (error) {
-        setError('Failed to initialize exam: ' + (error as Error).message);
+        // The start-attempt fallback throws the backend's raw message; a
+        // plan restriction must show the upgrade gate, never a crash screen.
+        const msg = (error as Error)?.message || '';
+        if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg)) {
+          setPremiumLocked(true);
+          return;
+        }
+        setError('Failed to initialize exam: ' + msg);
       } finally {
         setLoading(false);
       }
@@ -155,22 +182,33 @@ const handleSubmitExam = async () => {
     try {
       setSubmitting(true);
       
-      // Submit all answers
-      const answerData = questions.map((q) => ({
-        attempt_id: attempt.id,
-        question_id: q.id,
-        selected_option: answers[q.id],
-        answer_text: answers[q.id]
-      }));
+      // Submit all answers — resolve the REAL option id (never an index)
+      const answerData = questions.map((q) => {
+        const answer = answers[q.id];
+        const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
+        const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+        return {
+          attempt_id: attempt.id,
+          question_id: q.id,
+          answer_text: answer,
+          ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+        };
+      });
 
       await apiClient.student.submitAnswers(attempt.id, answerData);
 
-      // Complete the exam
+      // Complete the exam — same id resolution for the final submission
       await apiClient.student.finishExamAttempt(attempt.id, {
-        answers: questions.map((q) => ({
-          question_id: q.id,
-          answer_text: answers[q.id]
-        })),
+        answers: questions.map((q) => {
+          const answer = answers[q.id];
+          const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
+          const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+          return {
+            question_id: q.id,
+            answer_text: answer,
+            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+          };
+        }),
         time_taken: (exam?.duration || 0) * 60 - timeRemaining
       });
 
@@ -190,6 +228,16 @@ const handleSubmitExam = async () => {
           <Loader />
         </div>
       </StudentLayout>
+    );
+  }
+
+  if (premiumLocked) {
+    return (
+      <PremiumExamGate
+        examName={exam?.name}
+        isStudent
+        backHref="/student/exam"
+      />
     );
   }
 

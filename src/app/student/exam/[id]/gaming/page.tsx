@@ -13,6 +13,8 @@ interface Question {
   type: 'multiple_choice' | 'true_false' | 'essay' | 'matching';
   question: string;
   options?: string[];
+  /** Real question_option ids, aligned by index with `options`. */
+  optionIds?: number[];
   correct_answer?: string;
   explanation?: string;
   points: number;
@@ -204,21 +206,32 @@ const GamingMode: React.FC = () => {
     
     try {
       // Submit all answers
-      const answerData = questions.map((q) => ({
-        attempt_id: attempt.id,
-        question_id: q.id,
-        selected_option: answers[q.id],
-        answer_text: answers[q.id]
-      }));
+      const answerData = questions.map((q) => {
+        const answer = answers[q.id];
+        const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
+        const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+        return {
+          attempt_id: attempt.id,
+          question_id: q.id,
+          answer_text: answer,
+          ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+        };
+      });
 
       await apiClient.student.submitAnswers(attempt.id, answerData);
 
       // Complete the exam
       await apiClient.student.finishExamAttempt(attempt.id, {
-        answers: questions.map((q) => ({
-          question_id: q.id,
-          answer_text: answers[q.id]
-        })),
+        answers: questions.map((q) => {
+          const answer = answers[q.id];
+          const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
+          const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
+          return {
+            question_id: q.id,
+            answer_text: answer,
+            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+          };
+        }),
         time_taken: exam?.duration ? exam.duration * 60 - timeRemaining : 0
       });
       
