@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, Component, type ReactNode } from 'react';
-import { ArrowLeft, Building2, Search, X, Grid3X3, List } from 'lucide-react';
+import { ArrowLeft, Building2, Search, X, Grid3X3, List, BookOpen, FileText, Star, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import ExamCard from '@shared/components/ExamCard';
@@ -10,7 +10,7 @@ import { academicYearKey, canonicalAcademicYearLabel } from '@shared/lib/academi
 import Loader from '@shared/components/Loader';
 import Navbar from '@shared/components/Navbar';
 import Footer from '@shared/components/Footer';
-import { useAuth } from '@shared/contexts/AuthContext'; 
+import { useAuth } from '@shared/contexts/AuthContext';
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode }) {
@@ -58,6 +58,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  // Section tabs: switch between Exams and Notes views
+  const [sectionTab, setSectionTab] = useState<'exams' | 'notes'>('exams');
+  // Short notes fetched once for this department
+  const [notes, setNotes] = useState<any[]>([]);
+  const [notesLoading, setNotesLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   // Active academic-year tab; 'all' shows everything, '__none__' shows exams
   // with no year set (unclassified). Only rendered when at least one exam in
@@ -73,12 +78,32 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
     [exams, isPlanHolder]
   );
 
+  // Exams that pass the question-count gate. Shared by the tab derivation and
+  // the filtered list so a year tab can never appear once every exam under it
+  // is gated out (the tab would otherwise show an empty page).
+  const gatedExams = useMemo(
+    () =>
+      visibleExams.filter(exam => {
+        // Question-count gate: exams with a KNOWN count below 15 are hidden
+        // (micro question sets). A missing/zero count means "unresolved" — the
+        // metadata payload omitted it and background resolution
+        // (resolveMissingExamCounts) is in-flight or failed (e.g. premium exams
+        // the guest count endpoint cannot read). Hiding unresolved exams would
+        // permanently drop premium exams for guests and flash cards away when
+        // a resolution lands, so they pass the gate; ExamCard already hides
+        // the badge for an unknown count.
+        return !exam.totalQuestions || exam.totalQuestions >= 15;
+      }),
+    [visibleExams]
+  );
+
   // Academic-year tabs group near-duplicate labels ("2017 E.C." / "2017 EC" /
   // "2017") by their numeric core so one year never splits into many tabs.
   // The active tab stores the GROUP KEY; the button shows the canonical label.
+  // Derived from the GATED set: a tab promises exams you can actually see.
   const yearGroups = useMemo(() => {
     const groups = new Map<string, { variants: Set<string>; firstSeen: string }>();
-    for (const exam of visibleExams) {
+    for (const exam of gatedExams) {
       if (!exam.academicYear) continue;
       const key = academicYearKey(exam.academicYear) ?? exam.academicYear;
       const group = groups.get(key);
@@ -88,11 +113,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
     return Array.from(groups.entries())
       .map(([key, g]) => ({ key, label: canonicalAcademicYearLabel(g.variants, g.firstSeen) }))
       .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
-  }, [visibleExams]);
+  }, [gatedExams]);
   const hasYearData = yearGroups.length > 0;
   const unclassifiedCount = useMemo(
-    () => visibleExams.filter(exam => !exam.academicYear).length,
-    [visibleExams]
+    () => gatedExams.filter(exam => !exam.academicYear).length,
+    [gatedExams]
   );
 
   // Drop the year tab if it no longer matches any group (e.g. data refresh).
@@ -105,7 +130,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   }, [yearGroups, yearTab, unclassifiedCount]);
 
   const filteredExams = useMemo(() => {
-    let result = visibleExams.filter(exam => exam.totalQuestions >= 15);
+    let result = gatedExams;
     if (hasYearData) {
       result = result.filter(exam =>
         yearTab === 'all'
@@ -132,7 +157,6 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
       if (dept) {
         setDepartment(dept);
         const mapped = (Array.isArray(res.exams) ? res.exams : []).map((e: any) => {
-          console.log("Exam data:", e);
           return {
             id: String(e.id),
             name: e.exam_title || e.name || 'Untitled Exam',
@@ -161,6 +185,22 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
     }
     fetchData();
   }, [id]);
+
+  // Fetch notes once when switching to the Notes tab
+  useEffect(() => {
+    if (sectionTab !== 'notes' || notesLoading || notes.length > 0) return;
+    setNotesLoading(true);
+    apiClient.studyMaterials
+      .list({ page: 1, department_id: id })
+      .then((res: any) => {
+        const list = Array.isArray(res?.data) ? res.data : res?.data?.data || [];
+        setNotes(
+          list.filter((m: any) => m.is_active !== 0 && m.is_active !== false),
+        );
+      })
+      .catch(() => setNotes([]))
+      .finally(() => setNotesLoading(false));
+  }, [sectionTab, id, notesLoading, notes.length]);
 
   if (loading) return <Loader />;
 
@@ -243,8 +283,32 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
             </div>
           )}
 
+          {/* Section tabs: Exams / Notes */}
+          <div className="flex items-center gap-2 mb-6">
+            <button
+              onClick={() => setSectionTab('exams')}
+              className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                sectionTab === 'exams'
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+              }`}
+            >
+              Exams
+            </button>
+            <button
+              onClick={() => setSectionTab('notes')}
+              className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                sectionTab === 'notes'
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+              }`}
+            >
+              Notes
+            </button>
+          </div>
+
           {/* Search + View Controls */}
-          {visibleExams.length > 0 && (
+          {sectionTab === 'exams' && visibleExams.length > 0 && (
             <div className="flex items-center gap-3 mb-8">
               <div className="relative flex-1 max-w-xl">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -280,7 +344,8 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
             </div>
           )}
 
-          {filteredExams.length === 0 ? (
+          {/* ── Exams grid ──────────────────────────────────────────────── */}
+          {sectionTab === 'exams' && filteredExams.length === 0 ? (
             <div className="text-center py-16">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 {searchQuery ? <Search className="w-8 h-8 text-gray-400" /> : <Building2 className="w-8 h-8 text-gray-400" />}
@@ -324,11 +389,69 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
             </div>
           )}
 
-          {(searchQuery || (hasYearData && yearTab !== 'all')) && filteredExams.length > 0 && (
-            <p className="text-sm text-gray-500 text-center mt-6">
-              Showing {filteredExams.length} of {visibleExams.length} exams
-            </p>
+          {/* ── Notes Section ─────────────────────────────────────────── */}
+          {sectionTab === 'notes' && (
+            notesLoading ? (
+              <div className="text-center py-16 text-gray-400">Loading notes…</div>
+            ) : notes.length === 0 ? (
+              <div className="text-center py-16">
+                <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                <p className="text-gray-500 font-medium">
+                  No short notes uploaded for {department.name} yet.
+                </p>
+                <Link
+                  href="/short-notes"
+                  className="mt-4 inline-block text-primary hover:underline text-sm font-semibold"
+                >
+                  Browse all notes →
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {notes.map((note: any) => (
+                  <Link
+                    key={note.id}
+                    href={`/short-notes/${note.id}`}
+                    className="block bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:border-primary/30 hover:shadow-md transition-all"
+                  >
+                    <div className="flex items-start gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <BookOpen className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">
+                          {note.title || `Note #${note.id}`}
+                        </h3>
+                        {note.course?.name && (
+                          <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                            {note.course.name}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {note.description && (
+                      <p className="text-xs text-gray-500 leading-relaxed line-clamp-3 mb-3">
+                        {note.description}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-3 text-[11px] text-gray-400 pt-2 border-t border-gray-100">
+                      <span className="flex items-center gap-1">
+                        <FileText className="w-3 h-3" /> {note.material_type || 'pdf'}
+                      </span>
+                      {note.audience && note.audience !== 'public' && (
+                        <span className="flex items-center gap-1 text-amber-600">
+                          <Lock className="w-3 h-3" /> {note.audience}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )
           )}
+
+          {/* Exam count intentionally not displayed (header and footer),
+              per the department-page spec. */}
         </div>
       </div>
       <Footer />

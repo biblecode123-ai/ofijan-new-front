@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import DepartmentSelector from "@shared/components/student/blueprint/DepartmentSelector";
+import StudentLayout from "@shared/components/StudentLayout";
 import { useDepartmentBlueprints } from "@features/blueprint/hooks";
 
 export default function StudentBlueprintPage() {
@@ -26,6 +27,7 @@ export default function StudentBlueprintPage() {
   };
 
   return (
+    <StudentLayout>
     <main className="min-h-screen bg-gray-50">
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
@@ -186,5 +188,6 @@ export default function StudentBlueprintPage() {
         )}
       </div>
     </main>
+    </StudentLayout>
   );
 }

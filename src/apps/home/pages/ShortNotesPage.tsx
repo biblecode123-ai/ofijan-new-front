@@ -745,12 +745,12 @@ export default function ShortNotesPage() {
                     return (
                     <div
                       key={note.id}
-                      className={`relative bg-white border rounded-xl p-6 transition-all ${
-                        isLocked ? 'opacity-70 pointer-events-none' : 'border-line hover:border-primary/40'
+                      className={`relative bg-white border border-line rounded-xl p-6 transition-all hover:border-primary/40 ${
+                        isLocked ? 'opacity-75' : ''
                       }`}
                     >
                       {isLocked && (
-                        <div className="absolute inset-0 rounded-xl bg-white/85 flex flex-col items-center justify-center z-10 gap-2">
+                        <div className="absolute inset-0 rounded-xl bg-white/85 flex flex-col items-center justify-center z-10 gap-2 pointer-events-none">
                           <div className="w-12 h-12 rounded-full flex items-center justify-center bg-gold/15">
                             <Lock className="w-6 h-6 text-gold-deep" />
                           </div>

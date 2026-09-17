@@ -657,6 +657,17 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
         <span>Protected content — for your personal study only</span>
       </div>
 
+      {/* ── Active Study Time Indicator ────────────────────────────────── */}
+      {sessionId && (
+        <div className="mt-3 flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Reading
+          </span>
+          <span className="text-gray-500">Study time tracked</span>
+        </div>
+      )}
+
       {/* ── Test Your Understanding ────────────────────────────────────── */}
       <div className="mt-8 border-t border-gray-200 pt-6">
         <button

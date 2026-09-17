@@ -9,6 +9,14 @@ import StudentLayout from '@shared/components/StudentLayout';
 import MathText from '@shared/components/MathText';
 import Loader from '@shared/components/Loader';
 
+/** Instruction payload — "what the student should do" (student-visible content). */
+interface InstructionItem {
+  id: number;
+  content: string;
+  type?: string;
+  order_index?: number;
+}
+
 interface Question {
   id: number;
   question: string;
@@ -18,6 +26,15 @@ interface Question {
   optionIds?: number[];
   explanation?: string;
   points: number;
+  /** Question-scoped instructions (optional). */
+  instructions?: InstructionItem[];
+  /** Passage this question is derived from (same object for every sibling question). */
+  passage?: {
+    id: number;
+    title?: string | null;
+    content: string;
+    instructions?: InstructionItem[];
+  } | null;
   // SECURITY: Student-facing questions NEVER contain answer keys
   // Correctness is determined server-side upon answer submission
 }
@@ -39,6 +56,60 @@ interface ExamModeHandlerProps {
   mode: string;
 }
 
+/** Universal instruction block — renders only instructions actually defined for this scope. */
+const InstructionBlock: React.FC<{ instructions?: InstructionItem[] }> = ({ instructions }) => {
+  const items = (instructions ?? []).filter((i) => i && i.content && i.content.trim());
+  if (items.length === 0) return null;
+  return (
+    <div className="mb-5 rounded-lg border border-blue-100 bg-blue-50 p-4 space-y-2">
+      {items.map((i) => (
+        <div key={i.id} className="flex gap-2 text-sm text-blue-900">
+          <BookOpen className="w-4 h-4 mt-0.5 shrink-0" />
+          <MathText>{i.content}</MathText>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/**
+ * Passage panel — rendered ONCE above every question derived from it.
+ * The same passage object arrives on each sibling question, so this stays
+ * collapsible (default expanded) instead of duplicating full text per question.
+ */
+const PassagePanel: React.FC<{
+  passage: NonNullable<Question['passage']>;
+  expanded: boolean;
+  onToggle: () => void;
+}> = ({ passage, expanded, onToggle }) => (
+  <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl shadow-sm overflow-hidden">
+    <button
+      onClick={onToggle}
+      className="w-full flex items-center justify-between px-6 py-4 text-left"
+    >
+      <span className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+        <BookOpen className="w-4 h-4" />
+        {passage.title ? `Passage: ${passage.title}` : 'Passage'}
+      </span>
+      <span className="text-xs font-medium text-amber-700">{expanded ? 'Hide passage' : 'Show passage'}</span>
+    </button>
+    {expanded && (
+      <div className="px-6 pb-5 space-y-3">
+        {(passage.instructions ?? [])
+          .filter((i) => i && i.content && i.content.trim())
+          .map((i) => (
+            <div key={`pi-${i.id}`} className="text-sm font-medium text-amber-900">
+              <MathText>{i.content}</MathText>
+            </div>
+          ))}
+        <MathText as="div" className="text-gray-800 leading-relaxed whitespace-pre-wrap">
+          {passage.content}
+        </MathText>
+      </div>
+    )}
+  </div>
+);
+
 const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const router = useRouter();
   
@@ -55,6 +126,8 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [showResults, setShowResults] = useState(false);
   const [attemptId, setAttemptId] = useState<string | null>(null);
+  // Passage collapse state (undefined = expanded by default)
+  const [expandedPassages, setExpandedPassages] = useState<{ [key: number]: boolean }>({});
 
   useEffect(() => {
     const fetchExamData = async () => {
@@ -329,6 +402,25 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
         {/* Question Content */}
         <div className="bg-white rounded-xl shadow-sm p-8 mb-6">
+          {/* Passage: rendered once above questions derived from it (collapsible,
+              since the same passage object accompanies every sibling question). */}
+          {question.passage && question.passage.content && (
+            <PassagePanel
+              passage={question.passage}
+              expanded={expandedPassages[question.passage.id] !== false}
+              onToggle={() =>
+                setExpandedPassages((prev) => ({
+                  ...prev,
+                  [question.passage!.id]: prev[question.passage!.id] === false ? true : false,
+                }))
+              }
+            />
+          )}
+
+          {/* Universal instructions: only what's actually defined for this
+              question (question-scoped; passage-scoped shows inside the passage). */}
+          <InstructionBlock instructions={question.instructions} />
+
           <MathText as="h3" className="text-xl font-semibold text-gray-900 mb-6">
             {question.question}
           </MathText>

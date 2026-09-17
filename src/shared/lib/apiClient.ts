@@ -1886,6 +1886,15 @@ export const apiClient = {
       }
     },
 
+    getStudyAnalytics: async (period: string = '30d'): Promise<any> => {
+      try {
+        const res = await fetchAPI(`/performance/study-analytics?period=${period}`);
+        return res;
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
     submitFeedback: feedbackAPI.submit,
     getDashboardStats: indexAPI.getDashboardStats,
 
