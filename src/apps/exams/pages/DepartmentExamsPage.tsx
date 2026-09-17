@@ -131,24 +131,25 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
       const dept = res.department;
       if (dept) {
         setDepartment(dept);
-        const mapped = (Array.isArray(res.exams) ? res.exams : []).map((e: any) => ({
-          id: String(e.id),
-          name: e.exam_title || e.name || 'Untitled Exam',
-          category: dept?.name || e.category || 'General',
-          topic: e.topic || dept?.name || 'General',
-          academicYear:
-            e.academic_year != null && String(e.academic_year).trim() !== ''
-              ? String(e.academic_year).trim()
-              : null,
-          totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 0),
-          duration: Number(e.duration || e.total_time || 60),
-          hasGamingMode: Boolean(e.hasGamingMode ?? true),
-          isPremium: Boolean(e.isPremium || e.is_premium || false),
-          gated:
-            Boolean(e.isPremium || e.is_premium) ||
-            e.audience === 'premium' ||
-            e.audience === 'tutorial',
-        }));
+        const mapped = (Array.isArray(res.exams) ? res.exams : []).map((e: any) => {
+          console.log("Exam data:", e);
+          return {
+            id: String(e.id),
+            name: e.exam_title || e.name || 'Untitled Exam',
+            category: dept?.name || e.category || 'General',
+            topic: e.topic || dept?.name || 'General',
+            academicYear:
+              (e.academic_year != null ? String(e.academic_year) : (e.year != null ? String(e.year) : null))?.trim() || null,
+            totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 0),
+            duration: Number(e.duration || e.total_time || 60),
+            hasGamingMode: Boolean(e.hasGamingMode ?? true),
+            isPremium: Boolean(e.isPremium || e.is_premium || false),
+            gated:
+              Boolean(e.isPremium || e.is_premium) ||
+              e.audience === 'premium' ||
+              e.audience === 'tutorial',
+          };
+        });
         setExams(mapped);
 
         // Resolve true counts for exams whose metadata omitted them (null counts).
