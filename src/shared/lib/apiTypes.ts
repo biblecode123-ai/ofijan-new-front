@@ -1197,36 +1197,54 @@ export interface QuizEngineStreak {
 }
 
 /** GET /quiz-engine/me — the student's gamification profile. */
+/**
+ * Gamification aggregate for the /quizzes page header
+ * (GET /api/v1/quizzes/my/profile — backend QuizController::myProfile).
+ */
 export interface QuizEngineMeProfile {
   lifetime_xp: number;
   xp_earned_today: number;
+  rank_all_time?: number;
+  rank_daily?: number;
+  streak: QuizEngineStreak;
   my_league: QuizEngineLeague | null;
   next_league: QuizEngineLeague | null;
   xp_to_next_league: number | null;
-  streak: QuizEngineStreak;
+  /** Quiz-scoped performance stats, null when unavailable (additive). */
+  stats?: {
+    quizzes_completed: number;
+    questions_answered: number;
+    correct_answers: number;
+    overall_accuracy: number;
+  } | null;
 }
 
-/** A published quiz available in the 24h window (GET /quiz-engine/quizzes). */
+/** A quiz (exam category 'quiz') as listed by GET /api/v1/quizzes (| /quizzes/public). */
 export interface QuizEngineQuiz {
   id: string;
   title: string;
   description?: string | null;
+  /** Raw column — unit varies by category (legacy quiz categories store seconds); prefer duration_seconds. */
   duration_minutes: number;
-  /** ISO end of the 24h availability window — null when always available (exam-table item). */
+  /** Authoritative attempt duration in seconds from the backend (Exam::getDurationSeconds). */
+  duration_seconds?: number | null;
+  /** ISO start of the availability window — null when always available. */
+  starts_at: string | null;
+  /** ISO end of the availability window — null when always available. */
   expires_at: string | null;
   /** Server clock at response time — the ONLY clock the availability countdown may use. */
   server_time?: string;
   /** Whole seconds left in the availability window at response time — null when always available. */
   remaining_availability: number | null;
   total_questions: number;
-  /** True when the item comes from the standard exams table, not the quiz-engine. */
-  is_exam_table?: boolean;
-  /** Original exam id when is_exam_table is true. */
-  source_exam_id?: string | number;
   /** Backend availability status: 'upcoming' | 'active' | 'expired'. */
   availability?: string | null;
-  /** This student's attempt state (id + status), null when none. */
-  my_attempt?: { id: number | string; status: string } | null;
+  /** The quiz's league, when one is attached. */
+  league?: { id: number; name: string } | null;
+  /** Whether the signed-in student is an active member of the quiz's league. */
+  is_member?: boolean;
+  /** This student's attempt state (id + status), null when none or when logged out. */
+  my_attempt?: { id: number | string; status: string; score?: number | null } | null;
 }
 
 export type QuizEngineAttemptStatus = 'in_progress' | 'submitted' | 'expired';

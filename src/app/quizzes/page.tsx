@@ -11,7 +11,7 @@ import {
 import { quizEngineApi, quizAttemptStatusFrom, quizStartInGamingMode, quizExamIdFor, quizResultHref } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAvailabilityCountdown, formatCountdown } from "@shared/hooks/useQuizEngine";
-import type { QuizEngineQuiz, QuizEngineMeProfile, QuizEngineStats } from "@shared/lib/apiTypes";
+import type { QuizEngineQuiz, QuizEngineMeProfile } from "@shared/lib/apiTypes";
 
 /**
  * Quiz Home — Today's Quiz hero + gamification stats header + available-quiz grid.
@@ -26,54 +26,43 @@ export default function QuizEngineListPage() {
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>([]);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
-  const [stats, setStats] = useState<QuizEngineStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [meta, setMeta] = useState<{ current_page: number; last_page: number } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const loadQuizzes = useCallback(async () => {
-    setLoading(true);
+  const loadQuizzes = useCallback(async (page = 1) => {
+    if (page === 1) setLoading(true);
+    else setLoadingMore(true);
     setError(null);
     try {
-      const res = (await quizEngineApi.list()) as { data?: unknown };
+      // Backend-authoritative: the /quizzes (or guest /quizzes/public) list is
+      // already scoped to the quiz category, audience-filtered and paginated
+      // by the server. NO client-side premium filtering — the backend decides
+      // what this student may see, and start-time errors surface the rest.
+      const res = await quizEngineApi.list({ page });
       const data = Array.isArray(res?.data) ? res.data : [];
-      
-      // Premium gating: Hide quizzes from non-premium users
-      const isPremium = !!user?.is_premium;
-      const filteredData = isPremium 
-        ? (data as QuizEngineQuiz[])
-        : (data as QuizEngineQuiz[]).filter(q => {
-            // If the backend doesn't have is_premium on the quiz, 
-            // we assume all quizzes are premium-gated as per user instructions.
-            // Adjust logic if specific quizzes are not premium.
-            return false; 
-          });
-
-      setQuizzes(filteredData);
-      if (filteredData.length === 0) {
-        setError("No quizzes are available right now. Check back soon!");
-      }
+      setMeta(res?.meta ?? null);
+      setQuizzes((prev) => (page === 1 ? data : [...prev, ...data.filter((q) => !prev.some((p) => p.id === q.id))]));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load quizzes");
+      if (page === 1) setQuizzes([]);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, []);
 
-  // Gamification stats header — optional; never blocks the page when it fails.
+  // Gamification stats header — ONE aggregate call (/quizzes/my/profile);
+  // never blocks the page when it fails.
   const loadProfile = useCallback(async () => {
     if (!isLoggedIn) return;
     try {
-      const [meRes, statsRes] = await Promise.all([
-        quizEngineApi.me(),
-        quizEngineApi.stats().catch(() => null), // stats endpoint is additive; tolerate absence
-      ]);
+      const meRes = await quizEngineApi.me();
       const meData = (meRes as { data?: QuizEngineMeProfile })?.data ?? (meRes as unknown as QuizEngineMeProfile);
-      setProfile(meData);
-      if (statsRes) {
-        setStats((statsRes as { data?: QuizEngineStats })?.data ?? (statsRes as unknown as QuizEngineStats));
-      }
+      setProfile(meData ?? null);
     } catch {
       setProfile(null);
     }
@@ -83,11 +72,16 @@ export default function QuizEngineListPage() {
   // status) — never guessed client-side, and the resume endpoint is NOT called
   // here: POSTing /quizzes/{id}/start just to render a page would create
   // attempts as a side effect.
+  // Wait for auth to RESOLVE before fetching: firing at mount would run
+  // loadProfile before isLoggedIn flips true (its guard bails and the stats
+  // never load) and fetch the guest list for authed users. One fetch, with
+  // the right credentials.
   useEffect(() => {
+    if (authLoading) return;
     void loadQuizzes();
     void loadProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, isLoggedIn]);
 
   // Quizzes are attempted through the standard exam flow in GAMING mode (the
   // only mode the backend allows for the quiz category). The start endpoint
@@ -122,7 +116,11 @@ export default function QuizEngineListPage() {
     setStarting(null);
   };
 
-  const today = quizzes[0] ?? null;
+  const today =
+    quizzes.find((q) => q.availability === "active") ??
+    quizzes.find((q) => q.availability !== "expired") ??
+    quizzes[0] ??
+    null;
 
   return (
     <main className="min-h-screen bg-mist">
@@ -141,7 +139,7 @@ export default function QuizEngineListPage() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="flex items-center gap-3 mb-4">
             <button
-              onClick={loadQuizzes}
+              onClick={() => void loadQuizzes()}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -212,10 +210,10 @@ export default function QuizEngineListPage() {
           </div>
         )}
 
-        {/* Quiz statistics strip — own aggregates from /quiz-engine/stats. Gated on
-            stats !== null so a backend without the endpoint shows nothing instead
-            of misleading zeros; the gamification header above still renders. */}
-        {isLoggedIn && stats !== null && (
+        {/* Quiz statistics strip — served by the /quizzes/my/profile aggregate
+            (stats block); hidden entirely when the backend didn't provide it
+            instead of rendering misleading zeros. */}
+        {isLoggedIn && profile?.stats != null && (
           <div className="mb-8 bg-white rounded-2xl border border-line p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-bold text-ink flex items-center gap-2">
@@ -229,12 +227,11 @@ export default function QuizEngineListPage() {
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              <MiniStat label="Completed" value={String(stats?.quizzes_completed ?? 0)} />
-              <MiniStat label="Answered" value={String(stats?.questions_answered ?? 0)} />
-              <MiniStat label="Accuracy" value={`${stats?.overall_accuracy ?? 0}%`} />
-              <MiniStat label="Correct" value={String(stats?.correct_answers ?? 0)} />
-              <MiniStat label="Points Earned" value={String(stats?.total_points_earned ?? 0)} />
-              <MiniStat label="Best Streak" value={`${stats?.best_streak ?? 0} days`} />
+              <MiniStat label="Completed" value={String(profile?.stats?.quizzes_completed ?? 0)} />
+              <MiniStat label="Answered" value={String(profile?.stats?.questions_answered ?? 0)} />
+              <MiniStat label="Accuracy" value={`${profile?.stats?.overall_accuracy ?? 0}%`} />
+              <MiniStat label="Correct" value={String(profile?.stats?.correct_answers ?? 0)} />
+              <MiniStat label="Total XP" value={String(profile?.lifetime_xp ?? 0)} />
             </div>
           </div>
         )}
@@ -300,6 +297,12 @@ export default function QuizEngineListPage() {
                 Retry
               </button>
             </div>
+          ) : !loading && quizzes.length === 0 ? (
+            <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-line">
+              <Trophy className="w-12 h-12 text-line mx-auto mb-3" />
+              <p className="text-ink-soft font-medium">No quizzes are available right now.</p>
+              <p className="text-sm text-ink-soft mt-1">Check back soon — a new challenge is on the way.</p>
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {quizzes.map(quiz => (
@@ -311,6 +314,24 @@ export default function QuizEngineListPage() {
                   onStart={() => void startQuiz(quiz)}
                 />
               ))}
+            </div>
+          )}
+
+          {/* Backend pagination — page 2+ is fetched server-side on demand
+              (appended after dedupe), never downloaded up-front. */}
+          {meta && meta.current_page < meta.last_page && (
+            <div className="mt-8 text-center">
+              <button
+                onClick={() => void loadQuizzes(meta.current_page + 1)}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary/10 text-primary text-sm font-bold rounded-xl hover:bg-primary/20 disabled:opacity-60 transition-all"
+              >
+                {loadingMore ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Loading…</>
+                ) : (
+                  <>Load more quizzes</>
+                )}
+              </button>
             </div>
           )}
         </section>
@@ -363,9 +384,16 @@ function TodayQuizCard({
   onStart: () => void;
 }) {
   const availability = useAvailabilityCountdown(quiz.remaining_availability ?? null);
-  const isExamTable = quiz.is_exam_table === true;
-  const expired = !isExamTable && (availability === null || availability <= 0 || quiz.expires_at === null);
-  const minutes = quiz.duration_minutes ?? 0;
+  // Availability status is the backend's word (availability), refined by the
+  // server-anchored countdown when a window exists. No window → always open.
+  const expired =
+    quiz.availability === "expired" ||
+    (!quiz.expires_at ? false : availability !== null && availability <= 0);
+  const upcoming = quiz.availability === "upcoming";
+  const minutes =
+    quiz.duration_seconds != null
+      ? Math.max(1, Math.round(quiz.duration_seconds / 60))
+      : quiz.duration_minutes ?? 0;
 
   const completed = attempt?.status === "completed";
   const inProgress = attempt?.status === "started" || attempt?.status === "in_progress";
@@ -399,11 +427,11 @@ function TodayQuizCard({
               <span className="bg-white/15 backdrop-blur rounded-lg px-3 py-1.5">
                 {minutes} {minutes === 1 ? "Minute" : "Minutes"}
               </span>
-              <span className={`rounded-lg px-3 py-1.5 ${expired ? "bg-white/25 text-white" : isExamTable ? "bg-white/15 text-white/80" : "bg-gold/90 text-ink"}`}>
+              <span className={`rounded-lg px-3 py-1.5 ${expired ? "bg-white/25 text-white" : upcoming ? "bg-white/15 text-white/80" : "bg-gold/90 text-ink"}`}>
                 {expired
                   ? "Window closed"
-                  : isExamTable
-                    ? "Always available"
+                  : upcoming
+                    ? "Opens soon"
                     : `Open for ${formatCountdown(availability ?? 0)}`}
               </span>
             </div>
@@ -476,9 +504,15 @@ function QuizCard({ quiz, attempt, starting, onStart }: {
   onStart: () => void;
 }) {
   const availability = useAvailabilityCountdown(quiz.remaining_availability ?? null);
-  const isExamTable = quiz.is_exam_table === true;
-  const expired = !isExamTable && (availability === null || availability <= 0 || quiz.expires_at === null);
-  const minutes = quiz.duration_minutes ?? 0;
+  // Same server-authoritative availability logic as the hero card.
+  const expired =
+    quiz.availability === "expired" ||
+    (!quiz.expires_at ? false : availability !== null && availability <= 0);
+  const upcoming = quiz.availability === "upcoming";
+  const minutes =
+    quiz.duration_seconds != null
+      ? Math.max(1, Math.round(quiz.duration_seconds / 60))
+      : quiz.duration_minutes ?? 0;
   const completed = attempt?.status === "completed";
   const inProgress = attempt?.status === "started" || attempt?.status === "in_progress";
 
@@ -511,8 +545,8 @@ function QuizCard({ quiz, attempt, starting, onStart }: {
         <Clock className="w-4 h-4 flex-shrink-0" />
         {expired ? (
           <span>Quiz Expired</span>
-        ) : isExamTable ? (
-          <span>Always available</span>
+        ) : upcoming ? (
+          <span>Opens soon</span>
         ) : (
           <span>Quiz available for: <span className="tabular-nums">{formatCountdown(availability ?? 0)}</span></span>
         )}

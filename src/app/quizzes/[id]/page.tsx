@@ -36,21 +36,19 @@ export default function QuizDetailsPage() {
   const availability = useAvailabilityCountdown(
     quiz && quiz !== "unavailable" ? quiz.remaining_availability ?? null : null,
   );
-  const isExamTable = quiz !== null && quiz !== "unavailable" && quiz.is_exam_table === true;
   const expired =
-    !isExamTable &&
-    (availability === null ||
-      availability <= 0 ||
-      (quiz !== null && quiz !== "unavailable" && quiz.expires_at === null));
+    quiz && quiz !== "unavailable" &&
+    (quiz.availability === "expired" ||
+      (!quiz.expires_at ? false : availability !== null && availability <= 0));
 
   const loadQuiz = useCallback(async () => {
     if (!quizId) return;
     setLoading(true);
     setError(null);
     try {
-      const res = (await quizEngineApi.list()) as { data?: unknown };
-      const data = Array.isArray(res?.data) ? res.data : [];
-      const found = (data as QuizEngineQuiz[]).find(q => String(q.id) === String(quizId));
+      // Direct single-quiz fetch (auth-aware): one request instead of
+      // downloading the whole list to find one row.
+      const found = await quizEngineApi.get(quizId);
       setQuiz(found ?? "unavailable");
     } catch (e) {
       setQuiz("unavailable");
@@ -137,7 +135,10 @@ export default function QuizDetailsPage() {
     );
   }
 
-  const minutes = quiz.duration_minutes ?? 0;
+  // duration_seconds is the server-truth (quiz total_time is unit-ambiguous
+  // across categories). Fall back to duration_minutes for list-shaped data.
+  const durationSeconds = quiz.duration_seconds ?? (quiz.duration_minutes ? quiz.duration_minutes * 60 : 0);
+  const minutes = durationSeconds > 0 ? Math.max(1, Math.round(durationSeconds / 60)) : 0;
   const completed = attemptState?.status === "completed";
   const inProgress = attemptState?.status === "started" || attemptState?.status === "in_progress";
 
@@ -184,7 +185,13 @@ export default function QuizDetailsPage() {
               <Fact
                 icon={<Clock className="w-4 h-4 text-primary" />}
                 label="Availability"
-                value={expired ? "Closed" : isExamTable ? "Always open" : formatCountdown(availability ?? 0)}
+                value={
+                  expired
+                    ? "Closed"
+                    : !quiz.expires_at
+                      ? "Always open"
+                      : formatCountdown(availability ?? 0)
+                }
                 valueClass={expired ? "text-destructive" : "text-primary"}
               />
             </div>

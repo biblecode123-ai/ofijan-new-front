@@ -31,6 +31,7 @@ import type {
   ApiError,
   ApiResponse,
   PaginatedResponse,
+  QuizEngineQuiz,
 } from './apiTypes.ts';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 // Define missing types inline for now
@@ -570,9 +571,13 @@ export const authAPI: AuthAPI = {
         return { success: false, error: e };
       }
     },
-    startExamAttempt: async (id: string | number, mode: string = 'practice') => {
+    // `mode` may be a plain mode name ('gaming') or a full body object
+    // ({ exam_id, mode }) — callers of both shapes exist; normalize here so
+    // the endpoint always receives the fields its validator requires.
+    startExamAttempt: async (id: string | number, mode: string | Record<string, unknown> = 'practice') => {
       try {
-        const res = await fetchAPI<any>(`/exams/${id}/start`, { method: 'POST', body: JSON.stringify({ mode }) });
+        const body = typeof mode === 'string' ? { mode } : { mode: 'practice', ...mode };
+        const res = await fetchAPI<any>(`/exams/${id}/start`, { method: 'POST', body: JSON.stringify(body) });
         return { data: res.data || res, success: true };
       } catch (e) {
         return { success: false, error: e };
@@ -975,6 +980,19 @@ export const examAPI = {
     return { exam: exam as Exam };
   },
   getQuestions: async (id: number | string, mode?: string): Promise<ExamWithQuestions> => {
+    // Authed users hit the v1 authenticated endpoint (answer keys stripped
+    // server-side); guests fall back to the legacy public mirror, which
+    // carries the guest-preview limit_info. A 403 must PROPAGATE — it is
+    // the premium/entitlement gate, never silently downgraded to preview.
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      try {
+        return await fetchAPI<any>(`/exams/${id}/questions`);
+      } catch (e: any) {
+        if (e?.status === 403) throw e;
+        // 401/404/network → fall through to the public mirror below.
+      }
+    }
     const url = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
     const res = await fetchAPI<any>(url, {}, API_BASE_URL);
     return res.data || res;
@@ -2173,66 +2191,113 @@ export async function quizStartInGamingMode(
   }
 }
 
+/** Normalize one /quizzes payload item into the QuizEngineQuiz client shape. */
+function normalizeQuizItem(item: any, serverTime: string | null): QuizEngineQuiz {
+  const id = String(item.id);
+  const expiresAt: string | null = item.active_until ?? null;
+  const serverNow = serverTime ? new Date(serverTime).getTime() : null;
+  // Window countdown anchored to the SERVER clock snapshot. Null when the
+  // quiz has no window (always available) — never faked.
+  const remaining =
+    expiresAt && serverNow != null && !Number.isNaN(serverNow)
+      ? Math.max(0, Math.round((new Date(expiresAt).getTime() - serverNow) / 1000))
+      : null;
+
+  // Quiz attempts run through the standard exam flow in gaming mode —
+  // remember the real exam id behind each quiz id so the routing helpers
+  // resolve /quizzes/{id} without a second fetch.
+  quizExamIdMap.set(id, String(item.id));
+
+  return {
+    id,
+    title: item.exam_title || 'Quiz',
+    description: item.description || null,
+    duration_minutes: Number(item.total_time) || 0,
+    duration_seconds: item.duration_seconds ?? null,
+    starts_at: item.active_from ?? null,
+    expires_at: expiresAt,
+    server_time: serverTime ?? undefined,
+    remaining_availability: remaining,
+    total_questions: Number(item.questions_count) || 0,
+    availability: item.availability ?? 'active',
+    league: item.league ?? null,
+    is_member: !!item.is_member,
+    my_attempt: item.my_attempt ?? null,
+  };
+}
+
 export const quizEngineApi = {
-  list: async () => {
-    const examList: any[] = [];
-    const seenIds = new Set<string>();
-    // Quiz is its own exam category (slug 'quiz'); the /quizzes page must only
-    // ever surface exams in that category. The backend scopes /quizzes and
-    // /quizzes/public to the quiz category, and the hard category guard below
-    // also rejects any legacy exam payload that lists other categories.
-    const collect = async (endpoint: string, isExamTable: boolean) => {
-      try {
-        const res = (await fetchAPI(endpoint)) as any;
-        const items = Array.isArray(res?.data?.data)
-          ? res.data.data
-          : Array.isArray(res?.data?.exams) ? res.data.exams
-            : Array.isArray(res?.data) ? res.data
-              : Array.isArray(res?.exams) ? res.exams
-                : Array.isArray(res) ? res : [];
-        let added = 0;
-        for (const item of items) {
-          const id = String(item.id || item.source_exam_id || '');
-          const catSlug = String(item?.category?.slug ?? item?.category?.name ?? '').toLowerCase();
-          if (catSlug && !catSlug.includes('quiz')) continue; // never other exam categories
-          if (!id || seenIds.has(id)) continue;
-          seenIds.add(id);
-          examList.push({
-            id, title: item.exam_title || item.title || 'Quiz',
-            description: item.description || 'Test your knowledge with this quiz.',
-            duration_minutes: item.total_time ? (Number(item.total_time) > 180 ? Math.round(Number(item.total_time) / 60) : Number(item.total_time)) : 30,
-            total_questions: item.questions_count || item.total_questions || 10,
-            starts_at: item.active_from || item.created_at || null, expires_at: item.active_until || null,
-            remaining_availability: null, is_exam_table: isExamTable, league: item.league || null,
-            my_attempt: item.my_attempt || null, availability: item.availability || 'active',
-            category: item.category || { name: 'Quiz', slug: 'quiz' },
-          });
-          // Quiz attempts run through the standard exam flow in gaming mode —
-          // remember the real exam id behind each quiz id so the routing
-          // helpers resolve /quizzes/{id} without a second fetch.
-          if (isExamTable && item.category?.slug === 'quiz') {
-            quizExamIdMap.set(id, String(item.id));
+  /**
+   * List quiz-category exams. ONE request per load: GET /quizzes for signed-in
+   * students (includes my_attempt), GET /quizzes/public for guests — never
+   * both. The backend scopes both to the quiz category, paginates, applies the
+   * audience filter and answers availability; this layer only normalizes the
+   * payload shape and derives the availability countdown from
+   * active_until − server_time (never the device clock).
+   */
+  list: async (params?: { page?: number; per_page?: number; status?: string }) => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])
+    ).toString();
+    const authed = typeof window !== 'undefined' && !!localStorage.getItem('token');
+    const endpoint = `/quizzes${authed ? '' : '/public'}${query ? `?${query}` : ''}`;
+
+    try {
+      const res = (await fetchAPI<any>(endpoint)) as any;
+      const raw = res?.data;
+      const items = Array.isArray(raw?.data)
+        ? raw.data
+        : Array.isArray(raw) ? raw : [];
+      const serverTime = res?.server_time ?? raw?.server_time ?? null;
+
+      const examList = items.map((item: any) => normalizeQuizItem(item, serverTime));
+
+      // Backend paginator envelope (page/per_page/total/current_page/last_page).
+      const meta = Array.isArray(raw?.data) && raw?.current_page != null
+        ? {
+            current_page: Number(raw.current_page),
+            last_page: Number(raw.last_page),
+            per_page: Number(raw.per_page),
+            total: Number(raw.total),
           }
-          added++;
-        }
-        return added;
-      } catch {
-        return 0;
+        : null;
+
+      return { data: examList, meta };
+    } catch (e: any) {
+      // A signed-in request that fails auth (expired token) falls back to the
+      // public list once, so a stale session degrades to guest view instead
+      // of an empty page.
+      if (authed && Number(e?.status) === 401) {
+        const res = (await fetchAPI<any>(`/quizzes/public${query ? `?${query}` : ''}`)) as any;
+        const raw = res?.data;
+        const items = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
+        const serverTime = res?.server_time ?? raw?.server_time ?? null;
+        return {
+          data: items.map((item: any) => normalizeQuizItem(item, serverTime)),
+          meta: null,
+        };
       }
-    };
+      throw e;
+    }
+  },
 
-    // 1. The quiz-engine list for signed-in students (server-scoped to quiz).
-    // 2. Its null-user public twin (no attempt/XP data) — the guest-safe path.
-    // 3. The quiz exam-category catalog as a last-resort legacy fallback.
-    //    `/exams?category=quiz` and `/exams/public?category=quiz` are NOT used:
-    //    `/exams` ignores the category param (it would dump every exam category
-    //    onto this page) and the public exam list hides quiz exams from
-    //    non-premium users, so it can never be a reliable source.
-    await collect('/quizzes', false);
-    if (examList.length === 0) await collect('/quizzes/public', false);
-    if (examList.length === 0) await collect('/exams/public/category/quiz', true);
-
-    return { data: examList };
+  /**
+   * One quiz by id: GET /quizzes/{id} when signed in, /quizzes/public/{id}
+   * for guests (or on auth failure) — one request instead of listing.
+   */
+  get: async (quizId: string | number) => {
+    const authed = typeof window !== 'undefined' && !!localStorage.getItem('token');
+    const base = authed ? `/quizzes/${quizId}` : `/quizzes/public/${quizId}`;
+    try {
+      const res = (await fetchAPI<any>(base)) as any;
+      return normalizeQuizItem(res?.data, res?.server_time ?? res?.data?.server_time ?? null);
+    } catch (e: any) {
+      if (authed && Number(e?.status) === 401) {
+        const res = (await fetchAPI<any>(`/quizzes/public/${quizId}`)) as any;
+        return normalizeQuizItem(res?.data, res?.server_time ?? res?.data?.server_time ?? null);
+      }
+      throw e;
+    }
   },
   start: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
   resume: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
@@ -2246,22 +2311,85 @@ export const quizEngineApi = {
     fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
   getResult: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/result`),
   leagues: () => fetchAPI('/leagues'),
-  joinLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/participants`, { method: 'POST' }),
-  leaveLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/participants/me`, { method: 'DELETE' }),
+  /** Student joins a league (backend: LeagueController::join). */
+  joinLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/join`, { method: 'POST' }),
+  /** Student leaves a league (backend: LeagueController::leave, membership kept inactive). */
+  leaveLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/leave`, { method: 'POST' }),
   leaderboard: (params?: { league_id?: number | string; period?: string; page?: number; per_page?: number }) => {
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
-    return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
+    return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`).then((res: any) => {
+      // Backend returns { data: [{ rank, user_id, total_xp, awards, name }] } —
+      // a BARE RANKED ARRAY (no league nesting). Normalize into the nested
+      // shape LeaderboardPage renders so it never falls back to the legacy
+      // (always-empty) endpoint.
+      const raw = res?.data ?? res;
+      if (Array.isArray(raw)) {
+        return {
+          data: {
+            league_id: Number(params?.league_id ?? 0),
+            period: params?.period ?? 'all_time',
+            period_start: '',
+            period_end: '',
+            leaderboard: {
+              data: raw.map((e: any) => ({
+                rank: e.rank,
+                user_id: e.user_id,
+                name: e.name ?? 'Student',
+                league_id: 0,
+                total_xp: Number(e.total_xp ?? 0),
+                quizzes_completed: Number(e.awards ?? 0),
+                is_current_user: false,
+              })),
+              current_page: 1,
+              per_page: raw.length,
+              total: raw.length,
+              total_pages: 1,
+            },
+            me: null as any,
+          },
+        };
+      }
+      return res;
+    });
   },
   speedLeaderboard: (params?: { league_id?: number | string; period?: string; min_correct?: number; page?: number; per_page?: number }) => {
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
     return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
   },
-  me: () => fetchAPI('/quizzes/my/xp-rank'),
+  /** One-call gamification aggregate for the /quizzes page header (backend myProfile). */
+  me: () => fetchAPI('/quizzes/my/profile'),
   xpHistory: (limit = 30) => fetchAPI(`/quizzes/my/xp-history?limit=${limit}`),
   myStreak: () => fetchAPI('/quizzes/my/streak'),
   history: (params?: { page?: number; per_page?: number }) => {
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
-    return fetchAPI(`/student/exam-attempts${query ? `?${query}` : ''}`);
+    return fetchAPI(`/student/exam-attempts${query ? `?${query}` : ''}`).then((res: any) => {
+      // Backend returns Laravel paginator { data: AttemptResource[], meta }
+      // where each attempt embeds exam.exam_title. Normalize into the
+      // history/meta shape the /quizzes/history page renders, mapping only
+      // COMPLETED quiz attempts into review rows.
+      const raw = res?.data;
+      if (!Array.isArray(raw)) return res;
+      const meta = res?.meta ?? {
+        current_page: res?.current_page ?? 1,
+        last_page: res?.last_page ?? 1,
+        total: res?.total ?? raw.length,
+        per_page: res?.per_page ?? raw.length,
+      };
+      const history = raw
+        .filter((a: any) => a?.status === 'completed')
+        .map((a: any) => ({
+          attempt_id: String(a.id),
+          quiz_id: String(a.exam_id),
+          quiz_title: a.exam?.exam_title ?? a.exam_title ?? null,
+          status: 'completed' as const,
+          score: Number(a.correct_answers ?? 0),
+          percentage: Number(a.score ?? 0),
+          total_questions: Number(a.total_questions ?? 0),
+          submitted_at: a.end_time ?? null,
+          time_used_seconds: Number(a.time_taken ?? 0),
+        }));
+      return { data: { history, meta } };
+    });
   },
   stats: (params?: { category?: string }) => {
     const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();

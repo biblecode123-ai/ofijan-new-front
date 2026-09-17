@@ -71,6 +71,26 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         const examData = examRes.data as Exam;
         setExam(examData);
         
+        // RESULTS VIEW: /student/exam/{id}/results renders the completed
+        // attempt's review. It must NEVER start an attempt — doing so 422s
+        // (QUIZ_ALREADY_COMPLETED) and spams the backend. Locate the latest
+        // completed attempt for this exam instead.
+        if (mode === 'results') {
+          const attemptsRes = await apiClient.student.getExamAttempts();
+          const attempts = (attemptsRes?.data ?? attemptsRes ?? []) as any[];
+          const latestCompleted = attempts
+            .filter((a) => String(a.exam_id) === String(examId) && a.status === 'completed')
+            .sort((a, b) => new Date(b.end_time ?? 0).getTime() - new Date(a.end_time ?? 0).getTime())[0];
+          if (latestCompleted) {
+            setAttemptId(String(latestCompleted.id));
+            setExamState('completed');
+            setShowResults(true);
+          } else {
+            setError('No completed attempt found for this exam.');
+          }
+          return;
+        }
+        
         // Fetch questions for this exam
         const questionsRes = await apiClient.student.getExamQuestions(examId);
         if (questionsRes.data) {

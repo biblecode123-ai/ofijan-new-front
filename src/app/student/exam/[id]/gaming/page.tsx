@@ -107,7 +107,19 @@ const GamingMode: React.FC = () => {
         const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'gaming' }) as any;
         if (attemptRes && attemptRes.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
-          setTimeRemaining(examData.duration * 60); // Convert to seconds
+          // Anchor the countdown to the SERVER's expires_at when available.
+          // exam.total_time is unit-ambiguous (minutes for academic exams,
+          // seconds for legacy quiz categories), so deriving the timer from
+          // the attempt expiry is correct for both — and for resumed attempts
+          // it picks up exactly where the server clock says the student is.
+          const expiresAtMs = (attemptRes.attempt as any)?.expires_at
+            ? new Date((attemptRes.attempt as any).expires_at).getTime()
+            : null;
+          if (expiresAtMs && Number.isFinite(expiresAtMs)) {
+            setTimeRemaining(Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000)));
+          } else {
+            setTimeRemaining(examData.duration * 60); // Convert to seconds
+          }
           
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);

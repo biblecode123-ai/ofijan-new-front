@@ -1,7 +1,7 @@
 "use client";
 
 import { Trophy, Medal, Award, TrendingUp, TrendingDown, Crown, Flame, Zap, Timer, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
-import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { quizEngineApi, leaderboardAPI } from "../lib/apiClient";
 import type {
   QuizEngineLeaderboardPeriod,
@@ -116,6 +116,10 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
   const [view, setView] = useState<"xp" | "speed">("xp");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Monotonic token: only the LATEST loadBoard invocation may commit state.
+  // Without this, a stale first run (leagueId still null → legacy fallback →
+  // empty rows) resolves after the real fetch and clobbers the good data.
+  const loadRunRef = useRef(0);
 
   const periods: { key: QuizEngineLeaderboardPeriod; label: string }[] = [
     { key: "daily", label: "Daily" },
@@ -126,13 +130,26 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
 
   const loadLeagues = useCallback(async () => {
     try {
-      const res = (await quizEngineApi.leagues()) as { data?: QuizEngineLeaguesResponse };
-      const data = res?.data ?? (res as unknown as QuizEngineLeaguesResponse);
+      const res = (await quizEngineApi.leagues()) as { data?: unknown };
+      // Backend GET /leagues returns { data: League[] } — a BARE ARRAY. The
+      // page expects { leagues, my_league, my_memberships }; normalize both
+      // shapes here (my_league/my_memberships simply start empty — the
+      // /quizzes/my/profile aggregate supplies my_league separately).
+      const raw = res?.data ?? res;
+      const data: QuizEngineLeaguesResponse = Array.isArray(raw)
+        ? { leagues: raw as never, my_league: null, my_memberships: [], lifetime_xp: 0, next_league: null, xp_to_next_league: null }
+        : {
+            leagues: (raw as any)?.leagues ?? [],
+            my_league: (raw as any)?.my_league ?? null,
+            my_memberships: (raw as any)?.my_memberships ?? [],
+            lifetime_xp: Number((raw as any)?.lifetime_xp ?? 0),
+            next_league: (raw as any)?.next_league ?? null,
+            xp_to_next_league: (raw as any)?.xp_to_next_league ?? null,
+          };
       setLeaguesData(data);
-      if (data?.my_league?.id && leagueId === null) {
-        setLeagueId(data.my_league.id);
-      } else if (data?.leagues?.length && leagueId === null) {
-        setLeagueId(data.leagues[0].id);
+      if (leagueId === null) {
+        const fallbackId = data.my_league?.id ?? data.leagues?.[0]?.id ?? null;
+        if (fallbackId != null) setLeagueId(fallbackId);
       }
     } catch {
       // Leagues are optional
@@ -149,6 +166,8 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
   }, []);
 
   const loadBoard = useCallback(async () => {
+    const runId = ++loadRunRef.current;
+    const isStale = () => runId !== loadRunRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -166,6 +185,7 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
           try {
             const params = { league_id: leagueId, period, per_page: 50 };
             const res = (await quizEngineApi.leaderboard(params)) as { data?: QuizEngineLeaderboardResponse };
+            if (isStale()) return;
             const data = res?.data ?? (res as unknown as QuizEngineLeaderboardResponse);
             if (data?.leaderboard?.data?.length) {
               setBoard(data);
@@ -185,6 +205,7 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
           else fetchFallback = leaderboardAPI.getAllTime();
 
           const fbRes = (await fetchFallback) as any;
+          if (isStale()) return;
           const envelope = fbRes && typeof fbRes === 'object' ? fbRes : {};
           const payload =
             envelope?.data && typeof envelope.data === 'object' && envelope.data !== null
@@ -233,13 +254,13 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
             },
           });
         } catch (fbErr) {
-          setError(fbErr instanceof Error ? fbErr.message : "Failed to load leaderboard");
+          if (!isStale()) setError(fbErr instanceof Error ? fbErr.message : "Failed to load leaderboard");
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load leaderboard");
+      if (!isStale()) setError(e instanceof Error ? e.message : "Failed to load leaderboard");
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
   }, [leagueId, period, view]);
 
