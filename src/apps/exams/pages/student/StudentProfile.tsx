@@ -48,7 +48,7 @@ export default function StudentProfile() {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
     allCategories, departments, departmentsLoading, universities,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
-    handleCategoryToggle, handleSubmit,
+    handleCategoryToggle, handleSubmit, saveSuccess, saveError,
   } = useStudentData();
 
   // Refresh the auth session after a successful profile save so the
@@ -211,6 +211,17 @@ export default function StudentProfile() {
           </div>
 
           <PendingPaymentBanner refreshKey={pendingRetryKey} onPendingChange={setPendingPayment} className="mx-4" />
+
+          {saveSuccess && (
+            <div className="mx-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm font-medium">
+              ✓ Profile updated successfully!
+            </div>
+          )}
+          {saveError && (
+            <div className="mx-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm font-medium">
+              {saveError}
+            </div>
+          )}
 
           {staleUniv && !univReselectDismissed && (
             <StaleUniversityBanner

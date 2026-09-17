@@ -67,6 +67,8 @@ export function useStudentData() {
   const [univReselectDismissed, setUnivReselectDismissed] = useState(
     () => typeof window !== 'undefined' && localStorage.getItem('univ_reselect_dismissed') === '1',
   );
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const deptResolvedRef = useRef(false);
 
   useEffect(() => {
@@ -267,10 +269,12 @@ export function useStudentData() {
         setUnivReselectDismissed(false);
         try { localStorage.removeItem('univ_reselect_dismissed'); } catch { /* ignore */ }
       }
-      alert('Profile updated and saved successfully! Your exam dashboard preferences have been updated.');
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
       return true;
     } catch {
-      alert('Failed to update profile.');
+      setSaveError('Failed to update profile. Please try again.');
+      setTimeout(() => setSaveError(null), 5000);
       return false;
     }
   };
@@ -279,6 +283,6 @@ export function useStudentData() {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
     allCategories, categories, departments, departmentsLoading, universities,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
-    handleCategoryToggle, handleSubmit,
+    handleCategoryToggle, handleSubmit, saveSuccess, saveError,
   };
 }
