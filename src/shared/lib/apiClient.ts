@@ -497,12 +497,8 @@ export const authAPI: AuthAPI = {
                 examId: String(id),
                 type: q.question_type || 'multiple-choice',
                 stem_text: q.question_text || 'No question text provided',
-                instruction_text: q.question_instruction || null,
-                context: q.context ? {
-                  type: q.context.type || 'none',
-                  title: q.context.title || null,
-                  content: q.context.content || null,
-                } : { type: 'none', title: null, content: null },
+                instructions: Array.isArray(q.instructions) ? q.instructions : [],
+                passage: q.passage ?? null,
                 options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => ({
                   id: opt.id,
                   text: opt.option_text || opt,
@@ -866,13 +862,20 @@ export const indexAPI: IndexAPI = {
       // freshman course exams seeded without a department_id), so departments in
       // that category legitimately have an empty `exams` relation. When this
       // department has no direct exams but does belong to an exam category,
-      // serve that category's public exam pool instead of an empty page.
+      // serve that category's public exam pool — filtered to this department —
+      // instead of an empty page. The dept_id param keeps the server response
+      // scoped, and the client-side filter guards against backends that ignore
+      // it (without it, other departments' exams leak onto this page and
+      // pollute the year tabs with foreign labels).
       if (!exams.length && dept) {
         const categoryId = dept.exam_category_id ?? dept.exam_category?.id ?? dept.category_id;
         if (categoryId != null) {
           try {
-            const catRes = await fetchAPI<any>(`/exams/public/category/${categoryId}?per_page=100`, {}, API_BASE_URL);
-            const catExams = Array.isArray(catRes?.data) ? catRes.data : [];
+            const catRes = await fetchAPI<any>(`/exams/public/category/${categoryId}?per_page=100&dept_id=${encodeURIComponent(String(id))}`, {}, API_BASE_URL);
+            const catExams = (Array.isArray(catRes?.data) ? catRes.data : []).filter((e: any) => {
+              const examDeptId = e.department?.id ?? e.department_id;
+              return String(examDeptId ?? '') === String(id);
+            });
             if (catExams.length) {
               exams = catExams;
             }
@@ -1234,6 +1237,18 @@ export const notificationAPI = {
   delete: async (id: number | string): Promise<void> => fetchAPI(`/notifications/${id}`, { method: 'DELETE' })
 };
 // ============================================================================
+// READING SESSION API
+// ============================================================================
+export const readingSessionAPI = {
+  start: async (studyMaterialId: number | string): Promise<any> =>
+    fetchAPI('/reading-session/start', { method: 'POST', body: JSON.stringify({ study_material_id: studyMaterialId }) }),
+  heartbeat: async (sessionId: number | string, elapsedSeconds: number): Promise<any> =>
+    fetchAPI(`/reading-session/${sessionId}/heartbeat`, { method: 'POST', body: JSON.stringify({ elapsed_seconds: elapsedSeconds }) }),
+  end: async (sessionId: number | string, progressPercent: number): Promise<any> =>
+    fetchAPI(`/reading-session/${sessionId}/end`, { method: 'POST', body: JSON.stringify({ progress_percent: progressPercent }) }),
+};
+
+// ============================================================================
 // ADS API
 // ============================================================================
 export const adsAPI = {
@@ -1357,6 +1372,18 @@ export const shortNoteAPI = {
   get: async (id: number | string): Promise<ShortNoteDetail> => {
     const res = await fetchAPI<any>(`/short-notes/${id}`);
     return (res.data || res) as ShortNoteDetail;
+  },
+
+  /** Auth-gated PDF stream URL for inline embedding. */
+  streamUrl: (id: number | string): string => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    return `${BASE_URL}/short-notes/${id}/stream${token ? `?token=${token}` : ''}`;
+  },
+
+  /** Related questions for "test your understanding" after reading a note. */
+  relatedQuestions: async (id: number | string, limit = 10): Promise<any> => {
+    const res = await fetchAPI<any>(`/short-notes/${id}/related-questions?limit=${limit}`);
+    return res;
   },
 
   /**
@@ -1725,6 +1752,31 @@ export const apiClient = {
             optionIds,
             correct_answer: correctAnswer,
             explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
+            // Universal instructions + passage context (student-visible
+            // content only — the backend strips answer keys by mode).
+            instructions: Array.isArray(q.instructions)
+              ? q.instructions.map((i: any) => ({
+                  id: Number(i.id),
+                  content: String(i.content ?? ''),
+                  type: i.type ?? 'general',
+                  order_index: Number(i.order_index ?? 0),
+                }))
+              : [],
+            passage: q.passage && typeof q.passage === 'object'
+              ? {
+                  id: Number(q.passage.id),
+                  title: q.passage.title ?? null,
+                  content: String(q.passage.content ?? ''),
+                  instructions: Array.isArray(q.passage.instructions)
+                    ? q.passage.instructions.map((i: any) => ({
+                        id: Number(i.id),
+                        content: String(i.content ?? ''),
+                        type: i.type ?? 'general',
+                        order_index: Number(i.order_index ?? 0),
+                      }))
+                    : [],
+                }
+              : null,
             points: Number(q.points ?? item?.points ?? 1),
             order: Number(item?.order_number ?? index + 1),
           };
