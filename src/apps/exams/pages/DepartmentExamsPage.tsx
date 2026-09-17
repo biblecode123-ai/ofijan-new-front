@@ -196,9 +196,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">{department.name}</h1>
-                <p className="text-gray-500 text-sm mt-1">
-                  {visibleExams.length} exam{visibleExams.length !== 1 ? 's' : ''} available
-                </p>
+                {/* No exam count here as requested */}
               </div>
             </div>
           </div>
