@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   BarChart3, TrendingUp, TrendingDown, Target, BookOpen, 
-  Brain, Clock, Award, AlertCircle, ChevronRight 
+  Brain, Clock, Award, AlertCircle, ChevronRight, Activity 
 } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -76,11 +76,13 @@ const PerformancePage = () => {
   const [trendsData, setTrendsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>('overview');
+  const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
 
   useEffect(() => {
     fetchPerformance();
     fetchTrends();
+    fetchStudyAnalytics();
   }, []);
 
   const fetchPerformance = async () => {
@@ -97,6 +99,17 @@ const PerformancePage = () => {
       setError('Failed to load performance data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchStudyAnalytics = async () => {
+    try {
+      const res = await apiClient.student.getStudyAnalytics();
+      if (res.success && res.data) {
+        setStudyAnalytics(res.data);
+      }
+    } catch (e) {
+      console.error('Study analytics fetch error:', e);
     }
   };
 
@@ -164,21 +177,52 @@ const PerformancePage = () => {
     );
   }
 
+  // Show study analytics even with no exam data
   if (!data || data.overview.total_attempts === 0) {
     return (
       <StudentLayout>
         <div className="max-w-4xl mx-auto px-4 py-8">
-          <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-            <BookOpen className="w-12 h-12 text-blue-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">No Performance Data Yet</h2>
-            <p className="text-gray-600 mb-4">Take some exams to see your performance analytics!</p>
-            <button
-              onClick={() => router.push('/student/exam')}
-              className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
-            >
-              Browse Exams
-            </button>
-          </div>
+          {/* Study Activity section — always shown */}
+          {studyAnalytics && studyAnalytics.summary && studyAnalytics.summary.total_sessions > 0 ? (
+            <div className="space-y-6">
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-6 border border-emerald-200">
+                <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2 mb-4">
+                  <BookOpen className="w-5 h-5 text-emerald-600" />
+                  Active Study Time
+                </h2>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="bg-white rounded-lg p-4">
+                    <div className="text-sm text-gray-600 mb-1">Total Active Time</div>
+                    <div className="text-2xl font-bold text-emerald-700">{formatTime(studyAnalytics.summary.total_active_seconds)}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-4">
+                    <div className="text-sm text-gray-600 mb-1">Reading Sessions</div>
+                    <div className="text-2xl font-bold text-emerald-700">{studyAnalytics.summary.total_sessions}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-4">
+                    <div className="text-sm text-gray-600 mb-1">Notes Completed</div>
+                    <div className="text-2xl font-bold text-emerald-700">{studyAnalytics.summary.completed_sessions}</div>
+                  </div>
+                  <div className="bg-white rounded-lg p-4">
+                    <div className="text-sm text-gray-600 mb-1">Avg Session</div>
+                    <div className="text-2xl font-bold text-emerald-700">{formatTime(studyAnalytics.summary.avg_session_seconds)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+              <BookOpen className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">No Performance Data Yet</h2>
+              <p className="text-gray-600 mb-4">Take some exams or read short notes to see your analytics!</p>
+              <button
+                onClick={() => router.push('/student/exam')}
+                className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
+              >
+                Browse Exams
+              </button>
+            </div>
+          )}
         </div>
       </StudentLayout>
     );
@@ -251,6 +295,7 @@ const PerformancePage = () => {
               { id: 'topics', label: 'By Topic', icon: Target },
               { id: 'cognitive', label: 'Cognitive', icon: Brain },
               { id: 'trends', label: 'Trends', icon: TrendingUp },
+              { id: 'study', label: 'Study Time', icon: Activity },
               { id: 'insights', label: 'Insights', icon: AlertCircle },
             ].map((tab) => (
               <button
@@ -294,6 +339,57 @@ const PerformancePage = () => {
                   </div>
                 ) : (
                   <p className="text-gray-500">No recent activity</p>
+                )}
+              </div>
+            )}
+
+            {/* Study Time Tab */}
+            {activeTab === 'study' && (
+              <div className="space-y-6">
+                {studyAnalytics ? (
+                  <>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="bg-blue-50 rounded-xl p-4">
+                        <div className="text-sm text-blue-800">Total Active Time</div>
+                        <div className="text-2xl font-bold text-blue-900">{formatTime(studyAnalytics.summary.total_active_seconds)}</div>
+                      </div>
+                      <div className="bg-green-50 rounded-xl p-4">
+                        <div className="text-sm text-green-800">Reading Sessions</div>
+                        <div className="text-2xl font-bold text-green-900">{studyAnalytics.summary.total_sessions}</div>
+                      </div>
+                      <div className="bg-purple-50 rounded-xl p-4">
+                        <div className="text-sm text-purple-800">Notes Completed</div>
+                        <div className="text-2xl font-bold text-purple-900">{studyAnalytics.summary.total_notes_completed}</div>
+                      </div>
+                      <div className="bg-orange-50 rounded-xl p-4">
+                        <div className="text-sm text-orange-800">Avg. Session</div>
+                        <div className="text-2xl font-bold text-orange-900">{formatTime(Math.round(studyAnalytics.summary.average_session_duration))}</div>
+                      </div>
+                    </div>
+                    {/* Simplified Daily Chart */}
+                    <div className="bg-gray-50 rounded-xl p-6">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Study Time (Last 30 days)</h3>
+                      <div className="space-y-2">
+                        {studyAnalytics.daily.map((day: any, idx: number) => (
+                          <div key={idx} className="flex items-center gap-4">
+                            <div className="w-24 text-sm text-gray-600">{day.date}</div>
+                            <div className="flex-1 bg-gray-200 rounded-full h-4">
+                              <div
+                                className="h-4 rounded-full bg-blue-500"
+                                style={{ width: `${Math.min((day.active_seconds / 3600) * 100, 100)}%` }}
+                              />
+                            </div>
+                            <div className="w-20 text-right font-medium">{formatTime(day.active_seconds)}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-8">
+                    <Loader />
+                    <p className="mt-4 text-gray-600">Loading study analytics...</p>
+                  </div>
                 )}
               </div>
             )}
