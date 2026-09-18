@@ -23,7 +23,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 // Backend origin for DNS-prefetch / preconnect hints — derived from the
 // centralized config so the hint stays correct if the API host moves.
 // Parsed defensively: a malformed env value must never crash the root layout.
-let API_ORIGIN = "https://ofijan.barakaagroplc.com";
+let API_ORIGIN = "https://2019api.ofijan.com";
 try {
   API_ORIGIN = new URL(BACKEND_URL).origin;
 } catch {

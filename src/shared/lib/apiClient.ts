@@ -1,6 +1,6 @@
 /**
  * API Client for Ofijan Backend
- * Base URL: https://ofijan.barakaagroplc.com/api
+ * Base URL: https://2019api.ofijan.com/api
  */
 import type {
   User,
@@ -219,11 +219,12 @@ export async function fetchAPI<T = unknown>(
       const message = String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
       // Attach API error properties
-      error.code = errorData?.code;
+      error.code = errorData?.code || (errorData as any)?.error_code;
       error.require_login = errorData?.require_login;
       error.require_premium = errorData?.require_premium;
       error.limit = errorData?.limit;
       error.remaining_attempts = errorData?.remaining_attempts;
+      (error as any).existing_attempt = (errorData as any)?.existing_attempt;
       error.status = res.status;
       throw error;
     }
@@ -1818,6 +1819,23 @@ export const apiClient = {
         }
         return res;
       } catch (e) {
+        const err = e as any;
+        // The student endpoint ANSWERED with a structured block (quiz
+        // already completed, time-limited quiz already attempted, etc.).
+        // Do NOT fall back to the public endpoint — it has no quiz guard
+        // and would silently start a fresh attempt, defeating the
+        // once-only semantics and duplicating rows.
+        const blockCode = String(err?.code || '');
+        const onceOnly = /only attempt this quiz once|already completed this quiz/i.test(String(err?.message || ''));
+        if (blockCode === 'QUIZ_ALREADY_COMPLETED' || blockCode === 'QUIZ_ATTEMPT_LIMIT_REACHED' || onceOnly) {
+          return {
+            attempt: null,
+            success: false,
+            error: err,
+            already_completed: true,
+            existing_attempt: err?.existing_attempt ?? null,
+          };
+        }
         // Fallback to public endpoint
         const res = await attemptAPI.start(examId, data);
         // Normalize response

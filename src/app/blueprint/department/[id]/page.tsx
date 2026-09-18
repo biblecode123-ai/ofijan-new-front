@@ -37,7 +37,7 @@ export default function DepartmentBlueprintPage() {
         // Fallback: fetch from dept-list and filter client-side
         if (!d || !d.id) {
           try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://ofijan.barakaagroplc.com/api'}/dept-list`);
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://2019api.ofijan.com/api'}/dept-list`);
             if (res.ok) {
               const json = await res.json();
               const arr = Array.isArray(json) ? json : json.data || [];
