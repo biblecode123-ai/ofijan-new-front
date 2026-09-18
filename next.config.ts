@@ -49,7 +49,11 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    optimizeCss: true,
+    // Disabled: critters inlines only partial CSS and defers the rest, which
+    // reflowed the hero after first paint (measured CLS 1.0 — the worst
+    // possible score). The two same-origin stylesheets are small and cheap;
+    // render-blocking them is correct.
+    optimizeCss: false,
     optimizePackageImports: [
       "lucide-react",
     ],
