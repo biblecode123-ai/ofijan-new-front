@@ -213,6 +213,38 @@ const isoDateOf = (d: Date) =>
  */
 function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; formatValue: (seconds: number) => string }) {
   const WEEKS = 12;
+
+  /** Index of the hovered week column (null = none hovered). Drives both the
+   *  column highlight and the floating tooltip — one shared hover state so a
+   *  single `onMouseLeave` on the grid hides everything. */
+  const [hoveredWeek, setHoveredWeek] = useState<number | null>(null);
+  /** Tooltip position + content (only set while a cell is hovered). */
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; date: string; seconds: number } | null>(null);
+
+  const handleCellEnter = (week: number, cell: { date: string; seconds: number }, e: React.MouseEvent<HTMLDivElement>) => {
+    setHoveredWeek(week);
+    const grid = e.currentTarget.closest('[data-heatmap-grid]') as HTMLElement | null;
+    const rect = grid ? grid.getBoundingClientRect() : e.currentTarget.getBoundingClientRect();
+    const cellRect = e.currentTarget.getBoundingClientRect();
+    setTooltip({
+      // Anchor near the pointer (above the cell), relative to the grid so the
+      // absolutely-positioned tooltip stays glued to the heatmap when scrolled.
+      x: cellRect.left - rect.left + cellRect.width / 2,
+      y: cellRect.top - rect.top,
+      date: cell.date,
+      seconds: cell.seconds,
+    });
+  };
+
+  const handleCellLeave = () => {
+    setHoveredWeek(null);
+    setTooltip(null);
+  };
+
+  const handleGridLeave = () => {
+    setHoveredWeek(null);
+    setTooltip(null);
+  };
   const byDate = new Map(days.map((d) => [d.date, d.active_seconds ?? 0]));
 
   const end = new Date();
@@ -264,29 +296,68 @@ function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; formatValue: 
             </div>
           ))}
         </div>
-        <div>
+        <div className="relative">
           <div className="flex gap-[3px] mb-1 h-4">
             {monthLabels.map((label, w) => (
               <div key={w} className="w-3 text-[10px] leading-4 text-gray-400 whitespace-nowrap">{label}</div>
             ))}
           </div>
-          <div className="flex gap-[3px]">
+          <div className="relative flex gap-[3px]" data-heatmap-grid onMouseLeave={handleGridLeave}>
+            {/* Week-column highlight — a single absolutely-positioned band sits
+                behind the hovered column (one element instead of 84 re-styled
+                cells, so hovering repaints almost nothing). */}
+            {hoveredWeek !== null && (
+              <div
+                aria-hidden
+                className="absolute -top-[3px] -bottom-[3px] w-4 rounded-[3px] bg-primary/10 pointer-events-none"
+                style={{ left: hoveredWeek * 15 - 2 }}
+              />
+            )}
             {columns.map((col, w) => (
-              <div key={w} className="flex flex-col gap-[3px]">
+              <div
+                key={w}
+                className={`relative flex flex-col gap-[3px] rounded-[3px] transition-colors ${
+                  hoveredWeek === w ? 'bg-primary/10' : ''
+                }`}
+                onMouseEnter={(e) => {
+                  // Only activate on the real cells (blanks shouldn't highlight).
+                  if (col.some((c) => c !== null)) setHoveredWeek(w);
+                }}
+              >
                 {col.map((cell, i) =>
                   cell === null ? (
                     <div key={i} className="w-3 h-3" />
                   ) : (
                     <div
                       key={i}
-                      className="w-3 h-3 rounded-[2px]"
+                      className="w-3 h-3 rounded-[2px] cursor-pointer"
                       style={{ backgroundColor: HEATMAP_COLORS[heatmapLevelFor(cell.seconds)] }}
-                      title={`${formatDayLabel(cell.date)}: ${cell.seconds > 0 ? formatValue(cell.seconds) : 'No study activity'}`}
+                      onMouseEnter={(e) => handleCellEnter(w, cell, e)}
+                      onMouseLeave={handleCellLeave}
                     />
                   ),
                 )}
               </div>
             ))}
+            {/* Floating tooltip — replaces the native `title` so it can be
+                styled, positioned above the hovered cell, and never lags. */}
+            {tooltip && (
+              <div
+                role="tooltip"
+                className="absolute z-20 pointer-events-none -translate-x-1/2 px-2.5 py-1.5 rounded-lg bg-gray-900 text-white text-xs whitespace-nowrap shadow-lg"
+                style={{
+                  left: tooltip.x,
+                  top: tooltip.y - 8,
+                  transform: 'translate(-50%, -100%)',
+                }}
+              >
+                {formatDayLabel(tooltip.date)}:{' '}
+                <span className="font-semibold">
+                  {tooltip.seconds > 0 ? formatValue(tooltip.seconds) : 'No study activity'}
+                </span>
+                <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-gray-900" />
+              </div>
+            )}
           </div>
         </div>
       </div>

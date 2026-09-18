@@ -190,15 +190,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    if (typeof requestIdleCallback !== "undefined") {
-      requestIdleCallback(() => {
-        void validate();
-      });
-    } else {
-      setTimeout(() => {
-        void validate();
-      }, 1500);
-    }
+    await validate();
+    setIsLoading(false);
   }, [clearSession]);
 
   useEffect(() => {
