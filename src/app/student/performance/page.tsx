@@ -70,6 +70,244 @@ interface PerformanceData {
   }>;
 }
 
+type StudyPeriod = '7d' | '30d' | '90d';
+
+const STUDY_PERIODS: Array<{ value: StudyPeriod; label: string }> = [
+  { value: '7d', label: '7D' },
+  { value: '30d', label: '30D' },
+  { value: '90d', label: '90D' },
+];
+
+const STUDY_PERIOD_LABELS: Record<StudyPeriod, string> = {
+  '7d': 'Last 7 days',
+  '30d': 'Last 30 days',
+  '90d': 'Last 90 days',
+};
+
+interface StudyDay {
+  date: string;
+  active_seconds: number;
+}
+
+/** "2026-03-07" → "Mar 7" (falls back to the raw string when unparseable). */
+const formatDayLabel = (date: string) => {
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
+
+/**
+ * Lightweight SVG area sparkline for daily study time — no chart library.
+ * Stretches full-width via a non-uniform viewBox; strokes stay crisp with
+ * vectorEffect="non-scaling-stroke", and the peak-day marker is an HTML
+ * overlay so it isn't distorted by the scaling.
+ */
+function StudyTimeSparkline({ days, formatValue }: { days: StudyDay[]; formatValue: (seconds: number) => string }) {
+  const gradientId = `study-spark-${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const W = 100;
+  const H = 40;
+  const maxSeconds = Math.max(0, ...days.map((d) => d.active_seconds ?? 0));
+  const hasActivity = maxSeconds > 0;
+
+  const points = days.map((day, i) => ({
+    x: days.length > 1 ? (i / (days.length - 1)) * W : W / 2,
+    y: H - 2 - (maxSeconds > 0 ? ((day.active_seconds ?? 0) / maxSeconds) * (H - 4) : 0),
+    day,
+  }));
+  // With fewer than 2 days, collapse to a full-width flat line at the same
+  // height so the area+line paths stay valid.
+  const fallbackY = points[0]?.y ?? H - 2;
+  const plotted = points.length >= 2 ? points : [
+    { x: 0, y: fallbackY, day: days[0] ?? { date: '', active_seconds: 0 } },
+    { x: W, y: fallbackY, day: days[0] ?? { date: '', active_seconds: 0 } },
+  ];
+
+  const linePath = plotted.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ');
+  const areaPath = `M 0 ${H} ${plotted.map((p) => `L ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ')} L ${W} ${H} Z`;
+  const peakPoint = hasActivity
+    ? points.reduce((best, p) => ((p.day.active_seconds ?? 0) > (best.day.active_seconds ?? 0) ? p : best), points[0])
+    : null;
+
+  return (
+    <div>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="block w-full h-24"
+          role="img"
+          aria-label="Daily study time trend"
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+          <path d={areaPath} fill={`url(#${gradientId})`} />
+          <path
+            d={linePath}
+            fill="none"
+            stroke={hasActivity ? '#3b82f6' : '#d1d5db'}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {/* Invisible per-day hover targets: native tooltips show date + time. */}
+        <div className="absolute inset-0 flex">
+          {points.map((p, i) => (
+            <div
+              key={i}
+              className="flex-1 h-full"
+              title={`${formatDayLabel(p.day.date)}: ${formatValue(p.day.active_seconds ?? 0)}`}
+            />
+          ))}
+        </div>
+        {peakPoint && (
+          <div
+            className="absolute w-2 h-2 -ml-1 -mt-1 rounded-full bg-blue-500 ring-2 ring-white pointer-events-none"
+            style={{ left: `${(peakPoint.x / W) * 100}%`, top: `${(peakPoint.y / H) * 100}%` }}
+            title={`Peak day: ${formatDayLabel(peakPoint.day.date)} (${formatValue(peakPoint.day.active_seconds ?? 0)})`
+            }
+          />
+        )}
+      </div>
+      <div className="flex justify-between text-xs text-gray-400 mt-2">
+        <span>{days[0] ? formatDayLabel(days[0].date) : ''}</span>
+        <span>{days.length > 0 ? formatDayLabel(days[days.length - 1].date) : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+interface HeatmapDay {
+  date: string; // YYYY-MM-DD (local, as served by the API)
+  active_seconds: number;
+}
+
+/** GitHub-style 5-step intensity scale: 0, <30m, 30–59m, 1–2h, 2h+. */
+const HEATMAP_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
+
+const heatmapLevelFor = (seconds: number) => {
+  if (seconds >= 7200) return 4;
+  if (seconds >= 3600) return 3;
+  if (seconds >= 1800) return 2;
+  if (seconds >= 60) return 1;
+  return 0;
+};
+
+/** Parses a "YYYY-MM-DD" key as a LOCAL date (new Date() would treat it as UTC and shift the day). */
+const parseDateKey = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y || 1970, (m ?? 1) - 1, d ?? 1);
+};
+
+const isoDateOf = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * 12-week GitHub-style heatmap of daily study activity — columns are weeks
+ * (Sun–Sat rows) ending today, future days in the current week render as
+ * blanks. Colors are inline styles so no Tailwind class is needed per level.
+ */
+function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; formatValue: (seconds: number) => string }) {
+  const WEEKS = 12;
+  const byDate = new Map(days.map((d) => [d.date, d.active_seconds ?? 0]));
+
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
+  const firstSunday = new Date(end);
+  firstSunday.setDate(firstSunday.getDate() - firstSunday.getDay() - (WEEKS - 1) * 7);
+
+  const columns: Array<Array<{ date: string; seconds: number } | null>> = [];
+  const monthLabels: string[] = [];
+  let lastLabeledMonth = '';
+  for (let w = 0; w < WEEKS; w++) {
+    const col: Array<{ date: string; seconds: number } | null> = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(firstSunday);
+      d.setDate(d.getDate() + w * 7 + i);
+      if (d > end) {
+        col.push(null);
+      } else {
+        const key = isoDateOf(d);
+        col.push({ date: key, seconds: byDate.get(key) ?? 0 });
+      }
+    }
+    // Label a column when its week opens a new month (GitHub-style). Compare
+    // against the last LABELED month, not the previous column — consecutive
+    // week-start Sundays often fall in the same month.
+    const month = col[0] ? parseDateKey(col[0].date).toLocaleDateString(undefined, { month: 'short' }) : '';
+    if (month && month !== lastLabeledMonth) {
+      monthLabels.push(month);
+      lastLabeledMonth = month;
+    } else {
+      monthLabels.push('');
+    }
+    columns.push(col);
+  }
+
+  const cells = columns.flat().filter((c): c is { date: string; seconds: number } => c !== null);
+  const totalSeconds = cells.reduce((sum, c) => sum + c.seconds, 0);
+  const activeDays = cells.filter((c) => c.seconds > 0).length;
+
+  return (
+    <div className="overflow-x-auto">
+      <div className="flex min-w-max" role="img" aria-label="12-week study activity heatmap">
+        {/* Weekday gutter — labels on Mon/Wed/Fri rows, spacer matches the month-label row height */}
+        <div className="flex flex-col mr-1 w-7 shrink-0">
+          <div className="h-4 mb-1" />
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
+            <div key={d} className="h-3 mb-[3px] flex items-center text-[10px] leading-none text-gray-400">
+              {i % 2 === 1 ? d : ''}
+            </div>
+          ))}
+        </div>
+        <div>
+          <div className="flex gap-[3px] mb-1 h-4">
+            {monthLabels.map((label, w) => (
+              <div key={w} className="w-3 text-[10px] leading-4 text-gray-400 whitespace-nowrap">{label}</div>
+            ))}
+          </div>
+          <div className="flex gap-[3px]">
+            {columns.map((col, w) => (
+              <div key={w} className="flex flex-col gap-[3px]">
+                {col.map((cell, i) =>
+                  cell === null ? (
+                    <div key={i} className="w-3 h-3" />
+                  ) : (
+                    <div
+                      key={i}
+                      className="w-3 h-3 rounded-[2px]"
+                      style={{ backgroundColor: HEATMAP_COLORS[heatmapLevelFor(cell.seconds)] }}
+                      title={`${formatDayLabel(cell.date)}: ${cell.seconds > 0 ? formatValue(cell.seconds) : 'No study activity'}`}
+                    />
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between mt-3 flex-wrap gap-2">
+        <p className="text-xs text-gray-500">
+          Total: <span className="font-semibold text-gray-700">{formatValue(totalSeconds)}</span>
+          <span className="mx-2 text-gray-300">•</span>
+          Active days: <span className="font-semibold text-gray-700">{activeDays}/{cells.length}</span>
+        </p>
+        <div className="flex items-center gap-1 text-[10px] text-gray-400">
+          Less
+          {HEATMAP_COLORS.map((color) => (
+            <span key={color} className="w-3 h-3 rounded-[2px] inline-block" style={{ backgroundColor: color }} />
+          ))}
+          More
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const PerformancePage = () => {
   const router = useRouter();
   const [data, setData] = useState<PerformanceData | null>(null);
@@ -78,12 +316,21 @@ const PerformancePage = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>('overview');
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
+  const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
+  const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
+  // null = still loading; [] = loaded but no data (heatmap shows an empty note)
+  const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
 
   useEffect(() => {
     fetchPerformance();
     fetchTrends();
-    fetchStudyAnalytics();
+    fetchHeatmap();
   }, []);
+
+  // Re-fetches whenever the selected study period changes (and on mount).
+  useEffect(() => {
+    fetchStudyAnalytics(studyPeriod);
+  }, [studyPeriod]);
 
   const fetchPerformance = async () => {
     try {
@@ -102,14 +349,34 @@ const PerformancePage = () => {
     }
   };
 
-  const fetchStudyAnalytics = async () => {
+  const fetchStudyAnalytics = async (period: StudyPeriod) => {
     try {
-      const res = await apiClient.student.getStudyAnalytics();
+      setStudyAnalyticsLoading(true);
+      const res = await apiClient.student.getStudyAnalytics(period);
       if (res.success && res.data) {
         setStudyAnalytics(res.data);
       }
     } catch (e) {
       console.error('Study analytics fetch error:', e);
+    } finally {
+      setStudyAnalyticsLoading(false);
+    }
+  };
+
+  // The heatmap always spans the last 12 weeks — fetched once (90d is the
+  // smallest period that covers it) and independent of the sparkline's
+  // period selector so switching 7D/30D/90D never blanks the grid.
+  const fetchHeatmap = async () => {
+    try {
+      const res = await apiClient.student.getStudyAnalytics('90d');
+      if (res.success && Array.isArray(res.data?.daily)) {
+        setHeatmapData(res.data.daily);
+      } else {
+        setHeatmapData([]);
+      }
+    } catch (e) {
+      console.error('Study heatmap fetch error:', e);
+      setHeatmapData([]);
     }
   };
 
@@ -366,23 +633,73 @@ const PerformancePage = () => {
                         <div className="text-2xl font-bold text-orange-900">{formatTime(Math.round(studyAnalytics.summary.average_session_duration))}</div>
                       </div>
                     </div>
-                    {/* Simplified Daily Chart */}
+                    {/* Daily trend sparkline */}
                     <div className="bg-gray-50 rounded-xl p-6">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Study Time (Last 30 days)</h3>
-                      <div className="space-y-2">
-                        {studyAnalytics.daily.map((day: any, idx: number) => (
-                          <div key={idx} className="flex items-center gap-4">
-                            <div className="w-24 text-sm text-gray-600">{day.date}</div>
-                            <div className="flex-1 bg-gray-200 rounded-full h-4">
-                              <div
-                                className="h-4 rounded-full bg-blue-500"
-                                style={{ width: `${Math.min((day.active_seconds / 3600) * 100, 100)}%` }}
-                              />
-                            </div>
-                            <div className="w-20 text-right font-medium">{formatTime(day.active_seconds)}</div>
-                          </div>
-                        ))}
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-semibold text-gray-900">Daily Trend — {STUDY_PERIOD_LABELS[studyPeriod]}</h3>
+                        <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
+                          {STUDY_PERIODS.map((p) => (
+                            <button
+                              key={p.value}
+                              onClick={() => setStudyPeriod(p.value)}
+                              className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                studyPeriod === p.value
+                                  ? 'bg-primary text-white'
+                                  : 'bg-white text-gray-600 hover:text-gray-900'
+                              }`}
+                            >
+                              {p.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
+                      {studyAnalyticsLoading ? (
+                        <div className="h-24 flex items-center justify-center">
+                          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                        </div>
+                      ) : (studyAnalytics.daily?.length ?? 0) > 0 ? (
+                        <StudyTimeSparkline
+                          days={studyAnalytics.daily}
+                          formatValue={formatTime}
+                        />
+                      ) : (
+                        <div className="h-24 flex items-center justify-center text-sm text-gray-500">
+                          No study-time data for this period
+                        </div>
+                      )}
+                      {/* Compact per-day reference list */}
+                      {(studyAnalytics.daily?.length ?? 0) > 0 && !studyAnalyticsLoading && (
+                        <div className="mt-6 max-h-56 overflow-y-auto space-y-2">
+                          {studyAnalytics.daily.map((day: StudyDay, idx: number) => (
+                            <div key={idx} className="flex items-center gap-4">
+                              <div className="w-24 text-sm text-gray-600">{formatDayLabel(day.date)}</div>
+                              <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                <div
+                                  className="h-2 rounded-full bg-blue-500"
+                                  style={{ width: `${Math.min(((day.active_seconds ?? 0) / Math.max(1, ...studyAnalytics.daily.map((d: StudyDay) => d.active_seconds ?? 0))) * 100, 100)}%` }}
+                                />
+                                <div className="w-20 text-right text-sm font-medium">{formatTime(day.active_seconds ?? 0)}</div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 12-week study activity heatmap */}
+                    <div className="bg-gray-50 rounded-xl p-6">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Study Activity (Last 12 Weeks)</h3>
+                      {heatmapData === null ? (
+                        <div className="h-28 flex items-center justify-center">
+                          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                        </div>
+                      ) : heatmapData.length > 0 ? (
+                        <StudyHeatmap days={heatmapData} formatValue={formatTime} />
+                      ) : (
+                        <div className="h-28 flex items-center justify-center text-sm text-gray-500">
+                          No study activity recorded in the last 12 weeks
+                        </div>
+                      )}
                     </div>
                   </>
                 ) : (

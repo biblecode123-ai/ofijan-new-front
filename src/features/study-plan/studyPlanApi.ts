@@ -101,23 +101,29 @@ export const studyPlanApi = {
         null;
 
       let tasks: StudyPlanTask[] = dashOk?.upcoming_tasks || dashOk?.tasks || [];
-      if (plan && !tasks.length) {
+      if (plan) {
+        // Always fetch the plan's full task list — `upcoming_tasks` only carries
+        // pending ones, so completed/skipped tasks (and real progress) were lost,
+        // making the detail row show "No tasks generated yet" with 0/N progress.
         try {
           const tRes = await apiClient.studyPlan.getTasks(plan.id);
-          tasks = tRes.data || [];
+          if (tRes.data?.length) tasks = tRes.data;
         } catch {
           /* optional backend endpoint */
         }
       }
 
-      // The backend list endpoint doesn't eager-load `tasks`, so every plan
-      // reports 0 tasks / 0% progress. Merge the fetched task counts into the
-      // active plan so its card shows real progress.
-      if (plan && tasks.length && !Number(plan.total_tasks)) {
+      // The backend list endpoint doesn't eager-load `tasks`, so plans can
+      // report wrong counts (0, or just the upcoming slice). Merge the fetched
+      // task counts into the active plan so its card shows real progress.
+      if (plan && tasks.length) {
         const completed = tasks.filter((t) => t.status === "completed").length;
         plan.total_tasks = tasks.length;
         plan.completed_tasks = completed;
         plan.progress_percentage = Math.round((completed / tasks.length) * 100);
+        // PlanDetailRow renders plan.tasks directly — attach the full list so
+        // the expanded detail row shows the real task breakdown.
+        if (!plan.tasks?.length) plan.tasks = tasks;
       }
 
       return { plan, plans, tasks, dashboard: dashOk };

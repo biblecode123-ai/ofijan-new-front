@@ -24,6 +24,14 @@ const POPULAR_EXAMS_PATH =
     .replace(/^\/+|\/+$/g, "")
     .trim() || "";
 
+/**
+ * The Laravel homepage bundle (GET /v1/homepage) ships `most_attempted_exams`:
+ * the top exams ranked by real completed-attempt counts. We only need that one
+ * block for ranking — the rest of the bundle is ignored here so the existing
+ * per-section fetches (posts, scholarships, full exam list) stay untouched.
+ */
+const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage";
+
 const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
 
@@ -105,6 +113,29 @@ function applyAttemptCounts(
   });
 }
 
+/**
+ * examId -> completed-attempt-count for the top most-attempted exams, read
+ * from the homepage bundle's `most_attempted_exams` block. Empty map when the
+ * endpoint is unavailable or returns nothing — ranking then falls back to the
+ * API order instead of failing the page.
+ */
+async function fetchMostAttemptedCounts(): Promise<Map<string, number>> {
+  const attempts = new Map<string, number>();
+  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_MOST_ATTEMPTED_PATH);
+  const payload = (raw?.data ?? raw) as JsonRecord | null;
+  const list = payload?.most_attempted_exams;
+  if (!Array.isArray(list)) return attempts;
+
+  for (const item of list) {
+    const rec = item as Record<string, unknown>;
+    const id = rec.exam_id ?? rec.id;
+    if (id == null) continue;
+    const count = Number(rec.attempt_count ?? rec.attempts_count ?? rec.total_attempts ?? 0);
+    if (count > 0) attempts.set(String(id), count);
+  }
+  return attempts;
+}
+
 async function fetchHomepageBundle(): Promise<IndexData | null> {
   const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH);
   if (!raw) return null;
@@ -130,10 +161,16 @@ async function fetchHomepageBundle(): Promise<IndexData | null> {
 /** Cached server-side index payload — avoids broken /popular endpoint and long 404 waits. */
 export const getIndexDataServer = cache(async (): Promise<IndexData> => {
   try {
-    const attemptCounts = await fetchPopularExamAttempts();
+    const [attemptCounts, popularCounts] = await Promise.all([
+      fetchMostAttemptedCounts(),
+      fetchPopularExamAttempts(),
+    ]);
+    // Either source may be empty; the merge prefers the popular endpoint's
+    // value when both provide a count for the same exam.
+    const merged = new Map([...attemptCounts, ...popularCounts]);
 
     const bundled = await fetchHomepageBundle();
-    if (bundled) return { ...bundled, exams: applyAttemptCounts(bundled.exams, attemptCounts) };
+    if (bundled) return { ...bundled, exams: applyAttemptCounts(bundled.exams, merged) };
 
     const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
       await Promise.all([
@@ -155,7 +192,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
 
     return buildIndexData({
       categories,
-      exams: applyAttemptCounts(examsRaw, attemptCounts),
+      exams: applyAttemptCounts(examsRaw, merged),
       posts: postsRes?.data,
       scholarships: scholarshipsRes?.data,
       testimonials: testimonialsRes?.data,

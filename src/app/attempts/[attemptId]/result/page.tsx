@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw, ListChecks, History as HistoryIcon } from "lucide-react";
 import { quizEngineApi, apiClient } from "@shared/lib/apiClient";
@@ -11,7 +11,6 @@ import type { QuizEngineMeProfile, QuizEngineResult } from "@shared/lib/apiTypes
 export default function AttemptResultPage() {
   const params = useParams<{ attemptId: string }>();
   const attemptId = params?.attemptId ?? null;
-  const router = useRouter();
   const [result, setResult] = useState<QuizEngineResult | null>(null);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
   const [recommendedNotes, setRecommendedNotes] = useState<any[]>([]);
@@ -65,7 +64,7 @@ export default function AttemptResultPage() {
           <h1 className="font-bold text-gray-900 text-lg mb-2">Couldn&apos;t load your result</h1>
           <p className="text-sm text-gray-500 mb-5">{error}</p>
           <button
-            onClick={() => attemptId && router.push(`/attempts/${attemptId}/result`)}
+            onClick={() => attemptId && window.location.reload()}
             className="px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary-dark transition-all"
           >
             Retry
@@ -158,7 +157,10 @@ export default function AttemptResultPage() {
                 <div key={note.id} className="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex items-center justify-between">
                   <div>
                     <div className="font-bold text-gray-900">{note.title}</div>
-                    <div className="text-xs text-gray-500">{note.topic.name} • {note.related_incorrect_question_count} missed questions</div>
+                    <div className="text-xs text-gray-500">
+                      {[note.topic?.name, note.chapter?.name, note.course?.name].filter(Boolean).join(" • ")}
+                      {" • "}{note.related_incorrect_question_count} missed questions
+                    </div>
                   </div>
                   <Link
                     href={`/study-materials/${note.id}`}

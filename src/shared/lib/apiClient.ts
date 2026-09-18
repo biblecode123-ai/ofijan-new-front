@@ -1007,7 +1007,13 @@ export const examAPI = {
 // ============================================================================
 export const attemptAPI = {
   start: async (examId: number | string, data?: StartAttemptRequest): Promise<StartAttemptResponse> => fetchAPI(`/exams/public/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) }),
-  getAttempt: async (attemptId: number | string): Promise<ExamAttempt> => fetchAPI(`/student/exams/attempts/${attemptId}`),
+  getAttempt: async (attemptId: number | string): Promise<ExamAttempt> => {
+    // GET /exam-attempts/{id} is the registered backend route (roles:admin,student,teacher)
+    // and returns { data, recommended_short_notes } for completed attempts.
+    // (The old /student/exams/attempts/{id} path has no backend route — it returned
+    // the SPA HTML fallback, silently killing short-note recommendations.)
+    return fetchAPI(`/exam-attempts/${attemptId}`);
+  },
   submitAnswer: async (data: SubmitAnswerRequest): Promise<SubmitAnswerResponse> => fetchAPI('/student/answers/submit', { method: 'POST', body: JSON.stringify(data) }),
   submitExam: async (attemptId: number | string, data: SubmitExamRequest): Promise<SubmitExamResponse> => fetchAPI(`/exams/public/attempt/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
   getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => fetchAPI('/student/exam-attempts')
@@ -1654,16 +1660,19 @@ export const studyPlanAPI = {
   },
   // ── Analytics & gamification ────────────────────────────────────────────
   getAnalyticsOverview: async (): Promise<{ data: StudyAnalyticsOverview }> => {
-    const res = await fetchAPI<any>('/study-analytics/overview');
+    // Backend route: GET /study-analytics (StudentAnalyticsController@overview)
+    const res = await fetchAPI<any>('/study-analytics');
     return { data: (res.data || res) as StudyAnalyticsOverview };
   },
   getWeeklyActivity: async (): Promise<{ data: StudyAnalyticsOverview['weekly_activity'] }> => {
-    const res = await fetchAPI<any>('/study-analytics/weekly-activity');
+    // Backend route: GET /study-analytics/weekly (weeklyActivity)
+    const res = await fetchAPI<any>('/study-analytics/weekly');
     const list = res.data?.weekly_activity || res.weekly_activity || (Array.isArray(res.data) ? res.data : []);
     return { data: Array.isArray(list) ? list : [] };
   },
   getImprovementTrend: async (): Promise<{ data: StudyAnalyticsOverview['improvement_trend'] }> => {
-    const res = await fetchAPI<any>('/study-analytics/improvement-trend');
+    // Backend route: GET /study-analytics/trend (improvementTrend)
+    const res = await fetchAPI<any>('/study-analytics/trend');
     const list = res.data?.improvement_trend || res.improvement_trend || (Array.isArray(res.data) ? res.data : []);
     return { data: Array.isArray(list) ? list : [] };
   },

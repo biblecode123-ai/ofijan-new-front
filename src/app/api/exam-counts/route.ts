@@ -37,15 +37,30 @@ function extractQuestionsArray(json: unknown): unknown[] {
   return [];
 }
 
-async function fetchTrueCount(examId: string): Promise<number> {
+async function fetchTrueCount(examId: string, authToken?: string): Promise<number> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(`${API_BASE_URL}/exams/public/${examId}/questions`, {
-      headers: { Accept: "application/json" },
+    // Try public endpoint first (works for public exams and guests)
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+    let res = await fetch(`${API_BASE_URL}/exams/public/${examId}/questions`, {
+      headers,
       signal: controller.signal,
       cache: "no-store",
     });
+
+    // 403 on public endpoint means premium-gated — fall back to authed endpoint
+    // so logged-in plan-holders get their real counts.
+    if (res.status === 403 && authToken) {
+      res = await fetch(`${API_BASE_URL}/exams/${examId}/questions`, {
+        headers,
+        signal: controller.signal,
+        cache: "no-store",
+      });
+    }
+
     if (!res.ok) return 0;
     // The backend BOM-prefixes some responses (e.g. /dept-list), which makes
     // res.json() throw. Read the text and strip a leading UTF-8 BOM first.
@@ -84,6 +99,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ counts: {} });
   }
 
+  // Forward the caller's auth token so premium-gated exams resolve
+  // their real question counts for logged-in plan-holders.
+  const authHeader = request.headers.get("authorization");
+  const authToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
+
   const now = Date.now();
   const counts: Record<string, number> = {};
   const misses: string[] = [];
@@ -100,7 +120,7 @@ export async function GET(request: NextRequest) {
   // Resolve cache misses concurrently, then store them.
   await Promise.all(
     misses.map(async (id) => {
-      const count = await fetchTrueCount(id);
+      const count = await fetchTrueCount(id, authToken);
       countCache.set(id, { count, fetchedAt: Date.now() });
       counts[id] = count;
     }),

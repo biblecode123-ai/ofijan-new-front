@@ -14,15 +14,18 @@ import type { HomeExam } from "../lib/homeTypes";
 
 /**
  * Compact "Most Attempted" horizontal carousel shown above the Top Departments
- * grid, keeping popular exams discoverable after the old Featured Exams block
- * was removed. Ranked by the optional `attempts` field when the backend
- * provides it; otherwise preserves the API order (stable sort).
+ * grid. Shows the TOP 5 exams ranked by real attempt counts — the backend
+ * (homepage bundle `most_attempted_exams`) counts completed attempts and the
+ * counts arrive merged onto the exam list as `attempts`. Exams without attempt
+ * data are never shown here (the section hides entirely when the backend
+ * provides none), so this never degrades to an arbitrary "newest exams" list.
  */
 export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
   const ranked = useMemo(() => {
-    return [...exams].sort(
-      (a, b) => (b.attempts ?? 0) - (a.attempts ?? 0),
-    );
+    return [...exams]
+      .filter((e) => (e.attempts ?? 0) > 0)
+      .sort((a, b) => (b.attempts ?? 0) - (a.attempts ?? 0))
+      .slice(0, 5);
   }, [exams]);
 
   if (ranked.length === 0) return null;

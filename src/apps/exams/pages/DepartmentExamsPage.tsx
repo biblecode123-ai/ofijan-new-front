@@ -99,11 +99,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
   // Academic-year tabs group near-duplicate labels ("2017 E.C." / "2017 EC" /
   // "2017") by their numeric core so one year never splits into many tabs.
-  // The active tab stores the GROUP KEY; the button shows the canonical label.
-  // Derived from the GATED set: a tab promises exams you can actually see.
+  // Derived from ALL exams (not just visible ones) so the year filter always
+  // appears when years exist — gated exams still hide in the card grid.
   const yearGroups = useMemo(() => {
     const groups = new Map<string, { variants: Set<string>; firstSeen: string }>();
-    for (const exam of gatedExams) {
+    for (const exam of exams) {
       if (!exam.academicYear) continue;
       const key = academicYearKey(exam.academicYear) ?? exam.academicYear;
       const group = groups.get(key);
@@ -113,11 +113,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
     return Array.from(groups.entries())
       .map(([key, g]) => ({ key, label: canonicalAcademicYearLabel(g.variants, g.firstSeen) }))
       .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
-  }, [gatedExams]);
+  }, [exams]);
   const hasYearData = yearGroups.length > 0;
   const unclassifiedCount = useMemo(
-    () => gatedExams.filter(exam => !exam.academicYear).length,
-    [gatedExams]
+    () => exams.filter(exam => !exam.academicYear).length,
+    [exams]
   );
 
   // Drop the year tab if it no longer matches any group (e.g. data refresh).
