@@ -228,6 +228,7 @@ export default function ShortNotesPage() {
         per_page: DEPTS_PER_PAGE,
         q: deptSearch || undefined,
         exam_category_id: selectedCategoryId,
+        has_materials: true,
       })
       .then((res) => {
         if (cancelled) return;
@@ -379,6 +380,7 @@ export default function ShortNotesPage() {
         per_page: DEPTS_PER_PAGE,
         q: deptSearch || undefined,
         exam_category_id: selectedCategoryId,
+        has_materials: true,
       });
       const data = (res.data || []) as DepartmentItem[];
       setDepartments(data);

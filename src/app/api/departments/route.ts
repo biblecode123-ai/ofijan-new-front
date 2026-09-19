@@ -125,6 +125,20 @@ export async function GET(request: NextRequest) {
         );
       }
 
+      // Filter: only depts that have exams (blueprint data)
+      if (searchParams.get('has_exams') === '1') {
+        departments = departments.filter(
+          (d: any) => (d.exams_count ?? d.exams?.length ?? 0) > 0,
+        );
+      }
+
+      // Filter: only depts that have study materials (short notes)
+      if (searchParams.get('has_materials') === '1') {
+        departments = departments.filter(
+          (d: any) => (d.materials_count ?? 0) > 0,
+        );
+      }
+
       const perPageRaw = searchParams.get('per_page');
       if (perPageRaw === null) {
         // Backward compatible: no per_page → return the full (filtered) list.

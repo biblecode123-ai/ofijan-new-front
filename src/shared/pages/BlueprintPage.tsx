@@ -72,7 +72,7 @@ export default function BlueprintPage() {
       // Use the same /api/departments proxy as the student blueprint hooks so
       // both surfaces share one source of truth (backend /dept-list), scoped to
       // the Exit Exam category only.
-      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}`);
+      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const json = JSON.parse(text.replace(/^\uFEFF/, ""));
