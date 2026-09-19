@@ -277,7 +277,7 @@ export default function LoginPage() {
   };
 
   // Don't render anything while checking auth state
-  if (auth?.user) {
+  if (auth?.user && !authLoading) {
     return null;
   }
 
