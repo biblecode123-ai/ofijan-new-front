@@ -249,11 +249,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Never auto-logout mid-exam (exam routes / fullscreen real-exam mode)
     if (inactivityPaused) return;
 
+    // Log the initiation of the inactivity timer
+    console.log("Auth: Starting inactivity timer");
+    
     let timeoutId: NodeJS.Timeout;
 
     const resetTimer = () => {
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
+        console.log("Auth: Inactivity timeout reached, logging out");
         logout();
       }, INACTIVITY_TIMEOUT);
     };

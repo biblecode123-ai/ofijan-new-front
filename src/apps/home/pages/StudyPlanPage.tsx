@@ -25,6 +25,7 @@ import {
   CircleCheck,
   SkipForward,
   Loader2,
+  TrendingUp,
 } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import { departmentsStore } from "@shared/hooks/useDepartments";
@@ -295,6 +296,114 @@ function buildWeek(tasks: StudyPlanTask[]): StudyDay[] {
   return buckets;
 }
 
+interface WeekCompletion {
+  label: string;
+  completed: number;
+  total: number;
+  pct: number | null;
+  isCurrent: boolean;
+}
+
+/** Bucket scheduled tasks into the last N Monday-start weeks and count completion. */
+function buildWeeklyCompletion(tasks: StudyPlanTask[], weekCount = 6): WeekCompletion[] {
+  const today = new Date();
+  const dow = (today.getDay() + 6) % 7; // Monday = 0
+  const thisMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
+
+  const weeks: WeekCompletion[] = [];
+  for (let i = weekCount - 1; i >= 0; i--) {
+    const start = new Date(thisMonday);
+    start.setDate(thisMonday.getDate() - i * 7);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+
+    let completed = 0;
+    let total = 0;
+    for (const t of tasks) {
+      if (!t.scheduled_date) continue;
+      const d = new Date(`${t.scheduled_date}T00:00:00`);
+      if (d < start || d > end) continue;
+      total++;
+      if (t.status === "completed") completed++;
+    }
+    weeks.push({
+      label: start.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      completed,
+      total,
+      pct: total > 0 ? Math.round((completed / total) * 100) : null,
+      isCurrent: i === 0,
+    });
+  }
+  return weeks;
+}
+
+/** Week-over-week session-completion bar chart (signed-in users with tasks only). */
+function WeekCompletionChart({ tasks }: { tasks: StudyPlanTask[] }) {
+  const weeks = useMemo(() => buildWeeklyCompletion(tasks), [tasks]);
+  const hasData = weeks.some((w) => w.total > 0);
+  if (!hasData) return null;
+
+  const cur = weeks[weeks.length - 1];
+  const prev = weeks[weeks.length - 2];
+  const delta = cur.pct != null && prev?.pct != null ? cur.pct - prev.pct : null;
+
+  return (
+    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-12">
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div>
+          <h3 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-primary" /> Week-over-week completion
+          </h3>
+          <p className="text-xs text-gray-500 mt-1">
+            Sessions completed out of those scheduled, by week
+          </p>
+        </div>
+        {delta != null && (
+          <span
+            className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+              delta > 0
+                ? "bg-emerald-50 text-emerald-600"
+                : delta < 0
+                  ? "bg-amber-50 text-amber-600"
+                  : "bg-gray-100 text-gray-500"
+            }`}
+          >
+            {delta > 0 ? "▲" : delta < 0 ? "▼" : "•"} {Math.abs(delta)}% vs last week
+          </span>
+        )}
+      </div>
+      <div className="flex items-end gap-3 sm:gap-5">
+        {weeks.map((w, i) => (
+          <div
+            key={i}
+            className="flex-1 flex flex-col items-center gap-1.5"
+            title={`${w.completed} of ${w.total} sessions completed`}
+          >
+            <span className="text-[11px] font-bold text-gray-700 h-4">
+              {w.pct != null ? `${w.pct}%` : ""}
+            </span>
+            <div className="w-full h-28 bg-gray-100 rounded-lg overflow-hidden flex flex-col justify-end">
+              <div
+                className={`rounded-lg transition-all duration-500 ${
+                  w.isCurrent
+                    ? "bg-gradient-to-t from-amber-400 to-amber-300"
+                    : "bg-gradient-to-t from-amber-300/80 to-amber-200/80"
+                }`}
+                style={{ height: `${w.pct ?? 0}%` }}
+              />
+            </div>
+            <span
+              className={`text-[10px] font-semibold ${w.isCurrent ? "text-primary" : "text-gray-400"}`}
+            >
+              {w.label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function StudyPlanPage() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
   const pathname = usePathname();
@@ -304,6 +413,7 @@ export default function StudyPlanPage() {
   const [plan, setPlan] = useState<StudyDay[]>(WEEK_PLAN);
   const [live, setLive] = useState(false); // true once a real backend plan is shown
   const [liveTaskCount, setLiveTaskCount] = useState(0); // actual API task count
+  const [allTasks, setAllTasks] = useState<StudyPlanTask[]>([]); // full task list for week-over-week chart
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [stats, setStats] = useState<{ sessions: number; mocks: number; streak: number; themes: string }>({
     sessions: 0,
@@ -374,15 +484,18 @@ export default function StudyPlanPage() {
       setStudyPlan(active);
 
       let tasks: StudyPlanTask[] = dash.data.tasks || [];
-      if (active && !tasks.length) {
+      if (active) {
+        // Prefer the FULL task list (spans past weeks) so week-over-week
+        // history is available; fall back to the dashboard's upcoming tasks.
         try {
-          const t = await apiClient.studyPlan.getTasks(active.id);
-          tasks = t.data;
+          const all = await apiClient.studyPlan.getTasks(active.id);
+          if (all.data.length) tasks = all.data;
         } catch {
           /* tasks endpoint optional */
         }
       }
       setLiveTaskCount(tasks.length);
+      setAllTasks(tasks);
 
       if (tasks.length) {
         setPlan(buildWeek(tasks));
@@ -515,6 +628,7 @@ export default function StudyPlanPage() {
           await apiClient.studyPlan.skipTask(taskId);
         }
         // Optimistically update the local week.
+        setAllTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status } : t)));
         setPlan((prev) => {
           const next = prev.map((d) => ({
             ...d,
@@ -768,6 +882,9 @@ export default function StudyPlanPage() {
             </div>
           ))}
         </div>
+
+        {/* Week-over-week completion chart */}
+        {live && isLoggedIn && allTasks.length > 0 && <WeekCompletionChart tasks={allTasks} />}
 
         {/* Week selector */}
         <div className="flex gap-2 overflow-x-auto pb-3 mb-8 no-scrollbar">
