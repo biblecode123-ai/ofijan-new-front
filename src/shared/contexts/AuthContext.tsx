@@ -147,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const parsed = JSON.parse(cached);
           setUser(normalizeUser(parsed));
+          console.log("Auth: Initialized from cache");
         } catch {
           localStorage.removeItem("user");
         }
@@ -159,8 +160,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const validate = async () => {
       try {
         const token = localStorage.getItem("token");
-        if (!token) return;
+        if (!token) {
+          console.log("Auth: No token found");
+          return;
+        }
 
+        console.log("Auth: Validating token with server...");
         const res = await fetch("/api/auth/me", {
           credentials: "include",
           headers: { Authorization: `Bearer ${token}` },
@@ -171,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // fetch error: transient server failures (e.g. 500) or being offline
         // must never destroy a valid session.
         if (res.status === 401) {
+          console.log("Auth: Token invalid (401)");
           clearSession();
           return;
         }
@@ -179,13 +185,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const data = await res.json();
           const rawUser = data.user ?? null;
           if (rawUser) {
+            console.log("Auth: User validated successfully");
             const normalized = normalizeUser(rawUser);
             setUser(normalized);
             localStorage.setItem("user", JSON.stringify(normalized));
           }
           // A 200 without a user body keeps the cached session untouched.
+        } else {
+          console.log("Auth: Validation failed with status", res.status);
         }
-      } catch {
+      } catch (e) {
+        console.error("Auth: Validation error", e);
         /* keep cached user on network errors */
       }
     };

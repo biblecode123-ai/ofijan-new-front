@@ -40,6 +40,7 @@ import {
   Star,
 } from "lucide-react";
 import { readingSessionAPI, shortNoteAPI, type ShortNoteDetail } from "@shared/lib/apiClient";
+import { API_BASE_URL } from "@shared/lib/config";
 import { sanitizeHtml } from "@shared/lib/sanitize";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useStudySession } from "@shared/hooks/useStudySession";
@@ -415,6 +416,35 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       (note.material_type || "").toLowerCase()
     );
 
+  /**
+   * The stream endpoint is Bearer-gated, and iframes cannot send auth
+   * headers — so fetch the bytes with the token ourselves and embed the
+   * resulting blob: URL. (streamUrl()'s ?token= has no server-side support
+   * and would leak the token into history/logs anyway.)
+   */
+  const [docUrl, setDocUrl] = useState<string | null>(null);
+  const [docError, setDocError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isFullPageDoc || !note) return;
+    let revoke: string | null = null;
+    setDocUrl(null);
+    setDocError(null);
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    fetch(`${API_BASE_URL}/v1/short-notes/${note.id}/stream`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(res.status === 403 ? "premium" : `http_${res.status}`);
+        const blob = await res.blob();
+        revoke = URL.createObjectURL(blob);
+        setDocUrl(revoke);
+      })
+      .catch(() => setDocError("This document could not be loaded. Check your connection and subscription, then try again."));
+    return () => {
+      if (revoke) URL.revokeObjectURL(revoke);
+    };
+  }, [isFullPageDoc, note?.id]);
+
   const handleRetry = useCallback(() => {
     setStatus(null);
     setError(null);
@@ -563,10 +593,11 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <a
-              href={shortNoteAPI.streamUrl(note.id)}
+              href={docUrl ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 hover:border-[#594fb6]/40 hover:text-[#594fb6] transition-colors"
+              aria-disabled={!docUrl}
+              className={`inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 hover:border-[#594fb6]/40 hover:text-[#594fb6] transition-colors ${docUrl ? "" : "pointer-events-none opacity-50"}`}
             >
               <BookOpen className="h-3.5 w-3.5" /> Open in new tab
             </a>
@@ -575,12 +606,26 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
             </span>
           </div>
         </header>
-        <iframe
-          src={shortNoteAPI.streamUrl(note.id)}
-          className="min-h-0 w-full flex-1"
-          title={note.title}
-          allow="fullscreen"
-        />
+        {docError ? (
+          <div className="flex flex-1 items-center justify-center p-8 text-center">
+            <div>
+              <ShieldAlert className="mx-auto h-10 w-10 text-amber-500" />
+              <p className="mt-3 text-sm font-semibold text-gray-900">{docError}</p>
+              <a
+                href="/short-notes"
+                className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#594fb6] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#4a41a0]"
+              >
+                Back to short notes
+              </a>
+            </div>
+          </div>
+        ) : docUrl ? (
+          <iframe src={docUrl} className="min-h-0 w-full flex-1" title={note.title} allow="fullscreen" />
+        ) : (
+          <div className="flex flex-1 items-center justify-center">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#594fb6] border-t-transparent" />
+          </div>
+        )}
       </div>
     );
   }
