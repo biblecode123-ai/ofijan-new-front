@@ -89,6 +89,24 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={API_ORIGIN} />
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Ofijan",
+            url: siteUrl || "https://ofijan.com",
+            description:
+              "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
+              "query-input": "required name=search_term_string",
+            },
+          }),
+        }}
+      />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
