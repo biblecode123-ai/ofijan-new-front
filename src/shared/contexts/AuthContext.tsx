@@ -319,7 +319,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isLoading: !bootstrapDone,
-        isLoggedIn: !!user,
+        isLoggedIn: bootstrapDone && !!user,
         login,
         logout,
         refreshUser,
