@@ -402,6 +402,19 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     [note?.content]
   );
 
+  /**
+   * PDF / document notes open as a full-page reader: the material IS the
+   * page. Slim header (back, title, protected badge), then the document
+   * filling the entire viewport underneath — no max-width column, no
+   * height cap, no quiz section competing with it.
+   */
+  const isFullPageDoc =
+    !!note &&
+    !sanitizedContent &&
+    ["pdf", "document", "doc", "docx", "ppt", "pptx"].includes(
+      (note.material_type || "").toLowerCase()
+    );
+
   const handleRetry = useCallback(() => {
     setStatus(null);
     setError(null);
@@ -527,6 +540,50 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   }
 
   if (!note) return null;
+
+  // ── Full-page document reader (pdf / docx materials) ────────────────────
+  if (isFullPageDoc) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-gray-100">
+        <header className="flex shrink-0 items-center justify-between gap-3 bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              href="/short-notes"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-[#594fb6] shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">All short notes</span>
+            </Link>
+            <span className="hidden md:inline text-gray-300" aria-hidden>
+              /
+            </span>
+            <h1 className="truncate text-base sm:text-lg font-extrabold text-gray-900">
+              {note.title}
+            </h1>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={shortNoteAPI.streamUrl(note.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 hover:border-[#594fb6]/40 hover:text-[#594fb6] transition-colors"
+            >
+              <BookOpen className="h-3.5 w-3.5" /> Open in new tab
+            </a>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#594fb6]/10 px-3 py-1 text-[11px] font-bold text-[#594fb6]">
+              <ShieldCheck className="h-3.5 w-3.5" /> Protected
+            </span>
+          </div>
+        </header>
+        <iframe
+          src={shortNoteAPI.streamUrl(note.id)}
+          className="min-h-0 w-full flex-1"
+          title={note.title}
+          allow="fullscreen"
+        />
+      </div>
+    );
+  }
 
   if (locked) {
     return (

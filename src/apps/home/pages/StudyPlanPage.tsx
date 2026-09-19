@@ -643,6 +643,24 @@ export default function StudyPlanPage() {
               ? "Your adaptive weekly schedule — generated from your department's blueprint and updated as you complete sessions."
               : "A balanced, exam-focused weekly schedule that blends theory, timed practice, gaming mode, and revision — built around your department's blueprint."}
           </p>
+          {live && isLoggedIn && totalCount > 0 && (
+            <div className="mt-6 max-w-md">
+              <div className="flex items-center justify-between text-xs font-semibold text-white/80 mb-1.5">
+                <span>
+                  {completedCount} of {totalCount} sessions done
+                </span>
+                <span>
+                  {Math.round((completedCount / totalCount) * 100)}%
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-white/20 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-200 transition-all duration-500"
+                  style={{ width: `${Math.round((completedCount / totalCount) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -771,6 +789,19 @@ export default function StudyPlanPage() {
               >
                 {d.focus}
               </span>
+              {live && isLoggedIn && d.tasks.length > 0 && (
+                <span
+                  className={`block text-[10px] font-bold mt-0.5 ${
+                    d.tasks.every((t) => t.status === "completed")
+                      ? "text-emerald-300"
+                      : activeDay === i
+                        ? "text-amber-200"
+                        : "text-gray-400"
+                  }`}
+                >
+                  {d.tasks.filter((t) => t.status === "completed").length}/{d.tasks.length} done
+                </span>
+              )}
             </button>
           ))}
         </div>

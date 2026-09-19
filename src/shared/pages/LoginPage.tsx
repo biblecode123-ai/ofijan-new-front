@@ -77,7 +77,7 @@ export default function LoginPage() {
 
   // Redirect immediately if already logged in
   useEffect(() => {
-    if (auth?.user && !authLoading && !isLoggingIn) {
+    if (auth?.user && auth?.isLoggedIn && !authLoading && !isLoggingIn) {
       // Always redirect based on premium status, ignore URL redirect parameter
       const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
       router.replace(targetPath);
