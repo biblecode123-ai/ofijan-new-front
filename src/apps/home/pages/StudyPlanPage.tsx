@@ -480,7 +480,13 @@ export default function StudyPlanPage() {
     try {
       setLoading(true);
       const dash = await apiClient.studyPlan.getDashboard();
-      const active = dash.data.plan || dash.data.active_plan || null;
+      // The dashboard endpoint returns counts only — the active plan itself
+      // must come from the plans list.
+      let active = dash.data.plan || dash.data.active_plan || null;
+      if (!active) {
+        const list = await apiClient.studyPlan.list();
+        active = (list.data.find((p) => p.status === "active") || list.data[0]) || null;
+      }
       setStudyPlan(active);
 
       let tasks: StudyPlanTask[] = dash.data.tasks || [];
