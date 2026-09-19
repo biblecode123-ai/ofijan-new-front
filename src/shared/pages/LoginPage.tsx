@@ -82,7 +82,11 @@ export default function LoginPage() {
       // Always redirect based on premium status, ignore URL redirect parameter
       const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
       // console.log("LoginPage: Redirecting to", targetPath);
-      router.replace(targetPath);
+      
+      // ONLY redirect if we are actually ON the login page
+      if (typeof window !== 'undefined' && window.location.pathname === '/login') {
+         router.replace(targetPath);
+      }
     }
   }, [auth, router, authLoading, defaultDashboard, isLoggingIn]);
 
