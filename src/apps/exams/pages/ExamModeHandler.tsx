@@ -507,6 +507,21 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   // SECURITY: Results are fetched from the server after submission.
   // Client-side scoring and answer key display are REMOVED.
   const [resultData, setResultData] = useState<any>(null);
+
+  /**
+   * Human mode label for the results badge. Legacy quiz attempts carry no
+   * exam_mode_id — resolve a truthful label instead of rendering a bare
+   * empty "mode" suffix.
+   */
+  const modeLabel = (() => {
+    const raw = String(resultData?.attempt?.mode ?? '').trim();
+    if (raw && raw !== 'Not Specified') {
+      return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/[-_]/g, ' ');
+    }
+    const category = String(resultData?.attempt?.category ?? '').trim();
+    if (category.toLowerCase() === 'quiz' || resultData?.attempt?.source === 'quiz') return 'Gaming';
+    return mode ? mode.charAt(0).toUpperCase() + mode.slice(1).replace(/[-_]/g, ' ') : 'Practice';
+  })();
   const [loadingResults, setLoadingResults] = useState(false);
   const [resultFilter, setResultFilter] = useState<'all' | 'correct' | 'incorrect' | 'skipped'>('all');
 
@@ -584,7 +599,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
               </span>
             </div>
             <h2 className="text-2xl font-bold text-gray-900 mb-2">{attempt?.exam_title}</h2>
-            <p className="text-gray-600">{attempt?.category} • {attempt?.mode} mode</p>
+            <p className="text-gray-600">{attempt?.category} • {modeLabel} mode</p>
           </div>
 
           {/* Stats Grid */}

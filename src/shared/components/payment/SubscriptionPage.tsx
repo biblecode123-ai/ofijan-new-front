@@ -1,7 +1,9 @@
 "use client";
 
+import OptimizedImage from "@/shared/components/OptimizedImage";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Image from "next/image";
+import OptimizedImage from "@/shared/components/OptimizedImage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -995,7 +997,7 @@ export default function SubscriptionPage() {
             </label>
             {preview ? (
               <div className="relative">
-                <img
+                <OptimizedImage
                   src={preview}
                   alt="Receipt preview"
                   className="w-full max-h-64 object-contain rounded-xl border border-gray-200 bg-gray-50"
@@ -1185,7 +1187,7 @@ export default function SubscriptionPage() {
 
         {reUploadPreview ? (
           <div className="relative mb-6">
-            <img
+            <OptimizedImage
               src={reUploadPreview}
               alt="New receipt preview"
               className="w-full max-h-64 object-contain rounded-xl border border-gray-200 bg-gray-50"

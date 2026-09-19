@@ -35,7 +35,7 @@ export default function AttemptPlayerPage() {
   const {
     attempt, questions: engineQuestions, status, error, answers, remainingSeconds, warningLevel,
     offline, submitting, submitError, expiredOverlay,
-    selectAnswer, submit, retry,
+    selectAnswer, submit, retry, focusQuestion,
   } = useQuizEngine(attemptId, {
     onSubmitted: id => router.push(`/attempts/${id}/result`),
   });
@@ -73,6 +73,14 @@ export default function AttemptPlayerPage() {
   const answeredCount = questions.filter(q => answers[q.question_id] !== undefined).length;
   // Clamp so a stale index (e.g. after refresh) never overflows the list.
   const safeIndex = Math.min(currentIndex, Math.max(0, totalQuestions - 1));
+
+  // Per-question timing: tell the engine which question is on screen so it can
+  // accumulate seconds per question for the results page's avg-time metric.
+  const activeQuestionId = questions[safeIndex]?.question_id ?? null;
+  useEffect(() => {
+    focusQuestion(activeQuestionId);
+    // Re-run only when the visible question actually changes.
+  }, [activeQuestionId, focusQuestion]);
 
   const scrollToQuestion = useCallback((index: number) => {
     const question = questions[index];

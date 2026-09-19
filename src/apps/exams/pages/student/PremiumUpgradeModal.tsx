@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { ShieldCheck, Upload, X, AlertCircle, CheckCircle, Clock, Loader2 } from 'lucide-react';
+import OptimizedImage from '@/shared/components/OptimizedImage';
 import { paymentApi, paymentErrorMessage } from '@shared/lib/apiClient';
 import { apiClient } from '@shared/lib/apiClient';
 import { isPaidPlan } from '@shared/lib/plans';
@@ -188,7 +189,7 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
 
                 {previewUrl ? (
                   <div className="space-y-4">
-                    <img
+                    <OptimizedImage
                       src={previewUrl}
                       alt="Proof preview"
                       className="max-h-48 mx-auto rounded-lg shadow-md border border-white"

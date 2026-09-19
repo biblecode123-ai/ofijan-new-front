@@ -79,6 +79,14 @@ export default function AttemptResultPage() {
   const minutes = Math.floor((result.time_used_seconds ?? 0) / 60);
   const seconds = (result.time_used_seconds ?? 0) % 60;
 
+  /** Human mode label for the badge — never renders an empty fragment. */
+  const modeLabel = (() => {
+    const raw = String((result as any).mode ?? "").trim();
+    if (!raw || raw === "Not Specified") return "Quiz";
+    return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/[-_]/g, " ");
+  })();
+  const avgTime = Number((result as any).average_time_per_question ?? 0);
+
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-2xl mx-auto px-4 py-10">
@@ -89,6 +97,16 @@ export default function AttemptResultPage() {
           <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-2">
             {passed ? "Quiz Completed!" : "Quiz Finished"}
           </h1>
+          <div className="inline-flex items-center gap-2 mb-3">
+            <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wide">
+              {modeLabel} mode
+            </span>
+            {result.status === "expired" && (
+              <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold uppercase tracking-wide">
+                Auto-submitted
+              </span>
+            )}
+          </div>
           <p className="text-sm text-gray-500">
             {result.status === "expired" ? "Submitted automatically when time ran out." : "Your attempt was submitted successfully."}
           </p>
@@ -130,7 +148,7 @@ export default function AttemptResultPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
             <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Answered</div>
             <div className="font-bold text-gray-900 tabular-nums">{result.answered_questions} / {result.total_questions}</div>
@@ -139,7 +157,13 @@ export default function AttemptResultPage() {
             <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Time Used</div>
             <div className="font-bold text-gray-900 tabular-nums">{minutes}m {String(seconds).padStart(2, "0")}s</div>
           </div>
-          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm col-span-2 md:col-span-1">
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+            <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Avg Time / Question</div>
+            <div className="font-bold text-gray-900 tabular-nums">
+              {avgTime > 0 ? `${avgTime % 1 === 0 ? avgTime : avgTime.toFixed(1)}s` : "—"}
+            </div>
+          </div>
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
             <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Points</div>
             <div className="font-bold text-gray-900 tabular-nums">{result.score}</div>
           </div>
