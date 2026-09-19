@@ -4,7 +4,7 @@
  */
 
 // Base API URL - can be overridden by environment variable
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'https://2019api.ofijan.com/api';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'https://2019api.ofijan.com';
 
 // API version (if needed)
 export const API_VERSION = 'v1';
