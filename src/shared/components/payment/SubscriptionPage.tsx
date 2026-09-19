@@ -3,7 +3,6 @@
 import OptimizedImage from "@/shared/components/OptimizedImage";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Image from "next/image";
-import OptimizedImage from "@/shared/components/OptimizedImage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
