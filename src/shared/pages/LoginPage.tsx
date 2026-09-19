@@ -77,11 +77,11 @@ export default function LoginPage() {
 
   // Redirect immediately if already logged in
   useEffect(() => {
-    console.log("LoginPage: Effect check", { user: !!auth?.user, isLoggedIn: auth?.isLoggedIn, loading: authLoading, loggingIn: isLoggingIn, pathname: typeof window !== 'undefined' ? window.location.pathname : 'server' });
+    // console.log("LoginPage: Effect check", { user: !!auth?.user, isLoggedIn: auth?.isLoggedIn, loading: authLoading, loggingIn: isLoggingIn, pathname: typeof window !== 'undefined' ? window.location.pathname : 'server' });
     if (auth?.user && auth?.isLoggedIn && !authLoading && !isLoggingIn) {
       // Always redirect based on premium status, ignore URL redirect parameter
       const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
-      console.log("LoginPage: Redirecting to", targetPath);
+      // console.log("LoginPage: Redirecting to", targetPath);
       router.replace(targetPath);
     }
   }, [auth, router, authLoading, defaultDashboard, isLoggingIn]);

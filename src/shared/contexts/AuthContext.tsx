@@ -102,6 +102,7 @@ function normalizeUser(raw: RawApiUser): AuthUser {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [bootstrapDone, setBootstrapDone] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -154,8 +155,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    setIsLoading(false);
-
     // 2. Deferred server validation — after idle so first paint stays fast
     const validate = async () => {
       try {
@@ -202,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     await validate();
     setIsLoading(false);
+    setBootstrapDone(true);
   }, [clearSession]);
 
   useEffect(() => {
@@ -314,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isLoading,
+        isLoading: !bootstrapDone,
         isLoggedIn: !!user,
         login,
         logout,
