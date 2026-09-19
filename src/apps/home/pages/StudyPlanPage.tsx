@@ -684,8 +684,8 @@ export default function StudyPlanPage() {
                         guestData.themes[0]?.themes?.length
                           ? ` and ${guestData.themes[0].themes.length} blueprint themes`
                           : " (blueprint themes pending)"
-                      } from the database. Sign in to generate a personalized plan from your own department&apos;s blueprint.`
-                    : "Sign in to generate a personalized study plan from your department&apos;s blueprint — with task tracking, streaks, and adaptive recommendations."}
+                      } from the database. Sign in to generate a personalized plan from your own department's blueprint.`
+                    : "Sign in to generate a personalized study plan from your department's blueprint — with task tracking, streaks, and adaptive recommendations."}
                 </p>
               </div>
             </div>
@@ -705,7 +705,7 @@ export default function StudyPlanPage() {
               <div>
                 <p className="font-bold text-gray-900 text-sm">No active study plan yet</p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Generate a plan from your department&apos;s exit-exam blueprint. Tasks are scheduled across the week automatically.
+                  Generate a plan from your department's exit-exam blueprint. Tasks are scheduled across the week automatically.
                 </p>
               </div>
             </div>
