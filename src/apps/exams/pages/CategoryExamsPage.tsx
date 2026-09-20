@@ -43,7 +43,6 @@ interface ExamCardData {
   hasGamingMode: boolean;
   isPremium: boolean;
   preferences?: string[];
-  examPassword?: string;
   departmentName?: string;
   departmentId?: string | number;
   academicYear?: string | null;

@@ -13,7 +13,7 @@ import {
 
 /* ─── Types ───────────────────────────────────────────────────────────── */
 
-export interface ExamItem {
+interface ExamItem {
   id: string;
   name: string;
   category: string;
@@ -26,34 +26,19 @@ export interface ExamItem {
   /** Exam's audience excludes plan-less users (premium/tutorial) — hidden for them. */
   gated: boolean;
   preferences: string[];
-  examPassword: string;
   departmentName: string;
   departmentId?: string | number;
   academicYear: string | null;
 }
 
-export interface YearGroup {
+interface YearGroup {
   key: string;
   label: string;
 }
 
-export interface DepartmentExamsState {
-  department: any | null;
-  exams: ExamItem[];
-  loading: boolean;
-  /** Exams after visibility + question-count gates. */
-  gatedExams: ExamItem[];
-  /** Filtered by year tab + search query. */
-  filteredExams: ExamItem[];
-  yearGroups: YearGroup[];
-  hasYearData: boolean;
-  unclassifiedCount: number;
-  totalQuestions: number;
-}
-
 /* ─── Shared raw-exam mapper (used here AND by CategoryExamsPage) ─────── */
 
-/** Extract a 4-digit year from an exam title when academic_year is not set. */
+/** Extract a 4-digit year from an exam title when metadata carries none. */
 function extractYearFromTitle(
   title: string | null | undefined,
 ): string | null {
@@ -62,7 +47,7 @@ function extractYearFromTitle(
   return match ? match[1] : null;
 }
 
-export interface MapRawExamsOptions {
+interface MapRawExamsOptions {
   /** Category/department name used when the raw record has none. */
   fallbackCategory: string;
   /** Also try `year` field and 4-digit title extraction when academic_year is missing. */
@@ -71,9 +56,9 @@ export interface MapRawExamsOptions {
 
 /**
  * Normalize raw backend exam records into the shared ExamItem shape.
- * Handles both payload variants seen in the wild (dept-exams and
- * category-exams endpoints): category/department as object or string,
- * snake_case or camelCase count fields, optional academic year.
+ * Handles both payload variants (dept-exams and category-exams endpoints):
+ * category/department as object or string, snake_case or camelCase count
+ * fields, optional academic year.
  */
 export function mapRawExams(
   data: unknown[],
@@ -125,7 +110,6 @@ export function mapRawExams(
         gated:
           isPremium || audience === "premium" || audience === "tutorial",
         preferences: Array.isArray(raw.preferences) ? raw.preferences : [],
-        examPassword: String(raw.examPassword || raw.password || ""),
         departmentName: String(
           departmentData?.name || raw.department_name || "",
         ),
@@ -150,7 +134,7 @@ export function useDepartmentExams(
   yearTab: string,
   setYearTab: (v: string) => void,
   searchQuery: string,
-): DepartmentExamsState {
+) {
   const [department, setDepartment] = useState<any>(null);
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -273,7 +257,6 @@ export function useDepartmentExams(
 
   return {
     department,
-    exams,
     loading,
     gatedExams,
     filteredExams,

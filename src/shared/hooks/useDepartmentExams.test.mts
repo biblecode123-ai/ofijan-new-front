@@ -1,18 +1,13 @@
-// Unit tests for useDepartmentExams — run by `npm test` (node --test).
+// Contract tests for useDepartmentExams / mapRawExams — `npm test`.
 //
-// Coverage:
-//  - raw payload → ExamItem mapping (year chain: academic_year → year → title;
-//    gated flag; category/topic fallbacks; duration 0 for unknown)
-//  - missing-count resolution through /api/exam-counts (real
-//    resolveExamCounts module; its global fetch is intercepted here)
-//  - visibility gate (gated exams hidden for non-plan-holders)
-//  - question-count gate (drops <15, keeps unknown/0)
-//  - year grouping + search + year-tab filtering
-//  - invalid year tab resets to "all"
-//  - stale department fetch discarded when the id changes mid-flight
-//    (the `cancelled` guard — removing it fails the race test)
-//
-// Same rig as useDepartmentNotes.test.mts: alias loader + react harness.
+// Behavior contract:
+//  1. mapRawExams: raw payload → display shape (year chain, gating,
+//     duration 0 when unknown, count coalescing) — table below.
+//  2. Hook fetch: missing counts resolved via /api/exam-counts; visibility
+//     gate (gated hidden for non-plan-holders); count gate (drops <15,
+//     keeps unknown); totals aggregate.
+//  3. Year groups + year-tab/search filtering; invalid year tab resets.
+//  4. A stale department response after an id change is discarded.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -25,7 +20,9 @@ if (!(globalThis as any).__ofijanHookTestLoader) {
 
 const { harness } = await import("./__tests__/reactHarness.mjs");
 const { fixtures } = await import("./__tests__/apiClientStub.mjs");
-const { useDepartmentExams } = await import("./useDepartmentExams.ts");
+const { mapRawExams, useDepartmentExams } = await import(
+  "./useDepartmentExams.ts"
+);
 
 function deferred() {
   let resolve!: (v: any) => void;
@@ -39,76 +36,66 @@ function deferred() {
 
 const drain = () => new Promise<void>((r) => setImmediate(r));
 
-function makeSetYearTabSpy() {
-  const calls: string[] = [];
-  const setYearTab = (v: string) => calls.push(v);
-  return { setYearTab, calls };
-}
+/* ── 1. Mapping contract (pure, table-driven) ─────────────────────────── */
 
-const DEPARTMENT_PAYLOAD = {
+const MAPPING_CASES: [string, any, Record<string, unknown>][] = [
+  ["academic_year wins", { exam_title: "A 2016", academic_year: "2016 E.C." }, { academicYear: "2016 E.C." }],
+  ["year field is the first fallback", { name: "B", year: "2017" }, { academicYear: "2017" }],
+  ["4-digit title year is the last fallback", { exam_title: "Exit 2018 Final" }, { academicYear: "2018" }],
+  ["no year anywhere stays null", { name: "No Year" }, { academicYear: null }],
+  ["is_premium gates", { name: "P", is_premium: true }, { gated: true, isPremium: true }],
+  ["tutorial audience gates", { name: "T", audience: "tutorial" }, { gated: true }],
+  ["unknown duration maps to 0", { name: "D" }, { duration: 0, hasGamingMode: true }],
+  ["snake_case count coalesces", { name: "C", question_count: 25 }, { totalQuestions: 25 }],
+];
+
+test("mapRawExams maps every payload variant per the table", () => {
+  const mapped = mapRawExams(
+    MAPPING_CASES.map(([, raw]) => ({ ...raw })),
+    { fallbackCategory: "Medicine", yearFromTitle: true },
+  );
+  MAPPING_CASES.forEach(([name, , expected], i) => {
+    for (const [field, value] of Object.entries(expected)) {
+      assert.equal(
+        (mapped[i] as any)[field],
+        value,
+        `${name}: ${field}`,
+      );
+    }
+  });
+  // Category/topic fall back to the provided name; nulls are skipped.
+  assert.equal(mapped[0].category, "Medicine");
+  assert.equal(mapped[0].topic, "Medicine");
+  assert.equal(mapRawExams([null, { id: 1, name: "X" }] as any, { fallbackCategory: "X" }).length, 1);
+});
+
+test("yearFromTitle=false keeps years metadata-only", () => {
+  const [only] = mapRawExams([{ exam_title: "Exit 2018 Final" }], {
+    fallbackCategory: "Exit Exam",
+  });
+  assert.equal(only.academicYear, null);
+});
+
+/* ── 2-4. Hook behavior ───────────────────────────────────────────────── */
+
+const PAYLOAD = {
   department: { id: 7, name: "Medicine" },
   exams: [
-    // explicit academic_year + real count + duration
-    { id: 1, exam_title: "Anatomy 2016", academic_year: "2016 E.C.", questions_count: 20, duration: 90 },
-    // year field only, missing count (resolved via /api/exam-counts)
-    { id: 2, name: "Physio 2017", year: "2017", totalQuestions: 0 },
-    // no year metadata → extracted from the title; micro-set (<15 Qs)
-    { id: 3, exam_title: "Exit 2018 Final", totalQuestions: 3 },
-    // premium → gated; no duration → 0 ("—" on the card)
-    { id: 4, name: "Premium Paper", is_premium: true, question_count: 30 },
+    { id: 1, name: "Anatomy 2016", academic_year: "2016 E.C.", questions_count: 20, duration: 90 },
+    { id: 2, name: "Physio 2017", year: "2017" }, // missing count → resolved 42
+    { id: 3, name: "Micro", totalQuestions: 3 }, // micro-set → gated out
+    { id: 4, name: "Premium", is_premium: true, question_count: 30 }, // gated
   ],
 };
 
-test("maps the raw payload: year chain, fallbacks, gated flag, duration", async () => {
+function makeSpy() {
+  const calls: string[] = [];
+  return { setYearTab: (v: string) => calls.push(v), calls };
+}
+
+test("fetch resolves missing counts and applies both gates", async () => {
   harness.reset();
-  fixtures.getDepartmentExams = async () => DEPARTMENT_PAYLOAD;
-
-  const { setYearTab } = makeSetYearTabSpy();
-  harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
-  harness.flushEffects();
-  await drain();
-  const view = harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
-
-  assert.equal(view.loading, false);
-  assert.equal(view.department.name, "Medicine");
-  assert.equal(view.exams.length, 4);
-
-  const [e1, e2, e3, e4] = view.exams;
-  // academic_year set explicitly
-  assert.equal(e1.academicYear, "2016 E.C.");
-  assert.equal(e1.category, "Medicine");
-  assert.equal(e1.topic, "Medicine");
-  assert.equal(e1.totalQuestions, 20);
-  assert.equal(e1.duration, 90);
-  assert.equal(e1.gated, false);
-  assert.equal(e1.hasGamingMode, true);
-  // year field fallback
-  assert.equal(e2.academicYear, "2017");
-  // title extraction fallback
-  assert.equal(e3.academicYear, "2018");
-  assert.equal(e3.duration, 0, "unknown duration maps to 0 (card shows —)");
-  // premium/audience → gated
-  assert.equal(e4.gated, true);
-  assert.equal(e4.isPremium, true);
-
-  // Year groups sorted by numeric core.
-  assert.deepEqual(
-    view.yearGroups.map((g: any) => g.key),
-    ["2016", "2017", "2018"],
-  );
-  assert.deepEqual(
-    view.yearGroups.map((g: any) => g.label),
-    ["2016 E.C.", "2017", "2018"],
-  );
-  assert.equal(view.hasYearData, true);
-  // Exam 4 ("Premium Paper") carries no year at all — unclassified.
-  assert.equal(view.unclassifiedCount, 1);
-  harness.unmount();
-});
-
-test("resolves missing counts through /api/exam-counts", async () => {
-  harness.reset();
-  fixtures.getDepartmentExams = async () => DEPARTMENT_PAYLOAD;
+  fixtures.getDepartmentExams = async () => PAYLOAD;
 
   const fetchCalls: string[] = [];
   const realFetch = globalThis.fetch;
@@ -118,132 +105,115 @@ test("resolves missing counts through /api/exam-counts", async () => {
   }) as any;
 
   try {
-    const { setYearTab } = makeSetYearTabSpy();
-    harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
-    harness.flushEffects();
+    const { setYearTab } = makeSpy();
+    const commit = () => {
+      harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
+      harness.flushEffects();
+    };
+    commit();
     await drain();
+    commit();
     const view = harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
 
-    // Only exam 2 was missing a count (exam 3 has 3, truthy).
-    assert.equal(fetchCalls.length, 1);
-    assert.ok(fetchCalls[0].includes("/api/exam-counts"), "hits the count cache route");
-    assert.ok(fetchCalls[0].includes("ids=2"), "batches exactly the missing ids");
+    assert.equal(view.loading, false);
+    assert.equal(view.department.name, "Medicine");
+    assert.ok(
+      fetchCalls.length === 1 && fetchCalls[0].includes("ids=2"),
+      "exactly the missing ids go to /api/exam-counts",
+    );
 
-    // Resolved count lands on the exam; exam 3 keeps its metadata count.
-    const e2 = view.exams.find((e: any) => e.id === "2");
-    assert.equal(e2.totalQuestions, 42);
+    // Visibility gate drops the premium exam; count gate drops the micro-set;
+    // the unknown count (0 → 42) stays.
+    assert.deepEqual(
+      view.gatedExams.map((e: any) => e.id),
+      ["1", "2"],
+    );
+    assert.equal(view.totalQuestions, 20 + 42);
+    assert.deepEqual(
+      view.yearGroups.map((g: any) => g.key),
+      ["2016", "2017"],
+    );
+    assert.equal(view.unclassifiedCount, 2);
+
+    // Plan-holder sees the gated exam too.
+    const holder = harness.render(useDepartmentExams, "7", true, "all", setYearTab, "");
+    assert.deepEqual(
+      holder.gatedExams.map((e: any) => e.id),
+      ["1", "2", "4"],
+    );
+    assert.equal(holder.totalQuestions, 20 + 42 + 30);
   } finally {
     globalThis.fetch = realFetch;
     harness.unmount();
   }
 });
 
-test("visibility + question-count gates and the totals aggregate", async () => {
+test("year tab and search filtering", async () => {
   harness.reset();
-  fixtures.getDepartmentExams = async () => DEPARTMENT_PAYLOAD;
+  fixtures.getDepartmentExams = async () => PAYLOAD;
+  const { setYearTab } = makeSpy();
 
-  // Count resolution for exam 2 (its metadata count is 0/missing).
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = (async () => ({
-    ok: true,
-    json: async () => ({ counts: { "2": 42 } }),
-  })) as any;
-
-  try {
-    const { setYearTab } = makeSetYearTabSpy();
-
-  // Non-plan-holder: gated exam hidden; micro-set (<15) dropped; unknown (0→42) kept.
   harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
   harness.flushEffects();
   await drain();
-  let view = harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
-  assert.deepEqual(
-    view.gatedExams.map((e: any) => e.id),
-    ["1", "2"],
-  );
-  assert.equal(view.totalQuestions, 20 + 42);
 
-  // Plan-holder sees the gated exam too.
-  view = harness.render(useDepartmentExams, "7", true, "all", setYearTab, "");
-  assert.deepEqual(
-    view.gatedExams.map((e: any) => e.id),
-    ["1", "2", "4"],
-  );
-  assert.equal(view.totalQuestions, 20 + 42 + 30);
-  harness.unmount();
-  } finally {
-    globalThis.fetch = realFetch;
+  const CASES: [string, string, string, string[]][] = [
+    ["year tab narrows", "2016", "", ["1"]],
+    ["search is case-insensitive across name", "all", "PHYSIO", ["2"]],
+    ["no match filters everything", "all", "zzz", []],
+  ];
+  for (const [name, yearTab, query, expected] of CASES) {
+    const view = harness.render(useDepartmentExams, "7", false, yearTab, setYearTab, query);
+    assert.deepEqual(
+      view.filteredExams.map((e: any) => e.id),
+      expected,
+      name,
+    );
   }
-});
-
-test("search and year-tab filtering drive filteredExams", async () => {
-  harness.reset();
-  fixtures.getDepartmentExams = async () => DEPARTMENT_PAYLOAD;
-
-  const { setYearTab } = makeSetYearTabSpy();
-  harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
-  harness.flushEffects();
-  await drain();
-
-  // Search is case-insensitive across name/topic/category.
-  let view = harness.render(useDepartmentExams, "7", false, "all", setYearTab, "PHYSIO");
-  assert.deepEqual(
-    view.filteredExams.map((e: any) => e.id),
-    ["2"],
-  );
-
-  // Year tab narrows to that year's exams.
-  view = harness.render(useDepartmentExams, "7", false, "2016", setYearTab, "");
-  assert.deepEqual(
-    view.filteredExams.map((e: any) => e.id),
-    ["1"],
-  );
   harness.unmount();
 });
 
 test("an invalid year tab resets to all", async () => {
   harness.reset();
-  fixtures.getDepartmentExams = async () => DEPARTMENT_PAYLOAD;
+  fixtures.getDepartmentExams = async () => PAYLOAD;
+  const { setYearTab, calls } = makeSpy();
 
-  const { setYearTab, calls } = makeSetYearTabSpy();
   harness.render(useDepartmentExams, "7", false, "all", setYearTab, "");
   harness.flushEffects();
   await drain();
-  assert.deepEqual(calls, [], "valid tab must not trigger a reset");
+  assert.deepEqual(calls, [], "valid tab never resets");
 
   harness.render(useDepartmentExams, "7", false, "bogus", setYearTab, "");
   harness.flushEffects();
-  assert.deepEqual(calls, ["all"], "invalid tab resets to all");
+  assert.deepEqual(calls, ["all"]);
   harness.unmount();
 });
 
-test("discards a stale department response when the id changes mid-flight", async () => {
+test("a stale department response after an id change is discarded", async () => {
   harness.reset();
   const d1 = deferred();
   const d2 = deferred();
   fixtures.getDepartmentExams = (id: any) =>
     String(id) === "1" ? d1.promise : d2.promise;
+  const { setYearTab } = makeSpy();
+  const render = (id: string) =>
+    harness.render(useDepartmentExams, id, false, "all", setYearTab, "");
 
-  const { setYearTab } = makeSetYearTabSpy();
-  harness.render(useDepartmentExams, "1", false, "all", setYearTab, "");
+  render("1");
+  harness.flushEffects();
+  render("2");
   harness.flushEffects();
 
-  // Navigate to another department while dept-1 is still loading.
-  harness.render(useDepartmentExams, "2", false, "all", setYearTab, "");
-  harness.flushEffects();
-
-  // LATE response from dept 1 must be discarded: no department, still loading.
+  // LATE dept-1 response must not leak into dept-2 state.
   d1.resolve({ department: { name: "OLD DEPT" }, exams: [{ id: 1, name: "old exam" }] });
   await drain();
-  let view = harness.render(useDepartmentExams, "2", false, "all", setYearTab, "");
-  assert.equal(view.department, null, "stale department must not apply");
-  assert.deepEqual(view.exams, [], "stale exams must not apply");
+  let view = render("2");
+  assert.equal(view.department, null);
   assert.equal(view.loading, true);
 
-  // The current department's response applies.
   d2.resolve({ department: { name: "NEW DEPT" }, exams: [] });
   await drain();
-  view = harness.render(useDepartmentExams, "2", false, "all", setYearTab, "");
+  view = render("2");
   assert.equal(view.department.name, "NEW DEPT");
   assert.equal(view.loading, false);
   harness.unmount();

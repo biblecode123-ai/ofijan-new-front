@@ -23,7 +23,6 @@ interface Exam {
   hasGamingMode: boolean;
   isPremium: boolean;
   preferences?: string[];
-  examPassword?: string;
   departmentName?: string;
   audience?: string;
   /** Ethiopian-calendar year label ("2012", "2013 E.C.") — hidden when absent. */

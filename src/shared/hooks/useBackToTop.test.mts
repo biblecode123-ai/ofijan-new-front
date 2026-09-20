@@ -1,15 +1,17 @@
-// Unit tests for useBackToTop — run by `npm test` (node --test).
+// Contract tests for useBackToTop — `npm test`.
 //
-// Exercises the real scroll/resize listener wiring against a fake window:
-// threshold measurement (hero height + navbar offset), the exclusive
-// threshold boundary, resize re-measurement, restored-scroll behavior,
-// reduced-motion scrollTo, and listener cleanup on unmount.
+// Behavior contract:
+//  1. Threshold = hero height + 64px navbar offset; visibility follows the
+//     EXCLUSIVE threshold (at-threshold is not past-the-hero), per table.
+//  2. Threshold re-measures on resize and stale visibility is corrected.
+//  3. A restored scroll position shows the button once measurement lands
+//     (unmeasured = hidden).
+//  4. scrollToTop: smooth normally, auto under prefers-reduced-motion.
+//  5. Unmount removes the scroll and resize listeners.
 //
-// Sequencing note: `commit()` mirrors React's guaranteed order — render, run
-// effects, re-render with any state the effects set, re-run changed effects.
-// The scroll listener only becomes authoritative after the measure effect's
-// setState has propagated (same as real React, where this settles before any
-// user scroll event can fire).
+// `commit()` mirrors React's guaranteed order — render, run effects,
+// re-render with any state the effects set, re-run changed effects — so the
+// scroll listener is authoritative (measured) before scroll events fire.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -59,63 +61,45 @@ function setup(fakeWindow: ReturnType<typeof createFakeWindow>) {
   harness.reset();
 }
 
-test("appears past the measured hero threshold, hides back above it", () => {
-  const fakeWindow = createFakeWindow();
-  setup(fakeWindow);
-  const ref = { current: { offsetHeight: 400 } as any };
+function makeRig(fakeWindow: ReturnType<typeof createFakeWindow>) {
+  const ref = { current: { offsetHeight: 400 } as any }; // threshold: 464
   const commit = () => {
     harness.render(useBackToTop, { targetRef: ref });
     harness.flushEffects();
   };
   const view = () => harness.render(useBackToTop, { targetRef: ref });
+  return { ref, commit, view };
+}
 
-  // Hero 400px + 64px navbar = threshold 464.
+test("visibility follows the exclusive measured threshold", () => {
+  const fakeWindow = createFakeWindow();
+  setup(fakeWindow);
+  const { commit, view } = makeRig(fakeWindow);
+
   commit();
   commit();
-  assert.equal(view().visible, false, "hidden at scrollY 0");
 
-  fakeWindow.scrollY = 500;
-  fakeWindow.fire("scroll");
-  assert.equal(view().visible, true, "visible past the hero");
-
-  fakeWindow.scrollY = 300;
-  fakeWindow.fire("scroll");
-  assert.equal(view().visible, false, "hides again above the hero");
+  // Hero 400 + 64 navbar = 464. Table: [scrollY, expected visible].
+  const CASES: [number, boolean][] = [
+    [0, false],
+    [300, false],
+    [464, false], // boundary: at-threshold is not past-the-hero
+    [465, true],
+    [500, true],
+    [300, false], // hides again on the way back up
+  ];
+  for (const [scrollY, expected] of CASES) {
+    fakeWindow.scrollY = scrollY;
+    fakeWindow.fire("scroll");
+    assert.equal(view().visible, expected, `scrollY ${scrollY}`);
+  }
   harness.unmount();
 });
 
-test("threshold boundary is exclusive", () => {
+test("resize re-measures and corrects stale visibility", () => {
   const fakeWindow = createFakeWindow();
   setup(fakeWindow);
-  const ref = { current: { offsetHeight: 400 } as any };
-  const commit = () => {
-    harness.render(useBackToTop, { targetRef: ref });
-    harness.flushEffects();
-  };
-  const view = () => harness.render(useBackToTop, { targetRef: ref });
-
-  commit();
-  commit();
-
-  fakeWindow.scrollY = 464; // exactly at the threshold
-  fakeWindow.fire("scroll");
-  assert.equal(view().visible, false, "at-threshold is not past-the-hero");
-
-  fakeWindow.scrollY = 465;
-  fakeWindow.fire("scroll");
-  assert.equal(view().visible, true);
-  harness.unmount();
-});
-
-test("re-measures on resize and re-evaluates visibility", () => {
-  const fakeWindow = createFakeWindow();
-  setup(fakeWindow);
-  const ref = { current: { offsetHeight: 400 } as any };
-  const commit = () => {
-    harness.render(useBackToTop, { targetRef: ref });
-    harness.flushEffects();
-  };
-  const view = () => harness.render(useBackToTop, { targetRef: ref });
+  const { ref, commit, view } = makeRig(fakeWindow);
 
   commit();
   commit();
@@ -127,12 +111,8 @@ test("re-measures on resize and re-evaluates visibility", () => {
   // Viewport shrink wraps the hero taller: 800 + 64 = 864 > 500.
   ref.current.offsetHeight = 800;
   fakeWindow.fire("resize");
-  commit(); // measure setState propagates; scroll effect re-runs
-  assert.equal(
-    view().visible,
-    false,
-    "stale visibility must be corrected after re-measure",
-  );
+  commit();
+  assert.equal(view().visible, false, "stale visibility corrected");
   harness.unmount();
 });
 
@@ -140,36 +120,24 @@ test("a restored scroll position shows the button after measurement", () => {
   const fakeWindow = createFakeWindow();
   setup(fakeWindow);
   fakeWindow.scrollY = 2000; // back/forward navigation restored scroll
-  const ref = { current: { offsetHeight: 400 } as any };
-  const commit = () => {
-    harness.render(useBackToTop, { targetRef: ref });
-    harness.flushEffects();
-  };
-  const view = () => harness.render(useBackToTop, { targetRef: ref });
+  const { commit, view } = makeRig(fakeWindow);
 
   commit();
   commit();
-  assert.equal(view().visible, true, "visible once the real threshold lands");
+  assert.equal(view().visible, true, "unmeasured never flashes; measured shows");
   harness.unmount();
 });
 
 test("scrollToTop honors prefers-reduced-motion", () => {
   const fakeWindow = createFakeWindow();
   setup(fakeWindow);
-  const ref = { current: { offsetHeight: 400 } as any };
-  const commit = () => {
-    harness.render(useBackToTop, { targetRef: ref });
-    harness.flushEffects();
-  };
-  const view = () => harness.render(useBackToTop, { targetRef: ref });
+  const { commit, view } = makeRig(fakeWindow);
 
   commit();
   commit();
 
   view().scrollToTop();
-  assert.deepEqual(fakeWindow.scrollToCalls, [
-    { top: 0, behavior: "smooth" },
-  ]);
+  assert.deepEqual(fakeWindow.scrollToCalls, [{ top: 0, behavior: "smooth" }]);
 
   fakeWindow.matchMediaResults[REDUCED_MOTION] = true;
   view().scrollToTop();
@@ -180,11 +148,7 @@ test("scrollToTop honors prefers-reduced-motion", () => {
 test("unmount removes the scroll and resize listeners", () => {
   const fakeWindow = createFakeWindow();
   setup(fakeWindow);
-  const ref = { current: { offsetHeight: 400 } as any };
-  const commit = () => {
-    harness.render(useBackToTop, { targetRef: ref });
-    harness.flushEffects();
-  };
+  const { commit } = makeRig(fakeWindow);
 
   commit();
   commit();

@@ -23,7 +23,7 @@ function depsEqual(a, b) {
   return true;
 }
 
-export function createHarness() {
+function createHarness() {
   let slots = [];
   let idx = 0;
 
@@ -56,8 +56,6 @@ export function createHarness() {
     }
     return s.value;
   };
-
-  const useCallback = (fn, deps) => useMemo(() => fn, deps);
 
   const useEffect = (fn, deps) => {
     const i = idx++;
@@ -111,7 +109,7 @@ export function createHarness() {
     idx = 0;
   };
 
-  return { useState, useRef, useMemo, useCallback, useEffect, render, flushEffects, unmount, reset };
+  return { useState, useRef, useMemo, useEffect, render, flushEffects, unmount, reset };
 }
 
 // Loader-facing singleton: the redirect for bare 'react' must serve the SAME
@@ -121,5 +119,4 @@ export const harness = createHarness();
 export const useState = (...a) => harness.useState(...a);
 export const useRef = (...a) => harness.useRef(...a);
 export const useMemo = (...a) => harness.useMemo(...a);
-export const useCallback = (...a) => harness.useCallback(...a);
 export const useEffect = (...a) => harness.useEffect(...a);

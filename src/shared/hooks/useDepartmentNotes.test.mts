@@ -1,14 +1,14 @@
-// Unit tests for useDepartmentNotes — run by `npm test` (node --test).
+// Contract tests for useDepartmentNotes — `npm test`.
 //
-// These lock in the race-condition fix: a fetch initiated for department X
-// must NEVER apply its result once X is no longer the current department,
-// regardless of React's batching behavior. The hook guards this with a
-// currentIdRef plus an effect cleanup (cancelled) flag, and the
-// "discards stale results" test below fails if that guard is removed.
-//
-// Infrastructure: no DOM/deps — the alias loader redirects 'react' to a
-// minimal harness (reactHarness.mjs) and '@shared/lib/apiClient' to a stub
-// (apiClientStub.mjs), so the real hook module runs its genuine logic.
+// Behavior contract:
+//  1. On the notes tab: fetch notes for the current department, keep only
+//     active ones, expose loading.
+//  2. A fetch for department X never applies once X is no longer current —
+//     both after the effect cleanup runs and in the render-before-cleanup
+//     window (the currentIdRef guard; removing it fails test 2).
+//  3. Refetch only when the department or tab actually changes; leaving the
+//     notes tab clears without fetching.
+//  4. A rejected fetch leaves notes empty and loading false.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,10 +33,16 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-/** Let pending promise continuations (the hook's .then/.catch/.finally) run. */
 const drain = () => new Promise<void>((r) => setImmediate(r));
 
-test("fetches and filters active notes for the current department", async () => {
+const render = (id: string, tab: "exams" | "notes") =>
+  harness.render(useDepartmentNotes, id, tab);
+const commit = (id: string, tab: "exams" | "notes") => {
+  render(id, tab);
+  harness.flushEffects();
+};
+
+test("fetches active notes for the current department", async () => {
   harness.reset();
   const calls: any[] = [];
   const d = deferred();
@@ -45,21 +51,19 @@ test("fetches and filters active notes for the current department", async () => 
     return d.promise;
   };
 
-  harness.render(useDepartmentNotes, "11", "notes");
-  harness.flushEffects();
+  commit("11", "notes");
   assert.deepEqual(calls, [{ page: 1, department_id: "11" }]);
+  assert.equal(render("11", "notes").notesLoading, true);
 
   d.resolve({
     data: [
       { id: 1, title: "Active note" },
-      { id: 2, title: "Disabled note", is_active: 0 },
+      { id: 2, title: "Disabled", is_active: 0 },
       { id: 3, title: "Also active", is_active: true },
     ],
   });
   await drain();
-
-  // Re-render to observe state updates made by the promise continuations.
-  const view = harness.render(useDepartmentNotes, "11", "notes");
+  const view = render("11", "notes");
   assert.deepEqual(
     view.notes.map((n: any) => n.title),
     ["Active note", "Also active"],
@@ -68,97 +72,80 @@ test("fetches and filters active notes for the current department", async () => 
   harness.unmount();
 });
 
-test("discards stale results when the department changes mid-flight", async () => {
+test("stale responses never apply — both race windows", async () => {
   harness.reset();
-  const calls: any[] = [];
+
+  // Window 1: the effect cleanup ran (cancelled) when the id changed.
+  const calls: string[] = [];
   const d1 = deferred();
   const d2 = deferred();
-  // Route each call by the department id requested at call time.
   fixtures.list = (params: any) => {
-    calls.push(params.department_id);
+    calls.push(String(params.department_id));
     return String(params.department_id) === "1" ? d1.promise : d2.promise;
   };
 
-  harness.render(useDepartmentNotes, "1", "notes");
-  harness.flushEffects();
-  assert.deepEqual(calls, ["1"]);
+  commit("1", "notes");
+  commit("2", "notes");
+  assert.deepEqual(calls, ["1", "2"], "dept-2 fetch starts");
 
-  // Switch departments while the dept-1 fetch is still in flight.
-  harness.render(useDepartmentNotes, "2", "notes");
-  harness.flushEffects();
-  assert.deepEqual(calls, ["1", "2"]); // dept-2 fetch started
-
-  // LATE response from the STALE dept-1 fetch must be discarded entirely.
-  d1.resolve({ data: [{ id: 99, title: "STALE NOTE" }] });
+  d1.resolve({ data: [{ id: 99, title: "STALE" }] });
   await drain();
-  let view = harness.render(useDepartmentNotes, "2", "notes");
-  assert.equal(view.notes.length, 0, "stale department notes must not apply");
+  assert.equal(render("2", "notes").notes.length, 0);
 
-  // Second window: the id has changed (ref updated during render) but the
-  // effect cleanup has NOT run yet — only the currentIdRef guard catches
-  // results that land between render and effect flush.
+  d2.resolve({ data: [{ id: 5, title: "CURRENT" }] });
+  await drain();
+  assert.deepEqual(
+    render("2", "notes").notes.map((n: any) => n.title),
+    ["CURRENT"],
+  );
+
+  // Window 2: id changed (ref updated during render) but the cleanup has NOT
+  // run yet — only the currentIdRef guard catches this one.
   harness.reset();
   const e1 = deferred();
   const e2 = deferred();
   fixtures.list = (params: any) =>
     String(params.department_id) === "1" ? e1.promise : e2.promise;
 
-  harness.render(useDepartmentNotes, "1", "notes");
-  harness.flushEffects();
-  harness.render(useDepartmentNotes, "2", "notes"); // render only — no flush
+  commit("1", "notes");
+  render("2", "notes"); // render only — no flush, cleanup not yet run
 
-  e1.resolve({ data: [{ id: 99, title: "STALE NOTE 2" }] });
+  e1.resolve({ data: [{ id: 99, title: "STALE 2" }] });
   await drain();
-  view = harness.render(useDepartmentNotes, "2", "notes");
   assert.equal(
-    view.notes.length,
+    render("2", "notes").notes.length,
     0,
-    "stale result must be discarded even before the cleanup runs",
+    "stale result discarded before cleanup runs",
   );
 
-  // Flush: the dept-2 effect finally runs, and its response applies.
-  harness.flushEffects();
-  e2.resolve({ data: [{ id: 5, title: "CURRENT NOTE 2" }] });
+  commit("2", "notes");
+  e2.resolve({ data: [{ id: 5, title: "CURRENT 2" }] });
   await drain();
-  view = harness.render(useDepartmentNotes, "2", "notes");
-  assert.deepEqual(view.notes.map((n: any) => n.title), ["CURRENT NOTE 2"]);
-  assert.equal(view.notesLoading, false);
+  assert.deepEqual(
+    render("2", "notes").notes.map((n: any) => n.title),
+    ["CURRENT 2"],
+  );
   harness.unmount();
 });
 
-test("does not refetch when id and section tab are unchanged", () => {
+test("refetches only when the department or tab changes", () => {
   harness.reset();
-  const calls: any[] = [];
+  const calls: string[] = [];
   fixtures.list = (params: any) => {
-    calls.push(params);
+    calls.push(String(params.department_id));
     return deferred().promise; // never resolves; irrelevant here
   };
 
-  harness.render(useDepartmentNotes, "3", "notes");
-  harness.flushEffects();
-  harness.render(useDepartmentNotes, "3", "notes");
-  harness.flushEffects();
-  assert.equal(calls.length, 1, "unchanged deps must not trigger a refetch");
-  harness.unmount();
-});
+  commit("1", "notes");
+  commit("1", "notes"); // same id+tab → no refetch
+  assert.deepEqual(calls, ["1"]);
 
-test("clears notes and skips fetching on the exams tab", () => {
-  harness.reset();
-  const calls: any[] = [];
-  fixtures.list = (params: any) => {
-    calls.push(params);
-    return deferred().promise;
-  };
+  commit("2", "notes"); // id change → refetch
+  assert.deepEqual(calls, ["1", "2"]);
 
-  harness.render(useDepartmentNotes, "4", "notes");
-  harness.flushEffects();
-  assert.equal(calls.length, 1);
-
-  // Switch to the exams tab: notes clear, no new fetch.
-  let view = harness.render(useDepartmentNotes, "4", "exams");
-  harness.flushEffects();
-  assert.equal(calls.length, 1, "exams tab must not fetch notes");
-  view = harness.render(useDepartmentNotes, "4", "exams");
+  const view = render("2", "exams"); // tab change → clear, no fetch
+  commit("2", "exams");
+  assert.deepEqual(calls, ["1", "2"]);
   assert.deepEqual(view.notes, []);
   harness.unmount();
 });
@@ -168,13 +155,11 @@ test("a rejected fetch leaves notes empty and loading false", async () => {
   const d = deferred();
   fixtures.list = () => d.promise;
 
-  harness.render(useDepartmentNotes, "9", "notes");
-  harness.flushEffects();
-
+  commit("9", "notes");
   d.reject(new Error("network down"));
   await drain();
 
-  const view = harness.render(useDepartmentNotes, "9", "notes");
+  const view = render("9", "notes");
   assert.deepEqual(view.notes, []);
   assert.equal(view.notesLoading, false);
   harness.unmount();
