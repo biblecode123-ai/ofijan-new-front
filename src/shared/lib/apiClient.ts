@@ -2565,60 +2565,34 @@ export const publicExamsApi = {
 // ============================================================================
 
 export const realExamApi = {
-  /** Verify exam password without starting an attempt. */
   verifyPassword: (examId: number | string, password: string) =>
     fetchAPI<any>(`/real-exams/${examId}/verify-password`, {
-      method: 'POST',
-      body: JSON.stringify({ password }),
+      method: 'POST', body: JSON.stringify({ password }),
     }),
-
-  /** Start (or resume) a real exam attempt. Returns server timestamps + session token. */
   start: (examId: number | string, password: string) =>
     fetchAPI<any>(`/real-exams/${examId}/start`, {
-      method: 'POST',
-      body: JSON.stringify({ password }),
+      method: 'POST', body: JSON.stringify({ password }),
     }),
-
-  /** Get attempt snapshot — server clock, remaining time, answered count. */
   getAttempt: (attemptId: number | string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}`),
-
-  /** Get student-safe questions (no is_correct, no explanations). */
   getQuestions: (attemptId: number | string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/questions`),
-
-  /** Progressive answer save (idempotent upsert). */
   saveAnswer: (attemptId: number | string, questionId: number, optionId: number | null, answerText?: string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/answers`, {
-      method: 'POST',
-      body: JSON.stringify({ question_id: questionId, option_id: optionId, answer_text: answerText }),
+      method: 'POST', body: JSON.stringify({ question_id: questionId, option_id: optionId, answer_text: answerText }),
     }),
-
-  /** Heartbeat — updates last_activity_at, returns server clock. */
   heartbeat: (attemptId: number | string) =>
-    fetchAPI<any>(`/real-exam-attempts/${attemptId}/heartbeat`, {
-      method: 'POST',
-    }),
-
-  /** Report an anti-cheating event (fullscreen exit, tab switch, etc.). */
+    fetchAPI<any>(`/real-exam-attempts/${attemptId}/heartbeat`, { method: 'POST' }),
   reportEvent: (attemptId: number | string, eventType: string, metadata?: Record<string, any>) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/events`, {
-      method: 'POST',
-      body: JSON.stringify({ event_type: eventType, metadata }),
+      method: 'POST', body: JSON.stringify({ event_type: eventType, metadata }),
     }),
-
-  /** Reauthorize after escalation lock (student enters account password). */
   reauthorize: (attemptId: number | string, password: string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/reauthorize`, {
-      method: 'POST',
-      body: JSON.stringify({ password }),
+      method: 'POST', body: JSON.stringify({ password }),
     }),
-
-  /** Final submission — graded server-side. */
   submit: (attemptId: number | string) =>
-    fetchAPI<any>(`/real-exam-attempts/${attemptId}/submit`, {
-      method: 'POST',
-    }),
+    fetchAPI<any>(`/real-exam-attempts/${attemptId}/submit`, { method: 'POST' }),
 };
 
 // ============================================================================
