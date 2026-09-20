@@ -49,6 +49,17 @@ interface ExamItem {
   gated: boolean;
 }
 
+/**
+ * Extract a 4-digit year from an exam title when academic_year is not set.
+ * Picks the first 4-digit number in the range 2000-2099 (Ethiopian academic
+ * years typically fall in this range). Returns null if no year found.
+ */
+function extractYearFromTitle(title: string | null | undefined): string | null {
+  if (!title) return null;
+  const match = title.match(/\b(20\d{2})\b/);
+  return match ? match[1] : null;
+}
+
 function DepartmentExamsPageContent({ id }: { id: string }) {
   const { user } = useAuth();
   // Premium/tutorial plan holders keep gated exams visible; everyone else
@@ -147,7 +158,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
       (exam.category || '').toLowerCase().includes(q) ||
       (exam.topic || '').toLowerCase().includes(q)
     );
-  }, [visibleExams, searchQuery, yearTab, hasYearData]);
+  }, [gatedExams, searchQuery, yearTab, hasYearData]);
 
   useEffect(() => {
     async function fetchData() {
@@ -163,7 +174,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
             category: dept?.name || e.category || 'General',
             topic: e.topic || dept?.name || 'General',
             academicYear:
-              (e.academic_year != null ? String(e.academic_year) : (e.year != null ? String(e.year) : null))?.trim() || null,
+              (e.academic_year != null ? String(e.academic_year) : (e.year != null ? String(e.year) : extractYearFromTitle(e.exam_title || e.name)))?.trim() || null,
             totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 0),
             duration: Number(e.duration || e.total_time || 60),
             hasGamingMode: Boolean(e.hasGamingMode ?? true),
@@ -186,7 +197,12 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
     fetchData();
   }, [id]);
 
-  // Fetch notes once when switching to the Notes tab
+  // Clear stale notes when the department changes.
+  useEffect(() => {
+    setNotes([]);
+  }, [id]);
+
+  // Fetch notes once when switching to the Notes tab.
   useEffect(() => {
     if (sectionTab !== 'notes' || notesLoading || notes.length > 0) return;
     setNotesLoading(true);

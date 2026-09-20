@@ -22,6 +22,23 @@ const FETCH_TIMEOUT_MS = 12_000;
 /** In-memory cache keyed by exam id → { count, fetchedAt }. */
 const countCache = new Map<string, { count: number; fetchedAt: number }>();
 
+/** Hard cap to prevent unbounded memory growth on long-lived processes. */
+const MAX_CACHE_ENTRIES = 500;
+
+function evictStaleCache() {
+  if (countCache.size <= MAX_CACHE_ENTRIES) return;
+  const now = Date.now();
+  // Remove expired entries first, then oldest if still over cap.
+  for (const [key, val] of countCache) {
+    if (now - val.fetchedAt >= CACHE_TTL_MS) countCache.delete(key);
+  }
+  if (countCache.size <= MAX_CACHE_ENTRIES) return;
+  const sorted = [...countCache.entries()].sort((a, b) => a[1].fetchedAt - b[1].fetchedAt);
+  for (const [key] of sorted.slice(0, sorted.length - MAX_CACHE_ENTRIES)) {
+    countCache.delete(key);
+  }
+}
+
 /** Extract the questions array from any plausible response shape. */
 function extractQuestionsArray(json: unknown): unknown[] {
   if (Array.isArray(json)) return json;
@@ -52,13 +69,21 @@ async function fetchTrueCount(examId: string, authToken?: string): Promise<numbe
     });
 
     // 403 on public endpoint means premium-gated — fall back to authed endpoint
-    // so logged-in plan-holders get their real counts.
+    // so logged-in plan-holders get their real counts. Use a fresh controller
+    // so the second fetch gets the full timeout rather than sharing with the first.
     if (res.status === 403 && authToken) {
-      res = await fetch(`${API_BASE_URL}/exams/${examId}/questions`, {
-        headers,
-        signal: controller.signal,
-        cache: "no-store",
-      });
+      clearTimeout(timeout);
+      const ctrl2 = new AbortController();
+      const t2 = setTimeout(() => ctrl2.abort(), FETCH_TIMEOUT_MS);
+      try {
+        res = await fetch(`${API_BASE_URL}/exams/${examId}/questions`, {
+          headers,
+          signal: ctrl2.signal,
+          cache: "no-store",
+        });
+      } finally {
+        clearTimeout(t2);
+      }
     }
 
     if (!res.ok) return 0;
@@ -116,6 +141,9 @@ export async function GET(request: NextRequest) {
       misses.push(id);
     }
   }
+
+  // Evict expired/old entries before storing new ones to cap memory usage.
+  evictStaleCache();
 
   // Resolve cache misses concurrently, then store them.
   await Promise.all(
