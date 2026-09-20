@@ -28,28 +28,60 @@ const MAX_CACHE_ENTRIES = 500;
 function evictStaleCache() {
   if (countCache.size <= MAX_CACHE_ENTRIES) return;
   const now = Date.now();
-  // Remove expired entries first, then oldest if still over cap.
+  // Phase 1: Remove all expired entries in a single pass.
   for (const [key, val] of countCache) {
     if (now - val.fetchedAt >= CACHE_TTL_MS) countCache.delete(key);
   }
   if (countCache.size <= MAX_CACHE_ENTRIES) return;
-  const sorted = [...countCache.entries()].sort((a, b) => a[1].fetchedAt - b[1].fetchedAt);
-  for (const [key] of sorted.slice(0, sorted.length - MAX_CACHE_ENTRIES)) {
-    countCache.delete(key);
+  // Phase 2: Over cap — find the oldest entries to evict without allocating
+  // a sorted copy of the entire map. We do a single scan tracking the
+  // oldest timestamp seen so far, evicting entries until we're under the cap.
+  const toEvict = countCache.size - MAX_CACHE_ENTRIES;
+  // Collect the `toEvict` oldest entries using a min-heap approach via
+  // insertion into a small array (toEvict is typically 1-5 entries).
+  const candidates: { key: string; ts: number }[] = [];
+  for (const [key, val] of countCache) {
+    if (candidates.length < toEvict) {
+      // Fill initial buffer
+      candidates.push({ key, ts: val.fetchedAt });
+      // Keep sorted so worst is at the end
+      if (candidates.length > 1) candidates.sort((a, b) => a.ts - b.ts);
+    } else if (val.fetchedAt < candidates[candidates.length - 1].ts) {
+      // This entry is older than the current worst — swap it in
+      candidates[candidates.length - 1] = { key, ts: val.fetchedAt };
+      candidates.sort((a, b) => a.ts - b.ts);
+    }
   }
+  for (const c of candidates) countCache.delete(c.key);
 }
 
-/** Extract the questions array from any plausible response shape. */
+/**
+ * Extract the questions array from any plausible response shape.
+ *
+ * Known API shapes (from /exams/public/{id}/questions):
+ * 1. Bare array:            [{ id: 1 }, { id: 2 }]
+ * 2. { questions: [...] }
+ * 3. { data: [...] }
+ * 4. { data: { questions: [...] } }
+ * 5. { data: { data: [...] } }  (nested — rare, seen in dept-list)
+ *
+ * Any other shape returns an empty array (count = 0).
+ */
 function extractQuestionsArray(json: unknown): unknown[] {
   if (Array.isArray(json)) return json;
-  const obj = json as Record<string, unknown> | null;
-  if (!obj) return [];
-  if (Array.isArray(obj.questions)) return obj.questions as unknown[];
-  const data = obj.data as Record<string, unknown> | unknown[] | undefined;
-  if (Array.isArray(data)) return data as unknown[];
+  if (!json || typeof json !== "object") return [];
+  const obj = json as Record<string, unknown>;
+  // Shape 2: top-level questions array
+  if (Array.isArray(obj.questions)) return obj.questions;
+  // Shapes 3-5: data may be an array or a nested object
+  const data = obj.data;
+  if (Array.isArray(data)) return data;
   if (data && typeof data === "object") {
-    const q = (data as Record<string, unknown>).questions;
-    if (Array.isArray(q)) return q as unknown[];
+    const d = data as Record<string, unknown>;
+    // Shape 4: data.questions
+    if (Array.isArray(d.questions)) return d.questions;
+    // Shape 5: data.data (nested)
+    if (Array.isArray(d.data)) return d.data;
   }
   return [];
 }

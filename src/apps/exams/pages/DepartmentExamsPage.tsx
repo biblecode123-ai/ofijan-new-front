@@ -1,32 +1,63 @@
 "use client";
 
-import { useEffect, useState, useMemo, Component, type ReactNode } from 'react';
-import { ArrowLeft, Building2, Search, X, Grid3X3, List, BookOpen, FileText, Star, Lock } from 'lucide-react';
-import Link from 'next/link';
-import { apiClient } from '@shared/lib/apiClient';
-import ExamCard from '@shared/components/ExamCard';
-import { resolveMissingExamCounts, applyResolvedCounts } from '@shared/lib/resolveExamCounts';
-import { academicYearKey, canonicalAcademicYearLabel } from '@shared/lib/academicYear';
-import Loader from '@shared/components/Loader';
-import Navbar from '@shared/components/Navbar';
-import Footer from '@shared/components/Footer';
-import { useAuth } from '@shared/contexts/AuthContext';
+import { useState, useCallback, Component, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  Building2,
+  Search,
+  X,
+  Grid3X3,
+  List,
+  BookOpen,
+  FileText,
+  Lock,
+  ChevronRight,
+  GraduationCap,
+  Clock,
+  HelpCircle,
+} from "lucide-react";
+import Link from "next/link";
+import ExamCard from "@shared/components/ExamCard";
+import Navbar from "@shared/components/Navbar";
+import Footer from "@shared/components/Footer";
+import { useAuth } from "@shared/contexts/AuthContext";
+import { useDepartmentExams } from "../hooks/useDepartmentExams";
+import { useDepartmentNotes } from "../hooks/useDepartmentNotes";
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+/* ─── Error Boundary ──────────────────────────────────────────────────── */
+
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
   constructor(props: { children: ReactNode }) {
     super(props);
-    this.state = { hasError: false }; 
+    this.state = { hasError: false };
   }
-  static getDerivedStateFromError() { return { hasError: true }; }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
   render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
           <div className="text-center max-w-md">
-            <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h2>
-            <p className="text-gray-500 mb-6">Unable to load this department. Please try again.</p>
-            <Link href="/exams" className="text-primary hover:underline font-medium">Back to Exams</Link>
+            <div className="w-20 h-20 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
+              <Building2 className="w-10 h-10 text-red-300" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Something went wrong
+            </h2>
+            <p className="text-gray-500 mb-6">
+              Unable to load this department. Please try again.
+            </p>
+            <Link
+              href="/exams"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-semibold hover:bg-primary-dark transition-colors text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Exams
+            </Link>
           </div>
         </div>
       );
@@ -35,443 +66,632 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
   }
 }
 
-interface ExamItem {
-  id: string;
-  name: string;
-  category: string;
-  topic: string;
-  academicYear: string | null;
-  totalQuestions: number;
-  duration: number;
-  hasGamingMode: boolean;
-  isPremium: boolean;
-  /** Exam's audience excludes plan-less users (premium/tutorial) — hidden for them. */
-  gated: boolean;
+/* ─── Helpers ─────────────────────────────────────────────────────────── */
+
+/** Gradient palette keyed by first-letter range — each department gets a unique look. */
+function deptGradient(name: string): string {
+  const charCode = (name || "A").charCodeAt(0);
+  const palettes = [
+    "from-violet-600 via-purple-600 to-indigo-600",
+    "from-blue-600 via-sky-600 to-cyan-500",
+    "from-emerald-600 via-teal-600 to-green-500",
+    "from-rose-600 via-pink-600 to-fuchsia-500",
+    "from-amber-600 via-orange-500 to-yellow-500",
+    "from-indigo-600 via-blue-600 to-sky-500",
+    "from-fuchsia-600 via-purple-500 to-pink-500",
+    "from-teal-600 via-emerald-500 to-green-400",
+  ];
+  return palettes[charCode % palettes.length];
 }
 
-/**
- * Extract a 4-digit year from an exam title when academic_year is not set.
- * Picks the first 4-digit number in the range 2000-2099 (Ethiopian academic
- * years typically fall in this range). Returns null if no year found.
- */
-function extractYearFromTitle(title: string | null | undefined): string | null {
-  if (!title) return null;
-  const match = title.match(/\b(20\d{2})\b/);
-  return match ? match[1] : null;
+/* ─── Skeleton Loading State ──────────────────────────────────────────── */
+
+function DepartmentSkeleton() {
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <Navbar />
+      <div className="flex-1 pt-16">
+        {/* Hero skeleton */}
+        <div className="relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-gray-200 via-gray-100 to-gray-200 animate-pulse" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="h-4 w-32 bg-gray-300/40 rounded-full mb-8 animate-pulse" />
+            <div className="flex items-center gap-5">
+              <div className="w-16 h-16 bg-gray-300/50 rounded-2xl animate-pulse" />
+              <div className="flex-1">
+                <div className="h-8 w-64 bg-gray-300/50 rounded-xl mb-2 animate-pulse" />
+                <div className="h-4 w-48 bg-gray-300/30 rounded-lg animate-pulse" />
+              </div>
+            </div>
+            <div className="flex gap-4 mt-8">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-16 w-32 bg-white/40 rounded-xl animate-pulse"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs + grid skeleton */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex gap-2 mb-6">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-10 w-24 bg-gray-200 rounded-full animate-pulse"
+              />
+            ))}
+          </div>
+          <div className="flex gap-3 mb-8">
+            <div className="flex-1 h-12 bg-gray-200 rounded-xl animate-pulse" />
+            <div className="w-24 h-12 bg-gray-200 rounded-xl animate-pulse" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse"
+              >
+                <div className="flex justify-between mb-4">
+                  <div className="h-6 w-20 bg-gray-200 rounded-lg" />
+                  <div className="h-6 w-16 bg-gray-200 rounded-lg" />
+                </div>
+                <div className="h-5 w-3/4 bg-gray-200 rounded mb-2" />
+                <div className="h-4 w-1/2 bg-gray-100 rounded mb-4" />
+                <div className="flex gap-4 mb-4">
+                  <div className="h-4 w-16 bg-gray-100 rounded" />
+                  <div className="h-4 w-12 bg-gray-100 rounded" />
+                </div>
+                <div className="h-10 w-full bg-gray-200 rounded-xl" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+/* ─── Not Found State ─────────────────────────────────────────────────── */
+
+function NotFoundState() {
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <Navbar />
+      <div className="flex-1 pt-16 flex items-center justify-center">
+        <div className="text-center px-4">
+          <div className="w-24 h-24 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
+            <Building2 className="w-12 h-12 text-gray-300" />
+          </div>
+          <h2 className="text-3xl font-bold text-gray-900 mb-3">
+            Department Not Found
+          </h2>
+          <p className="text-gray-500 mb-8 max-w-md mx-auto">
+            The department you are looking for does not exist or may have been
+            moved.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary-dark transition-all hover:shadow-lg hover:shadow-primary/25 text-sm"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Home
+          </Link>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+}
+
+/* ─── Empty State ─────────────────────────────────────────────────────── */
+
+function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="text-center py-20">
+      <div className="w-20 h-20 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-5">
+        {icon}
+      </div>
+      <h3 className="text-xl font-bold text-gray-900 mb-2">{title}</h3>
+      <p className="text-gray-500 max-w-md mx-auto mb-6">{description}</p>
+      {action}
+    </div>
+  );
+}
+
+/* ─── Notes Loading Skeleton ──────────────────────────────────────────── */
+
+function NotesSkeleton() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {[1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse"
+        >
+          <div className="flex items-start gap-3 mb-4">
+            <div className="w-10 h-10 bg-gray-200 rounded-xl shrink-0" />
+            <div className="flex-1">
+              <div className="h-5 bg-gray-200 rounded mb-2 w-3/4" />
+              <div className="h-3 bg-gray-100 rounded w-1/2" />
+            </div>
+          </div>
+          <div className="space-y-2 mb-4">
+            <div className="h-3 bg-gray-100 rounded w-full" />
+            <div className="h-3 bg-gray-100 rounded w-2/3" />
+          </div>
+          <div className="h-8 bg-gray-100 rounded-lg" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Main Component ──────────────────────────────────────────────────── */
 
 function DepartmentExamsPageContent({ id }: { id: string }) {
   const { user } = useAuth();
-  // Premium/tutorial plan holders keep gated exams visible; everyone else
-  // never sees an exam they cannot open.
   const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
-  const [department, setDepartment] = useState<any>(null);
-  const [exams, setExams] = useState<ExamItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  // Section tabs: switch between Exams and Notes views
-  const [sectionTab, setSectionTab] = useState<'exams' | 'notes'>('exams');
-  // Short notes fetched once for this department
-  const [notes, setNotes] = useState<any[]>([]);
-  const [notesLoading, setNotesLoading] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  // Active academic-year tab; 'all' shows everything, '__none__' shows exams
-  // with no year set (unclassified). Only rendered when at least one exam in
-  // this department actually has a year, per the department-page spec.
-  const [yearTab, setYearTab] = useState<string>('all');
 
-  // Gated exams vanish for plan-less users BEFORE tabs/search see them, so
-  // counts, tabs and cards all agree. 'specific'-audience exams stay listed:
-  // assignment can't be judged client-side, and the mode-selection gate now
-  // handles a denied click gracefully.
-  const visibleExams = useMemo(
-    () => (isPlanHolder ? exams : exams.filter(exam => !exam.gated)),
-    [exams, isPlanHolder]
-  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sectionTab, setSectionTab] = useState<"exams" | "notes">("exams");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [yearTab, setYearTab] = useState("all");
 
-  // Exams that pass the question-count gate. Shared by the tab derivation and
-  // the filtered list so a year tab can never appear once every exam under it
-  // is gated out (the tab would otherwise show an empty page).
-  const gatedExams = useMemo(
-    () =>
-      visibleExams.filter(exam => {
-        // Question-count gate: exams with a KNOWN count below 15 are hidden
-        // (micro question sets). A missing/zero count means "unresolved" — the
-        // metadata payload omitted it and background resolution
-        // (resolveMissingExamCounts) is in-flight or failed (e.g. premium exams
-        // the guest count endpoint cannot read). Hiding unresolved exams would
-        // permanently drop premium exams for guests and flash cards away when
-        // a resolution lands, so they pass the gate; ExamCard already hides
-        // the badge for an unknown count.
-        return !exam.totalQuestions || exam.totalQuestions >= 15;
-      }),
-    [visibleExams]
-  );
+  const clearSearch = useCallback(() => setSearchQuery(""), []);
 
-  // Academic-year tabs group near-duplicate labels ("2017 E.C." / "2017 EC" /
-  // "2017") by their numeric core so one year never splits into many tabs.
-  // Derived from ALL exams (not just visible ones) so the year filter always
-  // appears when years exist — gated exams still hide in the card grid.
-  const yearGroups = useMemo(() => {
-    const groups = new Map<string, { variants: Set<string>; firstSeen: string }>();
-    for (const exam of exams) {
-      if (!exam.academicYear) continue;
-      const key = academicYearKey(exam.academicYear) ?? exam.academicYear;
-      const group = groups.get(key);
-      if (group) group.variants.add(exam.academicYear);
-      else groups.set(key, { variants: new Set([exam.academicYear]), firstSeen: exam.academicYear });
-    }
-    return Array.from(groups.entries())
-      .map(([key, g]) => ({ key, label: canonicalAcademicYearLabel(g.variants, g.firstSeen) }))
-      .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
-  }, [exams]);
-  const hasYearData = yearGroups.length > 0;
-  const unclassifiedCount = useMemo(
-    () => exams.filter(exam => !exam.academicYear).length,
-    [exams]
-  );
+  // All exam logic lives in the hook — fetching, gating, filtering, year groups.
+  const {
+    department,
+    loading,
+    gatedExams,
+    filteredExams,
+    yearGroups,
+    hasYearData,
+    unclassifiedCount,
+    totalQuestions,
+  } = useDepartmentExams(id, isPlanHolder, yearTab, setYearTab, searchQuery);
 
-  // Drop the year tab if it no longer matches any group (e.g. data refresh).
-  useEffect(() => {
-    const valid =
-      yearTab === 'all' ||
-      (yearTab === '__none__' && unclassifiedCount > 0) ||
-      yearGroups.some((g) => g.key === yearTab);
-    if (!valid) setYearTab('all');
-  }, [yearGroups, yearTab, unclassifiedCount]);
+  // Notes with race-condition-safe department switching.
+  const { notes, notesLoading } = useDepartmentNotes(id, sectionTab);
 
-  const filteredExams = useMemo(() => {
-    let result = gatedExams;
-    if (hasYearData) {
-      result = result.filter(exam =>
-        yearTab === 'all'
-          ? true
-          : yearTab === '__none__'
-            ? !exam.academicYear
-            : academicYearKey(exam.academicYear) === yearTab
-      );
-    }
-    if (!searchQuery.trim()) return result;
-    const q = searchQuery.toLowerCase();
-    return result.filter(exam =>
-      (exam.name || '').toLowerCase().includes(q) ||
-      (exam.category || '').toLowerCase().includes(q) ||
-      (exam.topic || '').toLowerCase().includes(q)
-    );
-  }, [gatedExams, searchQuery, yearTab, hasYearData]);
+  // ── Render ──────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    async function fetchData() {
-      setLoading(true);
-      const res = await apiClient.index.getDepartmentExams(id);
-      const dept = res.department;
-      if (dept) {
-        setDepartment(dept);
-        const mapped = (Array.isArray(res.exams) ? res.exams : []).map((e: any) => {
-          return {
-            id: String(e.id),
-            name: e.exam_title || e.name || 'Untitled Exam',
-            category: dept?.name || e.category || 'General',
-            topic: e.topic || dept?.name || 'General',
-            academicYear:
-              (e.academic_year != null ? String(e.academic_year) : (e.year != null ? String(e.year) : extractYearFromTitle(e.exam_title || e.name)))?.trim() || null,
-            totalQuestions: Number(e.totalQuestions || e.questions_count || e.question_count || 0),
-            duration: Number(e.duration || e.total_time || 60),
-            hasGamingMode: Boolean(e.hasGamingMode ?? true),
-            isPremium: Boolean(e.isPremium || e.is_premium || false),
-            gated:
-              Boolean(e.isPremium || e.is_premium) ||
-              e.audience === 'premium' ||
-              e.audience === 'tutorial',
-          };
-        });
-        setExams(mapped);
+  if (loading) return <DepartmentSkeleton />;
+  if (!department) return <NotFoundState />;
 
-        // Resolve true counts for exams whose metadata omitted them (null counts).
-        resolveMissingExamCounts(mapped).then((counts) => {
-          setExams((prev) => applyResolvedCounts(prev, counts));
-        });
-      }
-      setLoading(false);
-    }
-    fetchData();
-  }, [id]);
-
-  // Clear stale notes when the department changes.
-  useEffect(() => {
-    setNotes([]);
-  }, [id]);
-
-  // Fetch notes once when switching to the Notes tab.
-  useEffect(() => {
-    if (sectionTab !== 'notes' || notesLoading || notes.length > 0) return;
-    setNotesLoading(true);
-    apiClient.studyMaterials
-      .list({ page: 1, department_id: id })
-      .then((res: any) => {
-        const list = Array.isArray(res?.data) ? res.data : res?.data?.data || [];
-        setNotes(
-          list.filter((m: any) => m.is_active !== 0 && m.is_active !== false),
-        );
-      })
-      .catch(() => setNotes([]))
-      .finally(() => setNotesLoading(false));
-  }, [sectionTab, id, notesLoading, notes.length]);
-
-  if (loading) return <Loader />;
-
-  if (!department) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Department Not Found</h2>
-          <p className="text-gray-500 mb-6">The department you are looking for does not exist.</p>
-          <Link href="/" className="text-primary hover:underline font-medium">Back to Home</Link>
-        </div>
-      </div>
-    );
-  }
+  const gradient = deptGradient(department.name);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
       <div className="flex-1 pt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-6 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Home
-          </Link>
-
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 mb-8">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center">
-                <Building2 className="w-7 h-7 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">{department.name}</h1>
-                {/* No exam count here as requested */}
-              </div>
-            </div>
+        {/* ── Hero Header ──────────────────────────────────────────── */}
+        <div
+          className={`relative overflow-hidden bg-gradient-to-br ${gradient}`}
+        >
+          {/* Decorative blurs */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
+            <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-white/5 rounded-full blur-2xl" />
+            <div className="absolute top-1/2 right-1/4 w-32 h-32 bg-white/5 rounded-full blur-xl" />
           </div>
 
-          {/* Academic year tabs — only shown when at least one exam has a year */}
-          {hasYearData && (
-            <div className="flex flex-wrap items-center gap-2 mb-6">
-              <button
-                onClick={() => setYearTab('all')}
-                className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-                  yearTab === 'all'
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
-                }`}
-              >
-                All
-              </button>
-              {yearGroups.map((group) => (
-                <button
-                  key={group.key}
-                  onClick={() => setYearTab(group.key)}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-                    yearTab === group.key
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
-                  }`}
-                >
-                  {group.label}
-                </button>
-              ))}
-              {unclassifiedCount > 0 && (
-                <button
-                  onClick={() => setYearTab('__none__')}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-                    yearTab === '__none__'
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
-                  }`}
-                >
-                  Unclassified ({unclassifiedCount})
-                </button>
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+            {/* Breadcrumb */}
+            <Link
+              href="/exams"
+              className="inline-flex items-center gap-2 text-white/70 hover:text-white text-sm font-medium mb-8 transition-colors group"
+            >
+              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+              Back to Exams
+            </Link>
+
+            {/* Department info */}
+            <div className="flex items-center gap-5 mb-8">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg ring-1 ring-white/30">
+                <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+                  {department.name}
+                </h1>
+                <p className="text-white/70 text-sm sm:text-base mt-1">
+                  Browse exams and study materials for this department
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Stats */}
+            <div className="flex flex-wrap gap-3">
+              <div className="flex items-center gap-2.5 bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 ring-1 ring-white/20">
+                <GraduationCap className="w-4 h-4 text-white/80" />
+                <span className="text-white text-sm font-semibold">
+                  {gatedExams.length}
+                </span>
+                <span className="text-white/70 text-sm">
+                  Exam{gatedExams.length !== 1 ? "s" : ""}
+                </span>
+              </div>
+              {totalQuestions > 0 && (
+                <div className="flex items-center gap-2.5 bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 ring-1 ring-white/20">
+                  <HelpCircle className="w-4 h-4 text-white/80" />
+                  <span className="text-white text-sm font-semibold">
+                    {totalQuestions.toLocaleString()}
+                  </span>
+                  <span className="text-white/70 text-sm">Questions</span>
+                </div>
+              )}
+              {sectionTab === "notes" && notes.length > 0 && (
+                <div className="flex items-center gap-2.5 bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 ring-1 ring-white/20">
+                  <BookOpen className="w-4 h-4 text-white/80" />
+                  <span className="text-white text-sm font-semibold">
+                    {notes.length}
+                  </span>
+                  <span className="text-white/70 text-sm">Notes</span>
+                </div>
               )}
             </div>
-          )}
+          </div>
+        </div>
 
-          {/* Section tabs: Exams / Notes */}
-          <div className="flex items-center gap-2 mb-6">
+        {/* ── Content Area ─────────────────────────────────────────── */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Section Tabs */}
+          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 mb-6 w-fit">
             <button
-              onClick={() => setSectionTab('exams')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
-                sectionTab === 'exams'
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+              onClick={() => setSectionTab("exams")}
+              className={`relative flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
+                sectionTab === "exams"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
               }`}
             >
+              <GraduationCap className="w-4 h-4" />
               Exams
+              {sectionTab === "exams" && gatedExams.length > 0 && (
+                <span className="ml-1 text-xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-md">
+                  {filteredExams.length}
+                </span>
+              )}
             </button>
             <button
-              onClick={() => setSectionTab('notes')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
-                sectionTab === 'notes'
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary'
+              onClick={() => setSectionTab("notes")}
+              className={`relative flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
+                sectionTab === "notes"
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
               }`}
             >
+              <BookOpen className="w-4 h-4" />
               Notes
             </button>
           </div>
 
-          {/* Search + View Controls */}
-          {sectionTab === 'exams' && visibleExams.length > 0 && (
-            <div className="flex items-center gap-3 mb-8">
-              <div className="relative flex-1 max-w-xl">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search exams by name, topic, or category..."
-                  className="w-full pl-11 pr-10 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all shadow-sm"
-                />
-                {searchQuery && (
-                  <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600">
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-                  title="Grid view"
-                >
-                  <Grid3X3 className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`p-2.5 transition-colors ${viewMode === 'list' ? 'bg-primary text-white' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-                  title="List view"
-                >
-                  <List className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ── Exams grid ──────────────────────────────────────────────── */}
-          {sectionTab === 'exams' && filteredExams.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                {searchQuery ? <Search className="w-8 h-8 text-gray-400" /> : <Building2 className="w-8 h-8 text-gray-400" />}
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {searchQuery
-                  ? 'No Exams Found'
-                  : yearTab !== 'all' && hasYearData
-                    ? 'No Exams for This Year'
-                    : 'No Exams Available'}
-              </h3>
-              <p className="text-gray-500">
-                {searchQuery
-                  ? 'No exams match your search.'
-                  : yearTab !== 'all' && hasYearData
-                    ? `There are no exams classified under ${yearTab === '__none__' ? 'an academic year' : yearGroups.find((g) => g.key === yearTab)?.label ?? yearTab} in this department.`
-                    : 'There are currently no exams in this department.'}
-              </p>
-              {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="mt-4 text-primary hover:underline text-sm font-medium">
-                  Clear search
-                </button>
-              )}
-              {!searchQuery && yearTab !== 'all' && hasYearData && (
-                <button onClick={() => setYearTab('all')} className="mt-4 block mx-auto text-primary hover:underline text-sm font-medium">
-                  Show all exams
-                </button>
-              )}
-            </div>
-          ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredExams.map((exam) => (
-                <ExamCard key={exam.id} exam={exam} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {filteredExams.map((exam) => (
-                <ExamCard key={exam.id} exam={exam} />
-              ))}
-            </div>
-          )}
-
-          {/* ── Notes Section ─────────────────────────────────────────── */}
-          {sectionTab === 'notes' && (
-            notesLoading ? (
-              <div className="text-center py-16 text-gray-400">Loading notes…</div>
-            ) : notes.length === 0 ? (
-              <div className="text-center py-16">
-                <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500 font-medium">
-                  No short notes uploaded for {department.name} yet.
-                </p>
-                <Link
-                  href="/short-notes"
-                  className="mt-4 inline-block text-primary hover:underline text-sm font-semibold"
-                >
-                  Browse all notes →
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {notes.map((note: any) => (
-                  <Link
-                    key={note.id}
-                    href={`/short-notes/${note.id}`}
-                    className="block bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:border-primary/30 hover:shadow-md transition-all"
-                  >
-                    <div className="flex items-start gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <BookOpen className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">
-                          {note.title || `Note #${note.id}`}
-                        </h3>
-                        {note.course?.name && (
-                          <p className="text-[11px] text-gray-500 mt-0.5 truncate">
-                            {note.course.name}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    {note.description && (
-                      <p className="text-xs text-gray-500 leading-relaxed line-clamp-3 mb-3">
-                        {note.description}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-3 text-[11px] text-gray-400 pt-2 border-t border-gray-100">
-                      <span className="flex items-center gap-1">
-                        <FileText className="w-3 h-3" /> {note.material_type || 'pdf'}
-                      </span>
-                      {note.audience && note.audience !== 'public' && (
-                        <span className="flex items-center gap-1 text-amber-600">
-                          <Lock className="w-3 h-3" /> {note.audience}
+          {/* ── Exams Tab ─────────────────────────────────────────── */}
+          {sectionTab === "exams" && (
+            <>
+              {/* Academic Year Tabs */}
+              {hasYearData && (
+                <div className="mb-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => setYearTab("all")}
+                      className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
+                        yearTab === "all"
+                          ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
+                          : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
+                      }`}
+                    >
+                      All Years
+                    </button>
+                    {yearGroups.map((group) => (
+                      <button
+                        key={group.key}
+                        onClick={() => setYearTab(group.key)}
+                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
+                          yearTab === group.key
+                            ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
+                            : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
+                        }`}
+                      >
+                        {group.label}
+                      </button>
+                    ))}
+                    {unclassifiedCount > 0 && (
+                      <button
+                        onClick={() => setYearTab("__none__")}
+                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
+                          yearTab === "__none__"
+                            ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
+                            : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
+                        }`}
+                      >
+                        Unclassified
+                        <span className="ml-1.5 text-xs opacity-75">
+                          {unclassifiedCount}
                         </span>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Search + View Controls */}
+              {gatedExams.length > 0 && (
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="relative flex-1 max-w-xl">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search exams by name, topic, or category..."
+                      className="w-full pl-12 pr-10 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={clearSearch}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                    <button
+                      onClick={() => setViewMode("grid")}
+                      className={`p-2.5 transition-all duration-200 ${
+                        viewMode === "grid"
+                          ? "bg-primary text-white"
+                          : "text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+                      }`}
+                      title="Grid view"
+                    >
+                      <Grid3X3 className="w-4 h-4" />
+                    </button>
+                    <div className="w-px h-6 bg-gray-200" />
+                    <button
+                      onClick={() => setViewMode("list")}
+                      className={`p-2.5 transition-all duration-200 ${
+                        viewMode === "list"
+                          ? "bg-primary text-white"
+                          : "text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+                      }`}
+                      title="List view"
+                    >
+                      <List className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Exam Grid / List */}
+              {filteredExams.length === 0 ? (
+                <EmptyState
+                  icon={
+                    searchQuery ? (
+                      <Search className="w-10 h-10 text-gray-300" />
+                    ) : yearTab !== "all" && hasYearData ? (
+                      <Clock className="w-10 h-10 text-gray-300" />
+                    ) : (
+                      <GraduationCap className="w-10 h-10 text-gray-300" />
+                    )
+                  }
+                  title={
+                    searchQuery
+                      ? "No Exams Found"
+                      : yearTab !== "all" && hasYearData
+                        ? "No Exams for This Year"
+                        : "No Exams Available"
+                  }
+                  description={
+                    searchQuery
+                      ? "No exams match your search. Try different keywords or clear your search."
+                      : yearTab !== "all" && hasYearData
+                        ? `There are no exams classified under ${yearTab === "__none__" ? "an academic year" : yearGroups.find((g) => g.key === yearTab)?.label ?? yearTab} in this department.`
+                        : "There are currently no exams in this department."
+                  }
+                  action={
+                    searchQuery ? (
+                      <button
+                        onClick={clearSearch}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-semibold hover:bg-primary-dark transition-all hover:shadow-lg hover:shadow-primary/25 text-sm"
+                      >
+                        <X className="w-4 h-4" />
+                        Clear Search
+                      </button>
+                    ) : yearTab !== "all" && hasYearData ? (
+                      <button
+                        onClick={() => setYearTab("all")}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-semibold hover:bg-primary-dark transition-all hover:shadow-lg hover:shadow-primary/25 text-sm"
+                      >
+                        Show All Exams
+                      </button>
+                    ) : undefined
+                  }
+                />
+              ) : viewMode === "grid" ? (
+                <>
+                  <style>{`
+                    @keyframes dept-card-enter {
+                      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+                      to   { opacity: 1; transform: translateY(0) scale(1); }
+                    }
+                    @media (prefers-reduced-motion: reduce) {
+                      .dept-card-stagger { animation: none !important; }
+                    }
+                  `}</style>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredExams.map((exam, i) => (
+                      <div
+                        key={exam.id}
+                        className="dept-card-stagger"
+                        style={{
+                          animation: "dept-card-enter 0.4s ease both",
+                          animationDelay: `${Math.min(i * 50, 400)}ms`,
+                        }}
+                      >
+                        <ExamCard exam={exam} />
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <style>{`
+                    @keyframes dept-list-enter {
+                      from { opacity: 0; transform: translateX(-12px); }
+                      to   { opacity: 1; transform: translateX(0); }
+                    }
+                    @media (prefers-reduced-motion: reduce) {
+                      .dept-list-stagger { animation: none !important; }
+                    }
+                  `}</style>
+                  <div className="flex flex-col gap-3">
+                    {filteredExams.map((exam, i) => (
+                      <div
+                        key={exam.id}
+                        className="dept-list-stagger"
+                        style={{
+                          animation: "dept-list-enter 0.35s ease both",
+                          animationDelay: `${Math.min(i * 40, 320)}ms`,
+                        }}
+                      >
+                        <ExamCard exam={exam} />
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* Results count */}
+              {filteredExams.length > 0 && (
+                <div className="mt-8 text-center">
+                  <p className="text-sm text-gray-400">
+                    Showing{" "}
+                    <span className="font-semibold text-gray-600">
+                      {filteredExams.length}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-semibold text-gray-600">
+                      {gatedExams.length}
+                    </span>{" "}
+                    exams
+                  </p>
+                </div>
+              )}
+            </>
           )}
 
-          {/* Exam count intentionally not displayed (header and footer),
-              per the department-page spec. */}
+          {/* ── Notes Tab ─────────────────────────────────────────── */}
+          {sectionTab === "notes" && (
+            <>
+              {notesLoading ? (
+                <NotesSkeleton />
+              ) : notes.length === 0 ? (
+                <EmptyState
+                  icon={<FileText className="w-10 h-10 text-gray-300" />}
+                  title="No Notes Yet"
+                  description={`No short notes have been uploaded for ${department.name} yet. Check back later or browse all available notes.`}
+                  action={
+                    <Link
+                      href="/short-notes"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-semibold hover:bg-primary-dark transition-all hover:shadow-lg hover:shadow-primary/25 text-sm"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      Browse All Notes
+                    </Link>
+                  }
+                />
+              ) : (
+                <>
+                  <style>{`
+                    @keyframes dept-card-enter {
+                      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+                      to   { opacity: 1; transform: translateY(0) scale(1); }
+                    }
+                    @media (prefers-reduced-motion: reduce) {
+                      .dept-card-stagger { animation: none !important; }
+                    }
+                  `}</style>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {notes.map((note: any, i: number) => (
+                      <div
+                        key={note.id}
+                        className="dept-card-stagger"
+                        style={{
+                          animation: "dept-card-enter 0.4s ease both",
+                          animationDelay: `${Math.min(i * 50, 400)}ms`,
+                        }}
+                      >
+                    <Link
+                      href={`/short-notes/${note.id}`}
+                      className="group bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-lg hover:border-primary/20 hover:-translate-y-0.5 transition-all duration-300 block"
+                      <div className="flex items-start gap-3.5 mb-4">
+                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary/10 to-primary/20 text-primary flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                          <BookOpen className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                            {note.title || `Note #${note.id}`}
+                          </h3>
+                          {note.course?.name && (
+                            <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                              {note.course.name}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {note.description && (
+                        <p className="text-xs text-gray-500 leading-relaxed line-clamp-3 mb-4">
+                          {note.description}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between pt-3.5 border-t border-gray-100">
+                        <div className="flex items-center gap-3 text-[11px] text-gray-400">
+                          <span className="flex items-center gap-1">
+                            <FileText className="w-3 h-3" />
+                            {note.material_type || "pdf"}
+                          </span>
+                          {note.audience && note.audience !== "public" && (
+                            <span className="flex items-center gap-1 text-amber-600">
+                              <Lock className="w-3 h-3" />
+                              {note.audience}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-primary text-xs font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          Read
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </Link>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
       </div>
       <Footer />
-    </div> 
+    </div>
   );
 }
 

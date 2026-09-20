@@ -12,7 +12,16 @@ const IDS_PER_REQUEST = 30;
  * are batched into requests of at most IDS_PER_REQUEST ids (the route caps the
  * query string), and the results are merged into a single count map.
  */
+/**
+ * Read the auth token from localStorage for forwarding to the count cache.
+ *
+ * SSR-safe: returns null when `window` is undefined (server-side rendering).
+ * This function is only called from useEffect callbacks and async fetches
+ * inside "use client" components, so window is always present at call time —
+ * but the guard defends against accidental server-side import.
+ */
 function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem('ofijan_token');
     if (!raw) return null;
