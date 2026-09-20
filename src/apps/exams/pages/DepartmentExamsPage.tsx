@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, Component, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, Component, type ReactNode } from "react";
 import {
   ArrowLeft,
   Building2,
@@ -15,14 +15,18 @@ import {
   GraduationCap,
   Clock,
   HelpCircle,
+  ChevronDown,
+  Check,
+  CalendarDays,
 } from "lucide-react";
 import Link from "next/link";
 import ExamCard from "@shared/components/ExamCard";
+import BackToTop from "@shared/components/BackToTop";
 import Navbar from "@shared/components/Navbar";
 import Footer from "@shared/components/Footer";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { useDepartmentExams } from "../hooks/useDepartmentExams";
-import { useDepartmentNotes } from "../hooks/useDepartmentNotes";
+import { useDepartmentExams } from "@shared/hooks/useDepartmentExams";
+import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
 
 /* ─── Error Boundary ──────────────────────────────────────────────────── */
 
@@ -252,6 +256,37 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
   const clearSearch = useCallback(() => setSearchQuery(""), []);
 
+  // Mobile year-dropdown state (see sticky filter bar below).
+  const [yearMenuOpen, setYearMenuOpen] = useState(false);
+  const yearMenuRef = useRef<HTMLDivElement>(null);
+
+  // Hero element — measured for the back-to-top scroll threshold.
+  const heroRef = useRef<HTMLDivElement>(null);
+
+  // Close the mobile year dropdown on outside click or Escape.
+  useEffect(() => {
+    if (!yearMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (yearMenuRef.current && !yearMenuRef.current.contains(e.target as Node)) {
+        setYearMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setYearMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [yearMenuOpen]);
+
+  // Close the dropdown when the department changes.
+  useEffect(() => {
+    setYearMenuOpen(false);
+  }, [id]);
+
   // All exam logic lives in the hook — fetching, gating, filtering, year groups.
   const {
     department,
@@ -267,6 +302,24 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   // Notes with race-condition-safe department switching.
   const { notes, notesLoading } = useDepartmentNotes(id, sectionTab);
 
+  // Unified year options — one source for desktop pills and the mobile dropdown.
+  const yearOptions = useMemo(() => {
+    const opts: { key: string; label: string }[] = [
+      { key: "all", label: "All Years" },
+    ];
+    for (const g of yearGroups) opts.push({ key: g.key, label: g.label });
+    if (unclassifiedCount > 0) {
+      opts.push({
+        key: "__none__",
+        label: `Unclassified (${unclassifiedCount})`,
+      });
+    }
+    return opts;
+  }, [yearGroups, unclassifiedCount]);
+
+  const activeYearLabel =
+    yearOptions.find((o) => o.key === yearTab)?.label ?? "All Years";
+
   // ── Render ──────────────────────────────────────────────────────────
 
   if (loading) return <DepartmentSkeleton />;
@@ -277,9 +330,23 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
-      <div className="flex-1 pt-16">
+      {/* Page transition: fades in after the loading skeleton on every
+          department navigation (the content component is keyed by id and
+          remounts, so this plays once per department). */}
+      <style>{`
+        @keyframes dept-page-enter {
+          from { opacity: 0; transform: translateY(12px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .dept-page-enter { animation: dept-page-enter 0.45s ease both; }
+        @media (prefers-reduced-motion: reduce) {
+          .dept-page-enter { animation: none !important; }
+        }
+      `}</style>
+      <div className="flex-1 pt-16 dept-page-enter">
         {/* ── Hero Header ──────────────────────────────────────────── */}
         <div
+          ref={heroRef}
           className={`relative overflow-hidden bg-gradient-to-br ${gradient}`}
         >
           {/* Decorative blurs */}
@@ -349,89 +416,118 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
         {/* ── Content Area ─────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Section Tabs */}
-          <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 mb-6 w-fit">
-            <button
-              onClick={() => setSectionTab("exams")}
-              className={`relative flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
-                sectionTab === "exams"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" />
-              Exams
-              {sectionTab === "exams" && gatedExams.length > 0 && (
-                <span className="ml-1 text-xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-md">
-                  {filteredExams.length}
-                </span>
+          {/* ── Sticky Filter Bar ─────────────────────────────────────
+              Sticks below the fixed navbar (top-16 = 64px). Desktop shows
+              inline year pills; mobile collapses them into a dropdown. */}
+          <div className="sticky top-16 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-gray-50/90 backdrop-blur-md border-b border-gray-200/70">
+            <div className="flex items-center justify-between gap-3">
+              {/* Section tabs */}
+              <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 shrink-0">
+                <button
+                  onClick={() => setSectionTab("exams")}
+                  className={`relative flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
+                    sectionTab === "exams"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
+                  }`}
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  Exams
+                  {sectionTab === "exams" && gatedExams.length > 0 && (
+                    <span className="ml-1 text-xs font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded-md">
+                      {filteredExams.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setSectionTab("notes")}
+                  className={`relative flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
+                    sectionTab === "notes"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  Notes
+                </button>
+              </div>
+
+              {/* Year filter */}
+              {sectionTab === "exams" && hasYearData && (
+                <>
+                  {/* Desktop: inline pills */}
+                  <div className="hidden sm:flex flex-wrap items-center justify-end gap-2">
+                    {yearOptions.map((o) => (
+                      <button
+                        key={o.key}
+                        onClick={() => setYearTab(o.key)}
+                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
+                          yearTab === o.key
+                            ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
+                            : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Mobile: collapsed dropdown */}
+                  <div className="relative sm:hidden" ref={yearMenuRef}>
+                    <button
+                      onClick={() => setYearMenuOpen((o) => !o)}
+                      aria-expanded={yearMenuOpen}
+                      aria-haspopup="true"
+                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border text-sm font-semibold transition-all duration-200 ${
+                        yearMenuOpen
+                          ? "border-primary/40 text-primary shadow-sm"
+                          : "border-gray-200 text-gray-700 hover:border-primary/30"
+                      }`}
+                    >
+                      <CalendarDays className="w-4 h-4 text-gray-400" />
+                      {activeYearLabel}
+                      <ChevronDown
+                        className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
+                          yearMenuOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {yearMenuOpen && (
+                      <div className="absolute right-0 top-full mt-2 w-56 max-h-72 overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-100 py-1.5 z-40">
+                        {yearOptions.map((o) => (
+                          <button
+                            key={o.key}
+                            onClick={() => {
+                              setYearTab(o.key);
+                              setYearMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-sm transition-colors ${
+                              yearTab === o.key
+                                ? "bg-primary/5 text-primary font-semibold"
+                                : "text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            {o.label}
+                            {yearTab === o.key && (
+                              <Check className="w-4 h-4 text-primary shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
-            </button>
-            <button
-              onClick={() => setSectionTab("notes")}
-              className={`relative flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
-                sectionTab === "notes"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              <BookOpen className="w-4 h-4" />
-              Notes
-            </button>
+            </div>
           </div>
 
           {/* ── Exams Tab ─────────────────────────────────────────── */}
           {sectionTab === "exams" && (
             <>
-              {/* Academic Year Tabs */}
-              {hasYearData && (
-                <div className="mb-6">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => setYearTab("all")}
-                      className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
-                        yearTab === "all"
-                          ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
-                          : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
-                      }`}
-                    >
-                      All Years
-                    </button>
-                    {yearGroups.map((group) => (
-                      <button
-                        key={group.key}
-                        onClick={() => setYearTab(group.key)}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
-                          yearTab === group.key
-                            ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
-                            : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
-                        }`}
-                      >
-                        {group.label}
-                      </button>
-                    ))}
-                    {unclassifiedCount > 0 && (
-                      <button
-                        onClick={() => setYearTab("__none__")}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${
-                          yearTab === "__none__"
-                            ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
-                            : "bg-white text-gray-600 border-gray-200 hover:border-primary/40 hover:text-primary hover:shadow-sm"
-                        }`}
-                      >
-                        Unclassified
-                        <span className="ml-1.5 text-xs opacity-75">
-                          {unclassifiedCount}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
               {/* Search + View Controls */}
               {gatedExams.length > 0 && (
-                <div className="flex items-center gap-3 mb-8">
+                <div className="mt-6 flex items-center gap-3 mb-8">
                   <div className="relative flex-1 max-w-xl">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                     <input
@@ -598,7 +694,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
           {/* ── Notes Tab ─────────────────────────────────────────── */}
           {sectionTab === "notes" && (
-            <>
+            <div className="mt-6">
               {notesLoading ? (
                 <NotesSkeleton />
               ) : notes.length === 0 ? (
@@ -687,10 +783,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
                   </div>
                 </>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
+      <BackToTop targetRef={heroRef} />
       <Footer />
     </div>
   );
@@ -699,7 +796,11 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 export default function DepartmentExamsPage({ id }: { id: string }) {
   return (
     <ErrorBoundary>
-      <DepartmentExamsPageContent id={id} />
+      {/* Keyed by id: navigating between departments remounts the whole
+          content component — every state (search, tabs, year filter, notes)
+          resets and the loading skeleton shows immediately, with no flash
+          of the previous department's data. */}
+      <DepartmentExamsPageContent key={id} id={id} />
     </ErrorBoundary>
   );
 }

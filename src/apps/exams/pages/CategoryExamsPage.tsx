@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import ExamCard from "@shared/components/ExamCard";
+import BackToTop from "@shared/components/BackToTop";
 import QuizPremiumModal from "@shared/components/QuizPremiumModal";
 import Navbar from "@shared/components/Navbar";
 import { resolveMissingExamCounts, applyResolvedCounts } from "@shared/lib/resolveExamCounts";
+import { mapRawExams } from "@shared/hooks/useDepartmentExams";
 import { useTrafficTracker } from "@shared/hooks/useTraffic";
 import { useExamsByCategory } from "@shared/hooks/useOptimizedApi";
 import { useAuth } from "@shared/contexts/AuthContext";
@@ -250,6 +252,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
   const { user, isLoggedIn } = useAuth();
+  // Hero element — measured for the back-to-top scroll threshold.
+  const heroRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
   const [showQuizPremium, setShowQuizPremium] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -414,74 +418,12 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   // Exam data processing + fallback
   useEffect(() => {
     const processData = (data: any[]) => {
-      const mappedExams = data
-        .filter(
-          (exam: any): exam is object =>
-            exam !== null && typeof exam === "object",
-        )
-        .map((exam: any, index: number) => {
-          const examRecord = exam as unknown as Record<string, unknown>;
-          const categoryData = examRecord.category as
-            | Record<string, unknown>
-            | string;
-          const departmentData = examRecord.department as
-            | Record<string, unknown>
-            | undefined;
-
-          return {
-            id: String(examRecord.id || examRecord.exam_id || `exam-${index}`),
-            name: String(
-              examRecord.name || examRecord.exam_title || "Untitled Exam",
-            ),
-            category: String(
-              (categoryData as Record<string, unknown>)?.name ||
-                categoryData ||
-                slug,
-            ),
-            topic: String(
-              examRecord.topic ||
-                (categoryData as Record<string, unknown>)?.name ||
-                slug,
-            ),
-            totalQuestions: Number(
-              examRecord.questions_count ||
-                examRecord.question_count ||
-                examRecord.totalQuestions ||
-                examRecord.total_questions ||
-                0,
-            ),
-            duration: Math.max(
-              1,
-              Number(examRecord.duration || examRecord.total_time || 0),
-            ),
-            hasGamingMode: Boolean(examRecord.hasGamingMode ?? true),
-            isPremium: Boolean(
-              examRecord.isPremium || examRecord.is_premium || false,
-            ),
-            audience: String(examRecord.audience || ""),
-            preferences: Array.isArray(examRecord.preferences)
-              ? examRecord.preferences
-              : [],
-            examPassword: String(
-              examRecord.examPassword || examRecord.password || "",
-            ),
-            departmentName: String(
-              departmentData?.name || examRecord.department_name || "",
-            ),
-            departmentId:
-              (departmentData?.id as string | number | undefined) ||
-              (examRecord.department_id as string | number | undefined) ||
-              undefined,
-            academicYear:
-              examRecord.academic_year != null &&
-              String(examRecord.academic_year).trim() !== ""
-                ? String(examRecord.academic_year).trim()
-                : null,
-          } as ExamCardData;
-        })
-        .filter(
-          (exam: ExamCardData | null): exam is ExamCardData => exam !== null,
-        );
+      // Shared mapper (same one useDepartmentExams uses) normalizes both
+      // payload variants — dept-exams and category-exams endpoints.
+      const mappedExams = mapRawExams(data, {
+        fallbackCategory: String(slug),
+        yearFromTitle: false,
+      });
 
       setExams(mappedExams);
       resolveMissingExamCounts(mappedExams).then((counts) => {
@@ -654,7 +596,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
       <Navbar />
       <div className="flex-1 pt-16">
         {/* ── Hero Header ──────────────────────────────────────────── */}
-        <div className={`relative overflow-hidden bg-gradient-to-br ${gradient}`}>
+        <div ref={heroRef} className={`relative overflow-hidden bg-gradient-to-br ${gradient}`}>
           {/* Decorative blurs */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
@@ -1059,6 +1001,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         </div>
       </div>
 
+      <BackToTop targetRef={heroRef} />
       {showQuizPremium && (
         <QuizPremiumModal
           onClose={closeQuizPremium}
