@@ -118,8 +118,8 @@ export function examCategoryHref(slugOrId: number | string): string {
 // the list above updates the menu automatically.
 
 const NAV_GROUP_IDS: Record<string, number[]> = {
-  "School & National": [2, 3, 10], // Grade 8, Grade 12-natural, Grade 12-social
-  "University & Career": [5, 11, 4, 6], // Exit Exam, Freshman Exam, COC, Job Exam
+  "School & National": [3, 10], // Grade 12-natural, Grade 12-social
+  "University & Career": [5, 11, 6], // Exit Exam, Freshman Exam, Job Exam
   "Admission & Practice": [7], // GAT
 };
 
@@ -223,7 +223,7 @@ export function examCategorySlugForName(name: string | null | undefined): string
  * page and browser that filters its grid uses it, so a new backend admin
  * category appears in grids only after a single decision here.
  */
-const STUDENT_HIDDEN_CATEGORY_SLUGS = new Set(["real-exam", "weekly-quiz", "monthly-quiz"]);
+const STUDENT_HIDDEN_CATEGORY_SLUGS = new Set(["real-exam", "weekly-quiz", "monthly-quiz", "grade-6", "grade-8", "coc"]);
 
 export function isStudentFacingCategory(slugOrName: string | null | undefined): boolean {
   const key = String(slugOrName ?? "").toLowerCase().trim();

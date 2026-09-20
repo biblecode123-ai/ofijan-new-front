@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { HomepageViewModel } from "../lib/homeTypes";
+import type { HomeExam } from "../lib/homeTypes";
 import HomeMostAttempted from "./HomeMostAttempted";
 
 interface HomeInteractiveProps {
-  data: HomepageViewModel;
+  /** Already ranked and sliced server-side — only these cross the client boundary. */
+  exams: HomeExam[];
   departmentsView: ReactNode;
   modeCards?: ReactNode;
 }
@@ -16,7 +17,7 @@ interface HomeInteractiveProps {
  * without waiting on the homepage data fetch.
  */
 export default function HomeInteractive({
-  data,
+  exams,
   departmentsView,
   modeCards,
 }: HomeInteractiveProps) {
@@ -25,7 +26,7 @@ export default function HomeInteractive({
       {/* Sections */}
       <div className="w-full mt-2 sm:mt-4 md:mt-8 px-2 sm:px-4 md:px-6 lg:px-8 relative z-10">
         <div key="most-attempted">
-          <HomeMostAttempted exams={data.exams} />
+          <HomeMostAttempted exams={exams} />
         </div>
         <div key="departments">{departmentsView}</div>
         {modeCards && <div key="modes">{modeCards}</div>}

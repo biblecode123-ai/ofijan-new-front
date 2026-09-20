@@ -6,15 +6,19 @@
  */
 
 import { useState } from "react";
-import { Send, ShieldCheck, ShieldAlert, Lock } from "lucide-react";
+import { Send, ShieldCheck, ShieldAlert, Lock, Bell, BellOff } from "lucide-react";
 import TelegramLoginButton from "./TelegramLoginButton";
 import { authAPI } from "../../lib/apiClient";
 import type { TelegramIdentity } from "../../lib/apiTypes";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface TelegramLinkCardProps {
   /** Current Telegram identity, or null when nothing is linked. */
   telegram: TelegramIdentity | null;
-  /** Refresh the session user after a successful link/unlink. */
+  /** Whether new question notifications are enabled. */
+  notificationsEnabled?: boolean;
+  /** Refresh the session user after a successful link/unlink/toggle. */
   onLinked: () => void;
   /**
    * Whether disconnecting is currently allowed — mirrors the backend guard:
@@ -30,6 +34,7 @@ interface TelegramLinkCardProps {
 
 export default function TelegramLinkCard({
   telegram,
+  notificationsEnabled = false,
   onLinked,
   canUnlink,
   onRequestSetPassword,
@@ -63,6 +68,19 @@ export default function TelegramLinkCard({
     }
   };
 
+  const handleToggleNotifications = async (enabled: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await authAPI.updateNotificationPreference({ telegram_new_question: enabled });
+      onLinked();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to update notification preference.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
       <h3 className="font-bold text-black flex items-center gap-2 mb-2">
@@ -81,6 +99,19 @@ export default function TelegramLinkCard({
               </span>
             </span>
           </p>
+
+          <div className="flex items-center justify-between mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100">
+            <div className="flex items-center gap-2">
+                {notificationsEnabled ? <Bell className="w-4 h-4 text-sky-600" /> : <BellOff className="w-4 h-4 text-gray-400" />}
+                <Label className="text-sm font-medium text-gray-700">New Question Notifications</Label>
+            </div>
+            <Switch 
+                checked={notificationsEnabled} 
+                onCheckedChange={handleToggleNotifications}
+                disabled={busy}
+            />
+          </div>
+
           {canUnlink === false ? (
             <>
               <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">

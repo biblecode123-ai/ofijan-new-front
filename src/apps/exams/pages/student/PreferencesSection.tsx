@@ -14,10 +14,10 @@ export default function PreferencesSection({
   onToggle,
 }: PreferencesSectionProps) {
   return (
-    <div>
-      <label className="block text-sm font-medium text-black mb-2">
+    <fieldset className="border-0 p-0 m-0">
+      <legend className="block text-sm font-medium text-black mb-2 p-0">
         Exam Category Preferences
-      </label>
+      </legend>
       <p className="text-xs text-gray-500 mb-3">
         Select the exam categories you're interested in. You'll receive
         notifications about new content in these categories. Choosing
@@ -50,6 +50,6 @@ export default function PreferencesSection({
       <p className="text-xs text-primary mt-2">
         <strong>{preferredCategories.length}</strong> categories selected
       </p>
-    </div>
+    </fieldset>
   );
 }

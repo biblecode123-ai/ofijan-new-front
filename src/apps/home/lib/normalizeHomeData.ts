@@ -322,33 +322,43 @@ export function normalizeHomepage(
 
         }))
 
-      : [];
-
-
-
-  const departments: HomeDepartment[] = (index.departments as Record<string, unknown>[]).map(
-
-    (item) => ({
-
-      id: item.id as string | number,
-
-      name: String(item.name),
-
-      college: item.college as HomeDepartment["college"],
-
-      exams_count: Number(item.exams_count || 0),
-
-      category_id: item.category_id as string | number | undefined,
-
-      exam_category_id: item.exam_category_id as string | number | undefined,
-
-      category_slug: item.category_slug as string | undefined,
-
-      exams: item.exams as HomeDepartment["exams"],
-
-    }),
-
-  );
+      : [];  // Departments are serialized into the RSC payload, so only the fields the
+  // UI actually renders may cross that boundary. `/dept-list` nests FULL raw
+  // exam objects under each department (previously shipped wholesale — ~96
+  // full backend rows inflating the home HTML); the grid only ever needed the
+  // exam count and one category name, so both are precomputed here.
+  const departments: HomeDepartment[] = (index.departments as Record<string, unknown>[])
+    .map((item) => {
+      const nestedExams = Array.isArray(item.exams) ? (item.exams as Record<string, unknown>[]) : [];
+      const categoryFallback = (() => {
+        for (const exam of nestedExams) {
+          const raw = exam.category;
+          if (typeof raw === "string" && raw) return raw;
+          if (raw && typeof raw === "object") {
+            const name = (raw as { name?: unknown }).name ?? (raw as { category_name?: unknown }).category_name;
+            if (name != null && String(name).trim() !== "") return String(name);
+          }
+        }
+        return null;
+      })();
+      const collegeRaw = item.college as { name?: unknown } | null | undefined;
+      return {
+        id: item.id as string | number,
+        name: String(item.name),
+        // The grid only searches by college name — timestamps/abbreviation stay server-side.
+        college:
+          collegeRaw && typeof collegeRaw === "object"
+            ? { name: String(collegeRaw.name ?? "") || undefined }
+            : undefined,
+        exams_count: Math.max(Number(item.exams_count || 0), nestedExams.length),
+        category_id: item.category_id as string | number | undefined,
+        exam_category_id: item.exam_category_id as string | number | undefined,
+        category_slug: item.category_slug as string | undefined,
+        category_name: categoryFallback,
+      };
+    })
+    // Dead links (0 exams) never rendered — HomeDepartmentsGrid filters them.
+    .filter((dept) => dept.exams_count > 0);
 
 
 

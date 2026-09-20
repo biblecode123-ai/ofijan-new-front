@@ -120,7 +120,9 @@ export interface HomeDepartment {
 
   category_slug?: string;
 
-  exams?: HomeExam[];
+  /** Precomputed from the department's exams so raw exam objects never cross the RSC boundary. */
+
+  category_name: string | null;
 
 }
 

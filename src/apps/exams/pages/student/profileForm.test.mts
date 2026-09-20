@@ -6,6 +6,7 @@ import {
   validateProfileForm,
   normalizePreferredCategories,
   resolveSaveError,
+  type ProfileField,
 } from "./profileForm.ts";
 
 const base = { name: "Abebe Kebede", email: "abebe@example.com", phone: "", telegramId: "" };
@@ -13,7 +14,7 @@ const base = { name: "Abebe Kebede", email: "abebe@example.com", phone: "", tele
 describe("validateProfileForm", () => {
   describe("per-field table", () => {
     // [case, input override, expected error field, expected error fragment]
-    const table: [string, Partial<typeof base>, string | null, string][] = [
+    const table: [string, Partial<typeof base>, ProfileField | null, string][] = [
       ["valid baseline", {}, null, ""],
       ["name collapses double spaces", { name: "  Abebe   Kebede  " }, null, ""],
       ["empty name required", { name: "   " }, "name", "required"],

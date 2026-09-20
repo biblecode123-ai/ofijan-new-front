@@ -23,32 +23,12 @@ const HIDDEN_CATEGORY_NAMES = new Set(["coc", "real exam"]);
 
 function isHiddenCategory(name: string | null | undefined): boolean {
   return HIDDEN_CATEGORY_NAMES.has(String(name || "").trim().toLowerCase());
-}
-
-/** Resolve the exam category name a department belongs to (by id, then via its exams). */
+}/** Resolve the exam category name a department belongs to (by id, then precomputed fallback). */
 function resolveCategoryName(
   dept: HomeDepartment,
   categories: HomeCategory[],
 ): string | null {
-  // 1) Direct match on the department's category id
-  const catId = dept.exam_category_id ?? dept.category_id;
-  if (catId != null) {
-    const found = categories.find((c) => String(c.id) === String(catId));
-    if (found?.name) return found.name;
-  }
-  // 2) Fall back to a category name embedded in the department's exams
-  for (const exam of dept.exams ?? []) {
-    const raw = (exam as unknown as { category?: unknown }).category;
-    if (typeof raw === "string" && raw) return raw;
-    if (raw && typeof raw === "object") {
-      const name =
-        (raw as { name?: string }).name ||
-        (raw as { category_name?: string }).category_name;
-      if (name) return name;
-    }
-  }
-  return null;
-}
+  // 1) Direct match on the department's category id  const catId = dept.exam_category_id ?? dept.category_id;  if (catId != null) {    const found = categories.find((c) => String(c.id) === String(catId));    if (found?.name) return found.name;  }  // 2) Precomputed fallback extracted server-side from the department's exams  return dept.category_name;}
 
 export default function HomeDepartmentsGrid({
   departments,
@@ -66,16 +46,15 @@ export default function HomeDepartmentsGrid({
   // Real Exam are hidden by name so the runtime list can't re-add them.
   const { categories: runtimeCategories } = useExamCategories();
 
-  // Only departments that actually have exams, ranked by exam activity: the
-  // backend exposes no per-department attempt counts publicly, so the number
-  // of published exams is the closest proxy. Empty departments (0 exams)
-  // would be dead links to an empty page, so they never render.
+  // Departments arrive pre-filtered to exam-bearing ones; rank by exam count
+  // (the backend exposes no per-department attempt counts publicly). Empty
+  // departments (0 exams) would be dead links, so they never render.
   const ranked = useMemo(() => {
     return [...departments]
-      .filter((dept) => (dept.exams?.length || 0) > 0)
+      .filter((dept) => dept.exams_count > 0)
       .sort(
         (a, b) =>
-          (b.exams?.length || 0) - (a.exams?.length || 0) ||
+          b.exams_count - a.exams_count ||
           String(a.name || "").localeCompare(String(b.name || "")),
       )
       .map((dept) => ({ dept, categoryName: resolveCategoryName(dept, categories) }));

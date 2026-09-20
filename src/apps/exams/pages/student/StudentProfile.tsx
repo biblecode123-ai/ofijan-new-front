@@ -49,7 +49,14 @@ export default function StudentProfile() {
     allCategories, departments, departmentsLoading, universities,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit, saveSuccess, saveError,
+    fieldErrors, clearFieldError, isSaving, isDirty, beginEdit, cancelEdit,
   } = useStudentData();
+
+  /** Enter edit mode: snapshot the current (saved) form so Cancel can restore it. */
+  const openEditor = () => {
+    beginEdit();
+    setIsEditing(true);
+  };
 
   // Refresh the auth session after a successful profile save so the
   // department/university show up everywhere immediately (e.g. the
@@ -99,7 +106,7 @@ export default function StudentProfile() {
       // Microtask deferral keeps setState out of the synchronous effect path.
       await Promise.resolve();
       if (cancelled) return;
-      setIsEditing(true);
+      openEditor();
 
       requestAnimationFrame(() => {
         departmentSelectRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -201,7 +208,7 @@ export default function StudentProfile() {
             </div>
             {!isEditing && (
               <button
-                onClick={() => setIsEditing(true)}
+                onClick={openEditor}
                 className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition"
               >
                 <Edit2 className="w-4 h-4" />
@@ -213,12 +220,12 @@ export default function StudentProfile() {
           <PendingPaymentBanner refreshKey={pendingRetryKey} onPendingChange={setPendingPayment} className="mx-4" />
 
           {saveSuccess && (
-            <div className="mx-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm font-medium">
+            <div role="status" className="mx-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm font-medium">
               ✓ Profile updated successfully!
             </div>
           )}
           {saveError && (
-            <div className="mx-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm font-medium">
+            <div role="alert" className="mx-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm font-medium">
               {saveError}
             </div>
           )}
@@ -227,7 +234,7 @@ export default function StudentProfile() {
             <StaleUniversityBanner
               onDismiss={() => setUnivReselectDismissed(true)}
               onReselect={() => {
-                setIsEditing(true);
+                openEditor();
                 requestAnimationFrame(() => {
                   universitySelectRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                   universitySelectRef.current?.focus();
@@ -250,6 +257,8 @@ export default function StudentProfile() {
                     }}
                     setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
                     isEditing={isEditing}
+                    errors={fieldErrors}
+                    onClearError={clearFieldError}
                   />
                   <div className="mt-4">
                     <PreferencesSection
@@ -280,21 +289,42 @@ export default function StudentProfile() {
                 </div>
 
                 {isEditing && (
-                  <div className="flex gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditing(false)}
-                      className="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-black rounded-lg font-semibold transition"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="flex-1 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
-                    >
-                      <Save className="w-5 h-5" />
-                      Save Changes
-                    </button>
+                  <div className="flex flex-col gap-3">
+                    {isDirty && (
+                      <p className="text-xs text-gray-500 text-center" aria-live="polite">
+                        You have unsaved changes
+                      </p>
+                    )}
+                    <div className="flex gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cancelEdit();
+                          setIsEditing(false);
+                        }}
+                        disabled={isSaving}
+                        className="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-black rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="flex-1 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {isSaving ? (
+                          <>
+                            <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden="true" />
+                            Saving…
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-5 h-5" />
+                            Save Changes
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 )}
               </form>
@@ -374,6 +404,7 @@ export default function StudentProfile() {
               />
               <TelegramLinkCard
                 telegram={user?.telegram ?? null}
+                notificationsEnabled={user?.telegram_new_question_notifications_enabled ?? false}
                 onLinked={() => void refreshUser()}
                 canUnlink={user?.has_password !== false || user?.google_linked === true}
                 onRequestSetPassword={() => setIsSetPasswordModalOpen(true)}
