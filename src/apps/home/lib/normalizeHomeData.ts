@@ -1,4 +1,5 @@
 import type { IndexData } from "@shared/lib/indexData";
+import { isStudentFacingCategory } from "@shared/lib/examCategories";
 import type {
   CategoryIconKey,
   HomeCategory,
@@ -267,11 +268,7 @@ export function mapPlatformStats(raw?: PlatformStatsPayload | null): HomepageSta
 
   };
 
-}
-
-
-
-export function filterCategoriesForDisplay(
+}export function filterCategoriesForDisplay(
 
   categories: HomeCategory[],
 
@@ -279,8 +276,9 @@ export function filterCategoriesForDisplay(
 
 ): HomeCategory[] {
 
-  // Return all categories without filtering
-  return categories;
+  // Hide admin/non-student categories (Grade 6/8, COC, Real Exam, weekly/
+  // monthly quiz) — same shared visibility rule as every other surface.
+  return categories.filter((c) => isStudentFacingCategory(c.slug || c.name));
 
 }
 
@@ -300,7 +298,9 @@ export function normalizeHomepage(
 
   let categories = enrichCategoriesWithExams(mapRawCategories(index.categories), exams);
 
-  // No filtering - return all categories
+  // Hide admin/non-student categories (Grade 6/8, COC, Real Exam, …) from
+  // the homepage grid — the shared student-visibility rule.
+  categories = filterCategoriesForDisplay(categories, isPremium);
 
 
 
