@@ -3,6 +3,63 @@ import { API_BASE_URL } from '@shared/lib/config';
 
 const BASE_URL = API_BASE_URL;
 
+/**
+ * Field allowlist for exams crossing into the browser.
+ *
+ * The backend's exams relation serializes every column (timestamps,
+ * deleted_at, real_exam_settings JSON, password hashes are hidden server-side
+ * but the rest is dead weight) — while the client reads only the fields the
+ * shared mapRawExams() consumes. Whitelisting here keeps the RSC/fetch
+ * payload small and the API contract explicit.
+ */
+function slimExam(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    id: raw.id,
+    exam_title: raw.exam_title ?? raw.name ?? null,
+    academic_year: raw.academic_year ?? null,
+    year: raw.year ?? null,
+    is_premium: raw.is_premium ?? raw.isPremium ?? false,
+    audience: raw.audience ?? null,
+    questions_count: raw.questions_count ?? raw.question_count ?? null,
+    total_time: raw.total_time ?? null,
+    department_id: raw.department_id ?? raw.department?.id ?? null,
+    department: raw.department ? { id: raw.department.id, name: raw.department.name } : undefined,
+    category_id: raw.category_id ?? raw.category?.id ?? null,
+    category: raw.category ? { id: raw.category.id, name: raw.category.name } : undefined,
+  };
+}
+
+/** Field allowlist for department objects crossing into the browser. */
+function slimDepartment(raw: any): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const college = raw.college
+    ? {
+        id: raw.college.id,
+        name: raw.college.name,
+        abbreviation: raw.college.abbreviation ?? null,
+      }
+    : null;
+  const category = raw.examCategory ?? raw.exam_category ?? null;
+  const exams = Array.isArray(raw.exams)
+    ? raw.exams.map(slimExam).filter(Boolean)
+    : undefined;
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    abbreviation: raw.abbreviation ?? null,
+    college,
+    exam_category_id: raw.exam_category_id ?? category?.id ?? raw.category_id ?? null,
+    category_id: raw.category_id ?? raw.exam_category_id ?? null,
+    exam_category: category ? { id: category.id, name: category.name, slug: category.slug ?? null } : null,
+    exams_count: raw.exams_count ?? (exams ? exams.length : undefined),
+    questions_count: raw.questions_count ?? null,
+    materials_count: raw.materials_count ?? null,
+    ...(exams ? { exams } : {}),
+  };
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -55,7 +112,7 @@ export async function GET(request: NextRequest) {
               : null;
 
             if (department) {
-              return NextResponse.json({ data: department });
+              return NextResponse.json({ data: slimDepartment(department) });
             }
           }
         } catch { /* fall through */ }
@@ -77,7 +134,7 @@ export async function GET(request: NextRequest) {
               return String(examDeptId) === String(id);
             });
             if (matchingExam?.department) {
-              return NextResponse.json({ data: matchingExam.department });
+              return NextResponse.json({ data: slimDepartment(matchingExam.department) });
             }
           }
         } catch { /* ignore */ }
@@ -86,7 +143,7 @@ export async function GET(request: NextRequest) {
       }
 
       const data = await response.json();
-      return NextResponse.json({ data: data.data || data });
+      return NextResponse.json({ data: slimDepartment(data.data || data) });
     } else {
       // Fetch department list (server-side filtered + paginated).
       // The backend /dept-list endpoint ignores page/per_page params and
@@ -142,11 +199,12 @@ export async function GET(request: NextRequest) {
       const perPageRaw = searchParams.get('per_page');
       if (perPageRaw === null) {
         // Backward compatible: no per_page → return the full (filtered) list.
+        const slimList = departments.map(slimDepartment);
         return NextResponse.json({
-          data: departments,
+          data: slimList,
           pagination: {
-            total: departments.length,
-            per_page: departments.length,
+            total: slimList.length,
+            per_page: slimList.length,
             current_page: 1,
             last_page: 1,
           },
@@ -162,7 +220,7 @@ export async function GET(request: NextRequest) {
       const pageItems = departments.slice(start, start + perPage);
 
       return NextResponse.json({
-        data: pageItems,
+        data: pageItems.map(slimDepartment),
         pagination: {
           total,
           per_page: perPage,
