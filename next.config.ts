@@ -16,6 +16,39 @@ const nextConfig: NextConfig = {
     { source: "/exams/job-exams", destination: "/exams/job-exam", permanent: true },
     { source: "/exit-exams", destination: "/exams/exit-exam", permanent: true },
     { source: "/job-exams", destination: "/exams/job-exam", permanent: true },
+    
+    // SEO Preservation - Static Pages
+    { source: "/about-us", destination: "/about", permanent: true },
+    { source: "/termsofservice", destination: "/terms", permanent: true },
+    { source: "/terms-of-service", destination: "/terms", permanent: true },
+    { source: "/home", destination: "/", permanent: true },
+    
+    // SEO Preservation - Exam Categories
+    { source: "/CoC", destination: "/exams/coc", permanent: true },
+    { source: "/Grade12", destination: "/exams/grade-12", permanent: true },
+    { source: "/Grade8", destination: "/exams/grade-8", permanent: true },
+    { source: "/Grade6", destination: "/exams/grade-6", permanent: true },
+    { source: "/ngat", destination: "/exams/gat", permanent: true },
+    { source: "/ExitExam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/Exit_Exam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/2015_exit_pdfs", destination: "/exams/exit-exam", permanent: true },
+    { source: "/model-exam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/2015MosheExitExam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/easyexam", destination: "/exams", permanent: true },
+    { source: "/ofijan_model_exams", destination: "/exams", permanent: true },
+    
+    // SEO Preservation - Blogs and Dashboard
+    { source: "/ofijan_blogs", destination: "/blog", permanent: true },
+    { source: "/dashboard", destination: "/student/dashboard", permanent: true },
+    { source: "/Login", destination: "/login", permanent: true },
+    { source: "/signup", destination: "/register", permanent: true },
+    { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
+    
+    // SEO Preservation - Dynamic Routes
+    { source: "/exit/:id", destination: "/exam/:id", permanent: true },
+    { source: "/exam/details/:examId", destination: "/exam/:examId", permanent: true },
+    { source: "/blog/:category/:title", destination: "/blog/:category/:title", permanent: true },
+    { source: "/blog/:category/:title/full", destination: "/blog/:category/:title", permanent: true }
   ],
   headers: async () => [
     {
