@@ -77,9 +77,11 @@ export default function LoginPage() {
 
   // Redirect immediately if already logged in
   useEffect(() => {
-    if (auth?.user && !authLoading && !isLoggingIn) {
+    // console.log("LoginPage: Effect check", { user: !!auth?.user, isLoggedIn: auth?.isLoggedIn, loading: authLoading, loggingIn: isLoggingIn, pathname: typeof window !== 'undefined' ? window.location.pathname : 'server' });
+    if (auth?.user && auth?.isLoggedIn && !authLoading && !isLoggingIn) {
       // Always redirect based on premium status, ignore URL redirect parameter
       const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
+      // console.log("LoginPage: Redirecting to", targetPath);
       router.replace(targetPath);
     }
   }, [auth, router, authLoading, defaultDashboard, isLoggingIn]);
@@ -277,7 +279,7 @@ export default function LoginPage() {
   };
 
   // Don't render anything while checking auth state
-  if (auth?.user) {
+  if (auth?.user && !authLoading) {
     return null;
   }
 
@@ -349,9 +351,10 @@ export default function LoginPage() {
         </div>
 
         {/* --- RIGHT PANEL: The Login Card with enhanced design - optimized for 14-inch screens --- */}
-        <div className="bg-white md:rounded-2xl lg:rounded-2xl pl-4 pr-4 md:pl-6 md:pr-8 lg:pl-10 lg:pr-12 pt-3 md:pt-4 lg:pt-6 pb-3 border border-line w-full max-w-md md:max-w-lg lg:max-w-none mx-auto">
+        {/* Card: soft violet-tinted lift so it sits on the mist canvas (same shadow language as app cards) */}
+        <div className="bg-white md:rounded-2xl lg:rounded-2xl pl-4 pr-4 md:pl-6 md:pr-8 lg:pl-10 lg:pr-12 py-6 md:py-8 lg:py-9 border border-line shadow-[0_1px_2px_rgba(33,28,70,0.04),0_12px_32px_-12px_rgba(89,79,182,0.14)] w-full max-w-md md:max-w-lg lg:max-w-none mx-auto">
 
-          <div className="text-center mb-3 md:mb-4">
+          <div className="text-center mb-5 md:mb-6">
             {/* Mobile: Show logo and welcome text */}
             <div className="md:hidden flex flex-col items-center gap-3 mb-4">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-white border border-line">
@@ -401,7 +404,7 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
+                  className="w-full pl-10 pr-3 py-3 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm [&:-webkit-autofill]:[box-shadow:inset_0_0_0_9999px_#f6f5fb] [&:-webkit-autofill]:[-webkit-text-fill-color:#211c46]"
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
@@ -425,7 +428,7 @@ export default function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
+                  className="w-full pl-10 pr-10 py-3 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm [&:-webkit-autofill]:[box-shadow:inset_0_0_0_9999px_#f6f5fb] [&:-webkit-autofill]:[-webkit-text-fill-color:#211c46]"
                   placeholder="••••••••"
                   required
                   autoComplete="current-password"
@@ -451,7 +454,7 @@ export default function LoginPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <div className="w-4 h-4 border-2 border-line rounded-md bg-white peer-checked:bg-primary peer-checked:border-primary transition-all" />
+                  <div className="w-4 h-4 border-2 border-line rounded-md bg-mist peer-checked:bg-primary peer-checked:border-primary transition-all" />
                   <CheckCircle className="absolute inset-0 w-4 h-4 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
                 </div>
                 <span className="text-xs text-ink-soft">Remember me</span>
@@ -461,7 +464,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading || !email || !password}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all active:scale-[0.99]"
             >
               {isLoading ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -486,7 +489,7 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isGoogleLoading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white border border-line hover:border-primary/40 text-ink rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-white border border-line hover:border-primary/40 hover:bg-mist text-ink rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.99]"
             >
               {isGoogleLoading ? (
                 <div className="w-4 h-4 border-2 border-line border-t-primary rounded-full animate-spin" />
@@ -518,7 +521,7 @@ export default function LoginPage() {
             )}
           </form>
 
-          <div className="mt-3 pt-3 border-t border-line">
+          <div className="mt-5 pt-4 border-t border-line">
             <p className="text-center text-xs text-ink-soft">
               Don&apos;t have an account?{' '}
               <Link href="/register" className="text-primary font-semibold hover:text-primary-dark transition-colors">

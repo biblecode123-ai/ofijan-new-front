@@ -1,20 +1,29 @@
 "use client";
 
 /**
- * Telegram link/unlink card for the profile page (Phase 12.4).
+ * Telegram link/unlink card for the profile page.
  * Uses the SAME widget component as login — one mechanism, two flows.
+ *
+ * The notification toggle is presentation only: the preference lives
+ * server-side (PATCH /telegram/notification-preference) and is enforced at
+ * send time. The card reads the authoritative state from the backend on
+ * mount/identity change, falling back to the prop until the fetch lands.
  */
 
-import { useState } from "react";
-import { Send, ShieldCheck, ShieldAlert, Lock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Send, ShieldCheck, ShieldAlert, Lock, Bell, BellOff } from "lucide-react";
 import TelegramLoginButton from "./TelegramLoginButton";
 import { authAPI } from "../../lib/apiClient";
 import type { TelegramIdentity } from "../../lib/apiTypes";
+import { Switch } from "../ui/switch";
+import { Label } from "../ui/label";
 
 interface TelegramLinkCardProps {
   /** Current Telegram identity, or null when nothing is linked. */
   telegram: TelegramIdentity | null;
-  /** Refresh the session user after a successful link/unlink. */
+  /** Initial/fallback notification state until the backend answers. */
+  notificationsEnabled?: boolean;
+  /** Refresh the session user after a successful link/unlink/toggle. */
   onLinked: () => void;
   /**
    * Whether disconnecting is currently allowed — mirrors the backend guard:
@@ -30,12 +39,33 @@ interface TelegramLinkCardProps {
 
 export default function TelegramLinkCard({
   telegram,
+  notificationsEnabled = false,
   onLinked,
   canUnlink,
   onRequestSetPassword,
 }: TelegramLinkCardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [optIn, setOptIn] = useState(notificationsEnabled);
+
+  // Authoritative preference state from the backend. Re-fetched when the
+  // linked identity changes (link/unlink/refreshUser) so an updated session
+  // user always converges on the server value.
+  useEffect(() => {
+    let cancelled = false;
+    authAPI
+      .getTelegramNotificationPreference()
+      .then((pref) => {
+        if (!cancelled) setOptIn(Boolean(pref.new_question_opt_in));
+      })
+      .catch(() => {
+        // Unreachable/401: keep the prop-derived value; the toggle still
+        // renders, and any real change attempt surfaces the error inline.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [telegram]);
 
   const handleLink = async (payload: Record<string, string>) => {
     setBusy(true);
@@ -63,6 +93,20 @@ export default function TelegramLinkCard({
     }
   };
 
+  const handleToggleNotifications = async (enabled: boolean) => {
+    const previous = optIn;
+    setOptIn(enabled); // optimistic; reverted below if the API rejects
+    setError(null);
+    try {
+      const updated = await authAPI.updateTelegramNotificationPreference(enabled);
+      setOptIn(Boolean(updated.new_question_opt_in));
+      onLinked();
+    } catch (e) {
+      setOptIn(previous);
+      setError(e instanceof Error ? e.message : "Failed to update notification preference.");
+    }
+  };
+
   return (
     <div className="bg-card-bg rounded-xl p-6 border border-gray-200">
       <h3 className="font-bold text-black flex items-center gap-2 mb-2">
@@ -81,6 +125,20 @@ export default function TelegramLinkCard({
               </span>
             </span>
           </p>
+
+          <div className="flex items-center justify-between mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100">
+            <div className="flex items-center gap-2">
+              {optIn ? <Bell className="w-4 h-4 text-sky-600" /> : <BellOff className="w-4 h-4 text-gray-400" />}
+              <Label className="text-sm font-medium text-gray-700">New Question Notifications</Label>
+            </div>
+            <Switch
+              checked={optIn}
+              onCheckedChange={handleToggleNotifications}
+              disabled={busy}
+              aria-label="Toggle new question notifications"
+            />
+          </div>
+
           {canUnlink === false ? (
             <>
               <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">

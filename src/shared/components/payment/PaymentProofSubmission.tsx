@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Upload, X, Check, AlertCircle, Clock, Loader2 } from "lucide-react";
+import OptimizedImage from "@/shared/components/OptimizedImage";
 import { Plan, PaymentAccount } from "@/shared/lib/apiTypes";
 import { paymentApi } from "@shared/lib/apiClient";
 import { usePaymentUploadGate } from "@/shared/hooks/usePaymentUploadGate";
@@ -291,7 +292,7 @@ export default function PaymentProofSubmission({
             </div>
           ) : (
             <div className="relative">
-              <img
+              <OptimizedImage
                 src={preview}
                 alt="Payment screenshot preview"
                 className="w-full max-h-64 object-contain rounded-lg border border-gray-300"

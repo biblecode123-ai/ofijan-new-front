@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { API_BASE_URL } from "@shared/lib/config";
+import { API_BASE_URL_WITH_VERSION } from "@shared/lib/config";
 import { clientIp, isRateLimited, recordFailure } from "@shared/lib/rateLimit";
 
-const OFIJAN_API_BASE = API_BASE_URL;
+const OFIJAN_API_BASE = API_BASE_URL_WITH_VERSION;
 
 /**
  * Proxy for POST /reset-password (the form the emailed link lands on).

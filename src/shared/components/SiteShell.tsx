@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 import ProfileSetupBanner from "./ProfileSetupBanner";
-import EmailVerificationBanner from "./auth/EmailVerificationBanner";
 import PasswordNudgeBanner from "./auth/PasswordNudgeBanner";
 import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
@@ -33,7 +32,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
       {showMarketingChrome && <ProfileSetupBanner />}
-      {isLoggedIn && <EmailVerificationBanner />}
       {isLoggedIn && <PasswordNudgeBanner />}
       {isLoggedIn && <RealExamPopup />}
       {showMarketingChrome && <AdBanner position="top" />}

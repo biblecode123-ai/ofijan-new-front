@@ -84,6 +84,15 @@ interface Question {
   correct_answer?: string;
   explanation?: string;
   points: number;
+  /** Question-scoped instructions (optional, student-visible). */
+  instructions?: { id: number; content: string; type?: string; order_index?: number }[];
+  /** Passage this question is derived from (same object for every sibling question). */
+  passage?: {
+    id: number;
+    title?: string | null;
+    content: string;
+    instructions?: { id: number; content: string; type?: string; order_index?: number }[];
+  } | null;
 }
 
 interface Exam {
@@ -131,6 +140,8 @@ const StudyMode: React.FC = () => {
   const [answeredCount, setAnsweredCount] = useState(0);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [pendingComplete, setPendingComplete] = useState(false);
+  // Passage collapse state (undefined = expanded by default)
+  const [expandedPassages, setExpandedPassages] = useState<{ [key: number]: boolean }>({});
   /** Guest question cap + real total from the backend limit_info payload. */
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
@@ -457,6 +468,58 @@ const StudyMode: React.FC = () => {
 
         {/* Question */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          {/* Passage: rendered once above questions derived from it (collapsible,
+              since the same passage object accompanies every sibling question). */}
+          {currentQuestion?.passage && currentQuestion.passage.content && (
+            <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl overflow-hidden">
+              <button
+                onClick={() =>
+                  setExpandedPassages((prev) => ({
+                    ...prev,
+                    [currentQuestion.passage!.id]: prev[currentQuestion.passage!.id] === false ? true : false,
+                  }))
+                }
+                className="w-full flex items-center justify-between px-5 py-3 text-left"
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+                  <BookOpen className="w-4 h-4" />
+                  {currentQuestion.passage.title ? `Passage: ${currentQuestion.passage.title}` : 'Passage'}
+                </span>
+                <span className="text-xs font-medium text-amber-700">
+                  {expandedPassages[currentQuestion.passage.id] !== false ? 'Hide passage' : 'Show passage'}
+                </span>
+              </button>
+              {expandedPassages[currentQuestion.passage.id] !== false && (
+                <div className="px-5 pb-4 space-y-3">
+                  {(currentQuestion.passage.instructions ?? [])
+                    .filter((i) => i && i.content && i.content.trim())
+                    .map((i) => (
+                      <div key={`pi-${i.id}`} className="text-sm font-medium text-amber-900">
+                        <MathText>{i.content}</MathText>
+                      </div>
+                    ))}
+                  <MathText as="div" className="text-gray-800 leading-relaxed whitespace-pre-wrap">
+                    {currentQuestion.passage.content}
+                    </MathText>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Universal instructions: only what's actually defined for this question. */}
+          {(currentQuestion?.instructions ?? []).filter((i) => i.content.trim()).length > 0 && (
+            <div className="mb-5 rounded-lg border border-blue-100 bg-blue-50 p-4 space-y-2">
+              {(currentQuestion?.instructions ?? [])
+                .filter((i) => i.content.trim())
+                .map((i) => (
+                  <div key={i.id} className="flex gap-2 text-sm text-blue-900">
+                    <BookOpen className="w-4 h-4 mt-0.5 shrink-0" />
+                    <MathText>{i.content}</MathText>
+                  </div>
+                ))}
+            </div>
+          )}
+
           <div className="mb-6">
             <div className="flex items-start gap-3 mb-4">
               <div className="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center font-semibold">

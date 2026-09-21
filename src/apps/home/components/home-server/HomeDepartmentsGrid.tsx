@@ -16,30 +16,19 @@ const CATEGORY_TABS: { id: number; name: string }[] = [...EXAM_CATEGORY_LIST].so
   (a, b) => a.name.localeCompare(b.name),
 );
 
-/** Resolve the exam category name a department belongs to (by id, then via its exams). */
+/** Categories that must never appear as tabs on the home departments grid.
+ * COC and Real Exam are not department-scoped offerings yet; the Quiz tab is
+ * handled separately below (it renders the quiz section, not departments). */
+const HIDDEN_CATEGORY_NAMES = new Set(["coc", "real exam"]);
+
+function isHiddenCategory(name: string | null | undefined): boolean {
+  return HIDDEN_CATEGORY_NAMES.has(String(name || "").trim().toLowerCase());
+}/** Resolve the exam category name a department belongs to (by id, then precomputed fallback). */
 function resolveCategoryName(
   dept: HomeDepartment,
   categories: HomeCategory[],
 ): string | null {
-  // 1) Direct match on the department's category id
-  const catId = dept.exam_category_id ?? dept.category_id;
-  if (catId != null) {
-    const found = categories.find((c) => String(c.id) === String(catId));
-    if (found?.name) return found.name;
-  }
-  // 2) Fall back to a category name embedded in the department's exams
-  for (const exam of dept.exams ?? []) {
-    const raw = (exam as unknown as { category?: unknown }).category;
-    if (typeof raw === "string" && raw) return raw;
-    if (raw && typeof raw === "object") {
-      const name =
-        (raw as { name?: string }).name ||
-        (raw as { category_name?: string }).category_name;
-      if (name) return name;
-    }
-  }
-  return null;
-}
+  // 1) Direct match on the department's category id  const catId = dept.exam_category_id ?? dept.category_id;  if (catId != null) {    const found = categories.find((c) => String(c.id) === String(catId));    if (found?.name) return found.name;  }  // 2) Precomputed fallback extracted server-side from the department's exams  return dept.category_name;}
 
 export default function HomeDepartmentsGrid({
   departments,
@@ -53,25 +42,29 @@ export default function HomeDepartmentsGrid({
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
 
   // Tabs come from the runtime /exam-categories API (new backend categories
-  // appear without a code change), falling back to the bundled list.
+  // appear without a code change), falling back to the bundled list. COC and
+  // Real Exam are hidden by name so the runtime list can't re-add them.
   const { categories: runtimeCategories } = useExamCategories();
 
-  // Rank by exam activity: the backend exposes no per-department attempt
-  // counts publicly, so the number of published exams is the closest proxy.
+  // Departments arrive pre-filtered to exam-bearing ones; rank by exam count
+  // (the backend exposes no per-department attempt counts publicly). Empty
+  // departments (0 exams) would be dead links, so they never render.
   const ranked = useMemo(() => {
     return [...departments]
+      .filter((dept) => dept.exams_count > 0)
       .sort(
         (a, b) =>
-          (b.exams?.length || 0) - (a.exams?.length || 0) ||
+          b.exams_count - a.exams_count ||
           String(a.name || "").localeCompare(String(b.name || "")),
       )
       .map((dept) => ({ dept, categoryName: resolveCategoryName(dept, categories) }));
   }, [departments, categories]);
 
-  const tabs: { id: number; name: string }[] =
+  const tabs: { id: number; name: string }[] = (
     runtimeCategories.length > 0
       ? runtimeCategories.map((c) => ({ id: c.id, name: c.name }))
-      : CATEGORY_TABS;
+      : CATEGORY_TABS
+  ).filter((t) => !isHiddenCategory(t.name));
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
   // The Quiz tab never filters departments — the quiz category holds quiz
@@ -131,7 +124,7 @@ export default function HomeDepartmentsGrid({
     return result;
   }, [totalPages, safePage]);
 
-  if (departments.length === 0) return null;
+  if (ranked.length === 0) return null;
 
   // QUIZ TAB: the quiz category is exam-scoped, not department-scoped. Render
   // the dedicated quiz section (quiz exams, gaming-mode entry) instead of the

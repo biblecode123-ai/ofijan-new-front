@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { API_BASE_URL } from "@shared/lib/config";
+import { API_BASE_URL_WITH_VERSION } from "@shared/lib/config";
 import { isRateLimited, recordFailure, clearAttempts, clientIp } from "@shared/lib/rateLimit";
 
-const OFIJAN_API_BASE = API_BASE_URL;
+const OFIJAN_API_BASE = API_BASE_URL_WITH_VERSION;
 
 export async function POST(request: Request) {
   try {

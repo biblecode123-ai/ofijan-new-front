@@ -3,6 +3,7 @@
 import { use } from "react";
 import { useSearchParams } from "next/navigation";
 import BlueprintTree from "@shared/components/student/blueprint/BlueprintTree";
+import StudentLayout from "@shared/components/StudentLayout";
 
 export default function StudentBlueprintDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -11,6 +12,7 @@ export default function StudentBlueprintDetailPage({ params }: { params: Promise
   const initialBlueprintId = searchParams.get("bp");
 
   return (
+    <StudentLayout>
     <main className="min-h-screen bg-gray-50">
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
@@ -51,5 +53,6 @@ export default function StudentBlueprintDetailPage({ params }: { params: Promise
         <BlueprintTree departmentId={id} initialBlueprintId={initialBlueprintId} />
       </div>
     </main>
+    </StudentLayout>
   );
 }

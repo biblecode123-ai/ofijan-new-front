@@ -7,15 +7,18 @@ import { Quote } from "lucide-react";
  * normalized in normalizeHomeData.ts). When the backend has no published
  * testimonials yet, the section shows an invitation to share one instead of
  * an empty grid.
+ *
+ * Responsive grid: 1 col mobile → 2 sm → 3 md → 4 xl.
+ * Cards use subtle shadows and refined quote styling.
  */
 export default function HomeTestimonials({ testimonials }: { testimonials: HomeTestimonial[] }) {
   return (
-    <div className="rounded-2xl p-6 sm:p-8 border border-line bg-white">
-      <div className="text-center mb-8">
+    <div className="rounded-2xl p-6 sm:p-8 border border-line bg-white shadow-sm">
+      <div className="text-center mb-8 sm:mb-10">
         <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink mb-2">
           What our students say
         </h2>
-        <p className="text-ink-soft max-w-2xl mx-auto">
+        <p className="text-ink-soft max-w-2xl mx-auto text-sm sm:text-base">
           Real stories from students who prepared for their exams on Ofijan.
         </p>
       </div>
@@ -39,13 +42,13 @@ export default function HomeTestimonials({ testimonials }: { testimonials: HomeT
           </a>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {testimonials.map((testimonial) => (
             <figure
               key={testimonial.id}
-              className="rounded-xl p-5 border border-line bg-mist flex flex-col"
+              className="rounded-xl p-5 border border-line bg-mist/60 flex flex-col shadow-sm hover:shadow-md hover:shadow-primary/6 transition-all duration-200"
             >
-              <div className="flex items-center gap-1 mb-3" aria-label={`Rated ${testimonial.rating} out of 5`}>
+              <div className="flex items-center gap-0.5 mb-3" aria-label={`Rated ${testimonial.rating} out of 5`}>
                 {Array.from({ length: 5 }, (_, i) => (
                   <span
                     key={i}

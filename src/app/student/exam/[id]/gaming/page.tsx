@@ -53,6 +53,29 @@ const GamingMode: React.FC = () => {
   const params = useParams();
   const router = useRouter();
   const examId = params.id as string;
+
+  /**
+   * A completed quiz blocks re-entry (backend QUIZ_ALREADY_COMPLETED /
+   * once-only quiz guard). Instead of dumping the student back on the exam
+   * list, send them to their existing attempt's result page — the same place
+   * the /quizzes list's "View Result" button lands.
+   */
+  const redirectToQuizResult = async () => {
+    try {
+      const attemptsRes = (await apiClient.student.getExamAttempts()) as any;
+      const attempts: any[] = attemptsRes?.data || attemptsRes || [];
+      const target = attempts
+        .filter((a) => Number(a.exam_id) === Number(examId) && a.status === 'completed')
+        .sort((a, b) => Number(b.id) - Number(a.id))[0];
+      if (target?.id) {
+        router.push(`/attempts/${target.id}/result`);
+        return;
+      }
+    } catch {
+      // No attempt found / fetch failed — fall through to the quiz list.
+    }
+    router.push('/quizzes');
+  };
   
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -132,6 +155,17 @@ const GamingMode: React.FC = () => {
             setPremiumLocked(true);
             return;
           }
+          // Quiz already completed (or once-only limit reached): route to the
+          // recorded attempt's result page, never start a fresh attempt.
+          if (attemptRes?.already_completed) {
+            const existingId = attemptRes?.existing_attempt?.id;
+            if (existingId) {
+              router.push(`/attempts/${existingId}/result`);
+            } else {
+              await redirectToQuizResult();
+            }
+            return;
+          }
           router.push('/student/exam');
         }
         
@@ -141,6 +175,12 @@ const GamingMode: React.FC = () => {
         const msg = (error as Error)?.message || '';
         if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg)) {
           setPremiumLocked(true);
+          return;
+        }
+        // Belt & suspenders: if the (fallback) start still surfaces the
+        // once-only/completed guard, land on the result page as well.
+        if (/already completed this quiz|only attempt this quiz once/i.test(msg)) {
+          await redirectToQuizResult();
           return;
         }
         router.push('/student/exam');

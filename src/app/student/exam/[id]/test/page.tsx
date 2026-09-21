@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, FileText, AlertCircle, CheckCircle, Lock } from 'lucide-react';
+import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -70,6 +70,7 @@ const TestMode: React.FC = () => {
     has_limit?: boolean;
   } | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showQuestionMap, setShowQuestionMap] = useState(true);
 
   useEffect(() => {
     const initializeExam = async () => {
@@ -292,9 +293,14 @@ const handleSubmitExam = async () => {
   const isGuestLimited = realTotalQuestions > questions.length;
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
+  const answeredCount = Object.keys(answers).length;
+
   return (
     <StudentLayout>
-      <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="flex gap-6">
+          {/* Main content area */}
+          <div className="flex-1 min-w-0">
         {/* Exam Header */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
@@ -407,7 +413,7 @@ const handleSubmitExam = async () => {
         </div>
 
         {/* Navigation */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mt-6">
           <button
             onClick={handlePreviousQuestion}
             disabled={currentQuestionIndex === 0}
@@ -468,7 +474,70 @@ const handleSubmitExam = async () => {
             </button>
           )}
         </div>
-      </div>
+          </div>{/* end main content */}
+
+          {/* Question Navigator Sidebar */}
+          <div className="hidden lg:block w-64 shrink-0">
+            <div className="bg-white rounded-xl shadow-sm p-4 sticky top-24">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-gray-700">Questions</h3>
+                <span className="text-xs text-gray-500">{answeredCount}/{questions.length}</span>
+              </div>
+
+              {/* Legend */}
+              <div className="flex gap-3 mb-3 text-xs text-gray-500">
+                <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-primary" /> Current</span>
+                <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-100 border border-green-300" /> Answered</span>
+                <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-gray-100 border border-gray-300" /> Empty</span>
+              </div>
+
+              <div className="grid grid-cols-5 gap-1.5">
+                {Array.from({ length: realTotalQuestions }, (_, index) => {
+                  const isLocked = isGuestLimited && index >= guestQuestionLimit;
+                  const isAnswered = answers[questions[index]?.id] !== undefined;
+                  return (
+                    <button
+                      key={index}
+                      onClick={() => (isLocked ? setShowLoginModal(true) : setCurrentQuestionIndex(index))}
+                      title={isLocked ? 'Locked' : `Q${index + 1}${isAnswered ? ' (answered)' : ''}`}
+                      className={`w-full aspect-square rounded-md text-xs font-medium transition-all ${
+                        isLocked
+                          ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
+                          : index === currentQuestionIndex
+                          ? 'bg-primary text-white ring-2 ring-primary/30'
+                          : isAnswered
+                          ? 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'
+                          : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                      }`}
+                    >
+                      {index + 1}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Submit summary */}
+              <div className="mt-4 pt-3 border-t border-gray-100">
+                <div className="text-xs text-gray-500 mb-2">
+                  {answeredCount === questions.length ? (
+                    <span className="text-green-600 font-medium">All questions answered ✓</span>
+                  ) : (
+                    <span>{questions.length - answeredCount} unanswered</span>
+                  )}
+                </div>
+                <button
+                  onClick={handleSubmitExam}
+                  disabled={submitting || answeredCount === 0}
+                  className="w-full py-2 bg-green-600 text-white text-sm font-bold rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Submit Exam
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>{/* end flex */}
+      </div>{/* end max-w-7xl */}
 
       {/* Locked Question Modal - guests are capped at question_limit */}
       {showLoginModal && (

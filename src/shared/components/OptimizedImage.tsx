@@ -47,7 +47,7 @@ export default function OptimizedImage({
       alt={alt}
       className={className}
       onError={() => setFailed(true)}
-      unoptimized={!src.includes("ofijan.barakaagroplc.com")}
+      unoptimized={!src.includes("2019api.ofijan.com")}
       {...props}
     />
   );

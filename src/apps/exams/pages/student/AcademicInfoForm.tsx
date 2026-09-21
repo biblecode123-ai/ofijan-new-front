@@ -48,10 +48,11 @@ export default function AcademicInfoForm({
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-black mb-2">Department</label>
+        <label htmlFor="profile-department" className="block text-sm font-medium text-black mb-2">Department</label>
         <div className="relative">
           <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
           <select
+            id="profile-department"
             ref={departmentSelectRef}
             value={formData.department}
             onChange={(e) => {
@@ -86,10 +87,11 @@ export default function AcademicInfoForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-black mb-2">University / Institution</label>
+        <label htmlFor="profile-university" className="block text-sm font-medium text-black mb-2">University / Institution</label>
         <div className="relative">
           <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
           <select
+            id="profile-university"
             ref={universitySelectRef}
             value={formData.university}
             onChange={(e) => {

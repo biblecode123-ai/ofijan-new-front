@@ -252,6 +252,8 @@ export interface SubmitAnswerRequest {
   selected_option?: string;
   selected_option_id?: number;
   answer_text?: string;
+  /** Seconds spent on this question — powers the results avg-time metric. */
+  time_taken_seconds?: number;
 }
 
 export interface SubmitAnswerResponse {

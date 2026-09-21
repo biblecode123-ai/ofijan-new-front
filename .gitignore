@@ -52,3 +52,5 @@ API_DOCUMENTATION.md
 !tsconfig.json
 !next.config.ts
 data/
+cms-dev.log
+prod-server.log

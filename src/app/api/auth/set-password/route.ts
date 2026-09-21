@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { API_BASE_URL } from "@shared/lib/config";
+import { API_BASE_URL_WITH_VERSION } from "@shared/lib/config";
 import { SESSION_COOKIE_NAME } from "@shared/lib/auth/server";
 
-const OFIJAN_API_BASE = API_BASE_URL;
+const OFIJAN_API_BASE = API_BASE_URL_WITH_VERSION;
 
 /**
  * Proxy for POST /set-password (first-time password setup for social

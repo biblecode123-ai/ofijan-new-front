@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { apiClient } from '@shared/lib/apiClient';
 import { EXAM_CATEGORY_LIST } from '@shared/lib/examCategories';
 import { universitiesStore } from '@shared/hooks/useUniversities';
 import { departmentsStore, type DepartmentItem } from '@shared/hooks/useDepartments';
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
+import { validateProfileForm, normalizePreferredCategories, resolveSaveError, type ProfileField, type ProfileFieldErrors } from './profileForm';
 
 export type StudentFormData = {
   name: string;
@@ -67,7 +68,22 @@ export function useStudentData() {
   const [univReselectDismissed, setUnivReselectDismissed] = useState(
     () => typeof window !== 'undefined' && localStorage.getItem('univ_reselect_dismissed') === '1',
   );
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
+  const [isSaving, setIsSaving] = useState(false);
   const deptResolvedRef = useRef(false);
+  /** Last-known-saved form state: restored by Cancel, compared for isDirty. */
+  const savedSnapshotRef = useRef<StudentFormData | null>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Clear any pending banner timers on unmount so a stale timeout can never
+  // flip the success/error state after a newer save (or after leaving the page).
+  useEffect(() => () => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -92,13 +108,17 @@ export function useStudentData() {
             savedUnivValue = univVal;
             savedDeptId = userData.department_id ?? userData.department?.id ?? null;
             savedUnivId = userData.university_id ?? userData.university?.id ?? null;
-            setFormData({
+            const initialForm: StudentFormData = {
               name: userData.name || '', email: userData.email || '',
               phone: userData.phone_number || '', telegramId: userData.telegram_username || '',
               department: deptVal, university: univVal,
               departmentId: savedDeptId, universityId: savedUnivId,
-              preferredCategories: userData.student_exam_preferences || [],
-            });
+              // The backend documents student_exam_preferences as a table of rows,
+              // so the payload may be objects — normalize to category-name strings.
+              preferredCategories: normalizePreferredCategories(userData.student_exam_preferences),
+            };
+            savedSnapshotRef.current = initialForm;
+            setFormData(initialForm);
           }
         }
 
@@ -169,6 +189,10 @@ export function useStudentData() {
   }, []);
 
   const allCategories = categories.length > 0 ? categories.map(c => c.name) : DEFAULT_CATEGORIES;
+
+  const clearFieldError = useCallback((field: ProfileField) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  }, []);
 
   const handleCategoryToggle = (category: string) => {
     setFormData(prev => ({
@@ -243,12 +267,48 @@ export function useStudentData() {
     setFormData((prev) => ({ ...prev, department: saved.name, departmentId: saved.id }));
   }, [departments, formData.department, formData.departmentId]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  /** Snapshot the form when an editing session starts — Cancel's restore point. */
+  const beginEdit = useCallback(() => {
+    savedSnapshotRef.current = formData;
+  }, [formData]);
+
+  /** Leave edit mode without persisting: restore the snapshot, clear banners/errors. */
+  const cancelEdit = useCallback(() => {
+    if (savedSnapshotRef.current) setFormData(savedSnapshotRef.current);
+    setFieldErrors({});
+    setSaveError(null);
+    setSaveSuccess(false);
+  }, []);
+
+  const isDirty = useMemo(() => {
+    const snap = savedSnapshotRef.current;
+    if (!snap) return false;
+    return JSON.stringify(snap) !== JSON.stringify(formData);
+  }, [formData]);
+
+  const showSaveError = useCallback((message: string) => {
+    setSaveError(message);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    errorTimerRef.current = setTimeout(() => setSaveError(null), 6000);
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
+    if (isSaving) return false; // double-click guard: one PUT at a time
+
+    const validation = validateProfileForm(formData);
+    if (!validation.valid) {
+      setFieldErrors(validation.errors);
+      showSaveError('Please fix the highlighted fields and try again.');
+      return false;
+    }
+    setFieldErrors({});
+    setIsSaving(true);
     try {
+      const values = validation.values;
       await apiClient.student.updateProfile({
-        name: formData.name, email: formData.email,
-        phone_number: formData.phone, telegram_username: formData.telegramId,
+        name: values.name, email: values.email,
+        phone_number: values.phone, telegram_username: values.telegramId,
         // Always send the ids (null included) so CLEARING a department/university
         // actually persists — the backend validates nullable ids with exists:.
         department_id: formData.departmentId,
@@ -267,11 +327,24 @@ export function useStudentData() {
         setUnivReselectDismissed(false);
         try { localStorage.removeItem('univ_reselect_dismissed'); } catch { /* ignore */ }
       }
-      alert('Profile updated and saved successfully! Your exam dashboard preferences have been updated.');
+      // Reflect exactly what was persisted (trimmed/normalized) and make it
+      // the new Cancel restore point.
+      const savedForm = { ...formData, ...values };
+      savedSnapshotRef.current = savedForm;
+      setFormData(savedForm);
+      setSaveError(null);
+      setSaveSuccess(true);
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => setSaveSuccess(false), 3000);
       return true;
-    } catch {
-      alert('Failed to update profile.');
+    } catch (err) {
+      // buildApiError already flattens Laravel validation payloads into
+      // err.message ("email: The email must be a valid email address.") —
+      // surface that instead of a generic string.
+      showSaveError(resolveSaveError(err, 'Failed to update profile. Please try again.'));
       return false;
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -279,6 +352,7 @@ export function useStudentData() {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
     allCategories, categories, departments, departmentsLoading, universities,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
-    handleCategoryToggle, handleSubmit,
+    handleCategoryToggle, handleSubmit, saveSuccess, saveError,
+    fieldErrors, clearFieldError, isSaving, isDirty, beginEdit, cancelEdit,
   };
 }

@@ -49,7 +49,7 @@ export function ImageWithFallback(
       className={className}
       style={style}
       onError={() => setDidError(true)}
-      unoptimized={!src.includes("ofijan.barakaagroplc.com")}
+      unoptimized={!src.includes("2019api.ofijan.com")}
     />
   );
 }

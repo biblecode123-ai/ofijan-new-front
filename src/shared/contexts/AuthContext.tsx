@@ -102,6 +102,7 @@ function normalizeUser(raw: RawApiUser): AuthUser {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [bootstrapDone, setBootstrapDone] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -147,20 +148,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const parsed = JSON.parse(cached);
           setUser(normalizeUser(parsed));
+          console.log("Auth: Initialized from cache");
         } catch {
           localStorage.removeItem("user");
         }
       }
     }
 
-    setIsLoading(false);
-
     // 2. Deferred server validation — after idle so first paint stays fast
     const validate = async () => {
       try {
         const token = localStorage.getItem("token");
-        if (!token) return;
+        if (!token) {
+          console.log("Auth: No token found");
+          return;
+        }
 
+        console.log("Auth: Validating token with server...");
         const res = await fetch("/api/auth/me", {
           credentials: "include",
           headers: { Authorization: `Bearer ${token}` },
@@ -171,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // fetch error: transient server failures (e.g. 500) or being offline
         // must never destroy a valid session.
         if (res.status === 401) {
+          console.log("Auth: Token invalid (401)");
           clearSession();
           return;
         }
@@ -179,26 +184,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const data = await res.json();
           const rawUser = data.user ?? null;
           if (rawUser) {
+            console.log("Auth: User validated successfully");
             const normalized = normalizeUser(rawUser);
             setUser(normalized);
             localStorage.setItem("user", JSON.stringify(normalized));
           }
           // A 200 without a user body keeps the cached session untouched.
+        } else {
+          console.log("Auth: Validation failed with status", res.status);
         }
-      } catch {
+      } catch (e) {
+        console.error("Auth: Validation error", e);
         /* keep cached user on network errors */
       }
     };
 
-    if (typeof requestIdleCallback !== "undefined") {
-      requestIdleCallback(() => {
-        void validate();
-      });
-    } else {
-      setTimeout(() => {
-        void validate();
-      }, 1500);
-    }
+    await validate();
+    setIsLoading(false);
+    setBootstrapDone(true);
   }, [clearSession]);
 
   useEffect(() => {
@@ -246,11 +249,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Never auto-logout mid-exam (exam routes / fullscreen real-exam mode)
     if (inactivityPaused) return;
 
+    // Log the initiation of the inactivity timer
+    console.log("Auth: Starting inactivity timer");
+    
     let timeoutId: NodeJS.Timeout;
 
     const resetTimer = () => {
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
+        console.log("Auth: Inactivity timeout reached, logging out");
         logout();
       }, INACTIVITY_TIMEOUT);
     };
@@ -311,8 +318,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isLoading,
-        isLoggedIn: !!user,
+        isLoading: !bootstrapDone,
+        isLoggedIn: bootstrapDone && !!user,
         login,
         logout,
         refreshUser,

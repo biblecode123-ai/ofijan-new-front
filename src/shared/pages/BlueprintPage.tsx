@@ -6,7 +6,6 @@ import {
   Search,
   RefreshCw,
   AlertTriangle,
-  Network,
   BookOpenCheck,
   ChevronLeft,
   ChevronRight,
@@ -14,8 +13,6 @@ import {
   List,
 } from "lucide-react";
 import {
-  examCategoryColor as categoryColor,
-  examCategoryIcon,
   examCategoryName,
   EXAM_CATEGORY_LIST,
 } from "@shared/lib/examCategories";
@@ -75,7 +72,7 @@ export default function BlueprintPage() {
       // Use the same /api/departments proxy as the student blueprint hooks so
       // both surfaces share one source of truth (backend /dept-list), scoped to
       // the Exit Exam category only.
-      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}`);
+      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const json = JSON.parse(text.replace(/^\uFEFF/, ""));
@@ -127,10 +124,6 @@ export default function BlueprintPage() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
           <div className="flex items-center gap-3 mb-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
-              <Network className="w-3.5 h-3.5" />
-              EXAM BLUEPRINTS
-            </div>
             <button
               onClick={fetchBlueprints}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
@@ -138,6 +131,9 @@ export default function BlueprintPage() {
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </button>
+            <span className="text-xs font-semibold text-white/70">
+              {filtered.length > 0 && `${filtered.length} departments`}
+            </span>
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
             Department{" "}
@@ -146,7 +142,7 @@ export default function BlueprintPage() {
             </span>
           </h1>
           <p className="text-base text-white/80 max-w-xl leading-relaxed">
-            Select a department to view its official exam blueprint courses, chapters, topics, and question distribution.
+            Exit-exam blueprints by department — official courses, chapters, topics, and how many questions each area carries. Choose your department to see its full roadmap.
           </p>
         </div>
 
@@ -258,31 +254,23 @@ export default function BlueprintPage() {
             {viewMode === "grid" ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                 {paginatedDepts.map((dept) => {
-                  const Icon = examCategoryIcon(dept.exam_category_id, BookOpenCheck);
+                  const examCount = dept.exams?.length ?? 0;
                   return (
                     <Link
                       key={dept.id}
                       href={`/blueprint/department/${dept.id}`}
                       className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 block"
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
-                            {dept.name}
-                          </h3>
-                          {dept.abbreviation && (
-                            <p className="text-[10px] font-semibold text-gray-400 mt-0.5">{dept.abbreviation}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 mt-2.5">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${categoryColor(dept.exam_category_id)}`}
-                        >
-                          {categoryName(dept.exam_category_id)}
+                      <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
+                        {dept.name}
+                      </h3>
+                      {dept.abbreviation && (
+                        <p className="text-[10px] font-semibold text-gray-400 mt-0.5">{dept.abbreviation}</p>
+                      )}
+                      <div className="flex items-center gap-2 mt-3">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#594fb6]/10 px-2 py-0.5 text-[10px] font-bold text-[#594fb6]">
+                          <BookOpenCheck className="w-3 h-3" />
+                          {examCount} {examCount === 1 ? "exam" : "exams"}
                         </span>
                         {dept.college?.abbreviation && (
                           <span className="text-[10px] text-gray-400 font-medium truncate">{dept.college.abbreviation}</span>
@@ -295,16 +283,13 @@ export default function BlueprintPage() {
             ) : (
               <div className="space-y-2">
                 {paginatedDepts.map((dept) => {
-                  const Icon = examCategoryIcon(dept.exam_category_id, BookOpenCheck);
+                  const examCount = dept.exams?.length ?? 0;
                   return (
                     <Link
                       key={dept.id}
                       href={`/blueprint/department/${dept.id}`}
                       className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all flex items-center gap-4 block"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Icon className="w-5 h-5" />
-                      </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#594fb6] transition-colors">
@@ -318,10 +303,9 @@ export default function BlueprintPage() {
                           {dept.college?.name || "No university assigned"}
                         </p>
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border shrink-0 ${categoryColor(dept.exam_category_id)}`}
-                      >
-                        {categoryName(dept.exam_category_id)}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#594fb6]/10 px-2.5 py-1 text-[10px] font-bold text-[#594fb6] shrink-0">
+                        <BookOpenCheck className="w-3 h-3" />
+                        {examCount} {examCount === 1 ? "exam" : "exams"}
                       </span>
                     </Link>
                   );

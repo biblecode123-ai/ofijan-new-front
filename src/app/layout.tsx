@@ -23,7 +23,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 // Backend origin for DNS-prefetch / preconnect hints — derived from the
 // centralized config so the hint stays correct if the API host moves.
 // Parsed defensively: a malformed env value must never crash the root layout.
-let API_ORIGIN = "https://ofijan.barakaagroplc.com";
+let API_ORIGIN = "https://2019api.ofijan.com";
 try {
   API_ORIGIN = new URL(BACKEND_URL).origin;
 } catch {
@@ -89,6 +89,24 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={API_ORIGIN} />
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Ofijan",
+            url: siteUrl || "https://ofijan.com",
+            description:
+              "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
+              "query-input": "required name=search_term_string",
+            },
+          }),
+        }}
+      />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}

@@ -1,6 +1,7 @@
 "use client";
 
-import { User, Mail, Phone, MessageCircle } from 'lucide-react';
+import { User, Mail, Phone, MessageCircle, AlertCircle } from 'lucide-react';
+import type { ProfileFieldErrors, ProfileField } from './profileForm';
 
 type PersonalFormData = {
   name: string;
@@ -14,77 +15,77 @@ interface PersonalInfoFormProps {
   formData: PersonalFormData;
   setFormData: React.Dispatch<React.SetStateAction<PersonalFormData>>;
   isEditing: boolean;
+  /** Per-field validation messages shown under the matching input. */
+  errors?: ProfileFieldErrors;
+  /** Called on edit so a corrected field stops showing its error immediately. */
+  onClearError?: (field: ProfileField) => void;
 }
 
-export default function PersonalInfoForm({ formData, setFormData, isEditing }: PersonalInfoFormProps) {
-  const handleChange = (field: string, value: string) => {
+const inputClass = (hasError: boolean) =>
+  `w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition ${
+    hasError
+      ? 'border-red-400 focus:ring-red-200 bg-red-50/40'
+      : 'border-gray-300 focus:ring-primary/30 focus:border-primary'
+  }`;
+
+export default function PersonalInfoForm({ formData, setFormData, isEditing, errors = {}, onClearError }: PersonalInfoFormProps) {
+  const handleChange = (field: ProfileField, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    onClearError?.(field);
+  };
+
+  const renderField = (
+    field: ProfileField,
+    label: string,
+    type: string,
+    Icon: typeof User,
+    opts: { required?: boolean; autoComplete?: string; hint?: string; inputMode?: 'tel' | 'text' } = {},
+  ) => {
+    const error = errors[field];
+    const errorId = `${field}-error`;
+    return (
+      <div>
+        <label htmlFor={`profile-${field}`} className="block text-sm font-medium text-black mb-2">
+          {label}
+          {opts.required ? <span className="text-red-500 ml-0.5">*</span> : <span className="text-gray-400 font-normal"> (optional)</span>}
+        </label>
+        <div className="relative">
+          <Icon className={`absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 pointer-events-none ${error ? 'text-red-400' : 'text-gray-400'}`} />
+          <input
+            id={`profile-${field}`}
+            name={field}
+            type={type}
+            inputMode={opts.inputMode}
+            autoComplete={opts.autoComplete}
+            value={formData[field] as string}
+            onChange={(e) => handleChange(field, e.target.value)}
+            className={inputClass(Boolean(error))}
+            disabled={!isEditing}
+            required={opts.required}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : opts.hint ? `${field}-hint` : undefined}
+          />
+        </div>
+        {error ? (
+          <p id={errorId} role="alert" className="flex items-start gap-1.5 text-xs text-red-600 mt-2">
+            <AlertCircle className="w-3.5 h-3.5 mt-px shrink-0" />
+            {error}
+          </p>
+        ) : opts.hint ? (
+          <p id={`${field}-hint`} className="text-xs text-gray-500 mt-2">{opts.hint}</p>
+        ) : null}
+      </div>
+    );
   };
 
   return (
     <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-black mb-2">Full Name</label>
-        <div className="relative">
-          <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            value={formData.name}
-            onChange={(e) => handleChange('name', e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
-            disabled={!isEditing}
-            required
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-black mb-2">Email Address</label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleChange('email', e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
-            disabled={!isEditing}
-            required
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-black mb-2">Phone Number</label>
-        <div className="relative">
-          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="tel"
-            value={formData.phone}
-            onChange={(e) => handleChange('phone', e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
-            disabled={!isEditing}
-            required
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-black mb-2">Telegram Username</label>
-        <div className="relative">
-          <MessageCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
-            value={formData.telegramId}
-            onChange={(e) => handleChange('telegramId', e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary focus:ring-primary"
-            disabled={!isEditing}
-            required
-          />
-        </div>
-        <p className="text-xs text-gray-500 mt-2">
-          We'll send you exam updates and notifications via Telegram
-        </p>
-      </div>
+      {renderField('name', 'Full Name', 'text', User, { required: true, autoComplete: 'name' })}
+      {renderField('email', 'Email Address', 'email', Mail, { required: true, autoComplete: 'email' })}
+      {renderField('phone', 'Phone Number', 'tel', Phone, { autoComplete: 'tel', inputMode: 'tel' })}
+      {renderField('telegramId', 'Telegram Username', 'text', MessageCircle, {
+        hint: "Optional — we'll send exam updates to this Telegram username.",
+      })}
     </div>
   );
 }

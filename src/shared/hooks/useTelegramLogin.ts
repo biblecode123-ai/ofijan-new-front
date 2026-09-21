@@ -18,11 +18,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 declare global {
   interface Window {
     Telegram?: {
-      Login?: {
-        Widget: {
-          init: (bot: string, opts: { bot_id?: number; request_access?: boolean | string; size?: string; userpic?: boolean; corner_radius?: number; onauth: (u: TelegramWidgetUser) => void }) => void;
-        };
+      Login: {
+        init: (bot: string, opts: { bot_id?: number; request_access?: boolean | string; size?: string; userpic?: boolean; corner_radius?: number; onauth: (u: TelegramWidgetUser) => void }) => void;
+        [key: string]: unknown;
       };
+      [key: string]: unknown;
     };
     OnTelegramAuth?: (u: TelegramWidgetUser) => void;
   }
@@ -77,6 +77,7 @@ export function useTelegramLogin({ onAuth, size = "large", userpic = true }: Use
 
   // Inlined once (NEXT_PUBLIC_* vars are statically replaced at build time).
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+  const botId = process.env.NEXT_PUBLIC_TELEGRAM_BOT_ID ? Number(process.env.NEXT_PUBLIC_TELEGRAM_BOT_ID) : undefined;
   const botUsernameRef = useRef(botUsername);
   botUsernameRef.current = botUsername;
 
@@ -98,7 +99,8 @@ export function useTelegramLogin({ onAuth, size = "large", userpic = true }: Use
 
     const render = () => {
       if (cancelled || !containerRef.current) return;
-      window.Telegram?.Login?.Widget?.init(botUsername, {
+      window.Telegram?.Login?.init?.(botUsername, {
+        bot_id: botId,
         size,
         userpic,
         corner_radius: 8,
@@ -109,7 +111,7 @@ export function useTelegramLogin({ onAuth, size = "large", userpic = true }: Use
 
     // The widget script defines window.Telegram.Login.Widget.init.
     const existing = document.getElementById("telegram-login-script");
-    if (window.Telegram?.Login?.Widget) {
+    if (window.Telegram?.Login?.init) {
       render();
     } else if (existing) {
       existing.addEventListener("load", render);
@@ -130,7 +132,7 @@ export function useTelegramLogin({ onAuth, size = "large", userpic = true }: Use
     return () => {
       cancelled = true;
     };
-  }, [botUsername, size, userpic]);
+  }, [botUsername, botId, size, userpic]);
 
   /** True when the env var is missing — callers can hide the button entirely. */
   const disabled = !botUsernameRef.current;

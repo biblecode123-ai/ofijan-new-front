@@ -9,7 +9,7 @@ import { departmentsStore } from '@shared/hooks/useDepartments';
 import Loader from '@shared/components/Loader';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamCategories, type ExamCategoryItem } from '@shared/hooks/useExamCategories';
-import { EXAM_CATEGORY_LIST, EXAM_CATEGORY_ICONS, EXAM_CATEGORY_NAMES, examCategoryHref, examCategorySlugForName } from '@shared/lib/examCategories';
+import { EXAM_CATEGORY_LIST, EXAM_CATEGORY_ICONS, EXAM_CATEGORY_NAMES, examCategoryHref, examCategorySlugForName, isStudentFacingCategory } from '@shared/lib/examCategories';
 
 interface Department {
   id: string | number;
@@ -56,6 +56,7 @@ const ExamsCategoriesPage: React.FC = () => {
   const categories: CategoryView[] = useMemo(() => {
     const out: CategoryView[] = [];
     for (const c of sharedCategories) {
+      if (!isStudentFacingCategory(c.slug || c.name)) continue;
       const slug = (c.slug || '').toLowerCase();
       if (slug === 'grade-12-natural' || slug === 'grade-12-social') {
         out.push(c);

@@ -9,10 +9,15 @@ export async function GET(request: NextRequest) {
     const id = searchParams.get('id');
 
     if (id) {
-      // Fetch specific department - try public endpoint first
+      // Fetch specific department. The v1 endpoint is tried FIRST: it returns
+      // the department WITH its exams (including `academic_year`), which the
+      // dept-list fallback lacks — dept-list entries have no `exams` relation,
+      // so preferring it would push every department page into the
+      // category-pool fallback (the whole category's exam pool, other
+      // departments' exams included).
       let response: Response | null = null;
       try {
-        response = await fetch(`${BASE_URL}/departments/${id}`, {
+        response = await fetch(`${BASE_URL}/v1/departments/${id}`, {
           headers: {
             'Content-Type': 'application/json',
           },
@@ -20,7 +25,19 @@ export async function GET(request: NextRequest) {
         });
       } catch { /* network error */ }
 
-      // If public endpoint fails, try with dept-list endpoint
+      // If the v1 endpoint fails, fall back to the legacy public endpoint and
+      // then the dept-list (dept metadata only, no exams).
+      if (!response || !response.ok) {
+        try {
+          response = await fetch(`${BASE_URL}/departments/${id}`, {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            cache: 'no-store',
+          });
+        } catch { /* network error */ }
+      }
+
       if (!response || !response.ok) {
         try {
           const listResponse = await fetch(`${BASE_URL}/dept-list`, {
@@ -105,6 +122,20 @@ export async function GET(request: NextRequest) {
       if (q) {
         departments = departments.filter((d: any) =>
           String(d.name || '').toLowerCase().includes(q),
+        );
+      }
+
+      // Filter: only depts that have exams (blueprint data)
+      if (searchParams.get('has_exams') === '1') {
+        departments = departments.filter(
+          (d: any) => (d.exams_count ?? d.exams?.length ?? 0) > 0,
+        );
+      }
+
+      // Filter: only depts that have study materials (short notes)
+      if (searchParams.get('has_materials') === '1') {
+        departments = departments.filter(
+          (d: any) => (d.materials_count ?? 0) > 0,
         );
       }
 

@@ -39,9 +39,11 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
-import { shortNoteAPI, type ShortNoteDetail } from "@shared/lib/apiClient";
+import { readingSessionAPI, shortNoteAPI, type ShortNoteDetail } from "@shared/lib/apiClient";
+import { API_BASE_URL } from "@shared/lib/config";
 import { sanitizeHtml } from "@shared/lib/sanitize";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { useStudySession } from "@shared/hooks/useStudySession";
 
 /** Deterministic pseudo-random in [0, 1) from a seed — no Math.random churn. */
 function seeded(n: number): number {
@@ -119,6 +121,53 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [unlocking, setUnlocking] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const savedScrollRef = useRef(0);
+  // "Test Your Understanding" quiz state
+  const [relatedQuestions, setRelatedQuestions] = useState<any[]>([]);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, string>>({});
+  const [quizResults, setQuizResults] = useState<Record<number, { correct: boolean; correctAnswer: string; explanation: string }>>({});
+
+  // ── Study Session Tracking ─────────────────────────────────────────────
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const sessionRef = useRef<number | null>(null);
+
+  // Initialize session
+  useEffect(() => {
+    if (!note || !isLoggedIn) return;
+
+    readingSessionAPI.start(note.id).then((res) => {
+      setSessionId(res.id);
+      sessionRef.current = res.id;
+    });
+  }, [note, isLoggedIn]);
+
+  // Heartbeat & Visibility Logic
+  useEffect(() => {
+    if (!sessionId) return;
+
+    let secondsActive = 0;
+    const interval = setInterval(() => {
+      // Only count if page is visible and not hidden
+      if (document.visibilityState === 'visible' && !hidden) {
+        secondsActive += 30;
+        
+        // Send heartbeat
+        readingSessionAPI.heartbeat(sessionId, 30).catch(console.error);
+      }
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [sessionId, hidden]);
+
+  // End session on unmount
+  useEffect(() => {
+    return () => {
+      if (sessionRef.current) {
+        readingSessionAPI.end(sessionRef.current, 0).catch(console.error);
+      }
+    };
+  }, []);
 
   // ── Load ───────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -216,7 +265,23 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     setWarned(false);
     setLocked(false);
     setLockError(null);
+    // Reset quiz state when switching notes.
+    setRelatedQuestions([]);
+    setQuizOpen(false);
+    setQuizAnswers({});
+    setQuizResults({});
   }, [note?.id]);
+
+  // Fetch related questions when the quiz section is first opened.
+  useEffect(() => {
+    if (!quizOpen || !note || relatedQuestions.length > 0 || quizLoading) return;
+    setQuizLoading(true);
+    shortNoteAPI
+      .relatedQuestions(note.id, 10)
+      .then((res: any) => setRelatedQuestions(res?.data || []))
+      .catch(() => setRelatedQuestions([]))
+      .finally(() => setQuizLoading(false));
+  }, [quizOpen, note?.id]);
 
   // ── Focus/visibility protection (preserves reading position) ───────────
   useEffect(() => {
@@ -338,6 +403,48 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     [note?.content]
   );
 
+  /**
+   * PDF / document notes open as a full-page reader: the material IS the
+   * page. Slim header (back, title, protected badge), then the document
+   * filling the entire viewport underneath — no max-width column, no
+   * height cap, no quiz section competing with it.
+   */
+  const isFullPageDoc =
+    !!note &&
+    !sanitizedContent &&
+    ["pdf", "document", "doc", "docx", "ppt", "pptx"].includes(
+      (note.material_type || "").toLowerCase()
+    );
+
+  /**
+   * The stream endpoint is Bearer-gated, and iframes cannot send auth
+   * headers — so fetch the bytes with the token ourselves and embed the
+   * resulting blob: URL. (streamUrl()'s ?token= has no server-side support
+   * and would leak the token into history/logs anyway.)
+   */
+  const [docUrl, setDocUrl] = useState<string | null>(null);
+  const [docError, setDocError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isFullPageDoc || !note) return;
+    let revoke: string | null = null;
+    setDocUrl(null);
+    setDocError(null);
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    fetch(`${API_BASE_URL}/v1/short-notes/${note.id}/stream`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(res.status === 403 ? "premium" : `http_${res.status}`);
+        const blob = await res.blob();
+        revoke = URL.createObjectURL(blob);
+        setDocUrl(revoke);
+      })
+      .catch(() => setDocError("This document could not be loaded. Check your connection and subscription, then try again."));
+    return () => {
+      if (revoke) URL.revokeObjectURL(revoke);
+    };
+  }, [isFullPageDoc, note?.id]);
+
   const handleRetry = useCallback(() => {
     setStatus(null);
     setError(null);
@@ -351,6 +458,42 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       })
       .finally(() => setLoading(false));
   }, [noteId]);
+
+  // Submit a single quiz answer via the per-question endpoint.
+  const handleQuizAnswer = useCallback(
+    async (questionId: number, selectedText: string) => {
+      setQuizAnswers((prev) => ({ ...prev, [questionId]: selectedText }));
+      try {
+        const res = await fetch(`/api/questions/${questionId}/submit-answer`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${typeof window !== "undefined" ? localStorage.getItem("token") : ""}`,
+          },
+          body: JSON.stringify({ selectedAnswer: selectedText }),
+        });
+        const data = await res.json();
+        setQuizResults((prev) => ({
+          ...prev,
+          [questionId]: {
+            correct: data.isCorrect ?? false,
+            correctAnswer: data.correctAnswer ?? "",
+            explanation: data.explanation ?? "",
+          },
+        }));
+      } catch {
+        setQuizResults((prev) => ({
+          ...prev,
+          [questionId]: {
+            correct: false,
+            correctAnswer: "",
+            explanation: "Could not check this answer.",
+          },
+        }));
+      }
+    },
+    [],
+  );
 
   // ── States ─────────────────────────────────────────────────────────────
   if (loading || authLoading) {
@@ -427,6 +570,65 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   }
 
   if (!note) return null;
+
+  // ── Full-page document reader (pdf / docx materials) ────────────────────
+  if (isFullPageDoc) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-gray-100">
+        <header className="flex shrink-0 items-center justify-between gap-3 bg-white border-b border-gray-200 px-4 sm:px-6 py-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              href="/short-notes"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-[#594fb6] shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">All short notes</span>
+            </Link>
+            <span className="hidden md:inline text-gray-300" aria-hidden>
+              /
+            </span>
+            <h1 className="truncate text-base sm:text-lg font-extrabold text-gray-900">
+              {note.title}
+            </h1>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={docUrl ?? "#"}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!docUrl}
+              className={`inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 hover:border-[#594fb6]/40 hover:text-[#594fb6] transition-colors ${docUrl ? "" : "pointer-events-none opacity-50"}`}
+            >
+              <BookOpen className="h-3.5 w-3.5" /> Open in new tab
+            </a>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#594fb6]/10 px-3 py-1 text-[11px] font-bold text-[#594fb6]">
+              <ShieldCheck className="h-3.5 w-3.5" /> Protected
+            </span>
+          </div>
+        </header>
+        {docError ? (
+          <div className="flex flex-1 items-center justify-center p-8 text-center">
+            <div>
+              <ShieldAlert className="mx-auto h-10 w-10 text-amber-500" />
+              <p className="mt-3 text-sm font-semibold text-gray-900">{docError}</p>
+              <a
+                href="/short-notes"
+                className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#594fb6] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#4a41a0]"
+              >
+                Back to short notes
+              </a>
+            </div>
+          </div>
+        ) : docUrl ? (
+          <iframe src={docUrl} className="min-h-0 w-full flex-1" title={note.title} allow="fullscreen" />
+        ) : (
+          <div className="flex flex-1 items-center justify-center">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#594fb6] border-t-transparent" />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (locked) {
     return (
@@ -521,6 +723,16 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
               className="prose prose-sm sm:prose-base max-w-none prose-headings:font-bold prose-a:text-[#594fb6]"
               dangerouslySetInnerHTML={{ __html: sanitizedContent }}
             />
+          ) : note?.material_type === 'pdf' ? (
+            /* PDF-only note: embed the file inline via the auth-gated stream endpoint. */
+            <div className="rounded-xl overflow-hidden border border-gray-200">
+              <iframe
+                src={shortNoteAPI.streamUrl(note.id)}
+                className="w-full h-[80vh] min-h-[500px]"
+                title={note.title}
+                allow="fullscreen"
+              />
+            </div>
           ) : (
             <p className="text-sm italic text-gray-500">
               This note has no readable content yet — check back soon.
@@ -545,6 +757,95 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
           <Eye className="h-3.5 w-3.5" /> {note.reading?.view_count ?? 0} views
         </span>
         <span>Protected content — for your personal study only</span>
+      </div>
+
+      {/* ── Active Study Time Indicator ────────────────────────────────── */}
+      {sessionId && (
+        <div className="mt-3 flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Reading
+          </span>
+          <span className="text-gray-500">Study time tracked</span>
+        </div>
+      )}
+
+      {/* ── Test Your Understanding ────────────────────────────────────── */}
+      <div className="mt-8 border-t border-gray-200 pt-6">
+        <button
+          onClick={() => setQuizOpen(!quizOpen)}
+          className="flex items-center gap-2 text-sm font-bold text-[#594fb6] hover:text-[#4a41a0] transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          {quizOpen ? "Hide quiz" : "Test your understanding"}
+        </button>
+
+        {quizOpen && (
+          <div className="mt-4 space-y-6">
+            {quizLoading ? (
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <div className="w-4 h-4 border-2 border-[#594fb6] border-t-transparent rounded-full animate-spin" />
+                Loading related questions…
+              </div>
+            ) : relatedQuestions.length === 0 ? (
+              <p className="text-sm text-gray-500 italic">
+                No related questions found for this note yet.
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-gray-500">
+                  {relatedQuestions.length} question{relatedQuestions.length !== 1 ? "s" : ""} related to this note. Select an answer to check your understanding.
+                </p>
+                {relatedQuestions.map((q: any, idx: number) => {
+                  const selected = quizAnswers[q.id];
+                  const result = quizResults[q.id];
+                  return (
+                    <div key={q.id} className="bg-gray-50 rounded-xl p-5 border border-gray-200">
+                      <p className="text-sm font-semibold text-gray-900 mb-3">
+                        <span className="text-[#594fb6]">Q{idx + 1}.</span> {q.question_text}
+                      </p>
+                      <div className="space-y-2">
+                        {q.options?.map((opt: any) => {
+                          const isResult = !!result;
+                          const isCorrectOpt = isResult && result.correctAnswer === opt.option_text;
+                          const isSelected = selected === opt.option_text;
+                          let optClass = "bg-white border-gray-200 hover:border-[#594fb6]/40";
+                          if (isResult) {
+                            if (isCorrectOpt) optClass = "bg-emerald-50 border-emerald-300";
+                            else if (isSelected && !result.correct) optClass = "bg-red-50 border-red-300";
+                            else optClass = "bg-gray-50 border-gray-200 opacity-60";
+                          } else if (isSelected) {
+                            optClass = "bg-[#594fb6]/10 border-[#594fb6]";
+                          }
+                          return (
+                            <button
+                              key={opt.id}
+                              onClick={() => !isResult && handleQuizAnswer(q.id, opt.option_text)}
+                              disabled={isResult}
+                              className={`w-full text-left px-4 py-2.5 rounded-lg border text-sm transition-all ${optClass} ${isResult ? "cursor-default" : "cursor-pointer"}`}
+                            >
+                              {opt.option_text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {result && (
+                        <div className={`mt-3 p-3 rounded-lg text-xs ${result.correct ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+                          <span className="font-bold">{result.correct ? "✓ Correct" : "✗ Incorrect"}</span>
+                          {result.explanation && (
+                            <p className="mt-1 text-gray-700">{result.explanation}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

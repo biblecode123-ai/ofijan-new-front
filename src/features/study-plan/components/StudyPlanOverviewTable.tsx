@@ -434,6 +434,13 @@ function PlanDetailRow({ plan }: { plan: StudyPlan }) {
           <div className="space-y-2">
             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Task Breakdown</p>
             <div className="space-y-1.5 text-xs">
+              {tasks.length > 0 && (
+                <div className="flex items-center gap-2 text-gray-600">
+                  <ListTodo className="w-3 h-3 text-gray-400" />
+                  <span className="font-medium">{tasks.length} task{tasks.length === 1 ? "" : "s"} scheduled</span>
+                  <span className="text-gray-400">({completedTasks.length} done, {skippedTasks.length} skipped, {pendingTasks.length} pending)</span>
+                </div>
+              )}
               {theoryTasks.length > 0 && (
                 <div className="flex items-center gap-2 text-gray-600">
                   <BookOpen className="w-3 h-3 text-[#594fb6]" />

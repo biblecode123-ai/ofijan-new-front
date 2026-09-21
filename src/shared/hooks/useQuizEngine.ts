@@ -85,6 +85,12 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
   // Refs that must not recreate the ticker / cause duplicate sends.
   const attemptRef = useRef<QuizEngineAttempt | null>(null);
   const answersRef = useRef<Record<number, number>>({});
+  /** Seconds spent per question, mirrored in a ref for the submit payload. */
+  const [timeSpent, setTimeSpent] = useState<Record<number, number>>({});
+  const timeSpentRef = useRef<Record<number, number>>({});
+  /** Clock for the question currently on screen (per-question timing). */
+  const activeQuestionRef = useRef<number | null>(null);
+  const activeQuestionStartedAtRef = useRef<number | null>(null);
   const submittingRef = useRef(false);
   const expiredRef = useRef(false);
   const sessionTokenRef = useRef<string | null>(null);
@@ -303,6 +309,23 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     persistAnswers(next);
   }, [persistAnswers]);
 
+  /** Start (or restart) the per-question clock when the visible question changes. */
+  const focusQuestion = useCallback((questionId: number | null) => {
+    // Close out the previous question's timer first.
+    if (activeQuestionRef.current !== null && activeQuestionStartedAtRef.current !== null) {
+      const prevId = activeQuestionRef.current;
+      const elapsed = Math.round((performance.now() - activeQuestionStartedAtRef.current) / 1000);
+      if (elapsed > 0) {
+        const prev = timeSpentRef.current[prevId] ?? 0;
+        const nextTimes = { ...timeSpentRef.current, [prevId]: prev + elapsed };
+        timeSpentRef.current = nextTimes;
+        setTimeSpent(nextTimes);
+      }
+    }
+    activeQuestionRef.current = questionId;
+    activeQuestionStartedAtRef.current = questionId !== null ? performance.now() : null;
+  }, []);
+
   const doSubmit = useCallback(async (fromExpiry = false) => {
     const attempt = attemptRef.current;
     if (!attempt || submittingRef.current || expiredRef.current && !fromExpiry) return;
@@ -314,9 +337,16 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     // Build the full answer list from the authoritative local map and submit
     // it in ONE request — the only path that grades the attempt. Skipped
     // questions are simply absent (the backend counts them as skipped).
+    // Close the active question's timer so its final seconds are counted.
+    focusQuestion(null);
     const answerList = Object.entries(answersRef.current).map(([questionId, selectedOptionId]) => ({
       question_id: Number(questionId),
       selected_option_id: selectedOptionId,
+      // Per-question timing powers the results page's avg-time metric; NULL
+      // server-side when absent, so omitted entries are harmless.
+      ...(timeSpentRef.current[Number(questionId)]
+        ? { time_taken_seconds: timeSpentRef.current[Number(questionId)] }
+        : {}),
     }));
 
     try {
@@ -343,6 +373,8 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     status,
     error,
     answers,
+    /** Seconds spent per question (drives the results avg-time metric). */
+    timeSpent,
     remainingMs,
     remainingSeconds: remainingMs === null ? null : Math.ceil(remainingMs / 1000),
     warningLevel,
@@ -351,6 +383,7 @@ export function useQuizEngine(attemptId: string | null, options?: UseQuizEngineO
     submitError,
     expiredOverlay,
     selectAnswer,
+    focusQuestion,
     submit: () => doSubmit(false),
     retry,
   };

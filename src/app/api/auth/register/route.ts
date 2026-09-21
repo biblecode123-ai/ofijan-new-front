@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { API_BASE_URL } from '@shared/lib/config';
+import { API_BASE_URL_WITH_VERSION } from '@shared/lib/config';
 import { isRateLimited, recordFailure, clearAttempts, clientIp } from '@shared/lib/rateLimit';
 
 export async function POST(request: Request) {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       university,
     } = body;
 
-    const response = await fetch(`${API_BASE_URL}/register`, {
+    const response = await fetch(`${API_BASE_URL_WITH_VERSION}/register`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",

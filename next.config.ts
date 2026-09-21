@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import withBundleAnalyzer from "@next/bundle-analyzer";
+
+const bundleAnalyzer = withBundleAnalyzer({
+  enabled: process.env.ANALYZE === "true",
+});
 
 const nextConfig: NextConfig = {
   // Hide the X-Powered-By: Next.js header (fingerprinting reduction).
@@ -52,9 +57,9 @@ const nextConfig: NextConfig = {
         {
           key: "Content-Security-Policy",
           value: process.env.NODE_ENV === 'production'
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none';"
+            ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https: blob:; frame-ancestors 'none';"
             // Dev only: allow a local (http) Laravel API on 127.0.0.1/localhost.
-            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
+            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
         },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
@@ -76,13 +81,17 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "ofijan.barakaagroplc.com",
+        hostname: "2019api.ofijan.com",
         pathname: "/**",
       },
     ],
   },
   experimental: {
-    optimizeCss: true,
+    // Disabled: critters inlines only partial CSS and defers the rest, which
+    // reflowed the hero after first paint (measured CLS 1.0 — the worst
+    // possible score). The two same-origin stylesheets are small and cheap;
+    // render-blocking them is correct.
+    optimizeCss: false,
     optimizePackageImports: [
       "lucide-react",
     ],
@@ -103,4 +112,4 @@ const nextConfig: NextConfig = {
   }),
 };
 
-export default nextConfig;
+export default bundleAnalyzer(nextConfig);

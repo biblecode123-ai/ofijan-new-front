@@ -973,11 +973,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               <button onClick={() => setAnswers({ ...answers, [currentQuestionIndex]: undefined as any })} className="hover:text-gray-700">
                 Clear Choice
               </button>
-              {isStudyMode && (
-                <button onClick={() => setShowFeedback(true)} className="hover:text-gray-700">
-                  Show me answer
-                </button>
-              )}
             </div>
 
             <div className="flex justify-between items-center pt-4 border-t border-teal-200/40">
