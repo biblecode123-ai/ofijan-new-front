@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react'; // Forced git change
 import Link from 'next/link';
 import { GraduationCap, Building2, Award, ChevronRight, ChevronLeft, Grid3X3, List, Search, X } from 'lucide-react';
 
