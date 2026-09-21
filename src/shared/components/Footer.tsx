@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Facebook, Youtube, Music, Send } from "lucide-react";
-import { EXAM_CATEGORY_LIST, examCategoryHref } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_LIST, examCategoryHref, isStudentFacingCategory } from "@shared/lib/examCategories";
 
 export default function Footer() {
   // Categories come from the shared examCategories module (single source of
@@ -61,7 +61,7 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-bold text-white/90 uppercase tracking-wider mb-5">Exam Categories</h4>
             <ul className="space-y-3">
-              {EXAM_CATEGORY_LIST.map((cat) => (
+              {EXAM_CATEGORY_LIST.filter((cat) => isStudentFacingCategory(cat.slug)).map((cat) => (
                 <li key={cat.slug}>
                   <Link href={examCategoryHref(cat.slug)} className="text-sm text-white/60 hover:text-white transition-colors">
                     {cat.name}

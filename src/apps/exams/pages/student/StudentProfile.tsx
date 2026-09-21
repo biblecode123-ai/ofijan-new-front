@@ -404,7 +404,6 @@ export default function StudentProfile() {
               />
               <TelegramLinkCard
                 telegram={user?.telegram ?? null}
-                notificationsEnabled={user?.telegram_new_question_notifications_enabled ?? false}
                 onLinked={() => void refreshUser()}
                 canUnlink={user?.has_password !== false || user?.google_linked === true}
                 onRequestSetPassword={() => setIsSetPasswordModalOpen(true)}

@@ -2,7 +2,7 @@
 
 import { createRuntimeListStore, useRuntimeList } from "@shared/lib/runtimeListStore";
 import { API_BASE_URL, API_VERSION } from "@shared/lib/config";
-import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_LIST, isStudentFacingCategory } from "@shared/lib/examCategories";
 
 /**
  * Runtime exam-category list shared by every tab surface (Short Notes,
@@ -55,7 +55,11 @@ function fetchExamCategories(): Promise<ExamCategoryItem[]> {
         exam_count: typeof c.exam_count === "number" ? c.exam_count : undefined,
         question_count: typeof c.question_count === "number" ? c.question_count : undefined,
       }))
-      .filter((c) => Number.isFinite(c.id));
+      .filter((c) => Number.isFinite(c.id))
+      // Hide admin/non-student categories (Grade 6/8, COC, Real Exam, …)
+      // for EVERY consumer of this hook — one visibility decision, applied
+      // at the source instead of per page.
+      .filter((c) => isStudentFacingCategory(c.slug ?? c.name));
 
     if (categories.length === 0) throw new Error("empty category list");
     return categories;
@@ -65,8 +69,13 @@ function fetchExamCategories(): Promise<ExamCategoryItem[]> {
 export const examCategoriesStore = createRuntimeListStore<ExamCategoryItem>({
   fetcher: fetchExamCategories,
   // API unreachable on first load — fall back to the bundled static list so
-  // the UI still renders tabs.
-  fallback: () => [...EXAM_CATEGORY_LIST],
+  // the UI still renders tabs (same student-facing visibility rule).
+  fallback: () =>
+    EXAM_CATEGORY_LIST.filter((c) => isStudentFacingCategory(c.slug)).map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+    })),
 });
 
 /**

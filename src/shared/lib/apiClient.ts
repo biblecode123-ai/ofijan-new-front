@@ -249,6 +249,17 @@ interface AuthAPI {
   telegramLink: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_linked?: boolean }>;
   telegramUnlink: () => Promise<{ message?: string }>;
   telegramStatus: () => Promise<{ telegram_linked: boolean; telegram?: TelegramIdentity | null }>;
+  getTelegramNotificationPreference: () => Promise<{
+    connected: boolean;
+    telegram_username?: string | null;
+    new_question_opt_in: boolean;
+  }>;
+  updateTelegramNotificationPreference: (newQuestionOptIn: boolean) => Promise<{
+    message?: string;
+    connected: boolean;
+    telegram_username?: string | null;
+    new_question_opt_in: boolean;
+  }>;
   resendVerification: () => Promise<{ already_verified?: boolean; message?: string }>;
   verifyEmailToken: (params: URLSearchParams) => Promise<{ already_verified?: boolean; email?: string }>;
   getProfile: () => Promise<{ user: User }>;
@@ -332,6 +343,24 @@ export const authAPI: AuthAPI = {
   },
   telegramStatus: async (): Promise<{ telegram_linked: boolean; telegram?: TelegramIdentity | null }> => {
     return fetchAPI('/auth/telegram/status');
+  },
+  getTelegramNotificationPreference: async () => {
+    // Envelope: { success, message, data: {...} } — unwrap `data`, tolerating
+    // a bare payload for robustness.
+    const res = await fetchAPI<{
+      data?: { connected: boolean; telegram_username?: string | null; new_question_opt_in: boolean };
+    }>('/telegram/notification-preference');
+    return (res.data ?? res) as { connected: boolean; telegram_username?: string | null; new_question_opt_in: boolean };
+  },
+  updateTelegramNotificationPreference: async (newQuestionOptIn: boolean) => {
+    const res = await fetchAPI<{
+      message?: string;
+      data?: { connected: boolean; telegram_username?: string | null; new_question_opt_in: boolean };
+    }>('/telegram/notification-preference', {
+      method: 'PATCH',
+      body: JSON.stringify({ new_question_opt_in: newQuestionOptIn }),
+    });
+    return (res.data ?? res) as { connected: boolean; telegram_username?: string | null; new_question_opt_in: boolean };
   },
   resendVerification: async (): Promise<{ already_verified?: boolean; message?: string }> => {
     return fetchAPI('/auth/email/verification-notification', {
