@@ -223,7 +223,7 @@ export function examCategorySlugForName(name: string | null | undefined): string
  * page and browser that filters its grid uses it, so a new backend admin
  * category appears in grids only after a single decision here.
  */
-const STUDENT_HIDDEN_CATEGORY_SLUGS = new Set(["real-exam", "weekly-quiz", "monthly-quiz", "grade-6", "grade-8", "coc"]);
+const STUDENT_HIDDEN_CATEGORY_SLUGS = new Set(["real-exam", "weekly-quiz", "monthly-quiz", "grade-6", "grade-8", "coc", "test-hidden"]);
 
 export function isStudentFacingCategory(slugOrName: string | null | undefined): boolean {
   const key = String(slugOrName ?? "").toLowerCase().trim();
