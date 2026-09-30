@@ -164,7 +164,7 @@ const StudyMode: React.FC = () => {
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
           // Plan-gated exam: surface the upgrade gate instead of a redirect.
-          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String((examRes as any).error))) {
+          if ((examRes as any).require_premium || /subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String((examRes as any).error))) {
             setPremiumLocked(true);
             return;
           }

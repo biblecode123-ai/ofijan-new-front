@@ -508,7 +508,7 @@ export const authAPI: AuthAPI = {
         }
         return { data: null, error: "Not found" };
       } catch (e: any) {
-        return { data: null, error: e.message };
+        return { data: null, error: e.message, require_premium: e.require_premium };
       }
     },
     getExamQuestions: async (id: string) => {
