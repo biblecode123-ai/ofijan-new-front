@@ -90,6 +90,7 @@ function Navbar({ userRole }: NavbarProps) {
   const premiumStudentNavItems = [
     { label: 'Home', path: '/' },
     { label: 'Exams', path: '/student/exam' },
+    { label: 'Image Exams', path: '/image-questions' },
     { label: 'Quizzes', path: '/quizzes' },
     { label: 'Study Plan', path: '/student/study-plan', premium: true },
     { label: 'Notes', path: '/short-notes', premium: true },
@@ -99,6 +100,7 @@ function Navbar({ userRole }: NavbarProps) {
 
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
+    { label: 'Image Exams', path: '/image-questions' },
     { label: 'Universities', path: '/student/universities' },
     { label: 'Quizzes', path: '/quizzes' },
   ];
