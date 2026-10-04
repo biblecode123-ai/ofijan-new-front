@@ -119,7 +119,7 @@ const TestMode: React.FC = () => {
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return \`\${mins.toString().padStart(2, '0')}:\${secs.toString().padStart(2, '0')}\`;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
   const handleAnswerSelect = (questionId: number, answer: string) => {
@@ -188,7 +188,7 @@ const TestMode: React.FC = () => {
           <h3 className="text-lg font-semibold mb-4">{currentQuestion?.question}</h3>
           <div className="space-y-3">
               {currentQuestion?.options?.map((option, index) => (
-                <label key={index} className={\`flex items-center p-4 rounded-lg border-2 cursor-pointer \${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}\`}>
+                <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
                   <input type="radio" checked={answers[currentQuestion.id] === option.toString()} onChange={() => handleAnswerSelect(currentQuestion.id, option.toString())} className="mr-3" />
                   <span>{option}</span>
                 </label>
@@ -202,7 +202,7 @@ const TestMode: React.FC = () => {
             </button>
         </div>
       </div>
-      {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(\`/student/exams\`)} onSubmitted={() => router.push(\`/student/exams\`)} />}
+      {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(`/student/exams`)} onSubmitted={() => router.push(`/student/exams`)} />}
     </StudentLayout>
   );
 };

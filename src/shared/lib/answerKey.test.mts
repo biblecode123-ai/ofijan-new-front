@@ -31,6 +31,16 @@ test("parseCorrectAnswerIndex: labelled form falls back to the letter when text 
   assert.equal(parseCorrectAnswerIndex("C. something that is not an option", OPTIONS), 2);
 });
 
+test("parseCorrectAnswerIndex: free text starting with a letter never becomes option A", () => {
+  // Whitespace-separated + unmatched trailing text = free text, not a label.
+  assert.equal(parseCorrectAnswerIndex("A cat", OPTIONS), -1);
+  assert.equal(parseCorrectAnswerIndex("Boulders", OPTIONS), -1);
+  // …but whitespace-separated trailing text that matches an option resolves,
+  // and an explicit punctuation label may still fall back to its letter.
+  assert.equal(parseCorrectAnswerIndex("D Start loading dose of MgSO4", OPTIONS), 3);
+  assert.equal(parseCorrectAnswerIndex("C. something that is not an option", OPTIONS), 2);
+});
+
 test("parseCorrectAnswerIndex: whole option text matches case-insensitively", () => {
   assert.equal(parseCorrectAnswerIndex("  buttock tightening ", OPTIONS), 2);
 });

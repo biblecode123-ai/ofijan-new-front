@@ -20,16 +20,19 @@ The backend uses Laravel Socialite for Google OAuth. The following endpoints are
 Add the following to your `.env.local` file:
 
 ```env
-# Backend API URL
-NEXT_PUBLIC_API_URL=http://localhost:8000
-
-# Application Configuration
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
+# Backend API URL — origin + /api is accepted; src/shared/lib/config.ts
+# normalises it, so "https://host" and "https://host/api" behave identically.
+NEXT_PUBLIC_API_URL=https://2019api.ofijan.com/api
 ```
 
-### Frontend Callback URL
-The frontend callback page handles the OAuth response:
-- `http://localhost:3000/auth/google/callback`
+### Where Google Actually Redirects Back To
+Google redirects to the **backend** callback, never to the frontend. The backend
+then redirects the popup to `<FRONTEND_URL>/auth/success?token=…`, which posts the
+token to the opener window via `postMessage`.
+
+So the frontend does **not** need an entry in Google's *Authorized redirect URIs*.
+The frontend pages involved are `/auth/success` (the real landing page) and
+`/auth/google/callback` (legacy, unused).
 
 ## 3. Backend Google OAuth Setup
 
@@ -40,17 +43,29 @@ The frontend callback page handles the OAuth response:
 5. Select **Web application** as the application type
 6. Configure the following:
    - **Name**: Ofijan Backend API
-   - **Authorized redirect URIs**: `http://localhost:8000/auth/google/callback`
-   - For production, use your actual backend domain:
-     - `https://your-backend-domain.com/auth/google/callback`
+   - **Authorized redirect URIs** — must match `GOOGLE_REDIRECT_URI` *exactly*
+     (scheme, host, path, and **no trailing slash**). Google compares these as
+     literal strings; anything else fails with `Error 400: redirect_uri_mismatch`.
+
+     | Environment | Authorized redirect URI |
+     | --- | --- |
+     | Local | `http://127.0.0.1:8000/api/v1/auth/google/callback` |
+     | Production | `https://2019api.ofijan.com/api/v1/auth/google/callback` |
+
+     Note the `/api/v1` prefix. The legacy `/auth/google/callback` form does
+     **not** satisfy the request the app actually sends.
 
 7. Add the credentials to your backend `.env` file:
    ```env
    # Laravel Socialite Google OAuth
-   GOOGLE_CLIENT_ID=your-google-client-id-here
-   GOOGLE_CLIENT_SECRET=your-google-client-secret-here
-   GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
+   GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=your-google-client-secret
+   GOOGLE_REDIRECT_URI=https://2019api.ofijan.com/api/v1/auth/google/callback
    ```
+
+   `GOOGLE_CLIENT_SECRET` is required. If it is missing the authorize step
+   succeeds and the flow then fails at the code exchange with `Error 400:
+   invalid_client`. Run `php artisan config:clear` after editing `.env`.
 
 ## 4. Features Implemented
 
@@ -79,19 +94,13 @@ The frontend callback page handles the OAuth response:
 
 ### Authentication Flow
 1. **User clicks "Continue with Google"** on login/register page
-2. **Popup opens** with backend Google OAuth endpoint (`/auth/google`)
-3. **Laravel Socialite redirects** to Google OAuth consent screen
-4. **User authenticates** with Google account
-5. **Google redirects** to backend callback (`/auth/google/callback`)
-6. **Backend processes** OAuth response using Socialite
-7. **User authentication/registration** logic executes:
-   - Checks if Google ID exists in database
-   - Links to existing user if email matches
-   - Creates new user if first-time authentication
-   - Generates JWT token
-8. **Backend redirects** to frontend callback with user data and token
-9. **Frontend stores** token and user data in localStorage
-10. **User redirected** to dashboard automatically
+2. The frontend requests the authorize URL from `GET {NEXT_PUBLIC_API_URL}/v1/auth/google`
+3. The frontend opens that Google URL in a popup
+4. **User authenticates** with their Google account
+5. **Google redirects to the backend callback** `{BACKEND}/api/v1/auth/google/callback`
+6. **Backend** exchanges the code and redirects the popup to `{FRONTEND_URL}/auth/success?token=…`
+7. `/auth/success` posts `{ type: 'GOOGLE_AUTH_SUCCESS', token }` to the opener
+8. The opener stores the token, loads `/api/v1/profile`, and routes to the dashboard
 
 ### Account Linking Flow
 - Existing users can link Google accounts via `/auth/google/link`
@@ -139,23 +148,26 @@ The frontend callback page handles the OAuth response:
 ### Backend Deployment
 1. Update Laravel `.env` with production Google OAuth settings:
    ```env
-   GOOGLE_CLIENT_ID=production-google-client-id
+   GOOGLE_CLIENT_ID=production-google-client-id.apps.googleusercontent.com
    GOOGLE_CLIENT_SECRET=production-google-client-secret
-   GOOGLE_REDIRECT_URI=https://your-backend-domain.com/auth/google/callback
+   GOOGLE_REDIRECT_URI=https://2019api.ofijan.com/api/v1/auth/google/callback
    ```
-2. Add production domain to Google OAuth console
+2. Add `https://2019api.ofijan.com/api/v1/auth/google/callback` to the OAuth
+   client's **Authorized redirect URIs** — the exact same string
 3. Ensure HTTPS is enabled (required for OAuth)
-4. Test backend OAuth endpoints
+4. Run `php artisan config:clear && php artisan config:cache`
+5. Test backend OAuth endpoints
 
 ### Frontend Deployment
-1. Update `.env.local` with production backend URL:
+1. Set the backend API URL:
    ```env
-   NEXT_PUBLIC_API_URL=https://your-backend-domain.com
-   NEXT_PUBLIC_BASE_URL=https://your-frontend-domain.com
+   NEXT_PUBLIC_API_URL=https://2019api.ofijan.com/api
    ```
-2. Add frontend callback URL to Google OAuth console:
-   - `https://your-frontend-domain.com/auth/google/callback`
-3. Test complete authentication flow in production
+2. Set `FRONTEND_URL` in the **backend** `.env` to this app's public origin.
+   The backend uses it to build the `/auth/success` and `/login?error=…`
+   redirects. If it points at a different deployment, the popup lands on the
+   wrong origin and the `postMessage` origin check in the opener drops the token.
+3. Test the complete authentication flow in production
 4. Consider implementing HttpOnly cookies for token storage
 
 ### CORS Configuration
@@ -173,15 +185,33 @@ Ensure your backend CORS configuration allows:
 - Check browser popup blocker settings
 - Consider fallback to redirect-based flow
 
-#### "Invalid authentication response" Error
-- Verify backend Google OAuth configuration
-- Check redirect URI in Google Console
-- Ensure backend and frontend URLs match
+#### "Access blocked: This app's request is invalid" — `Error 400: redirect_uri_mismatch`
+Google shows this when the `redirect_uri` the backend sends is not registered.
+The app-level request is rejected for **every** account, so it is not a
+permissions problem.
 
-#### Token Not Stored
-- Check localStorage availability
-- Verify callback URL parameters
-- Ensure backend returns proper JSON response
+1. Read the URI the app actually sends:
+   ```bash
+   curl -s https://2019api.ofijan.com/api/v1/auth/google | grep -o 'redirect_uri=[^&]*'
+   ```
+2. Copy the decoded value and add it verbatim to the OAuth client's
+   **Authorized redirect URIs**. Compare against `GOOGLE_REDIRECT_URI` in the
+   backend `.env` — trailing slashes and a missing `/api/v1` prefix are the usual cause.
+3. This is fixed in the Google Cloud Console, not in this repository.
+
+#### "Error 400: invalid_client"
+`GOOGLE_CLIENT_SECRET` is missing or wrong in the backend `.env`. The authorize
+step succeeds and the code exchange then fails. Verify the key is present, then
+run `php artisan config:clear`.
+
+#### "Token Not Stored"
+- Confirm the popup reached `{FRONTEND_URL}/auth/success`. If it landed on
+  `/login?error=…`, the backend `FRONTEND_URL` is wrong.
+- The opener ignores messages whose `event.origin` differs from its own, so a
+  `FRONTEND_URL` pointing at another deployment drops the token silently.
+- `/auth/success` posts `{ type: 'GOOGLE_AUTH_SUCCESS', token }`; the opener
+  reads `event.data.token`. It does **not** send the user object — the profile is
+  loaded separately from `/api/v1/profile`.
 
 #### Account Conflict Errors
 - User may have existing account with same email

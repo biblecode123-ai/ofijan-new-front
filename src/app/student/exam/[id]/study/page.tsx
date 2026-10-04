@@ -240,7 +240,7 @@ const StudyMode: React.FC = () => {
 
   return (
     <>
-      {showPremiumModal && <PremiumModal onClose={() => { setShowPremiumModal(false); if (pendingComplete) { setPendingComplete(false); router.push(\`/student/exam/\${examId}/results\`); } }} />}
+      {showPremiumModal && <PremiumModal onClose={() => { setShowPremiumModal(false); if (pendingComplete) { setPendingComplete(false); router.push(`/student/exam/${examId}/results`); } }} />}
       {showLoginModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
@@ -261,7 +261,7 @@ const StudyMode: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">{exam.name}</h1>
             <p className="text-gray-600">Study Mode</p>
             <div className="w-full bg-gray-200 rounded-full h-2 mt-4">
-              <div className="bg-green-500 h-2 rounded-full transition-all duration-300" style={{ width: \`\${progress}%\` }}></div>
+              <div className="bg-green-500 h-2 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
             </div>
             <div className="flex justify-between mt-2 text-sm text-gray-600">
               <span>Question {currentQuestionIndex + 1} of {realTotalQuestions}</span>
@@ -273,7 +273,7 @@ const StudyMode: React.FC = () => {
             {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
               <div className="space-y-3">
                 {currentQuestion.options.map((option, index) => (
-                  <label key={index} className={\`flex items-center p-4 rounded-lg border-2 cursor-pointer \${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}\`}>
+                  <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
                     <input type="radio" checked={answers[currentQuestion.id] === option.toString()} onChange={() => handleAnswerSelect(currentQuestion.id, option.toString())} className="mr-3" />
                     <span><MathText>{option}</MathText></span>
                   </label>
@@ -283,7 +283,7 @@ const StudyMode: React.FC = () => {
             {currentQuestion?.type === 'true_false' && (
               <div className="space-y-3">
                 {['true', 'false'].map((option) => (
-                  <label key={option} className={\`flex items-center p-4 rounded-lg border-2 cursor-pointer \${answers[currentQuestion.id] === option ? 'border-primary bg-primary/5' : 'border-gray-200'}\`}>
+                  <label key={option} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
                     <input type="radio" checked={answers[currentQuestion.id] === option} onChange={() => handleAnswerSelect(currentQuestion.id, option)} className="mr-3" />
                     <span className="capitalize">{option}</span>
                   </label>
@@ -298,7 +298,7 @@ const StudyMode: React.FC = () => {
             <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
             <div className="flex gap-2">
                 {Array.from({ length: realTotalQuestions }, (_, index) => (
-                    <button key={index} onClick={() => setCurrentQuestionIndex(index)} className={\`w-10 h-10 rounded-lg \${index === currentQuestionIndex ? 'bg-primary text-white' : 'bg-gray-100'}\`}>{index + 1}</button>
+                    <button key={index} onClick={() => setCurrentQuestionIndex(index)} className={`w-10 h-10 rounded-lg ${index === currentQuestionIndex ? 'bg-primary text-white' : 'bg-gray-100'}`}>{index + 1}</button>
                 ))}
             </div>
             {!submittedQuestions[currentQuestion.id] ? (

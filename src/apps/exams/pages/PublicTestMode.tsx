@@ -10,7 +10,7 @@ import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
-import { resolveCorrectIndex } from '@shared/lib/answerKey';
+import { parseCorrectAnswerIndex, resolveCorrectIndex } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 
 interface PublicTestModeProps {
@@ -382,7 +382,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           ...prev,
           [currentQuestionIndex]: {
             correct: Boolean(fb.is_correct),
-            correctIndex: correctText !== undefined ? q.options.indexOf(correctText) : -1,
+            // The server may send a bare letter ("D"), a labelled option
+            // ("D. text") or the exact option text — resolve them all instead
+            // of a plain indexOf, which silently returns -1 for the first two.
+            correctIndex: correctText !== undefined ? parseCorrectAnswerIndex(correctText, q.options) : -1,
             correct_answer: correctText,
             explanation: fb.explanation || undefined,
           },

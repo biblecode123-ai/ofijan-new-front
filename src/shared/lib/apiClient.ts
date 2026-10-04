@@ -1792,12 +1792,19 @@ export const apiClient = {
           } else if (typeof q.answer === 'string' && q.answer) {
             const ans = q.answer.trim();
             const byText = optionTexts.find((t) => t === ans);
-            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?\s*[.):-]?\s*(.*)$/);
+            // Require a separator between the label and trailing text (aligned
+            // with the shared parseCorrectAnswerIndex): free text like "A cat"
+            // must not silently resolve to option A.
+            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?(\s*[.):\-]\s*|\s+)(.*)$/);
+            const sep = labelMatch ? labelMatch[2] : '';
+            const trailing = labelMatch ? (labelMatch[3] || '').trim() : '';
             const byLabel = labelMatch ? optionTexts[Number('abcdefghij'.indexOf(labelMatch[1].toLowerCase()))] : undefined;
-            const byTrailingText = labelMatch && labelMatch[2]
-              ? optionTexts.find((t) => t === labelMatch[2].trim())
-              : undefined;
-            correctAnswer = byText ?? byTrailingText ?? byLabel ?? ans;
+            const byTrailingText = trailing ? optionTexts.find((t) => t === trailing) : undefined;
+            // Trust a bare or punctuation-separated label ("A", "D. …"); for
+            // whitespace-only separation the trailing text must have matched an
+            // option, otherwise the string is free text and stays unresolved.
+            const explicitLabel = Boolean(labelMatch) && (!trailing || /[.):\-]/.test(sep));
+            correctAnswer = byText ?? byTrailingText ?? (explicitLabel ? byLabel : undefined) ?? ans;
           }
 
           return {

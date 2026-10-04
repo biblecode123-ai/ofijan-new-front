@@ -126,7 +126,9 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, string>>({});
-  const [quizResults, setQuizResults] = useState<Record<number, { correct: boolean; correctAnswer: string; explanation: string }>>({});
+  // `correct: null` = "not checked" (endpoint unreachable/forbidden) — the UI
+  // must stay neutral instead of fabricating an "✗ Incorrect" verdict.
+  const [quizResults, setQuizResults] = useState<Record<number, { correct: boolean | null; correctAnswer: string; explanation: string }>>({});
 
   // ── Study Session Tracking ─────────────────────────────────────────────
   const [sessionId, setSessionId] = useState<number | null>(null);
@@ -459,37 +461,48 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       .finally(() => setLoading(false));
   }, [noteId]);
 
-  // Submit a single quiz answer via the per-question endpoint.
+  // Submit a single quiz answer via the backend's per-question practice check.
+  // (The old `/api/questions/...` path had no Next route — every check 404'd
+  // and the catch block fabricated an "✗ Incorrect" verdict.)
   const handleQuizAnswer = useCallback(
     async (questionId: number, selectedText: string) => {
       setQuizAnswers((prev) => ({ ...prev, [questionId]: selectedText }));
+      const ungraded = (explanation: string) =>
+        setQuizResults((prev) => ({
+          ...prev,
+          [questionId]: { correct: null, correctAnswer: "", explanation },
+        }));
       try {
-        const res = await fetch(`/api/questions/${questionId}/submit-answer`, {
+        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        const res = await fetch(`${API_BASE_URL}/v1/questions/${questionId}/submit-answer`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${typeof window !== "undefined" ? localStorage.getItem("token") : ""}`,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({ selectedAnswer: selectedText }),
         });
-        const data = await res.json();
+        if (!res.ok) throw new Error(`http_${res.status}`);
+        const payload = await res.json();
+        const data = payload?.data ?? payload?.feedback ?? payload ?? {};
+        const raw = data.isCorrect ?? data.is_correct;
+        const isCorrect = typeof raw === "boolean" ? raw : typeof raw === "number" ? raw === 1 : null;
+        if (isCorrect === null) {
+          // 403 (active-test guard), missing verdict field, unexpected shape…
+          // — all read as "not checked", never as a fabricated wrong answer.
+          ungraded(String(data.explanation || "This answer could not be checked right now."));
+          return;
+        }
         setQuizResults((prev) => ({
           ...prev,
           [questionId]: {
-            correct: data.isCorrect ?? false,
-            correctAnswer: data.correctAnswer ?? "",
-            explanation: data.explanation ?? "",
+            correct: isCorrect,
+            correctAnswer: String(data.correctAnswer ?? data.correct_answer ?? ""),
+            explanation: String(data.explanation ?? ""),
           },
         }));
       } catch {
-        setQuizResults((prev) => ({
-          ...prev,
-          [questionId]: {
-            correct: false,
-            correctAnswer: "",
-            explanation: "Could not check this answer.",
-          },
-        }));
+        ungraded("Could not check this answer — check your connection and try again.");
       }
     },
     [],
@@ -808,13 +821,15 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
                       </p>
                       <div className="space-y-2">
                         {q.options?.map((opt: any) => {
-                          const isResult = !!result;
+                          // A null verdict ("could not check") keeps the options
+                          // interactive so the student can simply retry.
+                          const isResult = !!result && result.correct !== null;
                           const isCorrectOpt = isResult && result.correctAnswer === opt.option_text;
                           const isSelected = selected === opt.option_text;
                           let optClass = "bg-white border-gray-200 hover:border-[#594fb6]/40";
                           if (isResult) {
                             if (isCorrectOpt) optClass = "bg-emerald-50 border-emerald-300";
-                            else if (isSelected && !result.correct) optClass = "bg-red-50 border-red-300";
+                            else if (isSelected && result.correct === false) optClass = "bg-red-50 border-red-300";
                             else optClass = "bg-gray-50 border-gray-200 opacity-60";
                           } else if (isSelected) {
                             optClass = "bg-[#594fb6]/10 border-[#594fb6]";
@@ -832,8 +847,10 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
                         })}
                       </div>
                       {result && (
-                        <div className={`mt-3 p-3 rounded-lg text-xs ${result.correct ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
-                          <span className="font-bold">{result.correct ? "✓ Correct" : "✗ Incorrect"}</span>
+                        <div className={`mt-3 p-3 rounded-lg text-xs ${result.correct === true ? "bg-emerald-50 text-emerald-800" : result.correct === false ? "bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-700"}`}>
+                          <span className="font-bold">
+                            {result.correct === true ? "✓ Correct" : result.correct === false ? "✗ Incorrect" : "⚠ Not checked yet"}
+                          </span>
                           {result.explanation && (
                             <p className="mt-1 text-gray-700">{result.explanation}</p>
                           )}

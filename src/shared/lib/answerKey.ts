@@ -68,12 +68,16 @@ export const parseCorrectAnswerIndex = (rawAnswer: unknown, options: string[]): 
   if (optPrefix) return inRange('abcdefghij'.indexOf(optPrefix[1]));
 
   // Labelled answer: "A", "(b)", "A. Kegel's exercise", "D) Start loading..."
-  const labelMatch = normalized.match(/^(?:option\s*)?\(?([a-j])\)?(?:\s*[.):\-]\s*|\s+)(.*)$/);
+  const labelMatch = normalized.match(/^(?:option\s*)?\(?([a-j])\)?(\s*[.):\-]\s*|\s+)(.*)$/);
   if (labelMatch) {
-    const trailing = (labelMatch[2] || '').trim();
+    const trailing = (labelMatch[3] || '').trim();
     if (trailing) {
       const trailingIndex = byText(trailing);
       if (trailingIndex >= 0) return trailingIndex;
+      // Whitespace-only separation with text that matches no option ("A cat")
+      // is free text that merely starts with a letter — never fall back to the
+      // letter. A punctuation separator ("A. …") is an explicit label and may.
+      if (!/[.):\-]/.test(labelMatch[2])) return -1;
     }
     return inRange('abcdefghij'.indexOf(labelMatch[1]));
   }
