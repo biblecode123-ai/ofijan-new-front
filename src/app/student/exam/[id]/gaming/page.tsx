@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { Gamepad2, Trophy, Zap, Target, Star, Timer } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
+import { parseCorrectAnswerIndex } from '@shared/lib/answerKey';
+import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -48,6 +50,27 @@ interface GameState {
   timeBonus: number;
   achievements: string[];
 }
+
+const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
+
+/**
+ * Local verdict for a gaming answer — returns null when there is no usable
+ * answer key. The authenticated questions endpoint strips keys, so a missing
+ * key must read as "not graded yet" instead of fabricating a ✗ (the same
+ * failure mode that made every study/test answer show as option A).
+ */
+const gamingVerdict = (q: Question | undefined, userAnswer: string | undefined): boolean | null => {
+  if (!q || userAnswer === undefined || userAnswer === null || userAnswer === '') return null;
+  const key = q.correct_answer;
+  if (key === undefined || key === null || String(key).trim() === '') return null;
+  const opts = Array.isArray(q.options) && q.options.length > 0 ? q.options : ['true', 'false'];
+  const keyIdx = parseCorrectAnswerIndex(key, opts);
+  const userIdx = opts.findIndex((o) => norm(o) === norm(userAnswer));
+  if (keyIdx >= 0 && userIdx >= 0) return keyIdx === userIdx;
+  if (norm(key) === norm(userAnswer)) return true;
+  // Key present but not resolvable against the options — unknown, not wrong.
+  return null;
+};
 
 const GamingMode: React.FC = () => {
   const params = useParams();
