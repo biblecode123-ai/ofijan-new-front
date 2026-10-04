@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
-import { apiClient } from '@shared/lib/apiClient';
+import { apiClient, fetchAPI } from '@shared/lib/apiClient';
+import { API_BASE_URL } from '@shared/lib/config';
 import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
@@ -14,6 +15,115 @@ import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 interface PublicTestModeProps {
   examId?: string;
 }
+
+/** The backend's truthy spellings of `question_options.is_correct`. */
+const isCorrectOption = (opt: unknown): boolean => {
+  if (!opt || typeof opt !== 'object') return false;
+  const flag = (opt as { is_correct?: unknown }).is_correct;
+  return flag === true || flag === 1 || flag === '1' || String(flag).toLowerCase() === 'true';
+};
+
+/** Display text of an option payload entry (object or plain string). */
+const optionText = (opt: unknown): string => {
+  if (typeof opt === 'string') return opt;
+  if (opt && typeof opt === 'object') {
+    const o = opt as { option_text?: unknown; text?: unknown; label?: unknown; value?: unknown };
+    return String(o.option_text ?? o.text ?? o.label ?? o.value ?? '');
+  }
+  return String(opt ?? '');
+};
+
+/**
+ * Resolve an answer key to a 0-based option index.
+ *
+ * Accepts an index, an option's text, a bare letter ("B") or the backend's
+ * labelled form ("B. Some option text"). Returns -1 when nothing resolves —
+ * a missing key must NEVER be reported as option A (index 0).
+ */
+const parseCorrectAnswerIndex = (rawAnswer: unknown, options: string[]): number => {
+  if (rawAnswer === undefined || rawAnswer === null || rawAnswer === '') return -1;
+
+  const inRange = (i: number) => (Number.isInteger(i) && i >= 0 && i < options.length ? i : -1);
+
+  if (typeof rawAnswer === 'number') return inRange(rawAnswer);
+
+  if (typeof rawAnswer === 'object') {
+    // Some payloads ship the correct option object itself instead of a string.
+    const text = optionText(rawAnswer);
+    if (!text) return -1;
+    rawAnswer = text;
+  }
+
+  if (typeof rawAnswer !== 'string') return -1;
+
+  const trimmed = rawAnswer.trim();
+  const normalized = trimmed.toLowerCase();
+  if (!normalized) return -1;
+
+  const byText = (text: string) =>
+    options.findIndex((opt) => String(opt ?? '').trim().toLowerCase() === text.trim().toLowerCase());
+
+  // Numeric index stored as a string: "2"
+  if (/^\d+$/.test(normalized)) return inRange(Number(normalized));
+
+  // The whole string is an option's text: "Start loading dose of MgSO4"
+  const wholeText = byText(trimmed);
+  if (wholeText >= 0) return wholeText;
+
+  // Labelled answer: "A", "(b)", "A. Kegel's exercise", "D) Start loading..."
+  const labelMatch = normalized.match(/^(?:option\s*)?\(?([a-j])\)?(?:\s*[.):\-]\s*|\s+)(.*)$/);
+  if (labelMatch) {
+    const trailing = (labelMatch[2] || '').trim();
+    if (trailing) {
+      const trailingIndex = byText(trailing);
+      if (trailingIndex >= 0) return trailingIndex;
+    }
+    return inRange('abcdefghij'.indexOf(labelMatch[1]));
+  }
+
+  // Bare letter: "a"
+  if (/^[a-j]$/.test(normalized)) return inRange('abcdefghij'.indexOf(normalized));
+
+  return -1;
+};
+
+/** A raw question payload entry, whichever wrapper it happens to arrive in. */
+type RawQuestionShape = {
+  id?: number;
+  options?: unknown;
+  answer?: unknown;
+  correct_answer?: unknown;
+  correctAnswer?: unknown;
+  question?: RawQuestionShape;
+  [key: string]: unknown;
+};
+
+/**
+ * Which option is correct for a raw question payload — or -1 when the payload
+ * carries no key at all. The authenticated GET /exams/{id}/questions payload
+ * strips `is_correct` and `answer`, so -1 is a normal outcome here; callers
+ * must treat it as "unknown" instead of defaulting to option A.
+ */
+const resolveCorrectIndex = (q: unknown, qItem: unknown, options: string[]): number => {
+  const question = (q ?? {}) as RawQuestionShape;
+  const wrapper = (qItem ?? {}) as RawQuestionShape;
+  const rawOptions = question.options ?? wrapper.options ?? [];
+  if (Array.isArray(rawOptions)) {
+    const flagged = rawOptions.findIndex(isCorrectOption);
+    if (flagged >= 0) return flagged;
+  }
+  for (const candidate of [
+    question.answer,
+    wrapper.answer,
+    question.correct_answer,
+    wrapper.correct_answer,
+    question.correctAnswer,
+  ]) {
+    const idx = parseCorrectAnswerIndex(candidate, options);
+    if (idx >= 0) return idx;
+  }
+  return -1;
+};
 
 export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const propExamId = examId;
@@ -32,40 +142,48 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
-  /** Resolves an answer key to a 0-based option index, or -1 when the key is
-   *  absent or unresolvable. Never guesses: a fabricated index would grade a
-   *  wrong option as correct (the backend strips answer keys entirely). */
-  const parseCorrectAnswerIndex = (rawAnswer: any, options: any[]): number => {
-    if (rawAnswer === null || typeof rawAnswer === 'undefined') return -1;
-    if (typeof rawAnswer === 'number' && Number.isInteger(rawAnswer)) {
-      return rawAnswer;
+  /**
+   * The authenticated question payload (GET /exams/{id}/questions) strips the
+   * answer key — `is_correct` and `answer` are absent — so a signed-in student
+   * would otherwise see every question resolve to "option A" (index 0).
+   * Re-fetch the same public `?mode=study` mirror the guest flow relies on and
+   * merge the keys in BY QUESTION ID. The question list itself is never
+   * replaced (guest preview limits must not shrink a signed-in student's
+   * exam), and a failed merge simply leaves keys unknown — which the UI shows
+   * as "not available" rather than a wrong option A.
+   */
+  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number }[]) => {
+    if (!mapped.some((q) => q.correctAnswer < 0)) return;
+    try {
+      const mirror = await fetchAPI<{ data?: { questions?: unknown[] }; questions?: unknown[] }>(
+        `/exams/public/${resolvedExamId}/questions?mode=study`,
+        {},
+        API_BASE_URL
+      );
+      const items: unknown[] = mirror?.data?.questions || mirror?.questions || [];
+      if (!Array.isArray(items) || items.length === 0) return;
+
+      const keysById = new Map<number, number>();
+      for (const item of items) {
+        const wrapper = (item ?? {}) as RawQuestionShape;
+        const q = wrapper.question ?? wrapper;
+        const options = (Array.isArray(q.options) ? q.options : []).map(optionText);
+        const idx = resolveCorrectIndex(q, wrapper, options);
+        const id = Number(q.id ?? wrapper.id);
+        if (idx >= 0 && Number.isFinite(id)) keysById.set(id, idx);
+      }
+      if (keysById.size === 0) return;
+
+      setQuestions((prev) =>
+        prev.map((q) =>
+          q.correctAnswer < 0 && keysById.has(Number(q.id))
+            ? { ...q, correctAnswer: keysById.get(Number(q.id)) as number }
+            : q
+        )
+      );
+    } catch {
+      // Mirror unreachable — keys stay unknown; no answer is ever invented.
     }
-
-    if (typeof rawAnswer === 'string') {
-      const normalized = rawAnswer.trim().toLowerCase();
-      if (/^\d+$/.test(normalized)) {
-        return Number(normalized);
-      }
-
-      const letterMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
-      const letterMatch = normalized.match(/option\s*([a-d])|^([a-d])$/);
-      if (letterMatch) {
-        return letterMap[letterMatch[1] || letterMatch[2]] ?? 0;
-      }
-
-      const optionIndex = options.findIndex((opt: any) => {
-        const text = typeof opt === 'string'
-          ? opt
-          : String(opt.option_text || opt.text || opt.label || opt.value || '');
-        return text.trim().toLowerCase() === normalized;
-      });
-
-      if (optionIndex >= 0) {
-        return optionIndex;
-      }
-    }
-
-    return -1;
   };
 
   const [exam, setExam] = useState<any>(null);
@@ -166,30 +284,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             const mappedQuestions = questionsData.map((qItem: any, index: number) => {
               const q = qItem.question || qItem;
               const rawOptions = q.options || qItem.options || [];
-              let correctIndex = -1;
-              if (Array.isArray(rawOptions)) {
-                correctIndex = rawOptions.findIndex((opt: any) => {
-                  if (!opt || typeof opt !== 'object') return false;
-                  return opt.is_correct === true || 
-                         opt.is_correct === 1 || 
-                         opt.is_correct === '1' || 
-                         String(opt.is_correct).toLowerCase() === 'true';
-                });
-              }
               const normalizedOptions = Array.isArray(rawOptions)
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
                 : ['Option A', 'Option B', 'Option C', 'Option D'];
 
-              if (correctIndex < 0) {
-                // Answer keys are stripped server-side (answer-key
-                // protection), so an unresolvable answer stays -1
-                // ("unknown") - it is never silently mapped to option A.
-                const fallback = typeof q.correct_answer !== 'undefined' && q.correct_answer !== null
-                  ? q.correct_answer
-                  : q.correctAnswer;
-                const parsed = parseCorrectAnswerIndex(fallback, normalizedOptions);
-                correctIndex = parsed >= 0 && parsed < normalizedOptions.length ? parsed : -1;
-              }
+              // -1 means "this payload carries no answer key" (the
+              // authenticated endpoint strips them). It must never fall back
+              // to 0 — that is what made every key read as option A.
+              const correctIndex = resolveCorrectIndex(q, qItem, normalizedOptions);
 
               return {
                 id: q.id || qItem.id || index,
@@ -210,6 +312,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             });
 
             setQuestions(mappedQuestions);
+            // Signed-in students get a keyless payload — fill the keys in
+            // from the public study mirror before the first render.
+            await hydrateAnswerKeys(mappedQuestions);
           }
 
           if (qValue?.error) {
@@ -530,6 +635,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const gradedQuestionCount = questions.filter((q) => serverById.has(Number(q.id)) || q.correctAnswer >= 0).length;
   const hasGrading = hasServerResult || gradedQuestionCount > 0;
 
+  // Questions whose key never arrived (and the public mirror couldn't fill)
+  // stay ungraded: never scored, never reported as missed.
+  const ungradedCount = questions.filter((q) => q.correctAnswer < 0).length;
+
   const totalPoints = hasServerResult
     ? serverReview.reduce((sum, qr) => sum + (Number(qr.points) || 1), 0)
     : questions.filter((q) => q.correctAnswer >= 0).reduce((sum, q) => sum + (q.points || 1), 0);
@@ -613,6 +722,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
     const getOptionLabel = (q: any, answer: any): string => {
       if (answer === undefined || answer === null) return 'No answer';
+      if (typeof answer === 'number' && answer < 0) return 'Not available';
       if (q.type === 'true-false' || q.type === 'true_false') return String(answer);
       if (typeof answer === 'number' && q.options?.[answer] !== undefined) return String(q.options[answer]);
       return String(answer);
@@ -701,6 +811,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           </div>
 
+          {ungradedCount > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-center mb-8">
+              <p className="text-sm font-semibold text-amber-800">
+                {ungradedCount} of {questions.length} question{ungradedCount === 1 ? '' : 's'} had no answer
+                key available, so {ungradedCount === 1 ? 'it was' : 'they were'} not graded.
+              </p>
+            </div>
+          )}
+
           {/* Upgrade CTA for non-premium */}
           {!isStudent && (
             <div className="bg-gradient-to-r from-primary/10 to-blue-50 border border-primary/20 rounded-xl p-6 mb-8">
@@ -784,7 +903,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
-          {hasGrading && wrongAnswers.length === 0 && (
+          {hasGrading && wrongAnswers.length === 0 && ungradedCount === 0 && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center mb-8">
               <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
               <p className="font-semibold text-green-800">Perfect score! You got all questions correct.</p>
@@ -1132,7 +1251,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       const count = optStat?.count || 0;
                       const total = questionStats.option_breakdown.reduce((sum: number, o: any) => sum + (o.count || 0), 0);
                       const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                      const isCorrectOpt = idx === currentQuestion.correctAnswer;
+                      const isCorrectOpt = currentQuestion.correctAnswer >= 0 && idx === currentQuestion.correctAnswer;
                       return (
                         <div key={idx} className="flex items-center gap-3">
                           <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
