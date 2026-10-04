@@ -1,0 +1,12 @@
+
+> ofijan-exam@0.1.0 build
+> next build
+
+▲ Next.js 16.3.5 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 49ms
+- Experiments (use with caution):
+  · optimizePackageImports
+  · staleTimes
+
+  Creating an optimized production build ...
