@@ -6,7 +6,7 @@ import { EXAM_CATEGORY_LIST } from '@shared/lib/examCategories';
 import { universitiesStore } from '@shared/hooks/useUniversities';
 import { departmentsStore, type DepartmentItem } from '@shared/hooks/useDepartments';
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
-import { validateProfileForm, normalizePreferredCategories, resolveSaveError, type ProfileField, type ProfileFieldErrors } from './profileForm';
+import { validateProfileForm, normalizePreferredCategories, resolveSaveError, backendFieldErrors, type ProfileField, type ProfileFieldErrors } from './profileForm';
 
 export type StudentFormData = {
   name: string;
@@ -342,6 +342,12 @@ export function useStudentData() {
       // err.message ("email: The email must be a valid email address.") —
       // surface that instead of a generic string.
       showSaveError(resolveSaveError(err, 'Failed to update profile. Please try again.'));
+      // Surface the backend's per-field messages under the offending inputs
+      // (a bare "Validation failed" told the student nothing).
+      const serverFields = backendFieldErrors(err);
+      if (Object.keys(serverFields).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...serverFields }));
+      }
       return false;
     } finally {
       setIsSaving(false);

@@ -216,9 +216,18 @@ export async function fetchAPI<T = unknown>(
         console.error(`[API 401] Unauthorized access to ${baseUrl}${endpoint}`, { status: res.status });
       }
       const errorData = data as unknown as ApiError;
-      const message = String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
+      // Laravel 422s carry `{ message: "Validation failed", errors: {…} }`.
+      // Preferring the raw message hid WHICH field broke ("Validation failed"
+      // was all the profile page could show) — flatten the per-field errors
+      // into the message and keep them structured on the error as well.
+      const validationErrors = (errorData as any)?.errors;
+      const flattened = flattenValidationErrors(validationErrors);
+      const message =
+        flattened ||
+        String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
       // Attach API error properties
+      if (validationErrors) (error as any).errors = validationErrors;
       error.code = errorData?.code || (errorData as any)?.error_code;
       error.require_login = errorData?.require_login;
       error.require_premium = errorData?.require_premium;
