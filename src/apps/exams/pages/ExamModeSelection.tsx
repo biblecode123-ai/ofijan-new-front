@@ -101,7 +101,7 @@ const MODE_CARDS: Record<string, ModeCard> = {
 
 const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }) => {
   const router = useRouter();
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const { guard } = useAccessGate();
 
   const [exam, setExam] = useState<Exam | null>(null);
@@ -121,6 +121,10 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
     const fetchExamDetails = async () => {
       try {
         setLoading(true);
+        // Fresh run — clear any denial left over from a previous exam/auth state.
+        setDeptDenial(null);
+        setPremiumLocked(false);
+        setError(null);
 
         let examData: any = null;
         let publicRes: any = null;
@@ -316,10 +320,14 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
       }
     };
 
+    // Wait for the session to hydrate: running before that makes
+    // isLoggedIn read false and skips the student access probe below.
+    if (authLoading) return;
+
     if (examId) {
       fetchExamDetails();
     }
-  }, [examId, variant]);
+  }, [examId, variant, isLoggedIn, authLoading]);
 
   const getAvailableModes = (): ModeCard[] => {
     if (!exam) return [];
