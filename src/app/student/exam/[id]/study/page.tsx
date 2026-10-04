@@ -9,6 +9,8 @@ import { useAIExplanation } from '@shared/hooks/useAIExplanation';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import MathText from '@shared/components/MathText';
+import { parseCorrectAnswerIndex, resolveCorrectIndex, optionText } from '@shared/lib/answerKey';
+import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 
 // Premium Modal Component
 const PremiumModal = ({ onClose }: { onClose: () => void }) => (
@@ -81,6 +83,10 @@ interface Question {
   options?: string[];
   /** Real question_option ids, aligned by index with `options`. */
   optionIds?: number[];
+  /** 0-based index of the correct option, resolved locally from the payload's
+   *  is_correct/answer fields or the public study mirror. -1 = unknown — a
+   *  missing key is never fabricated (that is what faked "option A"). */
+  correctIndex?: number;
   correct_answer?: string;
   explanation?: string;
   points: number;
@@ -116,7 +122,10 @@ interface ExamAttempt {
 }
 
 interface AnswerFeedback {
-  correct: boolean;
+  /** undefined = no verdict available (no key, no server response) — the UI
+   *  must not fabricate a wrong mark from it. */
+  correct?: boolean;
+  correctIndex?: number;
   explanation?: string;
   correct_answer?: string;
 }
@@ -157,6 +166,37 @@ const StudyMode: React.FC = () => {
 
   useEffect(() => {
     const initializeExam = async () => {
+      /** Resolve each question's answer key locally: from the payload's own
+       *  is_correct/answer fields when present, else from the public study
+       *  mirror (the authenticated questions endpoint strips keys). Unknown
+       *  keys stay -1 and are never turned into a fabricated verdict. */
+      const withResolvedAnswerKeys = async (loaded: Question[]): Promise<Question[]> => {
+        const resolved = loaded.map((q) => {
+          const options = (Array.isArray(q.options) && q.options.length > 0
+            ? q.options
+            : q.type === 'true_false'
+              ? ['true', 'false']
+              : []
+          ).map(optionText);
+          const idx = resolveCorrectIndex(q, undefined, options);
+          return {
+            ...q,
+            options,
+            correctIndex: idx,
+            ...(idx >= 0 ? { correct_answer: options[idx] } : {}),
+          };
+        });
+        if (!resolved.some((q) => (q.correctIndex ?? -1) < 0)) return resolved;
+
+        const keysById = await fetchMirrorAnswerKeys(examId);
+        if (keysById.size === 0) return resolved;
+        return resolved.map((q) => {
+          if ((q.correctIndex ?? -1) >= 0 || !keysById.has(Number(q.id))) return q;
+          const idx = keysById.get(Number(q.id)) as number;
+          return { ...q, correctIndex: idx, correct_answer: q.options?.[idx] };
+        });
+      };
+
       try {
         setLoading(true);
         
@@ -180,9 +220,12 @@ const StudyMode: React.FC = () => {
         if (attemptRes) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           
-          // Fetch questions
+          // Fetch questions, then resolve answer keys locally (payload keys
+          // first, then the public study mirror for the keyless payload this
+          // endpoint ships).
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          setQuestions(questionsRes.data as Question[]);
+          const loaded = (Array.isArray(questionsRes.data) ? questionsRes.data : []) as Question[];
+          setQuestions(await withResolvedAnswerKeys(loaded));
           setLimitInfo((questionsRes as any)?.limit_info || null);
         }
         
@@ -230,15 +273,18 @@ const StudyMode: React.FC = () => {
 
     const q = currentQuestion;
     if (q) {
-      // Optimistic local verdict (answer keys are not in the questions
-      // payload), then the authoritative one from the per-answer endpoint.
-      const localIsCorrect = q.correct_answer ? answer === q.correct_answer : false;
+      // Optimistic verdict from the locally resolved key. An unknown key
+      // (correctIndex -1) gets NO verdict — never a fabricated "wrong" —
+      // then the authoritative one arrives from the per-answer endpoint.
+      const localIdx = q.correctIndex ?? -1;
+      const localOption = localIdx >= 0 ? q.options?.[localIdx] : undefined;
       setFeedback(prev => ({
         ...prev,
         [questionId]: {
-          correct: localIsCorrect,
+          ...(localIdx >= 0
+            ? { correct: localOption === answer, correctIndex: localIdx, correct_answer: localOption }
+            : {}),
           explanation: q.explanation,
-          correct_answer: q.correct_answer,
         }
       }));
 
@@ -255,12 +301,19 @@ const StudyMode: React.FC = () => {
         } as any);
         const fb = (res as any)?.feedback || (res as any)?.data?.feedback;
         if (fb) {
+          // The server's correct_answer may be a bare letter or the labelled
+          // "D. Some option" form — normalize to an option index so the UI
+          // can highlight the right option; fall back to the local key.
+          const fbText = typeof fb.correct_answer === 'string' ? fb.correct_answer : undefined;
+          const fbIdx = fbText !== undefined ? parseCorrectAnswerIndex(fbText, q.options ?? []) : -1;
+          const resolvedIdx = fbIdx >= 0 ? fbIdx : (q.correctIndex ?? -1);
           setFeedback(prev => ({
             ...prev,
             [questionId]: {
               correct: Boolean(fb.is_correct),
               explanation: fb.explanation || q.explanation,
-              correct_answer: fb.correct_answer || q.correct_answer,
+              correct_answer: fbText || (resolvedIdx >= 0 ? q.options?.[resolvedIdx] : q.correct_answer),
+              ...(resolvedIdx >= 0 ? { correctIndex: resolvedIdx } : {}),
             }
           }));
         }
@@ -537,73 +590,89 @@ const StudyMode: React.FC = () => {
             {/* Answer Options */}
             {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
               <div className="space-y-3 ml-11">
-                {currentQuestion.options.map((option, index) => (
-                  <label 
-                    key={index}
-                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                      answers[currentQuestion.id] === option.toString()
-                        ? currentFeedback?.correct
-                            ? 'border-green-500 bg-green-50'
-                            : 'border-red-500 bg-red-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option}
-                      checked={answers[currentQuestion.id] === option.toString()}
-                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                      className="mr-3"
-                    />
-                    <span className="text-gray-900"><MathText>{option}</MathText></span>
-                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option.toString() && currentFeedback && (
-                      <div className="ml-auto">
-                        {currentFeedback.correct ? (
-                          <CheckCircle className="w-5 h-5 text-green-500" />
-                        ) : (
-                          <AlertCircle className="w-5 h-5 text-red-500" />
-                        )}
-                      </div>
-                    )}
-                  </label>
-                ))}
+                {currentQuestion.options.map((option, index) => {
+                  const fb = submittedQuestions[currentQuestion.id] ? currentFeedback : undefined;
+                  const correctIdx = fb?.correctIndex ?? currentQuestion.correctIndex ?? -1;
+                  const isCorrectOpt = correctIdx >= 0 && index === correctIdx;
+                  const isSelected = answers[currentQuestion.id] === option.toString();
+                  return (
+                    <label 
+                      key={index}
+                      className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                        fb && isSelected && fb.correct === true
+                          ? 'border-green-500 bg-green-50'
+                          : fb && isSelected && fb.correct === false
+                          ? 'border-red-500 bg-red-50'
+                          : fb && isCorrectOpt
+                          ? 'border-green-500 bg-green-50'
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`question-${currentQuestion.id}`}
+                        value={option}
+                        checked={isSelected}
+                        onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                        className="mr-3"
+                      />
+                      <span className="text-gray-900"><MathText>{option}</MathText></span>
+                      {fb && (isCorrectOpt || isSelected) && (
+                        <div className="ml-auto">
+                          {isCorrectOpt ? (
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                          ) : fb.correct === false ? (
+                            <AlertCircle className="w-5 h-5 text-red-500" />
+                          ) : null}
+                        </div>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             )}
 
             {currentQuestion?.type === 'true_false' && (
               <div className="space-y-3 ml-11">
-                {['true', 'false'].map((option) => (
-                  <label 
-                    key={option}
-                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                      answers[currentQuestion.id] === option
-                        ? currentFeedback?.correct
-                            ? 'border-green-500 bg-green-50'
-                            : 'border-red-500 bg-red-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option}
-                      checked={answers[currentQuestion.id] === option}
-                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                      className="mr-3"
-                    />
-                    <span className="text-gray-900 capitalize">{option}</span>
-                    {submittedQuestions[currentQuestion.id] && answers[currentQuestion.id] === option && currentFeedback && (
-                      <div className="ml-auto">
-                        {currentFeedback.correct ? (
-                          <CheckCircle className="w-5 h-5 text-green-500" />
-                        ) : (
-                          <AlertCircle className="w-5 h-5 text-red-500" />
-                        )}
-                      </div>
-                    )}
-                  </label>
-                ))}
+                {['true', 'false'].map((option, index) => {
+                  const fb = submittedQuestions[currentQuestion.id] ? currentFeedback : undefined;
+                  const correctIdx = fb?.correctIndex ?? currentQuestion.correctIndex ?? -1;
+                  const isCorrectOpt = correctIdx === index;
+                  const isSelected = answers[currentQuestion.id] === option;
+                  return (
+                    <label 
+                      key={option}
+                      className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                        fb && isSelected && fb.correct === true
+                          ? 'border-green-500 bg-green-50'
+                          : fb && isSelected && fb.correct === false
+                          ? 'border-red-500 bg-red-50'
+                          : fb && isCorrectOpt
+                          ? 'border-green-500 bg-green-50'
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`question-${currentQuestion.id}`}
+                        value={option}
+                        checked={isSelected}
+                        onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
+                        className="mr-3"
+                      />
+                      <span className="text-gray-900 capitalize">{option}</span>
+                      {fb && (isCorrectOpt || isSelected) && (
+                        <div className="ml-auto">
+                          {isCorrectOpt ? (
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                          ) : fb.correct === false ? (
+                            <AlertCircle className="w-5 h-5 text-red-500" />
+                          ) : null}
+                        </div>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             )}
 
@@ -629,6 +698,27 @@ const StudyMode: React.FC = () => {
             )}
           </div>
 
+          {/* The real correct answer — shown as soon as it is known locally
+              (payload key or study mirror), not only when the server verdict
+              arrives. Hidden when the student already picked it. */}
+          {(() => {
+            if (!submittedQuestions[currentQuestion.id]) return null;
+            const fb = currentFeedback;
+            const correctIdx = fb?.correctIndex ?? currentQuestion.correctIndex ?? -1;
+            const correctText = correctIdx >= 0
+              ? (currentQuestion.options?.[correctIdx] ?? null)
+              : (fb?.correct_answer || null);
+            if (!correctText || fb?.correct === true) return null;
+            return (
+              <div className="ml-11 mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
+                <p className="text-sm text-green-800">
+                  <span className="font-medium">Correct answer:</span>{' '}
+                  <MathText as="span">{correctText}</MathText>
+                </p>
+              </div>
+            );
+          })()}
+
           {/* AI Explanation Section */}
           {(() => {
             const qId = String(currentQuestion.id);
@@ -640,7 +730,7 @@ const StudyMode: React.FC = () => {
               <AIExplanationCard
                 questionId={qId}
                 questionText={currentQuestion.question}
-                correctAnswer={answer}
+                correctAnswer={currentQuestion.correct_answer || 'Not specified'}
                 options={currentQuestion.options}
                 explanation={aiExp}
                 isLoading={!!aiLoading}
