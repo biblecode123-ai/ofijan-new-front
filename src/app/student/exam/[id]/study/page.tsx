@@ -363,13 +363,7 @@ const StudyMode: React.FC = () => {
     }));
   };
 
-  const onPremiumClose = () => {
-    setShowPremiumModal(false);
-    if (pendingComplete) {
-      setPendingComplete(false);
-      router.push(`/student/exam/${examId}/results`);
-    }
-  };
+
   const handleCompleteStudy = async () => {
     if (!attempt || submitting) return;
     
@@ -393,7 +387,7 @@ const StudyMode: React.FC = () => {
       // Show premium modal before navigating if not already shown
       setPendingComplete(true);
       setShowPremiumModal(true);
-    } catch (error) {
+    } catch {
       setSubmitting(false);
     }
   };
@@ -472,7 +466,7 @@ const StudyMode: React.FC = () => {
               </div>
               <h3 className="text-xl font-bold text-gray-800 mb-3">Login to get the rest of the questions!</h3>
               <p className="text-gray-600 mb-6">
-                You're viewing {questions.length} of {realTotalQuestions} questions. Create a free account to unlock all of them.
+                You&apos;re viewing {questions.length} of {realTotalQuestions} questions. Create a free account to unlock all of them.
               </p>
               <div className="flex gap-4 justify-center">
                 <Link href="/login" className="flex-1 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary/90">
