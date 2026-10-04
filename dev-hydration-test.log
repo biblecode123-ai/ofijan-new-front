@@ -1,0 +1,28 @@
+
+> ofijan-exam@0.1.0 dev
+> next dev
+
+▲ Next.js 16.3.5 (Turbopack)
+- Local:         http://localhost:61017
+- Network:       http://192.168.137.1:61017
+- Environments: .env.local
+✓ Ready in 531ms
+✓ Running next.config.ts took 122ms
+- Experiments (use with caution):
+  · optimizePackageImports
+  · staleTimes
+
+ GET /login 200 in 642ms (next.js: 372ms, application-code: 270ms)
+⚠ Blocked cross-origin request to Next.js dev resource /_next/hmr from "127.0.0.1".
+Cross-origin access to Next.js dev resources is blocked by default for safety.
+
+To allow this host in development, add it to "allowedDevOrigins" in next.config.js and restart the dev server:
+
+// next.config.js
+module.exports = {
+  allowedDevOrigins: ['127.0.0.1'],
+}
+
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ GET /login 200 in 53ms (next.js: 5ms, application-code: 48ms)
+[?25h

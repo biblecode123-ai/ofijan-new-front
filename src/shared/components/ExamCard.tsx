@@ -13,6 +13,10 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useAuth } from "../contexts/AuthContext";
+import { useAccessGate } from "./AccessGate";
+import { evaluateAccess, type AccessContent } from "../lib/accessRules";
+
 interface Exam {
   id: string;
   name: string;
@@ -23,6 +27,7 @@ interface Exam {
   hasGamingMode: boolean;
   isPremium: boolean;
   preferences?: string[];
+  departmentId?: string | number | null;
   departmentName?: string;
   audience?: string;
   /** Ethiopian-calendar year label ("2012", "2013 E.C.") — hidden when absent. */
@@ -53,10 +58,35 @@ function ExamCard({
 }: ExamCardProps) {
   const pathname = usePathname();
   const isStudent = pathname.startsWith("/student");
+  const { user } = useAuth();
+  const { guard } = useAccessGate();
 
   const startExamUrl = isStudent
     ? `/student/exam/${exam.id}/select-mode`
     : `/exam/${exam.id}/select-mode`;
+
+  // Access rules (profile → department → ownership → premium). The card
+  // stays visible for everyone — only opening the exam is restricted.
+  const requiresPremium = exam.audience === "premium" || exam.isPremium;
+  const accessContent: AccessContent = {
+    departmentId: exam.departmentId ?? null,
+    requiresPremium,
+    kind: "exam",
+  };
+  const access = evaluateAccess(user, accessContent);
+  const isWrongDepartment = access.denial === "WRONG_DEPARTMENT";
+  const isAccessLocked = !access.allowed;
+
+  const handleAction = () => {
+    // Existing callers can still intercept (quiz premium modal for guests /
+    // cases our rules don't cover); otherwise the shared gate explains the
+    // exact lock reason.
+    if (!isAccessLocked && onLockedClick) {
+      onLockedClick();
+      return;
+    }
+    guard(accessContent);
+  };
 
   const categoryColor =
     categoryColors[exam.category] || "bg-gray-50 text-gray-700 ring-1 ring-gray-200/60";
@@ -81,7 +111,15 @@ function ExamCard({
           <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${categoryColor}`}>
             {exam.category}
           </span>
-          {exam.audience === "tutorial" ? (
+          {isWrongDepartment ? (
+            <span
+              className="flex items-center gap-1 text-slate-600 text-xs font-semibold bg-slate-100 px-2 py-1 rounded-lg ring-1 ring-slate-300/70"
+              title="This exam is for another department"
+            >
+              <Lock className="w-3 h-3" />
+              Another department
+            </span>
+          ) : exam.audience === "tutorial" ? (
             <span className="flex items-center gap-1 text-purple-700 text-xs font-semibold bg-purple-50 px-2 py-1 rounded-lg ring-1 ring-purple-200/60">
               <Lock className="w-3 h-3" />
               Tutorial
@@ -153,14 +191,23 @@ function ExamCard({
 
         {/* Action */}
         {showActions &&
-          (onLockedClick ? (
+          (isAccessLocked || onLockedClick ? (
             <button
-              onClick={onLockedClick}
-              className="group/btn w-full py-2.5 bg-gradient-to-r from-primary to-primary-dark hover:shadow-lg hover:shadow-primary/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98]"
+              onClick={handleAction}
+              aria-disabled={isAccessLocked}
+              className={`group/btn w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98] ${
+                isAccessLocked
+                  ? "bg-slate-100 text-slate-600 border border-slate-300/70 hover:bg-slate-200"
+                  : "bg-gradient-to-r from-primary to-primary-dark hover:shadow-lg hover:shadow-primary/30 text-white"
+              }`}
             >
               <Lock className="w-3.5 h-3.5" />
-              Start Exam
-              <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+              {access.denial === "PREMIUM_REQUIRED"
+                ? "Unlock with Premium"
+                : isAccessLocked
+                  ? "Locked"
+                  : "Start Exam"}
+              {!isAccessLocked && <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />}
             </button>
           ) : (
             <Link

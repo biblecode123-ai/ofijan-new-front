@@ -5,6 +5,8 @@ import Link from "next/link";
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { useAccessGate } from "@shared/components/AccessGate";
+import { evaluateAccess, type AccessContent } from "@shared/lib/accessRules";
 import {
   FileText,
   Search,
@@ -741,9 +743,39 @@ export default function ShortNotesPage() {
               <>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {paginatedNotes.map((note) => {
-                    const isLocked =
-                      (note.audience === 'premium' && !user?.is_premium) ||
-                      (note.audience === 'tutorial' && !user?.is_tutorial);
+                    // Access order: profile → department → ownership → premium.
+                    const deptAccess = evaluateAccess(user, {
+                      departmentId: note.departmentId ?? null,
+                      kind: "short_note",
+                    });
+                    const audienceLocked =
+                      (note.audience === "premium" && !user?.is_premium) ||
+                      (note.audience === "tutorial" && !user?.is_tutorial);
+                    const isLocked = !deptAccess.allowed || audienceLocked;
+                    const lockContent: AccessContent = {
+                      departmentId: note.departmentId ?? null,
+                      requiresPremium: audienceLocked,
+                      kind: "short_note",
+                    };
+                    // Locked notes never navigate — the gate explains why.
+                    const openNote = (e: { preventDefault: () => void }) => {
+                      if (!isLocked) return;
+                      e.preventDefault();
+                      guard(lockContent);
+                    };
+                    const wrongDepartment = deptAccess.denial === "WRONG_DEPARTMENT";
+                    const needsProfile =
+                      deptAccess.denial === "PROFILE_INCOMPLETE" ||
+                      deptAccess.denial === "DEPARTMENT_REQUIRED";
+                    const lockTitle = wrongDepartment
+                      ? "Another department's note"
+                      : deptAccess.denial === "DEPARTMENT_REQUIRED"
+                        ? "Select your department"
+                        : deptAccess.denial === "PROFILE_INCOMPLETE"
+                          ? "Complete your profile"
+                          : note.audience === "tutorial"
+                            ? "Tutorial Exclusive"
+                            : "Premium Content";
                     return (
                     <div
                       key={note.id}
@@ -757,15 +789,38 @@ export default function ShortNotesPage() {
                             <Lock className="w-6 h-6 text-gold-deep" />
                           </div>
                           <p className="text-sm font-bold text-ink">
-                            {note.audience === 'tutorial' ? 'Tutorial Exclusive' : 'Premium Content'}
+                            {lockTitle}
                           </p>
-                          <Link
-                            href="/student/premium"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto bg-gold-deep hover:bg-gold-deep/90"
-                          >
-                            <Crown className="w-3.5 h-3.5" />
-                            {note.audience === 'tutorial' ? 'Get Tutorial Plan' : 'Upgrade to Premium'}
-                          </Link>
+                          {!deptAccess.allowed && (
+                            <p className="text-xs text-ink-soft text-center px-6">
+                              {deptAccess.message}
+                            </p>
+                          )}
+                          {wrongDepartment ? (
+                            <Link
+                              href="/short-notes"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto bg-primary hover:bg-primary-dark"
+                            >
+                              <BookOpen className="w-3.5 h-3.5" />
+                              My department's notes
+                            </Link>
+                          ) : needsProfile ? (
+                            <Link
+                              href="/student/profile?focus=academic"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto bg-primary hover:bg-primary-dark"
+                            >
+                              <GraduationCap className="w-3.5 h-3.5" />
+                              {deptAccess.denial === 'DEPARTMENT_REQUIRED' ? 'Choose department' : 'Complete profile'}
+                            </Link>
+                          ) : (
+                            <Link
+                              href="/student/premium"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white pointer-events-auto bg-gold-deep hover:bg-gold-deep/90"
+                            >
+                              <Crown className="w-3.5 h-3.5" />
+                              {note.audience === 'tutorial' ? 'Get Tutorial Plan' : 'Upgrade to Premium'}
+                            </Link>
+                          )}
                         </div>
                       )}
                       <div className="flex items-start gap-4 mb-4">
@@ -801,6 +856,7 @@ export default function ShortNotesPage() {
                           <h3 className="text-lg font-bold text-ink leading-snug mt-1">
                             <Link
                               href={`/short-notes/${note.id}`}
+                              onClick={openNote}
                               className="transition-colors hover:text-primary"
                             >
                               {note.title}
@@ -845,6 +901,7 @@ export default function ShortNotesPage() {
                         <div className="flex items-center gap-3">
                           <Link
                             href={`/short-notes/${note.id}`}
+                            onClick={openNote}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-dark"
                           >
                             <BookOpen className="w-4 h-4" />

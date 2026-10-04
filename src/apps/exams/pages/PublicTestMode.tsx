@@ -1039,43 +1039,52 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
-              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap"><MathText>{String(currentQuestion.question || 'No question text')}</MathText></h3>
+              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
+                {currentQuestion.question_type === 'image' ? (
+                  <img src={currentQuestion.image_url} alt="Question" className="max-w-full h-auto" />
+                ) : (
+                  <MathText>{String(currentQuestion.question || 'No question text')}</MathText>
+                )}
+              </h3>
 
-              <div className="space-y-1 max-w-2xl">
-                {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
-                  const letter = String.fromCharCode(65 + index);
-                  const isSelected = answers[currentQuestionIndex] === index || answers[currentQuestionIndex] === letter;
-                  // Verdict: server feedback first, else a real answer key
-                  // (-1 = unknown, so no mark is shown - never assume A).
-                  const correctIndex = currentFeedback
-                    ? currentFeedback.correctIndex
-                    : currentQuestion.correctAnswer >= 0 ? currentQuestion.correctAnswer : -1;
-                  const isCorrect = correctIndex >= 0 && index === correctIndex;
-                  const showCheck = isCorrect || (currentFeedback?.correct === true && correctIndex < 0 && isSelected);
-                  const showX = isSelected && (currentFeedback
-                    ? currentFeedback.correct === false
-                    : (currentQuestion.correctAnswer >= 0 && !isCorrect));
-                  
-                  return (
-                    <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
-                      <input
-                        type="radio"
-                        name={`question-${currentQuestionIndex}`}
-                        value={index}
-                        checked={isSelected}
-                        onChange={() => handleAnswer(index)}
-                        className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
-                      />
-                      <span className="font-bold text-gray-800">{letter}.</span>
-                      <span className="flex-1 text-gray-800 text-lg">
-                        <MathText>{String(option)}</MathText>
-                      </span>
-                      {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
-                      {showFeedback && isStudyMode && showX && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
-                    </label>
-                  );
-                })}
-              </div>
+                {currentQuestion.question_type !== 'image' && (
+                  <div className="space-y-1 max-w-2xl">
+                    {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
+                      const letter = String.fromCharCode(65 + index);
+                      const isSelected = answers[currentQuestionIndex] === index || answers[currentQuestionIndex] === letter;
+                      // Verdict: server feedback first, else a real answer key
+                      // (-1 = unknown, so no mark is shown - never assume A).
+                      const correctIndex = currentFeedback
+                        ? currentFeedback.correctIndex
+                        : currentQuestion.correctAnswer >= 0 ? currentQuestion.correctAnswer : -1;
+                      const isCorrect = correctIndex >= 0 && index === correctIndex;
+                      const showCheck = isCorrect || (currentFeedback?.correct === true && correctIndex < 0 && isSelected);
+                      const showX = isSelected && (currentFeedback
+                        ? currentFeedback.correct === false
+                        : (currentQuestion.correctAnswer >= 0 && !isCorrect));
+                      
+                      return (
+                        <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
+                          <input
+                            type="radio"
+                            name={`question-${currentQuestionIndex}`}
+                            value={index}
+                            checked={isSelected}
+                            onChange={() => handleAnswer(index)}
+                            className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
+                          />
+                          <span className="font-bold text-gray-800">{letter}.</span>
+                          <span className="flex-1 text-gray-800 text-lg">
+                            <MathText>{String(option)}</MathText>
+                          </span>
+                          {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
+                          {showFeedback && isStudyMode && showX && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
 
               {/* Correct answer from the per-answer verdict (the questions
                   payload never carries answer keys). */}
@@ -1113,6 +1122,23 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   </div>
                 </div>
               )}
+
+                {currentQuestion.question_type !== 'image' && (
+                  <div className="mt-6 flex gap-3">
+                    <button
+                      onClick={handleSubmitAnswer}
+                      disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
+                      className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
+                    >
+                      {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
+                    </button>
+                    {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
+                      <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        {currentFeedback.correct ? 'Correct' : 'Incorrect'}
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {/* Option Selection Stats - show after answer revealed */}
               {isStudyMode && showFeedback && questionStats?.option_breakdown && questionStats.option_breakdown.length > 0 && (

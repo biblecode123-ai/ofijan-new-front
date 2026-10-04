@@ -40,7 +40,10 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Blogs and Dashboard
     { source: "/ofijan_blogs", destination: "/blog", permanent: true },
     { source: "/dashboard", destination: "/student/dashboard", permanent: true },
-    { source: "/Login", destination: "/login", permanent: true },
+    // NOTE: no "/Login" -> "/login" rule here. Next matches redirect sources
+    // case-insensitively, so that rule also matched /login itself and sent it
+    // into an infinite 308 loop (the login page never rendered). Lowercase
+    // /login is the canonical route anyway.
     { source: "/signup", destination: "/register", permanent: true },
     { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
     

@@ -1,4 +1,4 @@
-import { API_BASE_URL_WITH_VERSION, BACKEND_URL } from '@shared/lib/config';
+import { BACKEND_URL } from '@shared/lib/config';
 
 export interface GoogleUser {
   id: string;
@@ -36,7 +36,9 @@ export const initiateGoogleAuth = async (): Promise<GoogleAuthTokenResult> => {
   let googleAuthUrl: string;
 
   try {
-    const res = await fetch(`${API_BASE_URL_WITH_VERSION}/auth/google`, {
+    // Same-origin proxy: a direct backend fetch is blocked by CORS from any
+    // origin outside the backend's whitelist (only ofijan.com / localhost:3000).
+    const res = await fetch('/api/auth/google', {
       method: 'GET',
       headers: { 'Accept': 'application/json' },
     });

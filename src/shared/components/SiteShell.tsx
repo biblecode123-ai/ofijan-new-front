@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
+import { AccessGateProvider } from "./AccessGate";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 import ProfileSetupBanner from "./ProfileSetupBanner";
@@ -50,7 +51,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 export default function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <ShellInner>{children}</ShellInner>
+      <AccessGateProvider>
+        <ShellInner>{children}</ShellInner>
+      </AccessGateProvider>
     </AuthProvider>
   );
 }
