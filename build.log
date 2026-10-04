@@ -4,21 +4,21 @@
 
 ▲ Next.js 16.3.5 (Turbopack)
 - Environments: .env.local
-✓ Running next.config.ts took 313ms
+✓ Running next.config.ts took 42ms
 - Experiments (use with caution):
   · optimizePackageImports
   · staleTimes
 
   Creating an optimized production build ...
-✓ Compiled successfully in 7.5s
+✓ Compiled successfully in 34.7s
   Running TypeScript ...
-  Finished TypeScript in 5.2s ...
+  Finished TypeScript in 4.8s ...
   Collecting page data using 15 workers ...
   Generating static pages using 15 workers (0/76) ...
   Generating static pages using 15 workers (19/76) 
   Generating static pages using 15 workers (38/76) 
   Generating static pages using 15 workers (57/76) 
-✓ Generating static pages using 15 workers (76/76) in 20.4s
+✓ Generating static pages using 15 workers (76/76) in 7.1s
   Finalizing page optimization ...
 
 Route (app)                            Revalidate  Expire
