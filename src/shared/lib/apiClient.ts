@@ -1747,7 +1747,17 @@ export const apiClient = {
 
     getExamQuestions: async (id: string | number) => {
       try {
-        const res = await examAPI.getQuestions(id);
+        const [res, byExamRes] = await Promise.all([
+          examAPI.getQuestions(id),
+          fetchAPI<any>(`/exams/question/by-exam/${id}`, {}, API_BASE_URL).catch(() => null),
+        ]);
+        const byExamList = Array.isArray(byExamRes) ? byExamRes : (byExamRes?.data || byExamRes?.questions || []);
+        const byExamMap = new Map<number, any>();
+        if (Array.isArray(byExamList)) {
+          for (const bq of byExamList) {
+            if (bq?.id) byExamMap.set(Number(bq.id), bq);
+          }
+        };
         // The endpoint wraps each item as { id, order_number, points,
         // question: { question_text, question_type, options: [{id,
         // option_text, is_correct?}], answer, explanation } }. Consumers
@@ -1755,7 +1765,11 @@ export const apiClient = {
         const rawItems = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
         const questions = (Array.isArray(rawItems) ? rawItems : []).map((item: any, index: number) => {
           const q = item?.question ?? item ?? {};
-          const rawOptions: any[] = Array.isArray(q.options) ? q.options : [];
+          const qId = Number(q.id ?? item?.id ?? index);
+          const bq = byExamMap.get(qId);
+          const rawOptions: any[] = (bq && Array.isArray(bq.options) && bq.options.length > 0)
+            ? bq.options
+            : (Array.isArray(q.options) ? q.options : []);
           const optionTexts = rawOptions.map((opt: any) =>
             typeof opt === 'object' ? String(opt.option_text ?? opt.text ?? '') : String(opt)
           );
@@ -1793,7 +1807,7 @@ export const apiClient = {
             options: optionTexts,
             optionIds,
             correct_answer: correctAnswer,
-            explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
+            explanation: typeof q.explanation === 'string' && q.explanation.trim() ? q.explanation : (typeof bq?.explanation === 'string' && bq.explanation.trim() ? bq.explanation : undefined),
             // Universal instructions + passage context (student-visible
             // content only — the backend strips answer keys by mode).
             instructions: Array.isArray(q.instructions)
