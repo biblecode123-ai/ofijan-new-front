@@ -7,6 +7,8 @@ import { BookOpen, CheckCircle, AlertCircle, Lock } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
+import StudentLayout from '@shared/components/StudentLayout';
+import Loader from '@shared/components/Loader';
 import MathText from '@shared/components/MathText';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, optionText } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
