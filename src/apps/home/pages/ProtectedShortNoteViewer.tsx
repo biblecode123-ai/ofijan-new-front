@@ -44,6 +44,7 @@ import { API_BASE_URL } from "@shared/lib/config";
 import { sanitizeHtml } from "@shared/lib/sanitize";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useStudySession } from "@shared/hooks/useStudySession";
+import { denialFromErrorCode, ACCESS_MESSAGES } from "@shared/lib/accessRules";
 
 /** Deterministic pseudo-random in [0, 1) from a seed — no Math.random churn. */
 function seeded(n: number): number {
@@ -112,6 +113,9 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<number | null>(null);
+  // Backend access denial code (DEPARTMENT_REQUIRED / DEPARTMENT_MISMATCH /
+  // INSUFFICIENT_ENTITLEMENT) so the locked screen names the REAL reason.
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [strikes, setStrikes] = useState(0);
   const [warned, setWarned] = useState(false);
@@ -191,6 +195,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       .catch((err: any) => {
         if (!cancelled) {
           setStatus(err?.status ?? null);
+          setErrorCode(err?.code ?? null);
           setError(err?.message || "Failed to load this short note.");
         }
       })
@@ -449,6 +454,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
 
   const handleRetry = useCallback(() => {
     setStatus(null);
+    setErrorCode(null);
     setError(null);
     setLoading(true);
     shortNoteAPI
@@ -539,16 +545,44 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   }
 
   if (status === 403) {
+    // The backend rejects with an error_code — name the real reason and offer
+    // the matching next step instead of a generic "Premium required".
+    const denial = denialFromErrorCode(errorCode);
+    const isDept = denial === "WRONG_DEPARTMENT" || denial === "DEPARTMENT_REQUIRED";
+    const title =
+      denial === "WRONG_DEPARTMENT"
+        ? "Another department's note"
+        : denial === "DEPARTMENT_REQUIRED"
+          ? "Select your department"
+          : denial === "PROFILE_INCOMPLETE"
+            ? "Complete your profile"
+            : "Premium required";
+    const message =
+      denial === "WRONG_DEPARTMENT"
+        ? ACCESS_MESSAGES.WRONG_DEPARTMENT.short_note
+        : denial === "DEPARTMENT_REQUIRED"
+          ? ACCESS_MESSAGES.DEPARTMENT_REQUIRED
+          : error || "This note requires an active subscription.";
+    const ctaHref = isDept
+      ? denial === "DEPARTMENT_REQUIRED"
+        ? "/student/profile?focus=academic"
+        : "/short-notes"
+      : "/student/premium";
+    const ctaLabel = isDept
+      ? denial === "DEPARTMENT_REQUIRED"
+        ? "Choose department"
+        : "Back to short notes"
+      : "View Plans";
     return (
       <div className="mx-auto max-w-md p-8 text-center">
         <EyeOff className="mx-auto h-10 w-10 text-amber-500" />
-        <h2 className="mt-3 text-lg font-bold text-gray-900">Premium required</h2>
-        <p className="mt-1 text-sm text-gray-600">{error || "This note requires an active subscription."}</p>
+        <h2 className="mt-3 text-lg font-bold text-gray-900">{title}</h2>
+        <p className="mt-1 text-sm text-gray-600">{message}</p>
         <Link
-          href="/pricing"
+          href={ctaHref}
           className="mt-4 inline-flex items-center justify-center rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-600"
         >
-          View Plans
+          {ctaLabel}
         </Link>
       </div>
     );

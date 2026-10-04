@@ -172,11 +172,12 @@ export function useDepartmentExams(
     };
   }, [id]);
 
-  // ── Derived: visibility gate ────────────────────────────────────────
-  const visibleExams = useMemo(
-    () => (isPlanHolder ? exams : exams.filter((e) => !e.gated)),
-    [exams, isPlanHolder],
-  );
+  // ── Derived: visibility ─────────────────────────────────────────────
+  // Access rule: premium exams stay VISIBLE to every student — being listed
+  // does not mean the student may open it. ExamCard locks them and shows
+  // "Premium Exam — Upgrade to Premium to access." Hiding them here would
+  // make premium content undiscoverable.
+  const visibleExams = useMemo(() => exams, [exams]);
 
   // ── Derived: question-count gate (hide micro-sets) ──────────────────
   const gatedExams = useMemo(

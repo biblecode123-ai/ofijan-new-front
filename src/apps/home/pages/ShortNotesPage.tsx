@@ -84,6 +84,8 @@ function deptPageNumbers(current: number, total: number): (number | "…")[] {
 
 export default function ShortNotesPage() {
   const { user } = useAuth();
+  // Opens the shared lock dialog (profile → department → ownership → premium).
+  const { guard } = useAccessGate();
 
   // Exam category tabs — runtime /exam-categories API with bundled fallback
   const { categories } = useExamCategories();

@@ -14,6 +14,7 @@ import { useAuth } from '@shared/contexts/AuthContext';
 import { useAccessGate } from '@shared/components/AccessGate';
 import {
   ACCESS_MESSAGES,
+  evaluateAccess,
   isProfileDenial,
   type AccessDenial,
 } from '@shared/lib/accessRules';
@@ -186,6 +187,42 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           return;
         }
 
+        // The public detail endpoint intentionally returns MINIMAL metadata
+        // (id/title/count only — no department or premium flags) so guests can
+        // browse every exam. When a student is signed in, complete the record
+        // from the authed endpoint: it carries department_id + audience +
+        // is_premium, and its 403 (department/entitlement middleware) tells us
+        // right here that this exam must stay locked instead of silently
+        // rendering "Start Test Mode" for content they may not open.
+        if (examData && isLoggedIn && examData.department_id === undefined) {
+          let authedCode: string | null = null;
+          let authedData: any = null;
+          try {
+            const res: any = await fetchAPI<any>(`/exams/${examId}`);
+            authedData = res?.data ?? res;
+          } catch (e: any) {
+            // NOTE: apiClient.student.getExam swallows this 403 by falling
+            // back to the ungated public endpoint, so call fetchAPI directly
+            // to keep the middleware's error_code (department/entitlement).
+            authedCode = e?.code ?? null;
+          }
+          if (authedCode === 'DEPARTMENT_REQUIRED') {
+            setDeptDenial('DEPARTMENT_REQUIRED');
+            return;
+          }
+          if (authedCode === 'DEPARTMENT_MISMATCH') {
+            setDeptDenial('WRONG_DEPARTMENT');
+            return;
+          }
+          if (authedCode === 'INSUFFICIENT_ENTITLEMENT') {
+            setPremiumLocked(true);
+            return;
+          }
+          if (authedData?.id) {
+            examData = { ...examData, ...authedData };
+          }
+        }
+
         // Normalize category. Guard null: typeof null === 'object', so a null
         // category used to fall through as the string "undefined".
         const rawCategory = examData.category;
@@ -221,6 +258,27 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           }
         }
         setExam(normalizedExam);
+
+        // The public detail endpoint is deliberately ungated so every exam
+        // stays discoverable — which means a successful fetch here does NOT
+        // mean the student may open this exam. Re-apply the shared rules
+        // (profile → department → ownership → premium) client-side; the
+        // backend re-enforces the same order on start + questions.
+        const access = evaluateAccess(user, {
+          departmentId: normalizedExam.departmentId,
+          requiresPremium:
+            normalizedExam.isPremium ||
+            ['premium', 'tutorial'].includes(String((examData as any)?.audience || '')),
+          kind: 'exam',
+        });
+        if (!access.allowed) {
+          if (access.denial === 'PREMIUM_REQUIRED') {
+            setPremiumLocked(true);
+          } else {
+            setDeptDenial(access.denial);
+          }
+          return;
+        }
 
         // Fetch category details for the heuristic fallback below (shared
         // runtime store — module-cached, deduplicated with every other surface).

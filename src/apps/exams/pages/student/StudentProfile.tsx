@@ -10,7 +10,7 @@ import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { useStudentData } from './useStudentData';
+import { useStudentData, type StudentFormData } from './useStudentData';
 import PersonalInfoForm from './PersonalInfoForm';
 import PreferencesSection from './PreferencesSection';
 import AcademicInfoForm from './AcademicInfoForm';
@@ -22,6 +22,28 @@ import AccountStatsCard from './AccountStatsCard';
 import SecurityCard from './SecurityCard';
 import TelegramLinkCard from '@shared/components/auth/TelegramLinkCard';
 import StaleUniversityBanner from './StaleUniversityBanner';
+
+/**
+ * Both child forms (PersonalInfoForm, AcademicInfoForm) call setFormData with
+ * a React UPDATER FUNCTION (`prev => ({ ...prev, field: value })`), while a
+ * couple of call sites pass a plain patch object.
+ *
+ * The old wrapper did `{ ...prev, ...newData }` unconditionally — spreading a
+ * *function* produces `{}`, so every edit it received was silently dropped:
+ * department and university picks snapped back to the saved value and typing
+ * in the personal fields never reached state (a Save then posted stale data).
+ * Handle both shapes so controlled inputs/selects actually change.
+ */
+const mergeFormUpdate = (
+  updater: React.SetStateAction<Record<string, unknown>>,
+  prev: StudentFormData,
+): StudentFormData => {
+  const patch =
+    typeof updater === 'function'
+      ? (updater as unknown as (p: StudentFormData) => StudentFormData)(prev)
+      : updater;
+  return { ...prev, ...patch };
+};
 
 export default function StudentProfile() {
   const { isLoggedIn, user, refreshUser } = useAuth();
@@ -255,7 +277,14 @@ export default function StudentProfile() {
                       phone: formData.phone,
                       telegramId: formData.telegramId,
                     }}
-                    setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
+                    setFormData={(updater) =>
+                      setFormData((prev) =>
+                        mergeFormUpdate(
+                          updater as React.SetStateAction<Record<string, unknown>>,
+                          prev,
+                        ),
+                      )
+                    }
                     isEditing={isEditing}
                     errors={fieldErrors}
                     onClearError={clearFieldError}
@@ -277,7 +306,14 @@ export default function StudentProfile() {
                         universityId: formData.universityId,
                         preferredCategories: formData.preferredCategories,
                       }}
-                      setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
+                      setFormData={(updater) =>
+                        setFormData((prev) =>
+                          mergeFormUpdate(
+                            updater as React.SetStateAction<Record<string, unknown>>,
+                            prev,
+                          ),
+                        )
+                      }
                       isEditing={isEditing}
                       departments={departments}
                       departmentsLoading={departmentsLoading}

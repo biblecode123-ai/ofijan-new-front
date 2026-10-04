@@ -31,6 +31,7 @@ import { isPaidPlan } from "@/shared/lib/plans";
 import Navbar from "@/shared/components/Navbar";
 import Footer from "@/shared/components/Footer";
 import { useAuth } from "@/shared/contexts/AuthContext";
+import { useAccessGate } from "@/shared/components/AccessGate";
 import { Toaster, toast } from "sonner";
 import { BACKEND_URL } from "@shared/lib/config";
 
@@ -190,6 +191,10 @@ function Skeleton({ className = "" }: { className?: string }) {
 
 export default function SubscriptionPage() {
   const { isLoggedIn } = useAuth();
+  // Access rule: profile complete + department selected BEFORE any upgrade.
+  // The shared dialog explains which one is missing; the backend rejects the
+  // same request with DEPARTMENT_REQUIRED as the authoritative check.
+  const { guard } = useAccessGate();
   const router = useRouter();
 
   const [step, setStep] = useState<Step>("plans");
@@ -371,6 +376,7 @@ export default function SubscriptionPage() {
 
   // ── Plan selection → fetch instructions ───────────────────────────────
   const handlePlanSelect = async (plan: PlanCard) => {
+    if (!guard({ kind: "content" })) return;
     setSelectedPlan(plan);
     setInstructionsLoading(true);
     setUploadError(null);
@@ -430,6 +436,7 @@ export default function SubscriptionPage() {
   // ── Submit proof ──────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!guard({ kind: "content" })) return;
     if (!selectedPlan) return;
     if (duplicatePending) {
       // A payment is already awaiting admin review — do not submit again.
