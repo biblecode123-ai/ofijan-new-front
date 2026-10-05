@@ -32,6 +32,8 @@ import Navbar from "@/shared/components/Navbar";
 import Footer from "@/shared/components/Footer";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { useAccessGate } from "@/shared/components/AccessGate";
+import { premiumUnavailableMessage } from "@shared/lib/accessRules";
+import { usePremiumAvailability } from "@shared/hooks/usePremiumAvailability";
 import { Toaster, toast } from "sonner";
 import { BACKEND_URL } from "@shared/lib/config";
 
@@ -201,6 +203,12 @@ export default function SubscriptionPage() {
   const [plans, setPlans] = useState<PlanCard[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansError, setPlansError] = useState<string | null>(null);
+
+  // Department Premium eligibility: below the available-question threshold
+  // the whole upgrade flow is replaced by the exact "not available yet"
+  // message (count + threshold come from the backend, never hardcoded).
+  const { availability: premiumAvailability, ineligible: premiumIneligible } =
+    usePremiumAvailability();
 
   const [selectedPlan, setSelectedPlan] = useState<PlanCard | null>(null);
   const [instructions, setInstructions] = useState<PaymentInstructionData | null>(null);
@@ -377,6 +385,8 @@ export default function SubscriptionPage() {
   // ── Plan selection → fetch instructions ───────────────────────────────
   const handlePlanSelect = async (plan: PlanCard) => {
     if (!guard({ kind: "content" })) return;
+    // Backend would reject this purchase anyway — hide/disable, don't tease.
+    if (premiumIneligible) return;
     setSelectedPlan(plan);
     setInstructionsLoading(true);
     setUploadError(null);
@@ -437,6 +447,7 @@ export default function SubscriptionPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guard({ kind: "content" })) return;
+    if (premiumIneligible) return;
     if (!selectedPlan) return;
     if (duplicatePending) {
       // A payment is already awaiting admin review — do not submit again.
@@ -681,6 +692,41 @@ export default function SubscriptionPage() {
   };
 
   const renderPlans = () => {
+    if (premiumIneligible) {
+      return (
+        <div className="bg-white border border-amber-200 rounded-3xl p-8 sm:p-10 text-center">
+          <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Crown className="w-8 h-8 text-amber-500" />
+          </div>
+          <h3 className="text-xl font-bold text-gray-900 mb-3">
+            Premium is not available yet
+          </h3>
+          <p className="text-gray-600 max-w-xl mx-auto leading-relaxed">
+            {premiumAvailability?.message ||
+              premiumUnavailableMessage(premiumAvailability?.min_questions)}
+          </p>
+          <p className="text-sm text-gray-500 mt-4 max-w-lg mx-auto">
+            All current questions stay free — keep practicing them while we add more
+            questions and study materials for your department.
+          </p>
+          {premiumAvailability && (
+            <p className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-bold">
+              {premiumAvailability.available_questions} / {premiumAvailability.min_questions}{" "}
+              questions ready
+            </p>
+          )}
+          <div className="mt-7">
+            <Link
+              href="/student/exam"
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-xl transition text-sm"
+            >
+              Back to Exams
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
     if (plansLoading) {
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

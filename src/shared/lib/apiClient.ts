@@ -34,6 +34,7 @@ import type {
   QuizEngineQuiz,
 } from './apiTypes.ts';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
+import { extractQuestionsArray } from './answerKey.ts';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -223,8 +224,12 @@ export async function fetchAPI<T = unknown>(
       const validationErrors = (errorData as any)?.errors;
       const flattened = flattenValidationErrors(validationErrors);
       const message =
-        flattened ||
-        String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
+        // Rate limit ("Too Many Attempts.") — tell the student what to
+        // actually do instead of quoting the backend's terse throttle text.
+        res.status === 429
+          ? 'The server is busy — please wait about a minute and try again.'
+          : flattened ||
+            String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
       // Attach API error properties
       if (validationErrors) (error as any).errors = validationErrors;
@@ -235,6 +240,10 @@ export async function fetchAPI<T = unknown>(
       error.remaining_attempts = errorData?.remaining_attempts;
       (error as any).existing_attempt = (errorData as any)?.existing_attempt;
       error.status = res.status;
+      // Raw response body — some 4xx payloads carry usable state (e.g. the
+      // 422 "already have an ongoing attempt" response includes the attempt
+      // row itself), which would otherwise be lost behind the throw.
+      (error as any).data = data;
       throw error;
     }
     return data as T;
@@ -1021,6 +1030,46 @@ export const leaderboardAPI = {
 // ============================================================================
 // EXAM API (Public)
 // ============================================================================
+/**
+ * Per-tab session cache for successful question payloads.
+ *
+ * The backend throttles question endpoints aggressively (exam-content:
+ * 10/min per user on v1, 10/min per IP on the public mirror), so rapid
+ * study/test/back navigation tripped "Too Many Attempts." within a minute
+ * of perfectly normal use. Only NON-EMPTY successful payloads are cached —
+ * failures and empty responses must stay retryable.
+ */
+const QUESTION_CACHE_TTL_MS = 30 * 60 * 1000;
+const questionCacheKey = (id: number | string, mode?: string) => `ofijan:examq:${id}:${mode || ''}`;
+
+function readCachedQuestions(id: number | string, mode?: string): unknown | null {
+  if (typeof window === 'undefined') return null;
+  const key = questionCacheKey(id, mode);
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (!entry?.t || Date.now() - entry.t > QUESTION_CACHE_TTL_MS) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    return entry.p ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedQuestions(id: number | string, mode: string | undefined, payload: unknown): void {
+  if (typeof window === 'undefined') return;
+  const questions = extractQuestionsArray(payload);
+  if (!Array.isArray(questions) || questions.length === 0) return;
+  try {
+    sessionStorage.setItem(questionCacheKey(id, mode), JSON.stringify({ t: Date.now(), p: payload }));
+  } catch {
+    // Quota/serialization issues — the cache is strictly best-effort.
+  }
+}
+
 export const examAPI = {
   listPublic: async (page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public?page=${page}`, {}, API_BASE_URL),
   getByCategory: async (categoryId: number | string, page = 1): Promise<PaginatedResponse<Exam>> => {
@@ -1039,15 +1088,25 @@ export const examAPI = {
     return { exam: exam as Exam };
   },
   getQuestions: async (id: number | string, mode?: string): Promise<ExamWithQuestions> => {
+    // Session cache — the backend rate-limits question fetches hard
+    // (exam-content: 10/min per user, public mirror: 10/min per IP), and
+    // revisiting an exam (study ↔ test, back-navigation, retries) used to
+    // re-fetch from scratch until "Too Many Attempts." appeared. Successful
+    // payloads are reused for the session so repeat opens cost zero requests.
+    const cached = readCachedQuestions(id, mode);
+    if (cached) return cached as ExamWithQuestions;
+
     // Priority 1 — v1 authenticated endpoint (answer keys stripped server-side).
     // 403 must PROPAGATE (premium/entitlement gate); everything else falls through.
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     if (token) {
       try {
-        return await fetchAPI<any>(`/exams/${id}/questions`);
+        const payload = await fetchAPI<any>(`/exams/${id}/questions`);
+        writeCachedQuestions(id, mode, payload);
+        return payload;
       } catch (e: any) {
         if (e?.status === 403) throw e;
-        // 401 / 404 / network → keep trying the fallbacks below.
+        // 401 / 404 / 429 / network → keep trying the fallbacks below.
       }
     }
 
@@ -1061,6 +1120,7 @@ export const examAPI = {
       // Normalise into the same envelope as the public mirror so callers can
       // use the same extraction logic.
       if (res && (Array.isArray(res.questions) || Array.isArray(res.data?.questions))) {
+        writeCachedQuestions(id, mode, res);
         return res;
       }
     } catch {
@@ -1072,13 +1132,17 @@ export const examAPI = {
     const publicUrl = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
     try {
       const res = await fetchAPI<any>(publicUrl, {}, API_BASE_URL);
-      return res.data || res;
+      const payload = res.data || res;
+      writeCachedQuestions(id, mode, payload);
+      return payload;
     } catch (e: any) {
       if (e?.status === 429) {
         // Back off for 1 second then retry once.
         await new Promise<void>((resolve) => setTimeout(resolve, 1000));
         const res = await fetchAPI<any>(publicUrl, {}, API_BASE_URL);
-        return res.data || res;
+        const payload = res.data || res;
+        writeCachedQuestions(id, mode, payload);
+        return payload;
       }
       throw e;
     }
@@ -1923,6 +1987,15 @@ export const apiClient = {
         return res;
       } catch (e) {
         const err = e as any;
+        // 422 "You already have an ongoing attempt for this exam" — the body
+        // carries THE attempt row. Use it: falling back to the public start
+        // endpoint in that case burned daily-attempt quota and, once
+        // exhausted, surfaced as a misleading premium gate instead of the
+        // exam the student was already in the middle of.
+        if (/ongoing attempt/i.test(String(err?.message || ''))) {
+          const ongoing = err?.data?.attempt ?? err?.data?.data?.attempt ?? null;
+          if (ongoing) return { attempt: ongoing, success: true, ongoing: true };
+        }
         // The student endpoint ANSWERED with a structured block (quiz
         // already completed, time-limited quiz already attempted, etc.).
         // Do NOT fall back to the public endpoint — it has no quiz guard
@@ -2239,6 +2312,14 @@ export const paymentApi = {
   verify: (reference: string) => fetchAPI(`/payments/verify/${reference}`),
   getHistory: () => fetchAPI('/user/payments'),
   getPlans: async () => ({ plans: unwrapList(await fetchAPI('/plans')) }),
+  /**
+   * Department Premium eligibility — dynamic (DB count vs configured
+   * threshold). Response: { data: { department_id, available_questions,
+   * min_questions, eligible, message } }. The server message is the
+   * authoritative wording of the "not available yet" notice.
+   */
+  getPremiumEligibility: (departmentId: number | string): Promise<any> =>
+    fetchAPI(`/departments/${departmentId}/premium-eligibility`),
   getPaymentAccounts: async () => ({ accounts: unwrapList(await fetchAPI('/payment-accounts')) }),
   getPaymentAccount: async (id: number) => {
     const res = await fetchAPI(`/payment-accounts/${id}`);

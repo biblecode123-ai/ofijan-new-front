@@ -24,10 +24,23 @@ function toApiOrigin(raw: string | undefined, fallback: string): string {
   return value || fallback;
 }
 
-// Base API URL — always origin + /api. Use this for unversioned backend paths
-// (`/exams/public`, `/track`, `/dept-list`); use API_BASE_URL_WITH_VERSION for
-// `/v1/...` routes.
-export const API_BASE_URL = `${toApiOrigin(process.env.NEXT_PUBLIC_API_URL, DEFAULT_API_ORIGIN)}/api`;
+// Where the backend actually lives — used by server-side callers (Next route
+// handlers, SSR) and by the same-origin proxy itself.
+const BACKEND_API_BASE = `${toApiOrigin(process.env.NEXT_PUBLIC_API_URL, DEFAULT_API_ORIGIN)}/api`;
+
+// In the browser, route API calls through the same-origin `/api` catch-all
+// proxy (src/app/api/[...path]/route.ts). The production API only CORS-allows
+// http://localhost:3000, so a direct absolute fetch fails silently from any
+// other origin (127.0.0.1, LAN IP, tunnels) and pages fall back to empty
+// states like "No questions available for this exam yet." Server-side code
+// keeps the absolute URL — a relative fetch there has no origin to resolve
+// against, and the proxy itself must not call itself.
+const isBrowser = typeof window !== 'undefined';
+
+// Base API URL — same-origin /api in the browser, origin + /api on the server.
+// Use this for unversioned backend paths (`/exams/public`, `/track`,
+// `/dept-list`); use API_BASE_URL_WITH_VERSION for `/v1/...` routes.
+export const API_BASE_URL = isBrowser ? '/api' : BACKEND_API_BASE;
 
 // API version (if needed)
 export const API_VERSION = 'v1';

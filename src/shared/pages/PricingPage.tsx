@@ -18,6 +18,8 @@ import {
 import { paymentApi, platformApi } from "../lib/apiClient";
 import { useAuth } from "../contexts/AuthContext";
 import { isPaidPlan } from "../lib/plans";
+import { premiumUnavailableMessage } from "../lib/accessRules";
+import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 
 interface PlanData {
   id: number;
@@ -79,6 +81,10 @@ const FAQ_ITEMS = [
 
 export default function PricingPage() {
   const { isLoggedIn } = useAuth();
+  // Logged-in students whose department is below the Premium question
+  // threshold get the "not available yet" notice instead of the upgrade CTA.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } =
+    usePremiumAvailability();
   const [plans, setPlans] = useState<PlanData[]>([]);
   const [stats, setStats] = useState<{ active_students: string; success_rate: string; exams_available: string; student_rating: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -244,16 +250,28 @@ export default function PricingPage() {
                 </p>
               </div>
 
-              <Link
-                href={isLoggedIn ? "/student/premium" : "/register"}
-                className="block w-full py-4 px-6 text-center bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-bold rounded-2xl transition-all duration-300 mb-8 shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:scale-[1.02] group/btn"
-              >
-                <span className="flex items-center justify-center gap-2">
-                  <Zap className="w-5 h-5" />
-                  Upgrade to Premium
-                  <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                </span>
-              </Link>
+              {premiumIneligible && isLoggedIn ? (
+                <div className="block w-full py-4 px-6 text-center bg-amber-50 border border-amber-200 rounded-2xl mb-8">
+                  <p className="text-sm text-amber-800 leading-relaxed font-medium">
+                    {premiumAvailability?.message ||
+                      premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                  </p>
+                  <p className="text-xs text-amber-700 mt-2">
+                    All current questions stay free while we add more.
+                  </p>
+                </div>
+              ) : (
+                <Link
+                  href={isLoggedIn ? "/student/premium" : "/register"}
+                  className="block w-full py-4 px-6 text-center bg-gradient-to-r from-primary to-primary-dark hover:from-primary-dark hover:to-primary text-white font-bold rounded-2xl transition-all duration-300 mb-8 shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:scale-[1.02] group/btn"
+                >
+                  <span className="flex items-center justify-center gap-2">
+                    <Zap className="w-5 h-5" />
+                    Upgrade to Premium
+                    <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                  </span>
+                </Link>
+              )}
 
               <div className="space-y-4">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">

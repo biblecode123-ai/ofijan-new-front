@@ -11,6 +11,7 @@ import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import MathText from '@shared/components/MathText';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, optionText } from '@shared/lib/answerKey';
+import { isAttemptLimitError } from '@shared/lib/accessRules';
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 
 // Premium Modal Component
@@ -94,6 +95,9 @@ const StudyMode: React.FC = () => {
   const [premiumLocked, setPremiumLocked] = useState(false);
   /** Backend department gate (403 + error_code) — surfaced instead of a redirect. */
   const [denial, setDenial] = useState<string | null>(null);
+  /** Daily free-attempt quota exhausted (403, no error_code) — NOT a premium
+   *  or department problem; mislabeling it sent students to the wrong fix. */
+  const [dailyLimit, setDailyLimit] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -134,7 +138,10 @@ const StudyMode: React.FC = () => {
             setPremiumLocked(true);
             return;
           }
-          router.push('/student/exam');
+          // Surface WHY instead of silently bouncing back to the list — the
+          // silent redirect made every failed load look like "the exam isn't
+          // there" and hid network/CORS/rate-limit failures.
+          setError(String((examRes as any).error || 'This exam could not be loaded. It may have been removed.'));
           return;
         }
         
@@ -144,7 +151,9 @@ const StudyMode: React.FC = () => {
         const attemptRes: any = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'study' });
         if (attemptRes?.success === false) {
           const code = String(attemptRes.code || attemptRes.error?.code || '');
-          if (code === 'INSUFFICIENT_ENTITLEMENT' || Number(attemptRes.status) === 403) {
+          if (isAttemptLimitError(attemptRes.error) || isAttemptLimitError(attemptRes.message)) {
+            setDailyLimit(true);
+          } else if (code === 'INSUFFICIENT_ENTITLEMENT' || Number(attemptRes.status) === 403) {
             setPremiumLocked(true);
           } else if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
             setDenial(code);
@@ -167,12 +176,22 @@ const StudyMode: React.FC = () => {
           setPremiumLocked(true);
           return;
         }
+        // Daily quota: 403 without an error_code but with limit/remaining —
+        // must be checked BEFORE the generic 403 branch below, which would
+        // mislabel it as a department mismatch.
+        if (isAttemptLimitError(error)) {
+          setDailyLimit(true);
+          return;
+        }
         // Department gate: explain WHY instead of bouncing silently.
         if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH' || (error as any)?.status === 403) {
           setDenial(code || 'DEPARTMENT_MISMATCH');
           return;
         }
-        router.push('/student/exam');
+        // Everything else (429 rate limit, 5xx, offline/CORS) gets a visible,
+        // retryable message — the old silent redirect to /student/exam
+        // swallowed the real failure entirely.
+        setError(msg || 'Could not load this exam. Please check your connection and try again.');
       } finally {
         setLoading(false);
       }
@@ -272,15 +291,43 @@ const StudyMode: React.FC = () => {
       </div>
     </StudentLayout>
   );
+  if (dailyLimit) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">Daily practice limit reached</h2>
+        <p className="mt-2 text-gray-600">
+          You have used all your free exam attempts for today — they reset tomorrow. Go Premium for unlimited attempts.
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
+            Upgrade to Premium
+          </Link>
+          <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
+            Back to Exams
+          </Link>
+        </div>
+      </div>
+    </StudentLayout>
+  );
   if (error) return (
     <StudentLayout>
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
         <h2 className="mt-3 text-xl font-bold text-gray-900">This exam could not be started</h2>
         <p className="mt-2 text-gray-600">{error}</p>
-        <Link href="/student/exam" className="mt-6 inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
-          Back to Exams
-        </Link>
+        <div className="mt-6 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition"
+          >
+            Try Again
+          </button>
+          <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
+            Back to Exams
+          </Link>
+        </div>
       </div>
     </StudentLayout>
   );

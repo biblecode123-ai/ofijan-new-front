@@ -176,7 +176,9 @@ export const linkGoogleAccount = () => {
 
 export const unlinkGoogleAccount = async (token: string) => {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/auth/google/unlink`, {
+    // Same-origin proxy (/api/auth/google/unlink → backend) — direct backend
+    // fetches are CORS-blocked from origins other than http://localhost:3000.
+    const response = await fetch(`/api/auth/google/unlink`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -197,7 +199,7 @@ export const unlinkGoogleAccount = async (token: string) => {
 
 export const checkGoogleLink = async (googleEmail: string, token: string) => {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/auth/google/check`, {
+    const response = await fetch(`/api/auth/google/check`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

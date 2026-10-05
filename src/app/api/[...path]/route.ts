@@ -1,0 +1,107 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { BACKEND_URL } from '@shared/lib/config';
+
+/**
+ * Same-origin proxy for backend API calls.
+ *
+ * The production API (https://2019api.ofijan.com) only CORS-allows
+ * http://localhost:3000 — so any other origin the app is opened from
+ * (127.0.0.1:3000, the LAN IP, a tunnel, …) silently fails every fetch and
+ * pages fall back to empty states like "No questions available for this
+ * exam yet.". Server-side fetches are not subject to CORS, so the client
+ * calls `/api/...` on its own origin and this handler forwards the request
+ * verbatim to `${BACKEND_URL}/api/...`.
+ *
+ * More specific Next routes (`/api/auth/login`, `/api/exam-counts`, …) take
+ * precedence over this catch-all; only unmatched `/api/*` paths reach it.
+ */
+
+export const dynamic = 'force-dynamic';
+
+const FORWARD_TIMEOUT_MS = 60_000;
+
+/** Request headers worth forwarding — auth + representation negotiation. */
+const REQUEST_HEADERS = ['authorization', 'content-type', 'accept', 'x-requested-with'];
+
+/** Response headers worth passing back — downloads and caching hints. */
+const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'location', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
+
+async function proxy(method: string, req: NextRequest, pathParam: string | string[]): Promise<NextResponse> {
+  const path = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
+  const incoming = new URL(req.url);
+  const target = `${BACKEND_URL}/api/${path}${incoming.search}`;
+
+  const headers: Record<string, string> = {};
+  for (const name of REQUEST_HEADERS) {
+    const value = req.headers.get(name);
+    if (value) headers[name] = value;
+  }
+
+  // GET/HEAD have no body. FormData must be passed as-is so fetch sets its
+  // own multipart boundary; everything else streams through as bytes.
+  let body: BodyInit | undefined;
+  if (method !== 'GET' && method !== 'HEAD') {
+    const contentType = req.headers.get('content-type') || '';
+    if (contentType.includes('multipart/form-data')) {
+      body = await req.formData();
+      delete headers['content-type'];
+    } else if (contentType) {
+      body = await req.arrayBuffer();
+    }
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
+  try {
+    const res = await fetch(target, {
+      method,
+      headers,
+      body,
+      cache: 'no-store',
+      signal: controller.signal,
+      // Redirects (e.g. OAuth) must be followed server-side and reported as-is.
+      redirect: 'manual',
+    });
+
+    const outHeaders = new Headers();
+    for (const name of RESPONSE_HEADERS) {
+      const value = res.headers.get(name);
+      if (value) outHeaders.set(name, value);
+    }
+    // Expose the final URL so callers can observe redirects.
+    outHeaders.set('x-proxied-url', target);
+
+    const buf = await res.arrayBuffer();
+    return new NextResponse(buf, { status: res.status, headers: outHeaders });
+  } catch (err) {
+    const aborted = (err as Error)?.name === 'AbortError';
+    return NextResponse.json(
+      {
+        success: false,
+        message: aborted
+          ? 'The exam server took too long to respond. Please try again.'
+          : 'Could not reach the exam server. Please check your connection and try again.',
+        error_code: 'PROXY_ERROR',
+      },
+      { status: aborted ? 504 : 502 }
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy('GET', req, (await params).path);
+}
+export async function POST(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy('POST', req, (await params).path);
+}
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy('PUT', req, (await params).path);
+}
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy('PATCH', req, (await params).path);
+}
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy('DELETE', req, (await params).path);
+}

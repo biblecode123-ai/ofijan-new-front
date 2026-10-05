@@ -15,9 +15,11 @@ import {
   evaluateAccess,
   isProfileDenial,
   denialFromErrorCode,
+  premiumUnavailableMessage,
   type AccessContent,
   type AccessDenial,
 } from "../lib/accessRules";
+import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 
 /**
  * Modal gate that enforces the access rules and explains WHY content is
@@ -51,6 +53,10 @@ export function AccessGateProvider({ children }: { children: React.ReactNode }) 
   const { user, isLoggedIn } = useAuth();
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState>(null);
+  // Department Premium eligibility (server-computed) — keeps the upgrade CTA
+  // off every locked-premium dialog while the dept is below the threshold.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } =
+    usePremiumAvailability();
 
   const open = useCallback((denial: AccessDenial, content: AccessContent = {}) => {
     setDialog({ denial, content });
@@ -58,12 +64,16 @@ export function AccessGateProvider({ children }: { children: React.ReactNode }) 
 
   const guard = useCallback(
     (content: AccessContent = {}) => {
-      const res = evaluateAccess(user, content);
+      const res = evaluateAccess(user, {
+        ...content,
+        // Prefer an explicit value; otherwise use the fetched eligibility.
+        premiumAvailability: content.premiumAvailability ?? premiumAvailability,
+      });
       if (res.allowed) return true;
       if (res.denial) setDialog({ denial: res.denial, content });
       return false;
     },
-    [user],
+    [user, premiumAvailability],
   );
 
   const openFromError = useCallback(
@@ -127,11 +137,32 @@ export function AccessGateProvider({ children }: { children: React.ReactNode }) 
         : dialog.content.kind === "exam"
           ? "This exam is for another department."
           : "This content is for another department.";
-  } else if (dialog?.denial === "PREMIUM_REQUIRED") {
-    title = "Premium Exam";
+  } else if (dialog?.denial === "PREMIUM_NOT_AVAILABLE") {
+    title = "Premium is not available yet";
     icon = <Crown className="w-6 h-6" />;
-    body = "Premium Exam — Upgrade to Premium to access.";
-    primary = { label: "Upgrade to Premium", onClick: goPremium };
+    body =
+      dialog.content.premiumAvailability?.message ||
+      premiumAvailability?.message ||
+      premiumUnavailableMessage(
+        dialog.content.premiumAvailability?.min_questions ??
+          premiumAvailability?.min_questions,
+      );
+    primary = null;
+  } else if (dialog?.denial === "PREMIUM_REQUIRED") {
+    if (premiumIneligible) {
+      // Never sell an upgrade the backend would reject — explain instead.
+      title = "Premium is not available yet";
+      icon = <Crown className="w-6 h-6" />;
+      body =
+        premiumAvailability?.message ||
+        premiumUnavailableMessage(premiumAvailability?.min_questions);
+      primary = null;
+    } else {
+      title = "Premium Exam";
+      icon = <Crown className="w-6 h-6" />;
+      body = "Premium Exam — Upgrade to Premium to access.";
+      primary = { label: "Upgrade to Premium", onClick: goPremium };
+    }
   }
 
   return (

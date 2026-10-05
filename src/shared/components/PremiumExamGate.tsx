@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { Lock, Crown, CheckCircle } from "lucide-react";
 
+import { premiumUnavailableMessage } from "@shared/lib/accessRules";
+import { usePremiumAvailability } from "@shared/hooks/usePremiumAvailability";
+
 interface PremiumExamGateProps {
   /** Exam name shown in the gate heading. */
   examName?: string;
@@ -22,6 +25,10 @@ export default function PremiumExamGate({
   isStudent = false,
   backHref,
 }: PremiumExamGateProps) {
+  // Department Premium eligibility: below the question threshold there is no
+  // upgrade to offer — replace the CTA with the exact "not available yet"
+  // message (backend computed, never hardcoded here).
+  const { availability, ineligible } = usePremiumAvailability();
   const upgradeHref = isStudent ? "/student/premium" : "/pricing";
   const back = backHref || (isStudent ? "/student/exam" : "/exams");
   const benefits = [
@@ -45,27 +52,44 @@ export default function PremiumExamGate({
             <Lock className="w-3 h-3" />
             Premium Exam
           </div>
-          <p className="text-gray-600 text-lg mb-8 max-w-xl mx-auto">
-            This exam is reserved for Premium members. Upgrade to unlock unlimited access to
-            premium exams, detailed explanations, and advanced analytics.
-          </p>
-          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 mb-8 text-left space-y-3">
-            <p className="font-bold text-gray-800 mb-2">Premium gives you:</p>
-            {benefits.map((benefit) => (
-              <div key={benefit} className="flex items-center gap-3 text-sm text-gray-600">
-                <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
-                {benefit}
+          {ineligible ? (
+            <div className="bg-white border border-amber-200 rounded-2xl shadow-sm p-6 mb-8 text-left">
+              <p className="text-gray-800 leading-relaxed">
+                {availability?.message ||
+                  premiumUnavailableMessage(availability?.min_questions)}
+              </p>
+              <p className="text-sm text-gray-500 mt-3">
+                All current questions stay free — keep practicing while we add more study
+                materials for this department.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="text-gray-600 text-lg mb-8 max-w-xl mx-auto">
+                This exam is reserved for Premium members. Upgrade to unlock unlimited access to
+                premium exams, detailed explanations, and advanced analytics.
+              </p>
+              <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 mb-8 text-left space-y-3">
+                <p className="font-bold text-gray-800 mb-2">Premium gives you:</p>
+                {benefits.map((benefit) => (
+                  <div key={benefit} className="flex items-center gap-3 text-sm text-gray-600">
+                    <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
+                    {benefit}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href={upgradeHref}
-              className="px-8 py-3.5 bg-primary hover:bg-primary-dark text-white font-bold rounded-2xl transition shadow-lg shadow-primary/20 flex items-center gap-2"
-            >
-              <Crown className="w-5 h-5" />
-              Upgrade to Premium
-            </Link>
+            {!ineligible && (
+              <Link
+                href={upgradeHref}
+                className="px-8 py-3.5 bg-primary hover:bg-primary-dark text-white font-bold rounded-2xl transition shadow-lg shadow-primary/20 flex items-center gap-2"
+              >
+                <Crown className="w-5 h-5" />
+                Upgrade to Premium
+              </Link>
+            )}
             <Link
               href={back}
               className="px-8 py-3.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-2xl transition"

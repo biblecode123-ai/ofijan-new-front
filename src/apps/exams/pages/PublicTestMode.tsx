@@ -70,6 +70,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [entitlementDenied, setEntitlementDenied] = useState(false);
   /** Any other questions-fetch failure — shown instead of a misleading empty state. */
   const [questionsError, setQuestionsError] = useState<string | null>(null);
+  /** Exam-detail fetch failure (5xx / network / rate limit). Without this, a
+   *  failed detail fetch left `exam` null and the empty state claimed "No
+   *  questions available for this exam yet." even when questions HAD loaded. */
+  const [examError, setExamError] = useState<string | null>(null);
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
@@ -126,6 +130,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         setAccessDenial(null);
         setEntitlementDenied(false);
         setQuestionsError(null);
+        setExamError(null);
 
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
@@ -146,6 +151,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             setEntitlementDenied(true);
           } else if (examErr?.status === 401) {
             setAuthRequired(true);
+          } else {
+            // 429 / 5xx / network — the old silent fall-through made the empty
+            // state blame the question bank instead of the failed request.
+            setExamError(String(examErr?.message || 'Could not load this exam right now. Please try again.'));
           }
         }
         if (examRes.status === 'fulfilled') {
@@ -370,7 +379,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             ) : (
               <>
                 <p className="text-xl text-gray-600 mb-6">
-                  {examMissing ? 'This exam is no longer available.' : authRequired ? 'A free account is required to access these questions.' : (questionsError || 'No questions available for this exam yet.')}
+                  {examMissing
+                    ? 'This exam is no longer available.'
+                    : authRequired
+                      ? 'A free account is required to access these questions.'
+                      : (questionsError || examError || 'No questions available for this exam yet.')}
                 </p>
                 {authRequired && (
                   <div className="flex flex-col items-center gap-4 mb-8">
@@ -382,7 +395,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     </Link>
                   </div>
                 )}
-                {questionsError && !authRequired && !examMissing && (
+                {(questionsError || examError) && !authRequired && !examMissing && (
                   <button
                     type="button"
                     onClick={() => window.location.reload()}

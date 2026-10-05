@@ -5,6 +5,8 @@ import { ShieldCheck, Upload, X, AlertCircle, CheckCircle, Clock, Loader2 } from
 import OptimizedImage from '@/shared/components/OptimizedImage';
 import { paymentApi, paymentErrorMessage } from '@shared/lib/apiClient';
 import { apiClient } from '@shared/lib/apiClient';
+import { premiumUnavailableMessage } from '@shared/lib/accessRules';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import { isPaidPlan } from '@shared/lib/plans';
 import { usePaymentUploadGate } from '@shared/hooks/usePaymentUploadGate';
 
@@ -28,6 +30,9 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
   // payment (which unlocks re-upload) or an approved one is reflected.
   const { gateLoading, blockedPayment, checkGate, setBlocked } =
     usePaymentUploadGate(isOpen);
+  // Department Premium eligibility: no upgrade flow below the question
+  // threshold — the modal shows the exact backend message instead.
+  const { availability, ineligible } = usePremiumAvailability();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const premiumPlan =
@@ -59,6 +64,11 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
   };
 
   const handleUploadProof = async () => {
+    if (ineligible) {
+      setUploadStatus('error');
+      setUploadError(availability?.message || premiumUnavailableMessage(availability?.min_questions));
+      return;
+    }
     if (!selectedFile || !premiumPlan) {
       setUploadStatus('error');
       setUploadError(premiumPlan
@@ -121,6 +131,23 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
             <div className="text-center py-16">
               <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
               <p className="text-slate-500">Checking payment status...</p>
+            </div>
+          ) : ineligible ? (
+            <div className="text-center py-8">
+              <div className="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Clock className="w-10 h-10 text-amber-600" />
+              </div>
+              <h4 className="text-xl font-bold text-slate-900 mb-3">
+                Premium is not available yet
+              </h4>
+              <p className="text-slate-600 leading-relaxed max-w-md mx-auto">
+                {availability?.message ||
+                  premiumUnavailableMessage(availability?.min_questions)}
+              </p>
+              <p className="text-sm text-slate-500 mt-4 max-w-md mx-auto">
+                All current questions stay free — keep practicing while we add more
+                questions and study materials for your department.
+              </p>
             </div>
           ) : blockedPayment ? (
             <div className="text-center py-10">

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
+import { isAttemptLimitError } from '@shared/lib/accessRules';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -60,6 +61,9 @@ const TestMode: React.FC = () => {
   const [premiumLocked, setPremiumLocked] = useState(false);
   /** Backend department gate (403 + error_code) — surfaced instead of a generic error. */
   const [denial, setDenial] = useState<string | null>(null);
+  /** Daily free-attempt quota exhausted (403, no error_code) — a quota, not
+   *  a premium/department problem. */
+  const [dailyLimit, setDailyLimit] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
@@ -78,7 +82,9 @@ const TestMode: React.FC = () => {
             setPremiumLocked(true);
             return;
           }
-          setError('Exam not found');
+          // Surface the real failure (rate limit / offline / 5xx) instead of
+          // a misleading "Exam not found".
+          setError(String((examRes as any).error || 'This exam could not be loaded. It may have been removed.'));
           return;
         }
         
@@ -89,6 +95,10 @@ const TestMode: React.FC = () => {
 
         if (attemptRes && attemptRes.success === false) {
           const code = String(attemptRes.code || attemptRes.error?.code || '');
+          if (isAttemptLimitError(attemptRes.error) || isAttemptLimitError(attemptRes.message)) {
+            setDailyLimit(true);
+            return;
+          }
           if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
             setDenial(code);
             return;
@@ -109,7 +119,8 @@ const TestMode: React.FC = () => {
             setQuestions(questionsRes.data as Question[]);
             setLimitInfo((questionsRes as any)?.limit_info || null);
           } else {
-            setError('Failed to load exam questions');
+            // 200 but no questions — say so plainly instead of a generic failure.
+            setError('No questions were returned for this exam. Please try again in a moment.');
           }
         } else {
           setError('Failed to start exam attempt');
@@ -118,12 +129,16 @@ const TestMode: React.FC = () => {
         // The backend's 403 carries the exact reason (department/entitlement);
         // a bare "Failed to initialize exam" told the student nothing.
         const code = String((error as any)?.code || '');
-        if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+        if (isAttemptLimitError(error)) {
+          // Daily quota — before the generic 403 branch, which would
+          // mislabel it as a premium gate.
+          setDailyLimit(true);
+        } else if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
           setDenial(code);
         } else if (code === 'INSUFFICIENT_ENTITLEMENT' || (error as any)?.status === 403) {
           setPremiumLocked(true);
         } else {
-          setError('Failed to initialize exam');
+          setError(String((error as any)?.message || 'Failed to initialize exam. Please try again.'));
         }
       } finally {
         setLoading(false);
@@ -208,8 +223,47 @@ const TestMode: React.FC = () => {
       </div>
     </StudentLayout>
   );
+  if (dailyLimit) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">Daily practice limit reached</h2>
+        <p className="mt-2 text-gray-600">
+          You have used all your free exam attempts for today — they reset tomorrow. Go Premium for unlimited attempts.
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
+            Upgrade to Premium
+          </Link>
+          <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
+            Back to Exams
+          </Link>
+        </div>
+      </div>
+    </StudentLayout>
+  );
   if (premiumLocked) return <PremiumExamGate examName={exam?.name} isStudent backHref="/student/exam" />;
-  if (error) return <StudentLayout><div className="text-center py-12">Error: {error}</div></StudentLayout>;
+  if (error) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">This exam could not be started</h2>
+        <p className="mt-2 text-gray-600">{error}</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition"
+          >
+            Try Again
+          </button>
+          <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
+            Back to Exams
+          </Link>
+        </div>
+      </div>
+    </StudentLayout>
+  );
   if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
 
   const currentQuestion = questions[currentQuestionIndex];
