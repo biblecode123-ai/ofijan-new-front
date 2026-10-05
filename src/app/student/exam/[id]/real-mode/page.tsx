@@ -143,8 +143,10 @@ const RealExamMode: React.FC = () => {
       handleSubmitExam();
     }
 
-    // Show warning when time is running out
-    if (timeRemaining < 300 && !warningShown) { // Less than 5 minutes
+    // Show warning when time is running out. Guard on `attempt` +
+    // `timeRemaining > 0`: timeRemaining boots at 0, so without the guard the
+    // "less than 5 minutes" banner fired on mount and stuck around forever.
+    if (attempt && timeRemaining > 0 && timeRemaining < 300 && !warningShown) {
       setWarningShown(true);
     }
   }, [timeRemaining, attempt, warningShown]);

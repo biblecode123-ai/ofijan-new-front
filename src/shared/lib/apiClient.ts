@@ -1924,7 +1924,10 @@ export const apiClient = {
           return {
             id: Number(q.id ?? item?.id ?? index),
             question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : ''),
-            type: (q.question_type ?? 'multiple_choice') as string,
+            // Legacy rows use `question_type = 'mcq'`; every page renders
+            // choice UI for `multiple_choice` only, so normalize here once
+            // instead of on each consumer.
+            type: (q.question_type === 'mcq' ? 'multiple_choice' : (q.question_type ?? 'multiple_choice')) as string,
             options: optionTexts,
             optionIds,
             correct_answer: correctAnswer,

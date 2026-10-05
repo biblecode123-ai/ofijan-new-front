@@ -539,11 +539,11 @@ const PerformancePage = () => {
                   </div>
                   <div className="bg-white rounded-lg p-4">
                     <div className="text-sm text-gray-600 mb-1">Notes Completed</div>
-                    <div className="text-2xl font-bold text-emerald-700">{studyAnalytics.summary.completed_sessions}</div>
+                    <div className="text-2xl font-bold text-emerald-700">{studyAnalytics.summary.total_notes_completed}</div>
                   </div>
                   <div className="bg-white rounded-lg p-4">
                     <div className="text-sm text-gray-600 mb-1">Avg Session</div>
-                    <div className="text-2xl font-bold text-emerald-700">{formatTime(studyAnalytics.summary.avg_session_seconds)}</div>
+                    <div className="text-2xl font-bold text-emerald-700">{formatTime(Math.round(studyAnalytics.summary.average_session_duration ?? 0))}</div>
                   </div>
                 </div>
               </div>
@@ -626,7 +626,10 @@ const PerformancePage = () => {
 
         {/* Tabs */}
         <div className="bg-white rounded-xl shadow-sm mb-6">
-          <div className="flex border-b">
+          {/* flex-wrap keeps all 7 tabs reachable on narrow viewports —
+            without it the Insights tab fell into an invisible horizontal
+            scroll area of the tab strip. */}
+        <div className="flex flex-wrap border-b">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
               { id: 'courses', label: 'By Course', icon: BookOpen },
@@ -744,11 +747,13 @@ const PerformancePage = () => {
                           {studyAnalytics.daily.map((day: StudyDay, idx: number) => (
                             <div key={idx} className="flex items-center gap-4">
                               <div className="w-24 text-sm text-gray-600">{formatDayLabel(day.date)}</div>
-                              <div className="flex-1 bg-gray-200 rounded-full h-2">
-                                <div
-                                  className="h-2 rounded-full bg-blue-500"
-                                  style={{ width: `${Math.min(((day.active_seconds ?? 0) / Math.max(1, ...studyAnalytics.daily.map((d: StudyDay) => d.active_seconds ?? 0))) * 100, 100)}%` }}
-                                />
+                              <div className="flex-1 flex items-center gap-3">
+                                <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                  <div
+                                    className="h-2 rounded-full bg-blue-500"
+                                    style={{ width: `${Math.min(((day.active_seconds ?? 0) / Math.max(1, ...studyAnalytics.daily.map((d: StudyDay) => d.active_seconds ?? 0))) * 100, 100)}%` }}
+                                  />
+                                </div>
                                 <div className="w-20 text-right text-sm font-medium">{formatTime(day.active_seconds ?? 0)}</div>
                               </div>
                             </div>

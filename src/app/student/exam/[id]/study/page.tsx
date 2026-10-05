@@ -11,7 +11,8 @@ import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import MathText from '@shared/components/MathText';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, optionText } from '@shared/lib/answerKey';
-import { isAttemptLimitError } from '@shared/lib/accessRules';
+import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 
 // Premium Modal Component
@@ -98,6 +99,8 @@ const StudyMode: React.FC = () => {
   /** Daily free-attempt quota exhausted (403, no error_code) — NOT a premium
    *  or department problem; mislabeling it sent students to the wrong fix. */
   const [dailyLimit, setDailyLimit] = useState(false);
+  // Department Premium eligibility — gates the daily-limit upgrade CTA.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -300,9 +303,16 @@ const StudyMode: React.FC = () => {
           You have used all your free exam attempts for today — they reset tomorrow. Go Premium for unlimited attempts.
         </p>
         <div className="mt-6 flex flex-col gap-3">
-          <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
-            Upgrade to Premium
-          </Link>
+          {premiumIneligible ? (
+            <p className="text-sm text-gray-600">
+              {premiumAvailability?.message ||
+                premiumUnavailableMessage(premiumAvailability?.min_questions)}
+            </p>
+          ) : (
+            <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
+              Upgrade to Premium
+            </Link>
+          )}
           <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
             Back to Exams
           </Link>

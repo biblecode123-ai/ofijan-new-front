@@ -11,6 +11,7 @@ import ProfileSetupBanner from "./ProfileSetupBanner";
 import PasswordNudgeBanner from "./auth/PasswordNudgeBanner";
 import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
+import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
 const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () => null });
@@ -22,6 +23,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isLoggedIn, user } = useAuth();
   const { showPopup, dismissPopup } = usePaymentPopup();
+  // Department Premium eligibility — never advertise a plan to a student whose
+  // department is still below the question threshold (the backend rejects it).
+  const { ineligible: premiumIneligible } = usePremiumAvailability();
 
   const isStudentRoute = pathname.startsWith("/student");
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
@@ -43,7 +47,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {showMarketingChrome && <AdPopup />}
       {showMarketingChrome && <AdFooterBar />}
       {isLoggedIn && !isStudentRoute && <FloatingOpportunity />}
-      {showPopup && <PaymentPlanPopup onClose={dismissPopup} />}
+      {showPopup && !premiumIneligible && <PaymentPlanPopup onClose={dismissPopup} />}
     </>
   );
 }

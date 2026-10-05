@@ -12,7 +12,8 @@ import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
-import { ACCESS_MESSAGES, type AccessDenial } from '@shared/lib/accessRules';
+import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import { GraduationCap } from 'lucide-react';
 
 interface PublicTestModeProps {
@@ -31,6 +32,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const basePath = isStudent ? "/student/exam" : "/exams";
 
   const { user } = useAuth();
+  // Department Premium eligibility — gates every upgrade CTA on this screen
+  // so an ineligible department never sees a live "Upgrade to Premium" button.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
 
   const params = useParams() as any;
   const routerExamId = params?.id || params?.examId;
@@ -348,10 +352,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 </p>
                 <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
                   <h3 className="font-bold text-primary mb-2">Want to take unlimited exams?</h3>
-                  <p className="text-primary text-sm mb-4">Upgrade to Premium to get unlimited access to all exams and features!</p>
-                  <Link href="/student/premium" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary-dark shadow-md">
-                    Upgrade to Premium
-                  </Link>
+                  {isStudent && premiumIneligible ? (
+                    <p className="text-primary text-sm">
+                      {premiumAvailability?.message ||
+                        premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-primary text-sm mb-4">Upgrade to Premium to get unlimited access to all exams and features!</p>
+                      <Link href="/student/premium" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary-dark shadow-md">
+                        Upgrade to Premium
+                      </Link>
+                    </>
+                  )}
                 </div>
               </>
             ) : accessDenial ? (
@@ -549,6 +562,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     setExamState('results');
 
     setTimeout(() => {
+      // Department eligibility gate — never push the plan picker at a student
+      // whose department can't buy Premium yet (the backend would reject it).
+      if (isStudent && premiumIneligible) return;
       setShowPremiumModal(true);
       setPremiumLoading(true);
       Promise.all([
@@ -815,16 +831,31 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
           {isStudent && !(user?.is_premium === true) && (
             <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-6 mb-8">
-              <div className="flex items-center gap-3 mb-3">
-                <Crown className="w-6 h-6 text-amber-500" />
-                <h3 className="font-bold text-gray-900">Want all {realTotalQuestions} questions?</h3>
-              </div>
-              <p className="text-gray-600 text-sm mb-4">
-                You answered {questions.length} questions. Upgrade to Premium to access all questions with no limits.
-              </p>
-              <Link href="/student/premium" className="inline-block px-5 py-2.5 bg-amber-500 text-white font-bold rounded-lg text-sm hover:bg-amber-600 transition">
-                Upgrade to Premium
-              </Link>
+              {premiumIneligible ? (
+                <>
+                  <div className="flex items-center gap-3 mb-3">
+                    <Crown className="w-6 h-6 text-amber-500" />
+                    <h3 className="font-bold text-gray-900">Premium coming soon</h3>
+                  </div>
+                  <p className="text-gray-600 text-sm">
+                    {premiumAvailability?.message ||
+                      premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 mb-3">
+                    <Crown className="w-6 h-6 text-amber-500" />
+                    <h3 className="font-bold text-gray-900">Want all {realTotalQuestions} questions?</h3>
+                  </div>
+                  <p className="text-gray-600 text-sm mb-4">
+                    You answered {questions.length} questions. Upgrade to Premium to access all questions with no limits.
+                  </p>
+                  <Link href="/student/premium" className="inline-block px-5 py-2.5 bg-amber-500 text-white font-bold rounded-lg text-sm hover:bg-amber-600 transition">
+                    Upgrade to Premium
+                  </Link>
+                </>
+              )}
             </div>
           )}
 

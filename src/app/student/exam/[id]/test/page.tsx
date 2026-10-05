@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
-import { isAttemptLimitError } from '@shared/lib/accessRules';
+import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -71,6 +72,8 @@ const TestMode: React.FC = () => {
     has_limit?: boolean;
   } | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  // Department Premium eligibility — gates the daily-limit upgrade CTA.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
 
   useEffect(() => {
     const initializeExam = async () => {
@@ -232,9 +235,16 @@ const TestMode: React.FC = () => {
           You have used all your free exam attempts for today — they reset tomorrow. Go Premium for unlimited attempts.
         </p>
         <div className="mt-6 flex flex-col gap-3">
-          <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
-            Upgrade to Premium
-          </Link>
+          {premiumIneligible ? (
+            <p className="text-sm text-gray-600">
+              {premiumAvailability?.message ||
+                premiumUnavailableMessage(premiumAvailability?.min_questions)}
+            </p>
+          ) : (
+            <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
+              Upgrade to Premium
+            </Link>
+          )}
           <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
             Back to Exams
           </Link>
