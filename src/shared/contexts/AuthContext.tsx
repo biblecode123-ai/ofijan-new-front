@@ -143,8 +143,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const bootstrap = useCallback(async () => {
     // 1. Instant hydration from localStorage (avoids flash of logged-out UI)
     if (typeof window !== "undefined") {
+      const token = localStorage.getItem("token");
       const cached = localStorage.getItem("user");
-      if (cached) {
+      if (token && cached) {
         try {
           const parsed = JSON.parse(cached);
           setUser(normalizeUser(parsed));
@@ -152,6 +153,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           localStorage.removeItem("user");
         }
+      } else if (cached || token) {
+        // Stale auth state with no matching session is not a valid login state.
+        // This prevents redirect loops caused by cached user data surviving a
+        // logout or expired session without a fresh token.
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setUser(null);
       }
     }
 
@@ -314,12 +322,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clearSession]);
 
+  const isAuthenticated = bootstrapDone && !!user && !!(typeof window !== "undefined" ? localStorage.getItem("token") : null);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isLoading: !bootstrapDone,
-        isLoggedIn: bootstrapDone && !!user,
+        isLoggedIn: isAuthenticated,
         login,
         logout,
         refreshUser,

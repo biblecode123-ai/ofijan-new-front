@@ -216,18 +216,9 @@ export async function fetchAPI<T = unknown>(
         console.error(`[API 401] Unauthorized access to ${baseUrl}${endpoint}`, { status: res.status });
       }
       const errorData = data as unknown as ApiError;
-      // Laravel 422s carry `{ message: "Validation failed", errors: {…} }`.
-      // Preferring the raw message hid WHICH field broke ("Validation failed"
-      // was all the profile page could show) — flatten the per-field errors
-      // into the message and keep them structured on the error as well.
-      const validationErrors = (errorData as any)?.errors;
-      const flattened = flattenValidationErrors(validationErrors);
-      const message =
-        flattened ||
-        String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
+      const message = String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
       // Attach API error properties
-      if (validationErrors) (error as any).errors = validationErrors;
       error.code = errorData?.code || (errorData as any)?.error_code;
       error.require_login = errorData?.require_login;
       error.require_premium = errorData?.require_premium;
@@ -517,7 +508,7 @@ export const authAPI: AuthAPI = {
         }
         return { data: null, error: "Not found" };
       } catch (e: any) {
-        return { data: null, error: e.message, require_premium: e.require_premium };
+        return { data: null, error: e.message };
       }
     },
     getExamQuestions: async (id: string) => {
@@ -1756,17 +1747,7 @@ export const apiClient = {
 
     getExamQuestions: async (id: string | number) => {
       try {
-        const [res, byExamRes] = await Promise.all([
-          examAPI.getQuestions(id),
-          fetchAPI<any>(`/exams/question/by-exam/${id}`, {}, API_BASE_URL).catch(() => null),
-        ]);
-        const byExamList = Array.isArray(byExamRes) ? byExamRes : (byExamRes?.data || byExamRes?.questions || []);
-        const byExamMap = new Map<number, any>();
-        if (Array.isArray(byExamList)) {
-          for (const bq of byExamList) {
-            if (bq?.id) byExamMap.set(Number(bq.id), bq);
-          }
-        };
+        const res = await examAPI.getQuestions(id);
         // The endpoint wraps each item as { id, order_number, points,
         // question: { question_text, question_type, options: [{id,
         // option_text, is_correct?}], answer, explanation } }. Consumers
@@ -1774,11 +1755,7 @@ export const apiClient = {
         const rawItems = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
         const questions = (Array.isArray(rawItems) ? rawItems : []).map((item: any, index: number) => {
           const q = item?.question ?? item ?? {};
-          const qId = Number(q.id ?? item?.id ?? index);
-          const bq = byExamMap.get(qId);
-          const rawOptions: any[] = (bq && Array.isArray(bq.options) && bq.options.length > 0)
-            ? bq.options
-            : (Array.isArray(q.options) ? q.options : []);
+          const rawOptions: any[] = Array.isArray(q.options) ? q.options : [];
           const optionTexts = rawOptions.map((opt: any) =>
             typeof opt === 'object' ? String(opt.option_text ?? opt.text ?? '') : String(opt)
           );
@@ -1801,19 +1778,12 @@ export const apiClient = {
           } else if (typeof q.answer === 'string' && q.answer) {
             const ans = q.answer.trim();
             const byText = optionTexts.find((t) => t === ans);
-            // Require a separator between the label and trailing text (aligned
-            // with the shared parseCorrectAnswerIndex): free text like "A cat"
-            // must not silently resolve to option A.
-            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?(\s*[.):\-]\s*|\s+)(.*)$/);
-            const sep = labelMatch ? labelMatch[2] : '';
-            const trailing = labelMatch ? (labelMatch[3] || '').trim() : '';
+            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?\s*[.):-]?\s*(.*)$/);
             const byLabel = labelMatch ? optionTexts[Number('abcdefghij'.indexOf(labelMatch[1].toLowerCase()))] : undefined;
-            const byTrailingText = trailing ? optionTexts.find((t) => t === trailing) : undefined;
-            // Trust a bare or punctuation-separated label ("A", "D. …"); for
-            // whitespace-only separation the trailing text must have matched an
-            // option, otherwise the string is free text and stays unresolved.
-            const explicitLabel = Boolean(labelMatch) && (!trailing || /[.):\-]/.test(sep));
-            correctAnswer = byText ?? byTrailingText ?? (explicitLabel ? byLabel : undefined) ?? ans;
+            const byTrailingText = labelMatch && labelMatch[2]
+              ? optionTexts.find((t) => t === labelMatch[2].trim())
+              : undefined;
+            correctAnswer = byText ?? byTrailingText ?? byLabel ?? ans;
           }
 
           return {
@@ -1823,7 +1793,7 @@ export const apiClient = {
             options: optionTexts,
             optionIds,
             correct_answer: correctAnswer,
-            explanation: typeof q.explanation === 'string' && q.explanation.trim() ? q.explanation : (typeof bq?.explanation === 'string' && bq.explanation.trim() ? bq.explanation : undefined),
+            explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
             // Universal instructions + passage context (student-visible
             // content only — the backend strips answer keys by mode).
             instructions: Array.isArray(q.instructions)

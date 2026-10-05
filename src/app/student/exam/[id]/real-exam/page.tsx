@@ -81,7 +81,8 @@ const RealExamMode: React.FC = () => {
           // A plan-gated exam surfaces here as an error message from the
           // (both-gated) detail endpoints — show the upgrade gate, not a
           // silent redirect.
-          if ((examRes as any).require_premium || /subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))
+          ) {
             setPremiumLocked(true);
             return;
           }

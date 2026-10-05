@@ -15,109 +15,71 @@ export interface GoogleAuthResponse {
   token: string;
 }
 
-/**
- * Result of the web Google flow. The backend callback redirects the popup to
- * `/auth/success?token=…`, and that page posts `{ type, token }` — it does not
- * send the user object, so callers must load the profile with the token.
- */
-export interface GoogleAuthTokenResult {
-  token: string;
-}
-
-/**
- * Ask the backend for the Google authorize URL and run the OAuth flow in a
- * popup window.
- *
- * The endpoint is the v1 route the rest of the app uses. The legacy
- * `/api/auth/google` route ignores a `callback_url` query param, so passing one
- * silently did nothing while sending users through an unregistered redirect URI.
- */
-export const initiateGoogleAuth = async (): Promise<GoogleAuthTokenResult> => {
-  let googleAuthUrl: string;
-
-  try {
-    // Same-origin proxy: a direct backend fetch is blocked by CORS from any
-    // origin outside the backend's whitelist (only ofijan.com / localhost:3000).
-    const res = await fetch('/api/auth/google', {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' },
-    });
-    const data = await res.json();
-
-    if (!res.ok || !data?.data?.url) {
-      throw new Error(data?.message || 'Failed to initialize Google login.');
-    }
-    googleAuthUrl = data.data.url;
-
-    // A blank client_id means GOOGLE_CLIENT_ID is unset on the backend and
-    // Google would reject the request with "Missing required parameter".
-    let parsed: URL;
-    try {
-      parsed = new URL(googleAuthUrl);
-    } catch {
-      throw new Error('Google sign-in returned an invalid URL. Please try again later.');
-    }
-    if (!parsed.searchParams.get('client_id')) {
-      throw new Error(
-        'Google sign-in is not configured yet. The server is missing its Google Client ID — please contact the site administrator.'
+export const initiateGoogleAuth = () => {
+  // Get the current origin for callback URL
+  const callbackUrl = `${window.location.origin}/auth/google/callback`;
+  
+  // Redirect to backend Google OAuth endpoint with callback URL
+  const authUrl = `${BACKEND_URL}/api/auth/google?callback_url=${encodeURIComponent(callbackUrl)}`;
+  
+  // Check if backend is accessible
+  return fetch(`${BACKEND_URL}/api/health`, { method: 'GET' })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Backend server is not responding');
+      }
+      
+      // Open in popup for better UX
+      const width = 500;
+      const height = 600;
+      const left = (window.screen.width - width) / 2;
+      const top = (window.screen.height - height) / 2;
+      
+      const popup = window.open(
+        authUrl,
+        'google-auth',
+        `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
       );
-    }
-  } catch (err) {
-    // Preserve the real reason (network vs. misconfiguration) instead of
-    // flattening everything into one opaque message.
-    throw err instanceof Error ? err : new Error('Unable to reach the authentication server.');
-  }
-
-  const width = 500;
-  const height = 600;
-  const left = (window.screen.width - width) / 2;
-  const top = (window.screen.height - height) / 2;
-
-  const popup = window.open(
-    googleAuthUrl,
-    'google-auth',
-    `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
-  );
-
-  if (!popup) {
-    throw new Error('Popup blocked. Please allow popups for this site.');
-  }
-
-  return new Promise<GoogleAuthTokenResult>((resolve, reject) => {
-    let checkClosed: ReturnType<typeof setInterval>;
-
-    const cleanup = () => {
-      window.removeEventListener('message', messageHandler);
-      clearInterval(checkClosed);
-      if (popup && !popup.closed) popup.close();
-    };
-
-    const messageHandler = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-
-      if (event.data?.type === 'GOOGLE_AUTH_SUCCESS') {
-        const token = event.data.token;
-        cleanup();
-        if (!token) {
-          reject(new Error('Google authentication returned no token.'));
-          return;
-        }
-        resolve({ token });
-      } else if (event.data?.type === 'GOOGLE_AUTH_ERROR') {
-        cleanup();
-        reject(new Error(event.data.error || 'Google authentication failed'));
+      
+      if (!popup) {
+        throw new Error('Popup blocked. Please allow popups for this site.');
       }
-    };
-
-    window.addEventListener('message', messageHandler);
-
-    checkClosed = setInterval(() => {
-      if (popup.closed) {
-        cleanup();
-        reject(new Error('Authentication cancelled'));
-      }
-    }, 1000);
-  });
+      
+      return new Promise<GoogleAuthResponse>((resolve, reject) => {
+        const messageHandler = (event: MessageEvent) => {
+          if (event.origin !== window.location.origin) return;
+          
+          if (event.data.type === 'GOOGLE_AUTH_SUCCESS') {
+            cleanup();
+            resolve(event.data.response);
+          } else if (event.data.type === 'GOOGLE_AUTH_ERROR') {
+            cleanup();
+            reject(new Error(event.data.error));
+          }
+        };
+        
+        const cleanup = () => {
+          window.removeEventListener('message', messageHandler);
+          if (popup && !popup.closed) {
+            popup.close();
+          }
+        };
+        
+        // Check if popup was closed manually
+        const checkClosed = setInterval(() => {
+          if (popup?.closed) {
+            cleanup();
+            clearInterval(checkClosed);
+            reject(new Error('Authentication cancelled'));
+          }
+        }, 1000);
+        
+        window.addEventListener('message', messageHandler);
+      });
+    })
+    .catch(error => {
+      throw new Error('Unable to connect to the authentication server. Please try again later.');
+    });
 };
 
 export const linkGoogleAccount = () => {
