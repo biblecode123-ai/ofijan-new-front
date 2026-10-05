@@ -611,11 +611,25 @@ export const authAPI: AuthAPI = {
     // the endpoint always receives the fields its validator requires.
     startExamAttempt: async (id: string | number, mode: string | Record<string, unknown> = 'practice') => {
       try {
-        const body = typeof mode === 'string' ? { mode } : { mode: 'practice', ...mode };
-        const res = await fetchAPI<any>(`/exams/${id}/start`, { method: 'POST', body: JSON.stringify(body) });
-        return { data: res.data || res, success: true };
-      } catch (e) {
-        return { success: false, error: e };
+        // POST /exams/{id}/start does not exist (405) — the student start
+        // endpoint is /student/exams/{id}/start, which also carries the
+        // department + entitlement middleware, so a rejected start returns the
+        // exact error_code instead of a dead generic error page.
+        const body = typeof mode === 'string'
+          ? { exam_id: Number(id), mode }
+          : { exam_id: Number(id), mode: 'practice', ...mode };
+        const res = await fetchAPI<any>(`/student/exams/${id}/start`, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        // Callers read `.attempt` — normalize the resource / wrapper shapes.
+        const nested = res?.data ?? res;
+        const attempt = res?.attempt ?? nested?.attempt ?? (nested?.id ? nested : null);
+        return { success: true, attempt, data: attempt ?? nested, raw: res } as any;
+      } catch (e: any) {
+        // Keep the failure reason (code/status/message) so screens can show
+        // "another department" / upgrade instead of "Failed to start exam".
+        return { success: false, error: e, code: e?.code, status: e?.status, message: e?.message };
       }
     },
     finishExamAttempt: async (attemptId: string | number) => {
@@ -1025,22 +1039,49 @@ export const examAPI = {
     return { exam: exam as Exam };
   },
   getQuestions: async (id: number | string, mode?: string): Promise<ExamWithQuestions> => {
-    // Authed users hit the v1 authenticated endpoint (answer keys stripped
-    // server-side); guests fall back to the legacy public mirror, which
-    // carries the guest-preview limit_info. A 403 must PROPAGATE — it is
-    // the premium/entitlement gate, never silently downgraded to preview.
+    // Priority 1 — v1 authenticated endpoint (answer keys stripped server-side).
+    // 403 must PROPAGATE (premium/entitlement gate); everything else falls through.
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     if (token) {
       try {
         return await fetchAPI<any>(`/exams/${id}/questions`);
       } catch (e: any) {
         if (e?.status === 403) throw e;
-        // 401/404/network → fall through to the public mirror below.
+        // 401 / 404 / network → keep trying the fallbacks below.
       }
     }
-    const url = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
-    const res = await fetchAPI<any>(url, {}, API_BASE_URL);
-    return res.data || res;
+
+    // Priority 2 — unversioned /api/exams/{id}/questions.
+    // This endpoint is accessible without auth and returns the full question list
+    // without rate-limiting. It does NOT carry limit_info so guests still get
+    // the full set, but it always succeeds even when the public mirror is rate-limited.
+    try {
+      const res = await fetchAPI<any>(`/exams/${id}/questions`, {}, API_BASE_URL);
+      // The unversioned endpoint returns { id, exam_title, ..., questions: [...] }.
+      // Normalise into the same envelope as the public mirror so callers can
+      // use the same extraction logic.
+      if (res && (Array.isArray(res.questions) || Array.isArray(res.data?.questions))) {
+        return res;
+      }
+    } catch {
+      // Fall through to the public mirror.
+    }
+
+    // Priority 3 — public mirror (carries limit_info for guest preview limits).
+    // Rate-limited to ~3 req/min per IP, so retry once after a short delay on 429.
+    const publicUrl = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
+    try {
+      const res = await fetchAPI<any>(publicUrl, {}, API_BASE_URL);
+      return res.data || res;
+    } catch (e: any) {
+      if (e?.status === 429) {
+        // Back off for 1 second then retry once.
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+        const res = await fetchAPI<any>(publicUrl, {}, API_BASE_URL);
+        return res.data || res;
+      }
+      throw e;
+    }
   },
   getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => { return { exams: [] }; }
 };

@@ -6,6 +6,7 @@ import {
   validateProfileForm,
   normalizePreferredCategories,
   resolveSaveError,
+  backendFieldErrors,
   type ProfileField,
 } from "./profileForm.ts";
 
@@ -89,6 +90,39 @@ describe("normalizePreferredCategories", () => {
   it("returns [] for non-array payloads", () => {
     for (const raw of [null, undefined, "Grade 8", 42, {}]) {
       assert.deepEqual(normalizePreferredCategories(raw), []);
+    }
+  });
+});
+
+describe("backendFieldErrors", () => {
+  it("maps Laravel 422 payload fields onto form fields", () => {
+    const err = new Error("Validation failed") as Error & { errors?: unknown };
+    err.errors = {
+      email: ["The email has already been taken."],
+      phone_number: ["The phone number must not be greater than 20 characters."],
+      telegram_username: "The telegram username format is invalid.",
+    };
+    assert.deepEqual(backendFieldErrors(err), {
+      email: "The email has already been taken.",
+      phone: "The phone number must not be greater than 20 characters.",
+      telegramId: "The telegram username format is invalid.",
+    });
+  });
+
+  it("ignores fields without a form slot and keeps the first message", () => {
+    const err = {
+      errors: {
+        university_id: ["The selected university id is invalid."],
+        department_id: ["The selected department id is invalid."],
+        name: ["The name field is required.", "second message"],
+      },
+    };
+    assert.deepEqual(backendFieldErrors(err), { name: "The name field is required." });
+  });
+
+  it("returns {} when there is no structured errors payload", () => {
+    for (const err of [null, undefined, "boom", new Error("Validation failed"), { errors: [] }]) {
+      assert.deepEqual(backendFieldErrors(err), {});
     }
   });
 });

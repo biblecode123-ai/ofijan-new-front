@@ -10,8 +10,10 @@ import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
-import { parseCorrectAnswerIndex, resolveCorrectIndex } from '@shared/lib/answerKey';
+import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
+import { ACCESS_MESSAGES, type AccessDenial } from '@shared/lib/accessRules';
+import { GraduationCap } from 'lucide-react';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -62,6 +64,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
+  /** Backend department gate (403 + error_code) — never a generic empty state. */
+  const [accessDenial, setAccessDenial] = useState<AccessDenial | null>(null);
+  /** 403 INSUFFICIENT_ENTITLEMENT straight from the questions endpoint. */
+  const [entitlementDenied, setEntitlementDenied] = useState(false);
+  /** Any other questions-fetch failure — shown instead of a misleading empty state. */
+  const [questionsError, setQuestionsError] = useState<string | null>(null);
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
@@ -115,6 +123,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       try {
         setIsLoading(true);
         setExamMissing(false);
+        setAccessDenial(null);
+        setEntitlementDenied(false);
+        setQuestionsError(null);
 
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
@@ -126,6 +137,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         if (examRes.status === 'rejected' && (examRes.reason as any)?.status === 404) {
           setExamMissing(true);
+        }
+        if (examRes.status === 'rejected') {
+          // The public detail endpoint is entitlement-gated for premium
+          // audiences — surface that instead of an empty "no questions" state.
+          const examErr = (examRes as PromiseRejectedResult).reason as any;
+          if (examErr?.code === 'INSUFFICIENT_ENTITLEMENT' || examErr?.status === 403) {
+            setEntitlementDenied(true);
+          } else if (examErr?.status === 401) {
+            setAuthRequired(true);
+          }
         }
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
@@ -148,10 +169,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         if (questionsRes.status === 'fulfilled') {
           const qValue = questionsRes.value as any;
+          // Carry the guest preview limit through every possible envelope shape.
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
-          const questionsData = qValue?.questions || qValue?.data || (Array.isArray(qValue) ? qValue : []);
+          // Use the shared helper to safely unwrap questions from any backend
+          // response shape (public mirror, unversioned, v1 authenticated, etc.).
+          const questionsData = extractQuestionsArray(qValue);
 
-          if (Array.isArray(questionsData)) {
+          if (Array.isArray(questionsData) && questionsData.length > 0) {
             const mappedQuestions = questionsData.map((qItem: any, index: number) => {
               const q = qItem.question || qItem;
               const rawOptions = q.options || qItem.options || [];
@@ -196,9 +220,38 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               setLimitExceeded(true);
             }
           }
+        } else if (questionsRes.status === 'rejected') {
+          // The questions endpoint is the authoritative access check (auth +
+          // department + entitlement middleware). Its 403 used to be swallowed
+          // by Promise.allSettled, so a wrong-department student saw the bare
+          // "No questions available for this exam yet." instead of the reason.
+          const err = (questionsRes as PromiseRejectedResult).reason as any;
+          const code = String(err?.code || '');
+          const status = Number(err?.status || 0);
+          if (code === 'DEPARTMENT_REQUIRED') {
+            setAccessDenial('DEPARTMENT_REQUIRED');
+          } else if (code === 'DEPARTMENT_MISMATCH') {
+            setAccessDenial('WRONG_DEPARTMENT');
+          } else if (code === 'INSUFFICIENT_ENTITLEMENT') {
+            setEntitlementDenied(true);
+          } else if (status === 401) {
+            setAuthRequired(true);
+          } else if (status === 404) {
+            setExamMissing(true);
+          } else if (status === 403) {
+            setLimitExceeded(true);
+          } else if (status === 429) {
+            setQuestionsError('The server is busy right now. Please wait a moment and try again.');
+          } else {
+            // 5xx, offline, etc.
+            setQuestionsError(String(err?.message || 'Could not load the questions for this exam. Please try again.'));
+          }
         }
       } catch (error: any) {
-        // Exam data fetch failed - UI will show error state
+        // Unexpected outer error — surface something rather than blank screen.
+        const msg = String((error as any)?.message || '');
+        if (msg) setQuestionsError(msg);
+
       } finally {
         setIsLoading(false);
       }
@@ -258,7 +311,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
-  if (premiumLocked) {
+  if (premiumLocked || entitlementDenied) {
     return (
       <PremiumExamGate
         examName={exam?.name || exam?.exam_title}
@@ -292,10 +345,32 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   </Link>
                 </div>
               </>
+            ) : accessDenial ? (
+              <>
+                <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">
+                  <GraduationCap className="w-8 h-8" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">
+                  {accessDenial === 'WRONG_DEPARTMENT' ? "Another department's exam" : 'Select your department'}
+                </h2>
+                <p className="text-xl text-gray-600 mb-6">
+                  {accessDenial === 'WRONG_DEPARTMENT'
+                    ? ACCESS_MESSAGES.WRONG_DEPARTMENT.exam
+                    : ACCESS_MESSAGES.DEPARTMENT_REQUIRED}
+                </p>
+                <div className="flex flex-col items-center gap-4 mb-8">
+                  <Link
+                    href={accessDenial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : basePath}
+                    className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg"
+                  >
+                    {accessDenial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Browse My Department Exams'}
+                  </Link>
+                </div>
+              </>
             ) : (
               <>
                 <p className="text-xl text-gray-600 mb-6">
-                  {examMissing ? 'This exam is no longer available.' : authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
+                  {examMissing ? 'This exam is no longer available.' : authRequired ? 'A free account is required to access these questions.' : (questionsError || 'No questions available for this exam yet.')}
                 </p>
                 {authRequired && (
                   <div className="flex flex-col items-center gap-4 mb-8">
@@ -307,8 +382,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     </Link>
                   </div>
                 )}
+                {questionsError && !authRequired && !examMissing && (
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="mb-6 px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition shadow-md"
+                  >
+                    Try Again
+                  </button>
+                )}
               </>
             )}
+
 
             <Link href={basePath} className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg transition">
               Back to Exams

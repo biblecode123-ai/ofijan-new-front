@@ -125,3 +125,32 @@ export const resolveCorrectIndex = (q: unknown, qItem: unknown, options: string[
   }
   return -1;
 };
+
+/**
+ * Safely extract an array of questions from any backend response shape:
+ * - Direct array: [ ... ]
+ * - Object with questions: { questions: [ ... ] }
+ * - Object with data.questions: { data: { questions: [ ... ] } }
+ * - Object with data as array: { data: [ ... ] }
+ * - Object with nested data.data: { data: { data: [ ... ] } }
+ * - Object with exam.questions: { exam: { questions: [ ... ] } }
+ * - Object with exam_questions: { exam_questions: [ ... ] }
+ * - Object with data.exam_questions: { data: { exam_questions: [ ... ] } }
+ */
+export const extractQuestionsArray = (payload: unknown): any[] => {
+  if (!payload || typeof payload !== 'object') return [];
+  if (Array.isArray(payload)) return payload;
+  const obj = payload as Record<string, any>;
+  if (Array.isArray(obj.questions)) return obj.questions;
+  if (obj.data && typeof obj.data === 'object') {
+    if (Array.isArray(obj.data.questions)) return obj.data.questions;
+    if (Array.isArray(obj.data.data)) return obj.data.data;
+    if (Array.isArray(obj.data.exam_questions)) return obj.data.exam_questions;
+    if (Array.isArray(obj.data)) return obj.data;
+  }
+  if (obj.exam && typeof obj.exam === 'object' && Array.isArray(obj.exam.questions)) {
+    return obj.exam.questions;
+  }
+  if (Array.isArray(obj.exam_questions)) return obj.exam_questions;
+  return [];
+};

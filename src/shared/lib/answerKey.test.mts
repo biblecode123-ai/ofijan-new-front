@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseCorrectAnswerIndex, resolveCorrectIndex } from "./answerKey.ts";
+import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from "./answerKey.ts";
 
 const OPTIONS = [
   "Kegel's exercise",
@@ -94,4 +94,20 @@ test("resolveCorrectIndex: keyless payload resolves to -1 (the option-A bug)", (
 test("resolveCorrectIndex: true/false questions match option text", () => {
   assert.equal(resolveCorrectIndex({ answer: "False" }, undefined, ["true", "false"]), 1);
   assert.equal(resolveCorrectIndex({ answer: "true" }, undefined, ["true", "false"]), 0);
+});
+
+test("extractQuestionsArray: handles various backend envelopes", () => {
+  const dummy = [{ id: 1 }];
+  assert.deepEqual(extractQuestionsArray(dummy), dummy);
+  assert.deepEqual(extractQuestionsArray({ questions: dummy }), dummy);
+  assert.deepEqual(extractQuestionsArray({ data: { questions: dummy } }), dummy);
+  assert.deepEqual(extractQuestionsArray({ data: dummy }), dummy);
+  assert.deepEqual(extractQuestionsArray({ data: { data: dummy } }), dummy);
+  assert.deepEqual(extractQuestionsArray({ exam: { questions: dummy } }), dummy);
+  assert.deepEqual(extractQuestionsArray({ exam_questions: dummy }), dummy);
+  assert.deepEqual(extractQuestionsArray({ data: { exam_questions: dummy } }), dummy);
+  assert.deepEqual(extractQuestionsArray(null), []);
+  assert.deepEqual(extractQuestionsArray(undefined), []);
+  assert.deepEqual(extractQuestionsArray({}), []);
+  assert.deepEqual(extractQuestionsArray("invalid"), []);
 });

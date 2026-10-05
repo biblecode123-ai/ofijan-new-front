@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BookOpen, CheckCircle, AlertCircle, Lock } from 'lucide-react';
+import { BookOpen, CheckCircle, AlertCircle, Lock, GraduationCap } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -92,6 +92,9 @@ const StudyMode: React.FC = () => {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [premiumLocked, setPremiumLocked] = useState(false);
+  /** Backend department gate (403 + error_code) — surfaced instead of a redirect. */
+  const [denial, setDenial] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -138,8 +141,19 @@ const StudyMode: React.FC = () => {
         const examData = examRes.data as Exam;
         setExam(examData);
         
-        const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'study' });
-        if (attemptRes) {
+        const attemptRes: any = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'study' });
+        if (attemptRes?.success === false) {
+          const code = String(attemptRes.code || attemptRes.error?.code || '');
+          if (code === 'INSUFFICIENT_ENTITLEMENT' || Number(attemptRes.status) === 403) {
+            setPremiumLocked(true);
+          } else if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+            setDenial(code);
+          } else {
+            setError(attemptRes.message || 'Failed to start this exam');
+          }
+          return;
+        }
+        if (attemptRes?.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           const loaded = (Array.isArray(questionsRes.data) ? questionsRes.data : []) as Question[];
@@ -148,8 +162,14 @@ const StudyMode: React.FC = () => {
         }
       } catch (error) {
         const msg = (error as Error)?.message || '';
-        if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg)) {
+        const code = String((error as any)?.code || '');
+        if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg) || code === 'INSUFFICIENT_ENTITLEMENT') {
           setPremiumLocked(true);
+          return;
+        }
+        // Department gate: explain WHY instead of bouncing silently.
+        if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH' || (error as any)?.status === 403) {
+          setDenial(code || 'DEPARTMENT_MISMATCH');
           return;
         }
         router.push('/student/exam');
@@ -231,6 +251,39 @@ const StudyMode: React.FC = () => {
   };
 
   if (loading) return <StudentLayout><div className="flex justify-center items-center min-h-96"><Loader /></div></StudentLayout>;
+  if (denial) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <GraduationCap className="mx-auto h-10 w-10 text-primary" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">
+          {denial === 'DEPARTMENT_MISMATCH' ? "Another department's exam" : 'Select your department'}
+        </h2>
+        <p className="mt-2 text-gray-600">
+          {denial === 'DEPARTMENT_MISMATCH'
+            ? 'This exam is for another department.'
+            : 'Select your department to continue.'}
+        </p>
+        <Link
+          href={denial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : '/student/exam'}
+          className="mt-6 inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition"
+        >
+          {denial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Back to Exams'}
+        </Link>
+      </div>
+    </StudentLayout>
+  );
+  if (error) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">This exam could not be started</h2>
+        <p className="mt-2 text-gray-600">{error}</p>
+        <Link href="/student/exam" className="mt-6 inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
+          Back to Exams
+        </Link>
+      </div>
+    </StudentLayout>
+  );
   if (premiumLocked) return <PremiumExamGate examName={exam?.name} isStudent backHref="/student/exam" />;
   if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
 

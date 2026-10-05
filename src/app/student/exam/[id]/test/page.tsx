@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List } from 'lucide-react';
+import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -58,6 +58,8 @@ const TestMode: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [premiumLocked, setPremiumLocked] = useState(false);
+  /** Backend department gate (403 + error_code) — surfaced instead of a generic error. */
+  const [denial, setDenial] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
@@ -84,7 +86,21 @@ const TestMode: React.FC = () => {
         setExam(examData);
         
         const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'test' }) as any;
-        
+
+        if (attemptRes && attemptRes.success === false) {
+          const code = String(attemptRes.code || attemptRes.error?.code || '');
+          if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+            setDenial(code);
+            return;
+          }
+          if (code === 'INSUFFICIENT_ENTITLEMENT' || Number(attemptRes.status) === 403) {
+            setPremiumLocked(true);
+            return;
+          }
+          setError(attemptRes.message || 'Failed to start exam attempt');
+          return;
+        }
+
         if (attemptRes && attemptRes.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           setTimeRemaining(examData.duration * 60);
@@ -99,7 +115,16 @@ const TestMode: React.FC = () => {
           setError('Failed to start exam attempt');
         }
       } catch (error) {
-        setError('Failed to initialize exam');
+        // The backend's 403 carries the exact reason (department/entitlement);
+        // a bare "Failed to initialize exam" told the student nothing.
+        const code = String((error as any)?.code || '');
+        if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+          setDenial(code);
+        } else if (code === 'INSUFFICIENT_ENTITLEMENT' || (error as any)?.status === 403) {
+          setPremiumLocked(true);
+        } else {
+          setError('Failed to initialize exam');
+        }
       } finally {
         setLoading(false);
       }
@@ -162,6 +187,27 @@ const TestMode: React.FC = () => {
   };
 
   if (loading) return <StudentLayout><div className="flex justify-center items-center min-h-96"><Loader /></div></StudentLayout>;
+  if (denial) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <GraduationCap className="mx-auto h-10 w-10 text-primary" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">
+          {denial === 'DEPARTMENT_MISMATCH' ? "Another department's exam" : 'Select your department'}
+        </h2>
+        <p className="mt-2 text-gray-600">
+          {denial === 'DEPARTMENT_MISMATCH'
+            ? 'This exam is for another department.'
+            : 'Select your department to continue.'}
+        </p>
+        <Link
+          href={denial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : '/student/exam'}
+          className="mt-6 inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition"
+        >
+          {denial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Back to Exams'}
+        </Link>
+      </div>
+    </StudentLayout>
+  );
   if (premiumLocked) return <PremiumExamGate examName={exam?.name} isStudent backHref="/student/exam" />;
   if (error) return <StudentLayout><div className="text-center py-12">Error: {error}</div></StudentLayout>;
   if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
