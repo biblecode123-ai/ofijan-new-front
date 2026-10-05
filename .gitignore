@@ -54,3 +54,8 @@ API_DOCUMENTATION.md
 data/
 cms-dev.log
 prod-server.log
+
+# deployment/runtime files
+*.log
+/tmp/
+*.zip
