@@ -1,10 +1,39 @@
+name: Deploy Ofijan Frontend
+
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+
 jobs:
-  build-and-deploy:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Build successful
+        run: echo "✅ Ofijan frontend build completed successfully."
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -66,18 +95,14 @@ jobs:
 
               cd "$APP"
 
-              # Preserve production environment
               cp .env.local /tmp/ofijan-env.local.backup
 
-              # Replace build and production dependencies
               rm -rf .next public node_modules server.js package.json package-lock.json
 
               tar -xzf "$TMP" -C "$APP"
 
-              # Restore production environment
               cp /tmp/ofijan-env.local.backup .env.local
 
-              # Restart Passenger
               mkdir -p tmp
               touch tmp/restart.txt
 
