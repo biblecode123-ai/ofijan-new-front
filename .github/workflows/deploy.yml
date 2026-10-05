@@ -1,3 +1,4 @@
+name: Deploy Ofijan Frontend
 
 on:
   push:
@@ -28,12 +29,15 @@ jobs:
 
       - name: Prepare deployment package
         run: |
-          mkdir deploy
+          mkdir -p deploy
           cp -r .next deploy/.next
           cp -r public deploy/public
           cp package.json deploy/package.json
           cp package-lock.json deploy/package-lock.json
           cp server.js deploy/server.js
+
+          npm ci --omit=dev --prefix deploy
+
           tar -czf deploy.tar.gz -C deploy .
 
       - name: Deploy to cPanel
@@ -67,19 +71,19 @@ jobs:
               # Preserve production environment
               cp .env.local /tmp/ofijan-env.local.backup
 
-              # Remove previous build/runtime files only
-              rm -rf .next public
+              # Replace build and production dependencies
+              rm -rf .next public node_modules server.js package.json package-lock.json
 
               tar -xzf "$TMP" -C "$APP"
 
               # Restore production environment
               cp /tmp/ofijan-env.local.backup .env.local
 
-              # Ensure Passenger restart directory exists
+              # Restart Passenger
               mkdir -p tmp
               touch tmp/restart.txt
 
-              rm -f "$TMP"
+              rm -f "$TMP" /tmp/ofijan-env.local.backup
 
-              echo "Deployment completed."
+              echo "Deployment completed successfully."
           EOF
