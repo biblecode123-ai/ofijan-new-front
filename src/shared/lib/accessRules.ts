@@ -25,7 +25,8 @@ export type AccessDenial =
   | "DEPARTMENT_REQUIRED"
   | "WRONG_DEPARTMENT"
   | "PREMIUM_NOT_AVAILABLE"
-  | "PREMIUM_REQUIRED";
+  | "PREMIUM_REQUIRED"
+  | "GUEST_LIMIT_REACHED";
 
 /**
  * Department Premium eligibility — mirrors the backend payload of
@@ -85,6 +86,7 @@ export const ACCESS_MESSAGES = {
   DEPARTMENT_REQUIRED: "Select your department to continue.",
   PREMIUM_NOT_AVAILABLE: premiumUnavailableMessage(DEFAULT_PREMIUM_MIN_QUESTIONS),
   PREMIUM_REQUIRED: "Premium Exam — Upgrade to Premium to access.",
+  GUEST_LIMIT_REACHED: "You've reached the free 10-question limit. Register or log in to continue studying with Ofijan.",
   WRONG_DEPARTMENT: {
     exam: "This exam is for another department.",
     short_note: "This short note is for another department.",
