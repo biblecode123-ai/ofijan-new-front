@@ -9,7 +9,7 @@ import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, Bo
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { markProfileSetupPending } from '../lib/profileNudge';
-import { API_BASE_URL_WITH_VERSION, BACKEND_URL } from '../lib/config';
+import { BACKEND_URL } from '../lib/config';
 import { authAPI } from '../lib/apiClient';
 
 export default function RegisterPage() {
@@ -61,10 +61,8 @@ export default function RegisterPage() {
     setGoogleError('');
     
     try {
-      // 1. Fetch the Google OAuth target URL via the same-origin proxy.
-      // A direct backend fetch is blocked by CORS from any origin outside
-      // the backend's whitelist, which made the Google button a no-op.
-      const res = await fetch('/api/auth/google', {
+      // 1. Fetch the Google OAuth target URL from your Laravel backend
+      const res = await fetch(`${API_URL}/api/v1/auth/google`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
       });
@@ -127,11 +125,7 @@ export default function RegisterPage() {
             // Fetch user profile — on failure, show error instead of creating fake account
             (async () => {
               try {
-                // `/v1/profile` (no /api prefix) answered with a Laravel HTML
-                // page — res.json() threw and every Google signup ended in
-                // "we could not load your profile". The same-origin proxy
-                // fetches server-side, dodging CORS and the URL bug at once.
-                const userRes = await fetch('/api/auth/me', {
+                const userRes = await fetch(`${API_URL}/v1/profile`, {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 

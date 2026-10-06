@@ -5,8 +5,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { Gamepad2, Trophy, Zap, Target, Star, Timer } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
-import { parseCorrectAnswerIndex } from '@shared/lib/answerKey';
-import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -50,27 +48,6 @@ interface GameState {
   timeBonus: number;
   achievements: string[];
 }
-
-const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
-
-/**
- * Local verdict for a gaming answer — returns null when there is no usable
- * answer key. The authenticated questions endpoint strips keys, so a missing
- * key must read as "not graded yet" instead of fabricating a ✗ (the same
- * failure mode that made every study/test answer show as option A).
- */
-const gamingVerdict = (q: Question | undefined, userAnswer: string | undefined): boolean | null => {
-  if (!q || userAnswer === undefined || userAnswer === null || userAnswer === '') return null;
-  const key = q.correct_answer;
-  if (key === undefined || key === null || String(key).trim() === '') return null;
-  const opts = Array.isArray(q.options) && q.options.length > 0 ? q.options : ['true', 'false'];
-  const keyIdx = parseCorrectAnswerIndex(key, opts);
-  const userIdx = opts.findIndex((o) => norm(o) === norm(userAnswer));
-  if (keyIdx >= 0 && userIdx >= 0) return keyIdx === userIdx;
-  if (norm(key) === norm(userAnswer)) return true;
-  // Key present but not resolvable against the options — unknown, not wrong.
-  return null;
-};
 
 const GamingMode: React.FC = () => {
   const params = useParams();
@@ -136,7 +113,7 @@ const GamingMode: React.FC = () => {
           // A plan-gated exam surfaces here as an error message from the
           // (both-gated) detail endpoints — show the upgrade gate, not a
           // silent redirect.
-          if ((examRes as any).require_premium || /subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
             setPremiumLocked(true);
             return;
           }
@@ -169,32 +146,8 @@ const GamingMode: React.FC = () => {
           
           // Fetch questions
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          const fetchedQuestions = (questionsRes.data || []) as Question[];
-          setQuestions(fetchedQuestions);
+          setQuestions(questionsRes.data as Question[]);
           setLimitInfo((questionsRes as any)?.limit_info || null);
-
-          // The authenticated endpoint strips answer keys — hydrate the missing
-          // ones from the public mirror (same pattern as study/test mode) so the
-          // instant verdict is real. Keys that stay missing read as ungraded
-          // (null), never as a fabricated ✗.
-          if (fetchedQuestions.some((q) => !q.correct_answer)) {
-            fetchMirrorAnswerKeys(examId)
-              .then((keysById) => {
-                if (keysById.size === 0) return;
-                setQuestions((prev) =>
-                  prev.map((q) => {
-                    if (q.correct_answer) return q;
-                    const optIdx = keysById.get(Number(q.id));
-                    const opts = q.options;
-                    if (optIdx === undefined || !opts || optIdx < 0 || optIdx >= opts.length) return q;
-                    return { ...q, correct_answer: String(opts[optIdx]) };
-                  })
-                );
-              })
-              .catch(() => {
-                // Mirror unreachable — answers stay ungraded rather than fabricated.
-              });
-          }
         } else {
           const startErr = attemptRes?.error;
           const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
@@ -267,11 +220,10 @@ const GamingMode: React.FC = () => {
 
   const calculateScore = () => {
     const currentQuestion = questions[currentQuestionIndex];
-    if (!currentQuestion) return { isCorrect: null, basePoints: 0, timeBonus: 0, streakBonus: 0, totalPoints: 0 };
+    if (!currentQuestion) return { isCorrect: false, basePoints: 0, timeBonus: 0, streakBonus: 0, totalPoints: 0 };
     
     const userAnswer = answers[currentQuestion.id];
-    // null = no usable answer key → "not graded", never a fabricated ✗.
-    const isAnswerCorrect = gamingVerdict(currentQuestion, userAnswer);
+    const isAnswerCorrect = userAnswer === currentQuestion.correct_answer;
     
     let points = currentQuestion.points || 1;
     let timeBonus = 0;
@@ -301,8 +253,7 @@ const GamingMode: React.FC = () => {
     
     // Update game state
     setGameState(prev => {
-      // Only a definite ✗ breaks the streak; an ungraded (null) answer keeps it.
-      const newStreak = scoreResult.isCorrect === true ? prev.streak + 1 : scoreResult.isCorrect === false ? 0 : prev.streak;
+      const newStreak = scoreResult.isCorrect ? prev.streak + 1 : 0;
       const newScore = prev.score + scoreResult.totalPoints;
       const newLevel = Math.floor(newScore / 100) + 1;
       
@@ -527,7 +478,7 @@ const GamingMode: React.FC = () => {
                       disabled={showResult}
                     />
                     <span className="text-gray-900 font-medium">{option}</span>
-                    {showResult && answers[currentQuestion.id] === option.toString() && isCorrect !== null && (
+                    {showResult && answers[currentQuestion.id] === option.toString() && (
                       <div className="ml-auto">
                         {isCorrect ? (
                           <Star className="w-6 h-6 text-yellow-500" />
@@ -562,7 +513,7 @@ const GamingMode: React.FC = () => {
                       disabled={showResult}
                     />
                     <span className="text-gray-900 font-medium capitalize">{option}</span>
-                    {showResult && answers[currentQuestion.id] === option && isCorrect !== null && (
+                    {showResult && answers[currentQuestion.id] === option && (
                       <div className="ml-auto">
                         {isCorrect ? (
                           <Star className="w-6 h-6 text-yellow-500" />
@@ -580,28 +531,20 @@ const GamingMode: React.FC = () => {
           {/* Result Animation */}
           {showResult && (
             <div className={`mt-6 p-6 rounded-xl text-center ${
-              isCorrect === true
-                ? 'bg-green-50 border-2 border-green-200'
-                : isCorrect === false
-                  ? 'bg-red-50 border-2 border-red-200'
-                  : 'bg-gray-50 border-2 border-gray-200'
+              isCorrect 
+                ? 'bg-green-50 border-2 border-green-200' 
+                : 'bg-red-50 border-2 border-red-200'
             }`}>
               <div className="text-4xl mb-2">
-                {isCorrect === true ? '🎉' : isCorrect === false ? '😔' : '📝'}
+                {isCorrect ? '🎉' : '😔'}
               </div>
               <h3 className={`text-xl font-bold mb-2 ${
-                isCorrect === true ? 'text-green-800' : isCorrect === false ? 'text-red-800' : 'text-gray-800'
+                isCorrect ? 'text-green-800' : 'text-red-800'
               }`}>
-                {isCorrect === true ? 'Correct!' : isCorrect === false ? 'Wrong!' : 'Answer Saved'}
+                {isCorrect ? 'Correct!' : 'Wrong!'}
               </h3>
-
-              {isCorrect === null && (
-                <p className="text-gray-600 text-sm">
-                  No answer key available to check locally — your answer is graded on submission.
-                </p>
-              )}
               
-              {isCorrect === true && (
+              {isCorrect && (
                 <div className="space-y-2 text-green-700">
                   <p>Base Points: +{calculateScore().basePoints}</p>
                   {calculateScore().timeBonus > 0 && (

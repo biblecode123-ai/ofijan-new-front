@@ -54,10 +54,10 @@ export default function AcademicInfoForm({
           <select
             id="profile-department"
             ref={departmentSelectRef}
-            value={formData.departmentId ?? ''}
+            value={formData.department}
             onChange={(e) => {
-              const id = e.target.value;
-              const dept = departments.find((d) => String(d.id) === id) || null;
+              const name = e.target.value;
+              const dept = departments.find((d) => d.name === name) || null;
               setFormData(prev => ({
                 ...prev,
                 department: dept?.name ?? '',
@@ -71,7 +71,7 @@ export default function AcademicInfoForm({
               {departmentsLoading ? 'Loading departments…' : 'Select your department'}
             </option>
             {departments.map((dept) => (
-              <option key={String(dept.id)} value={String(dept.id)}>
+              <option key={String(dept.id)} value={dept.name}>
                 {dept.name}
               </option>
             ))}
@@ -93,13 +93,13 @@ export default function AcademicInfoForm({
           <select
             id="profile-university"
             ref={universitySelectRef}
-            value={formData.universityId ?? ''}
+            value={formData.university}
             onChange={(e) => {
-              const id = e.target.value;
-              const uni = universities.find((u) => String(u.id) === id);
+              const name = e.target.value;
+              const uni = universities.find((u) => u.name === name);
               setFormData(prev => ({
                 ...prev,
-                university: uni?.name ?? '',
+                university: name,
                 universityId: uni ? uni.id : null,
               }));
             }}
@@ -108,7 +108,7 @@ export default function AcademicInfoForm({
           >
             <option value="">Select your university</option>
             {universities.map((uni) => (
-              <option key={String(uni.id)} value={String(uni.id)}>
+              <option key={String(uni.id)} value={uni.name}>
                 {uni.name}
               </option>
             ))}

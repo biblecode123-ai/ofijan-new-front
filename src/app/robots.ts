@@ -1,16 +1,14 @@
-import type { MetadataRoute } from "next";
+import type { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.barakaagroplc.com';
 
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/api/", "/admin/", "/student/profile", "/student/premium"],
-      },
-    ],
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/api/', '/student/messages', '/auth/'],
+    },
     sitemap: `${baseUrl}/sitemap.xml`,
   };
 }
