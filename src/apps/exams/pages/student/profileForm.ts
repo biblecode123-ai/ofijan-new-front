@@ -140,33 +140,3 @@ export function resolveSaveError(err: unknown, fallback: string): string {
   const message = (err as { message?: unknown } | null)?.message;
   return typeof message === "string" && message.trim().length > 0 ? message : fallback;
 }
-
-/** Backend (Laravel) payload field -> profile-form field. */
-const BACKEND_FIELD_MAP: Record<string, ProfileField> = {
-  name: "name",
-  email: "email",
-  phone_number: "phone",
-  phone: "phone",
-  telegram_username: "telegramId",
-  telegram: "telegramId",
-};
-
-/**
- * Lift the backend's per-field 422 messages onto the matching inputs so the
- * student sees "Telegram usernames are …" under the field instead of only a
- * generic save-error banner. Fields without a form slot (department_id,
- * university_id, gender) are intentionally left to the banner message.
- */
-export function backendFieldErrors(err: unknown): ProfileFieldErrors {
-  const raw = (err as { errors?: unknown } | null)?.errors;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const out: ProfileFieldErrors = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    const field = BACKEND_FIELD_MAP[key];
-    if (!field || out[field]) continue;
-    const list = Array.isArray(value) ? value : [value];
-    const first = list.find((m): m is string => typeof m === "string" && m.trim().length > 0);
-    if (first) out[field] = first.trim();
-  }
-  return out;
-}

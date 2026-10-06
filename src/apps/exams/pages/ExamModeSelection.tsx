@@ -11,13 +11,6 @@ import Loader from '@shared/components/Loader';
 import QuizPremiumModal from '@shared/components/QuizPremiumModal';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { useAuth } from '@shared/contexts/AuthContext';
-import { useAccessGate } from '@shared/components/AccessGate';
-import {
-  ACCESS_MESSAGES,
-  evaluateAccess,
-  isProfileDenial,
-  type AccessDenial,
-} from '@shared/lib/accessRules';
 
 interface Exam {
   id: number;
@@ -27,8 +20,6 @@ interface Exam {
   totalQuestions: number;
   duration: number;
   isPremium: boolean;
-  /** null = general exam every department may open. */
-  departmentId?: string | number | null;
   /** False when the backend reported no time limit (total_time null). */
   hasTimeLimit?: boolean;
   description?: string;
@@ -101,13 +92,10 @@ const MODE_CARDS: Record<string, ModeCard> = {
 
 const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }) => {
   const router = useRouter();
-  const { user, isLoggedIn, isLoading: authLoading } = useAuth();
-  const { guard } = useAccessGate();
+  const { user, isLoggedIn } = useAuth();
 
   const [exam, setExam] = useState<Exam | null>(null);
   const [category, setCategory] = useState<ExamCategory | null>(null);
-  /** Set when the backend rejected the fetch for department reasons (403). */
-  const [deptDenial, setDeptDenial] = useState<AccessDenial | null>(null);
   /** Canonical mode names from the backend; null until loaded (then fall back to category heuristic). */
   const [allowedModes, setAllowedModes] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,10 +109,6 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
     const fetchExamDetails = async () => {
       try {
         setLoading(true);
-        // Fresh run — clear any denial left over from a previous exam/auth state.
-        setDeptDenial(null);
-        setPremiumLocked(false);
-        setError(null);
 
         let examData: any = null;
         let publicRes: any = null;
@@ -136,19 +120,19 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         // an entitlement denial can be recognized below.
         const studentFirst = variant === 'student';
         const studentRes = studentFirst
-          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed', code: e?.code }))
+          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }))
           : null;
         if (studentRes?.data?.id) {
           examData = studentRes.data;
         }
         if (!examData) {
-          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed', code: e?.code }));
+          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
           if (publicRes?.exam?.id) {
             examData = publicRes.exam;
           }
         }
         if (!examData && !studentFirst) {
-          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed', code: e?.code }));
+          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
           if (studentFallback?.data?.id) {
             examData = studentFallback.data;
           }
@@ -165,66 +149,12 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           ]
             .filter(Boolean)
             .join(' ');
-
-          // Department gate (backend `department` middleware) — must be
-          // checked BEFORE the premium regex, whose /premium/i could
-          // otherwise misread these as an entitlement problem.
-          const codes = [
-            (studentRes as any)?.code,
-            publicRes?.code,
-            studentFallback?.code,
-          ].filter(Boolean) as string[];
-          if (codes.includes('DEPARTMENT_REQUIRED')) {
-            setDeptDenial('DEPARTMENT_REQUIRED');
-            return;
-          }
-          if (codes.includes('DEPARTMENT_MISMATCH')) {
-            setDeptDenial('WRONG_DEPARTMENT');
-            return;
-          }
-
           if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msgs)) {
             setPremiumLocked(true);
             return;
           }
           setError(`Exam with ID ${examId} not found`);
           return;
-        }
-
-        // The public detail endpoint intentionally returns MINIMAL metadata
-        // (id/title/count only — no department or premium flags) so guests can
-        // browse every exam. When a student is signed in, complete the record
-        // from the authed endpoint: it carries department_id + audience +
-        // is_premium, and its 403 (department/entitlement middleware) tells us
-        // right here that this exam must stay locked instead of silently
-        // rendering "Start Test Mode" for content they may not open.
-        if (examData && isLoggedIn && examData.department_id === undefined) {
-          let authedCode: string | null = null;
-          let authedData: any = null;
-          try {
-            const res: any = await fetchAPI<any>(`/exams/${examId}`);
-            authedData = res?.data ?? res;
-          } catch (e: any) {
-            // NOTE: apiClient.student.getExam swallows this 403 by falling
-            // back to the ungated public endpoint, so call fetchAPI directly
-            // to keep the middleware's error_code (department/entitlement).
-            authedCode = e?.code ?? null;
-          }
-          if (authedCode === 'DEPARTMENT_REQUIRED') {
-            setDeptDenial('DEPARTMENT_REQUIRED');
-            return;
-          }
-          if (authedCode === 'DEPARTMENT_MISMATCH') {
-            setDeptDenial('WRONG_DEPARTMENT');
-            return;
-          }
-          if (authedCode === 'INSUFFICIENT_ENTITLEMENT') {
-            setPremiumLocked(true);
-            return;
-          }
-          if (authedData?.id) {
-            examData = { ...examData, ...authedData };
-          }
         }
 
         // Normalize category. Guard null: typeof null === 'object', so a null
@@ -245,7 +175,6 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
             || (Array.isArray(examData.questions) ? examData.questions.length : 0),
           duration: rawDuration || 60,
           isPremium: Boolean(examData.isPremium || examData.is_premium),
-          departmentId: examData.department_id ?? null,
           hasTimeLimit: Boolean(rawDuration),
           description: examData.description,
         };
@@ -262,27 +191,6 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           }
         }
         setExam(normalizedExam);
-
-        // The public detail endpoint is deliberately ungated so every exam
-        // stays discoverable — which means a successful fetch here does NOT
-        // mean the student may open this exam. Re-apply the shared rules
-        // (profile → department → ownership → premium) client-side; the
-        // backend re-enforces the same order on start + questions.
-        const access = evaluateAccess(user, {
-          departmentId: normalizedExam.departmentId,
-          requiresPremium:
-            normalizedExam.isPremium ||
-            ['premium', 'tutorial'].includes(String((examData as any)?.audience || '')),
-          kind: 'exam',
-        });
-        if (!access.allowed) {
-          if (access.denial === 'PREMIUM_REQUIRED') {
-            setPremiumLocked(true);
-          } else {
-            setDeptDenial(access.denial);
-          }
-          return;
-        }
 
         // Fetch category details for the heuristic fallback below (shared
         // runtime store — module-cached, deduplicated with every other surface).
@@ -320,14 +228,10 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
       }
     };
 
-    // Wait for the session to hydrate: running before that makes
-    // isLoggedIn read false and skips the student access probe below.
-    if (authLoading) return;
-
     if (examId) {
       fetchExamDetails();
     }
-  }, [examId, variant, isLoggedIn, authLoading]);
+  }, [examId, variant]);
 
   const getAvailableModes = (): ModeCard[] => {
     if (!exam) return [];
@@ -372,18 +276,6 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   };
 
   const handleModeSelect = (modeId: string) => {
-    // Access rules first — profile → department → ownership → premium. The
-    // backend re-validates the same rules on attempt start; this keeps the
-    // exact lock reason visible before any mode-specific gate.
-    if (
-      !guard({
-        departmentId: exam?.departmentId ?? null,
-        requiresPremium: exam?.isPremium,
-        kind: 'exam',
-      })
-    ) {
-      return;
-    }
     if (isModeLocked(modeId)) {
       setShowPremium(true);
       return;
@@ -512,50 +404,6 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           isStudent={variant === 'student'}
           backHref={variant === 'student' ? '/student/exam' : '/exams'}
         />
-      );
-    }
-
-    if (deptDenial) {
-      // Backend said the student's profile/department doesn't cover this exam.
-      const needsProfile = isProfileDenial(deptDenial);
-      const message =
-        deptDenial === 'PROFILE_INCOMPLETE'
-          ? ACCESS_MESSAGES.PROFILE_INCOMPLETE
-          : deptDenial === 'DEPARTMENT_REQUIRED'
-            ? ACCESS_MESSAGES.DEPARTMENT_REQUIRED
-            : ACCESS_MESSAGES.WRONG_DEPARTMENT.exam;
-      return (
-        <div className="text-center py-16 px-4">
-          <div className="max-w-md mx-auto bg-white border border-line rounded-2xl p-8">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Lock className="w-6 h-6" />
-            </span>
-            <h2 className="font-display text-xl font-bold text-ink mt-4 mb-2">
-              {deptDenial === 'WRONG_DEPARTMENT'
-                ? "Another department's exam"
-                : needsProfile
-                  ? 'Complete your profile'
-                  : 'Select your department'}
-            </h2>
-            <p className="text-ink-soft mb-6">{message}</p>
-            <div className="flex gap-3 justify-center flex-wrap">
-              <Link
-                href="/exams"
-                className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-semibold"
-              >
-                Browse exams
-              </Link>
-              {needsProfile && (
-                <Link
-                  href="/student/profile?focus=academic"
-                  className="inline-block px-6 py-3 border border-line text-ink rounded-lg hover:border-primary hover:text-primary transition-colors font-semibold"
-                >
-                  {deptDenial === 'DEPARTMENT_REQUIRED' ? 'Choose department' : 'Complete profile'}
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
       );
     }
 

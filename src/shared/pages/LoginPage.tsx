@@ -100,11 +100,8 @@ export default function LoginPage() {
     setGoogleError('');
     
     try {
-      // 1. Fetch the Google OAuth target URL via the same-origin proxy.
-      // Calling the backend directly only works from origins its CORS
-      // whitelist includes — every other origin got net::ERR_FAILED and the
-      // button appeared dead. The proxy fetches server-side, no CORS.
-      const res = await fetch('/api/auth/google', {
+      // 1. Fetch the Google OAuth target URL from your Laravel backend
+      const res = await fetch(`${API_URL}/auth/google`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
       });
@@ -164,12 +161,10 @@ export default function LoginPage() {
           if (token) {
             localStorage.setItem('token', token);
             
-            // Fetch user profile through the same-origin proxy so the
-            // backend's CORS whitelist never gates the login (direct calls
-            // only pass from ofijan.com / localhost:3000).
+            // Fetch user profile data using the token
             (async () => {
               try {
-                const userRes = await fetch('/api/auth/me', {
+                const userRes = await fetch(`${API_URL}/profile`, {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 

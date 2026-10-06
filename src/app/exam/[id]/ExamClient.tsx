@@ -50,7 +50,7 @@ export function ExamContent({ id }: { id: string }) {
           id: q.id || idx,
           text: q.question_text || q.question || 'No question text',
           options: q.options || [],
-          correctAnswer: q.correct_answer || q.correctAnswer || -1
+          correctAnswer: q.correct_answer || q.correctAnswer || 0
         }));
         
         setQuestions(formattedQuestions);

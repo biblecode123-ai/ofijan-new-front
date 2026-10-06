@@ -44,7 +44,6 @@ import { API_BASE_URL } from "@shared/lib/config";
 import { sanitizeHtml } from "@shared/lib/sanitize";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useStudySession } from "@shared/hooks/useStudySession";
-import { denialFromErrorCode, ACCESS_MESSAGES } from "@shared/lib/accessRules";
 
 /** Deterministic pseudo-random in [0, 1) from a seed — no Math.random churn. */
 function seeded(n: number): number {
@@ -113,9 +112,6 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<number | null>(null);
-  // Backend access denial code (DEPARTMENT_REQUIRED / DEPARTMENT_MISMATCH /
-  // INSUFFICIENT_ENTITLEMENT) so the locked screen names the REAL reason.
-  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [strikes, setStrikes] = useState(0);
   const [warned, setWarned] = useState(false);
@@ -130,9 +126,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, string>>({});
-  // `correct: null` = "not checked" (endpoint unreachable/forbidden) — the UI
-  // must stay neutral instead of fabricating an "✗ Incorrect" verdict.
-  const [quizResults, setQuizResults] = useState<Record<number, { correct: boolean | null; correctAnswer: string; explanation: string }>>({});
+  const [quizResults, setQuizResults] = useState<Record<number, { correct: boolean; correctAnswer: string; explanation: string }>>({});
 
   // ── Study Session Tracking ─────────────────────────────────────────────
   const [sessionId, setSessionId] = useState<number | null>(null);
@@ -195,7 +189,6 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       .catch((err: any) => {
         if (!cancelled) {
           setStatus(err?.status ?? null);
-          setErrorCode(err?.code ?? null);
           setError(err?.message || "Failed to load this short note.");
         }
       })
@@ -454,7 +447,6 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
 
   const handleRetry = useCallback(() => {
     setStatus(null);
-    setErrorCode(null);
     setError(null);
     setLoading(true);
     shortNoteAPI
@@ -467,48 +459,37 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       .finally(() => setLoading(false));
   }, [noteId]);
 
-  // Submit a single quiz answer via the backend's per-question practice check.
-  // (The old `/api/questions/...` path had no Next route — every check 404'd
-  // and the catch block fabricated an "✗ Incorrect" verdict.)
+  // Submit a single quiz answer via the per-question endpoint.
   const handleQuizAnswer = useCallback(
     async (questionId: number, selectedText: string) => {
       setQuizAnswers((prev) => ({ ...prev, [questionId]: selectedText }));
-      const ungraded = (explanation: string) =>
-        setQuizResults((prev) => ({
-          ...prev,
-          [questionId]: { correct: null, correctAnswer: "", explanation },
-        }));
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-        const res = await fetch(`${API_BASE_URL}/v1/questions/${questionId}/submit-answer`, {
+        const res = await fetch(`/api/questions/${questionId}/submit-answer`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${typeof window !== "undefined" ? localStorage.getItem("token") : ""}`,
           },
           body: JSON.stringify({ selectedAnswer: selectedText }),
         });
-        if (!res.ok) throw new Error(`http_${res.status}`);
-        const payload = await res.json();
-        const data = payload?.data ?? payload?.feedback ?? payload ?? {};
-        const raw = data.isCorrect ?? data.is_correct;
-        const isCorrect = typeof raw === "boolean" ? raw : typeof raw === "number" ? raw === 1 : null;
-        if (isCorrect === null) {
-          // 403 (active-test guard), missing verdict field, unexpected shape…
-          // — all read as "not checked", never as a fabricated wrong answer.
-          ungraded(String(data.explanation || "This answer could not be checked right now."));
-          return;
-        }
+        const data = await res.json();
         setQuizResults((prev) => ({
           ...prev,
           [questionId]: {
-            correct: isCorrect,
-            correctAnswer: String(data.correctAnswer ?? data.correct_answer ?? ""),
-            explanation: String(data.explanation ?? ""),
+            correct: data.isCorrect ?? false,
+            correctAnswer: data.correctAnswer ?? "",
+            explanation: data.explanation ?? "",
           },
         }));
       } catch {
-        ungraded("Could not check this answer — check your connection and try again.");
+        setQuizResults((prev) => ({
+          ...prev,
+          [questionId]: {
+            correct: false,
+            correctAnswer: "",
+            explanation: "Could not check this answer.",
+          },
+        }));
       }
     },
     [],
@@ -545,44 +526,16 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   }
 
   if (status === 403) {
-    // The backend rejects with an error_code — name the real reason and offer
-    // the matching next step instead of a generic "Premium required".
-    const denial = denialFromErrorCode(errorCode);
-    const isDept = denial === "WRONG_DEPARTMENT" || denial === "DEPARTMENT_REQUIRED";
-    const title =
-      denial === "WRONG_DEPARTMENT"
-        ? "Another department's note"
-        : denial === "DEPARTMENT_REQUIRED"
-          ? "Select your department"
-          : denial === "PROFILE_INCOMPLETE"
-            ? "Complete your profile"
-            : "Premium required";
-    const message =
-      denial === "WRONG_DEPARTMENT"
-        ? ACCESS_MESSAGES.WRONG_DEPARTMENT.short_note
-        : denial === "DEPARTMENT_REQUIRED"
-          ? ACCESS_MESSAGES.DEPARTMENT_REQUIRED
-          : error || "This note requires an active subscription.";
-    const ctaHref = isDept
-      ? denial === "DEPARTMENT_REQUIRED"
-        ? "/student/profile?focus=academic"
-        : "/short-notes"
-      : "/student/premium";
-    const ctaLabel = isDept
-      ? denial === "DEPARTMENT_REQUIRED"
-        ? "Choose department"
-        : "Back to short notes"
-      : "View Plans";
     return (
       <div className="mx-auto max-w-md p-8 text-center">
         <EyeOff className="mx-auto h-10 w-10 text-amber-500" />
-        <h2 className="mt-3 text-lg font-bold text-gray-900">{title}</h2>
-        <p className="mt-1 text-sm text-gray-600">{message}</p>
+        <h2 className="mt-3 text-lg font-bold text-gray-900">Premium required</h2>
+        <p className="mt-1 text-sm text-gray-600">{error || "This note requires an active subscription."}</p>
         <Link
-          href={ctaHref}
+          href="/pricing"
           className="mt-4 inline-flex items-center justify-center rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-600"
         >
-          {ctaLabel}
+          View Plans
         </Link>
       </div>
     );
@@ -855,15 +808,13 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
                       </p>
                       <div className="space-y-2">
                         {q.options?.map((opt: any) => {
-                          // A null verdict ("could not check") keeps the options
-                          // interactive so the student can simply retry.
-                          const isResult = !!result && result.correct !== null;
+                          const isResult = !!result;
                           const isCorrectOpt = isResult && result.correctAnswer === opt.option_text;
                           const isSelected = selected === opt.option_text;
                           let optClass = "bg-white border-gray-200 hover:border-[#594fb6]/40";
                           if (isResult) {
                             if (isCorrectOpt) optClass = "bg-emerald-50 border-emerald-300";
-                            else if (isSelected && result.correct === false) optClass = "bg-red-50 border-red-300";
+                            else if (isSelected && !result.correct) optClass = "bg-red-50 border-red-300";
                             else optClass = "bg-gray-50 border-gray-200 opacity-60";
                           } else if (isSelected) {
                             optClass = "bg-[#594fb6]/10 border-[#594fb6]";
@@ -881,10 +832,8 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
                         })}
                       </div>
                       {result && (
-                        <div className={`mt-3 p-3 rounded-lg text-xs ${result.correct === true ? "bg-emerald-50 text-emerald-800" : result.correct === false ? "bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-700"}`}>
-                          <span className="font-bold">
-                            {result.correct === true ? "✓ Correct" : result.correct === false ? "✗ Incorrect" : "⚠ Not checked yet"}
-                          </span>
+                        <div className={`mt-3 p-3 rounded-lg text-xs ${result.correct ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+                          <span className="font-bold">{result.correct ? "✓ Correct" : "✗ Incorrect"}</span>
                           {result.explanation && (
                             <p className="mt-1 text-gray-700">{result.explanation}</p>
                           )}
