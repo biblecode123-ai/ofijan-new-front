@@ -10,6 +10,7 @@ type FD = {
   departmentId: number | string | null;
   university: string;
   universityId: number | string | null;
+  examCategoryId: number | string | null;
   preferredCategories: string[];
   [key: string]: unknown;
 };
@@ -20,6 +21,7 @@ export default function SelfTest() {
     departmentId: null,
     university: "",
     universityId: null,
+    examCategoryId: null,
     preferredCategories: ["COC"],
   });
   const [departments, setDepartments] = useState<any[]>([]);
