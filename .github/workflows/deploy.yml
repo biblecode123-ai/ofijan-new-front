@@ -1,6 +1,6 @@
 name: Deploy Ofijan Frontend
 
-on:
+"on":
   push:
     branches:
       - main
@@ -33,7 +33,7 @@ jobs:
 
   deploy:
     needs: build
-   if: false
+    if: false
     runs-on: ubuntu-latest
 
     steps:
