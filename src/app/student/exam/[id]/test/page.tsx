@@ -40,6 +40,8 @@ interface ExamAttempt {
   id: number;
   exam_id: number;
   start_time: string;
+  /** Server-side deadline — resume must count down from this, not reset. */
+  expires_at?: string | null;
   end_time?: string;
   score?: number;
   status: 'started' | 'completed' | 'expired';
@@ -115,8 +117,9 @@ const TestMode: React.FC = () => {
         }
 
         if (attemptRes && attemptRes.attempt) {
-          setAttempt(attemptRes.attempt as ExamAttempt);
-          setTimeRemaining(examData.duration * 60);
+          const resumed = attemptRes.attempt as ExamAttempt;
+          // Load questions BEFORE arming attempt+timer: an expired resume
+          // (remaining=0) auto-submits, which must not race an empty list.
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           if (questionsRes.data && questionsRes.data.length > 0) {
             setQuestions(questionsRes.data as Question[]);
@@ -124,7 +127,16 @@ const TestMode: React.FC = () => {
           } else {
             // 200 but no questions — say so plainly instead of a generic failure.
             setError('No questions were returned for this exam. Please try again in a moment.');
+            return;
           }
+          setAttempt(resumed);
+          // Resume from the server deadline — resetting to the full duration
+          // handed expired/late attempts a fresh timer.
+          const expiresMs = resumed.expires_at ? new Date(resumed.expires_at).getTime() : NaN;
+          const remaining = Number.isFinite(expiresMs)
+            ? Math.max(0, Math.floor((expiresMs - Date.now()) / 1000))
+            : examData.duration * 60;
+          setTimeRemaining(remaining);
         } else {
           setError('Failed to start exam attempt');
         }
