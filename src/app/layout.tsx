@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { API_ORIGIN } from "@shared/lib/config";
+import { BACKEND_URL } from "@shared/lib/config";
 
 // Display face carries the scholastic personality (headings only);
 // Hanken Grotesk is the quiet, highly legible body/UI sans.
@@ -77,8 +77,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="dns-prefetch" href={API_ORIGIN} />
-        <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={BACKEND_URL} />
+        <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

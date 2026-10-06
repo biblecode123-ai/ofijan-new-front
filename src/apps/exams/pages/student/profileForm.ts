@@ -140,3 +140,27 @@ export function resolveSaveError(err: unknown, fallback: string): string {
   const message = (err as { message?: unknown } | null)?.message;
   return typeof message === "string" && message.trim().length > 0 ? message : fallback;
 }
+
+export function backendFieldErrors(err: unknown): ProfileFieldErrors {
+  const errors = (err as { errors?: unknown })?.errors;
+  if (!errors || typeof errors !== "object") return {};
+
+  const mapped: ProfileFieldErrors = {};
+  const mapping: Record<string, ProfileField> = {
+    email: "email",
+    phone_number: "phone",
+    telegram_username: "telegramId",
+    name: "name",
+  };
+
+  for (const [key, messages] of Object.entries(errors)) {
+    const field = mapping[key];
+    if (field) {
+      const message = Array.isArray(messages) ? messages[0] : messages;
+      if (typeof message === "string") {
+        mapped[field] = message;
+      }
+    }
+  }
+  return mapped;
+}
