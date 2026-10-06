@@ -68,6 +68,7 @@ export default function SelfTest() {
         departments={departments}
         departmentsLoading={loading}
         universities={universities}
+        categories={[]}
         universitySelectRef={univRef}
         departmentSelectRef={deptRef}
       />
