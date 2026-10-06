@@ -12,6 +12,8 @@ import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import SearchBar from '@shared/components/SearchBar';
 import { Skeleton } from '@shared/components/Skeleton';
 import { useAuth } from '@shared/contexts/AuthContext';
+import PersonalizedDashboard from './student/PersonalizedDashboard';
+import ProfileSetupBanner from '@shared/components/ProfileSetupBanner';
 
 const CATS_PER_PAGE = 9;
 const DEPTS_PER_PAGE = 12;
@@ -24,6 +26,7 @@ export default function StudentDashboard() {
   const [catPage, setCatPage] = useState(1);
   const [deptPage, setDeptPage] = useState(1);
   const [stats, setStats] = useState({ examsTaken: 0, averageScore: 0, quizzesCompleted: 0 });
+  const [personalizedData, setPersonalizedData] = useState<any>(null);
   // Holds the pills on a shimmer until the performance overviews land, so
   // authed users never see the zeros that precede the real numbers.
   const [statsLoaded, setStatsLoaded] = useState(false);
@@ -32,12 +35,13 @@ export default function StudentDashboard() {
 
   const fetch = async () => {
     try {
-      const [catRes, deptRes, examRes, overviewRes, quizRes] = await Promise.allSettled([
+      const [catRes, deptRes, examRes, overviewRes, quizRes, personalRes] = await Promise.allSettled([
         examCategoriesStore.load(),
         departmentsStore.load(),
         apiClient.exam.listPublic(1),
         apiClient.student.getPerformanceOverview(),
         apiClient.student.getPerformanceOverview('quiz'),
+        apiClient.student.getFullDashboard(),
       ]);
 
       if (catRes.status === 'fulfilled') {
@@ -51,6 +55,10 @@ export default function StudentDashboard() {
 
       if (examRes.status === 'fulfilled') {
         setFeaturedExams((examRes.value.data || []).slice(0, 8));
+      }
+
+      if (personalRes.status === 'fulfilled') {
+        setPersonalizedData(personalRes.value);
       }
 
       // Personal stats — guests get a {success:false} stub from the client,
@@ -178,6 +186,13 @@ export default function StudentDashboard() {
         </section>
 
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 max-w-7xl mx-auto">
+          {/* Nudge if profile incomplete */}
+          <ProfileSetupBanner />
+
+          {/* Personalized Section */}
+          {user && personalizedData && (
+            <PersonalizedDashboard data={personalizedData} user={user} />
+          )}
 
           {/* Personal stats — only rendered for signed-in students. Pills keep
               the row's exact height; only the number slot shimmers. */}

@@ -1207,6 +1207,14 @@ export const studentAPI = {
   getTopicPerformance: async (): Promise<any> => fetchAPI('/student/topic-performance'),
   getQuestionTypeAnalysis: async (): Promise<any> => fetchAPI('/student/question-type-analysis'),
   getChallengeQuestions: async (): Promise<any> => fetchAPI('/student/challenge-questions'),
+  getCommunityStats: async (): Promise<{ same_department: number; same_university_department: number; other_university_department: number }> => {
+    try {
+      const res = await fetchAPI<any>('/student/community-stats');
+      return res.data || res;
+    } catch {
+      return { same_department: 0, same_university_department: 0, other_university_department: 0 };
+    }
+  },
   // Question feedback
   submitQuestionFeedback: async (data: { question_id: number; exam_attempt_id?: number; feedback_type: string; comment?: string }): Promise<any> =>
     fetchAPI('/student/questions/feedback', { method: 'POST', body: JSON.stringify(data) }),
