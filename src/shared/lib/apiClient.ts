@@ -2023,6 +2023,20 @@ export const apiClient = {
             existing_attempt: err?.existing_attempt ?? null,
           };
         }
+        // The student endpoint REJECTED this mode for this exam (per-exam
+        // allowed-modes config). The public start endpoint does not enforce
+        // that config — falling back would start a mode the exam forbids,
+        // so surface the rejection instead.
+        if (/not allowed for this exam|allowed modes:/i.test(String(err?.message || ''))) {
+          return {
+            attempt: null,
+            success: false,
+            error: err,
+            message: String(err?.message || 'This mode is not allowed for this exam.'),
+            code: String(err?.code || ''),
+            status: err?.status,
+          };
+        }
         // Fallback to public endpoint
         const res = await attemptAPI.start(examId, data);
         // Normalize response

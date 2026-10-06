@@ -17,6 +17,7 @@ export type StudentFormData = {
   university: string;
   departmentId: number | string | null;
   universityId: number | string | null;
+  examCategoryId: number | string | null;
   preferredCategories: string[];
 };
 
@@ -57,7 +58,7 @@ export function useStudentData() {
   const [formData, setFormData] = useState<StudentFormData>({
     name: '', email: '', phone: '', telegramId: '',
     department: '', university: '',
-    departmentId: null, universityId: null,
+    departmentId: null, universityId: null, examCategoryId: null,
     preferredCategories: [],
   });
   const [categories, setCategories] = useState<Category[]>([]);
@@ -108,11 +109,14 @@ export function useStudentData() {
             savedUnivValue = univVal;
             savedDeptId = userData.department_id ?? userData.department?.id ?? null;
             savedUnivId = userData.university_id ?? userData.university?.id ?? null;
+            // Assuming examCategoryId is stored somewhere similar
+            const savedExamCategoryId = userData.exam_category_id ?? userData.exam_category?.id ?? null;
             const initialForm: StudentFormData = {
               name: userData.name || '', email: userData.email || '',
               phone: userData.phone_number || '', telegramId: userData.telegram_username || '',
               department: deptVal, university: univVal,
               departmentId: savedDeptId, universityId: savedUnivId,
+              examCategoryId: savedExamCategoryId,
               // The backend documents student_exam_preferences as a table of rows,
               // so the payload may be objects — normalize to category-name strings.
               preferredCategories: normalizePreferredCategories(userData.student_exam_preferences),
@@ -203,32 +207,16 @@ export function useStudentData() {
     }));
   };
 
-  const activeDeptCategory = useMemo(() => {
-    if (formData.preferredCategories.length !== 1) return null;
-    return categories.find((c) => c.name === formData.preferredCategories[0]) ?? null;
-  }, [formData.preferredCategories, categories]);
-
   // Category-filtered department loading.
-  //
-  // NOTE: the former standalone <CategoryFilteredDepartmentPicker> component
-  // (removed in 1a89d90 when registration stopped collecting department) is
-  // superseded by this hook + <AcademicInfoForm> pairing: exactly one selected
-  // preferred category filters the department list, and the saved department is
-  // re-validated against it. If another surface ever needs a category-filtered
-  // department picker, reuse/extract this pairing instead of recreating one.
-  // Category-filtered department loading, backed by the shared runtime
-  // department store (fetched once at module level, filtered client-side —
-  // switching the preferred category no longer refetches, and TTL/focus
-  // revalidation keeps the list fresh alongside every other surface).
   useEffect(() => {
     let cancelled = false;
     setDepartmentsLoading(true);
     const apply = (list: DepartmentItem[]) => {
       if (cancelled) return;
       const filtered =
-        activeDeptCategory == null
+        formData.examCategoryId == null
           ? list
-          : list.filter((d) => String(d.exam_category_id ?? '') === String(activeDeptCategory.id));
+          : list.filter((d) => String(d.exam_category_id ?? '') === String(formData.examCategoryId));
       // '' (the subscribe replay's empty pre-first-load state) means "still
       // loading" — only a real load result (success or fallback) settles it.
       if (list.length === 0 && departmentsStore.snapshot().isLoading) return;
@@ -252,7 +240,7 @@ export function useStudentData() {
 
     return () => { cancelled = true; unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDeptCategory?.id]);
+  }, [formData.examCategoryId]);
 
   useEffect(() => {
     if (deptResolvedRef.current || departments.length === 0) return;
@@ -315,6 +303,7 @@ export function useStudentData() {
         university_id: formData.universityId,
         department: formData.department, department_name: formData.department,
         university: formData.university, university_name: formData.university,
+        exam_category_id: formData.examCategoryId,
         preferences: formData.preferredCategories,
         preferredCategories: formData.preferredCategories,
         preferred_categories: formData.preferredCategories,

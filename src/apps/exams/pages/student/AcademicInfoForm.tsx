@@ -8,6 +8,7 @@ type AcademicFormData = {
   departmentId: number | string | null;
   university: string;
   universityId: number | string | null;
+  examCategoryId: number | string | null;
   preferredCategories: string[];
   [key: string]: unknown;
 };
@@ -23,6 +24,11 @@ type University = {
   name: string;
 };
 
+type Category = {
+  id: number | string;
+  name: string;
+};
+
 interface AcademicInfoFormProps {
   formData: AcademicFormData;
   setFormData: React.Dispatch<React.SetStateAction<AcademicFormData>>;
@@ -30,6 +36,7 @@ interface AcademicInfoFormProps {
   departments: Department[];
   departmentsLoading: boolean;
   universities: University[];
+  categories: Category[];
   universitySelectRef: RefObject<HTMLSelectElement | null>;
   /** Optional ref so callers can scroll-to + focus the department select. */
   departmentSelectRef?: RefObject<HTMLSelectElement | null>;
@@ -42,11 +49,38 @@ export default function AcademicInfoForm({
   departments,
   departmentsLoading,
   universities,
+  categories,
   universitySelectRef,
   departmentSelectRef,
 }: AcademicInfoFormProps) {
   return (
     <div className="space-y-4">
+      <div>
+        <label htmlFor="profile-exam-category" className="block text-sm font-medium text-black mb-2">Exam Category</label>
+        <select
+          id="profile-exam-category"
+          value={formData.examCategoryId ?? ''}
+          onChange={(e) => {
+            const id = e.target.value;
+            setFormData(prev => ({
+              ...prev,
+              examCategoryId: id ? id : null,
+              department: '',
+              departmentId: null,
+            }));
+          }}
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
+          disabled={!isEditing}
+        >
+          <option value="">Select your exam category</option>
+          {categories.map((cat) => (
+            <option key={String(cat.id)} value={String(cat.id)}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div>
         <label htmlFor="profile-department" className="block text-sm font-medium text-black mb-2">Department</label>
         <div className="relative">

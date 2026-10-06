@@ -91,6 +91,7 @@ export interface UpdateProfileData {
   /** Academic info – confirmed against the live backend: PUT /profile accepts these */
   department_id?: number | string | null;
   university_id?: number | string | null;
+  exam_category_id?: number | string | null;
   /** Legacy cleanup: nulled out when a valid university_id is saved, so a stale
    *  college id held by the backend can't resurface from another code path. */
   college_id?: number | string | null;
