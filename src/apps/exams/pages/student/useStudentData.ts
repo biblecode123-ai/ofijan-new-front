@@ -117,9 +117,11 @@ export function useStudentData() {
               department: deptVal, university: univVal,
               departmentId: savedDeptId, universityId: savedUnivId,
               examCategoryId: savedExamCategoryId,
-              // The backend documents student_exam_preferences as a table of rows,
-              // so the payload may be objects — normalize to category-name strings.
-              preferredCategories: normalizePreferredCategories(userData.student_exam_preferences),
+              // The backend may return preferences under different field names.
+              // Try multiple possibilities: student_exam_preferences, preferences, exam_preferences, preferred_categories.
+              preferredCategories: normalizePreferredCategories(
+                userData.student_exam_preferences ?? userData.preferences ?? userData.exam_preferences ?? userData.preferred_categories ?? []
+              ),
             };
             savedSnapshotRef.current = initialForm;
             setFormData(initialForm);
@@ -234,8 +236,14 @@ export function useStudentData() {
       
       setDepartments(filtered);
       setFormData((prev) => {
+        // Only clear the department if:
+        // 1. There is a saved department
+        // 2. The filtered list is NOT empty (meaning we have departments to choose from)
+        // 3. The saved department is not in the filtered list
+        // This prevents clearing the department when no categories are selected (filtered list is empty)
         if (
           (prev.departmentId != null || prev.department) &&
+          filtered.length > 0 &&
           !filtered.some((d) => String(d.id) === String(prev.departmentId) || String(d.name) === String(prev.department))
         ) {
           return { ...prev, department: '', departmentId: null };
