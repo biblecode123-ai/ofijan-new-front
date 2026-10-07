@@ -70,7 +70,9 @@ export default function AcademicInfoForm({
             value={formData.departmentId ?? ''}
             onChange={(e) => {
               const id = e.target.value;
+              console.log(`DEBUG: department change event target value: "${id}"`);
               const dept = departments.find((d) => String(d.id) === id) || null;
+              console.log(`DEBUG: found dept:`, dept);
               setFormData(prev => ({
                 ...prev,
                 department: dept?.name ?? '',
@@ -133,7 +135,9 @@ export default function AcademicInfoForm({
             value={formData.universityId ?? ''}
             onChange={(e) => {
               const id = e.target.value;
+              console.log(`DEBUG: university change event target value: "${id}"`);
               const uni = universities.find((u) => String(u.id) === id);
+              console.log(`DEBUG: found university:`, uni);
               setFormData(prev => ({
                 ...prev,
                 university: uni?.name ?? '',
