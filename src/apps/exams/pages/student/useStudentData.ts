@@ -209,6 +209,8 @@ export function useStudentData() {
 
   // Category-filtered department loading.
   useEffect(() => {
+    if (categories.length === 0) return;
+    
     let cancelled = false;
     setDepartmentsLoading(true);
 
@@ -216,7 +218,7 @@ export function useStudentData() {
     const selectedCategoryIds = categories
       .filter(c => formData.preferredCategories.includes(c.name))
       .map(c => String(c.id));
-
+    
     const apply = (list: DepartmentItem[]) => {
       if (cancelled) return;
 
