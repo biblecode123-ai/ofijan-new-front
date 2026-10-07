@@ -211,15 +211,25 @@ export function useStudentData() {
   useEffect(() => {
     let cancelled = false;
     setDepartmentsLoading(true);
+
+    // Map preferred category names to IDs
+    const selectedCategoryIds = categories
+      .filter(c => formData.preferredCategories.includes(c.name))
+      .map(c => String(c.id));
+
     const apply = (list: DepartmentItem[]) => {
       if (cancelled) return;
-      const filtered =
-        formData.examCategoryId == null
-          ? list
-          : list.filter((d) => String(d.exam_category_id ?? '') === String(formData.examCategoryId));
+
+      // Filter logic: if no categories selected, show nothing.
+      // If categories selected, show all departments belonging to any of those categories (Union).
+      const filtered = formData.preferredCategories.length === 0
+        ? []
+        : list.filter((d) => selectedCategoryIds.includes(String(d.exam_category_id ?? '')));
+      
       // '' (the subscribe replay's empty pre-first-load state) means "still
       // loading" — only a real load result (success or fallback) settles it.
       if (list.length === 0 && departmentsStore.snapshot().isLoading) return;
+      
       setDepartments(filtered);
       setFormData((prev) => {
         if (
@@ -239,8 +249,21 @@ export function useStudentData() {
     departmentsStore.load().then(apply);
 
     return () => { cancelled = true; unsubscribe(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.examCategoryId]);
+  }, [categories, formData.preferredCategories]);
+
+  // Sync examCategoryId with the first preferred category.
+  useEffect(() => {
+    if (formData.preferredCategories.length > 0) {
+      const firstCategory = categories.find(c => c.name === formData.preferredCategories[0]);
+      if (firstCategory && String(firstCategory.id) !== String(formData.examCategoryId)) {
+        setFormData(prev => ({ ...prev, examCategoryId: firstCategory.id }));
+      }
+    } else {
+      if (formData.examCategoryId != null) {
+        setFormData(prev => ({ ...prev, examCategoryId: null }));
+      }
+    }
+  }, [formData.preferredCategories, categories, formData.examCategoryId]);
 
   useEffect(() => {
     if (deptResolvedRef.current || departments.length === 0) return;

@@ -61,32 +61,6 @@ export default function AcademicInfoForm({
   return (
     <div className="space-y-4">
       <div>
-        <label htmlFor="profile-exam-category" className="block text-sm font-medium text-black mb-2">Exam Category</label>
-        <select
-          id="profile-exam-category"
-          value={formData.examCategoryId ?? ''}
-          onChange={(e) => {
-            const id = e.target.value;
-            setFormData(prev => ({
-              ...prev,
-              examCategoryId: id ? id : null,
-              department: '',
-              departmentId: null,
-            }));
-          }}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
-          disabled={!isEditing}
-        >
-          <option value="">Select your exam category</option>
-          {categories.map((cat) => (
-            <option key={String(cat.id)} value={String(cat.id)}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
         <label htmlFor="profile-department" className="block text-sm font-medium text-black mb-2">Department</label>
         <div className="relative">
           <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
@@ -104,10 +78,12 @@ export default function AcademicInfoForm({
               }));
             }}
             className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
-            disabled={!isEditing}
+            disabled={!isEditing || formData.preferredCategories.length === 0}
           >
             <option value="">
-              {departmentsLoading ? 'Loading departments…' : 'Select your department'}
+              {formData.preferredCategories.length === 0 
+                ? 'Select an exam category first.' 
+                : departmentsLoading ? 'Loading departments…' : 'Select your department'}
             </option>
             {departments.map((dept) => {
               // Premium-ready departments carry a visible marker in the list
@@ -141,11 +117,9 @@ export default function AcademicInfoForm({
           );
         })()}
         <p className="text-xs text-gray-500 mt-2">
-          {formData.preferredCategories.length === 1
-            ? `Showing departments for ${formData.preferredCategories[0]}.`
-            : formData.preferredCategories.length > 1
-              ? 'Select exactly one category to filter departments.'
-              : 'Select a category above to filter departments.'}
+          {formData.preferredCategories.length === 0
+            ? 'Select an exam category first to choose your department.'
+            : 'Select your department from the filtered list.'}
         </p>
       </div>
 
