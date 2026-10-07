@@ -142,6 +142,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         setExamMissing(false);
         setAccessDenial(null);
         setEntitlementDenied(false);
+        setGuestLimitReached(false);
+        setLimitExceeded(false);
         setQuestionsError(null);
         setExamError(null);
 
@@ -258,6 +260,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             setEntitlementDenied(true);
           } else if (status === 401) {
             setAuthRequired(true);
+          } else if (code === 'GUEST_LIMIT_REACHED') {
+            // The free 10-question budget is spent — Login/Register required,
+            // NOT a daily limit and not a Premium gate.
+            setGuestLimitReached(true);
           } else if (status === 404) {
             setExamMissing(true);
           } else if (status === 403) {
@@ -358,7 +364,25 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       <div className="flex flex-col bg-gray-50">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center max-w-2xl mx-auto p-4">
-            {limitExceeded ? (
+            {guestLimitReached ? (
+              <>
+                <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">
+                  <Lock className="w-8 h-8" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">Free 10-question limit reached</h2>
+                <p className="text-xl text-gray-600 mb-6">
+                  You have used all 10 free questions. Register or log in to continue studying with Ofijan.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+                  <Link href="/register" className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg">
+                    Create Free Account
+                  </Link>
+                  <Link href="/login" className="px-8 py-3 bg-white border-2 border-primary text-primary hover:bg-gray-50 font-bold rounded-xl transition">
+                    Login
+                  </Link>
+                </div>
+              </>
+            ) : limitExceeded ? (
               <>
                 <div className="text-red-500 mb-4 inline-flex justify-center p-3 rounded-full bg-red-100">
                   <AlertCircle className="w-8 h-8" />
@@ -848,7 +872,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
-          {isStudent && !(user?.is_premium === true) && (
+          {isStudent && !(user?.is_premium === true) && questions.length < realTotalQuestions && (
             <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-6 mb-8">
               {premiumIneligible ? (
                 <>
@@ -971,6 +995,42 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       </div>
 
+      {/* Access banner — the API capped this payload (guest budget or
+          Premium preview) and told us so via limit_info; we only render it. */}
+      {limitInfo?.has_limit && (
+        <div className="bg-amber-50 border-b border-amber-200">
+          <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+            <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="font-semibold text-amber-800">
+              Showing {limitInfo.showing_questions ?? questions.length} of {limitInfo.total_questions} questions
+            </span>
+            <span className="text-amber-700">
+              {limitInfo.lock === 'premium'
+                ? '— questions after this point are locked.'
+                : '— you have reached the free 10-question limit.'}
+            </span>
+            <span className="text-amber-700 sm:ml-auto">
+              {limitInfo.lock === 'premium'
+                ? premiumIneligible
+                  ? (premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions))
+                  : (
+                    <Link href={isStudent ? '/student/premium' : '/pricing'} className="font-bold text-primary hover:underline">
+                      Upgrade to Premium
+                    </Link>
+                  )
+                : (
+                  <span>
+                    <Link href="/login" className="font-bold text-primary hover:underline">Login</Link>
+                    {' or '}
+                    <Link href="/register" className="font-bold text-primary hover:underline">Register</Link>
+                    {' to continue.'}
+                  </span>
+                )}
+            </span>
+          </div>
+        </div>
+      )}
+
       {isStudyMode && (
         <div className="bg-primary/5 border-b border-primary/10 py-2">
           <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">
@@ -989,11 +1049,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}></div>
           <div className="relative z-10 w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 shadow-2xl text-center flex flex-col items-center">
-            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">{isStudent ? "Upgrade to get unlimited access to all questions!" : "Login to get the rest of the questions!"}</h3>
+            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">
+              {isStudent
+                ? premiumIneligible
+                  ? (premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions))
+                  : "Upgrade to get unlimited access to all questions!"
+                : "Login to get the rest of the questions!"}
+            </h3>
             <div className="flex gap-4 w-full max-w-xs justify-center mx-auto">
-              <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
-                {isStudent ? "Upgrade Now" : "Login Now"}
-              </Link>
+              {isStudent && premiumIneligible ? null : (
+                <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
+                  {isStudent ? "Upgrade Now" : "Login Now"}
+                </Link>
+              )}
               <button
                 onClick={() => setShowLoginModal(false)}
                 className="flex-1 py-3 px-6 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded-lg transition text-[15px]"
