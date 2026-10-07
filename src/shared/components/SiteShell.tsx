@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import { AccessGateProvider } from "./AccessGate";
@@ -12,6 +13,7 @@ import PasswordNudgeBanner from "./auth/PasswordNudgeBanner";
 import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
+import { shouldShowProfileSetup } from "../lib/profileNudge";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
 const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () => null });
@@ -21,6 +23,7 @@ const FloatingOpportunity = dynamic(() => import("./FloatingOpportunity"), { ssr
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { isLoggedIn, user } = useAuth();
   const { showPopup, dismissPopup } = usePaymentPopup();
   // Department Premium eligibility — never advertise a plan to a student whose
@@ -30,6 +33,26 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const isStudentRoute = pathname.startsWith("/student");
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
   const showMarketingChrome = !isStudentRoute;
+
+  // Redirect to profile completion if needed
+  useEffect(() => {
+    const PUBLIC_PATHS = ['/login', '/register', '/onboarding/profile'];
+    
+    // Don't redirect on public paths or if already on onboarding page
+    if (PUBLIC_PATHS.some(path => pathname.startsWith(path))) {
+      return;
+    }
+
+    // Only redirect if logged in and profile setup is pending
+    if (isLoggedIn && shouldShowProfileSetup()) {
+      // Check if user already has required fields
+      const hasProfile = user?.department_id || user?.university_id;
+      
+      if (!hasProfile) {
+        router.replace('/onboarding/profile');
+      }
+    }
+  }, [isLoggedIn, user, pathname, router]);
 
   return (
     <>
