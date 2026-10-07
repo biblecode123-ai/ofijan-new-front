@@ -56,6 +56,12 @@ function slimDepartment(raw: any): Record<string, unknown> | null {
     exams_count: raw.exams_count ?? (exams ? exams.length : undefined),
     questions_count: raw.questions_count ?? null,
     materials_count: raw.materials_count ?? null,
+    // Premium-ready decoration (backend dept-list): available-question pool
+    // for the department + the configured threshold + the eligibility flag.
+    // Absent on endpoints that don't decorate (optional fields, not nulls).
+    ...(raw.premium_available_questions != null ? { premium_available_questions: raw.premium_available_questions } : {}),
+    ...(raw.premium_min_questions != null ? { premium_min_questions: raw.premium_min_questions } : {}),
+    ...(typeof raw.premium_eligible === 'boolean' ? { premium_eligible: raw.premium_eligible } : {}),
     ...(exams ? { exams } : {}),
   };
 }

@@ -38,7 +38,9 @@ export const initiateGoogleAuth = async (): Promise<GoogleAuthTokenResult> => {
   try {
     // Same-origin proxy: a direct backend fetch is blocked by CORS from any
     // origin outside the backend's whitelist (only ofijan.com / localhost:3000).
-    const res = await fetch('/api/auth/google', {
+    // Must be the v1 route — the legacy /api/auth/google ignores callback
+    // config and sends users through an unregistered redirect URI.
+    const res = await fetch('/api/v1/auth/google', {
       method: 'GET',
       headers: { 'Accept': 'application/json' },
     });
