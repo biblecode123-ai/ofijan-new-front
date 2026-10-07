@@ -30,6 +30,7 @@ const inputClass = (hasError: boolean) =>
 
 export default function PersonalInfoForm({ formData, setFormData, isEditing, errors = {}, onClearError }: PersonalInfoFormProps) {
   const handleChange = (field: ProfileField, value: string) => {
+    console.log(`DEBUG: changing ${field} to "${value}"`);
     setFormData(prev => ({ ...prev, [field]: value }));
     onClearError?.(field);
   };
@@ -43,6 +44,8 @@ export default function PersonalInfoForm({ formData, setFormData, isEditing, err
   ) => {
     const error = errors[field];
     const errorId = `${field}-error`;
+    const value = formData[field] as string;
+    console.log(`DEBUG: rendering ${field} with value "${value}"`);
     return (
       <div>
         <label htmlFor={`profile-${field}`} className="block text-sm font-medium text-black mb-2">
@@ -57,7 +60,7 @@ export default function PersonalInfoForm({ formData, setFormData, isEditing, err
             type={type}
             inputMode={opts.inputMode}
             autoComplete={opts.autoComplete}
-            value={formData[field] as string}
+            value={value}
             onChange={(e) => handleChange(field, e.target.value)}
             className={inputClass(Boolean(error))}
             disabled={!isEditing}
