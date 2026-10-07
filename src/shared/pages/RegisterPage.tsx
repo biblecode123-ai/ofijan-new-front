@@ -50,7 +50,7 @@ export default function RegisterPage() {
       if (res.token && res.user) {
         markProfileSetupPending();
         login(res.token, res.user as unknown as Parameters<typeof login>[1]);
-        router.replace('/');
+        router.replace('/onboarding/profile');
       }
     } catch (e) {
       setTelegramError(e instanceof Error ? e.message : 'Telegram registration failed. Please try again.');
@@ -137,7 +137,7 @@ export default function RegisterPage() {
                     localStorage.setItem('user', JSON.stringify(user));
                     login(token, user);
                     markProfileSetupPending();
-                    router.replace('/');
+                    router.replace('/onboarding/profile');
                     return;
                   }
                 }
@@ -379,10 +379,10 @@ export default function RegisterPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.replace('/')}
+                  onClick={() => router.replace('/onboarding/profile')}
                   className="w-full py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm transition-all"
                 >
-                  Continue to Ofijan
+                  Complete Your Profile
                 </button>
               </div>
             </div>
