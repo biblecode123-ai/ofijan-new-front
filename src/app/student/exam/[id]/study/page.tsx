@@ -89,7 +89,14 @@ const StudyMode: React.FC = () => {
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
     total_questions?: number;
+    showing_questions?: number;
     has_limit?: boolean;
+    /** Backend lock reason: 'guest' budget or 'premium' preview (question 11+). */
+    lock?: 'guest' | 'premium' | null;
+    requires_auth?: boolean;
+    requires_upgrade?: boolean;
+    /** Authoritative backend wording for the lock. */
+    message?: string;
   } | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -380,6 +387,37 @@ const StudyMode: React.FC = () => {
             </div>
           </div>
 
+          {/* Backend access banner — the API capped this attempt's questions
+              (Premium preview) and told us via limit_info; we only render it. */}
+          {limitInfo?.has_limit && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-start gap-3">
+              <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="flex-1 text-sm">
+                <p className="font-semibold text-amber-800">
+                  Showing {limitInfo.showing_questions ?? questions.length} of {limitInfo.total_questions} questions
+                  {limitInfo.lock === 'premium' ? ' — the rest are locked.' : ''}
+                </p>
+                <p className="text-amber-700 mt-1">
+                  {limitInfo.message ||
+                    (limitInfo.lock === 'premium'
+                      ? 'Upgrade to Premium to access all questions.'
+                      : 'Register or log in to access all questions.')}
+                </p>
+              </div>
+              {limitInfo.lock === 'premium' && (
+                premiumIneligible ? (
+                  <span className="text-xs text-amber-700 max-w-xs">
+                    {premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                  </span>
+                ) : (
+                  <Link href="/student/premium" className="shrink-0 px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition">
+                    Upgrade
+                  </Link>
+                )
+              )}
+            </div>
+          )}
+
           <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4"><MathText>{currentQuestion?.question ?? ''}</MathText></h3>
             {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
@@ -409,9 +447,27 @@ const StudyMode: React.FC = () => {
           <div className="flex justify-between">
             <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
             <div className="flex gap-2">
-                {Array.from({ length: realTotalQuestions }, (_, index) => (
-                    <button key={index} onClick={() => setCurrentQuestionIndex(index)} className={`w-10 h-10 rounded-lg ${index === currentQuestionIndex ? 'bg-primary text-white' : 'bg-gray-100'}`}>{index + 1}</button>
-                ))}
+                {Array.from({ length: realTotalQuestions }, (_, index) => {
+                    // Anything beyond what the backend served is locked — the
+                    // palette mirrors the API's cap instead of pretending the
+                    // questions are reachable.
+                    const isLocked = index >= questions.length;
+                    return (
+                      <button
+                        key={index}
+                        onClick={() => {
+                          if (isLocked) {
+                            if (limitInfo?.lock === 'premium') setShowPremiumModal(true);
+                            else setShowLoginModal(true);
+                            return;
+                          }
+                          setCurrentQuestionIndex(index);
+                        }}
+                        title={isLocked ? 'Locked — upgrade or log in to unlock' : undefined}
+                        className={`w-10 h-10 rounded-lg ${index === currentQuestionIndex ? 'bg-primary text-white' : isLocked ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-100'}`}
+                      >{index + 1}{isLocked && <Lock className="w-3 h-3 inline ml-0.5" />}</button>
+                    );
+                })}
             </div>
             {!submittedQuestions[currentQuestion.id] ? (
               <button onClick={handleSubmitAnswer} disabled={!answers[currentQuestion.id]} className="px-6 py-3 bg-blue-600 text-white rounded-lg">Submit</button>
