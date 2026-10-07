@@ -359,12 +359,19 @@ const TestMode: React.FC = () => {
               ))}
           </div>
         </div>
-        <div className="flex justify-between">
+        <div className="flex justify-between items-center">
             <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
-            <button onClick={currentQuestionIndex === questions.length - 1 ? handleSubmitExam : handleNextQuestion} className="px-6 py-3 bg-primary text-white rounded-lg">
-                {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Next'}
+            <button onClick={handleNextQuestion} disabled={currentQuestionIndex === questions.length - 1} className="px-6 py-3 bg-primary text-white rounded-lg disabled:opacity-50">
+                Next
             </button>
         </div>
+        {currentQuestionIndex === questions.length - 1 && (
+          <div className="mt-6 text-center">
+            <button onClick={handleSubmitExam} disabled={submitting} className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition disabled:opacity-50">
+              {submitting ? 'Submitting...' : 'Submit Exam'}
+            </button>
+          </div>
+        )}
       </div>
       {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(`/student/exams`)} onSubmitted={() => router.push(`/student/exams`)} />}
     </StudentLayout>
