@@ -20,8 +20,8 @@ export const dynamic = 'force-dynamic';
 
 const FORWARD_TIMEOUT_MS = 60_000;
 
-/** Request headers worth forwarding — auth + representation negotiation. */
-const REQUEST_HEADERS = ['authorization', 'content-type', 'accept', 'x-requested-with'];
+/** Request headers worth forwarding — auth, cookies (guest identity) + negotiation. */
+const REQUEST_HEADERS = ['authorization', 'cookie', 'content-type', 'accept', 'x-requested-with'];
 
 /** Response headers worth passing back — downloads and caching hints. */
 const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'location', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
@@ -68,6 +68,13 @@ async function proxy(method: string, req: NextRequest, pathParam: string | strin
       const value = res.headers.get(name);
       if (value) outHeaders.set(name, value);
     }
+    // `set-cookie` must be relayed (and NEVER comma-joined): the exam guest
+    // budget is keyed by the `ofijan_guest_id` cookie, so dropping it here
+    // would hand every request a fresh 10-question budget in the browser.
+    const setCookies = typeof res.headers.getSetCookie === 'function'
+      ? res.headers.getSetCookie()
+      : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie') as string] : []);
+    for (const cookie of setCookies) outHeaders.append('set-cookie', cookie);
     // Expose the final URL so callers can observe redirects.
     outHeaders.set('x-proxied-url', target);
 
