@@ -39,10 +39,30 @@ export default function StudentProfile() {
   const [isSetPasswordModalOpen, setIsSetPasswordModalOpen] = useState(false);
   const [lbPositions, setLbPositions] = useState<Record<string, { position?: number; entry?: { score?: number | string; total_points?: number | string; points_earned?: number | string } | null }>>({});
   const [lbLoading, setLbLoading] = useState(true);
-  const [pendingPayment, setPendingPayment] = useState<any>(null);
+  const [pendingPayment, setPendingPayment] = useState<Record<string, unknown> | null>(null);
   const [pendingRetryKey, setPendingRetryKey] = useState(0);
   const universitySelectRef = useRef<HTMLSelectElement>(null);
   const departmentSelectRef = useRef<HTMLSelectElement>(null);
+
+  /**
+   * Accept BOTH plain patches and updater functions for formData.
+   *
+   * PersonalInfoForm / AcademicInfoForm are typed `Dispatch<SetStateAction<…>>`
+   * and pass `prev => ({ … })` updaters — the old object-spread wrapper
+   * silently discarded those (spreading a function yields {}), so phone,
+   * telegram, department and university edits never reached state and never
+   * saved. Updaters are now invoked against the current state; plain objects
+   * still merge.
+   */
+  type ProfilePatch =
+    | Partial<StudentFormData>
+    | ((prev: StudentFormData) => Partial<StudentFormData> | StudentFormData);
+  const mergeFormData = (update: ProfilePatch) => {
+    setFormData((prev) => ({
+      ...prev,
+      ...(typeof update === 'function' ? update(prev) : update),
+    }));
+  };
 
   const {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
@@ -255,7 +275,7 @@ export default function StudentProfile() {
                       phone: formData.phone,
                       telegramId: formData.telegramId,
                     }}
-                    setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
+                    setFormData={mergeFormData}
                     isEditing={isEditing}
                     errors={fieldErrors}
                     onClearError={clearFieldError}
@@ -278,7 +298,7 @@ export default function StudentProfile() {
                         examCategoryId: formData.examCategoryId,
                         preferredCategories: formData.preferredCategories,
                       }}
-                      setFormData={(newData) => setFormData(prev => ({ ...prev, ...newData }))}
+                      setFormData={mergeFormData}
                       isEditing={isEditing}
                       departments={departments}
                       departmentsLoading={departmentsLoading}
