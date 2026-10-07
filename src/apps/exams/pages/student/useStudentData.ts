@@ -327,20 +327,18 @@ export function useStudentData() {
     setIsSaving(true);
     try {
       const values = validation.values;
-      await apiClient.student.updateProfile({
+      const payload = {
         name: values.name, email: values.email,
         phone_number: values.phone, telegram_username: values.telegramId,
         // Always send the ids (null included) so CLEARING a department/university
         // actually persists — the backend validates nullable ids with exists:.
         department_id: formData.departmentId,
         university_id: formData.universityId,
-        department: formData.department, department_name: formData.department,
-        university: formData.university, university_name: formData.university,
         exam_category_id: formData.examCategoryId,
         preferences: formData.preferredCategories,
-        preferredCategories: formData.preferredCategories,
-        preferred_categories: formData.preferredCategories,
-      });
+      };
+      console.log('[Profile Save] Sending payload:', payload);
+      await apiClient.student.updateProfile(payload);
       if (typeof window !== 'undefined') {
         localStorage.setItem('preferredCategories', JSON.stringify(formData.preferredCategories));
       }
@@ -363,6 +361,7 @@ export function useStudentData() {
       // buildApiError already flattens Laravel validation payloads into
       // err.message ("email: The email must be a valid email address.") —
       // surface that instead of a generic string.
+      console.error('[Profile Save] Error:', err);
       showSaveError(resolveSaveError(err, 'Failed to update profile. Please try again.'));
       return false;
     } finally {

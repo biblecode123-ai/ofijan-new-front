@@ -120,19 +120,19 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         // an entitlement denial can be recognized below.
         const studentFirst = variant === 'student';
         const studentRes = studentFirst
-          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }))
+          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed', status: e?.status }))
           : null;
         if (studentRes?.data?.id) {
           examData = studentRes.data;
         }
         if (!examData) {
-          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
+          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed', status: e?.status }));
           if (publicRes?.exam?.id) {
             examData = publicRes.exam;
           }
         }
         if (!examData && !studentFirst) {
-          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
+          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed', status: e?.status }));
           if (studentFallback?.data?.id) {
             examData = studentFallback.data;
           }
@@ -149,7 +149,13 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           ]
             .filter(Boolean)
             .join(' ');
-          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msgs)) {
+          const statuses = [
+            (studentRes as any)?.status,
+            publicRes?.status,
+            studentFallback?.status,
+          ].filter(Boolean);
+          // Check for premium/entitlement keywords OR 403 status code
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msgs) || statuses.includes(403)) {
             setPremiumLocked(true);
             return;
           }

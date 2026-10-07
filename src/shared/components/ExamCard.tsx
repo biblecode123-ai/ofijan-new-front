@@ -5,7 +5,6 @@ import {
   Clock,
   Lock,
   HelpCircle,
-  Gamepad2,
   BarChart3,
   CalendarDays,
   ArrowRight,
@@ -20,7 +19,6 @@ interface Exam {
   topic: string;
   totalQuestions: number;
   duration: number;
-  hasGamingMode: boolean;
   isPremium: boolean;
   preferences?: string[];
   departmentName?: string;
@@ -129,15 +127,6 @@ function ExamCard({
             >
               <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
               {academicYear}
-            </span>
-          )}
-          {exam.hasGamingMode && (
-            <span
-              className="inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-2 py-1 text-xs font-medium text-green-600"
-              title="Has gaming mode"
-            >
-              <Gamepad2 className="w-3.5 h-3.5" />
-              Gaming
             </span>
           )}
           {exam.preferences && exam.preferences.length > 0 && (

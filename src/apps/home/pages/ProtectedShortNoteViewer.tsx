@@ -181,13 +181,18 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     setLoading(true);
     setError(null);
     setStatus(null);
+    console.log('[ShortNote] Loading note:', noteId, 'User premium status:', user?.is_premium);
     shortNoteAPI
       .get(noteId)
       .then((data) => {
-        if (!cancelled) setNote(data);
+        if (!cancelled) {
+          console.log('[ShortNote] Note loaded successfully:', data);
+          setNote(data);
+        }
       })
       .catch((err: any) => {
         if (!cancelled) {
+          console.error('[ShortNote] Error loading note:', err);
           setStatus(err?.status ?? null);
           setError(err?.message || "Failed to load this short note.");
         }
@@ -198,7 +203,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     return () => {
       cancelled = true;
     };
-  }, [noteId, isLoggedIn, authLoading]);
+  }, [noteId, isLoggedIn, authLoading, user?.is_premium]);
 
   const flags = note?.protection;
   const copyProtection = flags?.copy_protection !== false;
