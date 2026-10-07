@@ -82,7 +82,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
     total_questions?: number;
+    showing_questions?: number;
     has_limit?: boolean;
+    /** Lock reason from the backend: 'guest' (10-question budget) or 'premium' (question 11+). */
+    lock?: 'guest' | 'premium' | null;
+    requires_auth?: boolean;
+    requires_upgrade?: boolean;
+    /** Authoritative backend wording for the lock. */
+    message?: string;
   } | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
 
@@ -100,6 +107,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  /** Backend said GUEST_LIMIT_REACHED (403) — the free 10-question budget is spent. */
+  const [guestLimitReached, setGuestLimitReached] = useState(false);
   const [questionStats, setQuestionStats] = useState<any>(null);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
@@ -278,18 +287,28 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const tutorialLocked = exam?.audience === 'tutorial' && !(user?.is_tutorial === true);
   
   // A premium exam is locked if the user is not a premium student (tutorial students are also premium)
-  const premiumLocked = (isPremiumExam && !(user?.is_premium === true)) || tutorialLocked;
+  // The BACKEND owns the Premium decision (ExamAccessService). A Premium
+  // exam is previewable — the first 10 questions — for a non-Premium student,
+  // and fully open while the department has not reached the Premium question
+  // threshold, so a client-side full-screen gate here would contradict the API
+  // and hide questions the student is allowed to see. Only audience=tutorial
+  // (hard entitlement) still seals the page; every other entitlement answer
+  // arrives as a 403 (entitlementDenied) from the questions endpoint itself.
+  const premiumLocked = tutorialLocked;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
       : questions.length;
-  const guestQuestionLimit = isStudent
-    ? LOGGED_IN_QUESTION_LIMIT
-    : isGuestLimited
-      ? Number(limitInfo?.question_limit) > 0
-        ? Number(limitInfo?.question_limit)
-        : QUESTION_LIMIT
+  // The served-question cap comes from the backend (limit_info) for BOTH
+  // guests and signed-in students — a non-Premium student on a Premium exam
+  // is capped at 10 by the API, so their palette must lock at the same place.
+  const guestQuestionLimit = isGuestLimited
+    ? Number(limitInfo?.question_limit) > 0
+      ? Number(limitInfo?.question_limit)
+      : QUESTION_LIMIT
+    : isStudent
+      ? Math.max(realTotalQuestions, LOGGED_IN_QUESTION_LIMIT)
       : realTotalQuestions;
 
   const navigateToQuestion = (targetIndex: number) => {
