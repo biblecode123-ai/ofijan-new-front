@@ -6,13 +6,13 @@ import { User, Mail, Phone, MessageCircle, GraduationCap, Building2, AlertCircle
 import { useAuth } from '@shared/contexts/AuthContext';
 import { apiClient } from '@shared/lib/apiClient';
 import { universitiesStore } from '@shared/hooks/useUniversities';
-import { departmentsStore } from '@shared/hooks/useDepartments';
+import { departmentsStore, type DepartmentItem } from '@shared/hooks/useDepartments';
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import { clearProfileSetup } from '@shared/lib/profileNudge';
 import Loader from '@shared/components/Loader';
 
 type Category = { id: number; name: string };
-type Department = { id: number | string; name: string; exam_category_id?: number | string };
+type Department = DepartmentItem;
 type University = { id: number | string; name: string };
 
 export default function ProfileCompletionPage() {

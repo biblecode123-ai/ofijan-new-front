@@ -10,7 +10,7 @@ import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { useStudentData } from './useStudentData';
+import { useStudentData, StudentFormData } from './useStudentData';
 import PersonalInfoForm from './PersonalInfoForm';
 import PreferencesSection from './PreferencesSection';
 import AcademicInfoForm from './AcademicInfoForm';
