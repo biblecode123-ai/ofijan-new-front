@@ -39,6 +39,8 @@ export interface AuthUser {
   avatar?: string;
   /** Department ID for dept-specific features like short notes */
   department_id?: number | string | null;
+  /** University ID */
+  university_id?: number | string | null;
   /** Whether the backend has confirmed the account's email address */
   email_verified?: boolean;
   /** False = social sign-up that never chose a password (lockout-protection flag) */
@@ -90,6 +92,7 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     subscription_plan: raw.subscription_plan ? String(raw.subscription_plan) : undefined,
     avatar: raw.avatar || undefined,
     department_id: (raw as any).department_id ?? null,
+    university_id: (raw as any).university_id ?? null,
     // Telegram/email-verification fields (may be absent on older payloads)
     email_verified: (raw as any).email_verified,
     has_password: (raw as any).has_password,
