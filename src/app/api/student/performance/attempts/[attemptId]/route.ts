@@ -20,8 +20,8 @@ export async function GET(
     );
   }
 
-  let rawAttempt: any = null;
-  let rawQuestions: any[] = [];
+  let rawAttempt: Record<string, unknown> | null = null;
+  let rawQuestions: Record<string, unknown>[] = [];
 
   try {
     // 1. Fetch the attempt record from backend.
@@ -88,7 +88,8 @@ export async function GET(
     if (rawAttempt && Array.isArray(rawAttempt.questions) && rawAttempt.questions.length > 0) {
       rawQuestions = rawAttempt.questions;
     } else {
-      const examId = rawAttempt.exam_id || rawAttempt.exam?.id;
+      const examObj = rawAttempt.exam as { id?: string | number } | undefined;
+      const examId = rawAttempt.exam_id || examObj?.id;
       if (examId) {
         // Try standard exam questions endpoint
         const qRes = await fetch(

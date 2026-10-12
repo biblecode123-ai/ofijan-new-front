@@ -454,7 +454,7 @@ export function normalizeAttempt(raw: any): AttemptRow {
 export function computeAttemptOverview(
   attempts: AttemptRow[]
 ): UnifiedAttemptOverview {
-  let totalAttempted = attempts.length;
+  const totalAttempted = attempts.length;
   let totalCompleted = 0;
   let totalPassed = 0;
   let totalFailed = 0;

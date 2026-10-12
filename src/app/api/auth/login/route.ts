@@ -75,7 +75,8 @@ export async function POST(request: Request) {
     }
 
     return nextResponse;
-  } catch {
-    return NextResponse.json({ error: "Network error" }, { status: 500 });
+  } catch (err: any) {
+    console.error("LOGIN ROUTE ERROR:", err);
+    return NextResponse.json({ error: err?.message || "Network error" }, { status: 500 });
   }
 }
