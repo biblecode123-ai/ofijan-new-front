@@ -10,6 +10,7 @@ import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import RealExamPerformanceSection from '@apps/exams/components/RealExamPerformanceSection';
+import CompleteHistorySection from '@apps/exams/components/CompleteHistorySection';
 
 interface PerformanceData {
   overview: {
@@ -388,7 +389,7 @@ const PerformancePage = () => {
   const [trendsData, setTrendsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'real_exams' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>(initialTab);
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
@@ -665,6 +666,7 @@ const PerformancePage = () => {
         <div className="flex flex-wrap border-b">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
+              { id: 'complete_history', label: 'Complete History', icon: BookOpen },
               { id: 'real_exams', label: 'Real Exam Results', icon: Award },
               { id: 'courses', label: 'By Course', icon: BookOpen },
               { id: 'topics', label: 'By Topic', icon: Target },
@@ -721,6 +723,11 @@ const PerformancePage = () => {
             {/* Real Exam Results Tab */}
             {activeTab === 'real_exams' && (
               <RealExamPerformanceSection />
+            )}
+
+            {/* Complete History Tab */}
+            {activeTab === 'complete_history' && (
+              <CompleteHistorySection />
             )}
 
             {/* Study Time Tab */}
