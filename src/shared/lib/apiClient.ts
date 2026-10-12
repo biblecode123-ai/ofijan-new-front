@@ -1778,18 +1778,29 @@ import type {
   Blueprint,
 } from './apiTypes.ts';
 
+async function fetchWithTimeout<T>(endpoint: string, options: RequestInit = {}, timeoutMs = 10000): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchAPI<T>(endpoint, { ...options, signal: controller.signal });
+    return res;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export const blueprintAPI = {
   /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
   getDepartmentTree: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
-    fetchAPI(`/blueprints/tree/${departmentId}`),
+    fetchWithTimeout(`/blueprints/tree/${departmentId}`, {}, 15000),
 
   /** List all blueprints for a department (id, academic year, themes count). */
   getDepartmentBlueprints: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
-    fetchAPI(`/blueprints/department/${departmentId}`),
+    fetchWithTimeout(`/blueprints/department/${departmentId}`, {}, 10000),
 
   /** Get a single blueprint by ID. */
   getBlueprint: async (blueprintId: number | string): Promise<{ data: Blueprint }> =>
-    fetchAPI(`/blueprints/${blueprintId}`),
+    fetchWithTimeout(`/blueprints/${blueprintId}`, {}, 10000),
 };
 
 // ============================================================================
@@ -2353,6 +2364,8 @@ export const apiClient = {
   ads: adsAPI,
   blueprint: blueprintAPI,
   studyPlan: studyPlanAPI,
+  realExam: realExamApi,
+  realExamPerformance: realExamPerformanceAPI,
 };
 export default apiClient;
 // ============================================================================
@@ -2977,6 +2990,23 @@ export const realExamApi = {
     }),
   submit: (attemptId: number | string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/submit`, { method: 'POST' }),
+};
+
+// ============================================================================
+// REAL EXAM PERFORMANCE & DETAILED RESULTS REPORT API
+// ============================================================================
+
+export const realExamPerformanceAPI = {
+  getOverview: (params?: { search?: string; status?: string; department?: string; page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null && v !== '')
+        .map(([k, v]) => [k, String(v)])
+    ).toString();
+    return fetchAPI<any>(`/student/performance/real-exams${query ? `?${query}` : ''}`);
+  },
+  getAttemptReport: (attemptId: number | string) =>
+    fetchAPI<any>(`/student/performance/real-exams/${attemptId}`),
 };
 
 // ============================================================================
