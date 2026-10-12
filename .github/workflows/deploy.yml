@@ -23,6 +23,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Validate Node.js server configuration
+        run: |
+          node --check server.js
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+            const server = readFileSync("server.js", "utf8");
+
+            if (pkg.type === "module" && /\\brequire\\s*\\(/.test(server)) {
+              throw new Error(
+                "Invalid server configuration: package.json declares ES modules, but server.js uses require()."
+              );
+            }
+
+            if (pkg.type === "module" && !server.includes("import ")) {
+              throw new Error("Expected ES module imports in server.js.");
+            }
+
+            console.log("Server module configuration validated.");
+          '
+
       - name: Build
         run: npm run build
         env:
