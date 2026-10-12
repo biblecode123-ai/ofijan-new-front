@@ -3010,10 +3010,10 @@ export const realExamPerformanceAPI = {
         .filter(([, v]) => v != null && v !== '')
         .map(([k, v]) => [k, String(v)])
     ).toString();
-    return fetchAPI<any>(`/student/performance/real-exams${query ? `?${query}` : ''}`);
+    return fetchAPI<any>(`/student/performance/real-exams${query ? `?${query}` : ''}`, {}, API_BASE_URL);
   },
   getAttemptReport: (attemptId: number | string) =>
-    fetchAPI<any>(`/student/performance/real-exams/${attemptId}`),
+    fetchAPI<any>(`/student/performance/real-exams/${attemptId}`, {}, API_BASE_URL),
 };
 
 // ============================================================================
@@ -3068,7 +3068,9 @@ export const performanceAPI = {
         .map(([k, v]) => [k, String(v)])
     ).toString();
     return fetchAPI<PerformanceHistoryResponse>(
-      `/student/performance/attempts${query ? `?${query}` : ''}`
+      `/student/performance/attempts${query ? `?${query}` : ''}`,
+      {},
+      API_BASE_URL
     );
   },
 
@@ -3076,7 +3078,7 @@ export const performanceAPI = {
    * Fetch the detailed report for a single attempt (any type).
    */
   getAttemptDetail: (attemptId: number | string): Promise<PerformanceDetailResponse> =>
-    fetchAPI<PerformanceDetailResponse>(`/student/performance/attempts/${attemptId}`),
+    fetchAPI<PerformanceDetailResponse>(`/student/performance/attempts/${attemptId}`, {}, API_BASE_URL),
 
   /**
    * Trigger a PDF report download for an attempt. Returns the report so the
