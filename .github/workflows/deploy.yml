@@ -31,7 +31,7 @@ jobs:
             const pkg = JSON.parse(readFileSync("package.json", "utf8"));
             const server = readFileSync("server.js", "utf8");
 
-            if (pkg.type === "module" && /\\brequire\\s*\\(/.test(server)) {
+            if (pkg.type === "module" && /\brequire\s*\(/.test(server)) {
               throw new Error(
                 "Invalid server configuration: package.json declares ES modules, but server.js uses require()."
               );
