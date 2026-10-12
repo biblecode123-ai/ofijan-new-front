@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { BACKEND_URL } from '@shared/lib/config';
+import {
+  normalizeAttempt,
+  computeAttemptOverview,
+  type AttemptRow,
+  type UnifiedAttemptOverview,
+} from '@shared/lib/realExamReportService';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest) {
+  const authHeader = req.headers.get('authorization');
+  if (!authHeader) {
+    return NextResponse.json(
+      { success: false, message: 'Authentication required.' },
+      { status: 401 }
+    );
+  }
+
+  const url = new URL(req.url);
+  const search = url.searchParams.get('search')?.toLowerCase().trim() || '';
+  const statusFilter = url.searchParams.get('status')?.toLowerCase().trim() || 'all';
+  const typeFilter = url.searchParams.get('type')?.toLowerCase().trim() || 'all';
+  const categoryFilter = url.searchParams.get('category')?.toLowerCase().trim() || '';
+  const departmentFilter = url.searchParams.get('department')?.toLowerCase().trim() || '';
+  const page = Math.max(1, Number(url.searchParams.get('page') || 1));
+  const perPage = Math.min(50, Math.max(5, Number(url.searchParams.get('per_page') || 10)));
+  const startDate = url.searchParams.get('start_date');
+  const endDate = url.searchParams.get('end_date');
+
+  let rawAttempts: any[] = [];
+
+  try {
+    // 1. Fetch student attempts from backend — this endpoint returns
+    //    ALL attempt types (practice, Real Exams, quizzes) mixed together.
+    const backendRes = await fetch(`${BACKEND_URL}/api/student/exam-attempts?per_page=100`, {
+      headers: {
+        Authorization: authHeader,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+    });
+
+    if (backendRes.ok) {
+      const json = await backendRes.json();
+      rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+    } else if (backendRes.status === 401 || backendRes.status === 403) {
+      // Try fallback to /exam-attempts
+      const fallbackRes = await fetch(`${BACKEND_URL}/api/exam-attempts?per_page=100`, {
+        headers: {
+          Authorization: authHeader,
+          Accept: 'application/json',
+        },
+        cache: 'no-store',
+      });
+      if (fallbackRes.ok) {
+        const json = await fallbackRes.json();
+        rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+      }
+    }
+  } catch (err) {
+    console.error('Error fetching student attempts from backend:', err);
+  }
+
+  // 2. Normalize ALL attempts (not just Real Exams)
+  const allAttempts: AttemptRow[] = rawAttempts.map((a) => normalizeAttempt(a));
+
+  // 3. Compute unified overview across all attempt types
+  const overview = computeAttemptOverview(allAttempts);
+
+  // 4. Apply filters
+  let filtered = allAttempts;
+
+  if (search) {
+    filtered = filtered.filter(
+      (a) =>
+        a.exam_title.toLowerCase().includes(search) ||
+        a.category.toLowerCase().includes(search)
+    );
+  }
+
+  if (typeFilter && typeFilter !== 'all') {
+    filtered = filtered.filter((a) => a.attempt_type === typeFilter);
+  }
+
+  if (categoryFilter) {
+    filtered = filtered.filter(
+      (a) => a.category && a.category.toLowerCase().includes(categoryFilter)
+    );
+  }
+
+  if (statusFilter && statusFilter !== 'all') {
+    if (statusFilter === 'passed') {
+      filtered = filtered.filter((a) => a.result === 'Passed');
+    } else if (statusFilter === 'failed') {
+      filtered = filtered.filter((a) => a.result === 'Failed');
+    } else if (statusFilter === 'expired') {
+      filtered = filtered.filter((a) => a.status === 'expired');
+    } else if (statusFilter === 'in_progress') {
+      filtered = filtered.filter((a) => a.status === 'in_progress' || a.status === 'started');
+    } else {
+      filtered = filtered.filter((a) => a.status === statusFilter);
+    }
+  }
+
+  if (departmentFilter) {
+    filtered = filtered.filter(
+      (a) => a.department && a.department.toLowerCase().includes(departmentFilter)
+    );
+  }
+
+  if (startDate) {
+    filtered = filtered.filter((a) => a.start_time >= startDate);
+  }
+
+  if (endDate) {
+    // Include the full end date (add 1 day to be inclusive)
+    const end = new Date(endDate);
+    end.setDate(end.getDate() + 1);
+    filtered = filtered.filter((a) => a.start_time < end.toISOString().split('T')[0]);
+  }
+
+  // 5. Sort by start_time descending (newest first)
+  filtered.sort((a, b) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime());
+
+  // 6. Pagination
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / perPage) || 1;
+  const startIdx = (page - 1) * perPage;
+  const paginatedData = filtered.slice(startIdx, startIdx + perPage);
+
+  return NextResponse.json({
+    success: true,
+    data: {
+      overview,
+      history: paginatedData,
+      pagination: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        total_pages: totalPages,
+      },
+    },
+  });
+}

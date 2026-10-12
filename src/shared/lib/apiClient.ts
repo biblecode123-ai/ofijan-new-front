@@ -3014,6 +3014,84 @@ export const realExamPerformanceAPI = {
 };
 
 // ============================================================================
+// UNIFIED PERFORMANCE API (all attempt types: Real Exams + practice + quizzes)
+// ============================================================================
+
+export interface PerformanceHistoryParams {
+  search?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  department?: string;
+  page?: number;
+  per_page?: number;
+  start_date?: string;
+  end_date?: string;
+}
+
+export interface PerformanceHistoryResponse {
+  success: boolean;
+  data: {
+    overview: Record<string, unknown>;
+    history: unknown[];
+    pagination: {
+      current_page: number;
+      per_page: number;
+      total: number;
+      total_pages: number;
+    };
+  };
+}
+
+export interface PerformanceDetailResponse {
+  success: boolean;
+  data: unknown;
+}
+
+/**
+ * Unified performance API — covers ALL attempt types (Real Exams, practice
+ * exams, and quizzes) via the same-origin proxy routes.
+ */
+export const performanceAPI = {
+  /**
+   * Fetch the student's complete attempt history across all exam types.
+   * Supports filtering by search, status, attempt type, category, department,
+   * and date range, plus pagination.
+   */
+  getCompleteHistory: (params?: PerformanceHistoryParams): Promise<PerformanceHistoryResponse> => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null && v !== '')
+        .map(([k, v]) => [k, String(v)])
+    ).toString();
+    return fetchAPI<PerformanceHistoryResponse>(
+      `/student/performance/attempts${query ? `?${query}` : ''}`
+    );
+  },
+
+  /**
+   * Fetch the detailed report for a single attempt (any type).
+   */
+  getAttemptDetail: (attemptId: number | string): Promise<PerformanceDetailResponse> =>
+    fetchAPI<PerformanceDetailResponse>(`/student/performance/attempts/${attemptId}`),
+
+  /**
+   * Trigger a PDF report download for an attempt. Returns the report so the
+   * caller can also generate the PDF client-side via the pdfReportGenerator.
+   */
+  downloadReport: async (attemptId: number | string): Promise<PerformanceDetailResponse> => {
+    const res = await performanceAPI.getAttemptDetail(attemptId);
+    if (res.success && res.data) {
+      if (typeof window !== 'undefined') {
+        const { downloadAttemptReportPdf } = await import('./pdfReportGenerator');
+        downloadAttemptReportPdf(res.data);
+      }
+    }
+    return res;
+  },
+};
+
+// ============================================================================
 // PLATFORM API (stub — backend endpoint not available)
 // ============================================================================
 
