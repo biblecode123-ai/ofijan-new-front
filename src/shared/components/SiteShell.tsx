@@ -20,6 +20,7 @@ const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () =
 const PaymentPlanPopup = dynamic(() => import("./PaymentPlanPopup"), { ssr: false, loading: () => null });
 const AdFooterBar = dynamic(() => import("./AdFooterBar"), { ssr: false, loading: () => null });
 const FloatingOpportunity = dynamic(() => import("./FloatingOpportunity"), { ssr: false, loading: () => null });
+const TestimonialPopup = dynamic(() => import("./TestimonialPopup"), { ssr: false, loading: () => null });
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -71,6 +72,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {showMarketingChrome && <AdFooterBar />}
       {isLoggedIn && !isStudentRoute && <FloatingOpportunity />}
       {showPopup && !premiumIneligible && <PaymentPlanPopup onClose={dismissPopup} />}
+      <TestimonialPopup />
     </>
   );
 }

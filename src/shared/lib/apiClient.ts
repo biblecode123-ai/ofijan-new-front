@@ -597,10 +597,20 @@ export const authAPI: AuthAPI = {
       }
     },
     getExamAttempts: async () => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) return { data: [] };
       try {
         const res = await fetchAPI<any>('/student/exam-attempts');
         return { data: res.data || res || [] };
-      } catch {
+      } catch (err: any) {
+        if (err?.status === 403 || err?.status === 404) {
+          try {
+            const fallback = await fetchAPI<any>('/exam-attempts');
+            return { data: fallback.data || fallback || [] };
+          } catch {
+            return { data: [] };
+          }
+        }
         return { data: [] };
       }
     },
@@ -693,10 +703,20 @@ export const authAPI: AuthAPI = {
       }
     },
     getDailyQuizAnswers: async () => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) return { data: [] };
       try {
         const res = await fetchAPI<any>('/student/exam-attempts');
         return { data: res.data || res || [] };
-      } catch {
+      } catch (err: any) {
+        if (err?.status === 403 || err?.status === 404) {
+          try {
+            const fallback = await fetchAPI<any>('/exam-attempts');
+            return { data: fallback.data || fallback || [] };
+          } catch {
+            return { data: [] };
+          }
+        }
         return { data: [] };
       }
     },
@@ -1152,7 +1172,15 @@ export const examAPI = {
 // ============================================================================
 // EXAM ATTEMPT API (Authenticated)
 // ============================================================================
-export const attemptAPI = {
+interface AttemptAPI {
+  start: (examId: number | string, data?: StartAttemptRequest) => Promise<StartAttemptResponse>;
+  getAttempt: (attemptId: number | string) => Promise<ExamAttempt>;
+  submitAnswer: (data: SubmitAnswerRequest) => Promise<SubmitAnswerResponse>;
+  submitExam: (attemptId: number | string, data: SubmitExamRequest) => Promise<SubmitExamResponse>;
+  getMyAttempts: () => Promise<{ data: ExamAttempt[] }>;
+}
+
+export const attemptAPI: AttemptAPI = {
   start: async (examId: number | string, data?: StartAttemptRequest): Promise<StartAttemptResponse> => fetchAPI(`/exams/public/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) }),
   getAttempt: async (attemptId: number | string): Promise<ExamAttempt> => {
     // GET /exam-attempts/{id} is the registered backend route (roles:admin,student,teacher)
@@ -1163,7 +1191,22 @@ export const attemptAPI = {
   },
   submitAnswer: async (data: SubmitAnswerRequest): Promise<SubmitAnswerResponse> => fetchAPI('/student/answers/submit', { method: 'POST', body: JSON.stringify(data) }),
   submitExam: async (attemptId: number | string, data: SubmitExamRequest): Promise<SubmitExamResponse> => fetchAPI(`/exams/public/attempt/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
-  getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => fetchAPI('/student/exam-attempts')
+  getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) return { data: [] };
+    try {
+      return await fetchAPI('/student/exam-attempts');
+    } catch (err: any) {
+      if (err?.status === 403 || err?.status === 404) {
+        try {
+          return await fetchAPI('/exam-attempts');
+        } catch {
+          return { data: [] };
+        }
+      }
+      return { data: [] };
+    }
+  }
 };
 // ============================================================================
 // STUDENT DASHBOARD API
@@ -1401,12 +1444,76 @@ export const notificationAPI = {
 // READING SESSION API
 // ============================================================================
 export const readingSessionAPI = {
-  start: async (studyMaterialId: number | string): Promise<any> =>
-    fetchAPI('/reading-session/start', { method: 'POST', body: JSON.stringify({ study_material_id: studyMaterialId }) }),
-  heartbeat: async (sessionId: number | string, elapsedSeconds: number): Promise<any> =>
-    fetchAPI(`/reading-session/${sessionId}/heartbeat`, { method: 'POST', body: JSON.stringify({ elapsed_seconds: elapsedSeconds }) }),
-  end: async (sessionId: number | string, progressPercent: number): Promise<any> =>
-    fetchAPI(`/reading-session/${sessionId}/end`, { method: 'POST', body: JSON.stringify({ progress_percent: progressPercent }) }),
+  start: async (studyMaterialId: number | string): Promise<any> => {
+    const body = JSON.stringify({ study_material_id: Number(studyMaterialId) || studyMaterialId });
+    // Try versioned endpoint first (v1)
+    try {
+      return await fetchAPI('/reading-session/start', { method: 'POST', body });
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] /reading-session/start (v1) failed:', err?.message || err);
+    }
+    // Try unversioned endpoint
+    try {
+      return await fetchAPI('/reading-session/start', { method: 'POST', body }, API_BASE_URL);
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] /reading-session/start (unversioned) failed:', err?.message || err);
+    }
+    // Fallback: legacy /study-sessions/start (unversioned)
+    try {
+      return await fetchAPI(
+        '/study-sessions/start',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            session_type: 'note_viewed',
+            study_material_id: Number(studyMaterialId) || studyMaterialId,
+          }),
+        },
+        API_BASE_URL
+      );
+    } catch (err: any) {
+      console.error('[readingSessionAPI] all reading-session start endpoints failed:', err?.message || err);
+      return null;
+    }
+  },
+  heartbeat: async (sessionId: number | string, elapsedSeconds: number): Promise<any> => {
+    try {
+      return await fetchAPI(`/reading-session/${sessionId}/heartbeat`, {
+        method: 'POST',
+        body: JSON.stringify({ elapsed_seconds: elapsedSeconds }),
+      });
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] heartbeat failed:', err?.message || err);
+      // Try unversioned
+      try {
+        return await fetchAPI(`/reading-session/${sessionId}/heartbeat`, {
+          method: 'POST',
+          body: JSON.stringify({ elapsed_seconds: elapsedSeconds }),
+        }, API_BASE_URL);
+      } catch {
+        return null;
+      }
+    }
+  },
+  end: async (sessionId: number | string, progressPercent: number): Promise<any> => {
+    try {
+      return await fetchAPI(`/reading-session/${sessionId}/end`, {
+        method: 'POST',
+        body: JSON.stringify({ progress_percent: progressPercent }),
+      });
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] end failed:', err?.message || err);
+      // Try unversioned
+      try {
+        return await fetchAPI(`/reading-session/${sessionId}/end`, {
+          method: 'POST',
+          body: JSON.stringify({ progress_percent: progressPercent }),
+        }, API_BASE_URL);
+      } catch {
+        return null;
+      }
+    }
+  },
 };
 
 // ============================================================================
@@ -1507,9 +1614,14 @@ export interface ShortNoteDetail {
   description?: string | null;
   content?: string | null;
   material_type?: string | null;
+  material_url?: string | null;
+  file_path?: string | null;
+  audience?: string | null;
   course?: { id: number; name: string; code?: string } | null;
   chapter?: { id: number; name: string } | null;
   topic?: { id: number; name: string } | null;
+  department_id?: number | string | null;
+  department?: { id: number; name: string } | null;
   protection: ShortNoteProtectionFlags | null;
   reading?: { view_count: number; rating: string | number };
 }
@@ -1531,14 +1643,80 @@ export const shortNoteAPI = {
 
   /** Protected detail — auth required; returns sanitized content + protection flags. */
   get: async (id: number | string): Promise<ShortNoteDetail> => {
-    const res = await fetchAPI<any>(`/short-notes/${id}`);
-    return (res.data || res) as ShortNoteDetail;
+    try {
+      const res = await fetchAPI<any>(`/short-notes/${id}`);
+      return (res.data || res) as ShortNoteDetail;
+    } catch (err: any) {
+      if (err?.status === 404 || err?.status === 500) {
+        try {
+          const fallback = await fetchAPI<any>(`/study-materials/${id}`);
+          return (fallback.data || fallback) as ShortNoteDetail;
+        } catch {
+          throw err;
+        }
+      }
+      throw err;
+    }
   },
 
   /** Auth-gated PDF stream URL for inline embedding. */
   streamUrl: (id: number | string): string => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     return `${BASE_URL}/short-notes/${id}/stream${token ? `?token=${token}` : ''}`;
+  },
+
+  /**
+   * Fetch protected document blob for inline viewing, with fallback to study-materials download.
+   */
+  fetchDocumentBlob: async (id: number | string): Promise<{ blob?: Blob; status?: number; error?: string }> => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const headers: Record<string, string> = { Accept: 'application/pdf, application/octet-stream, */*' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    // 1. Primary endpoint: /v1/short-notes/{id}/stream
+    let firstStatus = 500;
+    let firstError = '';
+    try {
+      const res = await fetch(`${API_BASE_URL}/v1/short-notes/${id}/stream`, { headers });
+      firstStatus = res.status;
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('text/html')) {
+          const blob = await res.blob();
+          return { blob, status: 200 };
+        }
+      }
+      try {
+        const json = await res.json();
+        firstError = json?.message || json?.error || '';
+      } catch {
+        /* empty */
+      }
+    } catch (e: any) {
+      firstError = e?.message || '';
+    }
+
+    // 2. Fallback endpoint: /v1/study-materials/{id}/download
+    try {
+      const dlRes = await fetch(`${API_BASE_URL}/v1/study-materials/${id}/download`, { headers });
+      if (dlRes.ok) {
+        const ct = dlRes.headers.get('content-type') || '';
+        if (!ct.includes('text/html')) {
+          const blob = await dlRes.blob();
+          return { blob, status: 200 };
+        }
+      }
+      try {
+        const json = await dlRes.json();
+        const msg = json?.message || json?.error || '';
+        if (msg) firstError = msg;
+      } catch {
+        /* empty */
+      }
+      return { status: dlRes.status || firstStatus, error: firstError };
+    } catch {
+      return { status: firstStatus, error: firstError };
+    }
   },
 
   /** Related questions for "test your understanding" after reading a note. */
