@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { BACKEND_URL } from '@shared/lib/config';
 import {
   normalizeDetailedAttempt,
-  getAttemptType,
-  type DetailedAttemptReport,
 } from '@shared/lib/realExamReportService';
 
 export const dynamic = 'force-dynamic';

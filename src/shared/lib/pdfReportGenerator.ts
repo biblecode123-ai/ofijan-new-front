@@ -440,12 +440,7 @@ export function generateAttemptReportPdf(report: DetailedAttemptReport): PdfGene
   }
 
   // ── Footer: page numbers ──────────────────────────────────────────────
-  const totalPages =
-    typeof (doc as any).getNumberOfPages === 'function'
-      ? (doc as any).getNumberOfPages()
-      : typeof (doc.internal as any)?.getNumberOfPages === 'function'
-      ? (doc.internal as any).getNumberOfPages()
-      : ((doc.internal?.pages?.length ?? 2) - 1);
+  const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
     doc.setTextColor('#94a3b8');

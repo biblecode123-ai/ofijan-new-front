@@ -4,7 +4,6 @@ import {
   normalizeAttempt,
   computeAttemptOverview,
   type AttemptRow,
-  type UnifiedAttemptOverview,
 } from '@shared/lib/realExamReportService';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +28,7 @@ export async function GET(req: NextRequest) {
   const startDate = url.searchParams.get('start_date');
   const endDate = url.searchParams.get('end_date');
 
-  let rawAttempts: any[] = [];
+  let rawAttempts: Record<string, unknown>[] = [];
 
   try {
     // 1. Fetch student attempts from backend — this endpoint returns
