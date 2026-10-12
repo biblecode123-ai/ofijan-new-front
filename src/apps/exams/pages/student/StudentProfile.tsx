@@ -66,7 +66,7 @@ export default function StudentProfile() {
 
   const {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
-    allCategories, categories, departments, departmentsLoading, universities,
+    allCategories, categories, departments, departmentsLoading, universities, universitiesLoading,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit, saveSuccess, saveError,
     fieldErrors, clearFieldError, isSaving, isDirty, beginEdit, cancelEdit,
@@ -304,6 +304,7 @@ export default function StudentProfile() {
                       departmentsLoading={departmentsLoading}
                       categories={categories}
                       universities={universities}
+                      universitiesLoading={universitiesLoading}
                       universitySelectRef={universitySelectRef}
                       departmentSelectRef={departmentSelectRef}
                     />

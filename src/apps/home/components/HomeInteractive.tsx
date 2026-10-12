@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { HomeExam } from "../lib/homeTypes";
 import HomeMostAttempted from "./HomeMostAttempted";
+import HomeRealExams from "./HomeRealExams";
 
 interface HomeInteractiveProps {
   /** Already ranked and sliced server-side — only these cross the client boundary. */
@@ -27,6 +28,9 @@ export default function HomeInteractive({
       <div className="w-full mt-2 sm:mt-4 md:mt-8 px-2 sm:px-4 md:px-6 lg:px-8 relative z-10">
         <div key="most-attempted">
           <HomeMostAttempted exams={exams} />
+        </div>
+        <div key="real-exams">
+          <HomeRealExams exams={exams} />
         </div>
         <div key="departments">{departmentsView}</div>
         {modeCards && <div key="modes">{modeCards}</div>}

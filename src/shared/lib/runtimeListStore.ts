@@ -98,11 +98,14 @@ export function createRuntimeListStore<T>(options: {
             // retries.
             cache = fb;
             isFallbackData = true;
-            fetchedAt = Date.now();
+          } else {
+            // Empty fallback is a legitimate "no data" result — cache it so
+            // isLoading becomes false and the UI can show an empty state
+            // instead of spinning forever.
+            cache = [];
+            isFallbackData = false;
           }
-          // An empty fallback (no bundled list) is NOT cached: keep the cache
-          // empty so every mount/focus retries — an offline start would
-          // otherwise pin the empty list until the TTL expires.
+          fetchedAt = Date.now();
         }
         // Refresh failure with existing data: keep serving it and leave the
         // timestamp untouched so the next mount/focus retries immediately.

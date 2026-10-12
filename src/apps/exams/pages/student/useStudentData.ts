@@ -63,6 +63,7 @@ export function useStudentData() {
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [universities, setUniversities] = useState<University[]>([]);
+  const [universitiesLoading, setUniversitiesLoading] = useState(true);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [staleUniv, setStaleUniv] = useState(false);
@@ -166,6 +167,7 @@ export function useStudentData() {
         // identical data the profile dropdown would fetch directly, but
         // deduplicated across surfaces and refreshed on return-to-tab.
         try {
+          setUniversitiesLoading(true);
           const univList = await universitiesStore.load();
           const list = univList.filter((u) => u.name);
           setUniversities(list);
@@ -188,6 +190,9 @@ export function useStudentData() {
             }
           }
         } catch { /* Universities fetch failed */ }
+        finally {
+          setUniversitiesLoading(false);
+        }
       } catch { /* Profile fetch failed */ }
       finally { setIsLoading(false); }
     };
@@ -371,7 +376,7 @@ export function useStudentData() {
 
   return {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
-    allCategories, categories, departments, departmentsLoading, universities,
+    allCategories, categories, departments, departmentsLoading, universities, universitiesLoading,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit, saveSuccess, saveError,
     fieldErrors, clearFieldError, isSaving, isDirty, beginEdit, cancelEdit,

@@ -41,6 +41,7 @@ interface AcademicInfoFormProps {
   departments: Department[];
   departmentsLoading: boolean;
   universities: University[];
+  universitiesLoading: boolean;
   categories: Category[];
   universitySelectRef: RefObject<HTMLSelectElement | null>;
   /** Optional ref so callers can scroll-to + focus the department select. */
@@ -54,6 +55,7 @@ export default function AcademicInfoForm({
   departments,
   departmentsLoading,
   universities,
+  universitiesLoading,
   categories,
   universitySelectRef,
   departmentSelectRef,
@@ -82,9 +84,13 @@ export default function AcademicInfoForm({
             disabled={!isEditing || formData.preferredCategories.length === 0}
           >
             <option value="">
-              {formData.preferredCategories.length === 0 
-                ? 'Select an exam category first.' 
-                : departmentsLoading ? 'Loading departments…' : 'Select your department'}
+              {formData.preferredCategories.length === 0
+                ? 'Select an exam category first.'
+                : departmentsLoading
+                  ? 'Loading departments…'
+                  : departments.length === 0
+                    ? 'No departments found for selected category'
+                    : 'Select your department'}
             </option>
             {departments.map((dept) => {
               // Premium-ready departments carry a visible marker in the list
@@ -120,7 +126,9 @@ export default function AcademicInfoForm({
         <p className="text-xs text-gray-500 mt-2">
           {formData.preferredCategories.length === 0
             ? 'Select an exam category first to choose your department.'
-            : 'Select your department from the filtered list.'}
+            : departments.length === 0 && !departmentsLoading
+              ? 'No departments available for the selected exam category.'
+              : 'Select your department from the filtered list.'}
         </p>
       </div>
 
@@ -144,7 +152,9 @@ export default function AcademicInfoForm({
             className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-primary bg-white text-black disabled:bg-gray-100"
             disabled={!isEditing}
           >
-            <option value="">Select your university</option>
+            <option value="">
+              {universitiesLoading ? 'Loading universities…' : universities.length === 0 ? 'No universities available' : 'Select your university'}
+            </option>
             {universities.map((uni) => (
               <option key={String(uni.id)} value={String(uni.id)}>
                 {uni.name}
@@ -152,6 +162,9 @@ export default function AcademicInfoForm({
             ))}
           </select>
         </div>
+        {(!universitiesLoading && universities.length === 0) && (
+          <p className="text-xs text-gray-500 mt-2">University list is empty. Please try refreshing the page.</p>
+        )}
       </div>
     </div>
   );
