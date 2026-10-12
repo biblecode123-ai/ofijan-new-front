@@ -10,7 +10,14 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
+  let authHeader = req.headers.get('authorization');
+  if (!authHeader) {
+    const cookieToken = req.cookies.get('ofijan_token')?.value || req.cookies.get('token')?.value;
+    if (cookieToken) {
+      authHeader = `Bearer ${cookieToken}`;
+    }
+  }
+
   if (!authHeader) {
     return NextResponse.json(
       { success: false, message: 'Authentication required.' },
@@ -28,30 +35,36 @@ export async function GET(req: NextRequest) {
   let rawAttempts: any[] = [];
 
   try {
-    // 1. Fetch student attempts from backend
-    const backendRes = await fetch(`${BACKEND_URL}/api/student/exam-attempts?per_page=100`, {
+    // 1. Fetch student attempts from backend versioned endpoint
+    const backendRes = await fetch(`${BACKEND_URL}/api/v1/student/exam-attempts?per_page=100`, {
       headers: {
         Authorization: authHeader,
         Accept: 'application/json',
       },
       cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
     });
 
     if (backendRes.ok) {
       const json = await backendRes.json();
       rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
-    } else if (backendRes.status === 401 || backendRes.status === 403) {
-      // Try fallback to /exam-attempts
-      const fallbackRes = await fetch(`${BACKEND_URL}/api/exam-attempts?per_page=100`, {
-        headers: {
-          Authorization: authHeader,
-          Accept: 'application/json',
-        },
-        cache: 'no-store',
-      });
-      if (fallbackRes.ok) {
-        const json = await fallbackRes.json();
-        rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+    } else if (backendRes.status === 401 || backendRes.status === 403 || backendRes.status === 404) {
+      // Try fallback to /api/student/exam-attempts
+      try {
+        const fallbackRes = await fetch(`${BACKEND_URL}/api/student/exam-attempts?per_page=100`, {
+          headers: {
+            Authorization: authHeader,
+            Accept: 'application/json',
+          },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (fallbackRes.ok) {
+          const json = await fallbackRes.json();
+          rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+        }
+      } catch {
+        /* fallback failed, keep rawAttempts as [] */
       }
     }
   } catch (err) {
