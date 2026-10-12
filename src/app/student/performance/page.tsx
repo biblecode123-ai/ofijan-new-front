@@ -543,6 +543,28 @@ const PerformancePage = () => {
       );
     }
 
+    if (activeTab === 'complete_history') {
+      return (
+        <StudentLayout>
+          <div className="max-w-6xl mx-auto px-4 py-8">
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-1">My Performance</h1>
+                <p className="text-gray-600 text-sm">Complete history of all attempts — practice exams, quizzes, and Real Exams</p>
+              </div>
+              <button
+                onClick={() => setActiveTab('overview')}
+                className="text-xs font-semibold px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 self-start sm:self-auto"
+              >
+                Back to Overview
+              </button>
+            </div>
+            <CompleteHistorySection />
+          </div>
+        </StudentLayout>
+      );
+    }
+
     return (
       <StudentLayout>
         <div className="max-w-4xl mx-auto px-4 py-8">
@@ -591,6 +613,12 @@ const PerformancePage = () => {
                   className="px-6 py-2 border border-[#594fb6] text-[#594fb6] rounded-lg hover:bg-[#594fb6]/10 font-semibold"
                 >
                   Real Exam Results
+                </button>
+                <button
+                  onClick={() => setActiveTab('complete_history')}
+                  className="px-6 py-2 border border-[#594fb6] text-[#594fb6] rounded-lg hover:bg-[#594fb6]/10 font-semibold"
+                >
+                  Complete History
                 </button>
               </div>
             </div>
@@ -759,7 +787,7 @@ const PerformancePage = () => {
                         <h3 className="text-lg font-semibold text-gray-900">Daily Trend — {STUDY_PERIOD_LABELS[studyPeriod]}</h3>
                         <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
                           {STUDY_PERIODS.map((p) => (
-                            <button
+                <button
                               key={p.value}
                               onClick={() => setStudyPeriod(p.value)}
                               className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -1081,7 +1109,13 @@ const PerformancePage = () => {
                                       }`}
                                       style={{ width: `${data.accuracy}%` }}
                                     />
-                                  </div>
+                <button
+                  onClick={() => setActiveTab('complete_history')}
+                  className="px-6 py-2 border border-[#594fb6] text-[#594fb6] rounded-lg hover:bg-[#594fb6]/10 font-semibold"
+                >
+                  Complete History
+                </button>
+              </div>
                                   <span className="text-sm font-medium w-12 text-right">{data.accuracy}%</span>
                                 </div>
                               </div>
