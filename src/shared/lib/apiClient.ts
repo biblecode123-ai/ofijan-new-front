@@ -2364,6 +2364,9 @@ export const apiClient = {
   ads: adsAPI,
   blueprint: blueprintAPI,
   studyPlan: studyPlanAPI,
+  get performance() {
+    return performanceAPI;
+  },
   get realExam() {
     return realExamApi;
   },
@@ -3032,8 +3035,8 @@ export interface PerformanceHistoryParams {
 export interface PerformanceHistoryResponse {
   success: boolean;
   data: {
-    overview: Record<string, unknown>;
-    history: unknown[];
+    overview: any;
+    history: any[];
     pagination: {
       current_page: number;
       per_page: number;
@@ -3045,7 +3048,7 @@ export interface PerformanceHistoryResponse {
 
 export interface PerformanceDetailResponse {
   success: boolean;
-  data: unknown;
+  data: any;
 }
 
 /**
@@ -3084,7 +3087,7 @@ export const performanceAPI = {
     if (res.success && res.data) {
       if (typeof window !== 'undefined') {
         const { downloadAttemptReportPdf } = await import('./pdfReportGenerator');
-        downloadAttemptReportPdf(res.data);
+        downloadAttemptReportPdf(res.data as any);
       }
     }
     return res;

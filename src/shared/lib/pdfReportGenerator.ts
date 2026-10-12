@@ -215,7 +215,7 @@ export function generateAttemptReportPdf(report: DetailedAttemptReport): PdfGene
     ['Answered', `${report.summary.correct + report.summary.incorrect} / ${report.summary.total_questions}`, '#86efac'],
     ['Correct', String(report.summary.correct), '#4ade80'],
     ['Incorrect', String(report.summary.incorrect), '#fca5a5'],
-    ['Unanswered', String(report.summary.unanswered), '#fde68a'),
+    ['Unanswered', String(report.summary.unanswered), '#fde68a'],
     ['Marks Lost', String(report.summary.marks_lost), '#fecaca'],
   ];
 
@@ -440,7 +440,12 @@ export function generateAttemptReportPdf(report: DetailedAttemptReport): PdfGene
   }
 
   // ── Footer: page numbers ──────────────────────────────────────────────
-  const totalPages = doc.internal.getNumberOfPages();
+  const totalPages =
+    typeof (doc as any).getNumberOfPages === 'function'
+      ? (doc as any).getNumberOfPages()
+      : typeof (doc.internal as any)?.getNumberOfPages === 'function'
+      ? (doc.internal as any).getNumberOfPages()
+      : ((doc.internal?.pages?.length ?? 2) - 1);
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
     doc.setTextColor('#94a3b8');
