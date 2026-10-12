@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   BarChart3, TrendingUp, TrendingDown, Target, BookOpen, 
   Brain, Clock, Award, AlertCircle, ChevronRight, Activity 
@@ -9,6 +9,7 @@ import {
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import RealExamPerformanceSection from '@apps/exams/components/RealExamPerformanceSection';
 
 interface PerformanceData {
   overview: {
@@ -381,11 +382,13 @@ function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; formatValue: 
 
 const PerformancePage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'real_exams' ? 'real_exams' : 'overview';
   const [data, setData] = useState<PerformanceData | null>(null);
   const [trendsData, setTrendsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'real_exams' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>(initialTab);
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
@@ -515,8 +518,30 @@ const PerformancePage = () => {
     );
   }
 
-  // Show study analytics even with no exam data
+  // Show study analytics or Real Exams even with no practice exam data
   if (!data || data.overview.total_attempts === 0) {
+    if (activeTab === 'real_exams') {
+      return (
+        <StudentLayout>
+          <div className="max-w-6xl mx-auto px-4 py-8">
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-1">My Performance</h1>
+                <p className="text-gray-600 text-sm">Real Exam results and comprehensive question review</p>
+              </div>
+              <button
+                onClick={() => setActiveTab('overview')}
+                className="text-xs font-semibold px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 self-start sm:self-auto"
+              >
+                Practice Performance
+              </button>
+            </div>
+            <RealExamPerformanceSection />
+          </div>
+        </StudentLayout>
+      );
+    }
+
     return (
       <StudentLayout>
         <div className="max-w-4xl mx-auto px-4 py-8">
@@ -553,12 +578,20 @@ const PerformancePage = () => {
               <BookOpen className="w-12 h-12 text-blue-500 mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-gray-900 mb-2">No Performance Data Yet</h2>
               <p className="text-gray-600 mb-4">Take some exams or read short notes to see your analytics!</p>
-              <button
-                onClick={() => router.push('/student/exam')}
-                className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
-              >
-                Browse Exams
-              </button>
+              <div className="flex justify-center gap-3">
+                <button
+                  onClick={() => router.push('/student/exam')}
+                  className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
+                >
+                  Browse Exams
+                </button>
+                <button
+                  onClick={() => setActiveTab('real_exams')}
+                  className="px-6 py-2 border border-[#594fb6] text-[#594fb6] rounded-lg hover:bg-[#594fb6]/10 font-semibold"
+                >
+                  Real Exam Results
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -632,6 +665,7 @@ const PerformancePage = () => {
         <div className="flex flex-wrap border-b">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
+              { id: 'real_exams', label: 'Real Exam Results', icon: Award },
               { id: 'courses', label: 'By Course', icon: BookOpen },
               { id: 'topics', label: 'By Topic', icon: Target },
               { id: 'cognitive', label: 'Cognitive', icon: Brain },
@@ -682,6 +716,11 @@ const PerformancePage = () => {
                   <p className="text-gray-500">No recent activity</p>
                 )}
               </div>
+            )}
+
+            {/* Real Exam Results Tab */}
+            {activeTab === 'real_exams' && (
+              <RealExamPerformanceSection />
             )}
 
             {/* Study Time Tab */}
