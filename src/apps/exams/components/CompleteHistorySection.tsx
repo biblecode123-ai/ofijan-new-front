@@ -28,7 +28,6 @@ import {
   type UnifiedAttemptOverview,
   type DetailedAttemptReport,
 } from '@shared/lib/realExamReportService';
-import { downloadAttemptReportPdf } from '@shared/lib/pdfReportGenerator';
 
 const ATTEMPT_TYPE_LABELS: Record<string, { label: string; color: string; bg: string; icon: React.ElementType }> = {
   real_exam: { label: 'Real Exam', color: 'text-[#594fb6]', bg: 'bg-[#594fb6]/10', icon: Award },
@@ -87,11 +86,6 @@ export default function CompleteHistorySection() {
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
-
-  const typeIcon = (type: string) => {
-    const cfg = ATTEMPT_TYPE_LABELS[type] || ATTEMPT_TYPE_LABELS.practice;
-    return cfg.icon;
-  };
 
   const typeLabel = (type: string) => {
     return ATTEMPT_TYPE_LABELS[type]?.label || 'Practice';
