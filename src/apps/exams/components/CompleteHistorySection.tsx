@@ -112,7 +112,7 @@ export default function CompleteHistorySection() {
       } else {
         setHistory([]);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Complete history fetch error:', err);
       setError('Unable to load attempt history.');
     } finally {
