@@ -2364,8 +2364,12 @@ export const apiClient = {
   ads: adsAPI,
   blueprint: blueprintAPI,
   studyPlan: studyPlanAPI,
-  realExam: realExamApi,
-  realExamPerformance: realExamPerformanceAPI,
+  get realExam() {
+    return realExamApi;
+  },
+  get realExamPerformance() {
+    return realExamPerformanceAPI;
+  },
 };
 export default apiClient;
 // ============================================================================

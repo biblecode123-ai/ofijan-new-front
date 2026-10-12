@@ -87,7 +87,8 @@ test('validateFeedbackSubmission validates star ratings (1 to 5)', () => {
     consent_to_publish: true,
   });
   assert.equal(valid.valid, true);
-  assert.equal(valid.sanitized?.rating, 5);
+  if (!valid.sanitized) throw new Error('Expected valid.sanitized');
+  assert.equal(valid.sanitized.rating, 5);
 });
 
 test('validateFeedbackSubmission enforces minimum and maximum feedback message length', () => {
@@ -119,7 +120,8 @@ test('validateFeedbackSubmission enforces minimum and maximum feedback message l
     consent_to_publish: true,
   });
   assert.equal(valid.valid, true);
-  assert.equal(valid.sanitized?.message.length > 15, true);
+  if (!valid.sanitized) throw new Error('Expected valid.sanitized');
+  assert.equal(valid.sanitized.message.length > 15, true);
 });
 
 test('sanitizeString strips malicious HTML tags', () => {
