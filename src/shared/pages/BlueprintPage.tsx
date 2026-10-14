@@ -54,7 +54,7 @@ export default function BlueprintPage() {
   const [query, setQuery] = useState("");
   const [deptPage, setDeptPage] = useState(1);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const DEPTS_PER_PAGE = 24;
+  const DEPTS_PER_PAGE = 6;
 
   // Category tab labels come from the runtime /exam-categories API (bundled
   // fallback when unreachable), so new backend categories appear without a
@@ -72,7 +72,7 @@ export default function BlueprintPage() {
       // Use the same /api/departments proxy as the student blueprint hooks so
       // both surfaces share one source of truth (backend /dept-list), scoped to
       // the Exit Exam category only.
-      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1`);
+      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1&has_blueprints=1`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const json = JSON.parse(text.replace(/^\uFEFF/, ""));

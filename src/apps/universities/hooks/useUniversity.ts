@@ -20,7 +20,8 @@ export function useUniversityList(filters?: UniversityFilters) {
     try {
       const res = await universityExplorerAPI.list(filters);
       setUniversities(normalizeList(res));
-    } catch {
+    } catch (err) {
+      console.error('Failed to fetch universities:', err);
       setError('Universities are temporarily unavailable. Please try again later.');
     } finally {
       setLoading(false);
