@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap } from 'lucide-react';
+import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap, X } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
+import { useFullscreen } from '@shared/hooks/useFullscreen';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -83,6 +84,12 @@ const TestMode: React.FC = () => {
   const [showLoginModal, setShowLoginModal] = useState(false);
   // Department Premium eligibility — gates the daily-limit upgrade CTA.
   const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
+
+  const examContainerRef = useRef<HTMLDivElement>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const { isFullscreen, isSupported, requestFullscreen, exitFullscreen } = useFullscreen(examContainerRef);
+  const [examStarted, setExamStarted] = useState(false);
+  const [fullscreenDenied, setFullscreenDenied] = useState(false);
 
   useEffect(() => {
     const initializeExam = async () => {
@@ -170,18 +177,37 @@ const TestMode: React.FC = () => {
   }, [examId]);
 
   useEffect(() => {
-    if (timeRemaining > 0 && attempt?.status === 'started') {
+    if (examStarted && timeRemaining > 0 && attempt?.status === 'started') {
       const timer = setTimeout(() => setTimeRemaining(prev => prev - 1), 1000);
       return () => clearTimeout(timer);
-    } else if (timeRemaining === 0 && attempt) {
+    } else if (examStarted && timeRemaining === 0 && attempt) {
       handleSubmitExam();
     }
-  }, [timeRemaining, attempt]);
+  }, [timeRemaining, attempt, examStarted]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  /**
+   * Enter Test Mode: request browser full-screen from the Start Test button
+   * click (a genuine user gesture browsers require), then begin the exam.
+   * If full-screen cannot be entered the exam still proceeds so students
+   * are never blocked from answering or submitting.
+   */
+  const handleStartTest = async () => {
+    setFullscreenDenied(false);
+    if (isSupported) {
+      const ok = await requestFullscreen();
+      if (!ok) {
+        setFullscreenDenied(true);
+      }
+    } else {
+      setFullscreenDenied(true);
+    }
+    setExamStarted(true);
   };
 
   const handleAnswerSelect = (questionId: number, answer: string) => {
@@ -302,17 +328,117 @@ const TestMode: React.FC = () => {
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
   const answeredCount = Object.keys(answers).length;
 
-  return (
-    <StudentLayout>
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h1 className="text-2xl font-bold">{exam.name}</h1>
-          <p className="text-gray-600">Test Mode</p>
-          <div className="flex justify-between mt-4">
-              <span>Time: {formatTime(timeRemaining)}</span>
-              <span>{Math.round(progress)}% Complete</span>
+  const handleExitFullscreen = async () => {
+    await exitFullscreen();
+  };
+
+  // ── Start Screen: request fullscreen before beginning the exam ──
+  if (!examStarted) {
+    return (
+      <StudentLayout>
+        <div className="flex flex-col bg-gray-50 flex-1 min-h-screen pt-16">
+          <div className="flex-1 flex items-center justify-center px-4 py-12">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 max-w-3xl w-full">
+              <h2 className="text-2xl font-bold text-center text-gray-900 mb-8">{exam.name}</h2>
+
+              <div className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden mb-8">
+                <div className="bg-gray-100 py-4 px-6 border-b border-gray-200 text-center font-semibold text-gray-700">
+                  Number of Questions
+                </div>
+                <div className="py-8 text-center text-3xl font-bold text-gray-900">
+                  {realTotalQuestions}
+                </div>
+              </div>
+
+              <div className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden mb-8">
+                <div className="bg-gray-100 py-4 px-6 border-b border-gray-200 text-center font-semibold text-gray-700">
+                  Duration
+                </div>
+                <div className="py-8 text-center text-3xl font-bold text-gray-900">
+                  {exam.duration ? `${exam.duration} minutes` : 'No time limit'}
+                </div>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
+                <h3 className="font-semibold text-blue-900 mb-2 flex items-center gap-2">
+                  <Clock className="w-4 h-4" />
+                  Test Mode
+                </h3>
+                <ul className="text-sm text-blue-800 space-y-1">
+                  <li>• Timed exam — the timer starts when you begin</li>
+                  <li>• You can navigate between questions using Previous/Next</li>
+                  <li>• Review and change your answers before submitting</li>
+                  <li>• Results are shown immediately after submission</li>
+                </ul>
+              </div>
+
+              {fullscreenDenied && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-amber-800 mb-1">Full-screen mode unavailable</p>
+                    <p className="text-sm text-amber-700">
+                      Your browser blocked the full-screen request (or it is unsupported). The exam will
+                      proceed normally — to enter full-screen manually, press{' '}
+                      <kbd className="px-1.5 py-0.5 bg-amber-100 rounded text-xs font-mono">F11</kbd>
+                      {' '}or use your browser's full-screen option.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                <Link
+                  href="/student/exam"
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg transition text-center"
+                >
+                  Cancel
+                </Link>
+                <button
+                  ref={startButtonRef}
+                  onClick={handleStartTest}
+                  className="flex-1 py-4 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition text-lg"
+                >
+                  Start Test
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+      </StudentLayout>
+    );
+  }
+
+  const examBody = (
+    <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h1 className="text-2xl font-bold">{exam.name}</h1>
+                <p className="text-gray-600">Test Mode</p>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-gray-500" />
+                  <span className="font-mono font-bold text-lg">{formatTime(timeRemaining)}</span>
+                </div>
+                {isFullscreen && (
+                  <button
+                    onClick={handleExitFullscreen}
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition"
+                    title="Exit full screen"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Exit Full Screen</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex justify-between">
+                <span>Time: {formatTime(timeRemaining)}</span>
+                <span>{Math.round(progress)}% Complete</span>
+            </div>
+          </div>
         {/* Backend access banner — the API capped this attempt's questions
             (Premium preview) and told us via limit_info; we only render it. */}
         {limitInfo?.has_limit && (
@@ -372,9 +498,33 @@ const TestMode: React.FC = () => {
             </button>
           </div>
         )}
+        {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(`/student/exams`)} onSubmitted={() => router.push(`/student/exams`)} />}
       </div>
-      {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(`/student/exams`)} onSubmitted={() => router.push(`/student/exams`)} />}
-    </StudentLayout>
+    );
+
+  // When the exam has started, render without StudentLayout (no navbar/footer
+  // chrome) so the layout is suitable for full-screen focus. The fullscreen
+  // container fills the viewport when in full-screen mode; otherwise it falls
+  // back to the full viewport height so no site chrome leaks through.
+  return (
+    <div
+      ref={examContainerRef}
+      className={`relative ${isFullscreen ? 'h-dvh w-dvw overflow-y-auto' : 'min-h-screen'} bg-gray-50`}
+    >
+      {isFullscreen && (
+        <style jsx global>{`
+          html:fullscreen,
+          body:fullscreen,
+          :global(html.fullscreen) body {
+            overflow: hidden;
+          }
+          :global(:root:fullscreen) {
+            background: #f9fafb;
+          }
+        `}</style>
+      )}
+      {examBody}
+    </div>
   );
 };
 export default TestMode;

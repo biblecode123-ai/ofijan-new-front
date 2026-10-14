@@ -87,6 +87,16 @@ const nextConfig: NextConfig = {
         hostname: "2019api.ofijan.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "upload.wikimedia.org",
+        pathname: "/**",
+      },
     ],
   },
   experimental: {

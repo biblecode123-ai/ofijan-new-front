@@ -1228,7 +1228,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
             <div>
-              {isStudent && questionStats && questionStats.success_rate !== undefined && (
+              {isStudent && isStudyMode && questionStats && questionStats.success_rate !== undefined && (
                 <div className="flex items-center gap-2 mb-3 flex-wrap text-xs">
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold ${
                     questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
@@ -1341,13 +1341,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="mt-6 flex gap-3">
-                    <button
-                      onClick={handleSubmitAnswer}
-                      disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
-                      className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
-                    >
-                      {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
-                    </button>
+                    {isStudyMode && (
+                      <button
+                        onClick={handleSubmitAnswer}
+                        disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
+                        className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
+                      >
+                        {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
+                      </button>
+                    )}
                     {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
                       <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                         {currentFeedback.correct ? 'Correct' : 'Incorrect'}

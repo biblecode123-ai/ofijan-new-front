@@ -14,7 +14,7 @@ export default function UniversityCard({ university }: UniversityCardProps) {
   const rating = university.average_rating || 0;
   const reviewCount = university.total_reviews || 0;
   const uniName = university.name || 'University';
-  const detailUrl = `/student/universities/${university.id}`;
+  const detailUrl = university.id ? `/student/universities/${university.id}` : '#';
 
   return (
     <Link
@@ -23,7 +23,7 @@ export default function UniversityCard({ university }: UniversityCardProps) {
     >
       {/* Cover Image */}
       <div className="relative h-40 bg-gradient-to-br from-[#594fb6]/10 to-[#7c6fd4]/10 overflow-hidden">
-        {university.cover_image ? (
+        {university.cover_image && typeof university.cover_image === 'string' && university.cover_image.trim() !== '' ? (
           <Image
             src={university.cover_image}
             alt={uniName}
@@ -40,18 +40,18 @@ export default function UniversityCard({ university }: UniversityCardProps) {
           <span
             className={cn(
               'px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-sm',
-              university.institution_type === 'public'
-                ? 'bg-blue-500/90 text-white'
-                : 'bg-emerald-500/90 text-white'
+              university.institution_type === 'private'
+                ? 'bg-emerald-500/90 text-white'
+                : 'bg-blue-500/90 text-white'
             )}
           >
-            {university.institution_type === 'public' ? 'Public' : 'Private'}
+            {university.institution_type === 'private' ? 'Private' : 'Public'}
           </span>
         </div>
         {/* Logo */}
         <div className="absolute -bottom-6 left-4">
           <div className="w-14 h-14 rounded-xl bg-white shadow-lg border-2 border-white overflow-hidden flex items-center justify-center">
-            {university.logo ? (
+            {university.logo && typeof university.logo === 'string' && university.logo.trim() !== '' ? (
               <Image
                 src={university.logo}
                 alt={`${uniName} logo`}
@@ -93,7 +93,7 @@ export default function UniversityCard({ university }: UniversityCardProps) {
                 key={star}
                 className={cn(
                   'w-4 h-4',
-                  star <= Math.round(rating)
+                  star <= Math.round(rating || 0)
                     ? 'fill-yellow-400 text-yellow-400'
                     : 'fill-gray-200 text-gray-200'
                 )}
@@ -101,20 +101,20 @@ export default function UniversityCard({ university }: UniversityCardProps) {
             ))}
           </div>
           <span className="text-sm font-semibold text-gray-700">
-            {rating > 0 ? rating.toFixed(1) : 'N/A'}
+            {(rating && rating > 0) ? rating.toFixed(1) : 'N/A'}
           </span>
           <span className="text-xs text-gray-400">({reviewCount})</span>
         </div>
 
         {/* Stats */}
         <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
-          {university.distance_from_addis !== undefined && (
+          {(university.distance_from_addis != null && university.distance_from_addis !== 0) && (
             <div className="flex items-center gap-1 text-xs text-gray-500">
               <MapPin className="w-3 h-3" />
               <span>{university.distance_from_addis} km</span>
             </div>
           )}
-          {university.campuses_count !== undefined && (
+          {(university.campuses_count != null && university.campuses_count > 0) && (
             <div className="flex items-center gap-1 text-xs text-gray-500">
               <Building2 className="w-3 h-3" />
               <span>{university.campuses_count} campus{university.campuses_count !== 1 ? 'es' : ''}</span>
