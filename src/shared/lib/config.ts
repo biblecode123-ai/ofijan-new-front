@@ -51,3 +51,9 @@ export const API_BASE_URL_WITH_VERSION = `${API_BASE_URL}/${API_VERSION}`;
 // Backend origin for OAuth redirects and storage URLs. Never includes /api —
 // consumers append it themselves (see googleAuth.ts, RegisterPage.tsx).
 export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFAULT_API_ORIGIN);
+
+// Google Analytics ID
+export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971';
+
+// Google AdSense Client ID
+export const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444';

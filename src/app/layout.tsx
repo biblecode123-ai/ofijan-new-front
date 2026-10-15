@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { API_ORIGIN } from "@shared/lib/config";
+import { API_ORIGIN, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
 import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
 
 // Display face carries the scholastic personality (headings only);
@@ -40,6 +40,9 @@ export const metadata: Metadata = {
     "Ofijan",
   ],
   authors: [{ name: "Ofijan" }],
+  googleAdSense: {
+    publisherId: adsenseClientId,
+  },
   openGraph: {
     type: "website",
     title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
@@ -63,7 +66,9 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/images/olml.png",
+    apple: "/images/olml.png",
   },
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
