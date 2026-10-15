@@ -6,6 +6,10 @@ const bundleAnalyzer = withBundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
+  // Local dev can be reached through the machine's network IP (for example
+  // http://169.254.28.219:3000). Allow those hosts so Turbopack/HMR doesn't
+  // trip over cross-origin dev restrictions.
+  allowedDevOrigins: ["localhost", "127.0.0.1", "169.254.28.219"],
   // Hide the X-Powered-By: Next.js header (fingerprinting reduction).
   poweredByHeader: false,
   // Permanent redirects: the plural category routes duplicate the canonical
@@ -40,7 +44,8 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Blogs and Dashboard
     { source: "/ofijan_blogs", destination: "/blog", permanent: true },
     { source: "/dashboard", destination: "/student/dashboard", permanent: true },
-    { source: "/Login", destination: "/login", permanent: true },
+    // Intentionally omitted: "/Login" -> "/login" caused a self-redirect loop
+    // because redirects are effectively case-insensitive for the same route.
     { source: "/signup", destination: "/register", permanent: true },
     { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
     
@@ -57,9 +62,9 @@ const nextConfig: NextConfig = {
         {
           key: "Content-Security-Policy",
           value: process.env.NODE_ENV === 'production'
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https: blob:; frame-ancestors 'none';"
+            ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https: blob:; frame-ancestors 'none';"
             // Dev only: allow a local (http) Laravel API on 127.0.0.1/localhost.
-            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
+            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
         },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },

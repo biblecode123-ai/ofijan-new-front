@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
+import { Suspense } from "react";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { BACKEND_URL } from "@shared/lib/config";
+import { API_ORIGIN } from "@shared/lib/config";
+import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
 
 // Display face carries the scholastic personality (headings only);
 // Hanken Grotesk is the quiet, highly legible body/UI sans.
@@ -19,16 +22,16 @@ const hankenGrotesk = Hanken_Grotesk({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-
-// Backend origin for DNS-prefetch / preconnect hints — derived from the
-// centralized config so the hint stays correct if the API host moves.
-// Parsed defensively: a malformed env value must never crash the root layout.
-let API_ORIGIN = "https://2019api.ofijan.com";
-try {
-  API_ORIGIN = new URL(BACKEND_URL).origin;
-} catch {
-  /* keep the default origin */
-}
+const googleAnalyticsId = /^G-[A-Z0-9]+$/.test(
+  process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID ?? "",
+)
+  ? process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID
+  : undefined;
+const adsenseClientId = /^ca-pub-\d+$/.test(
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ?? "",
+)
+  ? process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID
+  : undefined;
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
@@ -89,6 +92,9 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={API_ORIGIN} />
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
+        {adsenseClientId ? (
+          <meta name="google-adsense-account" content={adsenseClientId} />
+        ) : null}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -112,8 +118,29 @@ export default function RootLayout({
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
+        {googleAnalyticsId ? (
+          <>
+            <Script id="google-analytics-init" strategy="beforeInteractive">
+              {`window.dataLayer = window.dataLayer || []; window.gtag = function(){window.dataLayer.push(arguments);}; window.gtag('js', new Date()); window.gtag('config', '${googleAnalyticsId}', { send_page_view: false });`}
+            </Script>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
+              strategy="afterInteractive"
+            />
+            <Suspense fallback={null}>
+              <AnalyticsPageViewTracker />
+            </Suspense>
+          </>
+        ) : null}
+        {adsenseClientId ? (
+          <Script
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+            crossOrigin="anonymous"
+            strategy="afterInteractive"
+          />
+        ) : null}
         <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );
-}
+}

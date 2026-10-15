@@ -788,7 +788,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
         </div>
       </div>
       <BackToTop targetRef={heroRef} />
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 }

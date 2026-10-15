@@ -2,6 +2,7 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
+import { API_ORIGIN } from "@shared/lib/config";
 
 type OptimizedImageProps = Omit<ImageProps, "src"> & {
   src: string;
@@ -47,7 +48,7 @@ export default function OptimizedImage({
       alt={alt}
       className={className}
       onError={() => setFailed(true)}
-      unoptimized={!src.includes("2019api.ofijan.com")}
+      unoptimized={!src.includes(API_ORIGIN)}
       {...props}
     />
   );
