@@ -122,13 +122,14 @@ test("fetch resolves missing counts and applies both gates", async () => {
       "exactly the missing ids go to /api/exam-counts",
     );
 
-    // Visibility gate drops the premium exam; count gate drops the micro-set;
-    // the unknown count (0 → 42) stays.
+    // Premium exams stay LISTED for every student (ExamCard locks them —
+    // see the visibility note in useDepartmentExams); the count gate drops
+    // the micro-set; the unknown count (0 → 42) stays.
     assert.deepEqual(
       view.gatedExams.map((e: any) => e.id),
-      ["1", "2"],
+      ["1", "2", "4"],
     );
-    assert.equal(view.totalQuestions, 20 + 42);
+    assert.equal(view.totalQuestions, 20 + 42 + 30);
     assert.deepEqual(
       view.yearGroups.map((g: any) => g.key),
       ["2016", "2017"],

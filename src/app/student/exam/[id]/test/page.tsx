@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List } from 'lucide-react';
+import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap, X } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
+import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
+import { useFullscreen } from '@shared/hooks/useFullscreen';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -17,7 +20,6 @@ interface Question {
   type: 'multiple_choice' | 'true_false' | 'essay' | 'matching';
   question: string;
   options?: string[];
-  /** Real question_option ids, aligned by index with `options`. */
   optionIds?: number[];
   correct_answer?: string;
   explanation?: string;
@@ -39,6 +41,8 @@ interface ExamAttempt {
   id: number;
   exam_id: number;
   start_time: string;
+  /** Server-side deadline — resume must count down from this, not reset. */
+  expires_at?: string | null;
   end_time?: string;
   score?: number;
   status: 'started' | 'completed' | 'expired';
@@ -56,101 +60,130 @@ const TestMode: React.FC = () => {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Exam requires a plan the user doesn't have — show the upgrade gate. */
   const [premiumLocked, setPremiumLocked] = useState(false);
+  /** Backend department gate (403 + error_code) — surfaced instead of a generic error. */
+  const [denial, setDenial] = useState<string | null>(null);
+  /** Daily free-attempt quota exhausted (403, no error_code) — a quota, not
+   *  a premium/department problem. */
+  const [dailyLimit, setDailyLimit] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
-  /** Guest question cap + real total from the backend limit_info payload. */
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
     total_questions?: number;
+    showing_questions?: number;
     has_limit?: boolean;
+    /** Backend lock reason: 'guest' budget or 'premium' preview (question 11+). */
+    lock?: 'guest' | 'premium' | null;
+    requires_auth?: boolean;
+    requires_upgrade?: boolean;
+    /** Authoritative backend wording for the lock. */
+    message?: string;
   } | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showQuestionMap, setShowQuestionMap] = useState(true);
+  // Department Premium eligibility — gates the daily-limit upgrade CTA.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
+
+  const examContainerRef = useRef<HTMLDivElement>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const { isFullscreen, isSupported, requestFullscreen, exitFullscreen } = useFullscreen(examContainerRef);
+  const [examStarted, setExamStarted] = useState(false);
+  const [fullscreenDenied, setFullscreenDenied] = useState(false);
 
   useEffect(() => {
     const initializeExam = async () => {
       try {
         setLoading(true);
-        
-        // Fetch exam details
         const examRes = await apiClient.student.getExam(examId);
         if (!examRes.data) {
-          // A plan-gated exam surfaces here as an error message from the
-          // (both-gated) detail endpoints — show the upgrade gate, not a
-          // generic failure.
-          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
+          if ((examRes as any).require_premium || /subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
             setPremiumLocked(true);
             return;
           }
-          setError('Exam not found');
+          // Surface the real failure (rate limit / offline / 5xx) instead of
+          // a misleading "Exam not found".
+          setError(String((examRes as any).error || 'This exam could not be loaded. It may have been removed.'));
           return;
         }
         
         const examData = examRes.data as Exam;
         setExam(examData);
         
-        // Start exam attempt (exam_id is required by the student route —
-        // without it the request 422s and pointlessly falls back to the
-        // public endpoint).
         const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'test' }) as any;
-        
+
+        if (attemptRes && attemptRes.success === false) {
+          const code = String(attemptRes.code || attemptRes.error?.code || '');
+          if (isAttemptLimitError(attemptRes.error) || isAttemptLimitError(attemptRes.message)) {
+            setDailyLimit(true);
+            return;
+          }
+          if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+            setDenial(code);
+            return;
+          }
+          if (code === 'INSUFFICIENT_ENTITLEMENT' || Number(attemptRes.status) === 403) {
+            setPremiumLocked(true);
+            return;
+          }
+          setError(attemptRes.message || 'Failed to start exam attempt');
+          return;
+        }
+
         if (attemptRes && attemptRes.attempt) {
-          setAttempt(attemptRes.attempt as ExamAttempt);
-          setTimeRemaining(examData.duration * 60); // Convert to seconds
-          
-          // Fetch questions
+          const resumed = attemptRes.attempt as ExamAttempt;
+          // Load questions BEFORE arming attempt+timer: an expired resume
+          // (remaining=0) auto-submits, which must not race an empty list.
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          
           if (questionsRes.data && questionsRes.data.length > 0) {
             setQuestions(questionsRes.data as Question[]);
             setLimitInfo((questionsRes as any)?.limit_info || null);
           } else {
-            setError('Failed to load exam questions');
-          }
-        } else {
-          const startErr = attemptRes?.error;
-          const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
-          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(startMsg)) {
-            setPremiumLocked(true);
+            // 200 but no questions — say so plainly instead of a generic failure.
+            setError('No questions were returned for this exam. Please try again in a moment.');
             return;
           }
+          setAttempt(resumed);
+          // Resume from the server deadline — resetting to the full duration
+          // handed expired/late attempts a fresh timer.
+          const expiresMs = resumed.expires_at ? new Date(resumed.expires_at).getTime() : NaN;
+          const remaining = Number.isFinite(expiresMs)
+            ? Math.max(0, Math.floor((expiresMs - Date.now()) / 1000))
+            : examData.duration * 60;
+          setTimeRemaining(remaining);
+        } else {
           setError('Failed to start exam attempt');
         }
-        
       } catch (error) {
-        // The start-attempt fallback throws the backend's raw message; a
-        // plan restriction must show the upgrade gate, never a crash screen.
-        const msg = (error as Error)?.message || '';
-        if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msg)) {
+        // The backend's 403 carries the exact reason (department/entitlement);
+        // a bare "Failed to initialize exam" told the student nothing.
+        const code = String((error as any)?.code || '');
+        if (isAttemptLimitError(error)) {
+          // Daily quota — before the generic 403 branch, which would
+          // mislabel it as a premium gate.
+          setDailyLimit(true);
+        } else if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+          setDenial(code);
+        } else if (code === 'INSUFFICIENT_ENTITLEMENT' || (error as any)?.status === 403) {
           setPremiumLocked(true);
-          return;
+        } else {
+          setError(String((error as any)?.message || 'Failed to initialize exam. Please try again.'));
         }
-        setError('Failed to initialize exam: ' + msg);
       } finally {
         setLoading(false);
       }
     };
-
-    if (examId) {
-      initializeExam();
-    }
+    if (examId) initializeExam();
   }, [examId]);
 
   useEffect(() => {
-    if (timeRemaining > 0 && attempt?.status === 'started') {
-      const timer = setTimeout(() => {
-        setTimeRemaining(prev => prev - 1);
-      }, 1000);
+    if (examStarted && timeRemaining > 0 && attempt?.status === 'started') {
+      const timer = setTimeout(() => setTimeRemaining(prev => prev - 1), 1000);
       return () => clearTimeout(timer);
-    } else if (timeRemaining === 0 && attempt) {
+    } else if (examStarted && timeRemaining === 0 && attempt) {
       handleSubmitExam();
     }
-  }, [timeRemaining, attempt]);
+  }, [timeRemaining, attempt, examStarted]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -158,32 +191,41 @@ const TestMode: React.FC = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  /**
+   * Enter Test Mode: request browser full-screen from the Start Test button
+   * click (a genuine user gesture browsers require), then begin the exam.
+   * If full-screen cannot be entered the exam still proceeds so students
+   * are never blocked from answering or submitting.
+   */
+  const handleStartTest = async () => {
+    setFullscreenDenied(false);
+    if (isSupported) {
+      const ok = await requestFullscreen();
+      if (!ok) {
+        setFullscreenDenied(true);
+      }
+    } else {
+      setFullscreenDenied(true);
+    }
+    setExamStarted(true);
+  };
+
   const handleAnswerSelect = (questionId: number, answer: string) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: answer
-    }));
+    setAnswers(prev => ({ ...prev, [questionId]: answer }));
   };
 
   const handleNextQuestion = () => {
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
-    }
+    if (currentQuestionIndex < questions.length - 1) setCurrentQuestionIndex(prev => prev + 1);
   };
 
   const handlePreviousQuestion = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
-    }
+    if (currentQuestionIndex > 0) setCurrentQuestionIndex(prev => prev - 1);
   };
 
-const handleSubmitExam = async () => {
+  const handleSubmitExam = async () => {
     if (!attempt || submitting) return;
-    
     try {
       setSubmitting(true);
-      
-      // Submit all answers — resolve the REAL option id (never an index)
       const answerData = questions.map((q) => {
         const answer = answers[q.id];
         const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
@@ -195,395 +237,294 @@ const handleSubmitExam = async () => {
           ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
         };
       });
-
       await apiClient.student.submitAnswers(attempt.id, answerData);
-
-      // Complete the exam — same id resolution for the final submission
       await apiClient.student.finishExamAttempt(attempt.id, {
-        answers: questions.map((q) => {
-          const answer = answers[q.id];
-          const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
-          const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
-          return {
-            question_id: q.id,
-            answer_text: answer,
-            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
-          };
-        }),
+        answers: answerData,
         time_taken: (exam?.duration || 0) * 60 - timeRemaining
       });
-
-      // Show feedback modal
       setShowFeedback(true);
       setSubmitting(false);
-      
-    } catch (error) {
+    } catch {
       setSubmitting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <StudentLayout>
-        <div className="flex justify-center items-center min-h-96">
-          <Loader />
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  if (premiumLocked) {
-    return (
-      <PremiumExamGate
-        examName={exam?.name}
-        isStudent
-        backHref="/student/exam"
-      />
-    );
-  }
-
-  if (error) {
-    return (
-      <StudentLayout>
-        <div className="text-center py-12">
-          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Exam Error</h2>
-          <p className="text-gray-600 mb-6">{error}</p>
-          <button 
-            onClick={() => router.push('/student/exam')}
-            className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-          >
-            Back to Exams
-          </button>
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  if (!exam || !attempt) {
-    return (
-      <StudentLayout>
-        <div className="text-center py-12">
-          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Exam Not Available</h2>
-          <p className="text-gray-600 mb-6">Unable to load the exam. Please try again.</p>
-          <button 
-            onClick={() => router.push('/student/exam')}
-            className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-          >
-            Back to Exams
-          </button>
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  const currentQuestion = questions[currentQuestionIndex];
-  // Guests are limited to the first `question_limit` questions (backend
-  // limit_info: "Showing 10 of 51 questions. Register to access all"). Show the
-  // real total and lock the rest.
-  const realTotalQuestions =
-    Number(limitInfo?.total_questions) > 0
-      ? Number(limitInfo?.total_questions)
-      : questions.length;
-  const guestQuestionLimit =
-    Number(limitInfo?.question_limit) > 0
-      ? Number(limitInfo?.question_limit)
-      : 10;
-  const isGuestLimited = realTotalQuestions > questions.length;
-  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
-
-  const answeredCount = Object.keys(answers).length;
-
-  return (
+  if (loading) return <StudentLayout><div className="flex justify-center items-center min-h-96"><Loader /></div></StudentLayout>;
+  if (denial) return (
     <StudentLayout>
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="flex gap-6">
-          {/* Main content area */}
-          <div className="flex-1 min-w-0">
-        {/* Exam Header */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">{exam.name}</h1>
-              <p className="text-gray-600">Test Mode</p>
-            </div>
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
-              timeRemaining < 300 ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
-            }`}>
-              <Clock className="w-5 h-5" />
-              <span className="font-mono font-semibold">{formatTime(timeRemaining)}</span>
-            </div>
-          </div>
-          
-          {/* Progress Bar */}
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div 
-              className="bg-primary h-2 rounded-full transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            ></div>
-          </div>
-          <div className="flex justify-between mt-2 text-sm text-gray-600">
-            <span>Question {currentQuestionIndex + 1} of {realTotalQuestions}</span>
-            <span>{Math.round(progress)}% Complete</span>
-          </div>
-        </div>
-
-        {/* Question */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <div className="mb-6">
-            <div className="flex items-start gap-3 mb-4">
-              <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-semibold">
-                {currentQuestionIndex + 1}
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  {currentQuestion?.question}
-                </h3>
-                <div className="flex items-center gap-3">
-                  <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
-                  <QuestionFeedbackButton questionId={currentQuestion.id} examAttemptId={attempt?.id} />
-                </div>
-              </div>
-            </div>
-
-            {/* Answer Options */}
-            {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
-              <div className="space-y-3 ml-11">
-                {currentQuestion.options.map((option, index) => (
-                  <label 
-                    key={index}
-                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                      answers[currentQuestion.id] === option.toString()
-                        ? 'border-primary bg-primary/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option}
-                      checked={answers[currentQuestion.id] === option.toString()}
-                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                      className="mr-3"
-                    />
-                    <span className="text-gray-900">{option}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {currentQuestion?.type === 'true_false' && (
-              <div className="space-y-3 ml-11">
-                {['true', 'false'].map((option) => (
-                  <label 
-                    key={option}
-                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all ${
-                      answers[currentQuestion.id] === option
-                        ? 'border-primary bg-primary/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option}
-                      checked={answers[currentQuestion.id] === option}
-                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                      className="mr-3"
-                    />
-                    <span className="text-gray-900 capitalize">{option}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {currentQuestion?.type === 'essay' && (
-              <div className="ml-11">
-                <textarea
-                  value={answers[currentQuestion.id] || ''}
-                  onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                  className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-primary focus:outline-none"
-                  rows={6}
-                  placeholder="Write your answer here..."
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <div className="flex items-center justify-between mt-6">
-          <button
-            onClick={handlePreviousQuestion}
-            disabled={currentQuestionIndex === 0}
-            className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Previous
-          </button>
-
-          <div className="flex gap-2 flex-wrap justify-center">
-            {Array.from({ length: realTotalQuestions }, (_, index) => {
-              const isLocked = isGuestLimited && index >= guestQuestionLimit;
-              return (
-                <button
-                  key={index}
-                  onClick={() => (isLocked ? setShowLoginModal(true) : setCurrentQuestionIndex(index))}
-                  title={isLocked ? "Locked - login to access all questions" : undefined}
-                  className={`w-10 h-10 rounded-lg font-medium transition-colors ${
-                    isLocked
-                      ? 'bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed'
-                      : index === currentQuestionIndex
-                      ? 'bg-primary text-white'
-                      : answers[index + 1]
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {index + 1}
-                  {isLocked && <Lock className="w-3 h-3 ml-0.5 inline" />}
-                </button>
-              );
-            })}
-          </div>
-
-          {currentQuestionIndex === questions.length - 1 ? (
-            <button
-              onClick={handleSubmitExam}
-              disabled={submitting}
-              className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-            >
-              {submitting ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Submitting...
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="w-5 h-5" />
-                  Submit Exam
-                </>
-              )}
-            </button>
-          ) : (
-            <button
-              onClick={handleNextQuestion}
-              className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              Next
-            </button>
-          )}
-        </div>
-          </div>{/* end main content */}
-
-          {/* Question Navigator Sidebar */}
-          <div className="hidden lg:block w-64 shrink-0">
-            <div className="bg-white rounded-xl shadow-sm p-4 sticky top-24">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-gray-700">Questions</h3>
-                <span className="text-xs text-gray-500">{answeredCount}/{questions.length}</span>
-              </div>
-
-              {/* Legend */}
-              <div className="flex gap-3 mb-3 text-xs text-gray-500">
-                <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-primary" /> Current</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-100 border border-green-300" /> Answered</span>
-                <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-gray-100 border border-gray-300" /> Empty</span>
-              </div>
-
-              <div className="grid grid-cols-5 gap-1.5">
-                {Array.from({ length: realTotalQuestions }, (_, index) => {
-                  const isLocked = isGuestLimited && index >= guestQuestionLimit;
-                  const isAnswered = answers[questions[index]?.id] !== undefined;
-                  return (
-                    <button
-                      key={index}
-                      onClick={() => (isLocked ? setShowLoginModal(true) : setCurrentQuestionIndex(index))}
-                      title={isLocked ? 'Locked' : `Q${index + 1}${isAnswered ? ' (answered)' : ''}`}
-                      className={`w-full aspect-square rounded-md text-xs font-medium transition-all ${
-                        isLocked
-                          ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                          : index === currentQuestionIndex
-                          ? 'bg-primary text-white ring-2 ring-primary/30'
-                          : isAnswered
-                          ? 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100'
-                          : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                      }`}
-                    >
-                      {index + 1}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Submit summary */}
-              <div className="mt-4 pt-3 border-t border-gray-100">
-                <div className="text-xs text-gray-500 mb-2">
-                  {answeredCount === questions.length ? (
-                    <span className="text-green-600 font-medium">All questions answered ✓</span>
-                  ) : (
-                    <span>{questions.length - answeredCount} unanswered</span>
-                  )}
-                </div>
-                <button
-                  onClick={handleSubmitExam}
-                  disabled={submitting || answeredCount === 0}
-                  className="w-full py-2 bg-green-600 text-white text-sm font-bold rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-                >
-                  <CheckCircle className="w-4 h-4" />
-                  Submit Exam
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>{/* end flex */}
-      </div>{/* end max-w-7xl */}
-
-      {/* Locked Question Modal - guests are capped at question_limit */}
-      {showLoginModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
-          <div className="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full relative z-10 text-center">
-            <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Lock className="w-7 h-7 text-primary" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-3">Login to get the rest of the questions!</h3>
-            <p className="text-gray-600 mb-6">
-              You're viewing {questions.length} of {realTotalQuestions} questions. Create a free account to unlock all of them.
-            </p>
-            <div className="flex gap-4 justify-center">
-              <Link href="/login" className="flex-1 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary/90">
-                Login Now
-              </Link>
-              <Link href="/register" className="flex-1 py-3 bg-gray-100 text-gray-700 font-bold rounded-lg transition hover:bg-gray-200">
-                Create Free Account
-              </Link>
-            </div>
-            <button
-              onClick={() => setShowLoginModal(false)}
-              className="mt-4 text-sm text-gray-500 hover:text-gray-700 font-medium"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showFeedback && (
-        <ExamFeedbackModal
-          examId={examId}
-          examTitle={exam?.name}
-          attemptId={attempt?.id}
-          onClose={() => router.push(`/student/exams`)}
-          onSubmitted={() => {
-            setFeedbackSubmitted(true);
-            setShowFeedback(false);
-            router.push(`/student/exams`);
-          }}
-        />
-      )}
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <GraduationCap className="mx-auto h-10 w-10 text-primary" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">
+          {denial === 'DEPARTMENT_MISMATCH' ? "Another department's exam" : 'Select your department'}
+        </h2>
+        <p className="mt-2 text-gray-600">
+          {denial === 'DEPARTMENT_MISMATCH'
+            ? 'This exam is for another department.'
+            : 'Select your department to continue.'}
+        </p>
+        <Link
+          href={denial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : '/student/exam'}
+          className="mt-6 inline-block px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition"
+        >
+          {denial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Back to Exams'}
+        </Link>
+      </div>
     </StudentLayout>
   );
-};
+  if (dailyLimit) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">Daily practice limit reached</h2>
+        <p className="mt-2 text-gray-600">
+          You have used all your free exam attempts for today — they reset tomorrow. Go Premium for unlimited attempts.
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          {premiumIneligible ? (
+            <p className="text-sm text-gray-600">
+              {premiumAvailability?.message ||
+                premiumUnavailableMessage(premiumAvailability?.min_questions)}
+            </p>
+          ) : (
+            <Link href="/student/premium" className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition">
+              Upgrade to Premium
+            </Link>
+          )}
+          <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
+            Back to Exams
+          </Link>
+        </div>
+      </div>
+    </StudentLayout>
+  );
+  if (premiumLocked) return <PremiumExamGate examName={exam?.name} isStudent backHref="/student/exam" />;
+  if (error) return (
+    <StudentLayout>
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
+        <h2 className="mt-3 text-xl font-bold text-gray-900">This exam could not be started</h2>
+        <p className="mt-2 text-gray-600">{error}</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition"
+          >
+            Try Again
+          </button>
+          <Link href="/student/exam" className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-xl transition">
+            Back to Exams
+          </Link>
+        </div>
+      </div>
+    </StudentLayout>
+  );
+  if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
 
+  const currentQuestion = questions[currentQuestionIndex];
+  const realTotalQuestions = Number(limitInfo?.total_questions) > 0 ? Number(limitInfo?.total_questions) : questions.length;
+  const guestQuestionLimit = Number(limitInfo?.question_limit) > 0 ? Number(limitInfo?.question_limit) : 10;
+  const isGuestLimited = realTotalQuestions > questions.length;
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+  const answeredCount = Object.keys(answers).length;
+
+  const handleExitFullscreen = async () => {
+    await exitFullscreen();
+  };
+
+  // ── Start Screen: request fullscreen before beginning the exam ──
+  if (!examStarted) {
+    return (
+      <StudentLayout>
+        <div className="flex flex-col bg-gray-50 flex-1 min-h-screen pt-16">
+          <div className="flex-1 flex items-center justify-center px-4 py-12">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 max-w-3xl w-full">
+              <h2 className="text-2xl font-bold text-center text-gray-900 mb-8">{exam.name}</h2>
+
+              <div className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden mb-8">
+                <div className="bg-gray-100 py-4 px-6 border-b border-gray-200 text-center font-semibold text-gray-700">
+                  Number of Questions
+                </div>
+                <div className="py-8 text-center text-3xl font-bold text-gray-900">
+                  {realTotalQuestions}
+                </div>
+              </div>
+
+              <div className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden mb-8">
+                <div className="bg-gray-100 py-4 px-6 border-b border-gray-200 text-center font-semibold text-gray-700">
+                  Duration
+                </div>
+                <div className="py-8 text-center text-3xl font-bold text-gray-900">
+                  {exam.duration ? `${exam.duration} minutes` : 'No time limit'}
+                </div>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
+                <h3 className="font-semibold text-blue-900 mb-2 flex items-center gap-2">
+                  <Clock className="w-4 h-4" />
+                  Test Mode
+                </h3>
+                <ul className="text-sm text-blue-800 space-y-1">
+                  <li>• Timed exam — the timer starts when you begin</li>
+                  <li>• You can navigate between questions using Previous/Next</li>
+                  <li>• Review and change your answers before submitting</li>
+                  <li>• Results are shown immediately after submission</li>
+                </ul>
+              </div>
+
+              {fullscreenDenied && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-amber-800 mb-1">Full-screen mode unavailable</p>
+                    <p className="text-sm text-amber-700">
+                      Your browser blocked the full-screen request (or it is unsupported). The exam will
+                      proceed normally — to enter full-screen manually, press{' '}
+                      <kbd className="px-1.5 py-0.5 bg-amber-100 rounded text-xs font-mono">F11</kbd>
+                      {' '}or use your browser's full-screen option.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                <Link
+                  href="/student/exam"
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg transition text-center"
+                >
+                  Cancel
+                </Link>
+                <button
+                  ref={startButtonRef}
+                  onClick={handleStartTest}
+                  className="flex-1 py-4 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition text-lg"
+                >
+                  Start Test
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </StudentLayout>
+    );
+  }
+
+  const examBody = (
+    <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h1 className="text-2xl font-bold">{exam.name}</h1>
+                <p className="text-gray-600">Test Mode</p>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-gray-500" />
+                  <span className="font-mono font-bold text-lg">{formatTime(timeRemaining)}</span>
+                </div>
+                {isFullscreen && (
+                  <button
+                    onClick={handleExitFullscreen}
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition"
+                    title="Exit full screen"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Exit Full Screen</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex justify-between">
+                <span>Time: {formatTime(timeRemaining)}</span>
+                <span>{Math.round(progress)}% Complete</span>
+            </div>
+          </div>
+        {/* Backend access banner — the API capped this attempt's questions
+            (Premium preview) and told us via limit_info; we only render it. */}
+        {limitInfo?.has_limit && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-start gap-3">
+            <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="flex-1 text-sm">
+              <p className="font-semibold text-amber-800">
+                Showing {limitInfo.showing_questions ?? questions.length} of {limitInfo.total_questions} questions
+                {limitInfo.lock === 'premium' ? ' — the rest are locked.' : ''}
+              </p>
+              <p className="text-amber-700 mt-1">
+                {limitInfo.message ||
+                  (limitInfo.lock === 'premium'
+                    ? 'Upgrade to Premium to access all questions.'
+                    : 'Register or log in to access all questions.')}
+              </p>
+            </div>
+            {limitInfo.lock === 'premium' && (
+              premiumIneligible ? (
+                <span className="text-xs text-amber-700 max-w-xs">
+                  {premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                </span>
+              ) : (
+                <Link href="/student/premium" className="shrink-0 px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition">
+                  Upgrade
+                </Link>
+              )
+            )}
+            {limitInfo.lock === 'guest' && (
+              <Link href="/login" className="shrink-0 px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition">
+                Login
+              </Link>
+            )}
+          </div>
+        )}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <h3 className="text-lg font-semibold mb-4">{currentQuestion?.question}</h3>
+          <div className="space-y-3">
+              {currentQuestion?.options?.map((option, index) => (
+                <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
+                  <input type="radio" checked={answers[currentQuestion.id] === option.toString()} onChange={() => handleAnswerSelect(currentQuestion.id, option.toString())} className="mr-3" />
+                  <span>{option}</span>
+                </label>
+              ))}
+          </div>
+        </div>
+        <div className="flex justify-between items-center">
+            <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
+            <button onClick={handleNextQuestion} disabled={currentQuestionIndex === questions.length - 1} className="px-6 py-3 bg-primary text-white rounded-lg disabled:opacity-50">
+                Next
+            </button>
+        </div>
+        {currentQuestionIndex === questions.length - 1 && (
+          <div className="mt-6 text-center">
+            <button onClick={handleSubmitExam} disabled={submitting} className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition disabled:opacity-50">
+              {submitting ? 'Submitting...' : 'Submit Exam'}
+            </button>
+          </div>
+        )}
+        {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(`/student/exams`)} onSubmitted={() => router.push(`/student/exams`)} />}
+      </div>
+    );
+
+  // When the exam has started, render without StudentLayout (no navbar/footer
+  // chrome) so the layout is suitable for full-screen focus. The fullscreen
+  // container fills the viewport when in full-screen mode; otherwise it falls
+  // back to the full viewport height so no site chrome leaks through.
+  return (
+    <div
+      ref={examContainerRef}
+      className={`relative ${isFullscreen ? 'h-dvh w-dvw overflow-y-auto' : 'min-h-screen'} bg-gray-50`}
+    >
+      {isFullscreen && (
+        <style jsx global>{`
+          html:fullscreen,
+          body:fullscreen,
+          :global(html.fullscreen) body {
+            overflow: hidden;
+          }
+          :global(:root:fullscreen) {
+            background: #f9fafb;
+          }
+        `}</style>
+      )}
+      {examBody}
+    </div>
+  );
+};
 export default TestMode;

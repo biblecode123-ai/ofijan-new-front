@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Building2, BookOpen, ChevronRight, Search, ChevronLeft } from "lucide-react";
 import { useDepartments } from "@features/blueprint/hooks";
+import { hasDepartmentBlueprint } from "@features/blueprint/constants";
 import { examCategoryName, EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 
@@ -26,27 +27,34 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
     [examCategories],
   );
 
+  // Guarantee strictly departments that have official blueprints
+  const blueprintDepts = useMemo(() => {
+    return departments.filter(
+      (d: any) => (d.blueprints_count != null && Number(d.blueprints_count) > 0) || hasDepartmentBlueprint(d.id),
+    );
+  }, [departments]);
+
   const availableCats = useMemo(() => {
     const set = new Set<number>();
-    departments.forEach((d: any) => {
+    blueprintDepts.forEach((d: any) => {
       if (d.exam_category_id != null) set.add(d.exam_category_id);
     });
     return Array.from(set).sort((a, b) => (EXAM_CATEGORY_NAMES[a] || "").localeCompare(EXAM_CATEGORY_NAMES[b] || ""));
-  }, [departments]);
+  }, [blueprintDepts]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<number, number>();
-    departments.forEach((d: any) => {
+    blueprintDepts.forEach((d: any) => {
       if (d.exam_category_id != null) {
         counts.set(d.exam_category_id, (counts.get(d.exam_category_id) || 0) + 1);
       }
     });
     return counts;
-  }, [departments]);
+  }, [blueprintDepts]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return departments
+    return blueprintDepts
       .filter((d: any) => catFilter === "all" || d.exam_category_id === catFilter)
       .filter((d: any) => {
         if (!q) return true;
@@ -57,7 +65,7 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
           .includes(q);
       })
       .sort((a: any, b: any) => (a.name || "").localeCompare(b.name || ""));
-  }, [departments, query, catFilter]);
+  }, [blueprintDepts, query, catFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / DEPTS_PER_PAGE));
   const safePage = Math.min(page, totalPages);

@@ -173,10 +173,7 @@ export function useDepartmentExams(
   }, [id]);
 
   // ── Derived: visibility gate ────────────────────────────────────────
-  const visibleExams = useMemo(
-    () => (isPlanHolder ? exams : exams.filter((e) => !e.gated)),
-    [exams, isPlanHolder],
-  );
+  const visibleExams = useMemo(() => exams, [exams]);
 
   // ── Derived: question-count gate (hide micro-sets) ──────────────────
   const gatedExams = useMemo(
@@ -266,3 +263,4 @@ export function useDepartmentExams(
     totalQuestions,
   };
 }
+

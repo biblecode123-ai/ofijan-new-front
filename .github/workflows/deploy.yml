@@ -1,0 +1,130 @@
+name: Deploy Ofijan Frontend
+
+"on":
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Prepare deployment package
+        run: |
+          set -e
+
+          rm -rf deploy
+          mkdir -p deploy
+
+          cp -r .next deploy/.next
+          cp -r public deploy/public
+          cp package.json deploy/package.json
+          cp package-lock.json deploy/package-lock.json
+          cp server.js deploy/server.js
+
+          npm ci --omit=dev --prefix deploy
+
+          tar -czf ofijan-frontend-deploy.tar.gz -C deploy .
+
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ofijan-frontend-deployment
+          path: ofijan-frontend-deploy.tar.gz
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download deployment package
+        uses: actions/download-artifact@v4
+        with:
+          name: ofijan-frontend-deployment
+
+      - name: Deploy to cPanel
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -e
+
+          mkdir -p ~/.ssh
+
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          scp \
+            -i ~/.ssh/deploy_key \
+            -P "$DEPLOY_PORT" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=no \
+            ofijan-frontend-deploy.tar.gz \
+            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/ofijan-frontend-deploy.tar.gz"
+
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "$DEPLOY_PORT" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=no \
+            "$DEPLOY_USER@$DEPLOY_HOST" << 'EOF'
+
+            set -e
+
+            APP="/home/ofijancom/ofijan-new-front"
+            TMP="/tmp/ofijan-frontend-deploy.tar.gz"
+            BACKUP="/tmp/ofijan-env.local.backup"
+
+            echo "Starting Ofijan frontend deployment..."
+
+            cd "$APP"
+
+            echo "Backing up production environment..."
+            cp .env.local "$BACKUP"
+
+            echo "Removing old deployment files..."
+            rm -rf .next
+            rm -rf public
+            rm -rf node_modules
+            rm -f server.js
+            rm -f package.json
+            rm -f package-lock.json
+
+            echo "Extracting new deployment..."
+            tar -xzf "$TMP" -C "$APP"
+
+            echo "Restoring production environment..."
+            cp "$BACKUP" .env.local
+
+            echo "Restarting Node.js application..."
+            mkdir -p tmp
+            touch tmp/restart.txt
+
+            rm -f "$TMP"
+            rm -f "$BACKUP"
+
+            echo "Deployment completed successfully."
+
+          EOF

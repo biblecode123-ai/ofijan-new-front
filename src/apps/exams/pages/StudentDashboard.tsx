@@ -12,6 +12,9 @@ import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import SearchBar from '@shared/components/SearchBar';
 import { Skeleton } from '@shared/components/Skeleton';
 import { useAuth } from '@shared/contexts/AuthContext';
+import PersonalizedDashboard from './student/PersonalizedDashboard';
+import { RealExamModal } from '@shared/components/RealExamModal';
+import ProfileSetupBanner from '@shared/components/ProfileSetupBanner';
 
 const CATS_PER_PAGE = 9;
 const DEPTS_PER_PAGE = 12;
@@ -24,24 +27,25 @@ export default function StudentDashboard() {
   const [catPage, setCatPage] = useState(1);
   const [deptPage, setDeptPage] = useState(1);
   const [stats, setStats] = useState({ examsTaken: 0, averageScore: 0, quizzesCompleted: 0 });
+  const [personalizedData, setPersonalizedData] = useState<any>(null);
   // Holds the pills on a shimmer until the performance overviews land, so
   // authed users never see the zeros that precede the real numbers.
   const [statsLoaded, setStatsLoaded] = useState(false);
 
   const { user } = useAuth();
 
+  const [attempts, setAttempts] = useState<any[]>([]);
+  const [selectedRealExam, setSelectedRealExam] = useState<any>(null);
+
   const fetch = async () => {
     try {
-      const [catRes, deptRes, examRes, overviewRes, quizRes] = await Promise.allSettled([
+      const [catRes, deptRes, examRes] = await Promise.allSettled([
         examCategoriesStore.load(),
         departmentsStore.load(),
         apiClient.exam.listPublic(1),
-        apiClient.student.getPerformanceOverview(),
-        apiClient.student.getPerformanceOverview('quiz'),
       ]);
 
       if (catRes.status === 'fulfilled') {
-        // Visibility policy lives once in the shared categories module.
         setCategories(catRes.value.filter((c) => isStudentFacingCategory(c.slug || c.name)));
       }
 
@@ -53,37 +57,52 @@ export default function StudentDashboard() {
         setFeaturedExams((examRes.value.data || []).slice(0, 8));
       }
 
-      // Personal stats — guests get a {success:false} stub from the client,
-      // and the authed endpoint aggregates the signed-in user's attempts.
-      if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.overview) {
-        const overview = overviewRes.value.data.overview;
-        setStats((s) => ({
-          ...s,
-          examsTaken: overview.total_attempts || 0,
-          averageScore: overview.overall_accuracy || 0,
-        }));
-      }
-      // Quizzes are counted scoped to quiz categories — the unscoped
-      // total_attempts counts every exam attempt, not just quizzes.
-      if (quizRes.status === 'fulfilled' && quizRes.value?.data?.overview) {
-        setStats((s) => ({
-          ...s,
-          quizzesCompleted: quizRes.value.data.overview.total_attempts || 0,
-        }));
+      if (user) {
+        const [overviewRes, quizRes, personalRes, attemptsRes] = await Promise.allSettled([
+          apiClient.student.getPerformanceOverview(),
+          apiClient.student.getPerformanceOverview('quiz'),
+          apiClient.student.getFullDashboard(),
+          apiClient.student.getExamAttempts(),
+        ]);
+
+        if (attemptsRes.status === 'fulfilled') {
+          setAttempts(attemptsRes.value.data || []);
+        }
+
+        if (personalRes.status === 'fulfilled') {
+          setPersonalizedData(personalRes.value);
+        }
+
+        if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.overview) {
+          const overview = overviewRes.value.data.overview;
+          setStats((s) => ({
+            ...s,
+            examsTaken: overview.total_attempts || 0,
+            averageScore: overview.overall_accuracy || 0,
+          }));
+        }
+        if (quizRes.status === 'fulfilled' && quizRes.value?.data?.overview) {
+          setStats((s) => ({
+            ...s,
+            quizzesCompleted: quizRes.value.data.overview.total_attempts || 0,
+          }));
+        }
       }
     } catch (e) {
       console.warn('Dashboard fetch error:', e);
     } finally {
       setLoading(false);
-      // One flip, not per-stat: the two overview responses arrive together
-      // via Promise.allSettled, so there is nothing to gain from finer grain.
       setStatsLoaded(true);
     }
   };
 
+  const hasAttempted = (examId: number) => {
+    return attempts.some(a => a.exam_id === examId && a.status !== 'abandoned');
+  };
+
   useEffect(() => {
     fetch();
-  }, []);
+  }, [user]);
 
   const totalExams = categories.reduce((s: number, c: any) => s + Number(c.exam_count || c.exams_count || 0), 0);
   const totalQuestions = categories.reduce((s: number, c: any) => s + Number(c.total_questions || c.questions_count || 0), 0);
@@ -178,6 +197,13 @@ export default function StudentDashboard() {
         </section>
 
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 max-w-7xl mx-auto">
+          {/* Nudge if profile incomplete */}
+          <ProfileSetupBanner />
+
+          {/* Personalized Section */}
+          {user && personalizedData && (
+            <PersonalizedDashboard data={personalizedData} user={user} />
+          )}
 
           {/* Personal stats — only rendered for signed-in students. Pills keep
               the row's exact height; only the number slot shimmers. */}
@@ -385,9 +411,25 @@ export default function StudentDashboard() {
                       <span>{exam.totalQuestions || exam.questions_count || 0} questions</span>
                       {Boolean(exam.duration) && <span>· {exam.duration} min</span>}
                     </div>
-                    <span className="mt-auto w-full py-2 rounded-lg border border-line text-ink text-sm font-semibold text-center group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors">
-                      Start exam
+                  {hasAttempted(exam.id) ? (
+                    <span className="mt-auto w-full py-2 rounded-lg border border-line bg-mist text-ink-soft text-sm font-semibold text-center cursor-not-allowed">
+                      Attempted
                     </span>
+                  ) : (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (exam.category?.slug === 'real-exam') {
+                          setSelectedRealExam(exam);
+                        } else {
+                          window.location.href = `/student/exam/${exam.id}/select-mode`;
+                        }
+                      }}
+                      className="mt-auto w-full py-2 rounded-lg border border-line text-ink text-sm font-semibold text-center group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors"
+                    >
+                      Start exam
+                    </button>
+                  )}
                   </Link>
                 ))}
               </div>
@@ -395,6 +437,20 @@ export default function StudentDashboard() {
           )}
         </div>
       </div>
+      {selectedRealExam && (
+        <RealExamModal
+          exam={selectedRealExam}
+          onClose={() => setSelectedRealExam(null)}
+          onStart={async (password) => {
+            const res = await apiClient.student.startExamAttempt(selectedRealExam.id, { password });
+            if (res.success) {
+              window.location.href = `/student/real-exam/${res.attempt.id}`;
+            } else {
+              alert(res.message || 'Failed to start exam');
+            }
+          }}
+        />
+      )}
     </StudentLayout>
   );
 }

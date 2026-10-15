@@ -37,6 +37,7 @@ interface ExamAttempt {
   id: number;
   exam_id: number;
   start_time: string;
+  expires_at?: string | null;
   end_time?: string;
   score?: number;
   status: 'started' | 'completed' | 'expired';
@@ -81,7 +82,7 @@ const RealExamMode: React.FC = () => {
           // A plan-gated exam surfaces here as an error message from the
           // (both-gated) detail endpoints — show the upgrade gate, not a
           // silent redirect.
-          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
+          if ((examRes as any).require_premium || /subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(String(examRes.error))) {
             setPremiumLocked(true);
             return;
           }
@@ -97,13 +98,24 @@ const RealExamMode: React.FC = () => {
         // endpoint, where the 403 would arrive unstructured).
         const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'real-mode' as any }) as any;
         if (attemptRes && attemptRes.attempt) {
-          setAttempt(attemptRes.attempt as ExamAttempt);
-          setTimeRemaining(examData.duration * 60); // Convert to seconds
-          
-          // Fetch questions
+          const resumed = attemptRes.attempt as ExamAttempt;
+          // On resume the server's expires_at is authoritative — resetting to
+          // a full duration*60 hands back every second already spent, and an
+          // expired attempt would restart with a whole fresh timer.
+          const expiresAt = Date.parse(String(resumed.expires_at ?? ''));
+          const remaining = Number.isNaN(expiresAt)
+            ? examData.duration * 60
+            : Math.min(examData.duration * 60,
+                Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)));
+
+          // Fetch questions first: the timer effect auto-submits when
+          // timeRemaining hits 0, which must not race an empty question list.
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           setQuestions(questionsRes.data as Question[]);
           setLimitInfo((questionsRes as any)?.limit_info || null);
+
+          setAttempt(resumed);
+          setTimeRemaining(remaining);
         } else {
           const startErr = attemptRes?.error;
           const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
@@ -143,8 +155,10 @@ const RealExamMode: React.FC = () => {
       handleSubmitExam();
     }
 
-    // Show warning when time is running out
-    if (timeRemaining < 300 && !warningShown) { // Less than 5 minutes
+    // Show warning when time is running out. Guard on `attempt` +
+    // `timeRemaining > 0`: timeRemaining boots at 0, so without the guard the
+    // "less than 5 minutes" banner fired on mount and stuck around forever.
+    if (attempt && timeRemaining > 0 && timeRemaining < 300 && !warningShown) {
       setWarningShown(true);
     }
   }, [timeRemaining, attempt, warningShown]);

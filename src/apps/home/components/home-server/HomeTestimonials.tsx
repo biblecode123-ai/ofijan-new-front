@@ -1,5 +1,6 @@
 import type { HomeTestimonial } from "../../lib/homeTypes";
 import { Quote } from "lucide-react";
+import ShareStoryButton from "../ShareStoryButton";
 
 /**
  * "What Our Students Say" — testimonials published by the backend
@@ -34,48 +35,48 @@ export default function HomeTestimonials({ testimonials }: { testimonials: HomeT
             No student stories have been published yet. Be the first — your
             experience could help the next student prepare.
           </p>
-          <a
-            href="/student/testimony"
-            className="inline-flex items-center px-6 py-2.5 bg-primary text-white rounded-lg font-semibold text-sm hover:bg-primary-dark transition-colors"
-          >
-            Share your story
-          </a>
+          <ShareStoryButton text="Share your story" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-          {testimonials.map((testimonial) => (
-            <figure
-              key={testimonial.id}
-              className="rounded-xl p-5 border border-line bg-mist/60 flex flex-col shadow-sm hover:shadow-md hover:shadow-primary/6 transition-all duration-200"
-            >
-              <div className="flex items-center gap-0.5 mb-3" aria-label={`Rated ${testimonial.rating} out of 5`}>
-                {Array.from({ length: 5 }, (_, i) => (
-                  <span
-                    key={i}
-                    className={i < testimonial.rating ? "text-gold" : "text-line"}
-                    aria-hidden="true"
-                  >
-                    ★
-                  </span>
-                ))}
-              </div>
-              <blockquote className="text-ink text-sm leading-relaxed flex-1">
-                &ldquo;{testimonial.testimony}&rdquo;
-              </blockquote>
-              <figcaption className="flex items-center gap-3 mt-4 pt-4 border-t border-line">
-                <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
-                  <span className="text-primary font-bold text-sm" aria-hidden="true">
-                    {testimonial.studentName.charAt(0).toUpperCase()}
-                  </span>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            {testimonials.map((testimonial) => (
+              <figure
+                key={testimonial.id}
+                className="rounded-xl p-5 border border-line bg-mist/60 flex flex-col shadow-sm hover:shadow-md hover:shadow-primary/6 transition-all duration-200"
+              >
+                <div className="flex items-center gap-0.5 mb-3" aria-label={`Rated ${testimonial.rating} out of 5`}>
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <span
+                      key={i}
+                      className={i < testimonial.rating ? "text-gold" : "text-line"}
+                      aria-hidden="true"
+                    >
+                      ★
+                    </span>
+                  ))}
                 </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink text-sm truncate">{testimonial.studentName}</p>
-                  <p className="text-ink-soft text-xs truncate">{testimonial.title}</p>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+                <blockquote className="text-ink text-sm leading-relaxed flex-1">
+                  &ldquo;{testimonial.testimony}&rdquo;
+                </blockquote>
+                <figcaption className="flex items-center gap-3 mt-4 pt-4 border-t border-line">
+                  <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
+                    <span className="text-primary font-bold text-sm" aria-hidden="true">
+                      {testimonial.studentName.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink text-sm truncate">{testimonial.studentName}</p>
+                    <p className="text-ink-soft text-xs truncate">{testimonial.title}</p>
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="mt-8 text-center pt-4 border-t border-line/60 flex justify-center">
+            <ShareStoryButton variant="outline" text="Share your experience" />
+          </div>
+        </>
       )}
     </div>
   );

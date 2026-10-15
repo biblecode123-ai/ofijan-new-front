@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_BASE_URL } from '@shared/lib/config';
+import { KNOWN_BLUEPRINT_DEPARTMENT_IDS } from '@features/blueprint/constants';
 
 const BASE_URL = API_BASE_URL;
 
@@ -56,6 +57,13 @@ function slimDepartment(raw: any): Record<string, unknown> | null {
     exams_count: raw.exams_count ?? (exams ? exams.length : undefined),
     questions_count: raw.questions_count ?? null,
     materials_count: raw.materials_count ?? null,
+    blueprints_count: raw.blueprints_count != null ? Number(raw.blueprints_count) : (KNOWN_BLUEPRINT_DEPARTMENT_IDS.has(Number(raw.id)) ? 1 : 0),
+    // Premium-ready decoration (backend dept-list): available-question pool
+    // for the department + the configured threshold + the eligibility flag.
+    // Absent on endpoints that don't decorate (optional fields, not nulls).
+    ...(raw.premium_available_questions != null ? { premium_available_questions: raw.premium_available_questions } : {}),
+    ...(raw.premium_min_questions != null ? { premium_min_questions: raw.premium_min_questions } : {}),
+    ...(typeof raw.premium_eligible === 'boolean' ? { premium_eligible: raw.premium_eligible } : {}),
     ...(exams ? { exams } : {}),
   };
 }
@@ -194,6 +202,16 @@ export async function GET(request: NextRequest) {
         departments = departments.filter(
           (d: any) => (d.materials_count ?? 0) > 0,
         );
+      }
+
+      // Filter: only depts that have official blueprints
+      if (searchParams.get('has_blueprints') === '1') {
+        departments = departments.filter((d: any) => {
+          if (d.blueprints_count != null) {
+            return Number(d.blueprints_count) > 0;
+          }
+          return KNOWN_BLUEPRINT_DEPARTMENT_IDS.has(Number(d.id));
+        });
       }
 
       const perPageRaw = searchParams.get('per_page');

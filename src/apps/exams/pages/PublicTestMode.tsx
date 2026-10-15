@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -10,6 +10,11 @@ import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
+import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
+import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
+import { GraduationCap } from 'lucide-react';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -27,41 +32,35 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const basePath = isStudent ? "/student/exam" : "/exams";
 
   const { user } = useAuth();
+  // Department Premium eligibility — gates every upgrade CTA on this screen
+  // so an ineligible department never sees a live "Upgrade to Premium" button.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
 
   const params = useParams() as any;
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
-  const parseCorrectAnswerIndex = (rawAnswer: any, options: any[]): number => {
-    if (typeof rawAnswer === 'number' && Number.isInteger(rawAnswer)) {
-      return rawAnswer;
-    }
-
-    if (typeof rawAnswer === 'string') {
-      const normalized = rawAnswer.trim().toLowerCase();
-      if (/^\d+$/.test(normalized)) {
-        return Number(normalized);
-      }
-
-      const letterMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
-      const letterMatch = normalized.match(/option\s*([a-d])|^([a-d])$/);
-      if (letterMatch) {
-        return letterMap[letterMatch[1] || letterMatch[2]] ?? 0;
-      }
-
-      const optionIndex = options.findIndex((opt: any) => {
-        const text = typeof opt === 'string'
-          ? opt
-          : String(opt.option_text || opt.text || opt.label || opt.value || '');
-        return text.trim().toLowerCase() === normalized;
-      });
-
-      if (optionIndex >= 0) {
-        return optionIndex;
-      }
-    }
-
-    return 0;
+  /**
+   * The authenticated question payload (GET /exams/{id}/questions) strips the
+   * answer key — `is_correct` and `answer` are absent — so a signed-in student
+   * would otherwise see every question resolve to "option A" (index 0).
+   * Re-fetch the same public `?mode=study` mirror the guest flow relies on and
+   * merge the keys in BY QUESTION ID. The question list itself is never
+   * replaced (guest preview limits must not shrink a signed-in student's
+   * exam), and a failed merge simply leaves keys unknown — which the UI shows
+   * as "not available" rather than a wrong option A.
+   */
+  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number }[]) => {
+    if (!mapped.some((q) => q.correctAnswer < 0)) return;
+    const keysById = await fetchMirrorAnswerKeys(resolvedExamId);
+    if (keysById.size === 0) return;
+    setQuestions((prev) =>
+      prev.map((q) =>
+        q.correctAnswer < 0 && keysById.has(Number(q.id))
+          ? { ...q, correctAnswer: keysById.get(Number(q.id)) as number }
+          : q
+      )
+    );
   };
 
   const [exam, setExam] = useState<any>(null);
@@ -69,11 +68,28 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
+  /** Backend department gate (403 + error_code) — never a generic empty state. */
+  const [accessDenial, setAccessDenial] = useState<AccessDenial | null>(null);
+  /** 403 INSUFFICIENT_ENTITLEMENT straight from the questions endpoint. */
+  const [entitlementDenied, setEntitlementDenied] = useState(false);
+  /** Any other questions-fetch failure — shown instead of a misleading empty state. */
+  const [questionsError, setQuestionsError] = useState<string | null>(null);
+  /** Exam-detail fetch failure (5xx / network / rate limit). Without this, a
+   *  failed detail fetch left `exam` null and the empty state claimed "No
+   *  questions available for this exam yet." even when questions HAD loaded. */
+  const [examError, setExamError] = useState<string | null>(null);
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
     total_questions?: number;
+    showing_questions?: number;
     has_limit?: boolean;
+    /** Lock reason from the backend: 'guest' (10-question budget) or 'premium' (question 11+). */
+    lock?: 'guest' | 'premium' | null;
+    requires_auth?: boolean;
+    requires_upgrade?: boolean;
+    /** Authoritative backend wording for the lock. */
+    message?: string;
   } | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
 
@@ -91,6 +107,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  /** Backend said GUEST_LIMIT_REACHED (403) — the free 10-question budget is spent. */
+  const [guestLimitReached, setGuestLimitReached] = useState(false);
   const [questionStats, setQuestionStats] = useState<any>(null);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
@@ -98,6 +116,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [premiumLoading, setPremiumLoading] = useState(false);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [showAdModal, setShowAdModal] = useState(false);
+  /** Server-side grading state: the questions payload NEVER carries answer
+   *  keys, so study verdicts come from the per-answer endpoint and final
+   *  results from the attempt-result endpoint (null = not available). */
+  const [studyFeedback, setStudyFeedback] = useState<{ [key: number]: { correct: boolean; correctIndex: number; correct_answer?: string; explanation?: string } }>({});
+  const [serverResult, setServerResult] = useState<any>(null);
+  const [isSubmittingResult, setIsSubmittingResult] = useState(false);
 
   const QUESTION_LIMIT = 10;
   const LOGGED_IN_QUESTION_LIMIT = 100;
@@ -116,6 +140,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       try {
         setIsLoading(true);
         setExamMissing(false);
+        setAccessDenial(null);
+        setEntitlementDenied(false);
+        setGuestLimitReached(false);
+        setLimitExceeded(false);
+        setQuestionsError(null);
+        setExamError(null);
 
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
@@ -127,6 +157,20 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         if (examRes.status === 'rejected' && (examRes.reason as any)?.status === 404) {
           setExamMissing(true);
+        }
+        if (examRes.status === 'rejected') {
+          // The public detail endpoint is entitlement-gated for premium
+          // audiences — surface that instead of an empty "no questions" state.
+          const examErr = (examRes as PromiseRejectedResult).reason as any;
+          if (examErr?.code === 'INSUFFICIENT_ENTITLEMENT' || examErr?.status === 403) {
+            setEntitlementDenied(true);
+          } else if (examErr?.status === 401) {
+            setAuthRequired(true);
+          } else {
+            // 429 / 5xx / network — the old silent fall-through made the empty
+            // state blame the question bank instead of the failed request.
+            setExamError(String(examErr?.message || 'Could not load this exam right now. Please try again.'));
+          }
         }
         if (examRes.status === 'fulfilled') {
           const examData = (examRes.value as any)?.exam || (examRes.value as any)?.data || examRes.value;
@@ -149,33 +193,24 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
         if (questionsRes.status === 'fulfilled') {
           const qValue = questionsRes.value as any;
+          // Carry the guest preview limit through every possible envelope shape.
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
-          const questionsData = qValue?.questions || qValue?.data || (Array.isArray(qValue) ? qValue : []);
+          // Use the shared helper to safely unwrap questions from any backend
+          // response shape (public mirror, unversioned, v1 authenticated, etc.).
+          const questionsData = extractQuestionsArray(qValue);
 
-          if (Array.isArray(questionsData)) {
+          if (Array.isArray(questionsData) && questionsData.length > 0) {
             const mappedQuestions = questionsData.map((qItem: any, index: number) => {
               const q = qItem.question || qItem;
               const rawOptions = q.options || qItem.options || [];
-              let correctIndex = -1;
-              if (Array.isArray(rawOptions)) {
-                correctIndex = rawOptions.findIndex((opt: any) => {
-                  if (!opt || typeof opt !== 'object') return false;
-                  return opt.is_correct === true || 
-                         opt.is_correct === 1 || 
-                         opt.is_correct === '1' || 
-                         String(opt.is_correct).toLowerCase() === 'true';
-                });
-              }
               const normalizedOptions = Array.isArray(rawOptions)
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
                 : ['Option A', 'Option B', 'Option C', 'Option D'];
 
-              if (correctIndex < 0) {
-                const fallback = typeof q.correct_answer !== 'undefined'
-                  ? q.correct_answer
-                  : (q.correctAnswer ?? 0);
-                correctIndex = parseCorrectAnswerIndex(fallback, normalizedOptions);
-              }
+              // -1 means "this payload carries no answer key" (the
+              // authenticated endpoint strips them). It must never fall back
+              // to 0 — that is what made every key read as option A.
+              const correctIndex = resolveCorrectIndex(q, qItem, normalizedOptions);
 
               return {
                 id: q.id || qItem.id || index,
@@ -186,8 +221,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 optionIds: Array.isArray(rawOptions) && rawOptions.every((opt: any) => opt && typeof opt === 'object' && Number.isFinite(Number(opt.id)))
                   ? rawOptions.map((opt: any) => Number(opt.id))
                   : undefined,
+                // -1 = answer key unknown (stripped server-side).
                 correctAnswer: correctIndex,
-                explanation: q.explanation || qItem.explanation || 'No explanation provided.',
+                explanation: q.explanation || qItem.explanation || '',
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
                 topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null
@@ -195,6 +231,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             });
 
             setQuestions(mappedQuestions);
+            // Signed-in students get a keyless payload — fill the keys in
+            // from the public study mirror before the first render.
+            await hydrateAnswerKeys(mappedQuestions);
           }
 
           if (qValue?.error) {
@@ -205,9 +244,42 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               setLimitExceeded(true);
             }
           }
+        } else if (questionsRes.status === 'rejected') {
+          // The questions endpoint is the authoritative access check (auth +
+          // department + entitlement middleware). Its 403 used to be swallowed
+          // by Promise.allSettled, so a wrong-department student saw the bare
+          // "No questions available for this exam yet." instead of the reason.
+          const err = (questionsRes as PromiseRejectedResult).reason as any;
+          const code = String(err?.code || '');
+          const status = Number(err?.status || 0);
+          if (code === 'DEPARTMENT_REQUIRED') {
+            setAccessDenial('DEPARTMENT_REQUIRED');
+          } else if (code === 'DEPARTMENT_MISMATCH') {
+            setAccessDenial('WRONG_DEPARTMENT');
+          } else if (code === 'INSUFFICIENT_ENTITLEMENT') {
+            setEntitlementDenied(true);
+          } else if (status === 401) {
+            setAuthRequired(true);
+          } else if (code === 'GUEST_LIMIT_REACHED') {
+            // The free 10-question budget is spent — Login/Register required,
+            // NOT a daily limit and not a Premium gate.
+            setGuestLimitReached(true);
+          } else if (status === 404) {
+            setExamMissing(true);
+          } else if (status === 403) {
+            setLimitExceeded(true);
+          } else if (status === 429) {
+            setQuestionsError('The server is busy right now. Please wait a moment and try again.');
+          } else {
+            // 5xx, offline, etc.
+            setQuestionsError(String(err?.message || 'Could not load the questions for this exam. Please try again.'));
+          }
         }
       } catch (error: any) {
-        // Exam data fetch failed - UI will show error state
+        // Unexpected outer error — surface something rather than blank screen.
+        const msg = String((error as any)?.message || '');
+        if (msg) setQuestionsError(msg);
+
       } finally {
         setIsLoading(false);
       }
@@ -221,18 +293,28 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const tutorialLocked = exam?.audience === 'tutorial' && !(user?.is_tutorial === true);
   
   // A premium exam is locked if the user is not a premium student (tutorial students are also premium)
-  const premiumLocked = (isPremiumExam && !(user?.is_premium === true)) || tutorialLocked;
+  // The BACKEND owns the Premium decision (ExamAccessService). A Premium
+  // exam is previewable — the first 10 questions — for a non-Premium student,
+  // and fully open while the department has not reached the Premium question
+  // threshold, so a client-side full-screen gate here would contradict the API
+  // and hide questions the student is allowed to see. Only audience=tutorial
+  // (hard entitlement) still seals the page; every other entitlement answer
+  // arrives as a 403 (entitlementDenied) from the questions endpoint itself.
+  const premiumLocked = tutorialLocked;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
       : questions.length;
-  const guestQuestionLimit = isStudent
-    ? LOGGED_IN_QUESTION_LIMIT
-    : isGuestLimited
-      ? Number(limitInfo?.question_limit) > 0
-        ? Number(limitInfo?.question_limit)
-        : QUESTION_LIMIT
+  // The served-question cap comes from the backend (limit_info) for BOTH
+  // guests and signed-in students — a non-Premium student on a Premium exam
+  // is capped at 10 by the API, so their palette must lock at the same place.
+  const guestQuestionLimit = isGuestLimited
+    ? Number(limitInfo?.question_limit) > 0
+      ? Number(limitInfo?.question_limit)
+      : QUESTION_LIMIT
+    : isStudent
+      ? Math.max(realTotalQuestions, LOGGED_IN_QUESTION_LIMIT)
       : realTotalQuestions;
 
   const navigateToQuestion = (targetIndex: number) => {
@@ -267,7 +349,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
-  if (premiumLocked) {
+  if (premiumLocked || entitlementDenied) {
     return (
       <PremiumExamGate
         examName={exam?.name || exam?.exam_title}
@@ -282,7 +364,25 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       <div className="flex flex-col bg-gray-50">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center max-w-2xl mx-auto p-4">
-            {limitExceeded ? (
+            {guestLimitReached ? (
+              <>
+                <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">
+                  <Lock className="w-8 h-8" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">Free 10-question limit reached</h2>
+                <p className="text-xl text-gray-600 mb-6">
+                  You have used all 10 free questions. Register or log in to continue studying with Ofijan.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+                  <Link href="/register" className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg">
+                    Create Free Account
+                  </Link>
+                  <Link href="/login" className="px-8 py-3 bg-white border-2 border-primary text-primary hover:bg-gray-50 font-bold rounded-xl transition">
+                    Login
+                  </Link>
+                </div>
+              </>
+            ) : limitExceeded ? (
               <>
                 <div className="text-red-500 mb-4 inline-flex justify-center p-3 rounded-full bg-red-100">
                   <AlertCircle className="w-8 h-8" />
@@ -295,16 +395,51 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 </p>
                 <div className="bg-primary/10 border border-primary/20 rounded-xl p-6 mb-6">
                   <h3 className="font-bold text-primary mb-2">Want to take unlimited exams?</h3>
-                  <p className="text-primary text-sm mb-4">Upgrade to Premium to get unlimited access to all exams and features!</p>
-                  <Link href="/student/premium" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary-dark shadow-md">
-                    Upgrade to Premium
+                  {isStudent && premiumIneligible ? (
+                    <p className="text-primary text-sm">
+                      {premiumAvailability?.message ||
+                        premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-primary text-sm mb-4">Upgrade to Premium to get unlimited access to all exams and features!</p>
+                      <Link href="/student/premium" className="inline-block px-6 py-3 bg-primary text-white font-bold rounded-lg transition hover:bg-primary-dark shadow-md">
+                        Upgrade to Premium
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : accessDenial ? (
+              <>
+                <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">
+                  <GraduationCap className="w-8 h-8" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">
+                  {accessDenial === 'WRONG_DEPARTMENT' ? "Another department's exam" : 'Select your department'}
+                </h2>
+                <p className="text-xl text-gray-600 mb-6">
+                  {accessDenial === 'WRONG_DEPARTMENT'
+                    ? ACCESS_MESSAGES.WRONG_DEPARTMENT.exam
+                    : ACCESS_MESSAGES.DEPARTMENT_REQUIRED}
+                </p>
+                <div className="flex flex-col items-center gap-4 mb-8">
+                  <Link
+                    href={accessDenial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : basePath}
+                    className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg"
+                  >
+                    {accessDenial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Browse My Department Exams'}
                   </Link>
                 </div>
               </>
             ) : (
               <>
                 <p className="text-xl text-gray-600 mb-6">
-                  {examMissing ? 'This exam is no longer available.' : authRequired ? 'A free account is required to access these questions.' : 'No questions available for this exam yet.'}
+                  {examMissing
+                    ? 'This exam is no longer available.'
+                    : authRequired
+                      ? 'A free account is required to access these questions.'
+                      : (questionsError || examError || 'No questions available for this exam yet.')}
                 </p>
                 {authRequired && (
                   <div className="flex flex-col items-center gap-4 mb-8">
@@ -316,8 +451,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     </Link>
                   </div>
                 )}
+                {(questionsError || examError) && !authRequired && !examMissing && (
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="mb-6 px-6 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition shadow-md"
+                  >
+                    Try Again
+                  </button>
+                )}
               </>
             )}
+
 
             <Link href={basePath} className="inline-block px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg transition">
               Back to Exams
@@ -337,7 +482,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
   };
 
-  const handleSubmitAnswer = () => {
+  const handleSubmitAnswer = async () => {
     const answer = answers[currentQuestionIndex];
     if (answer === undefined || answer === null) return;
 
@@ -351,6 +496,59 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     if (!alreadySubmitted) {
       setAnsweredCount(prev => prev + 1);
     }
+
+    const q = questions[currentQuestionIndex];
+    if (!q) return;
+
+    // Optimistic local verdict: only when the payload actually carried an
+    // answer key (it usually does not - keys are stripped server-side).
+    if (q.correctAnswer >= 0) {
+      const localCorrect = typeof answer === 'number'
+        ? answer === q.correctAnswer
+        : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
+      setStudyFeedback(prev => ({
+        ...prev,
+        [currentQuestionIndex]: { correct: localCorrect, correctIndex: q.correctAnswer },
+      }));
+      return;
+    }
+
+    // No key in the payload: ask the designed source, the per-answer
+    // endpoint (requires a signed-in student with an open attempt).
+    if (!isStudent) return;
+    const attempt = await ensureAttempt();
+    if (!attempt) return;
+    try {
+      const optIndex = typeof answer === 'number' ? answer : -1;
+      const selectedOptionId =
+        optIndex >= 0 && Array.isArray(q.optionIds) ? q.optionIds[optIndex] : undefined;
+      const res: any = await apiClient.student.submitAnswer({
+        attempt_id: attempt,
+        question_id: Number(q.id),
+        ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+        ...(optIndex >= 0 ? { selected_option: q.options?.[optIndex] } : {}),
+        answer_text: typeof answer === 'string' ? answer : undefined,
+      });
+      const fb = res?.feedback || res?.data?.feedback;
+      if (fb) {
+        const correctText = typeof fb.correct_answer === 'string' ? fb.correct_answer : undefined;
+        setStudyFeedback(prev => ({
+          ...prev,
+          [currentQuestionIndex]: {
+            correct: Boolean(fb.is_correct),
+            // The server may send a bare letter ("D"), a labelled option
+            // ("D. text") or the exact option text — resolve them all instead
+            // of a plain indexOf, which silently returns -1 for the first two.
+            correctIndex: correctText !== undefined ? parseCorrectAnswerIndex(correctText, q.options) : -1,
+            correct_answer: correctText,
+            explanation: fb.explanation || undefined,
+          },
+        }));
+      }
+    } catch {
+      // No verdict available (offline, finished attempt...): the UI shows
+      // no mark instead of a fabricated one.
+    }
   };
 
   const toggleFlag = () => {
@@ -358,9 +556,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   };
 
   const handleSubmit = async () => {
-    setExamState('results');
+    if (isSubmittingResult) return;
 
     if (isStudent && exam?.id) {
+      setIsSubmittingResult(true);
       try {
         const formattedAnswers = Object.entries(answers).map(([index, value]) => {
           const question = questions[parseInt(index)];
@@ -379,19 +578,36 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           };
         });
 
-        const submissionPayload = {
-          answers: formattedAnswers,
-          time_taken: (exam.duration || 60) * 60 - timeLeft
-        };
+        const attempt = await ensureAttempt();
+        if (attempt) {
+          const submissionPayload = {
+            answers: formattedAnswers,
+            time_taken: Math.max(0, (exam.duration || 60) * 60 - timeLeft)
+          };
 
-        const attemptId = (window as any)._currentAttemptId || exam.id;
-        await apiClient.student.finishExamAttempt(attemptId, submissionPayload);
+          await apiClient.student.finishExamAttempt(attempt, submissionPayload);
+          // Scoring happens on the server: the questions payload never
+          // carries answer keys, so results must come from the attempt
+          // result endpoint instead of a client-side calculation.
+          const res: any = await apiClient.student.getAttemptResult(attempt);
+          if (res?.success && res?.data) {
+            setServerResult(res.data);
+          }
+        }
       } catch (e) {
-        // Silent sync failed - continue
+        // Graded results unavailable: the results screen degrades to an
+        // honest "not graded" state instead of a fabricated score.
+      } finally {
+        setIsSubmittingResult(false);
       }
     }
 
+    setExamState('results');
+
     setTimeout(() => {
+      // Department eligibility gate — never push the plan picker at a student
+      // whose department can't buy Premium yet (the backend would reject it).
+      if (isStudent && premiumIneligible) return;
       setShowPremiumModal(true);
       setPremiumLoading(true);
       Promise.all([
@@ -404,16 +620,66 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     }, 1500);
   };
 
-  const calculateScore = () => {
-    if (!questions || questions.length === 0) return 0;
-    return questions.reduce((score, q, index) => {
-      return answers[index] === q.correctAnswer ? score + (q.points || 1) : score;
-    }, 0);
+  /** Study verdicts and graded results require an attempt. Reuse the one
+   *  started on the details screen when present; otherwise start one. */
+  const ensureAttempt = async (): Promise<number | null> => {
+    const existing = Number((window as any)._currentAttemptId || 0);
+    if (existing > 0) return existing;
+    if (!isStudent || !exam?.id) return null;
+    try {
+      const res: any = await apiClient.student.startExamAttempt(exam.id, {
+        exam_id: Number(exam.id),
+        mode: isStudyMode ? 'study' : 'test',
+      });
+      const id = res?.attempt?.id ?? res?.data?.attempt?.id ?? res?.existing_attempt?.id;
+      if (id) {
+        (window as any)._currentAttemptId = Number(id);
+        return Number(id);
+      }
+    } catch {
+      // Entitlement/attempt-limit blocks simply mean no server verdict here.
+    }
+    return null;
   };
 
-  const totalPoints = questions?.reduce((sum, q) => sum + (q.points || 1), 0) || 0;
-  const score = calculateScore();
-  const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
+  /** true = correct, false = wrong, null = cannot grade (no answer key and
+   *  no server data for this question). Unknown is never treated as option A. */
+  const serverReview: any[] = serverResult?.question_review || [];
+  const serverById = new Map<number, any>(serverReview.map((qr: any) => [Number(qr.question_id), qr]));
+  const hasServerResult = Boolean(serverResult && (serverReview.length > 0 || serverResult.attempt));
+
+  const verdictFor = (q: any, answer: any): boolean | null => {
+    const qr = serverById.get(Number(q?.id));
+    if (qr) {
+      const status = qr.student_answer?.answer_status;
+      return status === 'incorrect' || status === 'unanswered' ? false : status === 'correct';
+    }
+    if (q && q.correctAnswer >= 0) {
+      if (answer === undefined || answer === null) return false;
+      return typeof q.correctAnswer === 'number'
+        ? answer === q.correctAnswer
+        : String(answer) === String(q.correctAnswer);
+    }
+    return null;
+  };
+
+  const gradedQuestionCount = questions.filter((q) => serverById.has(Number(q.id)) || q.correctAnswer >= 0).length;
+  const hasGrading = hasServerResult || gradedQuestionCount > 0;
+
+  // Questions whose key never arrived (and the public mirror couldn't fill)
+  // stay ungraded: never scored, never reported as missed.
+  const ungradedCount = questions.filter((q) => q.correctAnswer < 0).length;
+
+  const totalPoints = hasServerResult
+    ? serverReview.reduce((sum, qr) => sum + (Number(qr.points) || 1), 0)
+    : questions.filter((q) => q.correctAnswer >= 0).reduce((sum, q) => sum + (q.points || 1), 0);
+  const score = hasServerResult
+    ? serverReview.reduce((sum, qr) => sum + (qr.student_answer?.is_correct ? (Number(qr.points) || 1) : 0), 0)
+    : questions.reduce((sum, q, index) => (verdictFor(q, answers[index]) === true ? sum + (q.points || 1) : sum), 0);
+  const percentage = hasServerResult
+    ? Math.round(serverResult?.performance?.percentage ?? (totalPoints > 0 ? (score / totalPoints) * 100 : 0))
+    : totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
+  const currentFeedback = studyFeedback[currentQuestionIndex];
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -470,14 +736,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   if (examState === 'results') {
+    // Only questions the server (or a real answer key) can grade are listed
+    // as wrong - ungraded answers are never reported as incorrect.
     const wrongAnswers = questions
       .map((q, i) => ({ q, i, answer: answers[i] }))
-      .filter(({ q, answer }) => {
-        if (answer === undefined || answer === null) return true;
-        const correct = q.correctAnswer;
-        if (typeof correct === 'number') return answer !== correct;
-        return String(answer) !== String(correct);
-      });
+      .filter(({ q, answer }) => verdictFor(q, answer) === false);
 
     const topicGroups: Record<string, { count: number; questions: typeof wrongAnswers }> = {};
     for (const item of wrongAnswers) {
@@ -490,10 +753,30 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
     const getOptionLabel = (q: any, answer: any): string => {
       if (answer === undefined || answer === null) return 'No answer';
+      if (typeof answer === 'number' && answer < 0) return 'Not available';
       if (q.type === 'true-false' || q.type === 'true_false') return String(answer);
       if (typeof answer === 'number' && q.options?.[answer] !== undefined) return String(q.options[answer]);
       return String(answer);
     };
+
+    /** The real correct answer text for a question, or null when unknown. */
+    const correctLabel = (q: any): string | null => {
+      const qr = serverById.get(Number(q.id));
+      if (qr) {
+        const text = qr.correct_answer?.option_text;
+        return text ? String(text) : null;
+      }
+      if (q.correctAnswer >= 0) return getOptionLabel(q, q.correctAnswer);
+      return null;
+    };
+
+    const correctCount = hasServerResult
+      ? (serverResult?.performance?.correct_count ?? serverResult?.attempt?.correct_answers ?? 0)
+      : questions.filter((q, i) => verdictFor(q, answers[i]) === true).length;
+    const gradedCount = hasServerResult
+      ? (serverResult?.attempt?.total_questions ?? serverReview.length)
+      : gradedQuestionCount;
+    const answeredTotal = Object.values(answers).filter((v) => v !== undefined && v !== null).length;
 
     const passed = percentage >= 60;
 
@@ -502,31 +785,53 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="flex-1 max-w-4xl mx-auto w-full px-4 py-12">
           {/* Score Card */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center mb-8">
-            <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${passed ? 'bg-green-100' : 'bg-red-100'}`}>
-              {passed
-                ? <CheckCircle className="w-10 h-10 text-green-600" />
-                : <XCircle className="w-10 h-10 text-red-600" />}
-            </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">
-              {passed ? 'Great job!' : 'Keep practicing!'}
-            </h2>
-            <p className="text-gray-500 mb-6">
-              {passed ? 'You answered most questions correctly.' : 'Review the topics below to improve your score.'}
-            </p>
-            <div className="flex justify-center gap-10 mb-6">
-              <div>
-                <p className="text-sm text-gray-500 mb-1">Score</p>
-                <p className="text-2xl font-bold text-primary">{score} / {totalPoints}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500 mb-1">Percentage</p>
-                <p className={`text-2xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}`}>{percentage}%</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500 mb-1">Correct</p>
-                <p className="text-2xl font-bold text-gray-900">{questions.length - wrongAnswers.length} / {questions.length}</p>
-              </div>
-            </div>
+            {hasGrading ? (
+              <>
+                <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${passed ? 'bg-green-100' : 'bg-red-100'}`}>
+                  {passed
+                    ? <CheckCircle className="w-10 h-10 text-green-600" />
+                    : <XCircle className="w-10 h-10 text-red-600" />}
+                </div>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">
+                  {passed ? 'Great job!' : 'Keep practicing!'}
+                </h2>
+                <p className="text-gray-500 mb-6">
+                  {passed ? 'You answered most questions correctly.' : 'Review the topics below to improve your score.'}
+                </p>
+                <div className="flex justify-center gap-10 mb-6">
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Score</p>
+                    <p className="text-2xl font-bold text-primary">{score} / {totalPoints}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Percentage</p>
+                    <p className={`text-2xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}`}>{percentage}%</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Correct</p>
+                    <p className="text-2xl font-bold text-gray-900">{correctCount} / {gradedCount}</p>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 bg-gray-100">
+                  <AlertCircle className="w-10 h-10 text-gray-500" />
+                </div>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">Exam completed</h2>
+                <p className="text-gray-500 mb-6">
+                  {isStudent
+                    ? "Your score and the correct answers could not be loaded for this attempt - check your attempt history for graded results."
+                    : 'Scores and correct answers are revealed on graded attempts. Sign in to take one.'}
+                </p>
+                <div className="flex justify-center gap-10 mb-6">
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Answered</p>
+                    <p className="text-2xl font-bold text-gray-900">{answeredTotal} / {questions.length}</p>
+                  </div>
+                </div>
+              </>
+            )}
             <div className="flex justify-center gap-4">
               <Link href={basePath} className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition">
                 Back to Exams
@@ -536,6 +841,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               </button>
             </div>
           </div>
+
+          {ungradedCount > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-center mb-8">
+              <p className="text-sm font-semibold text-amber-800">
+                {ungradedCount} of {questions.length} question{ungradedCount === 1 ? '' : 's'} had no answer
+                key available, so {ungradedCount === 1 ? 'it was' : 'they were'} not graded.
+              </p>
+            </div>
+          )}
 
           {/* Upgrade CTA for non-premium */}
           {!isStudent && (
@@ -558,18 +872,33 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
-          {isStudent && !(user?.is_premium === true) && (
+          {isStudent && !(user?.is_premium === true) && questions.length < realTotalQuestions && (
             <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-6 mb-8">
-              <div className="flex items-center gap-3 mb-3">
-                <Crown className="w-6 h-6 text-amber-500" />
-                <h3 className="font-bold text-gray-900">Want all {realTotalQuestions} questions?</h3>
-              </div>
-              <p className="text-gray-600 text-sm mb-4">
-                You answered {questions.length} questions. Upgrade to Premium to access all questions with no limits.
-              </p>
-              <Link href="/student/premium" className="inline-block px-5 py-2.5 bg-amber-500 text-white font-bold rounded-lg text-sm hover:bg-amber-600 transition">
-                Upgrade to Premium
-              </Link>
+              {premiumIneligible ? (
+                <>
+                  <div className="flex items-center gap-3 mb-3">
+                    <Crown className="w-6 h-6 text-amber-500" />
+                    <h3 className="font-bold text-gray-900">Premium coming soon</h3>
+                  </div>
+                  <p className="text-gray-600 text-sm">
+                    {premiumAvailability?.message ||
+                      premiumUnavailableMessage(premiumAvailability?.min_questions)}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 mb-3">
+                    <Crown className="w-6 h-6 text-amber-500" />
+                    <h3 className="font-bold text-gray-900">Want all {realTotalQuestions} questions?</h3>
+                  </div>
+                  <p className="text-gray-600 text-sm mb-4">
+                    You answered {questions.length} questions. Upgrade to Premium to access all questions with no limits.
+                  </p>
+                  <Link href="/student/premium" className="inline-block px-5 py-2.5 bg-amber-500 text-white font-bold rounded-lg text-sm hover:bg-amber-600 transition">
+                    Upgrade to Premium
+                  </Link>
+                </>
+              )}
             </div>
           )}
 
@@ -602,9 +931,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                             <p className="text-red-600">
                               <span className="font-medium">Your answer:</span> {getOptionLabel(q, answer)}
                             </p>
-                            <p className="text-green-600">
-                              <span className="font-medium">Correct answer:</span> {getOptionLabel(q, q.correctAnswer)}
-                            </p>
+                            {correctLabel(q) !== null && (
+                              <p className="text-green-600">
+                                <span className="font-medium">Correct answer:</span> {correctLabel(q)}
+                              </p>
+                            )}
                           </div>
                           {q.explanation && q.explanation !== 'No explanation provided.' && (
                             <p className="mt-2 text-sm text-gray-500 italic">{q.explanation}</p>
@@ -618,7 +949,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
-          {wrongAnswers.length === 0 && (
+          {hasGrading && wrongAnswers.length === 0 && ungradedCount === 0 && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-6 text-center mb-8">
               <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
               <p className="font-semibold text-green-800">Perfect score! You got all questions correct.</p>
@@ -664,6 +995,42 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       </div>
 
+      {/* Access banner — the API capped this payload (guest budget or
+          Premium preview) and told us so via limit_info; we only render it. */}
+      {limitInfo?.has_limit && (
+        <div className="bg-amber-50 border-b border-amber-200">
+          <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+            <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="font-semibold text-amber-800">
+              Showing {limitInfo.showing_questions ?? questions.length} of {limitInfo.total_questions} questions
+            </span>
+            <span className="text-amber-700">
+              {limitInfo.lock === 'premium'
+                ? '— questions after this point are locked.'
+                : '— you have reached the free 10-question limit.'}
+            </span>
+            <span className="text-amber-700 sm:ml-auto">
+              {limitInfo.lock === 'premium'
+                ? premiumIneligible
+                  ? (premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions))
+                  : (
+                    <Link href={isStudent ? '/student/premium' : '/pricing'} className="font-bold text-primary hover:underline">
+                      Upgrade to Premium
+                    </Link>
+                  )
+                : (
+                  <span>
+                    <Link href="/login" className="font-bold text-primary hover:underline">Login</Link>
+                    {' or '}
+                    <Link href="/register" className="font-bold text-primary hover:underline">Register</Link>
+                    {' to continue.'}
+                  </span>
+                )}
+            </span>
+          </div>
+        </div>
+      )}
+
       {isStudyMode && (
         <div className="bg-primary/5 border-b border-primary/10 py-2">
           <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">
@@ -682,11 +1049,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}></div>
           <div className="relative z-10 w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 shadow-2xl text-center flex flex-col items-center">
-            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">{isStudent ? "Upgrade to get unlimited access to all questions!" : "Login to get the rest of the questions!"}</h3>
+            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">
+              {isStudent
+                ? premiumIneligible
+                  ? (premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions))
+                  : "Upgrade to get unlimited access to all questions!"
+                : "Login to get the rest of the questions!"}
+            </h3>
             <div className="flex gap-4 w-full max-w-xs justify-center mx-auto">
-              <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
-                {isStudent ? "Upgrade Now" : "Login Now"}
-              </Link>
+              {isStudent && premiumIneligible ? null : (
+                <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
+                  {isStudent ? "Upgrade Now" : "Login Now"}
+                </Link>
+              )}
               <button
                 onClick={() => setShowLoginModal(false)}
                 className="flex-1 py-3 px-6 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded-lg transition text-[15px]"
@@ -853,7 +1228,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
             <div>
-              {isStudent && questionStats && questionStats.success_rate !== undefined && (
+              {isStudent && isStudyMode && questionStats && questionStats.success_rate !== undefined && (
                 <div className="flex items-center gap-2 mb-3 flex-wrap text-xs">
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold ${
                     questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
@@ -880,37 +1255,77 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
-              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap"><MathText>{String(currentQuestion.question || 'No question text')}</MathText></h3>
+              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
+                {currentQuestion.question_type === 'image' ? (
+                  <img src={currentQuestion.image_url} alt="Question" className="max-w-full h-auto" />
+                ) : (
+                  <MathText>{String(currentQuestion.question || 'No question text')}</MathText>
+                )}
+              </h3>
 
-              <div className="space-y-1 max-w-2xl">
-                {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
-                  const letter = String.fromCharCode(65 + index);
-                  const isSelected = answers[currentQuestionIndex] === index || answers[currentQuestionIndex] === letter;
-                  const isCorrect = index === currentQuestion.correctAnswer;
-                  
-                  return (
-                    <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
-                      <input
-                        type="radio"
-                        name={`question-${currentQuestionIndex}`}
-                        value={index}
-                        checked={isSelected}
-                        onChange={() => handleAnswer(index)}
-                        className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
-                      />
-                      <span className="font-bold text-gray-800">{letter}.</span>
-                      <span className="flex-1 text-gray-800 text-lg">
-                        <MathText>{String(option)}</MathText>
-                      </span>
-                      {showFeedback && isStudyMode && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
-                      {showFeedback && isStudyMode && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
-                    </label>
-                  );
-                })}
-              </div>
+                {currentQuestion.question_type !== 'image' && (
+                  <div className="space-y-1 max-w-2xl">
+                    {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
+                      const letter = String.fromCharCode(65 + index);
+                      const isSelected = answers[currentQuestionIndex] === index || answers[currentQuestionIndex] === letter;
+                      // Verdict: server feedback first, else a real answer key
+                      // (-1 = unknown, so no mark is shown - never assume A).
+                      const correctIndex = currentFeedback
+                        ? currentFeedback.correctIndex
+                        : currentQuestion.correctAnswer >= 0 ? currentQuestion.correctAnswer : -1;
+                      const isCorrect = correctIndex >= 0 && index === correctIndex;
+                      const showCheck = isCorrect || (currentFeedback?.correct === true && correctIndex < 0 && isSelected);
+                      const showX = isSelected && (currentFeedback
+                        ? currentFeedback.correct === false
+                        : (currentQuestion.correctAnswer >= 0 && !isCorrect));
+                      
+                      return (
+                        <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
+                          <input
+                            type="radio"
+                            name={`question-${currentQuestionIndex}`}
+                            value={index}
+                            checked={isSelected}
+                            onChange={() => handleAnswer(index)}
+                            className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
+                          />
+                          <span className="font-bold text-gray-800">{letter}.</span>
+                          <span className="flex-1 text-gray-800 text-lg">
+                            <MathText>{String(option)}</MathText>
+                          </span>
+                          {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
+                          {showFeedback && isStudyMode && showX && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+
+              {/* Correct answer from the per-answer verdict (the questions
+                  payload never carries answer keys). */}
+              {isStudyMode && showFeedback && currentFeedback?.correct_answer && (
+                <div className="mt-6 bg-green-50 border border-green-200 p-4 rounded-xl">
+                  <p className="text-sm font-medium text-green-800">
+                    Correct answer: <MathText as="span">{currentFeedback.correct_answer}</MathText>
+                  </p>
+                </div>
+              )}
+
+              {/* No verdict available: be honest instead of highlighting a
+                  fabricated answer as correct. */}
+              {isStudyMode && showFeedback && !currentFeedback && currentQuestion.correctAnswer < 0 && (
+                <div className="mt-6 bg-white/80 border border-amber-200 p-4 rounded-xl">
+                  <p className="text-sm text-amber-800 font-medium">
+                    {isStudent
+                      ? "Your answer was recorded - the correct answer will appear in this attempt's results."
+                      : 'Sign in to see the correct answer and explanation for this question.'}
+                  </p>
+                </div>
+              )}
 
               {/* Explanation Block for Study Mode */}
-              {isStudyMode && showFeedback && currentQuestion.explanation && (
+              {isStudyMode && showFeedback && (currentFeedback?.explanation || currentQuestion.explanation) && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
@@ -918,11 +1333,30 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
                     <p className="text-blue-900 leading-relaxed text-lg">
-                      <MathText as="span">{currentQuestion.explanation}</MathText>
+                      <MathText as="span">{currentFeedback?.explanation || currentQuestion.explanation}</MathText>
                     </p>
                   </div>
                 </div>
               )}
+
+                {currentQuestion.question_type !== 'image' && (
+                  <div className="mt-6 flex gap-3">
+                    {isStudyMode && (
+                      <button
+                        onClick={handleSubmitAnswer}
+                        disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
+                        className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
+                      >
+                        {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
+                      </button>
+                    )}
+                    {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
+                      <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        {currentFeedback.correct ? 'Correct' : 'Incorrect'}
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {/* Option Selection Stats - show after answer revealed */}
               {isStudyMode && showFeedback && questionStats?.option_breakdown && questionStats.option_breakdown.length > 0 && (
@@ -935,7 +1369,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       const count = optStat?.count || 0;
                       const total = questionStats.option_breakdown.reduce((sum: number, o: any) => sum + (o.count || 0), 0);
                       const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                      const isCorrectOpt = idx === currentQuestion.correctAnswer;
+                      const isCorrectOpt = currentQuestion.correctAnswer >= 0 && idx === currentQuestion.correctAnswer;
                       return (
                         <div key={idx} className="flex items-center gap-3">
                           <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
@@ -993,8 +1427,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   Submit Answer
                 </button>
               ) : currentQuestionIndex === questions.length - 1 ? (
-                <button onClick={handleSubmit} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md">
-                  Finish Exam
+                <button onClick={handleSubmit} disabled={isSubmittingResult} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-60">
+                  {isSubmittingResult ? 'Submitting...' : 'Finish Exam'}
                 </button>
               ) : (
                 <button

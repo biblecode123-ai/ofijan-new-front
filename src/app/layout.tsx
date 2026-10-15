@@ -22,16 +22,6 @@ const hankenGrotesk = Hanken_Grotesk({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-const googleAnalyticsId = /^G-[A-Z0-9]+$/.test(
-  process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID ?? "",
-)
-  ? process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID
-  : undefined;
-const adsenseClientId = /^ca-pub-\d+$/.test(
-  process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ?? "",
-)
-  ? process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID
-  : undefined;
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
@@ -90,11 +80,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="dns-prefetch" href={API_ORIGIN} />
-        <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
-        {adsenseClientId ? (
-          <meta name="google-adsense-account" content={adsenseClientId} />
-        ) : null}
+        <link rel="dns-prefetch" href={BACKEND_URL} />
+        <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

@@ -29,9 +29,16 @@ export interface User {
   must_change_password?: boolean;
   telegram_username?: string;
   premium_expires_at?: string;
+  phone_number?: string;
   department?: string;
   department_name?: string;
   department_id?: number;
+  university?: string;
+  university_name?: string;
+  university_id?: number;
+  exam_category_id?: number;
+  student_exam_preferences?: unknown;
+  created_at?: string;
 }
 
 export interface Student {
@@ -91,6 +98,7 @@ export interface UpdateProfileData {
   /** Academic info – confirmed against the live backend: PUT /profile accepts these */
   department_id?: number | string | null;
   university_id?: number | string | null;
+  exam_category_id?: number | string | null;
   /** Legacy cleanup: nulled out when a valid university_id is saved, so a stale
    *  college id held by the backend can't resurface from another code path. */
   college_id?: number | string | null;

@@ -52,8 +52,6 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
     { source: "/exam/details/:examId", destination: "/exam/:examId", permanent: true },
-    { source: "/blog/:category/:title", destination: "/blog/:category/:title", permanent: true },
-    { source: "/blog/:category/:title/full", destination: "/blog/:category/:title", permanent: true }
   ],
   headers: async () => [
     {
@@ -62,7 +60,7 @@ const nextConfig: NextConfig = {
         {
           key: "Content-Security-Policy",
           value: process.env.NODE_ENV === 'production'
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https: blob:; frame-ancestors 'none';"
+            ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: https://cloudflareinsights.com; frame-src 'self' https: blob:; frame-ancestors 'none';"
             // Dev only: allow a local (http) Laravel API on 127.0.0.1/localhost.
             : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
         },
@@ -87,6 +85,16 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "2019api.ofijan.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "upload.wikimedia.org",
         pathname: "/**",
       },
     ],

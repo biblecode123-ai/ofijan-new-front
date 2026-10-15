@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   BarChart3, TrendingUp, TrendingDown, Target, BookOpen, 
   Brain, Clock, Award, AlertCircle, ChevronRight, Activity 
@@ -9,6 +9,8 @@ import {
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
+import RealExamPerformanceSection from '@apps/exams/components/RealExamPerformanceSection';
+import CompleteHistorySection from '@apps/exams/components/CompleteHistorySection';
 
 interface PerformanceData {
   overview: {
@@ -381,11 +383,13 @@ function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; formatValue: 
 
 const PerformancePage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'real_exams' ? 'real_exams' : 'overview';
   const [data, setData] = useState<PerformanceData | null>(null);
   const [trendsData, setTrendsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>(initialTab);
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
@@ -515,56 +519,33 @@ const PerformancePage = () => {
     );
   }
 
-  // Show study analytics even with no exam data
-  if (!data || data.overview.total_attempts === 0) {
-    return (
-      <StudentLayout>
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          {/* Study Activity section — always shown */}
-          {studyAnalytics && studyAnalytics.summary && studyAnalytics.summary.total_sessions > 0 ? (
-            <div className="space-y-6">
-              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-6 border border-emerald-200">
-                <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2 mb-4">
-                  <BookOpen className="w-5 h-5 text-emerald-600" />
-                  Active Study Time
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-white rounded-lg p-4">
-                    <div className="text-sm text-gray-600 mb-1">Total Active Time</div>
-                    <div className="text-2xl font-bold text-emerald-700">{formatTime(studyAnalytics.summary.total_active_seconds)}</div>
-                  </div>
-                  <div className="bg-white rounded-lg p-4">
-                    <div className="text-sm text-gray-600 mb-1">Reading Sessions</div>
-                    <div className="text-2xl font-bold text-emerald-700">{studyAnalytics.summary.total_sessions}</div>
-                  </div>
-                  <div className="bg-white rounded-lg p-4">
-                    <div className="text-sm text-gray-600 mb-1">Notes Completed</div>
-                    <div className="text-2xl font-bold text-emerald-700">{studyAnalytics.summary.completed_sessions}</div>
-                  </div>
-                  <div className="bg-white rounded-lg p-4">
-                    <div className="text-sm text-gray-600 mb-1">Avg Session</div>
-                    <div className="text-2xl font-bold text-emerald-700">{formatTime(studyAnalytics.summary.avg_session_seconds)}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-white rounded-xl shadow-sm p-8 text-center">
-              <BookOpen className="w-12 h-12 text-blue-500 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">No Performance Data Yet</h2>
-              <p className="text-gray-600 mb-4">Take some exams or read short notes to see your analytics!</p>
-              <button
-                onClick={() => router.push('/student/exam')}
-                className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
-              >
-                Browse Exams
-              </button>
-            </div>
-          )}
-        </div>
-      </StudentLayout>
-    );
-  }
+  const defaultPerformanceData: PerformanceData = {
+    overview: {
+      total_attempts: 0,
+      total_questions_attempted: 0,
+      total_correct: 0,
+      total_incorrect: 0,
+      overall_accuracy: 0,
+      average_time_per_question: 0,
+      total_study_time_seconds: 0,
+      mastery: 'Beginner',
+    },
+    by_course: {},
+    by_topic: [],
+    by_bloom_level: {},
+    by_difficulty: {},
+    insights: {
+      weak_courses: [],
+      strong_courses: [],
+      weak_topics: [],
+      strong_topics: [],
+    },
+    recent_activity: [],
+    recommendations: [],
+  };
+
+  const perfData: PerformanceData = data || defaultPerformanceData;
+  const overviewStats = perfData.overview;
 
   return (
     <StudentLayout>
@@ -582,11 +563,11 @@ const PerformancePage = () => {
               <span className="text-gray-600 text-sm">Overall Accuracy</span>
               <Target className="w-5 h-5 text-primary" />
             </div>
-            <div className={`text-3xl font-bold ${getAccuracyColor(data.overview.overall_accuracy)}`}>
-              {data.overview.overall_accuracy}%
+            <div className={`text-3xl font-bold ${getAccuracyColor(overviewStats.overall_accuracy)}`}>
+              {overviewStats.overall_accuracy}%
             </div>
-            <div className={`text-sm mt-1 ${getMasteryColor(data.overview.mastery)} px-2 py-0.5 rounded-full inline-block`}>
-              {data.overview.mastery}
+            <div className={`text-sm mt-1 ${getMasteryColor(overviewStats.mastery)} px-2 py-0.5 rounded-full inline-block`}>
+              {overviewStats.mastery}
             </div>
           </div>
 
@@ -595,8 +576,8 @@ const PerformancePage = () => {
               <span className="text-gray-600 text-sm">Exams Taken</span>
               <Award className="w-5 h-5 text-yellow-500" />
             </div>
-            <div className="text-3xl font-bold text-gray-900">{data.overview.total_attempts}</div>
-            <div className="text-sm text-gray-500 mt-1">{data.overview.total_questions_attempted} questions</div>
+            <div className="text-3xl font-bold text-gray-900">{overviewStats.total_attempts}</div>
+            <div className="text-sm text-gray-500 mt-1">{overviewStats.total_questions_attempted} questions</div>
           </div>
 
           <div className="bg-white rounded-xl shadow-sm p-6">
@@ -604,9 +585,9 @@ const PerformancePage = () => {
               <span className="text-gray-600 text-sm">Correct Answers</span>
               <TrendingUp className="w-5 h-5 text-green-500" />
             </div>
-            <div className="text-3xl font-bold text-green-600">{data.overview.total_correct}</div>
+            <div className="text-3xl font-bold text-green-600">{overviewStats.total_correct}</div>
             <div className="text-sm text-gray-500 mt-1">
-              {data.overview.total_incorrect} incorrect
+              {overviewStats.total_incorrect} incorrect
             </div>
           </div>
 
@@ -616,19 +597,24 @@ const PerformancePage = () => {
               <Clock className="w-5 h-5 text-blue-500" />
             </div>
             <div className="text-3xl font-bold text-gray-900">
-              {data.overview.average_time_per_question}s
+              {overviewStats.average_time_per_question}s
             </div>
             <div className="text-sm text-gray-500 mt-1">
-              Total: {formatTime(data.overview.total_study_time_seconds)}
+              Total: {formatTime(overviewStats.total_study_time_seconds)}
             </div>
           </div>
         </div>
 
         {/* Tabs */}
         <div className="bg-white rounded-xl shadow-sm mb-6">
-          <div className="flex border-b">
+          {/* flex-wrap keeps all 7 tabs reachable on narrow viewports —
+            without it the Insights tab fell into an invisible horizontal
+            scroll area of the tab strip. */}
+        <div className="flex flex-wrap border-b">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
+              { id: 'complete_history', label: 'Complete History', icon: BookOpen },
+              { id: 'real_exams', label: 'Real Exam Results', icon: Award },
               { id: 'courses', label: 'By Course', icon: BookOpen },
               { id: 'topics', label: 'By Topic', icon: Target },
               { id: 'cognitive', label: 'Cognitive', icon: Brain },
@@ -654,11 +640,40 @@ const PerformancePage = () => {
           <div className="p-6">
             {/* Overview Tab */}
             {activeTab === 'overview' && (
+              !data || overviewStats.total_attempts === 0 ? (
+                <div className="bg-white rounded-xl shadow-sm p-8 text-center border border-gray-100">
+                  <BookOpen className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">No Practice Exam Data Yet</h2>
+                  <p className="text-gray-600 mb-6 max-w-md mx-auto">
+                    Take practice exams or check your Real Exam performance to see your detailed analytics!
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <button
+                      onClick={() => router.push('/student/exam')}
+                      className="px-6 py-2.5 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition shadow-sm"
+                    >
+                      Browse Practice Exams
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('real_exams')}
+                      className="px-6 py-2.5 border border-[#594fb6] text-[#594fb6] rounded-xl hover:bg-[#594fb6]/10 font-semibold transition"
+                    >
+                      Real Exam Results
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('complete_history')}
+                      className="px-6 py-2.5 border border-[#594fb6] text-[#594fb6] rounded-xl hover:bg-[#594fb6]/10 font-semibold transition"
+                    >
+                      Complete History
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
-                {data.recent_activity.length > 0 ? (
+                {perfData.recent_activity.length > 0 ? (
                   <div className="space-y-3">
-                    {data.recent_activity.map((activity, idx) => (
+                    {perfData.recent_activity.map((activity, idx) => (
                       <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                         <div>
                           <div className="font-medium text-gray-900">{activity.exam_title}</div>
@@ -679,6 +694,16 @@ const PerformancePage = () => {
                   <p className="text-gray-500">No recent activity</p>
                 )}
               </div>
+            ))}
+
+            {/* Real Exam Results Tab */}
+            {activeTab === 'real_exams' && (
+              <RealExamPerformanceSection />
+            )}
+
+            {/* Complete History Tab */}
+            {activeTab === 'complete_history' && (
+              <CompleteHistorySection />
             )}
 
             {/* Study Time Tab */}
@@ -710,7 +735,7 @@ const PerformancePage = () => {
                         <h3 className="text-lg font-semibold text-gray-900">Daily Trend — {STUDY_PERIOD_LABELS[studyPeriod]}</h3>
                         <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
                           {STUDY_PERIODS.map((p) => (
-                            <button
+                <button
                               key={p.value}
                               onClick={() => setStudyPeriod(p.value)}
                               className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -744,11 +769,13 @@ const PerformancePage = () => {
                           {studyAnalytics.daily.map((day: StudyDay, idx: number) => (
                             <div key={idx} className="flex items-center gap-4">
                               <div className="w-24 text-sm text-gray-600">{formatDayLabel(day.date)}</div>
-                              <div className="flex-1 bg-gray-200 rounded-full h-2">
-                                <div
-                                  className="h-2 rounded-full bg-blue-500"
-                                  style={{ width: `${Math.min(((day.active_seconds ?? 0) / Math.max(1, ...studyAnalytics.daily.map((d: StudyDay) => d.active_seconds ?? 0))) * 100, 100)}%` }}
-                                />
+                              <div className="flex-1 flex items-center gap-3">
+                                <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                  <div
+                                    className="h-2 rounded-full bg-blue-500"
+                                    style={{ width: `${Math.min(((day.active_seconds ?? 0) / Math.max(1, ...studyAnalytics.daily.map((d: StudyDay) => d.active_seconds ?? 0))) * 100, 100)}%` }}
+                                  />
+                                </div>
                                 <div className="w-20 text-right text-sm font-medium">{formatTime(day.active_seconds ?? 0)}</div>
                               </div>
                             </div>
@@ -787,7 +814,7 @@ const PerformancePage = () => {
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Performance by Course</h3>
                 <div className="space-y-3">
-                  {Object.entries(data.by_course)
+                  {Object.entries(perfData.by_course)
                     .sort(([, a], [, b]) => b.accuracy - a.accuracy)
                     .map(([course, stats]) => (
                       <div key={course} className="p-4 border rounded-lg">
@@ -828,7 +855,7 @@ const PerformancePage = () => {
               <div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Performance by Topic</h3>
                 <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {data.by_topic
+                  {perfData.by_topic
                     .sort((a, b) => a.accuracy - b.accuracy)
                     .slice(0, 30)
                     .map((topic, idx) => (
@@ -867,7 +894,7 @@ const PerformancePage = () => {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">Cognitive Levels (Bloom's)</h3>
                   <div className="space-y-3">
-                    {Object.entries(data.by_bloom_level)
+                    {Object.entries(perfData.by_bloom_level)
                       .filter(([level]) => level !== 'Unknown' && level !== 'Unspecified')
                       .sort(([, a], [, b]) => b.accuracy - a.accuracy)
                       .map(([level, stats]) => (
@@ -899,7 +926,7 @@ const PerformancePage = () => {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">Performance by Difficulty</h3>
                   <div className="space-y-3">
-                    {Object.entries(data.by_difficulty)
+                    {Object.entries(perfData.by_difficulty)
                       .filter(([level]) => level !== 'Unknown' && level !== 'Unspecified')
                       .map(([level, stats]) => (
                         <div key={level} className="p-3 bg-gray-50 rounded-lg">
@@ -1030,7 +1057,13 @@ const PerformancePage = () => {
                                       }`}
                                       style={{ width: `${data.accuracy}%` }}
                                     />
-                                  </div>
+                <button
+                  onClick={() => setActiveTab('complete_history')}
+                  className="px-6 py-2 border border-[#594fb6] text-[#594fb6] rounded-lg hover:bg-[#594fb6]/10 font-semibold"
+                >
+                  Complete History
+                </button>
+              </div>
                                   <span className="text-sm font-medium w-12 text-right">{data.accuracy}%</span>
                                 </div>
                               </div>
@@ -1052,11 +1085,11 @@ const PerformancePage = () => {
             {activeTab === 'insights' && (
               <div className="space-y-6">
                 {/* Recommendations */}
-                {data.recommendations.length > 0 && (
+                {perfData.recommendations.length > 0 && (
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Study Recommendations</h3>
                     <div className="space-y-3">
-                      {data.recommendations.map((rec, idx) => (
+                      {perfData.recommendations.map((rec, idx) => (
                         <div 
                           key={idx}
                           className={`p-4 rounded-lg border-l-4 ${
@@ -1087,9 +1120,9 @@ const PerformancePage = () => {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
                     <h3 className="text-lg font-semibold text-green-600 mb-4">💪 Strong Areas</h3>
-                    {data.insights.strong_courses.length > 0 ? (
+                    {perfData.insights.strong_courses.length > 0 ? (
                       <div className="space-y-2">
-                        {data.insights.strong_courses.map((course, idx) => (
+                        {perfData.insights.strong_courses.map((course, idx) => (
                           <div key={idx} className="p-3 bg-green-50 rounded-lg">
                             <div className="font-medium text-green-800">{course.course_name || 'Course'}</div>
                             <div className="text-sm text-green-600">{course.accuracy}% accuracy</div>
@@ -1103,9 +1136,9 @@ const PerformancePage = () => {
 
                   <div>
                     <h3 className="text-lg font-semibold text-orange-600 mb-4">📚 Areas to Improve</h3>
-                    {data.insights.weak_courses.length > 0 ? (
+                    {perfData.insights.weak_courses.length > 0 ? (
                       <div className="space-y-2">
-                        {data.insights.weak_courses.map((course, idx) => (
+                        {perfData.insights.weak_courses.map((course, idx) => (
                           <div key={idx} className="p-3 bg-orange-50 rounded-lg">
                             <div className="font-medium text-orange-800">{course.course_name || 'Course'}</div>
                             <div className="text-sm text-orange-600">{course.accuracy}% accuracy</div>
