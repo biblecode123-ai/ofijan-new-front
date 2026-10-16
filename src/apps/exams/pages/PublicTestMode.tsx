@@ -1341,6 +1341,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="mt-6 flex gap-3">
+                    {isStudyMode && (
+                      <button
+                        onClick={handleSubmitAnswer}
+                        disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
+                        className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
+                      >
+                        {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
+                      </button>
+                    )}
                     {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
                       <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                         {currentFeedback.correct ? 'Correct' : 'Incorrect'}

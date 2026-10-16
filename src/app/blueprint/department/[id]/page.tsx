@@ -8,6 +8,7 @@ import Loader from "@shared/components/Loader";
 import DepartmentBlueprint, {
   type BlueprintDepartmentRef,
 } from "@shared/components/blueprint/DepartmentBlueprint";
+import { API_BASE_URL } from "@shared/lib/config";
 
 interface LoadedDept extends BlueprintDepartmentRef {
   examCount: number | null;

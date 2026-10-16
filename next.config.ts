@@ -20,13 +20,13 @@ const nextConfig: NextConfig = {
     { source: "/exams/job-exams", destination: "/exams/job-exam", permanent: true },
     { source: "/exit-exams", destination: "/exams/exit-exam", permanent: true },
     { source: "/job-exams", destination: "/exams/job-exam", permanent: true },
-    
+
     // SEO Preservation - Static Pages
     { source: "/about-us", destination: "/about", permanent: true },
     { source: "/termsofservice", destination: "/terms", permanent: true },
     { source: "/terms-of-service", destination: "/terms", permanent: true },
     { source: "/home", destination: "/", permanent: true },
-    
+
     // SEO Preservation - Exam Categories
     { source: "/CoC", destination: "/exams/coc", permanent: true },
     { source: "/Grade12", destination: "/exams/grade-12", permanent: true },
@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
     { source: "/2015MosheExitExam", destination: "/exams/exit-exam", permanent: true },
     { source: "/easyexam", destination: "/exams", permanent: true },
     { source: "/ofijan_model_exams", destination: "/exams", permanent: true },
-    
+
     // SEO Preservation - Blogs and Dashboard
     { source: "/ofijan_blogs", destination: "/blog", permanent: true },
     { source: "/dashboard", destination: "/student/dashboard", permanent: true },
@@ -48,10 +48,10 @@ const nextConfig: NextConfig = {
     // because redirects are effectively case-insensitive for the same route.
     { source: "/signup", destination: "/register", permanent: true },
     { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
-    
+
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
-    { source: "/exam/details/:examId", destination: "/exam/:examId", permanent: true },
+    { source: "/exam/details/:examId", destination: "/exam/:id", permanent: true },
   ],
   headers: async () => [
     {
@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
           value: process.env.NODE_ENV === 'production'
             ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: https://cloudflareinsights.com; frame-src 'self' https: blob:; frame-ancestors 'none';"
             // Dev only: allow a local (http) Laravel API on 127.0.0.1/localhost.
-            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
+            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
         },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
