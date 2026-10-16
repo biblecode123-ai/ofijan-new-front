@@ -32,7 +32,7 @@ export default function ShareStoryButton({
     <button
       type="button"
       onClick={handleClick}
-      className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-colors ${baseStyle} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm transition-all duration-300 animate-pulse hover:animate-none ${baseStyle} ${className}`}
     >
       <MessageSquare className="w-4 h-4" />
       <span>{text}</span>
