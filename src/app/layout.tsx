@@ -38,8 +38,17 @@ export const metadata: Metadata = {
     "grade 12 exam Ethiopia",
     "online exam platform",
     "Ofijan",
+    "university exit exam",
+    "model exit exams",
+    "exam blueprints",
+    "Ethiopian education",
+    "exit exam answers",
+    "national exit exam",
+    "exam preparation Ethiopia",
   ],
   authors: [{ name: "Ofijan" }],
+  creator: "Ofijan",
+  publisher: "Ofijan",
   googleAdSense: {
     publisherId: adsenseClientId,
   },
@@ -50,7 +59,7 @@ export const metadata: Metadata = {
       "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
     siteName: "Ofijan",
     ...(siteUrl ? { url: siteUrl } : {}),
-    images: siteUrl ? [{ url: "/images/olml.png", width: 512, height: 512 }] : undefined,
+    images: siteUrl ? [{ url: "/images/olml.png", width: 1200, height: 630, alt: "Ofijan Logo" }] : undefined,
   },
   twitter: {
     card: "summary_large_image",
@@ -62,13 +71,22 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+      "max-snippet": -1,
+    },
   },
   icons: {
     icon: "/images/olml.png",
     apple: "/images/olml.png",
   },
   manifest: "/manifest.json",
+  alternates: {
+    canonical: siteUrl,
+  },
 };
 
 export const viewport: Viewport = {
@@ -102,6 +120,41 @@ export default function RootLayout({
               target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
               "query-input": "required name=search_term_string",
             },
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "EducationalOrganization",
+            name: "Ofijan",
+            url: siteUrl || "https://ofijan.com",
+            description: "Providing quality educational resources for Ethiopian university students",
+            logo: `${siteUrl || "https://ofijan.com"}/images/olml.png`,
+            sameAs: [
+              "https://www.facebook.com/ofijanedu",
+              "https://twitter.com/ofijanedu",
+              "https://www.linkedin.com/company/ofijan"
+            ]
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: siteUrl || "https://ofijan.com"
+              }
+            ]
           }),
         }}
       />

@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-# Sitemap (generate sitemap.xml and uncomment next line)
-# Sitemap: https://www.ofijan.com/sitemap.xml
+# Sitemap
+Sitemap: https://ofijan.com/sitemap.xml
