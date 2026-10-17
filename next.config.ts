@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
 
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
-    { source: "/exam/details/:examId", destination: "/exam/:id", permanent: true },
+    { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
   ],
   headers: async () => [
     {
