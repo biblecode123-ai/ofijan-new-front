@@ -74,18 +74,16 @@ jobs:
         with:
           name: ofijan-frontend-deployment
 
-      - name: Deploy to cPanel via SSH
+      - name: Upload package to cPanel
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}
         run: |
           set -e
 
           mkdir -p ~/.ssh
-
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
@@ -97,26 +95,29 @@ jobs:
             ofijan-frontend-deploy.tar.gz \
             "$DEPLOY_USER@$DEPLOY_HOST:/tmp/ofijan-frontend-deploy.tar.gz"
 
-          ssh \
-            -i ~/.ssh/deploy_key \
-            -p "$DEPLOY_PORT" \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=no \
-            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s" << EOF
-            set -e
+          rm -f ~/.ssh/deploy_key
 
-            APP="${DEPLOY_PATH}"
+      - name: Extract package and restart app via SSH
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          script: |
+            set -e
+            APP="${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}"
             TMP="/tmp/ofijan-frontend-deploy.tar.gz"
             BACKUP="/tmp/ofijan-env.local.backup"
 
-            echo "Starting Ofijan frontend deployment to \$APP..."
+            echo "Starting Ofijan frontend deployment to $APP..."
 
-            mkdir -p "\$APP"
-            cd "\$APP"
+            mkdir -p "$APP"
+            cd "$APP"
 
             if [ -f .env.local ]; then
               echo "Backing up production environment (.env.local)..."
-              cp .env.local "\$BACKUP"
+              cp .env.local "$BACKUP"
             fi
 
             echo "Removing old deployment files..."
@@ -128,22 +129,20 @@ jobs:
             rm -f package-lock.json
 
             echo "Extracting new deployment..."
-            tar -xzf "\$TMP" -C "\$APP"
+            tar -xzf "$TMP" -C "$APP"
 
-            if [ -f "\$BACKUP" ]; then
+            if [ -f "$BACKUP" ]; then
               echo "Restoring production environment (.env.local)..."
-              cp "\$BACKUP" .env.local
-              rm -f "\$BACKUP"
+              cp "$BACKUP" .env.local
+              rm -f "$BACKUP"
             fi
 
             echo "Restarting Node.js application..."
             mkdir -p tmp
             touch tmp/restart.txt
 
-            rm -f "\$TMP"
-
+            rm -f "$TMP"
             echo "Deployment completed successfully."
-EOF
 
       - name: Post-deployment Health Check
         run: |
