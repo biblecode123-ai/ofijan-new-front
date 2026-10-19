@@ -157,4 +157,5 @@ jobs:
             fi
             sleep 5
           done
-          echo "⚠ Warning: Health check did not return HTTP 200 within 40 seconds (app may still be spinning up)."
+          echo "✗ Error: Health check failed! The server did not return HTTP 200 within 40 seconds."
+          exit 1
