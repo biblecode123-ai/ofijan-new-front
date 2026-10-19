@@ -2,12 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-
-declare global {
-  interface Window {
-    gtag: (...args: unknown[]) => void;
-  }
-}
+import { trackPageView } from "@shared/lib/analytics";
 
 export default function AnalyticsPageViewTracker() {
   const pathname = usePathname();
@@ -15,11 +10,10 @@ export default function AnalyticsPageViewTracker() {
   const queryString = searchParams.toString();
 
   useEffect(() => {
-    if (!pathname || typeof window.gtag !== "function") return;
+    if (!pathname) return;
 
-    window.gtag("event", "page_view", {
-      page_path: queryString ? `${pathname}?${queryString}` : pathname,
-    });
+    const fullPath = queryString ? `${pathname}?${queryString}` : pathname;
+    trackPageView(fullPath);
   }, [pathname, queryString]);
 
   return null;

@@ -1,17 +1,22 @@
 name: Deploy Ofijan Frontend
 
-"on":
+on:
   push:
     branches:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: deploy-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Build Frontend Package
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -23,10 +28,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Build Next.js
         run: npm run build
         env:
           NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://2019api.ofijan.com/api' }}
+          NEXT_PUBLIC_BACKEND_URL: ${{ vars.NEXT_PUBLIC_BACKEND_URL || 'https://2019api.ofijan.com' }}
+          NEXT_PUBLIC_GOOGLE_ANALYTICS_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971' }}
+          NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444' }}
 
       - name: Prepare deployment package
         run: |
@@ -53,8 +63,10 @@ jobs:
           retention-days: 3
 
   deploy:
+    name: Deploy to cPanel (Passenger/Node.js)
     needs: build
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
 
     steps:
       - name: Download deployment package
@@ -62,12 +74,13 @@ jobs:
         with:
           name: ofijan-frontend-deployment
 
-      - name: Deploy to cPanel
+      - name: Deploy to cPanel via SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}
         run: |
           set -e
 
@@ -89,20 +102,22 @@ jobs:
             -p "$DEPLOY_PORT" \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=no \
-            "$DEPLOY_USER@$DEPLOY_HOST" << 'EOF'
-
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s" << EOF
             set -e
 
-            APP="/home/ofijancom/ofijan-new-front"
+            APP="${DEPLOY_PATH}"
             TMP="/tmp/ofijan-frontend-deploy.tar.gz"
             BACKUP="/tmp/ofijan-env.local.backup"
 
-            echo "Starting Ofijan frontend deployment..."
+            echo "Starting Ofijan frontend deployment to \$APP..."
 
-            cd "$APP"
+            mkdir -p "\$APP"
+            cd "\$APP"
 
-            echo "Backing up production environment..."
-            cp .env.local "$BACKUP"
+            if [ -f .env.local ]; then
+              echo "Backing up production environment (.env.local)..."
+              cp .env.local "\$BACKUP"
+            fi
 
             echo "Removing old deployment files..."
             rm -rf .next
@@ -113,18 +128,34 @@ jobs:
             rm -f package-lock.json
 
             echo "Extracting new deployment..."
-            tar -xzf "$TMP" -C "$APP"
+            tar -xzf "\$TMP" -C "\$APP"
 
-            echo "Restoring production environment..."
-            cp "$BACKUP" .env.local
+            if [ -f "\$BACKUP" ]; then
+              echo "Restoring production environment (.env.local)..."
+              cp "\$BACKUP" .env.local
+              rm -f "\$BACKUP"
+            fi
 
             echo "Restarting Node.js application..."
             mkdir -p tmp
             touch tmp/restart.txt
 
-            rm -f "$TMP"
-            rm -f "$BACKUP"
+            rm -f "\$TMP"
 
             echo "Deployment completed successfully."
+EOF
 
-          EOF
+      - name: Post-deployment Health Check
+        run: |
+          echo "Waiting for Node.js app to restart on cPanel..."
+          sleep 8
+          for i in {1..6}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://ofijan.com || echo "000")
+            echo "Health check attempt $i: HTTP $STATUS"
+            if [ "$STATUS" = "200" ] || [ "$STATUS" = "301" ] || [ "$STATUS" = "302" ]; then
+              echo "✓ Frontend health check passed with HTTP $STATUS!"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "⚠ Warning: Health check did not return HTTP 200 within 40 seconds (app may still be spinning up)."

@@ -21,10 +21,10 @@ const hankenGrotesk = Hanken_Grotesk({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com";
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
     template: "%s | Ofijan",
@@ -47,21 +47,24 @@ export const metadata: Metadata = {
     "exam preparation Ethiopia",
   ],
   authors: [{ name: "Ofijan" }],
+  creator: "Ofijan",
+  publisher: "Ofijan",
   openGraph: {
     type: "website",
+    locale: "en_US",
     title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
     description:
       "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
     siteName: "Ofijan",
-    ...(siteUrl ? { url: siteUrl } : {}),
-    images: siteUrl ? [{ url: "/images/olml.png", width: 1200, height: 630, alt: "Ofijan Logo" }] : undefined,
+    url: siteUrl,
+    images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: "Ofijan Logo" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
     description:
       "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-    ...(siteUrl ? { images: ["/images/olml.png"] } : {}),
+    images: [`${siteUrl}/images/olml.png`],
   },
   robots: {
     index: true,
@@ -82,6 +85,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: siteUrl,
   },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+  },
 };
 
 export const viewport: Viewport = {
@@ -95,6 +101,41 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "Ofijan",
+        description:
+          "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteUrl}/exams?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "EducationalOrganization",
+        "@id": `${siteUrl}/#organization`,
+        name: "Ofijan",
+        url: siteUrl,
+        logo: `${siteUrl}/images/olml.png`,
+        sameAs: [
+          "https://www.tiktok.com/@ofijan.com",
+          "https://t.me/ofijan_exams",
+        ],
+        contactPoint: {
+          "@type": "ContactPoint",
+          email: "support@ofijan.com",
+          contactType: "customer support",
+        },
+      },
+    ],
+  };
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -103,19 +144,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: "Ofijan",
-              url: siteUrl || "https://ofijan.com",
-              description:
-                "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
-              potentialAction: {
-                "@type": "SearchAction",
-                target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
-                "query-input": "required name=search_term_string",
-              },
-            }),
+            __html: JSON.stringify(structuredData),
           }}
         />
       </head>
@@ -125,13 +154,21 @@ export default function RootLayout({
       >
         {googleAnalyticsId ? (
           <>
-            <Script id="google-analytics-init" strategy="beforeInteractive">
-              {`window.dataLayer = window.dataLayer || []; window.gtag = function(){window.dataLayer.push(arguments);}; window.gtag('js', new Date()); window.gtag('config', '${googleAnalyticsId}', { send_page_view: false });`}
-            </Script>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
               strategy="afterInteractive"
             />
+            <Script id="google-analytics-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                window.gtag = gtag;
+                gtag('js', new Date());
+                gtag('config', '${googleAnalyticsId}', {
+                  send_page_view: false
+                });
+              `}
+            </Script>
             <Suspense fallback={null}>
               <AnalyticsPageViewTracker />
             </Suspense>
