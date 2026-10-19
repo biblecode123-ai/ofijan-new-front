@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { API_ORIGIN, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
+import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
 import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
 
 // Display face carries the scholastic personality (headings only);
@@ -47,11 +47,6 @@ export const metadata: Metadata = {
     "exam preparation Ethiopia",
   ],
   authors: [{ name: "Ofijan" }],
-  creator: "Ofijan",
-  publisher: "Ofijan",
-  googleAdSense: {
-    publisherId: adsenseClientId,
-  },
   openGraph: {
     type: "website",
     title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
@@ -105,59 +100,24 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: "Ofijan",
-            url: siteUrl || "https://ofijan.com",
-            description:
-              "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
-            potentialAction: {
-              "@type": "SearchAction",
-              target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
-              "query-input": "required name=search_term_string",
-            },
-          }),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "EducationalOrganization",
-            name: "Ofijan",
-            url: siteUrl || "https://ofijan.com",
-            description: "Providing quality educational resources for Ethiopian university students",
-            logo: `${siteUrl || "https://ofijan.com"}/images/olml.png`,
-            sameAs: [
-              "https://www.facebook.com/ofijanedu",
-              "https://twitter.com/ofijanedu",
-              "https://www.linkedin.com/company/ofijan"
-            ]
-          }),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "Home",
-                item: siteUrl || "https://ofijan.com"
-              }
-            ]
-          }),
-        }}
-      />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "Ofijan",
+              url: siteUrl || "https://ofijan.com",
+              description:
+                "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
+                "query-input": "required name=search_term_string",
+              },
+            }),
+          }}
+        />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}

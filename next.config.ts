@@ -20,13 +20,13 @@ const nextConfig: NextConfig = {
     { source: "/exams/job-exams", destination: "/exams/job-exam", permanent: true },
     { source: "/exit-exams", destination: "/exams/exit-exam", permanent: true },
     { source: "/job-exams", destination: "/exams/job-exam", permanent: true },
-    
+
     // SEO Preservation - Static Pages
     { source: "/about-us", destination: "/about", permanent: true },
     { source: "/termsofservice", destination: "/terms", permanent: true },
     { source: "/terms-of-service", destination: "/terms", permanent: true },
     { source: "/home", destination: "/", permanent: true },
-    
+
     // SEO Preservation - Exam Categories
     { source: "/CoC", destination: "/exams/coc", permanent: true },
     { source: "/Grade12", destination: "/exams/grade-12", permanent: true },
@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
     { source: "/2015MosheExitExam", destination: "/exams/exit-exam", permanent: true },
     { source: "/easyexam", destination: "/exams", permanent: true },
     { source: "/ofijan_model_exams", destination: "/exams", permanent: true },
-    
+
     // SEO Preservation - Blogs and Dashboard
     { source: "/ofijan_blogs", destination: "/blog", permanent: true },
     { source: "/dashboard", destination: "/student/dashboard", permanent: true },
@@ -48,10 +48,10 @@ const nextConfig: NextConfig = {
     // because redirects are effectively case-insensitive for the same route.
     { source: "/signup", destination: "/register", permanent: true },
     { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
-    
+
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
-    { source: "/exam/details/:examId", destination: "/exam/:examId", permanent: true },
+    { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
   ],
   headers: async () => [
     {
