@@ -84,10 +84,15 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   alternates: {
     canonical: siteUrl,
+    languages: {
+      'en': siteUrl,
+      'en-ET': siteUrl,
+    },
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
   },
+  geo: "Ethiopia",
 };
 
 export const viewport: Viewport = {
@@ -116,6 +121,7 @@ export default function RootLayout({
           target: `${siteUrl}/exams?q={search_term_string}`,
           "query-input": "required name=search_term_string",
         },
+        inLanguage: "en-ET",
       },
       {
         "@type": "EducationalOrganization",
@@ -132,12 +138,16 @@ export default function RootLayout({
           email: "support@ofijan.com",
           contactType: "customer support",
         },
+        address: {
+          "@type": "PostalAddress",
+          addressCountry: "ET",
+        },
       },
     ],
   };
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-ET" suppressHydrationWarning>
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
@@ -149,6 +159,11 @@ export default function RootLayout({
             __html: JSON.stringify(structuredData),
           }}
         />
+        {/* GEO meta tags for Ethiopia targeting */}
+        <meta name="geo.region" content="ET" />
+        <meta name="geo.placename" content="Ethiopia" />
+        <meta name="geo.position" content="9.1450;40.4897" />
+        <meta name="ICBM" content="9.1450, 40.4897" />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}

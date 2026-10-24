@@ -30,6 +30,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/terms', priority: 0.4, changeFrequency: 'yearly' as const },
     { path: '/privacy', priority: 0.4, changeFrequency: 'yearly' as const },
+    { path: '/login', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/register', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/forgot-password', priority: 0.3, changeFrequency: 'yearly' as const },
+    { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/quizzes/history', priority: 0.6, changeFrequency: 'weekly' as const },
+    { path: '/quizzes/performance', priority: 0.6, changeFrequency: 'weekly' as const },
+    { path: '/practice/custom', priority: 0.6, changeFrequency: 'weekly' as const },
+    { path: '/leaderboard', priority: 0.7, changeFrequency: 'daily' as const },
+    { path: '/leagues', priority: 0.6, changeFrequency: 'weekly' as const },
+    { path: '/search', priority: 0.6, changeFrequency: 'daily' as const },
+    { path: '/study-plan', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/tutorial', priority: 0.6, changeFrequency: 'monthly' as const },
+    { path: '/tutorial-package', priority: 0.6, changeFrequency: 'monthly' as const },
+    { path: '/templates', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/delete_my_data', priority: 0.3, changeFrequency: 'yearly' as const },
   ];
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
@@ -39,11 +55,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: item.priority,
   }));
 
-  // Helper with 4-second timeout to safely fetch dynamic routes without slowing down build/SSR
+  // Helper with 10-second timeout to safely fetch dynamic routes without slowing down build/SSR
   const safeFetch = async (url: string) => {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
       const res = await fetch(url, {
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
@@ -80,19 +96,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
-    // 2. Fetch public exams
-    const examsData = await safeFetch(`${BACKEND_URL}/api/v1/allexams?page=1`);
-    const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
-    if (Array.isArray(exams)) {
-      for (const exam of exams) {
-        if (exam?.id) {
-          sitemapEntries.push({
-            url: `${baseUrl}/exam/${exam.id}`,
-            lastModified: exam.updated_at ? new Date(exam.updated_at) : now,
-            changeFrequency: 'weekly',
-            priority: 0.7,
-          });
+    // 2. Fetch public exams (paginate to get all exams)
+    let examPage = 1;
+    let hasMoreExams = true;
+    while (hasMoreExams && examPage <= 10) { // Limit to 10 pages to prevent timeout
+      const examsData = await safeFetch(`${BACKEND_URL}/api/v1/allexams?page=${examPage}`);
+      const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
+      if (Array.isArray(exams) && exams.length > 0) {
+        for (const exam of exams) {
+          if (exam?.id) {
+            sitemapEntries.push({
+              url: `${baseUrl}/exam/${exam.id}`,
+              lastModified: exam.updated_at ? new Date(exam.updated_at) : now,
+              changeFrequency: 'weekly',
+              priority: 0.7,
+            });
+          }
         }
+        examPage++;
+      } else {
+        hasMoreExams = false;
       }
     }
 
