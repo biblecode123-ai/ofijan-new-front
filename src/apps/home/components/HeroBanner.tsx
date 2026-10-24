@@ -19,11 +19,15 @@ const SLIDES = [
  * immediately instead of waiting on the backend homepage fetch, and the
  * skeleton→content swap below the fold no longer shifts the viewport
  * (performance: fixes LCP delay + CLS 1.0).
+ *
+ * Optimized for LCP: First slide is server-rendered and preloaded for instant paint.
  */
 export default function HeroBanner() {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
     }, 5000);
@@ -32,33 +36,39 @@ export default function HeroBanner() {
 
   return (
     <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] landscape:h-screen -mt-16 relative z-0 bg-[#211c46] overflow-hidden">
-      {SLIDES.map((slide, index) => (
-        <div
-          key={slide}
-          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-            index === currentSlide ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <Image
-            src={slide}
-            alt={`Banner ${index + 1}`}
-            fill
-            // Priority for the first slide to improve LCP
-            priority={index === 0}
-            // Use eager for first, lazy for others to save bandwidth
-            loading={index === 0 ? "eager" : "lazy"}
-            className="object-cover"
-            sizes="100vw"
-            quality={75}
-            onLoad={() => {
-              if (index === 0 && typeof window !== 'undefined') {
-                (window as any).__bannerImagesLoaded = true;
-                window.dispatchEvent(new CustomEvent("banner-images-loaded"));
-              }
-            }}
-          />
-        </div>
-      ))}
+      {SLIDES.map((slide, index) => {
+        // Before mount: only show first slide (static for SSR/LCP)
+        // After mount: use carousel logic
+        const isVisible = !isMounted ? index === 0 : index === currentSlide;
+
+        return (
+          <div
+            key={slide}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <Image
+              src={slide}
+              alt={`Banner ${index + 1}`}
+              fill
+              // Priority for the first slide to improve LCP
+              priority={index === 0}
+              // Use eager for first, lazy for others to save bandwidth
+              loading={index === 0 ? "eager" : "lazy"}
+              className="object-cover"
+              sizes="100vw"
+              quality={75}
+              onLoad={() => {
+                if (index === 0 && typeof window !== 'undefined') {
+                  (window as any).__bannerImagesLoaded = true;
+                  window.dispatchEvent(new CustomEvent("banner-images-loaded"));
+                }
+              }}
+            />
+          </div>
+        );
+      })}
 
       {/* Overlay: deeper at the base so headline and actions stay readable over any slide */}
       <div className="absolute inset-0 bg-gradient-to-t from-[#191530]/85 via-[#191530]/40 to-[#191530]/40" />
