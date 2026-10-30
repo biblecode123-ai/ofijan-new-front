@@ -445,9 +445,9 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-10 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
-                  placeholder="Min. 8 characters"
+                  placeholder="Enter your password"
                   required
-                  minLength={8}
+                  minLength={1}
                 />
                 <button
                   type="button"
