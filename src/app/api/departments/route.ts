@@ -73,6 +73,13 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
+    // Forward the caller's bearer token so the backend applies the SAME
+    // department isolation to this server-side fetch. Without it every proxy
+    // request looked like a guest and the API could not scope the response.
+    const authorization = request.headers.get('authorization');
+    const authHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (authorization) authHeaders.Authorization = authorization;
+
     if (id) {
       // Fetch specific department. The v1 endpoint is tried FIRST: it returns
       // the department WITH its exams (including `academic_year`), which the
@@ -83,9 +90,7 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null;
       try {
         response = await fetch(`${BASE_URL}/v1/departments/${id}`, {
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: authHeaders,
           cache: 'no-store',
         });
       } catch { /* network error */ }
@@ -95,9 +100,7 @@ export async function GET(request: NextRequest) {
       if (!response || !response.ok) {
         try {
           response = await fetch(`${BASE_URL}/departments/${id}`, {
-            headers: {
-              'Content-Type': 'application/json',
-            },
+            headers: authHeaders,
             cache: 'no-store',
           });
         } catch { /* network error */ }

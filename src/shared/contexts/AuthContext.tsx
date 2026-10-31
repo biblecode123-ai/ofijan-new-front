@@ -41,6 +41,10 @@ export interface AuthUser {
   department_id?: number | string | null;
   /** University ID */
   university_id?: number | string | null;
+  /** Nested relations (may be present on server user payload) */
+  university?: { id?: number | string; name?: string } | null;
+  department?: { id?: number | string; name?: string } | null;
+  exam_category?: { id?: number | string; name?: string } | null;
   /** Whether the backend has confirmed the account's email address */
   email_verified?: boolean;
   /** False = social sign-up that never chose a password (lockout-protection flag) */
@@ -93,6 +97,9 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     avatar: raw.avatar || undefined,
     department_id: (raw as any).department_id ?? null,
     university_id: (raw as any).university_id ?? null,
+    university: (raw as any).university ?? null,
+    department: (raw as any).department ?? null,
+    exam_category: (raw as any).exam_category ?? null,
     // Telegram/email-verification fields (may be absent on older payloads)
     email_verified: (raw as any).email_verified,
     has_password: (raw as any).has_password,

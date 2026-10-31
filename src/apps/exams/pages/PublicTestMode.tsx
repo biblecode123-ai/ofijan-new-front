@@ -302,6 +302,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   // arrives as a 403 (entitlementDenied) from the questions endpoint itself.
   const premiumLocked = tutorialLocked;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
+  /** The API capped this Premium exam at its free preview (question 6 onward). */
+  const premiumPreviewLimited = limitInfo?.lock === 'premium';
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
@@ -1401,6 +1403,31 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
+          {/* Premium preview ends here: the API served the free preview only and
+              every further question is locked behind the upgrade. */}
+          {premiumPreviewLimited &&
+            currentQuestionIndex === questions.length - 1 && (
+              <div className="mx-2 mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+                <div className="inline-flex justify-center p-3 rounded-full bg-amber-100 text-amber-600 mb-3">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">
+                  Premium Content Locked
+                </h3>
+                <p className="text-sm text-gray-600 max-w-md mx-auto">
+                  You have completed the {limitInfo?.showing_questions ?? questions.length}-question
+                  free preview. Upgrade to Ofijan Premium to access all questions in
+                  this examination.
+                </p>
+                <Link
+                  href={isStudent ? '/student/premium' : '/pricing'}
+                  className="inline-block mt-4 px-6 py-2.5 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition"
+                >
+                  Upgrade to Premium
+                </Link>
+              </div>
+            )}
+
           {/* Action Links & Footer Navigation Buttons */}
           <div>
             <div className="flex justify-between text-sm text-gray-500 mb-6 px-2 font-medium">
@@ -1469,9 +1496,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               return (
                 <button
                   key={idx}
-                  onClick={() => (isLocked ? setShowLoginModal(true) : navigateToQuestion(idx))}
+                  onClick={() =>
+                    isLocked
+                      ? premiumPreviewLimited
+                        ? setShowPremiumModal(true)
+                        : setShowLoginModal(true)
+                      : navigateToQuestion(idx)
+                  }
                   className={btnClass}
-                  title={isLocked ? "Locked - login to access all questions" : undefined}
+                  title={
+                    isLocked
+                      ? premiumPreviewLimited
+                        ? "Locked - upgrade to Premium to unlock all questions"
+                        : "Locked - login to access all questions"
+                      : undefined
+                  }
                 >
                   {isFlagged && (
                     <span className="absolute top-0 left-0 w-0 h-0 border-t-[8px] border-t-red-600 border-r-[8px] border-r-transparent z-30"></span>

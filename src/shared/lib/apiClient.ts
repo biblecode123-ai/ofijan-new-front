@@ -2530,6 +2530,17 @@ export function normalizePendingPayment(payload: unknown): unknown {
 // ============================================================================
 
 export const paymentApi = {
+  /**
+   * Personalized Premium value summary for the student dashboard.
+   * Backend derives the department from the authenticated user and returns
+   * counts, the free-preview maths and the configured price — never question
+   * content. Shape: { department, exams_count, total_questions,
+   * preview_questions, additional_questions, price, payment, … }.
+   */
+  getPremiumOpportunity: async (): Promise<any> => {
+    const res: any = await fetchAPI('/premium/opportunity');
+    return res?.data ?? res;
+  },
   getPublicKey: () => fetchAPI('/payments/public-key'),
   initialize: (data: any) => fetchAPI('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
   verify: (reference: string) => fetchAPI(`/payments/verify/${reference}`),
