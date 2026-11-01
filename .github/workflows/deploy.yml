@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build Frontend Package
+  deploy:
+    name: Build and Deploy Frontend
     runs-on: ubuntu-latest
 
     steps:
@@ -55,26 +55,8 @@ jobs:
 
           tar -czf ofijan-frontend-deploy.tar.gz -C deploy .
 
-      - name: Upload deployment package
-        uses: actions/upload-artifact@v4
-        with:
-          name: ofijan-frontend-deployment
-          path: ofijan-frontend-deploy.tar.gz
-          retention-days: 3
-
-  deploy:
-    name: Deploy to cPanel (Passenger/Node.js)
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Download deployment package
-        uses: actions/download-artifact@v4
-        with:
-          name: ofijan-frontend-deployment
-
       - name: Upload package to cPanel
+        if: github.ref == 'refs/heads/main'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -98,6 +80,7 @@ jobs:
           rm -f ~/.ssh/deploy_key
 
       - name: Extract package and restart app via SSH
+        if: github.ref == 'refs/heads/main'
         uses: appleboy/ssh-action@v1.0.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -145,6 +128,7 @@ jobs:
             echo "Deployment completed successfully."
 
       - name: Post-deployment Health Check
+        if: github.ref == 'refs/heads/main'
         run: |
           echo "Waiting for Node.js app to restart on cPanel..."
           sleep 8
