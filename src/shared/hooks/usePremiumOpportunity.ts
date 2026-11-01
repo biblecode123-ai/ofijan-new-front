@@ -76,7 +76,7 @@ export function usePremiumOpportunity(): UsePremiumOpportunityResult {
                 price: {
                   plan_id: premiumPlan.id,
                   name: premiumPlan.name,
-                  amount: Number(premiumPlan.price) || 200,
+                  amount: Number(premiumPlan.price) || 500,
                   currency: "ETB",
                   duration_days: premiumPlan.duration_days || 365,
                 },
@@ -93,7 +93,7 @@ export function usePremiumOpportunity(): UsePremiumOpportunityResult {
         let planPrice: PremiumOpportunityPrice = {
           plan_id: 1,
           name: "Premium Plan",
-          amount: 200,
+          amount: 500,
           currency: "ETB",
           duration_days: 365,
         };
@@ -110,7 +110,7 @@ export function usePremiumOpportunity(): UsePremiumOpportunityResult {
             planPrice = {
               plan_id: premiumPlan.id,
               name: premiumPlan.name,
-              amount: Number(premiumPlan.price) || 200,
+              amount: Number(premiumPlan.price) || 500,
               currency: "ETB",
               duration_days: premiumPlan.duration_days || 365,
             };

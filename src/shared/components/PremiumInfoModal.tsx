@@ -25,9 +25,55 @@ export default function PremiumInfoModal({
   departmentName: propDeptName,
 }: PremiumInfoModalProps) {
   const { isLoggedIn, user } = useAuth();
-  const { opportunity } = usePremiumOpportunity();
+  const { opportunity, loading } = usePremiumOpportunity();
 
   if (!isOpen) return null;
+
+  // While fetching the real price from the backend, show a loading state
+  // instead of a placeholder price.
+  if (loading) {
+    return (
+      <div
+        className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6 pointer-events-none"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="premium-info-modal-title"
+        onClick={onClose}
+      >
+        <div
+          className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden my-8 sm:my-12 border border-purple-100 pointer-events-auto flex flex-col max-h-[85vh]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-4 right-4 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div className="relative bg-gradient-to-br from-[#594fb6] via-[#4d43a8] to-[#3f3594] text-white p-6 sm:p-8 text-center overflow-hidden">
+            <div className="relative inline-flex items-center justify-center mb-4">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center ring-2 ring-white/30 shadow-lg">
+                <Crown className="w-9 h-9 sm:w-11 sm:h-11 text-amber-300 drop-shadow-md" />
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-amber-400 text-[#3f3594] flex items-center justify-center font-bold shadow-md">
+                <Lock className="w-4 h-4" />
+              </div>
+            </div>
+            <h2 id="premium-info-modal-title" className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Upgrade to Premium
+            </h2>
+            <p className="mt-2 text-white/85 text-sm sm:text-base leading-relaxed">
+              Loading your plan price…
+            </p>
+          </div>
+          <div className="p-6 sm:p-8 flex-1 items-center justify-center text-gray-500 text-sm">
+            Fetching subscription details…
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const deptName =
     propDeptName ||
@@ -35,7 +81,7 @@ export default function PremiumInfoModal({
     user?.department?.name ||
     null;
 
-  const priceAmount = opportunity?.price?.amount ?? 200;
+  const priceAmount = opportunity?.price?.amount ?? 500;
   const priceCurrency = opportunity?.price?.currency ?? "ETB";
   const durationLabel =
     (opportunity?.price?.duration_days ?? 365) >= 360
