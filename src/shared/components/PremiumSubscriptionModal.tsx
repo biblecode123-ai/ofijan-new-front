@@ -74,14 +74,14 @@ export default function PremiumSubscriptionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+      className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto pointer-events-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="premium-modal-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden my-8 border border-purple-100"
+        className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden my-8 sm:my-12 border border-purple-100 max-h-[85vh] overflow-y-auto flex flex-col pointer-events-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
