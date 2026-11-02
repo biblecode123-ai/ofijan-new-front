@@ -139,11 +139,8 @@ export default function PricingPage() {
   }, []);
 
   // Only paid plans are shown — the free tier is the default state for
-  // non-premium accounts, not a plan users pay for. Never fall back to a
-  // free plan masquerading as the premium card.
-  const premiumPlan =
-    plans.find((p) => p.is_premium && isPaidPlan(p)) ||
-    plans.find(isPaidPlan);
+  // non-premium accounts, not a plan users pay for.
+  const paidPlans = plans.filter(isPaidPlan);
 
   if (loading) {
     return (
@@ -191,28 +188,31 @@ export default function PricingPage() {
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 gap-6 lg:gap-8 max-w-xl mx-auto mb-20">
-          {/* Premium Plan Card */}
-          {!premiumPlan && (
-            <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto mb-20">
+          {/* Plan Cards */}
+          {paidPlans.length === 0 && (
+            <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center col-span-full">
               <p className="text-gray-500">{error || "No pricing plans available at the moment."}</p>
             </div>
           )}
-          {premiumPlan && (
+          {paidPlans.map((plan) => (
             <div
+              key={plan.id}
               className={`relative bg-gradient-to-br from-primary/5 via-white to-primary/[0.02] border-2 border-primary/30 rounded-3xl p-8 lg:p-10 transition-all duration-700 delay-200 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/10 group ${
                 billingAnimation
                   ? "opacity-100 translate-y-0"
                   : "opacity-0 translate-y-12"
               }`}
             >
-              {/* Popular badge */}
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                <div className="px-6 py-1.5 bg-gradient-to-r from-primary to-primary-dark rounded-full text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/30 flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5" />
-                  Most Popular
+              {/* Optional: Popular badge for premium plans */}
+              {plan.is_premium && (
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                  <div className="px-6 py-1.5 bg-gradient-to-r from-primary to-primary-dark rounded-full text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/30 flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5" />
+                    Popular
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="mb-8">
                 <div className="flex items-center gap-3 mb-4">
@@ -221,43 +221,31 @@ export default function PricingPage() {
                   </div>
                   <div>
                     <h3 className="text-2xl font-bold text-gray-900">
-                      {premiumPlan.name}
+                      {plan.name}
                     </h3>
-                    <p className="text-sm text-primary">Full access to everything</p>
                   </div>
                 </div>
                 <p className="text-gray-500 text-sm leading-relaxed">
-                  {premiumPlan.description ||
-                    "Unlock unlimited exams, gaming mode, and advanced analytics for the best preparation experience."}
+                  {plan.description || "Enjoy our plan features."}
                 </p>
               </div>
 
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
                   <span className="text-5xl font-bold text-gray-900">
-                    {premiumPlan.price.toLocaleString()}
+                    {plan.price.toLocaleString()}
                   </span>
                   <span className="text-xl text-gray-500 ml-1">
-                    {premiumPlan.currency}
+                    {plan.currency}
                   </span>
                 </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  per year •{" "}
-                  <span className="text-primary font-semibold">
-                    less than{" "}
-                    {Math.ceil(premiumPlan.price / 365).toLocaleString()} ETB/day
-                  </span>
-                </p>
               </div>
 
-              {premiumIneligible && isLoggedIn ? (
+              {plan.is_premium && premiumIneligible && isLoggedIn ? (
                 <div className="block w-full py-4 px-6 text-center bg-amber-50 border border-amber-200 rounded-2xl mb-8">
                   <p className="text-sm text-amber-800 leading-relaxed font-medium">
                     {premiumAvailability?.message ||
                       premiumUnavailableMessage(premiumAvailability?.min_questions)}
-                  </p>
-                  <p className="text-xs text-amber-700 mt-2">
-                    All current questions stay free while we add more.
                   </p>
                 </div>
               ) : (
@@ -267,27 +255,13 @@ export default function PricingPage() {
                 >
                   <span className="flex items-center justify-center gap-2">
                     <Zap className="w-5 h-5" />
-                    Upgrade to Premium
+                    {plan.is_premium ? "Upgrade to Premium" : "Select Plan"}
                     <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                   </span>
                 </Link>
               )}
-
-              <div className="space-y-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Everything included
-                </p>
-                {PREMIUM_FEATURES.map((feature, idx) => (
-                  <div key={idx} className="flex items-start gap-3">
-                    <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Check className="w-3 h-3 text-primary" />
-                    </div>
-                    <span className="text-sm text-gray-700">{feature.text}</span>
-                  </div>
-                ))}
-              </div>
             </div>
-          )}
+          ))}
         </div>
 
         {/* Feature Highlights */}
