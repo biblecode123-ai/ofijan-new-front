@@ -443,6 +443,18 @@ const StudyMode: React.FC = () => {
             {currentQuestion?.type === 'essay' && (
               <textarea value={answers[currentQuestion.id] || ''} onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg" rows={6} placeholder="Write your answer..." />
             )}
+            {submittedQuestions[currentQuestion.id] && (
+              <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
+                <p className="font-semibold text-gray-800 mb-2">
+                  Correct Answer: {currentQuestion.correct_answer || (currentQuestion.correctIndex !== undefined && currentQuestion.options ? currentQuestion.options[currentQuestion.correctIndex] : 'N/A')}
+                </p>
+                {currentQuestion.explanation && (
+                  <p className="text-gray-600">
+                    <span className="font-semibold">Explanation:</span> {currentQuestion.explanation}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex justify-between">
             <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>

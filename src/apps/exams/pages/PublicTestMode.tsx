@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
@@ -14,7 +14,7 @@ import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } f
 import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
-import { GraduationCap } from 'lucide-react';
+import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -32,24 +32,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const basePath = isStudent ? "/student/exam" : "/exams";
 
   const { user } = useAuth();
-  // Department Premium eligibility — gates every upgrade CTA on this screen
-  // so an ineligible department never sees a live "Upgrade to Premium" button.
-  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
+  
+  const [exam, setExam] = useState<any>(null);
+  const [questions, setQuestions] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [examMissing, setExamMissing] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
+  /** Backend department gate (403 + error_code) — never a generic empty state. */
+  const [accessDenial, setAccessDenial] = useState<AccessDenial | null>(null);
 
   const params = useParams() as any;
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
-  /**
-   * The authenticated question payload (GET /exams/{id}/questions) strips the
-   * answer key — `is_correct` and `answer` are absent — so a signed-in student
-   * would otherwise see every question resolve to "option A" (index 0).
-   * Re-fetch the same public `?mode=study` mirror the guest flow relies on and
-   * merge the keys in BY QUESTION ID. The question list itself is never
-   * replaced (guest preview limits must not shrink a signed-in student's
-   * exam), and a failed merge simply leaves keys unknown — which the UI shows
-   * as "not available" rather than a wrong option A.
-   */
   const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number }[]) => {
     if (!mapped.some((q) => q.correctAnswer < 0)) return;
     const keysById = await fetchMirrorAnswerKeys(resolvedExamId);
@@ -63,13 +58,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   };
 
-  const [exam, setExam] = useState<any>(null);
-  const [questions, setQuestions] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [examMissing, setExamMissing] = useState(false);
-  const [authRequired, setAuthRequired] = useState(false);
-  /** Backend department gate (403 + error_code) — never a generic empty state. */
-  const [accessDenial, setAccessDenial] = useState<AccessDenial | null>(null);
+  // Restriction check
+  useEffect(() => {
+    if (exam && isStudent && user?.department_id && exam.departmentId && String(exam.departmentId) !== String(user.department_id)) {
+      setAccessDenial('DEPARTMENT_ACCESS_DENIED');
+    }
+  }, [exam, isStudent, user?.department_id]);
+
+  // Department Premium eligibility — gates every upgrade CTA on this screen
+  // so an ineligible department never sees a live "Upgrade to Premium" button.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
   /** 403 INSUFFICIENT_ENTITLEMENT straight from the questions endpoint. */
   const [entitlementDenied, setEntitlementDenied] = useState(false);
   /** Any other questions-fetch failure — shown instead of a misleading empty state. */
@@ -351,6 +349,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
+  // Access check order: restriction first, then premium, then general failure
+  if ((accessDenial === 'WRONG_DEPARTMENT' || accessDenial === 'DEPARTMENT_ACCESS_DENIED')) {
+    return (
+      <div className="flex flex-col bg-gray-50 min-h-screen">
+        <div className="flex-1 flex items-center justify-center">
+          <DepartmentRestrictionCard
+            studentDepartmentName={user?.department?.name || 'your department'}
+            examDepartmentName={exam?.departmentName || 'the exam department'}
+            onReturn={() => router.push(basePath)}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (premiumLocked || entitlementDenied) {
     return (
       <PremiumExamGate
@@ -412,25 +425,29 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               </>
-            ) : accessDenial ? (
+            ) : (accessDenial === 'WRONG_DEPARTMENT' || accessDenial === 'DEPARTMENT_ACCESS_DENIED') ? (
+              <DepartmentRestrictionCard
+                studentDepartmentName={user?.department?.name || 'your department'}
+                examDepartmentName={exam?.departmentName || 'the exam department'}
+                onReturn={() => router.push(basePath)}
+              />
+            ) : accessDenial === 'DEPARTMENT_REQUIRED' ? (
               <>
                 <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">
                   <GraduationCap className="w-8 h-8" />
                 </div>
                 <h2 className="text-2xl font-bold text-gray-800 mb-2">
-                  {accessDenial === 'WRONG_DEPARTMENT' ? "Another department's exam" : 'Select your department'}
+                  Select your department
                 </h2>
                 <p className="text-xl text-gray-600 mb-6">
-                  {accessDenial === 'WRONG_DEPARTMENT'
-                    ? ACCESS_MESSAGES.WRONG_DEPARTMENT.exam
-                    : ACCESS_MESSAGES.DEPARTMENT_REQUIRED}
+                  {ACCESS_MESSAGES.DEPARTMENT_REQUIRED}
                 </p>
                 <div className="flex flex-col items-center gap-4 mb-8">
                   <Link
-                    href={accessDenial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : basePath}
+                    href={'/student/profile?focus=academic'}
                     className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg"
                   >
-                    {accessDenial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Browse My Department Exams'}
+                    Choose Department
                   </Link>
                 </div>
               </>

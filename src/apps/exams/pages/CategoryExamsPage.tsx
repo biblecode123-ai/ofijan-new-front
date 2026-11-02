@@ -425,8 +425,14 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         yearFromTitle: false,
       });
 
-      setExams(mappedExams);
-      resolveMissingExamCounts(mappedExams).then((counts) => {
+      // DEPARTMENT ISOLATION: Only show exams belonging to user's department
+      const userDeptId = user?.department_id;
+      const filtered = userDeptId
+        ? mappedExams.filter(e => String(e.departmentId) === String(userDeptId))
+        : mappedExams;
+
+      setExams(filtered);
+      resolveMissingExamCounts(filtered).then((counts) => {
         setExams((prev) => applyResolvedCounts(prev, counts));
       });
     };

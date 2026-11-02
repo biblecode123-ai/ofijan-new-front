@@ -44,13 +44,15 @@ export default function PremiumExamGate({
   const isRejected = Boolean(payment?.rejected);
   const isExpired = Boolean(payment?.expired);
 
-  const priceAmount = opportunity?.price?.amount ?? 200;
+  const priceAmount = opportunity?.price?.amount ?? 500;
   const priceCurrency = opportunity?.price?.currency ?? "ETB";
   const durationLabel =
     (opportunity?.price?.duration_days ?? 365) >= 360
       ? "year"
       : `${opportunity?.price?.duration_days ?? 365} days`;
-  const formattedPrice = `${priceAmount} ${priceCurrency}/${durationLabel}`;
+  const formattedPrice = loading && !opportunity?.price
+    ? "500 ETB/year"
+    : `${priceAmount} ${priceCurrency}/${durationLabel}`;
 
   const examsCount = opportunity?.exams_count ?? 0;
   const isEligible = opportunity?.premium_available ?? true;

@@ -175,7 +175,7 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
               <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
                 <h4 className="font-bold text-indigo-900 mb-2">Payment Instructions</h4>
                 <p className="text-sm text-indigo-800 leading-relaxed">
-                  Please transfer <strong>{premiumPlan ? `${premiumPlan.price} ETB` : '200 ETB'}</strong> to any of the following accounts and upload a screenshot of the transaction.
+                  Please transfer <strong>{premiumPlan ? `${premiumPlan.price} ETB` : '500 ETB'}</strong> to any of the following accounts and upload a screenshot of the transaction.
                 </p>
                 {accountsLoading ? (
                   <p className="text-sm text-indigo-600 mt-2 animate-pulse">Loading accounts...</p>
@@ -202,9 +202,8 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
-                  previewUrl ? 'border-primary bg-primary/5' : 'border-slate-200 hover:border-primary hover:bg-slate-50'
-                }`}
+                className={`relative border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${previewUrl ? 'border-primary bg-primary/5' : 'border-slate-200 hover:border-primary hover:bg-slate-50'
+                  }`}
               >
                 <input
                   type="file"

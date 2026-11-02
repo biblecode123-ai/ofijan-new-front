@@ -1335,6 +1335,22 @@ export const paymentAPI = {
       return { success: false, message: 'Failed to initiate' };
     }
   },
+  initiateChapa: async (planId: number): Promise<any> => {
+    try {
+      const res = await fetchAPI<any>('/payments/chapa/initiate', { method: 'POST', body: JSON.stringify({ plan_id: planId }) });
+      return { success: true, data: res.data };
+    } catch {
+      return { success: false, message: 'Failed to initiate Chapa payment' };
+    }
+  },
+  verifyChapa: async (txRef: string): Promise<any> => {
+    try {
+      const res = await fetchAPI<any>(`/payments/chapa/verify/${txRef}`, { method: 'POST' });
+      return { success: true, data: res.data };
+    } catch {
+      return { success: false, message: 'Failed to verify Chapa payment' };
+    }
+  },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
   getMySubscription: async (): Promise<any> => fetchAPI('/subscriptions/my'),
   getMyPayments: async (): Promise<any> => {

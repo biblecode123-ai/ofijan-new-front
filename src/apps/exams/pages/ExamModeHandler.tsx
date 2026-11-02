@@ -1,8 +1,9 @@
 "use client";
 
+import { useAuth } from "@shared/contexts/AuthContext";
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Flag } from 'lucide-react';
+import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Flag, UserPlus, LogIn } from 'lucide-react';
 import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/lib/apiTypes";
 import { apiClient } from "@shared/lib/apiClient";
 import StudentLayout from '@shared/components/StudentLayout';
@@ -113,6 +114,7 @@ const PassagePanel: React.FC<{
 
 const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const router = useRouter();
+  const { user } = useAuth();
   
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -129,6 +131,10 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   // Passage collapse state (undefined = expanded by default)
   const [expandedPassages, setExpandedPassages] = useState<{ [key: number]: boolean }>({});
+
+  const GUEST_LIMIT = 10;
+  const isGuest = !user;
+  const hasReachedLimit = isGuest && currentQuestionIndex >= GUEST_LIMIT;
 
   useEffect(() => {
     const fetchExamData = async () => {
@@ -168,9 +174,9 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         // Fetch questions for this exam
         const questionsRes = await apiClient.student.getExamQuestions(examId);
         if (questionsRes.data) {
-          // apiClient normalizes the wrapped payload into the flat shape
-          // (question text, option texts, real optionIds) — cast straight through.
-          setQuestions(questionsRes.data as unknown as Question[]);
+          // Limit to 10 questions for guest users
+          const allQuestions = questionsRes.data as unknown as Question[];
+          setQuestions(isGuest ? allQuestions.slice(0, GUEST_LIMIT) : allQuestions);
         }
         
         // Start exam attempt
@@ -360,6 +366,36 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   );
 
   const renderQuestion = () => {
+    if (hasReachedLimit) {
+      return (
+        <div className="max-w-md mx-auto bg-white rounded-xl shadow-sm p-8 text-center">
+          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">You've reached your free guest limit!</h2>
+          <p className="text-gray-600 mb-8">
+            Create a free Ofijan account to unlock full access to free exams and track your learning progress.
+          </p>
+          <div className="space-y-3">
+            <button
+              onClick={() => router.push('/register')}
+              className="w-full flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-lg font-semibold hover:bg-primary/90 transition"
+            >
+              <UserPlus className="w-5 h-5" />
+              Create Free Account
+            </button>
+            <button
+              onClick={() => router.push('/login')}
+              className="w-full flex items-center justify-center gap-2 bg-white text-primary border-2 border-primary py-3 rounded-lg font-semibold hover:bg-primary/5 transition"
+            >
+              <LogIn className="w-5 h-5" />
+              Login
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     const question = questions[currentQuestionIndex];
     if (!question) return null;
 

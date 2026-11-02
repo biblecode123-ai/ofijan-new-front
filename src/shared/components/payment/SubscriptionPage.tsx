@@ -249,6 +249,33 @@ export default function SubscriptionPage() {
   const [reUploadError, setReUploadError] = useState<string | null>(null);
   const [reUploadReason, setReUploadReason] = useState<string | null>(null);
 
+  // ── Verify Chapa ──────────────────────────────────────────────────────
+  const verifyChapa = async (txRef: string) => {
+    setPaymentsLoading(true);
+    try {
+        const res = await paymentApi.verifyChapa(txRef);
+        if (res.success) {
+            toast.success("Payment verified successfully!");
+            setStatusRefresh((n) => n + 1);
+        } else {
+            toast.error(res.message || "Payment verification failed");
+        }
+    } catch (e) {
+        toast.error("Payment verification failed");
+    } finally {
+        setPaymentsLoading(false);
+        // Clear query param
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  };
+
+  useEffect(() => {
+    const txRef = new URLSearchParams(window.location.search).get("tx_ref");
+    if (txRef) {
+        verifyChapa(txRef);
+    }
+  }, []);
+
   // ── Load plans ─────────────────────────────────────────────────────────
   const loadPlans = useCallback(async () => {
     setPlansLoading(true);
@@ -382,6 +409,17 @@ export default function SubscriptionPage() {
     }
   }, [isLoggedIn, router]);
 
+  useEffect(() => {
+    if (step === 'approved') {
+        const returnExamId = sessionStorage.getItem('ofijan:premium:return_exam');
+        if (returnExamId) {
+            sessionStorage.removeItem('ofijan:premium:return_exam');
+            sessionStorage.setItem('ofijan:premium:show_restricted_modes', 'true');
+            router.push(`/student/exam/${returnExamId}`);
+        }
+    }
+  }, [step, router]);
+
   // ── Plan selection → fetch instructions ───────────────────────────────
   const handlePlanSelect = async (plan: PlanCard) => {
     if (!guard({ kind: "content" })) return;
@@ -408,6 +446,20 @@ export default function SubscriptionPage() {
       setStep("instructions");
     } finally {
       setInstructionsLoading(false);
+    }
+  };
+
+  const handleChapaPayment = async () => {
+    if (!selectedPlan) return;
+    try {
+        const res = await paymentApi.initiateChapa(selectedPlan.id);
+        if (res.success && res.data.checkout_url) {
+            window.location.href = res.data.checkout_url;
+        } else {
+            toast.error(res.message || "Failed to initiate Chapa payment");
+        }
+    } catch (e) {
+        toast.error("Failed to initiate Chapa payment");
     }
   };
 
@@ -917,12 +969,29 @@ export default function SubscriptionPage() {
             <CreditCard className="w-5 h-5 text-primary" />
             Payment Accounts
           </h3>
-          {paymentAccounts.length === 0 ? (
+          {paymentAccounts.length === 0 && !instructions?.chapa_enabled ? (
             <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center">
               <p className="text-gray-500">No payment accounts available.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {instructions?.chapa_enabled && (
+                <button
+                  onClick={handleChapaPayment}
+                  className="bg-white rounded-2xl border border-primary p-6 shadow-sm hover:shadow-md transition text-left"
+                >
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                      <CreditCard className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-gray-900">Pay with Chapa</h4>
+                      <p className="text-xs text-primary font-bold">Recommended</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-600">Secure online payment via Chapa.</p>
+                </button>
+              )}
               {paymentAccounts.map((acc) => (
                 <div
                   key={acc.id}

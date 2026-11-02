@@ -5,27 +5,26 @@
  * Priority order (a denial always reports the FIRST failing rule):
  *   1. profile completion    → PROFILE_INCOMPLETE
  *   2. department selected   → DEPARTMENT_REQUIRED
- *   3. department ownership  → WRONG_DEPARTMENT
+ *   3. department ownership  → DEPARTMENT_ACCESS_DENIED (or WRONG_DEPARTMENT)
  *   4. premium available here → PREMIUM_NOT_AVAILABLE (department has not
  *                               reached the available-question threshold yet)
- *   5. premium entitlement   → PREMIUM_REQUIRED
- *
- * A student can open content only when every condition passes:
- *   profile complete + department selected + content belongs to the
- *   student's department + premium requirement satisfied.
+ *   5. premium entitlement   → PREMIUM_SUBSCRIPTION_REQUIRED / PREMIUM_PAYMENT_PENDING / PREMIUM_SUBSCRIPTION_EXPIRED
  *
  * Pure functions only (no React, no fetch) so they are unit-testable and
  * reusable from lists, detail pages, exam starts and payment flows.
- * The backend re-enforces the same rules server-side
- * (`department` + `audience` middleware, payment department gate).
+ * The backend re-enforces the same rules server-side.
  */
 
 export type AccessDenial =
   | "PROFILE_INCOMPLETE"
   | "DEPARTMENT_REQUIRED"
+  | "DEPARTMENT_ACCESS_DENIED"
   | "WRONG_DEPARTMENT"
   | "PREMIUM_NOT_AVAILABLE"
   | "PREMIUM_REQUIRED"
+  | "PREMIUM_SUBSCRIPTION_REQUIRED"
+  | "PREMIUM_PAYMENT_PENDING"
+  | "PREMIUM_SUBSCRIPTION_EXPIRED"
   | "GUEST_LIMIT_REACHED";
 
 /**
@@ -86,9 +85,13 @@ export const ACCESS_MESSAGES = {
   DEPARTMENT_REQUIRED: "Select your department to continue.",
   PREMIUM_NOT_AVAILABLE: premiumUnavailableMessage(DEFAULT_PREMIUM_MIN_QUESTIONS),
   PREMIUM_REQUIRED: "Premium Exam — Upgrade to Premium to access.",
+  PREMIUM_SUBSCRIPTION_REQUIRED: "An active Premium subscription is required to access this exam.",
+  PREMIUM_PAYMENT_PENDING: "Your subscription payment is awaiting verification.",
+  PREMIUM_SUBSCRIPTION_EXPIRED: "Your Premium subscription has expired. Please renew to continue.",
   GUEST_LIMIT_REACHED: "You've reached the free 10-question limit. Register or log in to continue studying with Ofijan.",
+  DEPARTMENT_ACCESS_DENIED: "This is not your department's exam. You can only access exams assigned to your department.",
   WRONG_DEPARTMENT: {
-    exam: "This exam is for another department.",
+    exam: "This is not your department's exam. You can only access exams assigned to your department.",
     short_note: "This short note is for another department.",
     content: "This content is for another department.",
   } as const,
@@ -129,7 +132,7 @@ export function evaluateAccess(
     content.departmentId !== "" &&
     String(content.departmentId) !== String(user.department_id)
   ) {
-    return { allowed: false, denial: "WRONG_DEPARTMENT", message: wrongDepartmentMessage(content.kind) };
+    return { allowed: false, denial: "DEPARTMENT_ACCESS_DENIED", message: wrongDepartmentMessage(content.kind) };
   }
 
   // 4. Premium availability: the student's department has not reached the
@@ -147,7 +150,7 @@ export function evaluateAccess(
 
   // 5. Premium entitlement.
   if (content.requiresPremium && !user.is_premium) {
-    return { allowed: false, denial: "PREMIUM_REQUIRED", message: ACCESS_MESSAGES.PREMIUM_REQUIRED };
+    return { allowed: false, denial: "PREMIUM_SUBSCRIPTION_REQUIRED", message: ACCESS_MESSAGES.PREMIUM_SUBSCRIPTION_REQUIRED };
   }
 
   return ALLOWED;
@@ -159,26 +162,28 @@ export function isProfileDenial(denial: AccessDenial | null): boolean {
 }
 
 /**
- * Map a backend `error_code` to the matching dialog. The backend's
- * `department` middleware answers DEPARTMENT_REQUIRED / DEPARTMENT_MISMATCH
- * and the existing `audience` middleware answers INSUFFICIENT_ENTITLEMENT —
- * surfacing them keeps client and server wording identical.
+ * Map a backend `error_code` or `code` to the matching dialog.
  */
 export function denialFromErrorCode(code: string | null | undefined): AccessDenial | null {
   if (!code) return null;
   if (code === "DEPARTMENT_REQUIRED") return "DEPARTMENT_REQUIRED";
-  if (code === "DEPARTMENT_MISMATCH") return "WRONG_DEPARTMENT";
+  if (code === "DEPARTMENT_ACCESS_DENIED" || code === "DEPARTMENT_MISMATCH" || code === "WRONG_DEPARTMENT") {
+    return "DEPARTMENT_ACCESS_DENIED";
+  }
   if (code === "PREMIUM_NOT_AVAILABLE") return "PREMIUM_NOT_AVAILABLE";
-  if (code === "INSUFFICIENT_ENTITLEMENT") return "PREMIUM_REQUIRED";
+  if (code === "PREMIUM_PAYMENT_PENDING") return "PREMIUM_PAYMENT_PENDING";
+  if (code === "PREMIUM_SUBSCRIPTION_EXPIRED") return "PREMIUM_SUBSCRIPTION_EXPIRED";
+  if (code === "PREMIUM_SUBSCRIPTION_REQUIRED" || code === "INSUFFICIENT_ENTITLEMENT") {
+    return "PREMIUM_SUBSCRIPTION_REQUIRED";
+  }
+  if (code === "PREMIUM_REQUIRED") return "PREMIUM_REQUIRED";
+  if (code === "GUEST_LIMIT_REACHED") return "GUEST_LIMIT_REACHED";
   return null;
 }
 
 /**
  * True when the backend refused a purchase/access request because the
  * student's department has not reached the Premium question threshold:
- *
- *   422/403 {"message":"Premium is not available yet for this department. …",
- *            "error_code":"PREMIUM_NOT_AVAILABLE"}
  */
 export function isPremiumUnavailableError(err: unknown): boolean {
   if (!err) return false;
@@ -189,12 +194,6 @@ export function isPremiumUnavailableError(err: unknown): boolean {
 /**
  * True when the backend rejected an attempt start because the student used
  * up their free attempts for the day:
- *
- *   403 {"message":"Daily exam attempt limit exceeded","limit":5,"remaining_attempts":0}
- *
- * The payload carries NO `error_code`, so pages that keyed only on the code
- * (or on a bare 403) mislabeled this as a premium gate ("reserved for Premium
- * members") or a department mismatch. This is a quota, not an access rule.
  */
 export function isAttemptLimitError(err: unknown): boolean {
   if (!err) return false;

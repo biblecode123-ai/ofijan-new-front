@@ -14,6 +14,8 @@ import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 import { shouldShowProfileSetup } from "../lib/profileNudge";
+import { useNewExamNotifier } from "../hooks/useNewExamNotifier";
+import { Toaster } from "sonner";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
 const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () => null });
@@ -30,6 +32,8 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   // Department Premium eligibility — never advertise a plan to a student whose
   // department is still below the question threshold (the backend rejects it).
   const { ineligible: premiumIneligible } = usePremiumAvailability();
+
+  useNewExamNotifier();
 
   const isStudentRoute = pathname.startsWith("/student");
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
@@ -57,6 +61,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <Toaster richColors position="top-right" />
       {showMarketingChrome && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}

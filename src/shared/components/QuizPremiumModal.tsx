@@ -9,16 +9,23 @@ import { usePremiumAvailability } from "@shared/hooks/usePremiumAvailability";
 interface QuizPremiumModalProps {
   onClose: () => void;
   isLoggedIn: boolean;
+  examId?: string | number;
 }
 
 /**
  * Popup shown when a non-premium user tries to open a quiz exam.
  * Quiz content is premium-only: browsing is free, starting is not.
  */
-export default function QuizPremiumModal({ onClose, isLoggedIn }: QuizPremiumModalProps) {
+export default function QuizPremiumModal({ onClose, isLoggedIn, examId }: QuizPremiumModalProps) {
   // Below the department's question threshold there is no upgrade to sell —
   // show the exact backend message instead of the upgrade CTA.
   const { availability, ineligible } = usePremiumAvailability();
+
+  const handleUpgradeClick = () => {
+    if (examId) {
+      sessionStorage.setItem('ofijan:premium:return_exam', String(examId));
+    }
+  };
 
   return (
     <div
@@ -67,6 +74,7 @@ export default function QuizPremiumModal({ onClose, isLoggedIn }: QuizPremiumMod
           ) : (
             <Link
               href={isLoggedIn ? "/student/premium" : "/register"}
+              onClick={handleUpgradeClick}
               className="block w-full py-3 bg-gradient-to-r from-[#594fb6] to-[#463c9b] hover:from-[#463c9b] hover:to-[#3a317a] text-white rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-[#594fb6]/20"
             >
               <Crown className="w-4 h-4" />

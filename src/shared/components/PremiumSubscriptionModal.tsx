@@ -51,13 +51,15 @@ export default function PremiumSubscriptionModal({
     user?.department?.name ||
     null;
 
-  const priceAmount = opportunity?.price?.amount ?? 200;
+  const priceAmount = opportunity?.price?.amount ?? 500;
   const priceCurrency = opportunity?.price?.currency ?? "ETB";
   const durationLabel =
     (opportunity?.price?.duration_days ?? 365) >= 360
       ? "year"
       : `${opportunity?.price?.duration_days ?? 365} days`;
-  const formattedPrice = `${priceAmount} ${priceCurrency}/${durationLabel}`;
+  const formattedPrice = loading && !opportunity?.price
+    ? "500 ETB/year"
+    : `${priceAmount} ${priceCurrency}/${durationLabel}`;
 
   const examsCount = opportunity?.exams_count ?? 0;
   const additionalQuestions = opportunity?.additional_questions ?? 0;
@@ -118,20 +120,11 @@ export default function PremiumSubscriptionModal({
             id="premium-modal-title"
             className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight"
           >
-            Unlock This Premium Exam!
+            Unlock Your Learning Potential
           </h2>
 
           <p className="mt-2 text-white/85 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
-            {examName ? (
-              <span>
-                <strong className="text-white underline decoration-amber-300 decoration-2">
-                  {examName}
-                </strong>{" "}
-                is exclusively available to Ofijan Premium subscribers.
-              </span>
-            ) : (
-              "This exam is exclusively available to Ofijan Premium subscribers."
-            )}
+            Get access to Premium exams and take your preparation to the next level with Ofijan.
           </p>
 
           {deptName && (
@@ -232,7 +225,7 @@ export default function PremiumSubscriptionModal({
             <div className="bg-purple-50/60 rounded-2xl p-3.5 border border-purple-100 text-center">
               <p className="text-xs text-gray-500 font-medium">Department Access</p>
               <p className="text-base sm:text-lg font-extrabold text-gray-900 mt-0.5">
-                {examsCount > 0 ? `${examsCount} Premium Exams` : "All Exams"}
+                All Exams
               </p>
             </div>
 

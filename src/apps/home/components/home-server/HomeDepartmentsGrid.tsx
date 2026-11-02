@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
 import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
+import { useAuth } from "@shared/contexts/AuthContext";
 import HomeQuizSection from "./HomeQuizSection";
 
 const PAGE_SIZE = 8;
@@ -28,7 +29,15 @@ function resolveCategoryName(
   dept: HomeDepartment,
   categories: HomeCategory[],
 ): string | null {
-  // 1) Direct match on the department's category id  const catId = dept.exam_category_id ?? dept.category_id;  if (catId != null) {    const found = categories.find((c) => String(c.id) === String(catId));    if (found?.name) return found.name;  }  // 2) Precomputed fallback extracted server-side from the department's exams  return dept.category_name;}
+  // 1) Direct match on the department's category id
+  const catId = dept.exam_category_id ?? dept.category_id;
+  if (catId != null) {
+    const found = categories.find((c) => String(c.id) === String(catId));
+    if (found?.name) return found.name;
+  }
+  // 2) Precomputed fallback extracted server-side from the department's exams
+  return dept.category_name;
+}
 
 export default function HomeDepartmentsGrid({
   departments,
@@ -37,6 +46,7 @@ export default function HomeDepartmentsGrid({
   departments: HomeDepartment[];
   categories: HomeCategory[];
 }) {
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
@@ -50,15 +60,35 @@ export default function HomeDepartmentsGrid({
   // (the backend exposes no per-department attempt counts publicly). Empty
   // departments (0 exams) would be dead links, so they never render.
   const ranked = useMemo(() => {
-    return [...departments]
-      .filter((dept) => dept.exams_count > 0)
-      .sort(
-        (a, b) =>
+    const userDeptId = user?.department_id;
+    let filteredDepts = [...departments].filter((dept) => dept.exams_count > 0);
+
+    // If user is logged in, show only their department
+    if (userDeptId) {
+      filteredDepts = filteredDepts.filter(
+        (dept) => String(dept.id) === String(userDeptId)
+      );
+    }
+
+    return filteredDepts
+      .sort((a, b) => {
+        // Sort: User's department first (relevant if not already filtered to just one)
+        const aIsUserDept = userDeptId && String(a.id) === String(userDeptId);
+        const bIsUserDept = userDeptId && String(b.id) === String(userDeptId);
+        if (aIsUserDept && !bIsUserDept) return -1;
+        if (!aIsUserDept && bIsUserDept) return 1;
+
+        // Then by exam count
+        return (
           b.exams_count - a.exams_count ||
-          String(a.name || "").localeCompare(String(b.name || "")),
-      )
-      .map((dept) => ({ dept, categoryName: resolveCategoryName(dept, categories) }));
-  }, [departments, categories]);
+          String(a.name || "").localeCompare(String(b.name || ""))
+        );
+      })
+      .map((dept) => ({
+        dept,
+        categoryName: resolveCategoryName(dept, categories),
+      }));
+  }, [departments, categories, user?.department_id]);
 
   const tabs: { id: number; name: string }[] = (
     runtimeCategories.length > 0

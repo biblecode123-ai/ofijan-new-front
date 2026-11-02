@@ -9,11 +9,13 @@ import {
   BarChart3,
   CalendarDays,
   ArrowRight,
+  AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import PremiumSubscriptionModal from "./PremiumSubscriptionModal";
+import { toast } from "sonner";
 
 interface Exam {
   id: string;
@@ -62,13 +64,46 @@ function ExamCard({
   const isPremiumUser = Boolean(user?.is_premium);
   const isPremiumExam = Boolean(exam.isPremium || exam.audience === "premium");
   const isLockedForUser = isPremiumExam && !isPremiumUser;
+   
+  // Normalize potentially-nested category/department to scalar strings so the
+  // UI never renders [object Object].
+  const rawCategory = exam.category;
+  const safeCategory: string =
+    typeof rawCategory === "string"
+      ? rawCategory
+      : rawCategory && typeof rawCategory === "object"
+        ? String(rawCategory.name || rawCategory.category_name || rawCategory.title || "")
+        : String(rawCategory || "");
+
+  const rawDeptName = exam.departmentName;
+  const safeDeptName: string =
+    typeof rawDeptName === "string"
+      ? rawDeptName
+      : rawDeptName && typeof rawDeptName === "object"
+        ? String(rawDeptName.name || rawDeptName.department_name || "")
+        : String(rawDeptName || "");
+
+  const rawDeptId = exam.departmentId;
+  const safeDeptId: string | number | null =
+    rawDeptId != null ? rawDeptId : null;
+
+  // Debugging the department check
+  console.log("ExamCard Debug:", { 
+    examId: exam.id, 
+    examDeptId: safeDeptId, 
+    userDeptId: user?.department_id,
+    isStudent 
+  });
+
+  // New check for department
+  const isWrongDept = isStudent && user?.department_id && safeDeptId && String(safeDeptId) !== String(user.department_id);
 
   const startExamUrl = isStudent
     ? `/student/exam/${exam.id}/select-mode`
     : `/exam/${exam.id}/select-mode`;
 
   const categoryColor =
-    categoryColors[exam.category] || "bg-gray-50 text-gray-700 ring-1 ring-gray-200/60";
+    categoryColors[safeCategory] || "bg-gray-50 text-gray-700 ring-1 ring-gray-200/60";
   const formattedDuration = exam.duration > 0 ? `${exam.duration} min` : "—";
   const formattedQuestions = exam.totalQuestions > 0 ? exam.totalQuestions : null;
   const academicYear =
@@ -80,6 +115,11 @@ function ExamCard({
     // If the click happened on an interactive element (link/button), let that handle it
     const target = e.target as HTMLElement;
     if (target.closest("button") || target.closest("a")) {
+      return;
+    }
+
+    if (isWrongDept) {
+      toast.error("This is not your department exam");
       return;
     }
 
@@ -96,20 +136,27 @@ function ExamCard({
 
   const handleActionClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isWrongDept) {
+      toast.error("This is not your department exam");
+      return;
+    }
     if (isLockedForUser) {
       if (onLockedClick) {
         onLockedClick();
       } else {
         setShowSubscriptionModal(true);
       }
+    } else {
+      router.push(startExamUrl);
     }
   };
+
 
   return (
     <>
       <div
         onClick={handleCardClick}
-        className="group relative bg-white border border-gray-200 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/30 cursor-pointer"
+        className={`group relative bg-white border border-gray-200 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/30 ${isWrongDept ? 'opacity-60 grayscale cursor-not-allowed' : isLockedForUser ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       >
         {/* Top accent gradient line — brightens on hover */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/0 via-primary/40 to-primary/0 opacity-40 group-hover:opacity-100 group-hover:via-primary transition-all duration-300" />
@@ -121,7 +168,7 @@ function ExamCard({
           {/* Top row: category + access badge */}
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${categoryColor}`}>
-              {exam.category}
+              {safeCategory}
             </span>
             {exam.audience === "tutorial" ? (
               <span className="flex items-center gap-1 text-purple-700 text-xs font-semibold bg-purple-50 px-2 py-1 rounded-lg ring-1 ring-purple-200/60">
@@ -144,7 +191,7 @@ function ExamCard({
 
           {/* Topic / department */}
           <p className="text-sm text-gray-500 mb-4 line-clamp-1">
-            {exam.departmentName || exam.topic}
+            {safeDeptName || exam.topic}
           </p>
 
           {/* Stat chips */}
@@ -226,8 +273,8 @@ function ExamCard({
           isOpen={showSubscriptionModal}
           onClose={() => setShowSubscriptionModal(false)}
           examName={exam.name}
-          examCategory={exam.category}
-          departmentName={exam.departmentName}
+          examCategory={safeCategory}
+          departmentName={safeDeptName}
         />
       )}
     </>
@@ -237,3 +284,4 @@ function ExamCard({
 // Memoized: rendered in .map() loops on 10+ pages; skips re-render when the
 // parent's state changes but this exam's data hasn't.
 export default memo(ExamCard);
+

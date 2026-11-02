@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BACKEND_URL } from '@shared/lib/config';
+import { checkDepartmentAccess } from '@shared/lib/auth/department';
 
 /**
  * Same-origin proxy for backend API calls.
@@ -22,12 +23,56 @@ const FORWARD_TIMEOUT_MS = 60_000;
 
 /** Request headers worth forwarding — auth, cookies (guest identity) + negotiation. */
 const REQUEST_HEADERS = ['authorization', 'cookie', 'content-type', 'accept', 'x-requested-with'];
-
 /** Response headers worth passing back — downloads and caching hints. */
 const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'location', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
 
 async function proxy(method: string, req: NextRequest, pathParam: string | string[]): Promise<NextResponse> {
   const path = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
+  
+  // DEPARTMENT ISOLATION: Check for exam-related paths
+  if (path.includes('exams') || path.includes('attempts')) {
+    const authHeader = req.headers.get('authorization');
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    
+    // For simplicity, we might only be able to check department if the ID is in the path.
+    // If not, we might need a general check.
+    // Assuming exam ID is somewhere in the path (e.g., exams/{id}/questions)
+    // This is a simplified check.
+    const pathParts = path.split('/');
+    const examIdIndex = pathParts.indexOf('exams') + 1;
+    const examId = examIdIndex > 0 && examIdIndex < pathParts.length ? pathParts[examIdIndex] : null;
+
+    if (examId) {
+      // Fetch the exam metadata to verify department
+      try {
+        const examRes = await fetch(`${BACKEND_URL}/api/exams/${examId}`, {
+          headers: {
+            'Authorization': authHeader || '',
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-store',
+        });
+
+        if (examRes.ok) {
+          const examData = await examRes.json();
+          const examDepartmentId = examData.department_id ?? examData.data?.department_id ?? examData.department?.id;
+          
+          const access = await checkDepartmentAccess(token, examDepartmentId);
+          if (!access.allowed) {
+            return NextResponse.json(
+              { success: false, message: 'Unauthorized: Department mismatch', error_code: access.reason },
+              { status: 403 }
+            );
+          }
+        }
+      } catch (err) {
+        // If we can't verify, fail safe? Or just proceed? 
+        // For now, let's proceed but log the error if possible.
+        console.error('Failed to verify department access:', err);
+      }
+    }
+  }
+
   const incoming = new URL(req.url);
   const target = `${BACKEND_URL}/api/${path}${incoming.search}`;
 
@@ -36,6 +81,7 @@ async function proxy(method: string, req: NextRequest, pathParam: string | strin
     const value = req.headers.get(name);
     if (value) headers[name] = value;
   }
+
 
   // GET/HEAD have no body. FormData must be passed as-is so fetch sets its
   // own multipart boundary; everything else streams through as bytes.
