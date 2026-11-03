@@ -87,10 +87,6 @@ function ExamCard({
         ? String(rawDeptName.name || rawDeptName.department_name || "")
         : String(rawDeptName || "");
 
-  const rawDeptId = exam.departmentId;
-  const safeDeptId: string | number | null =
-    rawDeptId != null ? rawDeptId : null;
-
   // Debugging the department check
   console.log("ExamCard Debug:", { 
     examId: exam.id, 
@@ -98,9 +94,6 @@ function ExamCard({
     userDeptId: user?.department_id,
     isStudent 
   });
-
-  // New check for department
-  const isWrongDept = isStudent && user?.department_id && safeDeptId && String(safeDeptId) !== String(user.department_id);
 
   const startExamUrl = isStudent
     ? `/student/exam/${exam.id}/select-mode`
