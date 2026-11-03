@@ -425,12 +425,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               </>
-            ) : (accessDenial === 'WRONG_DEPARTMENT' || accessDenial === 'DEPARTMENT_ACCESS_DENIED') ? (
-              <DepartmentRestrictionCard
-                studentDepartmentName={user?.department?.name || 'your department'}
-                examDepartmentName={exam?.departmentName || 'the exam department'}
-                onReturn={() => router.push(basePath)}
-              />
             ) : accessDenial === 'DEPARTMENT_REQUIRED' ? (
               <>
                 <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">

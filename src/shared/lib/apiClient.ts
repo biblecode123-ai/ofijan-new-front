@@ -2546,6 +2546,8 @@ export function normalizePendingPayment(payload: unknown): unknown {
 // ============================================================================
 
 export const paymentApi = {
+  initiateChapa: (planId: number) => paymentAPI.initiateChapa(planId),
+  verifyChapa: (txRef: string) => paymentAPI.verifyChapa(txRef),
   /**
    * Personalized Premium value summary for the student dashboard.
    * Backend derives the department from the authenticated user and returns

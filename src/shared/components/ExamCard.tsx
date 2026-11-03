@@ -71,7 +71,7 @@ function ExamCard({
    
   // Normalize potentially-nested category/department to scalar strings so the
   // UI never renders [object Object].
-  const rawCategory = exam.category;
+  const rawCategory: any = exam.category;
   const safeCategory: string =
     typeof rawCategory === "string"
       ? rawCategory
@@ -79,7 +79,7 @@ function ExamCard({
         ? String(rawCategory.name || rawCategory.category_name || rawCategory.title || "")
         : String(rawCategory || "");
 
-  const rawDeptName = exam.departmentName;
+  const rawDeptName: any = exam.departmentName;
   const safeDeptName: string =
     typeof rawDeptName === "string"
       ? rawDeptName

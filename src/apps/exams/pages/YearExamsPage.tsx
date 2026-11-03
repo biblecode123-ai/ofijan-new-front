@@ -33,6 +33,7 @@ interface PaginatedResponse {
   };
   department_id?: string | number;
   year?: string;
+  message?: string;
 }
 
 export default function YearExamsPage({ year }: { year: string }) {

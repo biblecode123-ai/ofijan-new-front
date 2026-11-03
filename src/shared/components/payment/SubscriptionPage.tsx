@@ -75,6 +75,7 @@ interface PaymentInstructionData {
   payment_accounts?: PaymentAccountCard[];
   instructions?: Record<string, string> | string | null;
   error?: string | null;
+  chapa_enabled?: boolean;
 }
 
 interface PaymentRecord {
