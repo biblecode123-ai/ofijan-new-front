@@ -61,9 +61,13 @@ function ExamCard({
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
 
   const isStudent = pathname.startsWith("/student");
-  const isPremiumUser = Boolean(user?.is_premium);
-  const isPremiumExam = Boolean(exam.isPremium || exam.audience === "premium");
-  const isLockedForUser = isPremiumExam && !isPremiumUser;
+  const rawDeptId = exam.departmentId ?? (exam as any).department_id;
+  const safeDeptId: string | number | null = rawDeptId != null ? rawDeptId : null;
+  const isWrongDept = isStudent && user?.department_id && safeDeptId && String(safeDeptId) !== String(user.department_id);
+
+  const isPremiumExam = Boolean(exam.isPremium || (exam as any).is_premium || exam.audience === "premium");
+  const hasPremiumAccess = isLoggedIn && Boolean(user?.is_premium) && (!safeDeptId || !user?.department_id || String(safeDeptId) === String(user.department_id));
+  const isLockedForUser = isPremiumExam && !hasPremiumAccess;
    
   // Normalize potentially-nested category/department to scalar strings so the
   // UI never renders [object Object].
@@ -241,7 +245,7 @@ function ExamCard({
                 className="group/btn w-full py-2.5 bg-gradient-to-r from-[#594fb6] to-[#463c9b] hover:shadow-lg hover:shadow-[#594fb6]/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98]"
               >
                 <Lock className="w-3.5 h-3.5" />
-                <span>Start Exam</span>
+                <span>Unlock Premium Exam</span>
                 <Crown className="w-3.5 h-3.5 text-amber-300" />
               </button>
             ) : onLockedClick ? (
