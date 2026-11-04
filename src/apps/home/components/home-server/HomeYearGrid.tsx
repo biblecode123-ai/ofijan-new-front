@@ -66,6 +66,7 @@ export default function HomeYearGrid() {
               <CalendarDays className="w-7 h-7 text-[#594fb6]" />
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">{year}</h3>
+            <p className="text-sm text-gray-700 font-semibold mb-1">Ethiopian Exit Exam & Model Exams</p>
             <p className="text-gray-500 font-medium">
               {count} Exam{count !== 1 ? "s" : ""} available
             </p>
@@ -81,6 +82,7 @@ export default function HomeYearGrid() {
               <CalendarDays className="w-7 h-7 text-[#594fb6]" />
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">Year Not Specified</h3>
+            <p className="text-sm text-gray-700 font-semibold mb-1">Ethiopian Exit Exam & Model Exams</p>
             <p className="text-gray-500 font-medium">
               {unclassifiedCount} Exam{unclassifiedCount !== 1 ? "s" : ""} available
             </p>

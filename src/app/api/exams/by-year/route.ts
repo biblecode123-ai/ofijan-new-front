@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { API_BASE_URL } from "@shared/lib/config";
 import { getUserBySessionToken } from "@shared/lib/auth/server";
@@ -7,11 +7,37 @@ const BASE_URL = API_BASE_URL;
 
 const DEFAULT_PER_PAGE = 12;
 
-/**
- * Slim an exam record to the fields the client needs. Department/category
- * objects are reduced to scalar name strings so the UI never renders
- * [object Object].
- */
+function getExamType(exam: any): "Model Exam" | "Exit Exam" {
+  const typeFields = [
+    exam.exam_type,
+    exam.type,
+    exam.examType,
+    exam.category_type,
+  ];
+  for (const tf of typeFields) {
+    if (typeof tf === "string" && tf.trim()) {
+      const t = tf.trim().toLowerCase();
+      if (t.includes("model")) return "Model Exam";
+      if (t.includes("exit")) return "Exit Exam";
+    }
+  }
+  const cat = exam.category;
+  if (cat && typeof cat === "object") {
+    const catName = (cat.name || cat.category_name || "").toString().toLowerCase();
+    if (catName.includes("model")) return "Model Exam";
+    if (catName.includes("exit")) return "Exit Exam";
+  }
+  if (typeof cat === "string") {
+    const c = cat.toLowerCase();
+    if (c.includes("model")) return "Model Exam";
+    if (c.includes("exit")) return "Exit Exam";
+  }
+  const title = (exam.exam_title || exam.title || exam.name || exam.topic || "").toString().toLowerCase();
+  if (title.includes("model")) return "Model Exam";
+  if (title.includes("exit")) return "Exit Exam";
+  return "Exit Exam";
+}
+
 function slimExam(raw: any): Record<string, unknown> | null {
   if (!raw || typeof raw !== "object") return null;
 
@@ -104,8 +130,6 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const perPage = Math.max(1, Number(searchParams.get("per_page")) || DEFAULT_PER_PAGE);
 
-  // Fetch the department's exams from the backend. Only this department's
-  // exams are ever retrieved — no other department's data crosses the boundary.
   let exams: any[] = [];
   try {
     const res = await fetch(`${BASE_URL}/v1/departments/${deptId}`, {
@@ -135,9 +159,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Normalize and filter: department isolation + year filter.
   const normalized = exams
-    .map(slimExam)
+    .map((raw) => slimExam(raw))
     .filter(Boolean) as Record<string, unknown>[];
 
   let filtered = normalized.filter((exam) => {
@@ -146,13 +169,11 @@ export async function GET(req: NextRequest) {
 
     const isUnknown = requestedYear === "unknown" || requestedYear === "__none__";
     if (isUnknown) {
-      const rawYear =
-        exam.academic_year ?? exam.academicYear ?? exam.year;
+      const rawYear = exam.academic_year ?? exam.academicYear ?? exam.year;
       return rawYear == null || String(rawYear).trim() === "";
     }
 
-    const rawYear =
-      exam.academic_year ?? exam.academicYear ?? exam.year;
+    const rawYear = exam.academic_year ?? exam.academicYear ?? exam.year;
     if (rawYear == null || String(rawYear).trim() === "") return false;
     return String(rawYear).trim() === String(requestedYear).trim();
   });
