@@ -438,6 +438,7 @@ export interface PaymentAccount {
   bank_name: string;
   account_type: 'bank' | 'telebirr' | 'mobile_money' | 'other';
   instructions: string;
+  qr_code?: string | null;
   is_active: boolean;
   sort_order: number;
 }

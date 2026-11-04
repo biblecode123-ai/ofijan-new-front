@@ -20,6 +20,7 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showPaymentFlow, setShowPaymentFlow] = useState(false);
+  const [selectedPlanForFlow, setSelectedPlanForFlow] = useState<Plan | null>(null);
 
   // Close on Escape key press.
   useEffect(() => {
@@ -47,7 +48,8 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
     fetchPlans();
   }, []);
 
-  const handlePlanClick = () => {
+  const handlePlanClick = (plan?: Plan) => {
+    setSelectedPlanForFlow(plan || null);
     setShowPaymentFlow(true);
   };
 
@@ -81,11 +83,13 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
           </button>
           <div className="p-6">
             <PaymentFlow
-              initialStep="plans"
+              initialStep="method"
+              initialPlan={selectedPlanForFlow}
               onComplete={() => {
                 setShowPaymentFlow(false);
                 onClose();
               }}
+              onCancel={() => setShowPaymentFlow(false)}
               showHistoryButton={false}
             />
           </div>
@@ -169,14 +173,14 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
             </div>
           ) : plans.length === 0 ? (
             <div className="text-center py-10">
-              <p className="text-sm text-gray-500">No plans available at the moment.</p>
+              <p className="text-sm text-gray-500">No payment plans are currently available.</p>
             </div>
           ) : (
             <div className="space-y-3 mb-6">
               {plans.map((plan) => (
                 <button
                   key={plan.id}
-                  onClick={handlePlanClick}
+                  onClick={() => handlePlanClick(plan)}
                   className="w-full p-4 rounded-xl border-2 border-gray-200 hover:border-[#594fb6] hover:bg-[#594fb6]/5 transition-all text-left group"
                 >
                   <div className="flex items-center justify-between">
