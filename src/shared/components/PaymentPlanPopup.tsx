@@ -1,11 +1,20 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { Crown, X, Check, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
 import { paymentApi } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@shared/lib/plans";
 import type { Plan } from "@shared/lib/apiTypes";
-import PaymentFlow from "./payment/PaymentFlow";
+
+const PaymentFlow = dynamic(() => import("./payment/PaymentFlow"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex items-center justify-center p-8">
+      <Loader2 className="w-8 h-8 animate-spin text-[#594fb6]" />
+    </div>
+  ),
+});
 
 interface PaymentPlanPopupProps {
   onClose: () => void;

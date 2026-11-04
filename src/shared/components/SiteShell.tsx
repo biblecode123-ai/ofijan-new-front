@@ -19,7 +19,16 @@ import { Toaster } from "sonner";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
 const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () => null });
-const PaymentPlanPopup = dynamic(() => import("./PaymentPlanPopup"), { ssr: false, loading: () => null });
+const PaymentPlanPopup = dynamic(
+  () =>
+    import("./PaymentPlanPopup").catch((err) => {
+      if (typeof window !== "undefined") {
+        console.warn("PaymentPlanPopup chunk failed to load:", err);
+      }
+      return () => null;
+    }),
+  { ssr: false, loading: () => null }
+);
 const AdFooterBar = dynamic(() => import("./AdFooterBar"), { ssr: false, loading: () => null });
 const FloatingOpportunity = dynamic(() => import("./FloatingOpportunity"), { ssr: false, loading: () => null });
 const TestimonialPopup = dynamic(() => import("./TestimonialPopup"), { ssr: false, loading: () => null });
