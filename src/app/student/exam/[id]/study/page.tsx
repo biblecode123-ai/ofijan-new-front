@@ -83,6 +83,15 @@ const StudyMode: React.FC = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<Record<number, boolean>>({});
+  const [answerFeedback, setAnswerFeedback] = useState<Record<number, {
+    is_correct?: boolean | null;
+    correct_answer?: string | null;
+    explanation?: string | null;
+    points_earned?: number;
+    total_points?: number;
+  }>>({});
+  const [answerSubmitErrors, setAnswerSubmitErrors] = useState<Record<number, string>>({});
+  const [answerSubmitting, setAnswerSubmitting] = useState(false);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [pendingComplete, setPendingComplete] = useState(false);
   const [expandedPassages, setExpandedPassages] = useState<{ [key: number]: boolean }>({});
@@ -223,23 +232,48 @@ const StudyMode: React.FC = () => {
   const handleSubmitAnswer = async () => {
     const questionId = currentQuestion.id;
     const answer = answers[questionId];
-    if (!answer) return;
 
-    const alreadySubmitted = !!submittedQuestions[questionId];
-    setSubmittedQuestions(prev => ({ ...prev, [questionId]: true }));
+    if (!answer || answerSubmitting || submittedQuestions[questionId]) return;
 
-    if (!alreadySubmitted) {
-        // Just submit to backend, no need to show correctness
-        try {
-            const optIndex = currentQuestion.options ? currentQuestion.options.indexOf(answer) : -1;
-            const selectedOptionId = optIndex >= 0 ? currentQuestion.optionIds?.[optIndex] : undefined;
-            await apiClient.student.submitAnswer({
-                attempt_id: Number(attempt!.id),
-                question_id: questionId,
-                answer_text: answer,
-                ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
-            } as any);
-        } catch {}
+    setAnswerSubmitting(true);
+    setAnswerSubmitErrors(prev => ({ ...prev, [questionId]: '' }));
+
+    try {
+      const optIndex = currentQuestion.options
+        ? currentQuestion.options.indexOf(answer)
+        : -1;
+      const selectedOptionId =
+        optIndex >= 0 ? currentQuestion.optionIds?.[optIndex] : undefined;
+
+      const response = await apiClient.student.submitAnswer({
+        attempt_id: Number(attempt!.id),
+        question_id: questionId,
+        answer_text: answer,
+        ...(selectedOptionId !== undefined
+          ? { selected_option_id: selectedOptionId }
+          : {}),
+      } as any);
+
+      if (!response?.success) {
+        throw new Error(response?.message || response?.error || 'Answer submission failed.');
+      }
+
+      const feedback = response.data?.feedback;
+
+      setAnswerFeedback(prev => ({
+        ...prev,
+        [questionId]: feedback || {},
+      }));
+
+      // Mark submitted only after the server confirms success.
+      setSubmittedQuestions(prev => ({ ...prev, [questionId]: true }));
+    } catch (err: any) {
+      setAnswerSubmitErrors(prev => ({
+        ...prev,
+        [questionId]: err?.message || 'Could not submit your answer. Please try again.',
+      }));
+    } finally {
+      setAnswerSubmitting(false);
     }
   };
 
@@ -352,6 +386,9 @@ const StudyMode: React.FC = () => {
   if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
 
   const currentQuestion = questions[currentQuestionIndex];
+  const currentFeedback = currentQuestion
+    ? answerFeedback[currentQuestion.id]
+    : undefined;
   const realTotalQuestions = Number(limitInfo?.total_questions) > 0 ? Number(limitInfo?.total_questions) : questions.length;
   const guestQuestionLimit = Number(limitInfo?.question_limit) > 0 ? Number(limitInfo?.question_limit) : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
@@ -443,19 +480,67 @@ const StudyMode: React.FC = () => {
             {currentQuestion?.type === 'essay' && (
               <textarea value={answers[currentQuestion.id] || ''} onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg" rows={6} placeholder="Write your answer..." />
             )}
-            {submittedQuestions[currentQuestion.id] && (
-              <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200">
-                <p className="font-semibold text-gray-800 mb-2">
-                  Correct Answer: {currentQuestion.correct_answer || (currentQuestion.correctIndex !== undefined && currentQuestion.options ? currentQuestion.options[currentQuestion.correctIndex] : 'N/A')}
-                </p>
-                {currentQuestion.explanation && (
-                  <p className="text-gray-600">
-                    <span className="font-semibold">Explanation:</span> {currentQuestion.explanation}
-                  </p>
-                )}
+            {answerSubmitErrors[currentQuestion.id] && (
+              <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {answerSubmitErrors[currentQuestion.id]}
               </div>
             )}
           </div>
+
+          {submittedQuestions[currentQuestion.id] && (
+            <div className={`rounded-xl border p-6 mb-6 ${
+              currentFeedback?.is_correct === true
+                ? 'border-green-200 bg-green-50'
+                : currentFeedback?.is_correct === false
+                  ? 'border-red-200 bg-red-50'
+                  : 'border-blue-200 bg-blue-50'
+            }`}>
+              <div className="flex items-center gap-2 mb-3">
+                {currentFeedback?.is_correct === true ? (
+                  <>
+                    <CheckCircle className="w-6 h-6 text-green-600" />
+                    <h3 className="text-lg font-bold text-green-800">Correct answer!</h3>
+                  </>
+                ) : currentFeedback?.is_correct === false ? (
+                  <>
+                    <AlertCircle className="w-6 h-6 text-red-600" />
+                    <h3 className="text-lg font-bold text-red-800">Incorrect answer</h3>
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="w-6 h-6 text-blue-600" />
+                    <h3 className="text-lg font-bold text-blue-800">Answer submitted</h3>
+                  </>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <p className="font-semibold text-gray-800">Correct answer</p>
+                  <p className="mt-1 text-gray-700">
+                    {currentFeedback?.correct_answer || 'Correct answer not provided.'}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="font-semibold text-gray-800">Explanation</p>
+                  <p className="mt-1 whitespace-pre-wrap text-gray-700">
+                    {currentFeedback?.explanation?.trim() || 'No explanation available.'}
+                  </p>
+                </div>
+
+                {typeof currentFeedback?.points_earned === 'number' && (
+                  <p className="text-sm font-medium text-gray-700">
+                    Points: {currentFeedback.points_earned}
+                    {typeof currentFeedback.total_points === 'number'
+                      ? ` / ${currentFeedback.total_points}`
+                      : ''}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-between">
             <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
             <div className="flex gap-2">
@@ -482,7 +567,13 @@ const StudyMode: React.FC = () => {
                 })}
             </div>
             {!submittedQuestions[currentQuestion.id] ? (
-              <button onClick={handleSubmitAnswer} disabled={!answers[currentQuestion.id]} className="px-6 py-3 bg-blue-600 text-white rounded-lg">Submit</button>
+              <button
+                onClick={handleSubmitAnswer}
+                disabled={!answers[currentQuestion.id] || answerSubmitting}
+                className="px-6 py-3 bg-blue-600 text-white rounded-lg disabled:opacity-50"
+              >
+                {answerSubmitting ? 'Submitting...' : 'Submit'}
+              </button>
             ) : currentQuestionIndex === questions.length - 1 ? (
               <button onClick={handleCompleteStudy} className="px-6 py-3 bg-green-600 text-white rounded-lg">Complete</button>
             ) : (
