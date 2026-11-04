@@ -381,7 +381,8 @@ export default function PaymentProofSubmission({
             </div>
           ) : (
             <div className="relative rounded-2xl overflow-hidden border border-gray-300 bg-gray-50 p-2">
-              <OptimizedImage
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={preview}
                 alt="Payment screenshot preview"
                 className="w-full max-h-64 object-contain rounded-xl"

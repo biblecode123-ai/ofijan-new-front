@@ -1,17 +1,17 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
-import { apiClient } from '@shared/lib/apiClient';
+import { apiClient, aiAPI } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
-import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
+import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
@@ -45,16 +45,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
-  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number }[]) => {
-    if (!mapped.some((q) => q.correctAnswer < 0)) return;
-    const keysById = await fetchMirrorAnswerKeys(resolvedExamId);
-    if (keysById.size === 0) return;
+  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number; explanation?: string }[]) => {
+    const dataById = await fetchMirrorQuestionData(resolvedExamId);
+    if (dataById.size === 0) return;
     setQuestions((prev) =>
-      prev.map((q) =>
-        q.correctAnswer < 0 && keysById.has(Number(q.id))
-          ? { ...q, correctAnswer: keysById.get(Number(q.id)) as number }
-          : q
-      )
+      prev.map((q) => {
+        const mirror = dataById.get(Number(q.id));
+        if (!mirror) return q;
+        return {
+          ...q,
+          correctAnswer: q.correctAnswer >= 0 ? q.correctAnswer : (mirror.correctIndex >= 0 ? mirror.correctIndex : q.correctAnswer),
+          explanation: (q.explanation && String(q.explanation).trim() !== '') ? q.explanation : (mirror.explanation || q.explanation),
+        };
+      })
     );
   };
 
@@ -489,10 +492,62 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const currentQuestion = questions[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
-    // Lock the answer once submitted in study mode — the verdict and
-    // feedback must stay accurate to what the student actually answered.
     if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
+    if (isStudyMode) {
+      evaluateStudyAnswer(currentQuestionIndex, answer);
+    }
+  };
+
+  const evaluateStudyAnswer = async (index: number, answer: string | number) => {
+    setSubmittedQuestions(prev => ({ ...prev, [index]: true }));
+    setShowFeedback(true);
+    setAnsweredCount(prev => prev + 1);
+
+    const q = questions[index];
+    if (!q) return;
+
+    let localCorrect = false;
+    let correctIndex = q.correctAnswer;
+    let explanation = q.explanation;
+    let correctAnswerText = q.correctAnswer >= 0 ? q.options?.[q.correctAnswer] : undefined;
+
+    if (q.correctAnswer >= 0) {
+      localCorrect = typeof answer === 'number'
+        ? answer === q.correctAnswer
+        : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
+    }
+
+    setStudyFeedback(prev => ({
+      ...prev,
+      [index]: {
+        correct: localCorrect,
+        correctIndex,
+        correct_answer: correctAnswerText,
+        explanation: explanation || undefined,
+      },
+    }));
+
+    if (!explanation || String(explanation).trim() === '') {
+      try {
+        const selectedOptionText = typeof answer === 'number' ? q.options?.[answer] : String(answer);
+        const aiRes = await aiAPI.explainQuestion({
+          question_id: Number(q.id),
+          student_answer: selectedOptionText || '',
+        });
+        if (aiRes?.ai_explanation) {
+          setStudyFeedback(prev => ({
+            ...prev,
+            [index]: {
+              ...(prev[index] || { correct: localCorrect, correctIndex }),
+              explanation: aiRes.ai_explanation,
+            },
+          }));
+        }
+      } catch {
+        // Silently keep default
+      }
+    }
   };
 
   const handleSubmitAnswer = async () => {
@@ -1338,7 +1393,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               )}
 
               {/* Explanation Block for Study Mode */}
-              {isStudyMode && showFeedback && (currentFeedback?.explanation || currentQuestion.explanation) && (
+              {isStudyMode && (showFeedback || submittedQuestions[currentQuestionIndex]) && (currentFeedback?.explanation || currentQuestion.explanation) && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
@@ -1354,6 +1409,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="mt-6 flex gap-3">
+                    {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
+                      <button
+                        type="button"
+                        onClick={() => evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)}
+                        className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-semibold text-sm transition flex items-center gap-1.5"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Show Answer & Explanation</span>
+                      </button>
+                    )}
                     {isStudyMode && (
                       <button
                         onClick={handleSubmitAnswer}
