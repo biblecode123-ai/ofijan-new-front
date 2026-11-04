@@ -112,7 +112,8 @@ export default function PremiumExamGate({
               </div>
             ) : (
               <PaymentFlow
-                initialStep="method"
+                initialStep="plans"
+                departmentName={deptName}
                 showHistoryButton={isLoggedIn}
               />
             )}

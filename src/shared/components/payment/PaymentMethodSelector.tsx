@@ -1,29 +1,64 @@
 "use client";
 
 import React from "react";
-import { Building2, CreditCard, ShieldCheck, Clock, Check, ArrowRight, Zap, Sparkles } from "lucide-react";
+import { Building2, CreditCard, ShieldCheck, Clock, Check, ArrowRight, Zap, Sparkles, ArrowLeft } from "lucide-react";
+import { Plan } from "@/shared/lib/apiTypes";
 
 export type PaymentMethodType = "manual" | "chapa";
 
 interface PaymentMethodSelectorProps {
   onSelectMethod: (method: PaymentMethodType) => void;
   selectedMethod?: PaymentMethodType | null;
+  selectedPlan?: Plan | null;
+  onBackToPlans?: () => void;
   disabled?: boolean;
 }
 
 export default function PaymentMethodSelector({
   onSelectMethod,
   selectedMethod,
+  selectedPlan,
+  onBackToPlans,
   disabled = false,
 }: PaymentMethodSelectorProps) {
   return (
     <div className="w-full space-y-6">
+      {/* Selected Plan Summary Banner (if plan was already chosen) */}
+      {selectedPlan && (
+        <div className="p-4 bg-purple-50/60 border border-purple-200/80 rounded-2xl flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#594fb6] text-white flex items-center justify-center font-bold text-sm shadow-sm">
+              <Sparkles className="w-5 h-5 text-amber-300" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 font-medium">Selected Plan</p>
+              <h4 className="text-sm font-extrabold text-gray-900">
+                {selectedPlan.name} —{" "}
+                <span className="text-[#594fb6]">{selectedPlan.price} ETB</span>
+              </h4>
+            </div>
+          </div>
+          {onBackToPlans && (
+            <button
+              type="button"
+              onClick={onBackToPlans}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#594fb6] hover:text-[#463c9b] hover:underline px-3 py-1.5 rounded-lg border border-purple-200 bg-white transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Change Plan</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="text-center sm:text-left">
         <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
           Choose Your Payment Method
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-gray-500">
-          Select how you would like to complete your Premium subscription purchase.
+          {selectedPlan
+            ? `Select how you would like to pay for the ${selectedPlan.name} plan:`
+            : "Select how you would like to complete your Premium subscription purchase:"}
         </p>
       </div>
 
@@ -52,7 +87,7 @@ export default function PaymentMethodSelector({
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Manual Payment</h3>
                 <span className="text-xs font-semibold text-[#594fb6] bg-purple-50 px-2 py-0.5 rounded-full">
-                  Bank & Mobile Money
+                  Telebirr / CBE / Bank Transfer
                 </span>
               </div>
             </div>
@@ -60,15 +95,15 @@ export default function PaymentMethodSelector({
             <ul className="space-y-2.5 mb-6 text-xs sm:text-sm text-gray-600">
               <li className="flex items-start gap-2">
                 <Check className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
-                <span>Pay using the bank or mobile money accounts configured by Ofijan.</span>
+                <span>Transfer directly to Ofijan&apos;s Telebirr or CBE bank account.</span>
               </li>
               <li className="flex items-start gap-2">
                 <Check className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
-                <span>Upload your payment receipt screenshot.</span>
+                <span>Upload a screenshot of your transaction receipt.</span>
               </li>
               <li className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>Wait for administrator verification (usually takes 24–48 hours).</span>
+                <span>Finance team reviews and approves within 24–48 hours.</span>
               </li>
             </ul>
           </div>
@@ -86,7 +121,7 @@ export default function PaymentMethodSelector({
                 : "bg-gray-100 hover:bg-[#594fb6] text-gray-800 hover:text-white"
             }`}
           >
-            <span>Choose Manual Payment</span>
+            <span>Pay with Manual Transfer</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -123,15 +158,15 @@ export default function PaymentMethodSelector({
             <ul className="space-y-2.5 mb-6 text-xs sm:text-sm text-gray-600">
               <li className="flex items-start gap-2">
                 <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Pay through the existing Chapa checkout integration.</span>
+                <span>Instant payment through the secure Chapa payment gateway.</span>
               </li>
               <li className="flex items-start gap-2">
                 <Zap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>Follow the existing Chapa online verification process.</span>
+                <span>Supports Telebirr, CBE Birr, and debit cards.</span>
               </li>
               <li className="flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
-                <span>Immediate gateway redirection upon initiation.</span>
+                <span>Immediate automated verification upon completion.</span>
               </li>
             </ul>
           </div>
@@ -149,7 +184,7 @@ export default function PaymentMethodSelector({
                 : "bg-gray-100 hover:bg-[#594fb6] text-gray-800 hover:text-white"
             }`}
           >
-            <span>Choose Chapa Payment</span>
+            <span>Pay with Chapa (Instant)</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

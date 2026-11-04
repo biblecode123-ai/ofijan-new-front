@@ -94,11 +94,11 @@ export default function PremiumSubscriptionModal({
           </div>
 
           <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            {examName ? `Access "${examName}"` : "Premium Exam Access"}
+            {examName ? `Access "${examName}"` : "Choose Your Premium Plan"}
           </h2>
 
           <p className="mt-1 text-white/90 text-xs sm:text-sm max-w-md mx-auto">
-            Choose your payment method below to unlock this exam and access all Premium features in your department.
+            Select a plan below to choose between Manual Payment (Telebirr/CBE) or Chapa checkout.
           </p>
 
           <div className="mt-3 inline-flex items-center gap-1.5 bg-black/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs text-white/90 font-medium">
@@ -137,7 +137,8 @@ export default function PremiumSubscriptionModal({
             </div>
           ) : (
             <PaymentFlow
-              initialStep="method"
+              initialStep="plans"
+              departmentName={deptName}
               showHistoryButton={isLoggedIn}
               onCancel={onClose}
               onComplete={() => {
@@ -145,6 +146,17 @@ export default function PremiumSubscriptionModal({
               }}
             />
           )}
+
+          {/* Close / Back to browse button */}
+          <div className="pt-2 text-center border-t border-gray-100">
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-xs sm:text-sm font-semibold text-gray-500 hover:text-gray-700 transition-colors"
+            >
+              Back to Browse Exams
+            </button>
+          </div>
         </div>
       </div>
     </div>

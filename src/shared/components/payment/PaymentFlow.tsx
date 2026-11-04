@@ -37,15 +37,17 @@ interface PaymentFlowProps {
   onComplete?: () => void;
   showHistoryButton?: boolean;
   onCancel?: () => void;
+  departmentName?: string;
 }
 
 export default function PaymentFlow({
-  initialStep = "method",
+  initialStep = "plans",
   initialMethod = null,
   initialPlan = null,
   onComplete,
   showHistoryButton = true,
   onCancel,
+  departmentName,
 }: PaymentFlowProps) {
   const { isLoggedIn, user } = useAuth();
   const [currentStep, setCurrentStep] = useState<Step>(initialStep);
@@ -61,11 +63,50 @@ export default function PaymentFlow({
   // Gate check: active pending payment blocks duplicate upload
   const { gateLoading, blockedPayment, checkGate } = usePaymentUploadGate(isLoggedIn);
 
+  const initiateChapaForPlan = async (plan: Plan) => {
+    if (!isLoggedIn) {
+      toast.info("Please log in to purchase via Chapa.");
+      return;
+    }
+
+    if (!user?.department_id) {
+      toast.error("Please select your department in your profile before subscribing.");
+      return;
+    }
+
+    try {
+      setChapaLoading(true);
+      const res = await paymentAPI.initiateChapa(plan.id);
+
+      if (res?.success && res?.data?.checkout_url) {
+        toast.success("Redirecting to secure Chapa checkout...");
+        window.location.href = res.data.checkout_url;
+      } else {
+        setChapaError(res?.message || "Failed to initialize Chapa payment gateway. You can choose Manual Payment instead.");
+        setCurrentStep("chapa_error");
+      }
+    } catch (err: any) {
+      setChapaError(err?.message || "Chapa payment gateway encountered an error. You can choose Manual Payment instead.");
+      setCurrentStep("chapa_error");
+    } finally {
+      setChapaLoading(false);
+    }
+  };
+
   // Method selection handler
   const handleMethodSelect = (method: PaymentMethodType) => {
     setSelectedMethod(method);
     setChapaError(null);
-    setCurrentStep("plans");
+
+    if (selectedPlan) {
+      if (method === "chapa") {
+        initiateChapaForPlan(selectedPlan);
+      } else {
+        setCurrentStep("instructions");
+      }
+    } else {
+      setCurrentStep("plans");
+    }
   };
 
   // Plan selection handler
@@ -74,37 +115,12 @@ export default function PaymentFlow({
     setChapaError(null);
 
     if (selectedMethod === "chapa") {
-      // Initiate Chapa Payment
-      if (!isLoggedIn) {
-        toast.info("Please log in to purchase via Chapa.");
-        return;
-      }
-
-      if (!user?.department_id) {
-        toast.error("Please select your department in your profile before subscribing.");
-        return;
-      }
-
-      try {
-        setChapaLoading(true);
-        const res = await paymentAPI.initiateChapa(plan.id);
-
-        if (res?.success && res?.data?.checkout_url) {
-          toast.success("Redirecting to secure Chapa checkout...");
-          window.location.href = res.data.checkout_url;
-        } else {
-          setChapaError(res?.message || "Failed to initialize Chapa payment gateway. You can choose Manual Payment instead.");
-          setCurrentStep("chapa_error");
-        }
-      } catch (err: any) {
-        setChapaError(err?.message || "Chapa payment gateway encountered an error. You can choose Manual Payment instead.");
-        setCurrentStep("chapa_error");
-      } finally {
-        setChapaLoading(false);
-      }
-    } else {
-      // Manual Payment workflow: proceed to instructions
+      initiateChapaForPlan(plan);
+    } else if (selectedMethod === "manual") {
       setCurrentStep("instructions");
+    } else {
+      // Prompt user to choose between Manual Payment or Chapa for this plan
+      setCurrentStep("method");
     }
   };
 
@@ -136,19 +152,38 @@ export default function PaymentFlow({
   const handleBack = () => {
     switch (currentStep) {
       case "plans":
-        setCurrentStep("method");
+        if (selectedMethod) {
+          setCurrentStep("method");
+        } else {
+          onCancel?.();
+        }
+        break;
+      case "method":
+        if (selectedPlan) {
+          setCurrentStep("plans");
+        } else {
+          onCancel?.();
+        }
         break;
       case "instructions":
-        setCurrentStep("plans");
+        if (selectedPlan) {
+          setCurrentStep("method");
+        } else {
+          setCurrentStep("plans");
+        }
         break;
       case "submission":
         setCurrentStep("instructions");
         break;
       case "chapa_error":
-        setCurrentStep("plans");
+        if (selectedPlan) {
+          setCurrentStep("method");
+        } else {
+          setCurrentStep("plans");
+        }
         break;
       case "history":
-        setCurrentStep("method");
+        setCurrentStep(initialStep);
         setSelectedPlan(null);
         setSelectedAccount(null);
         break;
@@ -241,27 +276,34 @@ export default function PaymentFlow({
           <PaymentMethodSelector
             onSelectMethod={handleMethodSelect}
             selectedMethod={selectedMethod}
+            selectedPlan={selectedPlan}
+            onBackToPlans={() => setCurrentStep("plans")}
           />
         );
 
       case "plans":
         return (
           <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-              <span className="text-xs font-semibold text-gray-500">
-                Method:{" "}
-                <strong className="text-gray-900 capitalize">
-                  {selectedMethod === "manual" ? "Manual Payment" : "Chapa Payment"}
-                </strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentStep("method")}
-                className="text-xs text-[#594fb6] hover:underline font-bold"
-              >
-                Change Method
-              </button>
-            </div>
+            {selectedMethod && (
+              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                <span className="text-xs font-semibold text-gray-500">
+                  Chosen Method:{" "}
+                  <strong className="text-gray-900 capitalize">
+                    {selectedMethod === "manual" ? "Manual Payment" : "Chapa Payment"}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMethod(null);
+                    setCurrentStep("method");
+                  }}
+                  className="text-xs text-[#594fb6] hover:underline font-bold"
+                >
+                  Change Method
+                </button>
+              </div>
+            )}
 
             {chapaLoading && (
               <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-[#594fb6]">
@@ -274,6 +316,8 @@ export default function PaymentFlow({
               onPlanSelect={handlePlanSelect}
               selectedPlanId={selectedPlan?.id}
               disabled={chapaLoading}
+              departmentName={departmentName}
+              selectedMethod={selectedMethod}
             />
           </div>
         );
