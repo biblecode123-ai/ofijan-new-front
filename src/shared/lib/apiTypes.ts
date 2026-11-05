@@ -459,6 +459,9 @@ export interface Payment {
   amount: string;
   transaction_id: string;
   payment_method: string;
+  payment_flow?: 'chapa_gateway' | 'manual_review';
+  payment_state?: 'awaiting_chapa_confirmation' | 'paid' | 'awaiting_admin_review' | 'rejected';
+  requires_admin_review?: boolean;
   screenshot: string;
   notes?: string;
   status: 'pending' | 'approved' | 'rejected';

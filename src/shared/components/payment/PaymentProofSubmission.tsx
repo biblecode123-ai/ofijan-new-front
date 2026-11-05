@@ -199,8 +199,24 @@ export default function PaymentProofSubmission({
   }
 
   if (blockedPayment) {
+    const isChapa = blockedPayment.payment_flow === "chapa_gateway";
     const amount =
       blockedPayment.amount != null ? `${blockedPayment.amount} ETB` : "your payment";
+
+    if (isChapa) {
+      return (
+        <div className="p-8 text-center space-y-3 bg-purple-50/50 rounded-2xl border border-purple-200">
+          <div className="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto text-[#594fb6]">
+            <Clock className="w-7 h-7 animate-spin" />
+          </div>
+          <h3 className="text-xl font-bold text-gray-900">Chapa Payment Processing</h3>
+          <p className="text-sm text-gray-700 max-w-md mx-auto leading-relaxed">
+            Your payment was initiated through Chapa. We are waiting for confirmation. Your Premium subscription will activate automatically upon successful verification.
+          </p>
+        </div>
+      );
+    }
+
     return (
       <div className="p-8 text-center space-y-3 bg-amber-50/50 rounded-2xl border border-amber-200">
         <div className="w-14 h-14 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto text-amber-700">

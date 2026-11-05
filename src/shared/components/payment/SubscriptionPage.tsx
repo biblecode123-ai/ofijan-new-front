@@ -193,7 +193,7 @@ function Skeleton({ className = "" }: { className?: string }) {
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function SubscriptionPage() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, refreshUser } = useAuth();
   // Access rule: profile complete + department selected BEFORE any upgrade.
   // The shared dialog explains which one is missing; the backend rejects the
   // same request with DEPARTMENT_REQUIRED as the authoritative check.
@@ -257,6 +257,7 @@ export default function SubscriptionPage() {
         const res = await paymentApi.verifyChapa(txRef);
         if (res.success) {
             toast.success("Payment verified successfully!");
+            await refreshUser();
             setStatusRefresh((n) => n + 1);
         } else {
             toast.error(res.message || "Payment verification failed");
@@ -1236,9 +1237,9 @@ export default function SubscriptionPage() {
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
           <Crown className="w-10 h-10 text-green-600" />
         </div>
-        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Premium Activated</h2>
+        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Payment Successful</h2>
         <p className="text-gray-500 mb-8">
-          Congratulations! Your subscription has been activated successfully.
+          Your payment has been verified successfully. Your Premium subscription is active.
         </p>
 
         <div className="grid grid-cols-2 gap-4 mb-8">

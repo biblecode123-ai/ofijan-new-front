@@ -216,6 +216,7 @@ export default function PaymentFlow({
 
   // Active pending payment banner
   if (blockedPayment && currentStep !== "history") {
+    const isChapa = blockedPayment.payment_flow === "chapa_gateway";
     const amount =
       blockedPayment.amount != null ? `${blockedPayment.amount} ETB` : "your payment";
     const date = (() => {
@@ -230,6 +231,32 @@ export default function PaymentFlow({
             day: "numeric",
           });
     })();
+
+    if (isChapa) {
+      return (
+        <div className="w-full max-w-4xl mx-auto">
+          <div className="bg-white rounded-2xl shadow-sm border border-purple-200 p-8 sm:p-12 text-center space-y-4">
+            <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto text-[#594fb6]">
+              <Clock className="w-8 h-8 animate-spin" />
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900">Chapa Payment Processing</h1>
+            <p className="text-gray-600 max-w-lg mx-auto text-sm leading-relaxed">
+              Your payment was initiated through Chapa. We are waiting for payment confirmation. Once Chapa confirms your payment, your Premium subscription will activate automatically. You do not need to upload a receipt or wait for administrator approval.
+            </p>
+            <div className="pt-2 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleViewHistory}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#594fb6] hover:bg-[#463c9b] text-white rounded-xl font-bold text-sm shadow-md transition"
+              >
+                <History className="w-4 h-4" />
+                <span>Check Status</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="w-full max-w-4xl mx-auto">
@@ -500,7 +527,7 @@ export default function PaymentFlow({
       </div>
 
       {/* Global verification note */}
-      {currentStep !== "history" && (
+      {currentStep !== "history" && selectedMethod !== "chapa" && !blockedPayment && (
         <div className="mt-5 p-4 bg-purple-50/60 border border-purple-100 rounded-2xl flex items-start gap-3 text-xs sm:text-sm text-purple-900">
           <Clock className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
           <p className="leading-relaxed">
