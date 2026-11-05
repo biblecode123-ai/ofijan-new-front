@@ -49,7 +49,7 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
       ]).then(([acctRes, planRes]) => {
         setPaymentAccounts(acctRes.accounts || []);
         // Only paid plans belong in a payment flow — free is the default state.
-        setPlans((planRes.plans || []).filter(isPaidPlan));
+        setPlans((planRes.plans || []).filter((p: any) => isPaidPlan(p) && !p.name?.toLowerCase().includes('tutorial')));
       }).finally(() => setAccountsLoading(false));
     }
   }, [isOpen, paymentAccounts.length]);
@@ -175,7 +175,7 @@ export default function PremiumUpgradeModal({ isOpen, onClose, onSuccess }: Prem
               <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
                 <h4 className="font-bold text-indigo-900 mb-2">Payment Instructions</h4>
                 <p className="text-sm text-indigo-800 leading-relaxed">
-                  Please transfer <strong>{premiumPlan ? `${premiumPlan.price} ETB` : '500 ETB'}</strong> to any of the following accounts and upload a screenshot of the transaction.
+                  Please transfer <strong>{premiumPlan ? `${premiumPlan.price} ETB` : 'the designated plan fee'}</strong> to any of the following accounts and upload a screenshot of the transaction.
                 </p>
                 {accountsLoading ? (
                   <p className="text-sm text-indigo-600 mt-2 animate-pulse">Loading accounts...</p>

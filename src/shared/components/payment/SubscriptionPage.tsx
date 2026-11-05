@@ -459,8 +459,8 @@ export default function SubscriptionPage() {
         } else {
             toast.error(res.message || "Failed to initiate Chapa payment");
         }
-    } catch (e) {
-        toast.error("Failed to initiate Chapa payment");
+    } catch (e: any) {
+        toast.error(e?.message || "Failed to initiate Chapa payment");
     }
   };
 

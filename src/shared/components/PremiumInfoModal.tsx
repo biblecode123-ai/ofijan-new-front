@@ -81,13 +81,17 @@ export default function PremiumInfoModal({
     user?.department?.name ||
     null;
 
-  const priceAmount = opportunity?.price?.amount ?? 500;
-  const priceCurrency = opportunity?.price?.currency ?? "ETB";
-  const durationLabel =
-    (opportunity?.price?.duration_days ?? 365) >= 360
+  const priceAmount = opportunity?.price?.amount;
+  const priceCurrency = opportunity?.price?.currency || "ETB";
+  const durationDays = opportunity?.price?.duration_days;
+  const durationLabel = durationDays
+    ? durationDays >= 360
       ? "year"
-      : `${opportunity?.price?.duration_days ?? 365} days`;
-  const formattedPrice = `${priceAmount} ${priceCurrency}/${durationLabel}`;
+      : `${durationDays} days`
+    : null;
+  const formattedPrice = priceAmount != null
+    ? `${priceAmount} ${priceCurrency}${durationLabel ? `/${durationLabel}` : ""}`
+    : "Flexible Plans";
 
   const examsCount = opportunity?.exams_count ?? 0;
 

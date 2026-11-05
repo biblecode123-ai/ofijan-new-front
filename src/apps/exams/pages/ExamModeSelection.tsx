@@ -11,6 +11,7 @@ import Loader from '@shared/components/Loader';
 import QuizPremiumModal from '@shared/components/QuizPremiumModal';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { usePremiumOpportunity } from '@shared/hooks/usePremiumOpportunity';
 
 interface Exam {
   id: number;

@@ -34,7 +34,8 @@ export default function PlanSelection({
         const data = await paymentApi.getPlans();
         if (!mounted) return;
         const paidPlans = (data.plans || []).filter(isPaidPlan);
-        setPlans(paidPlans);
+        const nonTutorialPlans = paidPlans.filter(p => !p.name.toLowerCase().includes("tutorial"));
+        setPlans(nonTutorialPlans);
         setError(null);
       } catch {
         if (!mounted) return;

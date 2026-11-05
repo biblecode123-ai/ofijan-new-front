@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   Sparkles,
   Building2,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { usePremiumOpportunity } from "../hooks/usePremiumOpportunity";
@@ -34,7 +35,7 @@ export default function PremiumExamGate({
   backHref,
 }: PremiumExamGateProps) {
   const { isLoggedIn, user } = useAuth();
-  const { opportunity, loading: oppLoading } = usePremiumOpportunity();
+  const { opportunity, loading: oppLoading, error: oppError, retry } = usePremiumOpportunity();
 
   const back = backHref || (isStudent || isLoggedIn ? "/student/exam" : "/exams");
 
@@ -43,8 +44,47 @@ export default function PremiumExamGate({
     user?.department?.name ||
     "your department";
 
-  const isEligible = opportunity?.premium_available ?? true;
+  const isEligible = opportunity ? opportunity.premium_available : false;
   const eligibilityMsg = opportunity?.eligibility_message;
+
+  if (oppLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] p-8 gap-3">
+        <Loader2 className="w-8 h-8 animate-spin text-[#594fb6]" />
+        <p className="text-xs text-gray-500 font-medium">Checking subscription eligibility...</p>
+      </div>
+    );
+  }
+
+  if (oppError) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center space-y-4 bg-white rounded-3xl border border-red-100 max-w-lg mx-auto my-12 shadow-sm">
+        <div className="w-12 h-12 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <h3 className="text-lg font-bold text-gray-900">Failed to load subscription status</h3>
+        <p className="text-sm text-gray-600 max-w-md">
+          {oppError.message || "An error occurred while fetching your premium status. Please try again."}
+        </p>
+        <div className="pt-2 flex flex-col sm:flex-row gap-3">
+          <button
+            type="button"
+            onClick={() => retry()}
+            className="px-6 py-2.5 bg-[#594fb6] text-white text-sm font-bold rounded-xl hover:bg-[#463c9b] transition shadow-md"
+          >
+            Try Again
+          </button>
+          <Link
+            href={back}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50 rounded-xl transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Exams</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col bg-gray-50 min-h-screen py-10 px-4 sm:px-6">
