@@ -482,6 +482,7 @@ export default function SubscriptionPage() {
   // ── File handling (upload) ────────────────────────────────────────────
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    console.log("File changed:", file);
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       setUploadError("Please upload an image file (JPG, PNG).");
@@ -500,10 +501,21 @@ export default function SubscriptionPage() {
   // ── Submit proof ──────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guard({ kind: "content" })) return;
-    if (premiumIneligible) return;
-    if (!selectedPlan) return;
+    console.log("Submitting payment proof...");
+    if (!guard({ kind: "content" })) {
+      console.warn("Guard check failed");
+      return;
+    }
+    if (premiumIneligible) {
+      console.warn("Premium ineligible");
+      return;
+    }
+    if (!selectedPlan) {
+      console.warn("No plan selected");
+      return;
+    }
     if (duplicatePending) {
+      console.log("Duplicate pending, redirecting to waiting");
       // A payment is already awaiting admin review — do not submit again.
       setStep("waiting");
       setStatusRefresh((n) => n + 1);
@@ -513,6 +525,7 @@ export default function SubscriptionPage() {
       return;
     }
     if (!screenshot) {
+      console.warn("No screenshot provided");
       setUploadError("Please upload a payment receipt screenshot.");
       return;
     }
@@ -532,13 +545,16 @@ export default function SubscriptionPage() {
       if (paymentMethod) fd.append("payment_method", paymentMethod);
       if (notes.trim()) fd.append("notes", notes.trim());
 
+      console.log("Sending API request with FormData...");
       await paymentApi.submitPaymentProof(fd);
+      console.log("API request successful");
       toast.success("Payment proof submitted!", {
         description: "Your payment is now waiting for verification.",
       });
       setStep("waiting");
       setStatusRefresh((n) => n + 1);
     } catch (err: any) {
+      console.error("API submission error:", err);
       if (err?.status === 409) {
         setDuplicatePending(true);
         setStep("waiting");
