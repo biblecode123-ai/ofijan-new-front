@@ -90,6 +90,7 @@ interface SubmitAnswerRequest {
 }
 interface SubmitAnswerResponse {
   success: boolean;
+  message?: string;
   data?: any;
   error?: string;
 }
