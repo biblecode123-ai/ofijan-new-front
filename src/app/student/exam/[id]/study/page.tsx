@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, AlertCircle, Lock, GraduationCap } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import ExamQuestionCard from '@shared/components/ExamQuestionCard';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -455,37 +456,24 @@ const StudyMode: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4"><MathText>{currentQuestion?.question ?? ''}</MathText></h3>
-            {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
-              <div className="space-y-3">
-                {currentQuestion.options.map((option, index) => (
-                  <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
-                    <input type="radio" checked={answers[currentQuestion.id] === option.toString()} onChange={() => handleAnswerSelect(currentQuestion.id, option.toString())} className="mr-3" />
-                    <span><MathText>{option}</MathText></span>
-                  </label>
-                ))}
-              </div>
-            )}
-            {currentQuestion?.type === 'true_false' && (
-              <div className="space-y-3">
-                {['true', 'false'].map((option) => (
-                  <label key={option} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
-                    <input type="radio" checked={answers[currentQuestion.id] === option} onChange={() => handleAnswerSelect(currentQuestion.id, option)} className="mr-3" />
-                    <span className="capitalize">{option}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            {currentQuestion?.type === 'essay' && (
-              <textarea value={answers[currentQuestion.id] || ''} onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg" rows={6} placeholder="Write your answer..." />
-            )}
-            {answerSubmitErrors[currentQuestion.id] && (
-              <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {answerSubmitErrors[currentQuestion.id]}
-              </div>
-            )}
-          </div>
+          {currentQuestion && (
+            <ExamQuestionCard
+              question={currentQuestion as any}
+              answers={answers}
+              onAnswerSelect={handleAnswerSelect}
+              isStudyMode={true}
+              feedback={currentFeedback ? {
+                correct: currentFeedback.is_correct ?? undefined,
+                correct_answer: currentFeedback.correct_answer ?? undefined,
+                explanation: currentFeedback.explanation ?? undefined,
+              } : undefined}
+            />
+          )}
+          {answerSubmitErrors[currentQuestion?.id] && (
+            <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {answerSubmitErrors[currentQuestion?.id]}
+            </div>
+          )}
 
           {submittedQuestions[currentQuestion.id] && (
             <div className={`rounded-xl border p-6 mb-6 ${

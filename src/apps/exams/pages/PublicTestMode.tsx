@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import ExamQuestionCard from '@shared/components/ExamQuestionCard';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient, aiAPI } from '@shared/lib/apiClient';
@@ -1292,8 +1293,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           )}
         </div>
 
-        {/* Middle Col - Question Content with mint/teal background card */}
-        <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
+        {/* Middle Col - Question Content with card styling matching Study Mode */}
+        <div className="lg:col-span-7 bg-white p-6 rounded-xl shadow-sm border border-gray-200 min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
             <div>
               {isStudent && isStudyMode && questionStats && questionStats.success_rate !== undefined && (
@@ -1348,17 +1349,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         : (currentQuestion.correctAnswer >= 0 && !isCorrect));
                       
                       return (
-                        <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
+                        <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300'}`}>
                           <input
                             type="radio"
                             name={`question-${currentQuestionIndex}`}
                             value={index}
                             checked={isSelected}
                             onChange={() => handleAnswer(index)}
-                            className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
+                            className="mr-3"
                           />
-                          <span className="font-bold text-gray-800">{letter}.</span>
-                          <span className="flex-1 text-gray-800 text-lg">
+                          <span className="font-bold text-gray-800 mr-2">{letter}.</span>
+                          <span className="flex-1 text-gray-800">
                             <MathText>{String(option)}</MathText>
                           </span>
                           {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
