@@ -26,6 +26,27 @@ interface PaymentAccountDisplayProps {
   onProceedToUpload?: () => void;
 }
 
+const DEFAULT_FALLBACK_ACCOUNTS: PaymentAccount[] = [
+  {
+    id: 1,
+    name: "Commercial Bank of Ethiopia (CBE)",
+    bank_name: "Commercial Bank of Ethiopia",
+    account_number: "1000180359064",
+    account_holder_name: "Kebede Guta",
+    account_type: "bank",
+    sort_order: 1,
+  },
+  {
+    id: 2,
+    name: "Telebirr",
+    bank_name: "Ethio Telecom",
+    account_number: "0905180028",
+    account_holder_name: "Millon Isme",
+    account_type: "telebirr",
+    sort_order: 2,
+  },
+];
+
 export default function PaymentAccountDisplay({
   plan,
   onAccountSelect,
@@ -33,7 +54,7 @@ export default function PaymentAccountDisplay({
   disabled = false,
   onProceedToUpload,
 }: PaymentAccountDisplayProps) {
-  const [accounts, setAccounts] = useState<PaymentAccount[]>([]);
+  const [accounts, setAccounts] = useState<PaymentAccount[]>(DEFAULT_FALLBACK_ACCOUNTS);
   const [instructionSteps, setInstructionSteps] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +76,10 @@ export default function PaymentAccountDisplay({
             const fetchedAccounts = Array.isArray(data.payment_accounts)
               ? data.payment_accounts
               : [];
-            setAccounts(fetchedAccounts);
+
+            if (fetchedAccounts.length > 0) {
+              setAccounts(fetchedAccounts);
+            }
 
             // Instructions steps from backend
             const rawInst = data.instructions;
@@ -71,7 +95,10 @@ export default function PaymentAccountDisplay({
                 setInstructionSteps([rawInst]);
               }
             }
-            return;
+
+            if (fetchedAccounts.length > 0) {
+              return;
+            }
           } catch (e) {
             console.warn("Failed to fetch plan instructions, falling back to accounts list:", e);
           }
@@ -80,10 +107,14 @@ export default function PaymentAccountDisplay({
         // Fallback to general accounts list
         const data = await paymentApi.getPaymentAccounts();
         if (!mounted) return;
-        setAccounts(data.accounts || []);
+        if (data.accounts && data.accounts.length > 0) {
+          setAccounts(data.accounts);
+        } else {
+          setAccounts(DEFAULT_FALLBACK_ACCOUNTS);
+        }
       } catch (err) {
         if (!mounted) return;
-        setError("Failed to load payment accounts and instructions. Please try again.");
+        setAccounts(DEFAULT_FALLBACK_ACCOUNTS);
       } finally {
         if (mounted) setLoading(false);
       }

@@ -16,7 +16,7 @@ import { paymentApi, paymentAPI } from "@shared/lib/apiClient";
 import { usePaymentUploadGate } from "@/shared/hooks/usePaymentUploadGate";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { toast } from "sonner";
-import PaymentMethodSelector, { PaymentMethodType } from "./PaymentMethodSelector";
+import PaymentMethodSelector, { PaymentMethodType, CHAPA_PAYMENT_ENABLED } from "./PaymentMethodSelector";
 import PlanSelection from "./PlanSelection";
 import PaymentAccountDisplay from "./PaymentAccountDisplay";
 import PaymentProofSubmission from "./PaymentProofSubmission";
@@ -51,7 +51,9 @@ export default function PaymentFlow({
 }: PaymentFlowProps) {
   const { isLoggedIn, user } = useAuth();
   const [currentStep, setCurrentStep] = useState<Step>(initialStep);
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodType | null>(initialMethod);
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodType | null>(
+    initialMethod || (!CHAPA_PAYMENT_ENABLED ? "manual" : null)
+  );
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(initialPlan);
   const [selectedAccount, setSelectedAccount] = useState<PaymentAccount | null>(null);
   const [historyRefreshTrigger, setHistoryRefreshTrigger] = useState(0);
@@ -95,6 +97,15 @@ export default function PaymentFlow({
 
   // Method selection handler
   const handleMethodSelect = (method: PaymentMethodType) => {
+    if (!CHAPA_PAYMENT_ENABLED && method === "chapa") {
+      toast.info("Chapa online checkout is temporarily undergoing maintenance. Please use Manual Payment.");
+      setSelectedMethod("manual");
+      if (selectedPlan) {
+        setCurrentStep("instructions");
+      }
+      return;
+    }
+
     setSelectedMethod(method);
     setChapaError(null);
 
@@ -114,10 +125,11 @@ export default function PaymentFlow({
     setSelectedPlan(plan);
     setChapaError(null);
 
-    if (selectedMethod === "chapa") {
-      initiateChapaForPlan(plan);
-    } else if (selectedMethod === "manual") {
+    if (!CHAPA_PAYMENT_ENABLED || selectedMethod === "manual") {
+      setSelectedMethod("manual");
       setCurrentStep("instructions");
+    } else if (selectedMethod === "chapa") {
+      initiateChapaForPlan(plan);
     } else {
       // Prompt user to choose between Manual Payment or Chapa for this plan
       setCurrentStep("method");

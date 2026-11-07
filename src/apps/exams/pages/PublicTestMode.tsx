@@ -7,7 +7,7 @@ import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTrian
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient, aiAPI } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
-import PremiumExamGate from '@shared/components/PremiumExamGate';
+import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -114,7 +114,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [questionStats, setQuestionStats] = useState<any>(null);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
-  const [premiumAccounts, setPremiumAccounts] = useState<any[]>([]);
   const [premiumLoading, setPremiumLoading] = useState(false);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [showAdModal, setShowAdModal] = useState(false);
@@ -294,15 +293,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   // A tutorial exam is locked if the user is not a tutorial student
   const tutorialLocked = exam?.audience === 'tutorial' && !(user?.is_tutorial === true);
   
-  // A premium exam is locked if the user is not a premium student (tutorial students are also premium)
-  // The BACKEND owns the Premium decision (ExamAccessService). A Premium
-  // exam is previewable — the first 10 questions — for a non-Premium student,
-  // and fully open while the department has not reached the Premium question
-  // threshold, so a client-side full-screen gate here would contradict the API
-  // and hide questions the student is allowed to see. Only audience=tutorial
-  // (hard entitlement) still seals the page; every other entitlement answer
-  // arrives as a 403 (entitlementDenied) from the questions endpoint itself.
-  const premiumLocked = tutorialLocked;
+  const isPremiumUser = user?.is_premium === true || user?.is_tutorial === true;
+  const premiumLocked = (exam?.audience === 'premium' || exam?.is_premium === true) && !isPremiumUser;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
   /** The API capped this Premium exam at its free preview (question 6 onward). */
   const premiumPreviewLimited = limitInfo?.lock === 'premium';
@@ -370,11 +362,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
   if (premiumLocked || entitlementDenied) {
     return (
-      <PremiumExamGate
-        examName={exam?.name || exam?.exam_title}
-        isStudent={isStudent}
-        backHref={basePath}
-      />
+      <div className="flex flex-col bg-gray-50 min-h-screen py-10 px-4 sm:px-6">
+        <PremiumUpgradeModal
+          isOpen={true}
+          onClose={() => router.push(basePath)}
+          examName={exam?.name || exam?.exam_title}
+          variant="inline"
+        />
+      </div>
     );
   }
 

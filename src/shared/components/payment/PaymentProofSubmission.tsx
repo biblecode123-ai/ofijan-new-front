@@ -141,7 +141,9 @@ export default function PaymentProofSubmission({
         setError(response?.message || "Failed to submit payment proof.");
       }
     } catch (err: any) {
-      if (err?.status === 409) {
+      if (err?.status === 401 || err?.message?.toLowerCase().includes("unauthenticated")) {
+        setError("Your session has expired. Please log in again to submit your payment proof.");
+      } else if (err?.status === 409) {
         // Backend rejected duplicate: payment is already pending review
         setBlocked({ status: "pending", amount: formData.amount });
         checkGate();
@@ -158,6 +160,7 @@ export default function PaymentProofSubmission({
       setLoading(false);
     }
   };
+
 
   if (!isLoggedIn) {
     return (

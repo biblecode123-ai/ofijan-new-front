@@ -1198,7 +1198,7 @@ export const attemptAPI: AttemptAPI = {
     try {
       return await fetchAPI('/student/exam-attempts');
     } catch (err: any) {
-      if (err?.status === 403 || err?.status === 404) {
+      if (err?.status === 401 || err?.status === 403 || err?.status === 404) {
         try {
           return await fetchAPI('/exam-attempts');
         } catch {
@@ -2593,6 +2593,7 @@ export const paymentApi = {
       body: formData,
     }).then(async res => { if (!res.ok) throw await buildApiError(res, "Failed to submit payment proof"); return res.json(); });
   },
+
   getMyPayments: async () => {
     const res = await fetchAPI('/payments/my');
     const payments = unwrapList(res);

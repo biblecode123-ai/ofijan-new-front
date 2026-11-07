@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   Lock,
@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { usePremiumOpportunity } from "../hooks/usePremiumOpportunity";
-import PaymentFlow from "./payment/PaymentFlow";
+import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
+import { useRouter } from 'next/navigation';
 
 interface PremiumExamGateProps {
   /** Exam name shown in the gate heading. */
@@ -36,6 +37,7 @@ export default function PremiumExamGate({
 }: PremiumExamGateProps) {
   const { isLoggedIn, user } = useAuth();
   const { opportunity, loading: oppLoading, error: oppError, retry } = usePremiumOpportunity();
+  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
 
   const back = backHref || (isStudent || isLoggedIn ? "/student/exam" : "/exams");
 
@@ -151,11 +153,36 @@ export default function PremiumExamGate({
                 </Link>
               </div>
             ) : (
-              <PaymentFlow
-                initialStep="plans"
-                departmentName={deptName}
-                showHistoryButton={isLoggedIn}
-              />
+              <div className="space-y-6">
+                <div className="bg-purple-50/60 border border-purple-200/80 rounded-2xl p-6 sm:p-8 text-center space-y-4">
+                  <div className="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto text-[#594fb6]">
+                    <Crown className="w-7 h-7 text-amber-500" />
+                  </div>
+                  <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">
+                    Upgrade to Premium Access
+                  </h3>
+                  <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
+                    Select a subscription plan to unlock this exam and get unlimited access to all practice questions, detailed solutions, and progress tracking in <strong>{deptName}</strong>.
+                  </p>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsUpgradeModalOpen(true)}
+                      className="inline-flex items-center gap-2 py-3.5 px-6 bg-[#594fb6] hover:bg-[#463c9b] text-white rounded-xl font-bold text-sm shadow-md transition"
+                    >
+                      <Sparkles className="w-4 h-4 text-amber-300" />
+                      <span>Choose Subscription Plan & Upgrade</span>
+                    </button>
+                  </div>
+                </div>
+
+                <PremiumUpgradeModal
+                  isOpen={isUpgradeModalOpen}
+                  onClose={() => setIsUpgradeModalOpen(false)}
+                  examName={examName}
+                  departmentName={deptName}
+                />
+              </div>
             )}
 
             {/* Back action */}

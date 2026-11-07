@@ -1,20 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import dynamic from "next/dynamic";
 import { Crown, X, Check, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
 import { paymentApi } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@shared/lib/plans";
 import type { Plan } from "@shared/lib/apiTypes";
-
-const PaymentFlow = dynamic(() => import("./payment/PaymentFlow"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center p-8">
-      <Loader2 className="w-8 h-8 animate-spin text-[#594fb6]" />
-    </div>
-  ),
-});
+import PremiumUpgradeModal from "@/shared/components/premium/PremiumUpgradeModal";
 
 interface PaymentPlanPopupProps {
   onClose: () => void;
@@ -74,36 +65,17 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
 
   if (showPaymentFlow) {
     return (
-      <div
-        onClick={onClose}
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="relative max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
-        >
-          {/* Close the whole popup from the payment flow too. */}
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 z-10 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5 text-gray-600" />
-          </button>
-          <div className="p-6">
-            <PaymentFlow
-              initialStep="method"
-              initialPlan={selectedPlanForFlow}
-              onComplete={() => {
-                setShowPaymentFlow(false);
-                onClose();
-              }}
-              onCancel={() => setShowPaymentFlow(false)}
-              showHistoryButton={false}
-            />
-          </div>
-        </div>
-      </div>
+      <PremiumUpgradeModal
+        isOpen={true}
+        onClose={() => {
+          setShowPaymentFlow(false);
+          onClose();
+        }}
+        onSuccess={() => {
+          setShowPaymentFlow(false);
+          onClose();
+        }}
+      />
     );
   }
 

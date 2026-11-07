@@ -152,7 +152,8 @@ export default function RootLayout({
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
         {/* Preload first banner image for LCP */}
         <link rel="preload" href="/banner/ofijan%201.webp" as="image" fetchPriority="high" />
-        <script
+        <Script
+          id="structured-data"
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(structuredData),
@@ -191,10 +192,11 @@ export default function RootLayout({
           </>
         ) : null}
         {adsenseClientId ? (
-          <script
+          <Script
             async
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
             crossOrigin="anonymous"
+            strategy="afterInteractive"
           />
         ) : null}
         <SiteShell>{children}</SiteShell>

@@ -6,6 +6,9 @@ import { Plan } from "@/shared/lib/apiTypes";
 
 export type PaymentMethodType = "manual" | "chapa";
 
+// Global feature flag: set to false while Chapa gateway undergoes maintenance in production
+export const CHAPA_PAYMENT_ENABLED = false;
+
 interface PaymentMethodSelectorProps {
   onSelectMethod: (method: PaymentMethodType) => void;
   selectedMethod?: PaymentMethodType | null;
@@ -72,10 +75,15 @@ export default function PaymentMethodSelector({
               : "border-gray-200 bg-white hover:border-[#594fb6]/50 hover:shadow-md"
           } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
         >
-          {selectedMethod === "manual" && (
+          {selectedMethod === "manual" ? (
             <div className="absolute -top-3 right-4 bg-[#594fb6] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
               <Check className="w-3 h-3" />
               <span>Selected</span>
+            </div>
+          ) : (
+            <div className="absolute -top-3 right-4 bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+              <Check className="w-3 h-3" />
+              <span>Recommended</span>
             </div>
           )}
 
@@ -99,11 +107,11 @@ export default function PaymentMethodSelector({
               </li>
               <li className="flex items-start gap-2">
                 <Check className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
-                <span>Upload a screenshot of your transaction receipt.</span>
+                <span>Upload a screenshot or document of your payment receipt.</span>
               </li>
               <li className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>Finance team reviews and approves within 24–48 hours.</span>
+                <span>Finance team reviews and activates your subscription quickly.</span>
               </li>
             </ul>
           </div>
@@ -128,14 +136,27 @@ export default function PaymentMethodSelector({
 
         {/* Chapa Payment Option */}
         <div
-          onClick={() => !disabled && onSelectMethod("chapa")}
-          className={`relative rounded-2xl border-2 p-5 sm:p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between ${
-            selectedMethod === "chapa"
-              ? "border-[#594fb6] bg-purple-50/30 shadow-md ring-2 ring-[#594fb6]/20"
-              : "border-gray-200 bg-white hover:border-[#594fb6]/50 hover:shadow-md"
+          onClick={() => {
+            if (!CHAPA_PAYMENT_ENABLED) {
+              onSelectMethod("manual");
+              return;
+            }
+            if (!disabled) onSelectMethod("chapa");
+          }}
+          className={`relative rounded-2xl border-2 p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between ${
+            !CHAPA_PAYMENT_ENABLED
+              ? "border-gray-200 bg-gray-50/70 opacity-80"
+              : selectedMethod === "chapa"
+              ? "border-[#594fb6] bg-purple-50/30 shadow-md ring-2 ring-[#594fb6]/20 cursor-pointer"
+              : "border-gray-200 bg-white hover:border-[#594fb6]/50 hover:shadow-md cursor-pointer"
           } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
         >
-          {selectedMethod === "chapa" && (
+          {!CHAPA_PAYMENT_ENABLED ? (
+            <div className="absolute -top-3 right-4 bg-amber-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+              <Clock className="w-3 h-3" />
+              <span>Temporarily Unavailable</span>
+            </div>
+          ) : selectedMethod === "chapa" && (
             <div className="absolute -top-3 right-4 bg-[#594fb6] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
               <Check className="w-3 h-3" />
               <span>Selected</span>
@@ -149,42 +170,61 @@ export default function PaymentMethodSelector({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Chapa Payment</h3>
-                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  Online Checkout
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                  !CHAPA_PAYMENT_ENABLED
+                    ? "text-amber-800 bg-amber-100/70"
+                    : "text-emerald-700 bg-emerald-50"
+                }`}>
+                  {!CHAPA_PAYMENT_ENABLED ? "Maintenance / Coming Soon" : "Online Checkout"}
                 </span>
               </div>
             </div>
 
-            <ul className="space-y-2.5 mb-6 text-xs sm:text-sm text-gray-600">
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Instant payment through the secure Chapa payment gateway.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Zap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>Supports Telebirr, CBE Birr, and debit cards.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
-                <span>Immediate automated verification upon completion.</span>
-              </li>
-            </ul>
+            {!CHAPA_PAYMENT_ENABLED ? (
+              <div className="p-3.5 bg-amber-50/80 border border-amber-200/60 rounded-xl mb-6 text-xs text-amber-900 space-y-1">
+                <p className="font-bold">Online gateway is currently undergoing scheduled maintenance.</p>
+                <p className="text-amber-700">
+                  Please use <strong>Manual Payment</strong> (Telebirr or CBE) to activate your Premium subscription immediately.
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-2.5 mb-6 text-xs sm:text-sm text-gray-600">
+                <li className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>Instant payment through the secure Chapa payment gateway.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Zap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>Supports Telebirr, CBE Birr, and debit cards.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#594fb6] shrink-0 mt-0.5" />
+                  <span>Immediate automated verification upon completion.</span>
+                </li>
+              </ul>
+            )}
           </div>
 
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (!CHAPA_PAYMENT_ENABLED) {
+                onSelectMethod("manual");
+                return;
+              }
               if (!disabled) onSelectMethod("chapa");
             }}
             disabled={disabled}
             className={`w-full py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${
-              selectedMethod === "chapa"
+              !CHAPA_PAYMENT_ENABLED
+                ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
+                : selectedMethod === "chapa"
                 ? "bg-[#594fb6] text-white shadow-sm"
                 : "bg-gray-100 hover:bg-[#594fb6] text-gray-800 hover:text-white"
             }`}
           >
-            <span>Pay with Chapa (Instant)</span>
+            <span>{!CHAPA_PAYMENT_ENABLED ? "Use Manual Payment Instead" : "Pay with Chapa (Instant)"}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
