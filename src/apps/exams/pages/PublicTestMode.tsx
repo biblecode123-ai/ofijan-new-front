@@ -114,6 +114,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [questionStats, setQuestionStats] = useState<any>(null);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
+  const [premiumAccounts, setPremiumAccounts] = useState<any[]>([]);
   const [premiumLoading, setPremiumLoading] = useState(false);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [showAdModal, setShowAdModal] = useState(false);

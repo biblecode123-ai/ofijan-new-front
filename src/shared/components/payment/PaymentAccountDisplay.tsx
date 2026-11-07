@@ -34,6 +34,8 @@ const DEFAULT_FALLBACK_ACCOUNTS: PaymentAccount[] = [
     account_number: "1000180359064",
     account_holder_name: "Kebede Guta",
     account_type: "bank",
+    instructions: "Transfer the exact plan amount to this CBE account and upload your payment receipt.",
+    is_active: true,
     sort_order: 1,
   },
   {
@@ -43,6 +45,8 @@ const DEFAULT_FALLBACK_ACCOUNTS: PaymentAccount[] = [
     account_number: "0905180028",
     account_holder_name: "Millon Isme",
     account_type: "telebirr",
+    instructions: "Send the exact plan amount to this Telebirr number and capture the SMS confirmation.",
+    is_active: true,
     sort_order: 2,
   },
 ];
