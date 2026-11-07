@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import HomeStudyShortNotesSection from "../HomeStudyShortNotesSection";
+import { useAuth } from "@shared/contexts/AuthContext";
+import { curriculumApi } from "@shared/lib/curriculumApi";
+import type { ShortNoteDetail } from "@shared/lib/apiClient";
 
 interface YearGroup {
   year: string;
@@ -16,9 +19,17 @@ interface YearGroupsResponse {
 }
 
 export default function HomeYearGrid() {
+  const { user, isLoggedIn } = useAuth();
+  const isPremium = isLoggedIn && (user?.is_premium === true || user?.is_tutorial === true);
+  const userDeptId = user?.department_id ?? user?.department?.id;
+  const userDeptName = user?.department?.name;
+
   const [yearGroups, setYearGroups] = useState<YearGroup[]>([]);
   const [unclassifiedCount, setUnclassifiedCount] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  const [shortNotes, setShortNotes] = useState<ShortNoteDetail[]>([]);
+  const [hasShortNotes, setHasShortNotes] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,27 +57,62 @@ export default function HomeYearGrid() {
     };
   }, []);
 
+  // Fetch short notes only for premium student with assigned department
+  useEffect(() => {
+    let cancelled = false;
+    if (!isPremium || !userDeptId) {
+      setShortNotes([]);
+      setHasShortNotes(false);
+      return;
+    }
+
+    async function loadNotes() {
+      try {
+        const res = await curriculumApi.listShortNotes({
+          department_id: userDeptId,
+          per_page: 5,
+        });
+        if (cancelled) return;
+        const list = res.data || [];
+        setShortNotes(list);
+        setHasShortNotes(list.length > 0);
+      } catch {
+        if (!cancelled) {
+          setShortNotes([]);
+          setHasShortNotes(false);
+        }
+      }
+    }
+    loadNotes();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPremium, userDeptId]);
+
   if (loading) return null;
 
   const hasYears = yearGroups.length > 0;
   const hasUnclassified = unclassifiedCount > 0;
 
   if (!hasYears && !hasUnclassified) {
-    return (
-      <div className="mb-16">
-        <HomeStudyShortNotesSection />
-      </div>
-    );
+    if (hasShortNotes) {
+      return (
+        <div className="mb-16">
+          <HomeStudyShortNotesSection notes={shortNotes} departmentName={userDeptName} />
+        </div>
+      );
+    }
+    return null;
   }
 
   return (
     <div className="mb-16">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+      <div className={hasShortNotes ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch" : "w-full"}>
         {/* Left Column: Explore Exams by Year */}
-        <div className="lg:col-span-8 flex flex-col justify-between">
+        <div className={hasShortNotes ? "lg:col-span-8 flex flex-col justify-between" : "w-full"}>
           <div>
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Explore Exams by Year</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+            <div className={`grid gap-4 sm:gap-6 ${hasShortNotes ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}>
               {yearGroups.map(({ year, count }) => (
                 <Link
                   key={year}
@@ -103,13 +149,15 @@ export default function HomeYearGrid() {
           </div>
         </div>
 
-        {/* Right Column: Study Short Notes */}
-        <div className="lg:col-span-4 flex flex-col">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 hidden lg:block">&nbsp;</h2>
-          <div className="flex-1">
-            <HomeStudyShortNotesSection />
+        {/* Right Column: Study Short Notes (Only for premium student with department notes) */}
+        {hasShortNotes && (
+          <div className="lg:col-span-4 flex flex-col">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6 hidden lg:block">&nbsp;</h2>
+            <div className="flex-1">
+              <HomeStudyShortNotesSection notes={shortNotes} departmentName={userDeptName} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
