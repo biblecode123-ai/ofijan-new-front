@@ -53,6 +53,9 @@ const nextConfig: NextConfig = {
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
     { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
   ],
+  rewrites: async () => [
+    { source: '/manifest.json', destination: '/manifest.webmanifest' },
+  ],
   headers: async () => [
     {
       source: "/(.*)",
