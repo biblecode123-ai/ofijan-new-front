@@ -6,6 +6,10 @@ const bundleAnalyzer = withBundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
+  // Local dev can be reached through the machine's network IP (for example
+  // http://169.254.28.219:3000). Allow those hosts so Turbopack/HMR doesn't
+  // trip over cross-origin dev restrictions.
+  allowedDevOrigins: ["localhost", "127.0.0.1", "169.254.28.219"],
   // Hide the X-Powered-By: Next.js header (fingerprinting reduction).
   poweredByHeader: false,
   // Permanent redirects: the plural category routes duplicate the canonical
@@ -40,7 +44,8 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Blogs and Dashboard
     { source: "/ofijan_blogs", destination: "/blog", permanent: true },
     { source: "/dashboard", destination: "/student/dashboard", permanent: true },
-    { source: "/Login", destination: "/login", permanent: true },
+    // Intentionally omitted: "/Login" -> "/login" caused a self-redirect loop
+    // because redirects are effectively case-insensitive for the same route.
     { source: "/signup", destination: "/register", permanent: true },
     { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
     

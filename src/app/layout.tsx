@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { BACKEND_URL } from "@shared/lib/config";
+import { API_ORIGIN } from "@shared/lib/config";
 
 // Display face carries the scholastic personality (headings only);
 // Hanken Grotesk is the quiet, highly legible body/UI sans.
@@ -19,16 +19,6 @@ const hankenGrotesk = Hanken_Grotesk({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-
-// Backend origin for DNS-prefetch / preconnect hints — derived from the
-// centralized config so the hint stays correct if the API host moves.
-// Parsed defensively: a malformed env value must never crash the root layout.
-let API_ORIGIN = "https://2019api.ofijan.com";
-try {
-  API_ORIGIN = new URL(BACKEND_URL).origin;
-} catch {
-  /* keep the default origin */
-}
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
@@ -116,4 +106,4 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
+}
