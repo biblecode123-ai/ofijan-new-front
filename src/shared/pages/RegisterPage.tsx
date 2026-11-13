@@ -9,7 +9,6 @@ import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, Bo
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { markProfileSetupPending } from '../lib/profileNudge';
-import { BACKEND_URL } from '../lib/config';
 import { authAPI } from '../lib/apiClient';
 
 export default function RegisterPage() {
@@ -34,7 +33,9 @@ export default function RegisterPage() {
   // Department/university are intentionally NOT collected at signup —
   // students fill them later on /student/profile.
 
-  const API_URL = BACKEND_URL;
+  // All Google fetches go through the same-origin /api proxy (config.ts):
+  // the backend CORS-whitelists only ofijan.com / localhost:3000, so absolute
+  // backend URLs from other origins (127.0.0.1, LAN) fail silently.
 
   /**
    * Telegram registration (mirrors LoginPage): a signed widget payload is
@@ -49,7 +50,7 @@ export default function RegisterPage() {
       if (res.token && res.user) {
         markProfileSetupPending();
         login(res.token, res.user as unknown as Parameters<typeof login>[1]);
-        router.replace('/');
+        router.replace('/onboarding/profile');
       }
     } catch (e) {
       setTelegramError(e instanceof Error ? e.message : 'Telegram registration failed. Please try again.');
@@ -62,7 +63,7 @@ export default function RegisterPage() {
     
     try {
       // 1. Fetch the Google OAuth target URL from your Laravel backend
-      const res = await fetch(`${API_URL}/api/v1/auth/google`, {
+      const res = await fetch('/api/v1/auth/google', {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
       });
@@ -125,7 +126,7 @@ export default function RegisterPage() {
             // Fetch user profile — on failure, show error instead of creating fake account
             (async () => {
               try {
-                const userRes = await fetch(`${API_URL}/v1/profile`, {
+                const userRes = await fetch('/api/v1/profile', {
                   headers: { Authorization: `Bearer ${token}` },
                 });
                 
@@ -136,7 +137,7 @@ export default function RegisterPage() {
                     localStorage.setItem('user', JSON.stringify(user));
                     login(token, user);
                     markProfileSetupPending();
-                    router.replace('/');
+                    router.replace('/onboarding/profile');
                     return;
                   }
                 }
@@ -378,10 +379,10 @@ export default function RegisterPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.replace('/')}
+                  onClick={() => router.replace('/onboarding/profile')}
                   className="w-full py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm transition-all"
                 >
-                  Continue to Ofijan
+                  Complete Your Profile
                 </button>
               </div>
             </div>
@@ -444,9 +445,9 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-10 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
-                  placeholder="Min. 8 characters"
+                  placeholder="Enter your password"
                   required
-                  minLength={8}
+                  minLength={1}
                 />
                 <button
                   type="button"

@@ -33,8 +33,10 @@ import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  Crown,
   Eye,
   EyeOff,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Star,
@@ -132,15 +134,23 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   const [sessionId, setSessionId] = useState<number | null>(null);
   const sessionRef = useRef<number | null>(null);
 
-  // Initialize session
+  // Initialize session (non-blocking telemetry; database or backend 500 errors must never crash the viewer)
   useEffect(() => {
     if (!note || !isLoggedIn) return;
 
-    readingSessionAPI.start(note.id).then((res) => {
-      setSessionId(res.id);
-      sessionRef.current = res.id;
-    });
-  }, [note, isLoggedIn]);
+    readingSessionAPI
+      .start(note.id)
+      .then((res) => {
+        if (res?.id || res?.data?.id) {
+          const id = res?.id || res?.data?.id;
+          setSessionId(id);
+          sessionRef.current = id;
+        }
+      })
+      .catch((err) => {
+        console.warn('[ShortNote] Non-fatal reading session start error:', err);
+      });
+  }, [note?.id, isLoggedIn]);
 
   // Heartbeat & Visibility Logic
   useEffect(() => {
@@ -152,8 +162,8 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
       if (document.visibilityState === 'visible' && !hidden) {
         secondsActive += 30;
         
-        // Send heartbeat
-        readingSessionAPI.heartbeat(sessionId, 30).catch(console.error);
+        // Send heartbeat (fail-safe)
+        readingSessionAPI.heartbeat(sessionId, 30).catch(() => {});
       }
     }, 30000); // 30 seconds
 
@@ -164,7 +174,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
   useEffect(() => {
     return () => {
       if (sessionRef.current) {
-        readingSessionAPI.end(sessionRef.current, 0).catch(console.error);
+        readingSessionAPI.end(sessionRef.current, 0).catch(() => {});
       }
     };
   }, []);
@@ -181,13 +191,26 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     setLoading(true);
     setError(null);
     setStatus(null);
+    setNote(null);
+    setDocUrl(null);
+    setDocError(null);
+    setDocErrorStatus(null);
+    setDocErrorMessage(null);
+    setSessionId(null);
+    sessionRef.current = null;
+
+    console.log('[ShortNote] Loading note:', noteId, 'User premium status:', user?.is_premium);
     shortNoteAPI
       .get(noteId)
       .then((data) => {
-        if (!cancelled) setNote(data);
+        if (!cancelled) {
+          console.log('[ShortNote] Note loaded successfully:', data);
+          setNote(data);
+        }
       })
       .catch((err: any) => {
         if (!cancelled) {
+          console.error('[ShortNote] Error loading note:', err);
           setStatus(err?.status ?? null);
           setError(err?.message || "Failed to load this short note.");
         }
@@ -198,7 +221,7 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
     return () => {
       cancelled = true;
     };
-  }, [noteId, isLoggedIn, authLoading]);
+  }, [noteId, isLoggedIn, authLoading, user?.is_premium]);
 
   const flags = note?.protection;
   const copyProtection = flags?.copy_protection !== false;
@@ -424,26 +447,83 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
    */
   const [docUrl, setDocUrl] = useState<string | null>(null);
   const [docError, setDocError] = useState<string | null>(null);
+  const [docErrorStatus, setDocErrorStatus] = useState<number | null>(null);
+  const [docErrorMessage, setDocErrorMessage] = useState<string | null>(null);
+  const [docLoading, setDocLoading] = useState(false);
+
+  const handleRetryDoc = useCallback(async () => {
+    if (!note) return;
+    setDocLoading(true);
+    setDocError(null);
+    setDocErrorStatus(null);
+    setDocErrorMessage(null);
+    try {
+      const res = await shortNoteAPI.fetchDocumentBlob(note.id);
+      if (res.blob) {
+        const url = URL.createObjectURL(res.blob);
+        setDocUrl(url);
+      } else {
+        setDocErrorStatus(res.status ?? 500);
+        setDocErrorMessage(res.error ?? null);
+        if (res.status === 403 || (!user?.is_premium && (note.audience === 'premium' || res.status === 403))) {
+          setDocError(res.error || "This note requires an active subscription.");
+        } else {
+          setDocError(res.error || "This document could not be loaded. Check your connection and subscription, then try again.");
+        }
+      }
+    } catch (err: any) {
+      setDocErrorStatus(err?.status ?? 500);
+      setDocErrorMessage(err?.message ?? null);
+      setDocError(err?.message || "Failed to load this document.");
+    } finally {
+      setDocLoading(false);
+    }
+  }, [note, user?.is_premium]);
+
   useEffect(() => {
-    if (!isFullPageDoc || !note) return;
+    if (!isFullPageDoc && note?.material_type !== 'pdf') return;
+    if (!note) return;
     let revoke: string | null = null;
+    let cancelled = false;
+
+    setDocLoading(true);
     setDocUrl(null);
     setDocError(null);
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    fetch(`${API_BASE_URL}/v1/short-notes/${note.id}/stream`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(res.status === 403 ? "premium" : `http_${res.status}`);
-        const blob = await res.blob();
-        revoke = URL.createObjectURL(blob);
-        setDocUrl(revoke);
+    setDocErrorStatus(null);
+    setDocErrorMessage(null);
+
+    shortNoteAPI
+      .fetchDocumentBlob(note.id)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.blob) {
+          revoke = URL.createObjectURL(res.blob);
+          setDocUrl(revoke);
+        } else {
+          setDocErrorStatus(res.status ?? 500);
+          setDocErrorMessage(res.error ?? null);
+          if (res.status === 403 || (!user?.is_premium && (note.audience === 'premium' || res.status === 403))) {
+            setDocError(res.error || "This note requires an active subscription.");
+          } else {
+            setDocError(res.error || "This document could not be loaded. Check your connection and subscription, then try again.");
+          }
+        }
       })
-      .catch(() => setDocError("This document could not be loaded. Check your connection and subscription, then try again."));
+      .catch((err: any) => {
+        if (cancelled) return;
+        setDocErrorStatus(err?.status ?? 500);
+        setDocErrorMessage(err?.message ?? null);
+        setDocError(err?.message || "Failed to load this document.");
+      })
+      .finally(() => {
+        if (!cancelled) setDocLoading(false);
+      });
+
     return () => {
+      cancelled = true;
       if (revoke) URL.revokeObjectURL(revoke);
     };
-  }, [isFullPageDoc, note?.id]);
+  }, [isFullPageDoc, note?.id, note?.material_type, user?.is_premium]);
 
   const handleRetry = useCallback(() => {
     setStatus(null);
@@ -607,17 +687,76 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
           </div>
         </header>
         {docError ? (
-          <div className="flex flex-1 items-center justify-center p-8 text-center">
-            <div>
-              <ShieldAlert className="mx-auto h-10 w-10 text-amber-500" />
-              <p className="mt-3 text-sm font-semibold text-gray-900">{docError}</p>
-              <a
-                href="/short-notes"
-                className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#594fb6] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#4a41a0]"
-              >
-                Back to short notes
-              </a>
-            </div>
+          <div className="flex flex-1 items-center justify-center p-6 sm:p-8 text-center">
+            {docErrorStatus === 403 || (!user?.is_premium && (note.audience === 'premium' || docErrorStatus === 403)) ? (
+              <div className="max-w-md mx-auto p-6 sm:p-8 rounded-2xl bg-white border border-amber-200 shadow-md dark:bg-gray-800 dark:border-amber-900/50">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 dark:bg-amber-500/20">
+                  <Crown className="h-7 w-7" />
+                </div>
+                <span className="mt-3 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                  Premium Content
+                </span>
+                <h2 className="mt-3 text-xl font-extrabold text-gray-900 dark:text-white">
+                  Premium Required
+                </h2>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  {docErrorMessage || "This document requires an active Ofijan Premium subscription. Upgrade today to unlock full access to all protected study materials, notes, and past exam solutions."}
+                </p>
+                <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <Link
+                    href="/student/premium"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-amber-600 transition-colors"
+                  >
+                    <Crown className="h-4 w-4" /> Upgrade to Premium
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    className="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    View Plans
+                  </Link>
+                </div>
+                <div className="mt-4 flex items-center justify-center gap-4 text-xs">
+                  <button
+                    onClick={handleRetryDoc}
+                    className="inline-flex items-center gap-1 font-semibold text-[#594fb6] hover:underline"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Try Again
+                  </button>
+                  <span className="text-gray-300">•</span>
+                  <Link
+                    href="/short-notes"
+                    className="inline-flex items-center gap-1 font-semibold text-gray-500 hover:underline"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Back to short notes
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="max-w-md mx-auto p-6 sm:p-8 rounded-2xl bg-white border border-gray-200 shadow-sm dark:bg-gray-800 dark:border-gray-700">
+                <ShieldAlert className="mx-auto h-12 w-12 text-rose-500" />
+                <h2 className="mt-3 text-lg font-bold text-gray-900 dark:text-white">
+                  Couldn't load document
+                </h2>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                  {docErrorMessage || docError}
+                </p>
+                <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button
+                    onClick={handleRetryDoc}
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#594fb6] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#4a41a0] transition-colors"
+                  >
+                    <RefreshCw className="h-4 w-4" /> Retry
+                  </button>
+                  <Link
+                    href="/short-notes"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 transition-colors"
+                  >
+                    <ArrowLeft className="h-4 w-4" /> Back to short notes
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
         ) : docUrl ? (
           <iframe src={docUrl} className="min-h-0 w-full flex-1" title={note.title} allow="fullscreen" />
@@ -724,15 +863,57 @@ export default function ProtectedShortNoteViewer({ noteId }: { noteId: string | 
               dangerouslySetInnerHTML={{ __html: sanitizedContent }}
             />
           ) : note?.material_type === 'pdf' ? (
-            /* PDF-only note: embed the file inline via the auth-gated stream endpoint. */
-            <div className="rounded-xl overflow-hidden border border-gray-200">
-              <iframe
-                src={shortNoteAPI.streamUrl(note.id)}
-                className="w-full h-[80vh] min-h-[500px]"
-                title={note.title}
-                allow="fullscreen"
-              />
-            </div>
+            /* PDF-only note: embed the file inline via auth-gated blob or fallback stream. */
+            docUrl ? (
+              <div className="rounded-xl overflow-hidden border border-gray-200">
+                <iframe
+                  src={docUrl}
+                  className="w-full h-[80vh] min-h-[500px]"
+                  title={note.title}
+                  allow="fullscreen"
+                />
+              </div>
+            ) : docError ? (
+              <div className="p-8 text-center bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700">
+                {docErrorStatus === 403 || (!user?.is_premium && (note.audience === 'premium' || docErrorStatus === 403)) ? (
+                  <div className="max-w-md mx-auto">
+                    <Crown className="mx-auto h-8 w-8 text-amber-500 mb-2" />
+                    <h3 className="text-base font-bold text-gray-900 dark:text-white">Premium Required</h3>
+                    <p className="mt-1 text-xs text-gray-600 dark:text-gray-300 mb-4">
+                      {docErrorMessage || "This document requires an active subscription."}
+                    </p>
+                    <div className="flex items-center justify-center gap-3">
+                      <Link
+                        href="/student/premium"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600"
+                      >
+                        <Crown className="w-3.5 h-3.5" /> Upgrade to Premium
+                      </Link>
+                      <button
+                        onClick={handleRetryDoc}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" /> Retry
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-4">{docError}</p>
+                    <button
+                      onClick={handleRetryDoc}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-4 py-2 text-xs font-bold text-white hover:bg-[#4a41a0]"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> Retry
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center p-12">
+                <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#594fb6] border-t-transparent" />
+              </div>
+            )
           ) : (
             <p className="text-sm italic text-gray-500">
               This note has no readable content yet — check back soon.

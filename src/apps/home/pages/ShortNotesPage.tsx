@@ -13,7 +13,6 @@ import {
   Check,
   BookOpen,
   ArrowRight,
-  Download,
   Star,
   ChevronRight,
   ChevronLeft,
@@ -849,21 +848,6 @@ export default function ShortNotesPage() {
                           >
                             <BookOpen className="w-4 h-4" />
                             Read note
-                          </Link>
-                          {note.filePath && (
-                            <Link
-                              href={`/study-materials`}
-                              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-                            >
-                              <Download className="w-4 h-4" />
-                              Open Material
-                            </Link>
-                          )}
-                          <Link
-                            href={`/exams`}
-                            className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-                          >
-                            Practice Exams <ArrowRight className="w-4 h-4" />
                           </Link>
                         </div>
                       </div>

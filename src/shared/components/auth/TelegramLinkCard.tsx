@@ -132,7 +132,7 @@ export default function TelegramLinkCard({
               <Label className="text-sm font-medium text-gray-700">New Question Notifications</Label>
             </div>
             <Switch
-              checked={optIn}
+              checked={!!optIn}
               onCheckedChange={handleToggleNotifications}
               disabled={busy}
               aria-label="Toggle new question notifications"

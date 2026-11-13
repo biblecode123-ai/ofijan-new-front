@@ -23,6 +23,10 @@ export interface DepartmentItem {
   id: number | string;
   name: string;
   exam_category_id?: number | string | null;
+  /** Premium-ready decoration from the backend dept-list (optional). */
+  premium_available_questions?: number;
+  premium_min_questions?: number;
+  premium_eligible?: boolean;
   [key: string]: unknown;
 }
 

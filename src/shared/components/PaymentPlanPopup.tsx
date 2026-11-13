@@ -5,7 +5,7 @@ import { Crown, X, Check, CreditCard, ShieldCheck, Loader2 } from "lucide-react"
 import { paymentApi } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@shared/lib/plans";
 import type { Plan } from "@shared/lib/apiTypes";
-import PaymentFlow from "./payment/PaymentFlow";
+import PremiumUpgradeModal from "@/shared/components/premium/PremiumUpgradeModal";
 
 interface PaymentPlanPopupProps {
   onClose: () => void;
@@ -20,6 +20,7 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showPaymentFlow, setShowPaymentFlow] = useState(false);
+  const [selectedPlanForFlow, setSelectedPlanForFlow] = useState<Plan | null>(null);
 
   // Close on Escape key press.
   useEffect(() => {
@@ -47,7 +48,8 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
     fetchPlans();
   }, []);
 
-  const handlePlanClick = () => {
+  const handlePlanClick = (plan?: Plan) => {
+    setSelectedPlanForFlow(plan || null);
     setShowPaymentFlow(true);
   };
 
@@ -63,34 +65,17 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
 
   if (showPaymentFlow) {
     return (
-      <div
-        onClick={onClose}
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-      >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="relative max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
-        >
-          {/* Close the whole popup from the payment flow too. */}
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 z-10 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5 text-gray-600" />
-          </button>
-          <div className="p-6">
-            <PaymentFlow
-              initialStep="plans"
-              onComplete={() => {
-                setShowPaymentFlow(false);
-                onClose();
-              }}
-              showHistoryButton={false}
-            />
-          </div>
-        </div>
-      </div>
+      <PremiumUpgradeModal
+        isOpen={true}
+        onClose={() => {
+          setShowPaymentFlow(false);
+          onClose();
+        }}
+        onSuccess={() => {
+          setShowPaymentFlow(false);
+          onClose();
+        }}
+      />
     );
   }
 
@@ -169,14 +154,14 @@ export default function PaymentPlanPopup({ onClose }: PaymentPlanPopupProps) {
             </div>
           ) : plans.length === 0 ? (
             <div className="text-center py-10">
-              <p className="text-sm text-gray-500">No plans available at the moment.</p>
+              <p className="text-sm text-gray-500">No payment plans are currently available.</p>
             </div>
           ) : (
             <div className="space-y-3 mb-6">
               {plans.map((plan) => (
                 <button
                   key={plan.id}
-                  onClick={handlePlanClick}
+                  onClick={() => handlePlanClick(plan)}
                   className="w-full p-4 rounded-xl border-2 border-gray-200 hover:border-[#594fb6] hover:bg-[#594fb6]/5 transition-all text-left group"
                 >
                   <div className="flex items-center justify-between">

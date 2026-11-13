@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -41,7 +42,6 @@ yarn-error.log*
 next-env.d.ts
 #API additions
 API_DOCUMENTATION.md
-.codebuddy
 
 .freebuff/
 
@@ -54,3 +54,8 @@ API_DOCUMENTATION.md
 data/
 cms-dev.log
 prod-server.log
+
+# deployment/runtime files
+*.log
+/tmp/
+*.zip

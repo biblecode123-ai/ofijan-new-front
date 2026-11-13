@@ -11,6 +11,7 @@ import Loader from '@shared/components/Loader';
 import QuizPremiumModal from '@shared/components/QuizPremiumModal';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { usePremiumOpportunity } from '@shared/hooks/usePremiumOpportunity';
 
 interface Exam {
   id: number;
@@ -91,8 +92,9 @@ const MODE_CARDS: Record<string, ModeCard> = {
 };
 
 const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }) => {
-  const router = useRouter();
   const { user, isLoggedIn } = useAuth();
+  const isPremiumUser = user?.is_premium ?? false;
+  const router = useRouter();
 
   const [exam, setExam] = useState<Exam | null>(null);
   const [category, setCategory] = useState<ExamCategory | null>(null);
@@ -103,6 +105,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   // True when every detail endpoint answered 403 INSUFFICIENT_ENTITLEMENT —
   // renders the shared premium gate instead of a misleading "Exam not found".
   const [premiumLocked, setPremiumLocked] = useState(false);
+  const [notYourDepartment, setNotYourDepartment] = useState(false);
   const [showPremium, setShowPremium] = useState(false);
 
   useEffect(() => {
@@ -120,19 +123,19 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         // an entitlement denial can be recognized below.
         const studentFirst = variant === 'student';
         const studentRes = studentFirst
-          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }))
+          ? await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed', status: e?.status }))
           : null;
         if (studentRes?.data?.id) {
           examData = studentRes.data;
         }
         if (!examData) {
-          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
+          publicRes = await apiClient.exam.getById(examId).catch((e: any) => ({ error: e?.message || 'request failed', status: e?.status }));
           if (publicRes?.exam?.id) {
             examData = publicRes.exam;
           }
         }
         if (!examData && !studentFirst) {
-          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed' }));
+          studentFallback = await apiClient.student.getExam(examId).catch((e: any) => ({ error: e?.message || 'request failed', status: e?.status }));
           if (studentFallback?.data?.id) {
             examData = studentFallback.data;
           }
@@ -149,7 +152,18 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
           ]
             .filter(Boolean)
             .join(' ');
-          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msgs)) {
+          const statuses = [
+            (studentRes as any)?.status,
+            publicRes?.status,
+            studentFallback?.status,
+          ].filter(Boolean);
+          
+          if (/department/i.test(msgs)) {
+            setNotYourDepartment(true);
+            return;
+          }
+          // Check for premium/entitlement keywords OR 403 status code
+          if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(msgs) || statuses.includes(403)) {
             setPremiumLocked(true);
             return;
           }
@@ -236,31 +250,46 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   const getAvailableModes = (): ModeCard[] => {
     if (!exam) return [];
 
+    let modes: ModeCard[] = [];
+
     // Backend-authoritative list wins whenever available. Map canonical
     // catalog names to their UI cards so only permitted modes render.
     if (allowedModes && allowedModes.length > 0) {
-      return allowedModes
+      modes = allowedModes
         .map((name) => MODE_CARDS[name])
         .filter(Boolean);
+    } else {
+      // Fallback (endpoint unavailable): derive from the category slug.
+      const categorySlug = (category?.slug || exam.category || '').toString().toLowerCase();
+
+      if (categorySlug === 'quiz' || categorySlug.includes('quiz')) {
+        modes.push(MODE_CARDS.gaming);
+      } else if (categorySlug === 'real-exam' || categorySlug === 'real-exams') {
+        modes.push(MODE_CARDS.real_state);
+      } else {
+        modes.push(MODE_CARDS.test);
+        modes.push(MODE_CARDS.study);
+      }
     }
 
-    // Fallback (endpoint unavailable): derive from the category slug.
-    const modes: ModeCard[] = [];
-    const categorySlug = (category?.slug || exam.category || '').toString().toLowerCase();
-
-    if (categorySlug === 'quiz' || categorySlug.includes('quiz')) {
-      modes.push(MODE_CARDS.gaming);
-    } else if (categorySlug === 'real-exam' || categorySlug === 'real-exams') {
-      modes.push(MODE_CARDS.real_state);
-    } else {
-      modes.push(MODE_CARDS.test);
-      modes.push(MODE_CARDS.study);
+    // After subscription, show only Study Mode and Test Mode.
+    // Restriction applies if they are NOT premium.
+    if (!isPremiumUser) {
+        modes = modes.filter(m => m.id === 'study' || m.id === 'test');
     }
 
     return modes;
   };
 
-  const isPremiumUser = !!user?.is_premium;
+
+  useEffect(() => {
+    // Check if the user just subscribed and needs restricted modes.
+    // We keep the flag to enforce restriction until the next navigation or refresh 
+    // where they'll be recognized as premium.
+    if (isPremiumUser && sessionStorage.getItem('ofijan:premium:show_restricted_modes') === 'true') {
+        sessionStorage.removeItem('ofijan:premium:show_restricted_modes');
+    }
+  }, [isPremiumUser]);
 
   /**
    * Client-side premium lock — mirrors the category pages' QuizPremiumModal
@@ -406,6 +435,30 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         />
       );
     }
+    
+    if (notYourDepartment) {
+      return (
+        <div className="text-center py-16 px-4">
+          <div className="max-w-md mx-auto">
+            <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-7 h-7 text-red-500" />
+            </div>
+            <h2 className="font-display text-2xl font-bold text-ink mb-2">Access Denied</h2>
+            <p className="text-ink-soft mb-6">
+              This exam belongs to another department and you do not have permission to access it.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <Link
+                href="/exams"
+                className="inline-block px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-semibold"
+              >
+                Back to exams
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     if (error || !exam) {
       return (
@@ -443,7 +496,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
   const withModal = (content: React.ReactNode) => (
     <>
       {content}
-      {showPremium && <QuizPremiumModal onClose={() => setShowPremium(false)} isLoggedIn={isLoggedIn} />}
+      {showPremium && <QuizPremiumModal onClose={() => setShowPremium(false)} isLoggedIn={isLoggedIn} examId={examId} />}
     </>
   );
 

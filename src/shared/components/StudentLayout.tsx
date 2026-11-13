@@ -7,6 +7,7 @@ import { useState } from 'react';
 import Footer from '@shared/components/Footer';
 import Navbar from '@shared/components/Navbar';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -16,6 +17,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const { user, isLoggedIn } = useAuth();
   const [dismissBanner, setDismissBanner] = useState(false);
   const isPremium = user?.is_premium || false;
+  // Hide the site-wide upgrade promo while the student's department has not
+  // reached the Premium question threshold (backend-enforced anyway).
+  const { ineligible: premiumIneligible } = usePremiumAvailability();
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -25,8 +29,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
         {children}
       </main>
 
-      {/* Premium CTA Banner - shown on all pages for non-premium students */}
-      {isLoggedIn && !isPremium && !dismissBanner && (
+      {/* Premium CTA Banner - shown on all pages for non-premium students
+          (hidden when Premium is not available for their department yet) */}
+      {isLoggedIn && !isPremium && !dismissBanner && !premiumIneligible && (
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-r from-primary to-primary-dark shadow-2xl">
           <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">

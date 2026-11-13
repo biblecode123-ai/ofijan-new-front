@@ -7,8 +7,13 @@ const BASE_URL = API_BASE_URL;
 /** Normalize the backend response to include institution_type. */
 function normalizeUniversities(json: unknown): { id: number | string; name_en: string; institution_type?: string }[] {
   if (Array.isArray(json)) return json as { id: number | string; name_en: string; institution_type?: string }[];
-  const data = (json as { data?: unknown })?.data;
-  if (Array.isArray(data)) return data as { id: number | string; name_en: string; institution_type?: string }[];
+  
+  // Robustly extract the data array
+  const obj = json as any;
+  if (Array.isArray(obj?.data)) return obj.data as { id: number | string; name_en: string; institution_type?: string }[];
+  if (Array.isArray(obj?.data?.data)) return obj.data.data as { id: number | string; name_en: string; institution_type?: string }[];
+  if (Array.isArray(obj?.universities)) return obj.universities as { id: number | string; name_en: string; institution_type?: string }[];
+  
   return [];
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Search,
@@ -251,6 +251,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
   const { user, isLoggedIn } = useAuth();
+  const router = useRouter();
   // Hero element — measured for the back-to-top scroll threshold.
   const heroRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
@@ -424,8 +425,14 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         yearFromTitle: false,
       });
 
-      setExams(mappedExams);
-      resolveMissingExamCounts(mappedExams).then((counts) => {
+      // DEPARTMENT ISOLATION: Only show exams belonging to user's department
+      const userDeptId = user?.department_id;
+      const filtered = userDeptId
+        ? mappedExams.filter(e => String(e.departmentId) === String(userDeptId))
+        : mappedExams;
+
+      setExams(filtered);
+      resolveMissingExamCounts(filtered).then((counts) => {
         setExams((prev) => applyResolvedCounts(prev, counts));
       });
     };
@@ -921,7 +928,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                           <ExamCard
                             exam={exam}
                             onLockedClick={
-                              isQuizLocked ? openQuizPremium : undefined
+                              isQuizLocked
+                                ? openQuizPremium
+                                : exam.isPremium && !user?.is_premium
+                                  ? () => router.push("/student/premium")
+                                  : undefined
                             }
                           />
                         </div>
@@ -941,7 +952,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                           <ExamCard
                             exam={exam}
                             onLockedClick={
-                              isQuizLocked ? openQuizPremium : undefined
+                              isQuizLocked
+                                ? openQuizPremium
+                                : exam.isPremium && !user?.is_premium
+                                  ? () => router.push("/student/premium")
+                                  : undefined
                             }
                           />
                         </div>

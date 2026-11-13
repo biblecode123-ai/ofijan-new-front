@@ -17,6 +17,7 @@ export type StudentFormData = {
   university: string;
   departmentId: number | string | null;
   universityId: number | string | null;
+  examCategoryId: number | string | null;
   preferredCategories: string[];
 };
 
@@ -57,11 +58,12 @@ export function useStudentData() {
   const [formData, setFormData] = useState<StudentFormData>({
     name: '', email: '', phone: '', telegramId: '',
     department: '', university: '',
-    departmentId: null, universityId: null,
+    departmentId: null, universityId: null, examCategoryId: null,
     preferredCategories: [],
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [universities, setUniversities] = useState<University[]>([]);
+  const [universitiesLoading, setUniversitiesLoading] = useState(true);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [departmentsLoading, setDepartmentsLoading] = useState(true);
   const [staleUniv, setStaleUniv] = useState(false);
@@ -108,14 +110,19 @@ export function useStudentData() {
             savedUnivValue = univVal;
             savedDeptId = userData.department_id ?? userData.department?.id ?? null;
             savedUnivId = userData.university_id ?? userData.university?.id ?? null;
+            // Assuming examCategoryId is stored somewhere similar
+            const savedExamCategoryId = userData.exam_category_id ?? userData.exam_category?.id ?? null;
             const initialForm: StudentFormData = {
               name: userData.name || '', email: userData.email || '',
               phone: userData.phone_number || '', telegramId: userData.telegram_username || '',
               department: deptVal, university: univVal,
               departmentId: savedDeptId, universityId: savedUnivId,
-              // The backend documents student_exam_preferences as a table of rows,
-              // so the payload may be objects — normalize to category-name strings.
-              preferredCategories: normalizePreferredCategories(userData.student_exam_preferences),
+              examCategoryId: savedExamCategoryId,
+              // The backend may return preferences under different field names.
+              // Try multiple possibilities: student_exam_preferences, preferences, exam_preferences, preferred_categories.
+              preferredCategories: normalizePreferredCategories(
+                userData.student_exam_preferences ?? userData.preferences ?? userData.exam_preferences ?? userData.preferred_categories ?? []
+              ),
             };
             savedSnapshotRef.current = initialForm;
             setFormData(initialForm);
@@ -160,6 +167,7 @@ export function useStudentData() {
         // identical data the profile dropdown would fetch directly, but
         // deduplicated across surfaces and refreshed on return-to-tab.
         try {
+          setUniversitiesLoading(true);
           const univList = await universitiesStore.load();
           const list = univList.filter((u) => u.name);
           setUniversities(list);
@@ -182,6 +190,9 @@ export function useStudentData() {
             }
           }
         } catch { /* Universities fetch failed */ }
+        finally {
+          setUniversitiesLoading(false);
+        }
       } catch { /* Profile fetch failed */ }
       finally { setIsLoading(false); }
     };
@@ -203,39 +214,41 @@ export function useStudentData() {
     }));
   };
 
-  const activeDeptCategory = useMemo(() => {
-    if (formData.preferredCategories.length !== 1) return null;
-    return categories.find((c) => c.name === formData.preferredCategories[0]) ?? null;
-  }, [formData.preferredCategories, categories]);
-
   // Category-filtered department loading.
-  //
-  // NOTE: the former standalone <CategoryFilteredDepartmentPicker> component
-  // (removed in 1a89d90 when registration stopped collecting department) is
-  // superseded by this hook + <AcademicInfoForm> pairing: exactly one selected
-  // preferred category filters the department list, and the saved department is
-  // re-validated against it. If another surface ever needs a category-filtered
-  // department picker, reuse/extract this pairing instead of recreating one.
-  // Category-filtered department loading, backed by the shared runtime
-  // department store (fetched once at module level, filtered client-side —
-  // switching the preferred category no longer refetches, and TTL/focus
-  // revalidation keeps the list fresh alongside every other surface).
   useEffect(() => {
+    if (categories.length === 0) return;
+    
     let cancelled = false;
     setDepartmentsLoading(true);
+
+    // Map preferred category names to IDs
+    const selectedCategoryIds = categories
+      .filter(c => formData.preferredCategories.includes(c.name))
+      .map(c => String(c.id));
+    
     const apply = (list: DepartmentItem[]) => {
       if (cancelled) return;
-      const filtered =
-        activeDeptCategory == null
-          ? list
-          : list.filter((d) => String(d.exam_category_id ?? '') === String(activeDeptCategory.id));
+
+      // Filter logic: if no categories selected, show nothing.
+      // If categories selected, show all departments belonging to any of those categories (Union).
+      const filtered = formData.preferredCategories.length === 0
+        ? []
+        : list.filter((d) => selectedCategoryIds.includes(String(d.exam_category_id ?? '')));
+      
       // '' (the subscribe replay's empty pre-first-load state) means "still
       // loading" — only a real load result (success or fallback) settles it.
       if (list.length === 0 && departmentsStore.snapshot().isLoading) return;
+      
       setDepartments(filtered);
       setFormData((prev) => {
+        // Only clear the department if:
+        // 1. There is a saved department
+        // 2. The filtered list is NOT empty (meaning we have departments to choose from)
+        // 3. The saved department is not in the filtered list
+        // This prevents clearing the department when no categories are selected (filtered list is empty)
         if (
           (prev.departmentId != null || prev.department) &&
+          filtered.length > 0 &&
           !filtered.some((d) => String(d.id) === String(prev.departmentId) || String(d.name) === String(prev.department))
         ) {
           return { ...prev, department: '', departmentId: null };
@@ -251,8 +264,21 @@ export function useStudentData() {
     departmentsStore.load().then(apply);
 
     return () => { cancelled = true; unsubscribe(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDeptCategory?.id]);
+  }, [categories, formData.preferredCategories]);
+
+  // Sync examCategoryId with the first preferred category.
+  useEffect(() => {
+    if (formData.preferredCategories.length > 0) {
+      const firstCategory = categories.find(c => c.name === formData.preferredCategories[0]);
+      if (firstCategory && String(firstCategory.id) !== String(formData.examCategoryId)) {
+        setFormData(prev => ({ ...prev, examCategoryId: firstCategory.id }));
+      }
+    } else {
+      if (formData.examCategoryId != null) {
+        setFormData(prev => ({ ...prev, examCategoryId: null }));
+      }
+    }
+  }, [formData.preferredCategories, categories, formData.examCategoryId]);
 
   useEffect(() => {
     if (deptResolvedRef.current || departments.length === 0) return;
@@ -306,19 +332,18 @@ export function useStudentData() {
     setIsSaving(true);
     try {
       const values = validation.values;
-      await apiClient.student.updateProfile({
+      const payload = {
         name: values.name, email: values.email,
         phone_number: values.phone, telegram_username: values.telegramId,
         // Always send the ids (null included) so CLEARING a department/university
         // actually persists — the backend validates nullable ids with exists:.
         department_id: formData.departmentId,
         university_id: formData.universityId,
-        department: formData.department, department_name: formData.department,
-        university: formData.university, university_name: formData.university,
+        exam_category_id: formData.examCategoryId,
         preferences: formData.preferredCategories,
-        preferredCategories: formData.preferredCategories,
-        preferred_categories: formData.preferredCategories,
-      });
+      };
+      console.log('[Profile Save] Sending payload:', payload);
+      await apiClient.student.updateProfile(payload);
       if (typeof window !== 'undefined') {
         localStorage.setItem('preferredCategories', JSON.stringify(formData.preferredCategories));
       }
@@ -341,6 +366,7 @@ export function useStudentData() {
       // buildApiError already flattens Laravel validation payloads into
       // err.message ("email: The email must be a valid email address.") —
       // surface that instead of a generic string.
+      console.error('[Profile Save] Error:', err);
       showSaveError(resolveSaveError(err, 'Failed to update profile. Please try again.'));
       return false;
     } finally {
@@ -350,7 +376,7 @@ export function useStudentData() {
 
   return {
     isLoading, formData, setFormData, dashboardStats, lastActivityAt,
-    allCategories, categories, departments, departmentsLoading, universities,
+    allCategories, categories, departments, departmentsLoading, universities, universitiesLoading,
     staleUniv, setStaleUniv, univReselectDismissed, setUnivReselectDismissed,
     handleCategoryToggle, handleSubmit, saveSuccess, saveError,
     fieldErrors, clearFieldError, isSaving, isDirty, beginEdit, cancelEdit,

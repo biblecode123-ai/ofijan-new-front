@@ -3,15 +3,37 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, ChevronRight, BookOpen, Building2, GraduationCap, Award, Target, FlaskConical, RefreshCw, TrendingUp, Trophy } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  Building2,
+  GraduationCap,
+  Award,
+  Target,
+  FlaskConical,
+  RefreshCw,
+  TrendingUp,
+  Trophy,
+  Crown,
+  Lock,
+} from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { apiClient } from '@shared/lib/apiClient';
-import { examCategoryIconForSlug, isStudentFacingCategory, EXAM_CATEGORY_NAMES } from '@shared/lib/examCategories';
+import {
+  examCategoryIconForSlug,
+  isStudentFacingCategory,
+  EXAM_CATEGORY_NAMES,
+} from '@shared/lib/examCategories';
 import { departmentsStore } from '@shared/hooks/useDepartments';
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import SearchBar from '@shared/components/SearchBar';
 import { Skeleton } from '@shared/components/Skeleton';
 import { useAuth } from '@shared/contexts/AuthContext';
+import PersonalizedDashboard from './student/PersonalizedDashboard';
+import { RealExamModal } from '@shared/components/RealExamModal';
+import ProfileSetupBanner from '@shared/components/ProfileSetupBanner';
+import PremiumSubscriptionModal from '@shared/components/PremiumSubscriptionModal';
 
 const CATS_PER_PAGE = 9;
 const DEPTS_PER_PAGE = 12;
@@ -24,24 +46,26 @@ export default function StudentDashboard() {
   const [catPage, setCatPage] = useState(1);
   const [deptPage, setDeptPage] = useState(1);
   const [stats, setStats] = useState({ examsTaken: 0, averageScore: 0, quizzesCompleted: 0 });
+  const [personalizedData, setPersonalizedData] = useState<any>(null);
   // Holds the pills on a shimmer until the performance overviews land, so
   // authed users never see the zeros that precede the real numbers.
   const [statsLoaded, setStatsLoaded] = useState(false);
 
   const { user } = useAuth();
 
+  const [attempts, setAttempts] = useState<any[]>([]);
+  const [selectedRealExam, setSelectedRealExam] = useState<any>(null);
+  const [selectedPremiumExam, setSelectedPremiumExam] = useState<any>(null);
+
   const fetch = async () => {
     try {
-      const [catRes, deptRes, examRes, overviewRes, quizRes] = await Promise.allSettled([
+      const [catRes, deptRes, examRes] = await Promise.allSettled([
         examCategoriesStore.load(),
         departmentsStore.load(),
         apiClient.exam.listPublic(1),
-        apiClient.student.getPerformanceOverview(),
-        apiClient.student.getPerformanceOverview('quiz'),
       ]);
 
       if (catRes.status === 'fulfilled') {
-        // Visibility policy lives once in the shared categories module.
         setCategories(catRes.value.filter((c) => isStudentFacingCategory(c.slug || c.name)));
       }
 
@@ -53,37 +77,52 @@ export default function StudentDashboard() {
         setFeaturedExams((examRes.value.data || []).slice(0, 8));
       }
 
-      // Personal stats — guests get a {success:false} stub from the client,
-      // and the authed endpoint aggregates the signed-in user's attempts.
-      if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.overview) {
-        const overview = overviewRes.value.data.overview;
-        setStats((s) => ({
-          ...s,
-          examsTaken: overview.total_attempts || 0,
-          averageScore: overview.overall_accuracy || 0,
-        }));
-      }
-      // Quizzes are counted scoped to quiz categories — the unscoped
-      // total_attempts counts every exam attempt, not just quizzes.
-      if (quizRes.status === 'fulfilled' && quizRes.value?.data?.overview) {
-        setStats((s) => ({
-          ...s,
-          quizzesCompleted: quizRes.value.data.overview.total_attempts || 0,
-        }));
+      if (user) {
+        const [overviewRes, quizRes, personalRes, attemptsRes] = await Promise.allSettled([
+          apiClient.student.getPerformanceOverview(),
+          apiClient.student.getPerformanceOverview('quiz'),
+          apiClient.student.getFullDashboard(),
+          apiClient.student.getExamAttempts(),
+        ]);
+
+        if (attemptsRes.status === 'fulfilled') {
+          setAttempts(attemptsRes.value.data || []);
+        }
+
+        if (personalRes.status === 'fulfilled') {
+          setPersonalizedData(personalRes.value);
+        }
+
+        if (overviewRes.status === 'fulfilled' && overviewRes.value?.data?.overview) {
+          const overview = overviewRes.value.data.overview;
+          setStats((s) => ({
+            ...s,
+            examsTaken: overview.total_attempts || 0,
+            averageScore: overview.overall_accuracy || 0,
+          }));
+        }
+        if (quizRes.status === 'fulfilled' && quizRes.value?.data?.overview) {
+          setStats((s) => ({
+            ...s,
+            quizzesCompleted: quizRes.value.data.overview.total_attempts || 0,
+          }));
+        }
       }
     } catch (e) {
       console.warn('Dashboard fetch error:', e);
     } finally {
       setLoading(false);
-      // One flip, not per-stat: the two overview responses arrive together
-      // via Promise.allSettled, so there is nothing to gain from finer grain.
       setStatsLoaded(true);
     }
   };
 
+  const hasAttempted = (examId: number) => {
+    return attempts.some((a) => a.exam_id === examId && a.status !== 'abandoned');
+  };
+
   useEffect(() => {
     fetch();
-  }, []);
+  }, [user]);
 
   const totalExams = categories.reduce((s: number, c: any) => s + Number(c.exam_count || c.exams_count || 0), 0);
   const totalQuestions = categories.reduce((s: number, c: any) => s + Number(c.total_questions || c.questions_count || 0), 0);
@@ -178,9 +217,15 @@ export default function StudentDashboard() {
         </section>
 
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 max-w-7xl mx-auto">
+          {/* Nudge if profile incomplete */}
+          <ProfileSetupBanner />
 
-          {/* Personal stats — only rendered for signed-in students. Pills keep
-              the row's exact height; only the number slot shimmers. */}
+          {/* Personalized Section */}
+          {user && personalizedData && (
+            <PersonalizedDashboard data={personalizedData} user={user} />
+          )}
+
+          {/* Personal stats — only rendered for signed-in students. */}
           {user && (
             <div className="flex flex-wrap items-center gap-3 mb-4">
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
@@ -213,8 +258,7 @@ export default function StudentDashboard() {
             </div>
           )}
 
-          {/* Quick stats — same shimmer as the personal row until the
-              category/department stores settle on first mount. */}
+          {/* Quick stats */}
           <div className="flex flex-wrap items-center gap-3 mb-10">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-line">
               <BookOpen className="w-4 h-4 text-primary" />
@@ -364,37 +408,110 @@ export default function StudentDashboard() {
                 <h2 className="font-display text-2xl font-bold text-ink">Featured exams</h2>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {featuredExams.map((exam: any) => (
-                  <Link
-                    key={exam.id}
-                    href={`/student/exam/${exam.id}/select-mode`}
-                    className="group bg-white rounded-xl p-5 border border-line hover:border-primary transition-colors flex flex-col"
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                        <BookOpen className="w-5 h-5" />
+                {featuredExams.map((exam: any) => {
+                  const isPremiumExam = Boolean(exam.is_premium || exam.audience === 'premium');
+                  const isLocked = isPremiumExam && !user?.is_premium;
+
+                  return (
+                    <Link
+                      key={exam.id}
+                      href={isLocked ? '#' : `/student/exam/${exam.id}/select-mode`}
+                      onClick={(e) => {
+                        if (isLocked) {
+                          e.preventDefault();
+                          setSelectedPremiumExam(exam);
+                        }
+                      }}
+                      className="group bg-white rounded-xl p-5 border border-line hover:border-primary transition-colors flex flex-col"
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+                          <BookOpen className="w-5 h-5" />
+                        </div>
+                        {isPremiumExam && (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                            <Crown className="w-3.5 h-3.5 text-amber-500" />
+                            <Lock className="w-3 h-3 text-amber-600" />
+                            Premium
+                          </span>
+                        )}
                       </div>
-                      {exam.is_premium && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold-deep bg-gold/15 px-2 py-0.5 rounded-full">Premium</span>
-                      )}
-                    </div>
-                    <h3 className="font-semibold text-ink group-hover:text-primary transition-colors line-clamp-2 text-sm min-h-[2.5rem]">
-                      {exam.name || exam.exam_title}
-                    </h3>
-                    <div className="flex items-center gap-2 text-ink-soft text-xs mt-2 mb-4">
-                      <span>{exam.totalQuestions || exam.questions_count || 0} questions</span>
-                      {Boolean(exam.duration) && <span>· {exam.duration} min</span>}
-                    </div>
-                    <span className="mt-auto w-full py-2 rounded-lg border border-line text-ink text-sm font-semibold text-center group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors">
-                      Start exam
-                    </span>
-                  </Link>
-                ))}
+                      <h3 className="font-semibold text-ink group-hover:text-primary transition-colors line-clamp-2 text-sm min-h-[2.5rem]">
+                        {exam.name || exam.exam_title}
+                      </h3>
+                      <div className="flex items-center gap-2 text-ink-soft text-xs mt-2 mb-4">
+                        <span>{exam.totalQuestions || exam.questions_count || 0} questions</span>
+                        {Boolean(exam.duration) && <span>· {exam.duration} min</span>}
+                      </div>
+                      {hasAttempted(exam.id) ? (
+                        <span className="mt-auto w-full py-2 rounded-lg border border-line bg-mist text-ink-soft text-sm font-semibold text-center cursor-not-allowed">
+                          Attempted
+                        </span>
+                      ) : isLocked ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedPremiumExam(exam);
+                          }}
+                          className="mt-auto w-full py-2 rounded-lg bg-gradient-to-r from-[#594fb6] to-[#463c9b] text-white text-sm font-semibold text-center flex items-center justify-center gap-1.5 shadow-sm hover:opacity-95 transition-opacity"
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Start Exam</span>
+                          <Crown className="w-3.5 h-3.5 text-amber-300" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (exam.category?.slug === 'real-exam') {
+                              setSelectedRealExam(exam);
+                            } else {
+                              window.location.href = `/student/exam/${exam.id}/select-mode`;
+                            }
+                          }}
+                          className="mt-auto w-full py-2 rounded-lg border border-line text-ink text-sm font-semibold text-center group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors"
+                        >
+                          Start exam
+                        </button>
+                      )
+                    }
+                    </Link>
+                  )
+                  })
+                  }
+                )
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {selectedPremiumExam && (
+        <PremiumSubscriptionModal
+          isOpen={!!selectedPremiumExam}
+          onClose={() => setSelectedPremiumExam(null)}
+          examName={selectedPremiumExam.name || selectedPremiumExam.exam_title}
+          departmentName={selectedPremiumExam.department?.name}
+        />
+      )}
+
+      {selectedRealExam && (
+        <RealExamModal
+          exam={selectedRealExam}
+          onClose={() => setSelectedRealExam(null)}
+          onStart={async (password) => {
+            const res = await apiClient.student.startExamAttempt(selectedRealExam.id, { password });
+            if (res.success) {
+              window.location.href = `/student/real-exam/${res.attempt.id}`;
+            } else {
+              alert(res.message || 'Failed to start exam');
+            }
+          }}
+        />
+      )}
     </StudentLayout>
   );
 }

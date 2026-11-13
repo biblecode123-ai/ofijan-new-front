@@ -33,6 +33,23 @@ export async function POST(request: Request) {
       body: JSON.stringify({ email, password, remember_me }),
     });
 
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Login failed: ${response.status} ${response.statusText}. Body: ${errorText.substring(0, 500)}`);
+      // Count only client-side failures (4xx) — a backend outage (5xx) is
+      // not the user's fault and shouldn't burn their retry allowance.
+      if (response.status < 500) recordFailure(rateKey);
+      
+      let errorMessage = "Login failed";
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.message || errorData.error || errorMessage;
+      } catch {
+        // Not JSON
+      }
+      return NextResponse.json({ error: errorMessage }, { status: response.status });
+    }
+
     // Read as text first: the backend can answer with an HTML error page
     // instead of JSON, and throwing in response.json() would skip the
     // rate-limit failure recording (and hide the real message). Strip a
@@ -43,15 +60,8 @@ export async function POST(request: Request) {
     try {
       data = raw ? JSON.parse(raw.replace(/^\uFEFF/, "")) : {};
     } catch {
-      /* HTML / empty body */
-    }
-
-    if (!response.ok) {
-      // Count only client-side failures (4xx) — a backend outage (5xx) is
-      // not the user's fault and shouldn't burn their retry allowance.
-      if (response.status < 500) recordFailure(rateKey);
-      const message = typeof data.message === "string" ? data.message : "Login failed";
-      return NextResponse.json({ error: message }, { status: response.status });
+      console.error("Failed to parse successful login response as JSON");
+      return NextResponse.json({ error: "Invalid response from server" }, { status: 502 });
     }
 
     // A successful login clears the failure history for this IP.
@@ -75,7 +85,8 @@ export async function POST(request: Request) {
     }
 
     return nextResponse;
-  } catch {
-    return NextResponse.json({ error: "Network error" }, { status: 500 });
+  } catch (err: any) {
+    console.error("LOGIN ROUTE ERROR:", err);
+    return NextResponse.json({ error: err?.message || "Network error" }, { status: 500 });
   }
 }

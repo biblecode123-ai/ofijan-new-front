@@ -2,7 +2,7 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
-import { API_ORIGIN } from "@shared/lib/config";
+import { BACKEND_URL } from "@shared/lib/config";
 
 type OptimizedImageProps = Omit<ImageProps, "src"> & {
   src: string;
@@ -28,6 +28,20 @@ export default function OptimizedImage({
     );
   }
 
+  // Blob and Data URLs are client-generated local previews.
+  // Next.js Image optimization does not support blob: protocols and throws if width/height are omitted.
+  if (src.startsWith("blob:") || src.startsWith("data:")) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
   const isLocal = src.startsWith("/") && !src.startsWith("//");
 
   if (isLocal) {
@@ -48,7 +62,7 @@ export default function OptimizedImage({
       alt={alt}
       className={className}
       onError={() => setFailed(true)}
-      unoptimized={!src.includes(API_ORIGIN)}
+      unoptimized={!src.includes(BACKEND_URL)}
       {...props}
     />
   );

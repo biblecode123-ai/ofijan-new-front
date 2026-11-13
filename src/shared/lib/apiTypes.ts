@@ -29,9 +29,16 @@ export interface User {
   must_change_password?: boolean;
   telegram_username?: string;
   premium_expires_at?: string;
+  phone_number?: string;
   department?: string;
   department_name?: string;
   department_id?: number;
+  university?: string;
+  university_name?: string;
+  university_id?: number;
+  exam_category_id?: number;
+  student_exam_preferences?: unknown;
+  created_at?: string;
 }
 
 export interface Student {
@@ -91,6 +98,7 @@ export interface UpdateProfileData {
   /** Academic info – confirmed against the live backend: PUT /profile accepts these */
   department_id?: number | string | null;
   university_id?: number | string | null;
+  exam_category_id?: number | string | null;
   /** Legacy cleanup: nulled out when a valid university_id is saved, so a stale
    *  college id held by the backend can't resurface from another code path. */
   college_id?: number | string | null;
@@ -430,6 +438,7 @@ export interface PaymentAccount {
   bank_name: string;
   account_type: 'bank' | 'telebirr' | 'mobile_money' | 'other';
   instructions: string;
+  qr_code?: string | null;
   is_active: boolean;
   sort_order: number;
 }
@@ -450,6 +459,9 @@ export interface Payment {
   amount: string;
   transaction_id: string;
   payment_method: string;
+  payment_flow?: 'chapa_gateway' | 'manual_review';
+  payment_state?: 'awaiting_chapa_confirmation' | 'paid' | 'awaiting_admin_review' | 'rejected';
+  requires_admin_review?: boolean;
   screenshot: string;
   notes?: string;
   status: 'pending' | 'approved' | 'rejected';

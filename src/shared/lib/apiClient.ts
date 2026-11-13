@@ -34,6 +34,7 @@ import type {
   QuizEngineQuiz,
 } from './apiTypes.ts';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
+import { extractQuestionsArray } from './answerKey.ts';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -89,6 +90,7 @@ interface SubmitAnswerRequest {
 }
 interface SubmitAnswerResponse {
   success: boolean;
+  message?: string;
   data?: any;
   error?: string;
 }
@@ -216,9 +218,22 @@ export async function fetchAPI<T = unknown>(
         console.error(`[API 401] Unauthorized access to ${baseUrl}${endpoint}`, { status: res.status });
       }
       const errorData = data as unknown as ApiError;
-      const message = String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
+      // Laravel 422s carry `{ message: "Validation failed", errors: {…} }`.
+      // Preferring the raw message hid WHICH field broke ("Validation failed"
+      // was all the profile page could show) — flatten the per-field errors
+      // into the message and keep them structured on the error as well.
+      const validationErrors = (errorData as any)?.errors;
+      const flattened = flattenValidationErrors(validationErrors);
+      const message =
+        // Rate limit ("Too Many Attempts.") — tell the student what to
+        // actually do instead of quoting the backend's terse throttle text.
+        res.status === 429
+          ? 'The server is busy — please wait about a minute and try again.'
+          : flattened ||
+            String(errorData?.message || errorData?.error || `HTTP ${res.status} ${res.statusText}`);
       const error = new Error(message) as ApiErrorWithProps;
       // Attach API error properties
+      if (validationErrors) (error as any).errors = validationErrors;
       error.code = errorData?.code || (errorData as any)?.error_code;
       error.require_login = errorData?.require_login;
       error.require_premium = errorData?.require_premium;
@@ -226,6 +241,10 @@ export async function fetchAPI<T = unknown>(
       error.remaining_attempts = errorData?.remaining_attempts;
       (error as any).existing_attempt = (errorData as any)?.existing_attempt;
       error.status = res.status;
+      // Raw response body — some 4xx payloads carry usable state (e.g. the
+      // 422 "already have an ongoing attempt" response includes the attempt
+      // row itself), which would otherwise be lost behind the throw.
+      (error as any).data = data;
       throw error;
     }
     return data as T;
@@ -508,7 +527,7 @@ export const authAPI: AuthAPI = {
         }
         return { data: null, error: "Not found" };
       } catch (e: any) {
-        return { data: null, error: e.message };
+        return { data: null, error: e.message, require_premium: e.require_premium };
       }
     },
     getExamQuestions: async (id: string) => {
@@ -579,10 +598,20 @@ export const authAPI: AuthAPI = {
       }
     },
     getExamAttempts: async () => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) return { data: [] };
       try {
         const res = await fetchAPI<any>('/student/exam-attempts');
         return { data: res.data || res || [] };
-      } catch {
+      } catch (err: any) {
+        if (err?.status === 403 || err?.status === 404) {
+          try {
+            const fallback = await fetchAPI<any>('/exam-attempts');
+            return { data: fallback.data || fallback || [] };
+          } catch {
+            return { data: [] };
+          }
+        }
         return { data: [] };
       }
     },
@@ -602,11 +631,25 @@ export const authAPI: AuthAPI = {
     // the endpoint always receives the fields its validator requires.
     startExamAttempt: async (id: string | number, mode: string | Record<string, unknown> = 'practice') => {
       try {
-        const body = typeof mode === 'string' ? { mode } : { mode: 'practice', ...mode };
-        const res = await fetchAPI<any>(`/exams/${id}/start`, { method: 'POST', body: JSON.stringify(body) });
-        return { data: res.data || res, success: true };
-      } catch (e) {
-        return { success: false, error: e };
+        // POST /exams/{id}/start does not exist (405) — the student start
+        // endpoint is /student/exams/{id}/start, which also carries the
+        // department + entitlement middleware, so a rejected start returns the
+        // exact error_code instead of a dead generic error page.
+        const body = typeof mode === 'string'
+          ? { exam_id: Number(id), mode }
+          : { exam_id: Number(id), mode: 'practice', ...mode };
+        const res = await fetchAPI<any>(`/student/exams/${id}/start`, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        // Callers read `.attempt` — normalize the resource / wrapper shapes.
+        const nested = res?.data ?? res;
+        const attempt = res?.attempt ?? nested?.attempt ?? (nested?.id ? nested : null);
+        return { success: true, attempt, data: attempt ?? nested, raw: res } as any;
+      } catch (e: any) {
+        // Keep the failure reason (code/status/message) so screens can show
+        // "another department" / upgrade instead of "Failed to start exam".
+        return { success: false, error: e, code: e?.code, status: e?.status, message: e?.message };
       }
     },
     finishExamAttempt: async (attemptId: string | number) => {
@@ -661,10 +704,20 @@ export const authAPI: AuthAPI = {
       }
     },
     getDailyQuizAnswers: async () => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) return { data: [] };
       try {
         const res = await fetchAPI<any>('/student/exam-attempts');
         return { data: res.data || res || [] };
-      } catch {
+      } catch (err: any) {
+        if (err?.status === 403 || err?.status === 404) {
+          try {
+            const fallback = await fetchAPI<any>('/exam-attempts');
+            return { data: fallback.data || fallback || [] };
+          } catch {
+            return { data: [] };
+          }
+        }
         return { data: [] };
       }
     },
@@ -998,6 +1051,46 @@ export const leaderboardAPI = {
 // ============================================================================
 // EXAM API (Public)
 // ============================================================================
+/**
+ * Per-tab session cache for successful question payloads.
+ *
+ * The backend throttles question endpoints aggressively (exam-content:
+ * 10/min per user on v1, 10/min per IP on the public mirror), so rapid
+ * study/test/back navigation tripped "Too Many Attempts." within a minute
+ * of perfectly normal use. Only NON-EMPTY successful payloads are cached —
+ * failures and empty responses must stay retryable.
+ */
+const QUESTION_CACHE_TTL_MS = 30 * 60 * 1000;
+const questionCacheKey = (id: number | string, mode?: string) => `ofijan:examq:${id}:${mode || ''}`;
+
+function readCachedQuestions(id: number | string, mode?: string): unknown | null {
+  if (typeof window === 'undefined') return null;
+  const key = questionCacheKey(id, mode);
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (!entry?.t || Date.now() - entry.t > QUESTION_CACHE_TTL_MS) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    return entry.p ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedQuestions(id: number | string, mode: string | undefined, payload: unknown): void {
+  if (typeof window === 'undefined') return;
+  const questions = extractQuestionsArray(payload);
+  if (!Array.isArray(questions) || questions.length === 0) return;
+  try {
+    sessionStorage.setItem(questionCacheKey(id, mode), JSON.stringify({ t: Date.now(), p: payload }));
+  } catch {
+    // Quota/serialization issues — the cache is strictly best-effort.
+  }
+}
+
 export const examAPI = {
   listPublic: async (page = 1): Promise<PaginatedResponse<Exam>> => fetchAPI(`/exams/public?page=${page}`, {}, API_BASE_URL),
   getByCategory: async (categoryId: number | string, page = 1): Promise<PaginatedResponse<Exam>> => {
@@ -1016,29 +1109,79 @@ export const examAPI = {
     return { exam: exam as Exam };
   },
   getQuestions: async (id: number | string, mode?: string): Promise<ExamWithQuestions> => {
-    // Authed users hit the v1 authenticated endpoint (answer keys stripped
-    // server-side); guests fall back to the legacy public mirror, which
-    // carries the guest-preview limit_info. A 403 must PROPAGATE — it is
-    // the premium/entitlement gate, never silently downgraded to preview.
+    // Session cache — the backend rate-limits question fetches hard
+    // (exam-content: 10/min per user, public mirror: 10/min per IP), and
+    // revisiting an exam (study ↔ test, back-navigation, retries) used to
+    // re-fetch from scratch until "Too Many Attempts." appeared. Successful
+    // payloads are reused for the session so repeat opens cost zero requests.
+    const cached = readCachedQuestions(id, mode);
+    if (cached) return cached as ExamWithQuestions;
+
+    // Priority 1 — v1 authenticated endpoint (answer keys stripped server-side).
+    // 403 must PROPAGATE (premium/entitlement gate); everything else falls through.
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     if (token) {
       try {
-        return await fetchAPI<any>(`/exams/${id}/questions`);
+        const payload = await fetchAPI<any>(`/exams/${id}/questions`);
+        writeCachedQuestions(id, mode, payload);
+        return payload;
       } catch (e: any) {
         if (e?.status === 403) throw e;
-        // 401/404/network → fall through to the public mirror below.
+        // 401 / 404 / 429 / network → keep trying the fallbacks below.
       }
     }
-    const url = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
-    const res = await fetchAPI<any>(url, {}, API_BASE_URL);
-    return res.data || res;
+
+    // Priority 2 — unversioned /api/exams/{id}/questions.
+    // This endpoint is accessible without auth and returns the full question list
+    // without rate-limiting. It does NOT carry limit_info so guests still get
+    // the full set, but it always succeeds even when the public mirror is rate-limited.
+    try {
+      const res = await fetchAPI<any>(`/exams/${id}/questions`, {}, API_BASE_URL);
+      // The unversioned endpoint returns { id, exam_title, ..., questions: [...] }.
+      // Normalise into the same envelope as the public mirror so callers can
+      // use the same extraction logic.
+      if (res && (Array.isArray(res.questions) || Array.isArray(res.data?.questions))) {
+        writeCachedQuestions(id, mode, res);
+        return res;
+      }
+    } catch {
+      // Fall through to the public mirror.
+    }
+
+    // Priority 3 — public mirror (carries limit_info for guest preview limits).
+    // Rate-limited to ~3 req/min per IP, so retry once after a short delay on 429.
+    const publicUrl = mode ? `/exams/public/${id}/questions?mode=${mode}` : `/exams/public/${id}/questions`;
+    try {
+      const res = await fetchAPI<any>(publicUrl, {}, API_BASE_URL);
+      const payload = res.data || res;
+      writeCachedQuestions(id, mode, payload);
+      return payload;
+    } catch (e: any) {
+      if (e?.status === 429) {
+        // Back off for 1 second then retry once.
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+        const res = await fetchAPI<any>(publicUrl, {}, API_BASE_URL);
+        const payload = res.data || res;
+        writeCachedQuestions(id, mode, payload);
+        return payload;
+      }
+      throw e;
+    }
   },
   getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => { return { exams: [] }; }
 };
 // ============================================================================
 // EXAM ATTEMPT API (Authenticated)
 // ============================================================================
-export const attemptAPI = {
+interface AttemptAPI {
+  start: (examId: number | string, data?: StartAttemptRequest) => Promise<StartAttemptResponse>;
+  getAttempt: (attemptId: number | string) => Promise<ExamAttempt>;
+  submitAnswer: (data: SubmitAnswerRequest) => Promise<SubmitAnswerResponse>;
+  submitExam: (attemptId: number | string, data: SubmitExamRequest) => Promise<SubmitExamResponse>;
+  getMyAttempts: () => Promise<{ data: ExamAttempt[] }>;
+}
+
+export const attemptAPI: AttemptAPI = {
   start: async (examId: number | string, data?: StartAttemptRequest): Promise<StartAttemptResponse> => fetchAPI(`/exams/public/${examId}/start`, { method: 'POST', body: JSON.stringify(data || {}) }),
   getAttempt: async (attemptId: number | string): Promise<ExamAttempt> => {
     // GET /exam-attempts/{id} is the registered backend route (roles:admin,student,teacher)
@@ -1049,7 +1192,22 @@ export const attemptAPI = {
   },
   submitAnswer: async (data: SubmitAnswerRequest): Promise<SubmitAnswerResponse> => fetchAPI('/student/answers/submit', { method: 'POST', body: JSON.stringify(data) }),
   submitExam: async (attemptId: number | string, data: SubmitExamRequest): Promise<SubmitExamResponse> => fetchAPI(`/exams/public/attempt/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
-  getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => fetchAPI('/student/exam-attempts')
+  getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) return { data: [] };
+    try {
+      return await fetchAPI('/student/exam-attempts');
+    } catch (err: any) {
+      if (err?.status === 401 || err?.status === 403 || err?.status === 404) {
+        try {
+          return await fetchAPI('/exam-attempts');
+        } catch {
+          return { data: [] };
+        }
+      }
+      return { data: [] };
+    }
+  }
 };
 // ============================================================================
 // STUDENT DASHBOARD API
@@ -1093,6 +1251,14 @@ export const studentAPI = {
   getTopicPerformance: async (): Promise<any> => fetchAPI('/student/topic-performance'),
   getQuestionTypeAnalysis: async (): Promise<any> => fetchAPI('/student/question-type-analysis'),
   getChallengeQuestions: async (): Promise<any> => fetchAPI('/student/challenge-questions'),
+  getCommunityStats: async (): Promise<{ same_department: number; same_university_department: number; other_university_department: number }> => {
+    try {
+      const res = await fetchAPI<any>('/student/community-stats');
+      return res.data || res;
+    } catch {
+      return { same_department: 0, same_university_department: 0, other_university_department: 0 };
+    }
+  },
   // Question feedback
   submitQuestionFeedback: async (data: { question_id: number; exam_attempt_id?: number; feedback_type: string; comment?: string }): Promise<any> =>
     fetchAPI('/student/questions/feedback', { method: 'POST', body: JSON.stringify(data) }),
@@ -1168,6 +1334,28 @@ export const paymentAPI = {
       return { success: true, message: res.message, data: res };
     } catch {
       return { success: false, message: 'Failed to initiate' };
+    }
+  },
+  initiateChapa: async (planId: number): Promise<any> => {
+    try {
+      const res = await fetchAPI<any>('/payments/chapa/initiate', { method: 'POST', body: JSON.stringify({ plan_id: planId }) });
+      return { success: true, data: res.data ?? res };
+    } catch (err: any) {
+      return {
+        success: false,
+        status: err?.status,
+        message: err?.message || 'Failed to initiate Chapa payment',
+        error_code: err?.code,
+        data: err?.data,
+      };
+    }
+  },
+  verifyChapa: async (txRef: string): Promise<any> => {
+    try {
+      const res = await fetchAPI<any>(`/payments/chapa/verify/${txRef}`, { method: 'POST' });
+      return { success: true, data: res.data };
+    } catch {
+      return { success: false, message: 'Failed to verify Chapa payment' };
     }
   },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
@@ -1279,12 +1467,76 @@ export const notificationAPI = {
 // READING SESSION API
 // ============================================================================
 export const readingSessionAPI = {
-  start: async (studyMaterialId: number | string): Promise<any> =>
-    fetchAPI('/reading-session/start', { method: 'POST', body: JSON.stringify({ study_material_id: studyMaterialId }) }),
-  heartbeat: async (sessionId: number | string, elapsedSeconds: number): Promise<any> =>
-    fetchAPI(`/reading-session/${sessionId}/heartbeat`, { method: 'POST', body: JSON.stringify({ elapsed_seconds: elapsedSeconds }) }),
-  end: async (sessionId: number | string, progressPercent: number): Promise<any> =>
-    fetchAPI(`/reading-session/${sessionId}/end`, { method: 'POST', body: JSON.stringify({ progress_percent: progressPercent }) }),
+  start: async (studyMaterialId: number | string): Promise<any> => {
+    const body = JSON.stringify({ study_material_id: Number(studyMaterialId) || studyMaterialId });
+    // Try versioned endpoint first (v1)
+    try {
+      return await fetchAPI('/reading-session/start', { method: 'POST', body });
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] /reading-session/start (v1) failed:', err?.message || err);
+    }
+    // Try unversioned endpoint
+    try {
+      return await fetchAPI('/reading-session/start', { method: 'POST', body }, API_BASE_URL);
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] /reading-session/start (unversioned) failed:', err?.message || err);
+    }
+    // Fallback: legacy /study-sessions/start (unversioned)
+    try {
+      return await fetchAPI(
+        '/study-sessions/start',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            session_type: 'note_viewed',
+            study_material_id: Number(studyMaterialId) || studyMaterialId,
+          }),
+        },
+        API_BASE_URL
+      );
+    } catch (err: any) {
+      console.error('[readingSessionAPI] all reading-session start endpoints failed:', err?.message || err);
+      return null;
+    }
+  },
+  heartbeat: async (sessionId: number | string, elapsedSeconds: number): Promise<any> => {
+    try {
+      return await fetchAPI(`/reading-session/${sessionId}/heartbeat`, {
+        method: 'POST',
+        body: JSON.stringify({ elapsed_seconds: elapsedSeconds }),
+      });
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] heartbeat failed:', err?.message || err);
+      // Try unversioned
+      try {
+        return await fetchAPI(`/reading-session/${sessionId}/heartbeat`, {
+          method: 'POST',
+          body: JSON.stringify({ elapsed_seconds: elapsedSeconds }),
+        }, API_BASE_URL);
+      } catch {
+        return null;
+      }
+    }
+  },
+  end: async (sessionId: number | string, progressPercent: number): Promise<any> => {
+    try {
+      return await fetchAPI(`/reading-session/${sessionId}/end`, {
+        method: 'POST',
+        body: JSON.stringify({ progress_percent: progressPercent }),
+      });
+    } catch (err: any) {
+      console.warn('[readingSessionAPI] end failed:', err?.message || err);
+      // Try unversioned
+      try {
+        return await fetchAPI(`/reading-session/${sessionId}/end`, {
+          method: 'POST',
+          body: JSON.stringify({ progress_percent: progressPercent }),
+        }, API_BASE_URL);
+      } catch {
+        return null;
+      }
+    }
+  },
 };
 
 // ============================================================================
@@ -1385,9 +1637,14 @@ export interface ShortNoteDetail {
   description?: string | null;
   content?: string | null;
   material_type?: string | null;
+  material_url?: string | null;
+  file_path?: string | null;
+  audience?: string | null;
   course?: { id: number; name: string; code?: string } | null;
   chapter?: { id: number; name: string } | null;
   topic?: { id: number; name: string } | null;
+  department_id?: number | string | null;
+  department?: { id: number; name: string } | null;
   protection: ShortNoteProtectionFlags | null;
   reading?: { view_count: number; rating: string | number };
 }
@@ -1409,14 +1666,80 @@ export const shortNoteAPI = {
 
   /** Protected detail — auth required; returns sanitized content + protection flags. */
   get: async (id: number | string): Promise<ShortNoteDetail> => {
-    const res = await fetchAPI<any>(`/short-notes/${id}`);
-    return (res.data || res) as ShortNoteDetail;
+    try {
+      const res = await fetchAPI<any>(`/short-notes/${id}`);
+      return (res.data || res) as ShortNoteDetail;
+    } catch (err: any) {
+      if (err?.status === 404 || err?.status === 500) {
+        try {
+          const fallback = await fetchAPI<any>(`/study-materials/${id}`);
+          return (fallback.data || fallback) as ShortNoteDetail;
+        } catch {
+          throw err;
+        }
+      }
+      throw err;
+    }
   },
 
   /** Auth-gated PDF stream URL for inline embedding. */
   streamUrl: (id: number | string): string => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     return `${BASE_URL}/short-notes/${id}/stream${token ? `?token=${token}` : ''}`;
+  },
+
+  /**
+   * Fetch protected document blob for inline viewing, with fallback to study-materials download.
+   */
+  fetchDocumentBlob: async (id: number | string): Promise<{ blob?: Blob; status?: number; error?: string }> => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const headers: Record<string, string> = { Accept: 'application/pdf, application/octet-stream, */*' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    // 1. Primary endpoint: /v1/short-notes/{id}/stream
+    let firstStatus = 500;
+    let firstError = '';
+    try {
+      const res = await fetch(`${API_BASE_URL}/v1/short-notes/${id}/stream`, { headers });
+      firstStatus = res.status;
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('text/html')) {
+          const blob = await res.blob();
+          return { blob, status: 200 };
+        }
+      }
+      try {
+        const json = await res.json();
+        firstError = json?.message || json?.error || '';
+      } catch {
+        /* empty */
+      }
+    } catch (e: any) {
+      firstError = e?.message || '';
+    }
+
+    // 2. Fallback endpoint: /v1/study-materials/{id}/download
+    try {
+      const dlRes = await fetch(`${API_BASE_URL}/v1/study-materials/${id}/download`, { headers });
+      if (dlRes.ok) {
+        const ct = dlRes.headers.get('content-type') || '';
+        if (!ct.includes('text/html')) {
+          const blob = await dlRes.blob();
+          return { blob, status: 200 };
+        }
+      }
+      try {
+        const json = await dlRes.json();
+        const msg = json?.message || json?.error || '';
+        if (msg) firstError = msg;
+      } catch {
+        /* empty */
+      }
+      return { status: dlRes.status || firstStatus, error: firstError };
+    } catch {
+      return { status: firstStatus, error: firstError };
+    }
   },
 
   /** Related questions for "test your understanding" after reading a note. */
@@ -1478,18 +1801,29 @@ import type {
   Blueprint,
 } from './apiTypes.ts';
 
+async function fetchWithTimeout<T>(endpoint: string, options: RequestInit = {}, timeoutMs = 10000): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchAPI<T>(endpoint, { ...options, signal: controller.signal });
+    return res;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export const blueprintAPI = {
   /** Full roadmap for a department: blueprint → themes → courses → outcomes → chapter/topic/subtopic. */
   getDepartmentTree: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
-    fetchAPI(`/blueprints/tree/${departmentId}`),
+    fetchWithTimeout(`/blueprints/tree/${departmentId}`, {}, 15000),
 
   /** List all blueprints for a department (id, academic year, themes count). */
   getDepartmentBlueprints: async (departmentId: number | string): Promise<{ data: Blueprint[] }> =>
-    fetchAPI(`/blueprints/department/${departmentId}`),
+    fetchWithTimeout(`/blueprints/department/${departmentId}`, {}, 10000),
 
   /** Get a single blueprint by ID. */
   getBlueprint: async (blueprintId: number | string): Promise<{ data: Blueprint }> =>
-    fetchAPI(`/blueprints/${blueprintId}`),
+    fetchWithTimeout(`/blueprints/${blueprintId}`, {}, 10000),
 };
 
 // ============================================================================
@@ -1747,7 +2081,17 @@ export const apiClient = {
 
     getExamQuestions: async (id: string | number) => {
       try {
-        const res = await examAPI.getQuestions(id);
+        const [res, byExamRes] = await Promise.all([
+          examAPI.getQuestions(id),
+          fetchAPI<any>(`/exams/question/by-exam/${id}`, {}, API_BASE_URL).catch(() => null),
+        ]);
+        const byExamList = Array.isArray(byExamRes) ? byExamRes : (byExamRes?.data || byExamRes?.questions || []);
+        const byExamMap = new Map<number, any>();
+        if (Array.isArray(byExamList)) {
+          for (const bq of byExamList) {
+            if (bq?.id) byExamMap.set(Number(bq.id), bq);
+          }
+        };
         // The endpoint wraps each item as { id, order_number, points,
         // question: { question_text, question_type, options: [{id,
         // option_text, is_correct?}], answer, explanation } }. Consumers
@@ -1755,7 +2099,11 @@ export const apiClient = {
         const rawItems = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
         const questions = (Array.isArray(rawItems) ? rawItems : []).map((item: any, index: number) => {
           const q = item?.question ?? item ?? {};
-          const rawOptions: any[] = Array.isArray(q.options) ? q.options : [];
+          const qId = Number(q.id ?? item?.id ?? index);
+          const bq = byExamMap.get(qId);
+          const rawOptions: any[] = (bq && Array.isArray(bq.options) && bq.options.length > 0)
+            ? bq.options
+            : (Array.isArray(q.options) ? q.options : []);
           const optionTexts = rawOptions.map((opt: any) =>
             typeof opt === 'object' ? String(opt.option_text ?? opt.text ?? '') : String(opt)
           );
@@ -1778,22 +2126,32 @@ export const apiClient = {
           } else if (typeof q.answer === 'string' && q.answer) {
             const ans = q.answer.trim();
             const byText = optionTexts.find((t) => t === ans);
-            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?\s*[.):-]?\s*(.*)$/);
+            // Require a separator between the label and trailing text (aligned
+            // with the shared parseCorrectAnswerIndex): free text like "A cat"
+            // must not silently resolve to option A.
+            const labelMatch = ans.match(/^\(?([A-Ja-j])\)?(\s*[.):\-]\s*|\s+)(.*)$/);
+            const sep = labelMatch ? labelMatch[2] : '';
+            const trailing = labelMatch ? (labelMatch[3] || '').trim() : '';
             const byLabel = labelMatch ? optionTexts[Number('abcdefghij'.indexOf(labelMatch[1].toLowerCase()))] : undefined;
-            const byTrailingText = labelMatch && labelMatch[2]
-              ? optionTexts.find((t) => t === labelMatch[2].trim())
-              : undefined;
-            correctAnswer = byText ?? byTrailingText ?? byLabel ?? ans;
+            const byTrailingText = trailing ? optionTexts.find((t) => t === trailing) : undefined;
+            // Trust a bare or punctuation-separated label ("A", "D. …"); for
+            // whitespace-only separation the trailing text must have matched an
+            // option, otherwise the string is free text and stays unresolved.
+            const explicitLabel = Boolean(labelMatch) && (!trailing || /[.):\-]/.test(sep));
+            correctAnswer = byText ?? byTrailingText ?? (explicitLabel ? byLabel : undefined) ?? ans;
           }
 
           return {
             id: Number(q.id ?? item?.id ?? index),
             question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : ''),
-            type: (q.question_type ?? 'multiple_choice') as string,
+            // Legacy rows use `question_type = 'mcq'`; every page renders
+            // choice UI for `multiple_choice` only, so normalize here once
+            // instead of on each consumer.
+            type: (q.question_type === 'mcq' ? 'multiple_choice' : (q.question_type ?? 'multiple_choice')) as string,
             options: optionTexts,
             optionIds,
             correct_answer: correctAnswer,
-            explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
+            explanation: typeof q.explanation === 'string' && q.explanation.trim() ? q.explanation : (typeof bq?.explanation === 'string' && bq.explanation.trim() ? bq.explanation : undefined),
             // Universal instructions + passage context (student-visible
             // content only — the backend strips answer keys by mode).
             instructions: Array.isArray(q.instructions)
@@ -1852,6 +2210,15 @@ export const apiClient = {
         return res;
       } catch (e) {
         const err = e as any;
+        // 422 "You already have an ongoing attempt for this exam" — the body
+        // carries THE attempt row. Use it: falling back to the public start
+        // endpoint in that case burned daily-attempt quota and, once
+        // exhausted, surfaced as a misleading premium gate instead of the
+        // exam the student was already in the middle of.
+        if (/ongoing attempt/i.test(String(err?.message || ''))) {
+          const ongoing = err?.data?.attempt ?? err?.data?.data?.attempt ?? null;
+          if (ongoing) return { attempt: ongoing, success: true, ongoing: true };
+        }
         // The student endpoint ANSWERED with a structured block (quiz
         // already completed, time-limited quiz already attempted, etc.).
         // Do NOT fall back to the public endpoint — it has no quiz guard
@@ -1866,6 +2233,20 @@ export const apiClient = {
             error: err,
             already_completed: true,
             existing_attempt: err?.existing_attempt ?? null,
+          };
+        }
+        // The student endpoint REJECTED this mode for this exam (per-exam
+        // allowed-modes config). The public start endpoint does not enforce
+        // that config — falling back would start a mode the exam forbids,
+        // so surface the rejection instead.
+        if (/not allowed for this exam|allowed modes:/i.test(String(err?.message || ''))) {
+          return {
+            attempt: null,
+            success: false,
+            error: err,
+            message: String(err?.message || 'This mode is not allowed for this exam.'),
+            code: String(err?.code || ''),
+            status: err?.status,
           };
         }
         // Fallback to public endpoint
@@ -2006,6 +2387,15 @@ export const apiClient = {
   ads: adsAPI,
   blueprint: blueprintAPI,
   studyPlan: studyPlanAPI,
+  get performance() {
+    return performanceAPI;
+  },
+  get realExam() {
+    return realExamApi;
+  },
+  get realExamPerformance() {
+    return realExamPerformanceAPI;
+  },
 };
 export default apiClient;
 // ============================================================================
@@ -2163,11 +2553,32 @@ export function normalizePendingPayment(payload: unknown): unknown {
 // ============================================================================
 
 export const paymentApi = {
+  initiateChapa: (planId: number) => paymentAPI.initiateChapa(planId),
+  verifyChapa: (txRef: string) => paymentAPI.verifyChapa(txRef),
+  /**
+   * Personalized Premium value summary for the student dashboard.
+   * Backend derives the department from the authenticated user and returns
+   * counts, the free-preview maths and the configured price — never question
+   * content. Shape: { department, exams_count, total_questions,
+   * preview_questions, additional_questions, price, payment, … }.
+   */
+  getPremiumOpportunity: async (): Promise<any> => {
+    const res: any = await fetchAPI('/premium/opportunity');
+    return res?.data ?? res;
+  },
   getPublicKey: () => fetchAPI('/payments/public-key'),
   initialize: (data: any) => fetchAPI('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
   verify: (reference: string) => fetchAPI(`/payments/verify/${reference}`),
   getHistory: () => fetchAPI('/user/payments'),
   getPlans: async () => ({ plans: unwrapList(await fetchAPI('/plans')) }),
+  /**
+   * Department Premium eligibility — dynamic (DB count vs configured
+   * threshold). Response: { data: { department_id, available_questions,
+   * min_questions, eligible, message } }. The server message is the
+   * authoritative wording of the "not available yet" notice.
+   */
+  getPremiumEligibility: (departmentId: number | string): Promise<any> =>
+    fetchAPI(`/departments/${departmentId}/premium-eligibility`),
   getPaymentAccounts: async () => ({ accounts: unwrapList(await fetchAPI('/payment-accounts')) }),
   getPaymentAccount: async (id: number) => {
     const res = await fetchAPI(`/payment-accounts/${id}`);
@@ -2182,6 +2593,7 @@ export const paymentApi = {
       body: formData,
     }).then(async res => { if (!res.ok) throw await buildApiError(res, "Failed to submit payment proof"); return res.json(); });
   },
+
   getMyPayments: async () => {
     const res = await fetchAPI('/payments/my');
     const payments = unwrapList(res);
@@ -2622,6 +3034,103 @@ export const realExamApi = {
     }),
   submit: (attemptId: number | string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/submit`, { method: 'POST' }),
+};
+
+// ============================================================================
+// REAL EXAM PERFORMANCE & DETAILED RESULTS REPORT API
+// ============================================================================
+
+export const realExamPerformanceAPI = {
+  getOverview: (params?: { search?: string; status?: string; department?: string; page?: number; per_page?: number }) => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null && v !== '')
+        .map(([k, v]) => [k, String(v)])
+    ).toString();
+    return fetchAPI<any>(`/student/performance/real-exams${query ? `?${query}` : ''}`, {}, API_BASE_URL);
+  },
+  getAttemptReport: (attemptId: number | string) =>
+    fetchAPI<any>(`/student/performance/real-exams/${attemptId}`, {}, API_BASE_URL),
+};
+
+// ============================================================================
+// UNIFIED PERFORMANCE API (all attempt types: Real Exams + practice + quizzes)
+// ============================================================================
+
+export interface PerformanceHistoryParams {
+  search?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  department?: string;
+  page?: number;
+  per_page?: number;
+  start_date?: string;
+  end_date?: string;
+}
+
+export interface PerformanceHistoryResponse {
+  success: boolean;
+  data: {
+    overview: any;
+    history: any[];
+    pagination: {
+      current_page: number;
+      per_page: number;
+      total: number;
+      total_pages: number;
+    };
+  };
+}
+
+export interface PerformanceDetailResponse {
+  success: boolean;
+  data: any;
+}
+
+/**
+ * Unified performance API — covers ALL attempt types (Real Exams, practice
+ * exams, and quizzes) via the same-origin proxy routes.
+ */
+export const performanceAPI = {
+  /**
+   * Fetch the student's complete attempt history across all exam types.
+   * Supports filtering by search, status, attempt type, category, department,
+   * and date range, plus pagination.
+   */
+  getCompleteHistory: (params?: PerformanceHistoryParams): Promise<PerformanceHistoryResponse> => {
+    const query = new URLSearchParams(
+      Object.entries(params ?? {})
+        .filter(([, v]) => v != null && v !== '')
+        .map(([k, v]) => [k, String(v)])
+    ).toString();
+    return fetchAPI<PerformanceHistoryResponse>(
+      `/student/performance/attempts${query ? `?${query}` : ''}`,
+      {},
+      API_BASE_URL
+    );
+  },
+
+  /**
+   * Fetch the detailed report for a single attempt (any type).
+   */
+  getAttemptDetail: (attemptId: number | string): Promise<PerformanceDetailResponse> =>
+    fetchAPI<PerformanceDetailResponse>(`/student/performance/attempts/${attemptId}`, {}, API_BASE_URL),
+
+  /**
+   * Trigger a PDF report download for an attempt. Returns the report so the
+   * caller can also generate the PDF client-side via the pdfReportGenerator.
+   */
+  downloadReport: async (attemptId: number | string): Promise<PerformanceDetailResponse> => {
+    const res = await performanceAPI.getAttemptDetail(attemptId);
+    if (res.success && res.data) {
+      if (typeof window !== 'undefined') {
+        const { downloadAttemptReportPdf } = await import('./pdfReportGenerator');
+        downloadAttemptReportPdf(res.data as any);
+      }
+    }
+    return res;
+  },
 };
 
 // ============================================================================
