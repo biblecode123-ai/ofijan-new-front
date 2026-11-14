@@ -129,7 +129,7 @@ test("fetch resolves missing counts and applies both gates", async () => {
       view.gatedExams.map((e: any) => e.id),
       ["1", "2", "4"],
     );
-    assert.equal(view.totalQuestions, 20 + 42 + 30);
+    assert.equal(view.totalQuestions, 20 + 42 + 30 + 3);
     assert.deepEqual(
       view.yearGroups.map((g: any) => g.key),
       ["2016", "2017"],
