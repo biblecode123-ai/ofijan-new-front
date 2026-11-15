@@ -89,7 +89,6 @@ function Navbar({ userRole }: NavbarProps) {
 
   const premiumStudentNavItems = [
     { label: 'Home', path: '/' },
-    { label: 'Exams', path: '/student/exam' },
     { label: 'Quizzes', path: '/quizzes' },
     { label: 'Study Plan', path: '/student/study-plan', premium: true },
     { label: 'Notes', path: '/short-notes', premium: true },
