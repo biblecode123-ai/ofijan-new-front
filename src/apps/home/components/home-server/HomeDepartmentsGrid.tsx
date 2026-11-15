@@ -13,17 +13,24 @@ const PAGE_SIZE = 8;
 
 /** Exam category tabs shown above the departments grid, keyed by backend id
  * (kept alphabetical, as the previous hand-written list was). */
-const CATEGORY_TABS: { id: number; name: string }[] = [...EXAM_CATEGORY_LIST].sort(
-  (a, b) => a.name.localeCompare(b.name),
-);
+const CATEGORY_TABS: { id: number; name: string; slug: string }[] = EXAM_CATEGORY_LIST.map(
+  (c) => ({ id: c.id, name: c.name, slug: c.slug }),
+).sort((a, b) => a.name.localeCompare(b.name));
 
-/** Categories that must never appear as tabs on the home departments grid.
- * COC and Real Exam are not department-scoped offerings yet; the Quiz tab is
- * handled separately below (it renders the quiz section, not departments). */
-const HIDDEN_CATEGORY_NAMES = new Set(["coc", "real exam"]);
-
-function isHiddenCategory(name: string | null | undefined): boolean {
-  return HIDDEN_CATEGORY_NAMES.has(String(name || "").trim().toLowerCase());
+/** Only these exam categories may appear as tabs on the home departments
+ * grid — everything else (Grade 12, Job Exam, Quiz, Freshman, Remedial, …)
+ * is filtered out below. Matched on slug first, then name, so backend
+ * renames like "NGAT/GAT" still resolve. */
+function isAllowedCategoryTab(tab: { name: string; slug?: string }): boolean {
+  const slug = String(tab.slug ?? "").toLowerCase();
+  const name = String(tab.name ?? "").toLowerCase();
+  return (
+    slug === "exit-exam" ||
+    slug === "gat" ||
+    slug.includes("gat") ||
+    name.includes("exit") ||
+    name.includes("gat")
+  );
 }/** Resolve the exam category name a department belongs to (by id, then precomputed fallback). */
 function resolveCategoryName(
   dept: HomeDepartment,
@@ -52,8 +59,8 @@ export default function HomeDepartmentsGrid({
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
 
   // Tabs come from the runtime /exam-categories API (new backend categories
-  // appear without a code change), falling back to the bundled list. COC and
-  // Real Exam are hidden by name so the runtime list can't re-add them.
+  // appear without a code change), falling back to the bundled list. Only
+  // the allowlisted categories (Exit Exam, GAT/NGAT) may appear as tabs.
   const { categories: runtimeCategories } = useExamCategories();
 
   // Departments arrive pre-filtered to exam-bearing ones; rank by exam count
@@ -90,11 +97,11 @@ export default function HomeDepartmentsGrid({
       }));
   }, [departments, categories, user?.department_id]);
 
-  const tabs: { id: number; name: string }[] = (
+  const tabs: { id: number; name: string; slug?: string }[] = (
     runtimeCategories.length > 0
-      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name }))
+      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))
       : CATEGORY_TABS
-  ).filter((t) => !isHiddenCategory(t.name));
+  ).filter(isAllowedCategoryTab);
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
   // The Quiz tab never filters departments — the quiz category holds quiz

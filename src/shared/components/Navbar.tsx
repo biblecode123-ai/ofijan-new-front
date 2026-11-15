@@ -2,13 +2,10 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, BookOpenText, Home, Layout, GraduationCap, FileText, Video, List, Ruler, Calendar } from 'lucide-react';
+import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, Home, Layout, GraduationCap, FileText, Ruler, Calendar } from 'lucide-react';
 import { memo, useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
-import {
-  NAV_EXAM_CATEGORY_GROUPS,
-} from '../lib/examCategories';
 
 
 interface NavbarProps {
@@ -22,12 +19,9 @@ function Navbar({ userRole }: NavbarProps) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showExamsMenu, setShowExamsMenu] = useState(false);
-  const [mobileExamsOpen, setMobileExamsOpen] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const examsMenuRef = useRef<HTMLDivElement>(null);
 
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
@@ -52,9 +46,6 @@ function Navbar({ userRole }: NavbarProps) {
     const handleClickOutside = (event: MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setShowUserMenu(false);
-      }
-      if (examsMenuRef.current && !examsMenuRef.current.contains(event.target as Node)) {
-        setShowExamsMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -82,11 +73,6 @@ function Navbar({ userRole }: NavbarProps) {
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
 
-  // Exam-category menu groups resolve from the shared examCategories module
-  // (single source of truth for labels/slugs/paths site-wide — a rename there
-  // updates this menu automatically).
-  const examCategoryGroups = NAV_EXAM_CATEGORY_GROUPS;
-
   const premiumStudentNavItems = [
     { label: 'Home', path: '/' },
     { label: 'Quizzes', path: '/quizzes' },
@@ -104,7 +90,6 @@ function Navbar({ userRole }: NavbarProps) {
 
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
   const navItems = isPremiumStudent ? premiumStudentNavItems : [];
-  const isExamsActive = pathname.startsWith('/exams');
 
 
 
@@ -176,58 +161,6 @@ function Navbar({ userRole }: NavbarProps) {
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
                     )}
                   </Link>
-
-                  {/* Exam Categories dropdown */}
-                  <div className="relative" ref={examsMenuRef}>
-                    <button
-                      onClick={() => setShowExamsMenu(!showExamsMenu)}
-                      className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isExamsActive || showExamsMenu
-                          ? 'text-white'
-                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                        }`}
-                      aria-expanded={showExamsMenu}
-                      aria-haspopup="true"
-                    >
-                      Exams
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${showExamsMenu ? 'rotate-180' : ''}`} />
-                      {isExamsActive && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                      )}
-                    </button>
-
-                    {showExamsMenu && (
-                      <div className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[21rem] bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-5 z-50">
-                        <div className="space-y-4">
-                          {examCategoryGroups.map((group) => (
-                            <div key={group.title}>
-                              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5 px-2">{group.title}</p>
-                              <div className="space-y-0.5">
-                                {group.items.map((item) => {
-                                  const isActive = pathname === item.path;
-                                  return (
-                                    <Link
-                                      key={item.path}
-                                      href={item.path}
-                                      onClick={() => setShowExamsMenu(false)}
-                                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all duration-200 ${isActive
-                                          ? 'text-white bg-white/10'
-                                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                                        }`}
-                                    >
-                                      {item.label}
-                                      {isActive && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
-                                      )}
-                                    </Link>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
 
                   <Link
                     href="/blueprint"
@@ -395,10 +328,7 @@ function Navbar({ userRole }: NavbarProps) {
             {/* Mobile menu button */}
             <button
               className="md:hidden p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors duration-300"
-              onClick={() => {
-                setMobileMenuOpen(!mobileMenuOpen);
-                if (mobileMenuOpen) setMobileExamsOpen(false);
-              }}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -422,8 +352,6 @@ function Navbar({ userRole }: NavbarProps) {
                         return <FileText className="w-5 h-5" />;
                       case 'Blueprint':
                         return <Ruler className="w-5 h-5" />;
-                      case 'Exams':
-                        return <BookOpenText className="w-5 h-5" />;
                       default:
                         return null;
                     }
@@ -462,84 +390,6 @@ function Navbar({ userRole }: NavbarProps) {
                       <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
                     )}
                   </Link>
-
-                  {/* Exam Categories accordion */}
-                  <div>
-                    <button
-                      onClick={() => setMobileExamsOpen(!mobileExamsOpen)}
-                      className={`w-full flex items-center justify-between px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isExamsActive || mobileExamsOpen
-                          ? 'text-white'
-                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                        }`}
-                      aria-expanded={mobileExamsOpen}
-                    >
-                      <span className="flex items-center gap-3">
-                        <List className="w-5 h-5" />
-                        Exams
-                        {isExamsActive && (
-                          <span className="w-2 h-2 rounded-full bg-gold"></span>
-                        )}
-                      </span>
-                      <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${mobileExamsOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {mobileExamsOpen && (
-                      <div className="pl-3 mt-1 space-y-3 border-l border-white/10 ml-4">
-                        {examCategoryGroups.map((group) => (
-                          <div key={group.title}>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1 px-2">{group.title}</p>
-                            {group.items.map((item) => {
-                              const isActive = pathname === item.path;
-                              // Icon keyed on the stable slug (not the label)
-                              // so renames in the shared module can't break it.
-                              const getExamIcon = () => {
-                                switch (item.slug) {
-                                  case 'grade-6':
-                                  case 'grade-8':
-                                  case 'grade-12-natural':
-                                  case 'grade-12-social':
-                                    return <GraduationCap className="w-4 h-4" />;
-                                  case 'exit-exam':
-                                    return <Trophy className="w-4 h-4" />;
-                                  case 'coc':
-                                    return <AlertTriangle className="w-4 h-4" />;
-                                  case 'gat':
-                                    return <BookOpenText className="w-4 h-4" />;
-                                  case 'job-exam':
-                                    return <Layout className="w-4 h-4" />;
-                                  case 'freshman-exam':
-                                    return <GraduationCap className="w-4 h-4" />;
-                                  default:
-                                    return <BookOpenText className="w-4 h-4" />;
-                                }
-                              };
-                              return (
-                                <Link
-                                  key={item.path}
-                                  href={item.path}
-                                  onClick={() => {
-                                    setMobileMenuOpen(false);
-                                    setMobileExamsOpen(false);
-                                  }}
-                                  className={`flex items-center justify-between px-4 py-2.5 font-medium rounded-xl transition-all duration-200 ${isActive
-                                      ? 'text-white bg-white/10'
-                                      : 'text-gray-300 hover:text-white hover:bg-white/10'
-                                    }`}
-                                >
-                                  <span className="flex items-center gap-3">
-                                    {getExamIcon()}
-                                    {item.label}
-                                  </span>
-                                  {isActive && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
-                                  )}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
 
                   <Link
                     href="/blueprint"
