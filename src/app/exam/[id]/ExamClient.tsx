@@ -69,7 +69,9 @@ export function ExamContent({ id }: { id: string }) {
 
   const premiumLocked =
     !!(exam?.isPremium || exam?.is_premium) && !(user?.is_premium === true)
-    || denial === 'PREMIUM_REQUIRED';
+    || denial === 'PREMIUM_REQUIRED'
+    || denial === 'PREMIUM_SUBSCRIPTION_REQUIRED'
+    || denial === 'PREMIUM_SUBSCRIPTION_EXPIRED';
 
   if (isRealMode) {
     if (loading) {

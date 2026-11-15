@@ -128,7 +128,10 @@ export function AccessGateProvider({ children }: { children: React.ReactNode }) 
     icon = <GraduationCap className="w-6 h-6" />;
     body = "Select your department to continue — it decides which exams, notes and study plans you can access.";
     primary = { label: "Choose department", onClick: goProfile };
-  } else if (dialog?.denial === "WRONG_DEPARTMENT") {
+  } else if (
+    dialog?.denial === "WRONG_DEPARTMENT" ||
+    dialog?.denial === "DEPARTMENT_ACCESS_DENIED"
+  ) {
     title = "Another department's content";
     icon = <Lock className="w-6 h-6" />;
     body =
@@ -148,7 +151,10 @@ export function AccessGateProvider({ children }: { children: React.ReactNode }) 
           premiumAvailability?.min_questions,
       );
     primary = null;
-  } else if (dialog?.denial === "PREMIUM_REQUIRED") {
+  } else if (
+    dialog?.denial === "PREMIUM_REQUIRED" ||
+    dialog?.denial === "PREMIUM_SUBSCRIPTION_REQUIRED"
+  ) {
     if (premiumIneligible) {
       // Never sell an upgrade the backend would reject — explain instead.
       title = "Premium is not available yet";
@@ -163,6 +169,16 @@ export function AccessGateProvider({ children }: { children: React.ReactNode }) 
       body = "Premium Exam — Upgrade to Premium to access.";
       primary = { label: "Upgrade to Premium", onClick: goPremium };
     }
+  } else if (dialog?.denial === "PREMIUM_PAYMENT_PENDING") {
+    title = "Payment pending";
+    icon = <Crown className="w-6 h-6" />;
+    body = "Your subscription payment is awaiting verification.";
+    primary = null;
+  } else if (dialog?.denial === "PREMIUM_SUBSCRIPTION_EXPIRED") {
+    title = "Subscription expired";
+    icon = <Crown className="w-6 h-6" />;
+    body = "Your Premium subscription has expired. Please renew to continue.";
+    primary = { label: "Renew Premium", onClick: goPremium };
   }
 
   return (

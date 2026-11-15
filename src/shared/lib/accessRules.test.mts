@@ -48,8 +48,8 @@ test("priority 2: no department beats ownership and premium", () => {
 test("priority 3: wrong department blocks even premium students", () => {
   const res = evaluateAccess({ ...student, is_premium: true }, { departmentId: 99, kind: "exam" });
   assert.equal(res.allowed, false);
-  assert.equal(res.denial, "WRONG_DEPARTMENT");
-  assert.equal(res.message, "This exam is for another department.");
+  assert.equal(res.denial, "DEPARTMENT_ACCESS_DENIED");
+  assert.equal(res.message, "This is not your department's exam. You can only access exams assigned to your department.");
 });
 
 test("wrong department wording depends on the content kind", () => {
@@ -62,8 +62,8 @@ test("wrong department wording depends on the content kind", () => {
 test("priority 4: premium required for own-department premium content", () => {
   const res = evaluateAccess(student, { departmentId: 7, requiresPremium: true, kind: "exam" });
   assert.equal(res.allowed, false);
-  assert.equal(res.denial, "PREMIUM_REQUIRED");
-  assert.equal(res.message, "Premium Exam — Upgrade to Premium to access.");
+  assert.equal(res.denial, "PREMIUM_SUBSCRIPTION_REQUIRED");
+  assert.equal(res.message, "An active Premium subscription is required to access this exam.");
 });
 
 test("all conditions satisfied → allowed", () => {
@@ -145,7 +145,7 @@ test("eligible department falls through to the normal premium rule", () => {
     requiresPremium: true,
     premiumAvailability: availability,
   });
-  assert.equal(free.denial, "PREMIUM_REQUIRED");
+  assert.equal(free.denial, "PREMIUM_SUBSCRIPTION_REQUIRED");
 
   assert.equal(
     evaluateAccess({ ...student, is_premium: true }, {
@@ -159,7 +159,7 @@ test("eligible department falls through to the normal premium rule", () => {
 
 test("denialFromErrorCode maps the backend PREMIUM_NOT_AVAILABLE code", () => {
   assert.equal(denialFromErrorCode("PREMIUM_NOT_AVAILABLE"), "PREMIUM_NOT_AVAILABLE");
-  assert.equal(denialFromErrorCode("INSUFFICIENT_ENTITLEMENT"), "PREMIUM_REQUIRED");
+  assert.equal(denialFromErrorCode("INSUFFICIENT_ENTITLEMENT"), "PREMIUM_SUBSCRIPTION_REQUIRED");
   assert.equal(denialFromErrorCode("SOMETHING_ELSE"), null);
 });
 

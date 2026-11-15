@@ -9,7 +9,10 @@ import { curriculumApi } from "@shared/lib/curriculumApi";
 import type { ShortNoteDetail } from "@shared/lib/apiClient";
 
 interface YearGroup {
+  /** Canonical display label (e.g. "2015 E.C."). */
   year: string;
+  /** Stable numeric grouping key (e.g. "2015") — preferred for links. */
+  key?: string;
   count: number;
 }
 
@@ -113,10 +116,10 @@ export default function HomeYearGrid() {
           <div>
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Explore Exams by Year</h2>
             <div className={`grid gap-4 sm:gap-6 ${hasShortNotes ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}>
-              {yearGroups.map(({ year, count }) => (
+              {yearGroups.map(({ year, key, count }) => (
                 <Link
-                  key={year}
-                  href={`/exams/year/${encodeURIComponent(year)}`}
+                  key={key ?? year}
+                  href={`/exams/year/${encodeURIComponent(key ?? year)}`}
                   className="group bg-white rounded-2xl p-5 sm:p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6]"
                 >
                   <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-4">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { API_BASE_URL } from "@shared/lib/config";
 import { getUserBySessionToken } from "@shared/lib/auth/server";
+import { groupExamsByYear } from "@shared/lib/examYearArchive";
 
 const BASE_URL = API_BASE_URL;
 
@@ -15,6 +16,12 @@ const BASE_URL = API_BASE_URL;
  * Department filtering happens server-side: the department is resolved from
  * the session cookie, never from a client-supplied parameter. Only exams
  * belonging to the student's registered department are counted.
+ *
+ * Years are grouped by the canonical academic-year key (see
+ * `shared/lib/examYearArchive.ts`), so label variants like "2015", "2015 E.C."
+ * and "2015/16" collapse into ONE archive card instead of near-duplicates —
+ * and `/api/exams/by-year` matches on the same key, keeping archive counts
+ * and detail results consistent.
  */
 export async function GET(req: NextRequest) {
   const cookieStore = await cookies();
@@ -62,35 +69,18 @@ export async function GET(req: NextRequest) {
     // Fall through — return empty result rather than leaking data.
   }
 
-  // Group by academic year. Only confirmed years get a card; null/empty
-  // academic_year values are counted separately as unclassified.
-  const yearMap = new Map<string, number>();
-  let unclassifiedCount = 0;
-
-  for (const exam of exams) {
+  // Department isolation: skip any exam that doesn't belong to the user's
+  // department (defence in depth, in case the backend returns foreign rows).
+  const deptExams = exams.filter((exam) => {
     const examDeptId = exam.department_id ?? exam.department?.id;
-    // Department isolation: skip any exam that doesn't belong to the user's
-    // department (defence in depth, in case the backend returns foreign rows).
-    if (examDeptId != null && String(examDeptId) !== deptId) continue;
+    return examDeptId == null || String(examDeptId) === deptId;
+  });
 
-    const rawYear =
-      exam.academic_year != null && String(exam.academic_year).trim() !== ""
-        ? String(exam.academic_year).trim()
-        : null;
+  const { groups, unclassifiedCount } = groupExamsByYear(deptExams);
 
-    if (rawYear === null) {
-      unclassifiedCount++;
-      continue;
-    }
-
-    const key = rawYear;
-    yearMap.set(key, (yearMap.get(key) || 0) + 1);
-  }
-
-  // Sort newest to oldest (numeric descending).
-  const years = Array.from(yearMap.entries())
-    .map(([year, count]) => ({ year, count }))
-    .sort((a, b) => Number(b.year) - Number(a.year) || b.year.localeCompare(a.year));
+  // `year` is the canonical display label; `key` is the stable numeric
+  // grouping key used for links and detail matching.
+  const years = groups.map((g) => ({ year: g.label, key: g.key, count: g.count }));
 
   return NextResponse.json(
     { years, unclassifiedCount },

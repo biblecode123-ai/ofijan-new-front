@@ -129,7 +129,9 @@ test("fetch resolves missing counts and applies both gates", async () => {
       view.gatedExams.map((e: any) => e.id),
       ["1", "2", "4"],
     );
-    assert.equal(view.totalQuestions, 20 + 42 + 30);
+    // totalQuestions aggregates ALL department exams — including the
+    // gated-out micro-set (3) — not just the visible gatedExams list.
+    assert.equal(view.totalQuestions, 20 + 42 + 30 + 3);
     assert.deepEqual(
       view.yearGroups.map((g: any) => g.key),
       ["2016", "2017"],
@@ -142,7 +144,7 @@ test("fetch resolves missing counts and applies both gates", async () => {
       holder.gatedExams.map((e: any) => e.id),
       ["1", "2", "4"],
     );
-    assert.equal(holder.totalQuestions, 20 + 42 + 30);
+    assert.equal(holder.totalQuestions, 20 + 42 + 30 + 3);
   } finally {
     globalThis.fetch = realFetch;
     harness.unmount();
