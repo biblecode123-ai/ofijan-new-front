@@ -410,7 +410,13 @@ export const authAPI: AuthAPI = {
     }
     return data as { already_verified?: boolean; email?: string };
   },
-  changePassword: async (data: { current_password: string; password: string; password_confirmation: string }): Promise<void> => {
+  changePassword: async (data: { current_password?: string; password: string; password_confirmation: string }, userId?: number | string): Promise<void> => {
+    if (userId) {
+      return fetchAPI(`/users/${userId}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ password: data.password }),
+      });
+    }
     return fetchAPI('/change-password', {
       method: 'POST',
       body: JSON.stringify(data),

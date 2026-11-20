@@ -8,6 +8,9 @@ export async function POST(request: Request) {
   // Token from the session cookie, falling back to the Authorization header
   // (same contract as the logout route).
   const cookieHeader = request.headers.get("cookie") ?? "";
+  const url = new URL(request.url);
+  const userId = url.searchParams.get("userId");
+
   let token = cookieHeader
     .split(";")
     .map((v) => v.trim())
@@ -33,15 +36,18 @@ export async function POST(request: Request) {
       "Authorization": `Bearer ${token}`,
     };
 
-    // Prefer the versioned endpoint; fall back to the unversioned path for
-    // older backend deployments (same dual-path pattern as the auth server).
-    let response = await fetch(`${OFIJAN_API_BASE}/v1/auth/change-password`, {
+    let apiUrl = `${OFIJAN_API_BASE}/v1/auth/change-password`;
+    if (userId) {
+      apiUrl = `${OFIJAN_API_BASE}/v1/users/${userId}/reset-password`;
+    }
+
+    let response = await fetch(apiUrl, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
     });
 
-    if (!response.ok) {
+    if (!response.ok && !userId) {
       const fallback = await fetch(`${OFIJAN_API_BASE}/auth/change-password`, {
         method: "POST",
         headers,

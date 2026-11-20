@@ -8,7 +8,8 @@ interface PasswordChangeModalProps {
   onClose: () => void;
 }
 
-export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeModalProps) {
+export default function PasswordChangeModal(props: PasswordChangeModalProps) {
+  const { isOpen, onClose } = props;
   const [passwordData, setPasswordData] = useState({
     current_password: '',
     password: '',
@@ -49,10 +50,16 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
 
     setIsChangingPassword(true);
     try {
-      const res = await fetch('/api/auth/change-password', {
+      const url = props.adminReset ? `/api/auth/change-password?userId=${props.adminReset.userId}` : '/api/auth/change-password';
+      const body: any = { password: passwordData.password, password_confirmation: passwordData.password_confirmation };
+      if (!props.adminReset) {
+        body.current_password = passwordData.current_password;
+      }
+
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(passwordData),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -102,34 +109,70 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
             </div>
           )}
 
-          {(['current_password', 'password', 'password_confirmation'] as const).map((field) => {
-            const label = field === 'current_password' ? 'Current Password'
-              : field === 'password' ? 'New Password'
-              : 'Confirm New Password';
-            const showKey = field === 'current_password' ? 'current' : field === 'password' ? 'new' : 'confirm';
-            return (
-              <div key={field}>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
-                <div className="relative">
-                  <input
-                    type={showPasswordFields[showKey] ? 'text' : 'password'}
-                    value={passwordData[field]}
-                    onChange={(e) => setPasswordData({ ...passwordData, [field]: e.target.value })}
-                    className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                    required
-                    minLength={12}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordFields({ ...showPasswordFields, [showKey]: !showPasswordFields[showKey] })}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
-                  >
-                    {showPasswordFields[showKey] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+          {/* Only show current password field if not performing an admin reset */}
+          {!props.adminReset && (
+            <div key="current_password">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Current Password</label>
+              <div className="relative">
+                <input
+                  type={showPasswordFields.current ? 'text' : 'password'}
+                  value={passwordData.current_password}
+                  onChange={(e) => setPasswordData({ ...passwordData, current_password: e.target.value })}
+                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordFields({ ...showPasswordFields, current: !showPasswordFields.current })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
+                >
+                  {showPasswordFields.current ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          <div key="password">
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">New Password</label>
+            <div className="relative">
+              <input
+                type={showPasswordFields.new ? 'text' : 'password'}
+                value={passwordData.password}
+                onChange={(e) => setPasswordData({ ...passwordData, password: e.target.value })}
+                className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                required
+                minLength={12}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasswordFields({ ...showPasswordFields, new: !showPasswordFields.new })}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
+              >
+                {showPasswordFields.new ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div key="password_confirmation">
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm New Password</label>
+            <div className="relative">
+              <input
+                type={showPasswordFields.confirm ? 'text' : 'password'}
+                value={passwordData.password_confirmation}
+                onChange={(e) => setPasswordData({ ...passwordData, password_confirmation: e.target.value })}
+                className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                required
+                minLength={12}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasswordFields({ ...showPasswordFields, confirm: !showPasswordFields.confirm })}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary"
+              >
+                {showPasswordFields.confirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
 
           <div className="flex gap-3 pt-2">
             <button
@@ -141,7 +184,7 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
             </button>
             <button
               type="submit"
-              disabled={isChangingPassword || !passwordData.current_password || !passwordData.password || !passwordData.password_confirmation}
+              disabled={isChangingPassword || !passwordData.password || !passwordData.password_confirmation || (!props.adminReset && !passwordData.current_password)}
               className="flex-1 py-3 bg-primary hover:bg-primary-dark disabled:bg-slate-200 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
             >
               {isChangingPassword ? (
@@ -155,4 +198,10 @@ export default function PasswordChangeModal({ isOpen, onClose }: PasswordChangeM
       </div>
     </div>
   );
+}
+// Add props interface
+interface PasswordChangeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  adminReset?: { userId: number | string };
 }
