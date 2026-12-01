@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { paymentApi } from "@/shared/lib/apiClient";
+import { useAuth } from "@/shared/contexts/AuthContext";
 
 /**
  * Chapa return page — the `return_url` every checkout is opened with, and the
@@ -42,6 +43,13 @@ const AUTO_CHECK_DELAY_MS = 4000;
 function PaymentResultContent() {
   const searchParams = useSearchParams();
   const txRef = searchParams.get("tx_ref") || searchParams.get("trx_ref");
+  const { refreshUser } = useAuth();
+  // Held in a ref so a new refreshUser identity never re-runs verification.
+  const refreshUserRef = useRef(refreshUser);
+  refreshUserRef.current = refreshUser;
+  const loginHref = `/login?redirect=${encodeURIComponent(
+    `/payment/result${txRef ? `?tx_ref=${encodeURIComponent(txRef)}` : ""}`,
+  )}`;
 
   const [state, setState] = useState<PaymentState>("loading");
   const [message, setMessage] = useState("Confirming your payment with Chapa…");
@@ -93,6 +101,8 @@ function PaymentResultContent() {
       if (status === "success") {
         setState("success");
         setMessage("Payment confirmed — Premium is now active on your account.");
+        // Pull the fresh is_premium flag so the rest of the site unlocks now.
+        void refreshUserRef.current().catch(() => undefined);
         return;
       }
 
@@ -237,7 +247,7 @@ function PaymentResultContent() {
 
           {state === "unauthenticated" && (
             <Link
-              href="/login"
+              href={loginHref}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#594fb6] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#463c9b]"
             >
               Log in

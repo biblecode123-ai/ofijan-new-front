@@ -24,6 +24,11 @@ function resolveRedirect(raw: string | null): string | null {
   return raw;
 }
 
+/** Payment confirmation must survive the login detour; other redirects stay ignored. */
+function paymentReturnPath(target: string | null): string | null {
+  return target && target.startsWith('/payment/result') ? target : null;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
@@ -80,7 +85,7 @@ export default function LoginPage() {
     // console.log("LoginPage: Effect check", { user: !!auth?.user, isLoggedIn: auth?.isLoggedIn, loading: authLoading, loggingIn: isLoggingIn, pathname: typeof window !== 'undefined' ? window.location.pathname : 'server' });
     if (auth?.user && auth?.isLoggedIn && !authLoading && !isLoggingIn) {
       // Always redirect based on premium status, ignore URL redirect parameter
-      const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
+      const targetPath = paymentReturnPath(redirectTo) || defaultDashboard(Boolean(auth.user.is_premium));
       // console.log("LoginPage: Redirecting to", targetPath);
       router.replace(targetPath);
     }
@@ -264,7 +269,7 @@ export default function LoginPage() {
         const isPremium = Boolean(data.user.is_premium);
 
         // Always redirect based on premium status, ignore URL redirect parameter
-        const targetPath = defaultDashboard(isPremium);
+        const targetPath = paymentReturnPath(redirectTo) || defaultDashboard(isPremium);
         router.replace(targetPath);
       } else {
           setError('Invalid response structure from server.');
