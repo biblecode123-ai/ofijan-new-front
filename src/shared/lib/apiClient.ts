@@ -1346,16 +1346,33 @@ export const paymentAPI = {
         status: err?.status,
         message: err?.message || 'Failed to initiate Chapa payment',
         error_code: err?.code,
-        data: err?.data,
+        // Laravel envelopes failures as { success, message, data }; surface the
+        // inner data so callers can read tx_ref / requires_verification.
+        data: err?.data?.data ?? err?.data,
       };
     }
   },
+  /**
+   * Backend route: POST /v1/payments/chapa/verify with the reference in the
+   * body (`tx_ref`). The server re-checks the transaction with Chapa and
+   * returns `{ status: 'success' | 'pending' | 'failed' | 'refunded' | 'reversed' }`.
+   * Verification is what unlocks Premium, so always trust its answer.
+   */
   verifyChapa: async (txRef: string): Promise<any> => {
     try {
-      const res = await fetchAPI<any>(`/payments/chapa/verify/${txRef}`, { method: 'POST' });
-      return { success: true, data: res.data };
-    } catch {
-      return { success: false, message: 'Failed to verify Chapa payment' };
+      const res = await fetchAPI<any>('/payments/chapa/verify', {
+        method: 'POST',
+        body: JSON.stringify({ tx_ref: txRef }),
+      });
+      return { success: true, message: res?.message, data: res?.data ?? res };
+    } catch (err: any) {
+      return {
+        success: false,
+        status: err?.status,
+        message: err?.message || 'Failed to verify Chapa payment',
+        error_code: err?.code,
+        data: err?.data?.data ?? err?.data,
+      };
     }
   },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),

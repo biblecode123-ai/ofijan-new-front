@@ -83,6 +83,11 @@ export default function PaymentFlow({
       if (res?.success && res?.data?.checkout_url) {
         toast.success("Redirecting to secure Chapa checkout...");
         window.location.href = res.data.checkout_url;
+      } else if (res?.data?.requires_verification && res?.data?.tx_ref) {
+        // An earlier checkout's outcome is unknown. Confirm it before any new
+        // charge is created instead of showing a generic failure.
+        toast.info("Checking your previous Chapa payment...");
+        window.location.href = `/payment/result?tx_ref=${encodeURIComponent(res.data.tx_ref)}`;
       } else {
         setChapaError(res?.message || "Failed to initialize Chapa payment gateway. You can choose Manual Payment instead.");
         setCurrentStep("chapa_error");
