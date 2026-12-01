@@ -45,10 +45,6 @@ export default async function HomePage({ data: initial }: HomePageProps) {
       />
       <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
         <HomeWhySection />
-        {/* Replace with your actual Google AdSense ad unit slot ID */}
-        {/* <div className="my-12 flex justify-center">
-          <GoogleAdSense slot="YOUR_AD_UNIT_SLOT_ID" format="auto" responsive={true} />
-        </div> */}
         <div className="mt-20">
           <HomeTestimonials testimonials={homepage.testimonials} />
         </div>

@@ -51,10 +51,6 @@ export default function HomeInteractive({
             <div key="departments">{departmentsGrid}</div>
         )}
         
-        {/* Add Google AdSense ad unit here if needed - use specific ad unit slot ID */}
-        {/* <div className="my-8 flex justify-center">
-          <GoogleAdSense slot="YOUR_AD_UNIT_SLOT_ID" format="auto" responsive={true} />
-        </div> */}
         {modeCards && <div key="modes">{modeCards}</div>}
       </div>
     </div>

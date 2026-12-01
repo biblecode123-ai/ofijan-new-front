@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
+import { BACKEND_URL, googleAnalyticsId } from "@shared/lib/config";
 import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
 
 // Display face carries the scholastic personality (headings only);
@@ -190,14 +190,6 @@ export default function RootLayout({
               <AnalyticsPageViewTracker />
             </Suspense>
           </>
-        ) : null}
-        {adsenseClientId ? (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
         ) : null}
         <SiteShell>{children}</SiteShell>
       </body>
