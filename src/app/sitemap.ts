@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/past-papers', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/scholarships', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/opportunities', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
@@ -133,6 +134,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.7,
           });
         }
+      }
+    }
+    // 4. Exit-exam past papers: one page per department and per paper (SEO/GEO).
+    const ppDepts = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers/departments`))?.data;
+    if (Array.isArray(ppDepts)) {
+      for (const d of ppDepts) {
+        sitemapEntries.push({ url: `${baseUrl}/past-papers/department/${d.department_id}-${d.department_slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+      }
+    }
+    const ppSets = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers`))?.data;
+    if (Array.isArray(ppSets)) {
+      for (const s of ppSets) {
+        sitemapEntries.push({ url: `${baseUrl}/past-papers/${s.slug}`, lastModified: s.updated_at ? new Date(s.updated_at) : now, changeFrequency: 'monthly', priority: 0.8 });
       }
     }
   } catch {

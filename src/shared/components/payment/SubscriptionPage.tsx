@@ -444,6 +444,9 @@ export default function SubscriptionPage() {
         payment_accounts: Array.isArray(data.payment_accounts) ? data.payment_accounts : [],
         instructions:
           typeof data.instructions === "object" ? data.instructions : data.instructions ?? null,
+        // Backend only sends this once a Chapa secret key is configured; when
+        // it is absent the secure checkout must stay hidden.
+        chapa_enabled: data.chapa_enabled === true,
       });
       setStep("instructions");
     } catch (e: any) {
