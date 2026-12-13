@@ -114,7 +114,7 @@ export default function HeroBanner() {
       {/* Content: one statement, one line of support, two actions */}
       <div className="absolute inset-0 flex flex-col items-center justify-center z-10 px-4 sm:px-6 md:px-8 text-center text-white">
         <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] mb-4 max-w-3xl [text-shadow:0_1px_14px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-bottom-4 duration-700">
-          Practice the exam that decides your next step
+          Ethiopian Exit Exam, NGAT and COC Practice: the exam that decides your next step
         </h1>
         <p className="text-sm sm:text-base md:text-lg mb-6 opacity-90 max-w-xl leading-relaxed [text-shadow:0_1px_10px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
           Exit exams, GAT, COC and department mocks — timed practice with instant feedback, free to start.
