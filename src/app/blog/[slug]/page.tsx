@@ -32,17 +32,18 @@ export async function generateMetadata({ params }: BlogPostProps): Promise<Metad
   }
 
   const pageTitle = `${title} | Ofijan Blog`;
+  const canonicalUrl = `${siteUrl}/blog/${slug}`;
 
   return {
     title: pageTitle,
     description,
     alternates: {
-      canonical: `${siteUrl}/blog/${slug}`,
+      canonical: canonicalUrl,
     },
     openGraph: {
       title: pageTitle,
       description,
-      url: `${siteUrl}/blog/${slug}`,
+      url: canonicalUrl,
       siteName: 'Ofijan',
       images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: title }],
       type: 'article',
@@ -58,9 +59,73 @@ export async function generateMetadata({ params }: BlogPostProps): Promise<Metad
 
 export default async function BlogPost({ params }: BlogPostProps) {
   const { slug } = await params;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
+  
+  let postTitle = `Blog Article`;
+  let postExcerpt = '';
+  let updatedAt = new Date().toISOString();
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/posts/${slug}`, {
+      headers: { 'Content-Type': 'application/json' },
+      next: { revalidate: 3600 },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const post = json.data || json;
+      if (post?.title) {
+        postTitle = post.title;
+        postExcerpt = post.excerpt || '';
+        updatedAt = post.updated_at || updatedAt;
+      }
+    }
+  } catch {}
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": postTitle,
+    "description": postExcerpt,
+    "image": `${siteUrl}/images/olml.png`,
+    "author": {
+      "@type": "Organization",
+      "name": "Ofijan"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Ofijan",
+      "logo": {
+        "@type": "ImageObject",
+        "url": `${siteUrl}/images/olml.png`
+      }
+    },
+    "datePublished": updatedAt,
+    "dateModified": updatedAt,
+    "mainEntityOfPage": `${siteUrl}/blog/${slug}`
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": `${siteUrl}/blog` },
+      { "@type": "ListItem", "position": 3, "name": postTitle, "item": `${siteUrl}/blog/${slug}` }
+    ]
+  };
+
   return (
-    <Suspense fallback={<div>Loading Article...</div>}>
-      <BlogPostPage slug={slug} />
-    </Suspense>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <div className="sr-only">
+        <h1>{postTitle}</h1>
+        <p>{postExcerpt}</p>
+        <p><a href="/blog">Back to Blog Listing</a></p>
+      </div>
+      <Suspense fallback={<div>Loading Article...</div>}>
+        <BlogPostPage slug={slug} />
+      </Suspense>
+    </>
   );
 }

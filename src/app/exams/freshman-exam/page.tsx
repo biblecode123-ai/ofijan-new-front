@@ -1,20 +1,55 @@
 import { Suspense } from 'react';
 import CategoryExamsPage from '@apps/exams/pages/CategoryExamsPage';
 import Loader from '@shared/components/Loader';
+import type { Metadata } from 'next';
 
-export const metadata = {
-  title: 'Freshman Exams | Ofijan',
-  description: 'Practice freshman course exams on Ofijan. Midterm and final exams for first-year university courses.',
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
+const title = 'Freshman University Course Exam Questions and Answers';
+const description = 'Practice freshman university common course exam questions and answers for Ethiopian first-year university students.';
+const canonicalUrl = `${siteUrl}/exams/freshman-exam`;
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: canonicalUrl },
   openGraph: {
-    title: 'Freshman Exams | Ofijan',
-    description: 'Practice freshman course exams on Ofijan.',
+    title: `${title} | Ofijan`,
+    description,
+    url: canonicalUrl,
+    siteName: 'Ofijan',
+    images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: title }],
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${title} | Ofijan`,
+    description,
+    images: [`${siteUrl}/images/olml.png`],
   },
 };
 
 export default function ExamsFreshmanExamPage() {
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl },
+      { "@type": "ListItem", "position": 2, "name": "Exams", "item": `${siteUrl}/exams` },
+      { "@type": "ListItem", "position": 3, "name": "Freshman Exam", "item": canonicalUrl }
+    ]
+  };
+
   return (
-    <Suspense fallback={<Loader />}>
-      <CategoryExamsPage slug="freshman-exam" />
-    </Suspense>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <div className="sr-only">
+        <h1>{title}</h1>
+        <p>{description}</p>
+        <p><a href="/exams">All Exams</a></p>
+      </div>
+      <Suspense fallback={<Loader />}>
+        <CategoryExamsPage slug="freshman-exam" />
+      </Suspense>
+    </>
   );
 }
