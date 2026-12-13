@@ -31,21 +31,6 @@ export const metadata: Metadata = {
   },
   description:
     "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-  keywords: [
-    "exit exam Ethiopia",
-    "GAT exam prep",
-    "COC exam",
-    "grade 12 exam Ethiopia",
-    "online exam platform",
-    "Ofijan",
-    "university exit exam",
-    "model exit exams",
-    "exam blueprints",
-    "Ethiopian education",
-    "exit exam answers",
-    "national exit exam",
-    "exam preparation Ethiopia",
-  ],
   authors: [{ name: "Ofijan" }],
   creator: "Ofijan",
   publisher: "Ofijan",
@@ -82,13 +67,6 @@ export const metadata: Metadata = {
     apple: "/images/olml.png",
   },
   manifest: "/manifest.json",
-  alternates: {
-    canonical: siteUrl,
-    languages: {
-      'en': siteUrl,
-      'en-ET': siteUrl,
-    },
-  },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
   },
@@ -117,10 +95,10 @@ export default function RootLayout({
           "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
         potentialAction: {
           "@type": "SearchAction",
-          target: `${siteUrl}/exams?q={search_term_string}`,
+          target: `${siteUrl}/search?q={search_term_string}`,
           "query-input": "required name=search_term_string",
         },
-        inLanguage: "en-ET",
+        inLanguage: "en",
       },
       {
         "@type": "EducationalOrganization",
@@ -129,8 +107,11 @@ export default function RootLayout({
         url: siteUrl,
         logo: `${siteUrl}/images/olml.png`,
         sameAs: [
+          "https://t.me/ofijanexams",
+          "https://youtube.com/@OfijanExams",
           "https://www.tiktok.com/@ofijan.com",
-          "https://t.me/ofijan_exams",
+          "https://web.facebook.com/ofijanexitexams",
+          "https://linkedin.com/company/103134597",
         ],
         contactPoint: {
           "@type": "ContactPoint",
@@ -146,7 +127,7 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en-ET" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
