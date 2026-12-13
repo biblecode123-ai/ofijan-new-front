@@ -50,6 +50,8 @@ const nextConfig: NextConfig = {
     { source: "/forgotpassword", destination: "/forgot-password", permanent: true },
 
     // SEO Preservation - Dynamic Routes
+    { source: "/exit-exam/:department/:id", destination: "/exams/exit-exam", permanent: true },
+    { source: "/ofijan_exam_plate/testmode/:id", destination: "/exam/:id", permanent: true },
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
     { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
   ],
