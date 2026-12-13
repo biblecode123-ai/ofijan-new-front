@@ -5,7 +5,6 @@ export const revalidate = 3600; // Revalidate sitemap hourly
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
-  const now = new Date();
 
   const staticPaths = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
@@ -30,32 +29,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/terms', priority: 0.4, changeFrequency: 'yearly' as const },
     { path: '/privacy', priority: 0.4, changeFrequency: 'yearly' as const },
-    { path: '/login', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/register', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/forgot-password', priority: 0.3, changeFrequency: 'yearly' as const },
-    { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/quizzes/history', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/quizzes/performance', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/practice/custom', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/leaderboard', priority: 0.7, changeFrequency: 'daily' as const },
-    { path: '/leagues', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/search', priority: 0.6, changeFrequency: 'daily' as const },
-    { path: '/study-plan', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/tutorial', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/tutorial-package', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/templates', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/delete_my_data', priority: 0.3, changeFrequency: 'yearly' as const },
   ];
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
     url: `${baseUrl}${item.path}`,
-    lastModified: now,
     changeFrequency: item.changeFrequency,
     priority: item.priority,
   }));
 
-  // Helper with 10-second timeout to safely fetch dynamic routes without slowing down build/SSR
   const safeFetch = async (url: string) => {
     try {
       const controller = new AbortController();
@@ -80,18 +62,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (Array.isArray(departments)) {
       for (const dept of departments) {
         if (dept?.id) {
-          sitemapEntries.push({
+          const entry: any = {
             url: `${baseUrl}/exams/department/${dept.id}`,
-            lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.8,
-          });
-          sitemapEntries.push({
+          };
+          if (dept.updated_at) entry.lastModified = new Date(dept.updated_at);
+          sitemapEntries.push(entry);
+
+          const blueprintEntry: any = {
             url: `${baseUrl}/blueprint/department/${dept.id}`,
-            lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.7,
-          });
+          };
+          if (dept.updated_at) blueprintEntry.lastModified = new Date(dept.updated_at);
+          sitemapEntries.push(blueprintEntry);
         }
       }
     }
@@ -99,18 +84,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 2. Fetch public exams (paginate to get all exams)
     let examPage = 1;
     let hasMoreExams = true;
-    while (hasMoreExams && examPage <= 10) { // Limit to 10 pages to prevent timeout
+    while (hasMoreExams && examPage <= 10) {
       const examsData = await safeFetch(`${BACKEND_URL}/api/v1/allexams?page=${examPage}`);
       const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
       if (Array.isArray(exams) && exams.length > 0) {
         for (const exam of exams) {
           if (exam?.id) {
-            sitemapEntries.push({
+            const entry: any = {
               url: `${baseUrl}/exam/${exam.id}`,
-              lastModified: exam.updated_at ? new Date(exam.updated_at) : now,
               changeFrequency: 'weekly',
               priority: 0.7,
-            });
+            };
+            if (exam.updated_at) entry.lastModified = new Date(exam.updated_at);
+            sitemapEntries.push(entry);
           }
         }
         examPage++;
@@ -126,17 +112,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const post of posts) {
         const identifier = post?.slug || post?.id;
         if (identifier) {
-          sitemapEntries.push({
+          const entry: any = {
             url: `${baseUrl}/blog/${identifier}`,
-            lastModified: post.updated_at ? new Date(post.updated_at) : now,
             changeFrequency: 'monthly',
             priority: 0.7,
-          });
+          };
+          if (post.updated_at) entry.lastModified = new Date(post.updated_at);
+          sitemapEntries.push(entry);
         }
       }
     }
   } catch {
-    // If dynamic fetching encounters any failure, continue with static entries
+    // If dynamic fetching fails, continue with static entries
   }
 
   return sitemapEntries;
