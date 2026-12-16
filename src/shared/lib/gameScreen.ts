@@ -68,3 +68,17 @@ export function optionIndexForKey(key: string, count: number): number {
   else if (k >= '1' && k <= '9') i = Number(k) - 1;
   return i >= 0 && i < count ? i : -1;
 }
+
+/**
+ * How much of the quiz's time is left, from 0 to 1, for the ring timer.
+ * A quiz with no limit (or no known length) shows a full ring.
+ */
+export function timerFraction(secondsLeft: number | null, totalSeconds: number): number {
+  if (secondsLeft === null || !(totalSeconds > 0)) return 1;
+  return Math.min(1, Math.max(0, secondsLeft / totalSeconds));
+}
+
+/** Answer tiles cycle through four colour tones: 0 violet, 1 gold, 2 deep violet, 3 lavender. */
+export function tileTone(index: number): 0 | 1 | 2 | 3 {
+  return (((index % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+}
