@@ -337,7 +337,7 @@ function Navbar({ userRole }: NavbarProps) {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
+          <div id="mobile-primary-navigation" className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
             <div className="px-3 py-4 space-y-1">
               {isPremiumStudent ? (
                 navItems.map((item) => {
