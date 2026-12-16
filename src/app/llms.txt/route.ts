@@ -46,7 +46,7 @@ ${departments ? `\n## Exit exam departments\n\n${departments}\n` : ""}
 - [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
 - [Short notes](${SITE_URL}/short-notes): Revision notes organised by course, chapter and topic.
 - [Quizzes](${SITE_URL}/quizzes): Short timed quizzes.
-- [Universities](${SITE_URL}/student/universities): Profiles of Ethiopian universities.
+- [Universities](${SITE_URL}/student/universities): Directory of Ethiopian public universities (grouped by generation) and private universities and colleges, with campuses and student reviews. Ofijan does not publish exit exam pass rates by university.
 - [Scholarships](${SITE_URL}/scholarships): Current scholarship opportunities.
 
 ## About

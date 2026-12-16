@@ -5,6 +5,8 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
+import { isIndexableProfile, latestUpdate, UNIVERSITIES_PATH } from '@apps/universities/lib/universityDirectory';
+import { getUniversityDirectoryServer } from '@apps/universities/lib/universityServer';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -29,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/scholarships', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/opportunities', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/student/universities', priority: 0.6, changeFrequency: 'monthly' as const },
+    { path: '/student/universities', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/leaderboard', priority: 0.6, changeFrequency: 'daily' as const },
     { path: '/leagues', priority: 0.5, changeFrequency: 'weekly' as const },
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
@@ -142,6 +144,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           });
         }
       }
+    }
+
+    // 4. University profiles that have a real description (the rest are
+    // noindexed until they are filled in). The directory's lastModified is
+    // the newest university update.
+    try {
+      const universities = await getUniversityDirectoryServer();
+      const updated = latestUpdate(universities);
+      const directory = sitemapEntries.find((entry) => entry.url === `${baseUrl}${UNIVERSITIES_PATH}`);
+      if (directory && updated) directory.lastModified = updated;
+      for (const uni of universities) {
+        if (!isIndexableProfile(uni)) continue;
+        sitemapEntries.push({
+          url: `${baseUrl}${uni.path}`,
+          ...(uni.updatedAt ? { lastModified: new Date(uni.updatedAt) } : {}),
+          changeFrequency: 'monthly',
+          priority: 0.5,
+        });
+      }
+    } catch {
+      // Universities are skipped if the backend is unreachable.
     }
   } catch {
     // If dynamic fetching encounters any failure, continue with static entries
