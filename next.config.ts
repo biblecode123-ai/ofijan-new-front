@@ -59,9 +59,21 @@ const nextConfig: NextConfig = {
     { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
     { source: "/exit-exam/:slug", destination: "/exams/exit-exam/:slug", permanent: true },
     { source: "/exams/ngat", destination: "/exams/gat", permanent: true },
+
+    // Categories no longer offered to students, and legacy dashboard URLs.
+    // These used to call redirect() inside the page, which runs after the
+    // response has started streaming, so crawlers got a 200 page with the
+    // home title instead of a real redirect.
+    { source: "/exams/coc", destination: "/exams", permanent: true },
+    { source: "/exams/grade-6", destination: "/exams", permanent: true },
+    { source: "/exams/grade-8", destination: "/exams", permanent: true },
+    { source: "/student", destination: "/", permanent: false },
+    { source: "/student/dashboard", destination: "/", permanent: false },
   ],
   rewrites: async () => [
     { source: '/manifest.json', destination: '/manifest.webmanifest' },
+    // Browsers and crawlers ask for /favicon.ico directly; it used to 404.
+    { source: '/favicon.ico', destination: '/images/olml.png' },
   ],
   headers: async () => [
     {
@@ -88,6 +100,25 @@ const nextConfig: NextConfig = {
         { key: "X-XSS-Protection", value: "1; mode=block" },
       ],
     },
+    // Signed-in, per-student and admin pages must not appear in search.
+    // /student/universities is a public directory and stays indexable.
+    ...[
+      "/student/:path((?!universities).*)",
+      "/admin/:path*",
+      "/attempts/:path*",
+      "/practice/:path*",
+      "/exam/:id/select-mode",
+      "/exam/:id/results",
+      "/quizzes/:id/attempt",
+      "/quizzes/:id/result",
+      "/onboarding/:path*",
+      "/auth/:path*",
+      "/verify-email",
+      "/reset-password",
+    ].map((source) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+    })),
   ],
   images: {
     formats: ["image/avif", "image/webp"],

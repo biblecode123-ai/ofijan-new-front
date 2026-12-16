@@ -52,7 +52,8 @@ export function buildPageMetadata({
     title: absoluteTitle ? { absolute: title } : title,
     description,
     ...(keywords?.length ? { keywords } : {}),
-    alternates: { canonical: url },
+    // A canonical on a noindex page sends Google mixed signals.
+    ...(noIndex ? {} : { alternates: { canonical: url } }),
     robots: noIndex
       ? { index: false, follow: true, googleBot: { index: false, follow: true } }
       : undefined,

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
-import Loader from "@shared/components/Loader";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { buildPageMetadata } from "@shared/lib/seo";
 
@@ -17,8 +16,14 @@ export const metadata: Metadata = buildPageMetadata({
 export default function ExamsGatPage() {
   return (
     <>
-      <Suspense fallback={<Loader />}>
-        <CategoryExamsPage slug="gat" />
+      {/* No spinner fallback: the page renders its heading and intro on the
+          server and only the exam list waits for data. */}
+      <Suspense fallback={null}>
+        <CategoryExamsPage
+          slug="gat"
+          title="NGAT practice questions and answers"
+          intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
+        />
       </Suspense>
       <CategorySeoSection seo={seo} />
     </>

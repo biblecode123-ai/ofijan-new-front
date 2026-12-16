@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { claimAutoPopup } from '@shared/lib/popupBudget';
 import {
   X,
   Star,
@@ -128,7 +129,12 @@ export default function TestimonialPopup() {
 
     const timer = setTimeout(() => {
       // Re-verify route in case navigation occurred during timeout
-      if (!isRouteExcluded(window.location.pathname) && !isDismissed()) {
+      if (
+        !isRouteExcluded(window.location.pathname) &&
+        !isDismissed() &&
+        // Only one popup opens by itself per visit (see popupBudget).
+        claimAutoPopup('reviews')
+      ) {
         setIsOpen(true);
       }
     }, ENGAGEMENT_DELAY_MS);

@@ -10,6 +10,8 @@ import { useAuth } from "@shared/contexts/AuthContext";
 interface HomeInteractiveProps {
   /** Already ranked and sliced server-side — only these cross the client boundary. */
   exams: HomeExam[];
+  /** Top exams per department id, for a signed-in student's own department. */
+  examsByDepartment?: Record<string, HomeExam[]>;
   departmentsView: ReactNode;
   yearGrid?: ReactNode;
   departmentsGrid?: ReactNode;
@@ -22,14 +24,18 @@ interface HomeInteractiveProps {
  * without waiting on the homepage data fetch.
  */
 export default function HomeInteractive({
-  exams,
+  exams: allExams,
+  examsByDepartment,
   departmentsView,
   yearGrid,
   departmentsGrid,
   modeCards,
 }: HomeInteractiveProps) {
   const { user } = useAuth();
-  
+  const departmentId = user?.department_id;
+  const ownDepartment = departmentId != null ? examsByDepartment?.[String(departmentId)] : undefined;
+  const exams = ownDepartment && ownDepartment.length > 0 ? ownDepartment : allExams;
+
   return (
     <div className="w-full">
       {/* Sections */}

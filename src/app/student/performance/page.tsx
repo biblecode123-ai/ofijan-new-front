@@ -1159,4 +1159,12 @@ const PerformancePage = () => {
   );
 };
 
-export default PerformancePage;
+// useSearchParams() needs a Suspense boundary of its own now that the root
+// loading screen is gone (it was the only boundary before).
+export default function PerformanceRoute() {
+  return (
+    <React.Suspense fallback={null}>
+      <PerformancePage />
+    </React.Suspense>
+  );
+}

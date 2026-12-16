@@ -1,17 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MapPin, Clock, Send, CheckCircle, AlertTriangle } from "lucide-react";
+import { Mail, MapPin, Clock, Send, CheckCircle } from "lucide-react";
+
+const SUPPORT_EMAIL = "support@ofijan.com";
+
+/**
+ * The backend has no public contact endpoint, so the form hands the message
+ * to the visitor's own email app, addressed to support. It used to pretend to
+ * send and silently dropped every message.
+ */
+export function buildContactMailto({ name, subject, message }: { name: string; subject: string; message: string }): string {
+  const body = name.trim() ? `${message.trim()}\n\n${name.trim()}` : message.trim();
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject.trim())}&body=${encodeURIComponent(body)}`;
+}
 
 export default function ContactPage() {
-  const [formState, setFormState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
+  const [formState, setFormState] = useState<"idle" | "opened">("idle");
+  const [formData, setFormData] = useState({ name: "", subject: "", message: "" });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setFormState("sending");
-    // Form submission placeholder — wire to your backend or email service
-    setTimeout(() => setFormState("sent"), 1500);
+    window.location.href = buildContactMailto(formData);
+    setFormState("opened");
   };
 
   return (
@@ -92,21 +103,29 @@ export default function ContactPage() {
             <div className="bg-white rounded-2xl border border-line p-6 sm:p-8">
               <h2 className="font-display text-xl font-bold text-ink mb-6">Send us a message</h2>
 
-              {formState === "sent" ? (
-                <div className="text-center py-12">
+              {formState === "opened" ? (
+                <div className="text-center py-12" role="status">
                   <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-                  <h3 className="text-lg font-bold text-ink mb-2">Message sent!</h3>
-                  <p className="text-ink-soft text-sm">We&apos;ll get back to you within 24 hours.</p>
+                  <h3 className="text-lg font-bold text-ink mb-2">Your email app should now be open</h3>
+                  <p className="text-ink-soft text-sm max-w-md mx-auto">
+                    Your message is ready to send to {SUPPORT_EMAIL}. Press send in your email app to deliver it.
+                    If nothing opened, email us directly at{" "}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline">{SUPPORT_EMAIL}</a>.
+                  </p>
                   <button
-                    onClick={() => { setFormState("idle"); setFormData({ name: "", email: "", subject: "", message: "" }); }}
+                    type="button"
+                    onClick={() => { setFormState("idle"); setFormData({ name: "", subject: "", message: "" }); }}
                     className="mt-4 text-sm text-primary font-semibold hover:underline"
                   >
-                    Send another message
+                    Write another message
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <p className="text-sm text-ink-soft">
+                    This opens your email app with the message addressed to {SUPPORT_EMAIL}, so we can reply to you directly.
+                  </p>
+                  <div className="grid grid-cols-1 gap-4">
                     <div>
                       <label htmlFor="name" className="block text-sm font-semibold text-ink mb-1.5">Name</label>
                       <input
@@ -117,18 +136,6 @@ export default function ContactPage() {
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         className="w-full px-4 py-2.5 bg-mist border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                         placeholder="Your name"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="email" className="block text-sm font-semibold text-ink mb-1.5">Email</label>
-                      <input
-                        id="email"
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-4 py-2.5 bg-mist border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                        placeholder="you@example.com"
                       />
                     </div>
                   </div>
@@ -158,24 +165,11 @@ export default function ContactPage() {
                   </div>
                   <button
                     type="submit"
-                    disabled={formState === "sending"}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dark transition-colors disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dark transition-colors"
                   >
-                    {formState === "sending" ? (
-                      <>Sending…</>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        Send message
-                      </>
-                    )}
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    Write email
                   </button>
-                  {formState === "error" && (
-                    <p className="flex items-center gap-2 text-sm text-red-600">
-                      <AlertTriangle className="w-4 h-4" />
-                      Something went wrong. Please try again or email us directly.
-                    </p>
-                  )}
                 </form>
               )}
             </div>

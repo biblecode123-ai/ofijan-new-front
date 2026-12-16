@@ -5,12 +5,15 @@ import Image from 'next/image';
 import { X, Sparkles, Clock } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import type { Ad } from '@shared/lib/apiTypes';
+import { claimAutoPopup } from '@shared/lib/popupBudget';
 
 export default function AdPopup() {
   const [ad, setAd] = useState<Ad | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
   const [canMount, setCanMount] = useState(false);
+  // Only one popup opens by itself per visit (see popupBudget).
+  const [allowed, setAllowed] = useState(false);
 
   const checkPremium = useCallback(() => {
     try {
@@ -43,7 +46,13 @@ export default function AdPopup() {
     });
   }, [isPremium]);
 
-  if (!canMount || !ad || dismissed || isPremium) return null;
+  useEffect(() => {
+    if (!canMount || !ad || isPremium || allowed) return;
+    const id = setTimeout(() => setAllowed(claimAutoPopup('ad')), 0);
+    return () => clearTimeout(id);
+  }, [canMount, ad, isPremium, allowed]);
+
+  if (!canMount || !ad || dismissed || isPremium || !allowed) return null;
 
   const mediaUrl = ad.media?.[0]?.url || ad.media_url;
   const isVideo = ad.ad_type === 'video' && mediaUrl;
