@@ -3,7 +3,7 @@ import { cache } from "react";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
-import { departmentSeoData } from "@shared/lib/departmentSeo";
+import { getDepartmentSeo } from "@shared/lib/departmentSeo";
 import { EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { buildPageMetadata } from "@shared/lib/seo";
 
@@ -34,19 +34,21 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title: "Department Exams",
       description: "Practise past and model exam questions for your department on Ofijan, with answers and timed mock tests.",
       path,
+      noIndex: true,
     });
   }
 
   const { department, categoryName } = found;
   const label = categoryName ? `${department.name} ${categoryName}` : department.name;
-  const curated = departmentSeoData[department.name.toLowerCase()];
+  const curated = getDepartmentSeo(department.name);
   return buildPageMetadata({
     title: `${label} Questions and Answers`,
     description:
-      curated?.description ??
-      `Practise ${label} questions for ${department.name} on Ofijan: past and model exams with answers, explanations and timed mock tests.`,
+      curated === undefined || curated.title === "Ethiopian University Exit Exam Preparation | Ofijan"
+        ? `Practise ${label} questions for ${department.name} on Ofijan: past and model exams with answers, explanations and timed mock tests.`
+        : curated.description,
     path,
-    keywords: curated?.keywords,
+    keywords: curated.keywords,
   });
 }
 
