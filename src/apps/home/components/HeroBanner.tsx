@@ -57,6 +57,12 @@ export default function HeroBanner() {
               className="object-cover"
               sizes="100vw"
               quality={75}
+              onLoad={() => {
+                if (index === 0) {
+                  (window as any).__bannerImagesLoaded = true;
+                  window.dispatchEvent(new CustomEvent("banner-images-loaded"));
+                }
+              }}
             />
           </div>
         );
