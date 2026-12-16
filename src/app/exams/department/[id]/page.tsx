@@ -3,7 +3,7 @@ import { cache } from "react";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
-import { getDepartmentSeo } from "@shared/lib/departmentSeo";
+import { defaultSeoData, getDepartmentSeo } from "@shared/lib/departmentSeo";
 import { EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { buildPageMetadata } from "@shared/lib/seo";
 
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return buildPageMetadata({
     title: `${label} Questions and Answers`,
     description:
-      curated === undefined || curated.title === "Ethiopian University Exit Exam Preparation | Ofijan"
+      curated === defaultSeoData
         ? `Practise ${label} questions for ${department.name} on Ofijan: past and model exams with answers, explanations and timed mock tests.`
         : curated.description,
     path,
