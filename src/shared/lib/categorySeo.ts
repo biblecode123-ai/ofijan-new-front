@@ -9,9 +9,38 @@
  * Keep claims general and true: no invented numbers, pass rates or dates.
  */
 
+/** One block of a rich FAQ answer: a paragraph, a list, or a link line. */
+export type FaqBlock =
+  | { type: "p"; text: string }
+  | { type: "ul" | "ol"; items: { label?: string; text: string }[] }
+  | { type: "link"; label: string; href: string; text: string };
+
 export interface CategorySeoFaq {
   question: string;
+  /** Plain-text answer. Used as is, or built from `blocks` when they exist. */
   answer: string;
+  /** Optional rich answer (paragraphs, lists, links) shown on the page. */
+  blocks?: FaqBlock[];
+}
+
+/** Plain text of a rich answer, so FAQ structured data matches what is shown. */
+export function faqBlocksText(blocks: FaqBlock[]): string {
+  return blocks
+    .map((b) => {
+      if (b.type === "p") return b.text;
+      if (b.type === "link") return `${b.label}: ${b.text}`;
+      return b.items
+        .map((item, i) => {
+          const prefix = b.type === "ol" ? `${i + 1}. ` : "";
+          return `${prefix}${item.label ? `${item.label}: ` : ""}${item.text}`;
+        })
+        .join(" ");
+    })
+    .join(" ");
+}
+
+function richFaq(question: string, blocks: FaqBlock[]): CategorySeoFaq {
+  return { question, answer: faqBlocksText(blocks), blocks };
 }
 
 export interface CategorySeo {
@@ -35,6 +64,123 @@ const HOW_OFIJAN_WORKS =
 
 const FREE_ANSWER =
   "Yes. You can start practising for free. A free account gives you a limited number of exams each day, and Premium unlocks unlimited exams, every study mode and detailed explanations.";
+
+/** NGAT FAQs, as written by the Ofijan team for /exams/gat. */
+const NGAT_FAQS: CategorySeoFaq[] = [
+  richFaq("What is the National Graduate Admission Test (NGAT), and what does it assess?", [
+    {
+      type: "p",
+      text: "The National Graduate Admission Test (NGAT) is an examination used in Ethiopia as part of the admission process for postgraduate studies, including Master's and PhD programmes. It is designed to assess candidates' general academic aptitude, reasoning abilities, and capacity to analyse and solve problems.",
+    },
+    { type: "p", text: "Preparation materials for the examination commonly cover three major areas:" },
+    {
+      type: "ul",
+      items: [
+        {
+          label: "Verbal Reasoning",
+          text: "Evaluates reading comprehension, vocabulary, sentence completion, interpretation of written information, and the ability to understand and analyse arguments.",
+        },
+        {
+          label: "Quantitative Reasoning",
+          text: "Assesses numerical skills, mathematical reasoning, interpretation of numerical data, and the application of mathematical concepts to solve problems.",
+        },
+        {
+          label: "Analytical Reasoning",
+          text: "Measures logical thinking, critical analysis, identification of patterns, evaluation of relationships, and the ability to draw conclusions from given information.",
+        },
+      ],
+    },
+    {
+      type: "p",
+      text: "Candidates should consult the latest official examination guidelines for the precise structure and requirements of their examination session.",
+    },
+  ]),
+  richFaq("What is the difference between GAT and NGAT?", [
+    {
+      type: "p",
+      text: "GAT stands for Graduate Admission Test, while NGAT stands for National Graduate Admission Test. Both terms relate to graduate admission aptitude testing in Ethiopia, but the examination's administration, scope, and requirements may depend on the applicable admission framework and examination session.",
+    },
+    {
+      type: "p",
+      text: "NGAT is the national examination administered under the Ministry of Education's graduate admission arrangements. Candidates should therefore follow the official NGAT announcements and registration instructions rather than relying exclusively on older GAT information.",
+    },
+  ]),
+  richFaq("How can I prepare effectively for the NGAT?", [
+    {
+      type: "p",
+      text: "Effective NGAT preparation requires consistent practice, a clear understanding of the examination topics, and the development of time-management skills.",
+    },
+    { type: "p", text: "Candidates are encouraged to follow a structured preparation approach:" },
+    {
+      type: "ol",
+      items: [
+        {
+          label: "Understand the examination areas",
+          text: "Become familiar with verbal, quantitative, and analytical reasoning and the question formats commonly associated with each area.",
+        },
+        {
+          label: "Strengthen fundamental concepts",
+          text: "Review relevant mathematical principles, vocabulary, reading comprehension, logical relationships, and problem-solving techniques.",
+        },
+        {
+          label: "Practise regularly",
+          text: "Solve practice questions from different topics to improve accuracy and familiarity with the examination format.",
+        },
+        {
+          label: "Use timed practice examinations",
+          text: "Complete simulated examinations under time constraints to develop speed, concentration, and effective time management.",
+        },
+        {
+          label: "Review performance",
+          text: "Examine incorrect answers, understand the reasoning behind correct solutions, and identify areas requiring additional study.",
+        },
+        {
+          label: "Maintain a consistent study schedule",
+          text: "Allocate sufficient preparation time to each examination area and monitor progress regularly.",
+        },
+      ],
+    },
+    {
+      type: "p",
+      text: "Ofijan supports this preparation process by providing examination-oriented practice resources and opportunities for students to assess their understanding.",
+    },
+  ]),
+  richFaq("Where can I register for the NGAT and access official examination results?", [
+    {
+      type: "p",
+      text: "Candidates should use the official NGAT registration portal provided by the Ethiopian Ministry of Education:",
+    },
+    {
+      type: "link",
+      label: "Official NGAT Portal",
+      href: "https://ngat.ethernet.edu.et/",
+      text: "https://ngat.ethernet.edu.et/",
+    },
+    {
+      type: "p",
+      text: "The portal provides official registration-related information and announcements. Candidates should regularly check it for registration availability, application requirements, examination schedules, examination-centre information, and result-related announcements.",
+    },
+    {
+      type: "p",
+      text: "Registration periods and examination arrangements may change between examination sessions. Therefore, candidates should rely on information published by the Ministry of Education and follow the instructions issued for their specific examination period.",
+    },
+  ]),
+  richFaq("Is NGAT preparation on Ofijan free?", [
+    {
+      type: "p",
+      text: "Ofijan provides online examination preparation resources intended to help students strengthen their knowledge, improve their reasoning abilities, and prepare more effectively for the National Graduate Admission Test.",
+    },
+    {
+      type: "p",
+      text: "The availability of free and premium resources depends on the current access arrangements for each preparation package. Students can visit the Ofijan website to explore available NGAT preparation materials, practise questions, and other learning resources.",
+    },
+    { type: "link", label: "Explore Ofijan", href: "/", text: "https://ofijan.com/" },
+    {
+      type: "p",
+      text: "Our objective is to make examination preparation more accessible, organised, and effective by providing students with useful learning and assessment resources.",
+    },
+  ]),
+];
 
 export const CATEGORY_SEO: Record<string, CategorySeo> = {
   "exit-exam": {
@@ -90,29 +236,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
       "Ofijan's NGAT practice covers verbal reasoning, quantitative reasoning and analytical thinking, with the correct answer for every question. Registration and results are handled on the Ministry's official NGAT portal.",
       HOW_OFIJAN_WORKS,
     ],
-    faqs: [
-      {
-        question: "What kind of questions are on the NGAT?",
-        answer:
-          "The NGAT tests general reasoning rather than one subject, with sections on verbal reasoning (reading, vocabulary and grammar), quantitative reasoning (arithmetic, algebra and data) and analytical or critical thinking.",
-      },
-      {
-        question: "Is NGAT the same as GAT?",
-        answer:
-          "Yes. In Ethiopia the Graduate Admission Test (GAT) is now run nationally by the Ministry of Education as the NGAT, so GAT and NGAT practice questions cover the same test.",
-      },
-      {
-        question: "How should I practise for the NGAT?",
-        answer:
-          "Start in study mode to learn the question types, then take full practice tests in timed test mode to build speed. Review your results to see which section needs more work.",
-      },
-      {
-        question: "Where do I register for the NGAT and see my result?",
-        answer:
-          "Registration, exam dates and results are published by the Ministry of Education on its official NGAT portal. Check dates there, since they change each round.",
-      },
-      { question: "Is NGAT practice on Ofijan free?", answer: FREE_ANSWER },
-    ],
+    faqs: NGAT_FAQS,
   },
   "grade-12": {
     slug: "grade-12",

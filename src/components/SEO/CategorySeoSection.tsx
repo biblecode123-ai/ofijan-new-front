@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, BookOpenCheck, Building2 } from "lucide-react";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
-import { categoryPath, type CategorySeo } from "@shared/lib/categorySeo";
+import { categoryPath, type CategorySeo, type FaqBlock } from "@shared/lib/categorySeo";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, groupByField } from "@shared/lib/exitExamDepartments";
 import JsonLd from "./JsonLd";
@@ -13,6 +13,55 @@ interface LinkItem {
   name: string;
   path: string;
   meta?: string;
+}
+
+function FaqAnswer({ blocks }: { blocks: FaqBlock[] }) {
+  return (
+    <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-soft">
+      {blocks.map((block, i) => {
+        if (block.type === "p") return <p key={i}>{block.text}</p>;
+        if (block.type === "link") {
+          const external = /^https?:\/\//.test(block.href);
+          return (
+            <p key={i}>
+              <strong className="font-semibold text-ink">{block.label}:</strong>{" "}
+              {external ? (
+                <a
+                  href={block.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="break-all font-medium text-primary underline underline-offset-2 hover:no-underline"
+                >
+                  {block.text}
+                </a>
+              ) : (
+                <Link
+                  href={block.href}
+                  className="break-all font-medium text-primary underline underline-offset-2 hover:no-underline"
+                >
+                  {block.text}
+                </Link>
+              )}
+            </p>
+          );
+        }
+        const ListTag = block.type === "ol" ? "ol" : "ul";
+        return (
+          <ListTag
+            key={i}
+            className={`space-y-2 pl-5 ${block.type === "ol" ? "list-decimal" : "list-disc"}`}
+          >
+            {block.items.map((item) => (
+              <li key={item.text.slice(0, 32)}>
+                {item.label && <strong className="font-semibold text-ink">{item.label}:</strong>}{" "}
+                {item.text}
+              </li>
+            ))}
+          </ListTag>
+        );
+      })}
+    </div>
+  );
 }
 
 function examTitle(exam: { exam_title?: string; name?: string; title?: string }): string {
@@ -131,7 +180,11 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
                       className="mt-0.5 h-4 w-4 shrink-0 text-primary transition-transform group-open:rotate-90"
                     />
                   </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">{faq.answer}</p>
+                  {faq.blocks ? (
+                    <FaqAnswer blocks={faq.blocks} />
+                  ) : (
+                    <p className="mt-3 text-sm leading-relaxed text-ink-soft">{faq.answer}</p>
+                  )}
                 </details>
               ))}
             </div>
