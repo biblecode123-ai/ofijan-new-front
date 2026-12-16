@@ -1,11 +1,14 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@shared/lib/seo";
 import { Suspense } from 'react';
 import UniversityListPage from '@apps/universities/pages/UniversityListPage';
 import StudentLayout from '@shared/components/StudentLayout';
 
-export const metadata = {
-  title: 'Universities | Ofijan',
-  description: 'Explore Ethiopian Universities before choosing where to study.',
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: "Ethiopian Universities",
+  description: "Explore Ethiopian universities: campuses, programmes, student life and reviews, to help you choose where to study.",
+  path: "/student/universities",
+});
 
 export default function UniversitiesRoute() {
   return (

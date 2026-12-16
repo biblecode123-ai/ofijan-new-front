@@ -22,8 +22,7 @@ import {
 import Link from "next/link";
 import ExamCard from "@shared/components/ExamCard";
 import BackToTop from "@shared/components/BackToTop";
-import Navbar from "@shared/components/Navbar";
-import Footer from "@shared/components/Footer";
+import { ShellAwareNavbar, ShellAwareFooter } from "@shared/components/ShellAwareChrome";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useDepartmentExams } from "@shared/hooks/useDepartmentExams";
 import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
@@ -93,8 +92,8 @@ function deptGradient(name: string): string {
 function DepartmentSkeleton() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16">
+      <ShellAwareNavbar />
+      <div className="flex-1">
         {/* Hero skeleton */}
         <div className="relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-gray-200 via-gray-100 to-gray-200 animate-pulse" />
@@ -163,8 +162,8 @@ function DepartmentSkeleton() {
 function NotFoundState() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16 flex items-center justify-center">
+      <ShellAwareNavbar />
+      <div className="flex-1 flex items-center justify-center">
         <div className="text-center px-4">
           <div className="w-24 h-24 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
             <Building2 className="w-12 h-12 text-gray-300" />
@@ -185,7 +184,7 @@ function NotFoundState() {
           </Link>
         </div>
       </div>
-      <Footer />
+      <ShellAwareFooter />
     </div>
   );
 }
@@ -329,7 +328,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
+      <ShellAwareNavbar />
       {/* Page transition: fades in after the loading skeleton on every
           department navigation (the content component is keyed by id and
           remounts, so this plays once per department). */}
@@ -343,7 +342,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
           .dept-page-enter { animation: none !important; }
         }
       `}</style>
-      <div className="flex-1 pt-16 dept-page-enter">
+      <div className="flex-1 dept-page-enter">
         {/* ── Hero Header ──────────────────────────────────────────── */}
         <div
           ref={heroRef}

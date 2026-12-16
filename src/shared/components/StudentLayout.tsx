@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Footer from '@shared/components/Footer';
 import Navbar from '@shared/components/Navbar';
+import { shellProvidesChrome } from '@shared/lib/shellChrome';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 
@@ -20,6 +21,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const pathname = usePathname();
   // Exam pages run in a focused chrome-less mode — no top navbar.
   const hideNavbar = pathname === '/student/exam' || pathname?.startsWith('/student/exam/') || false;
+  // Outside /student the site shell already draws the Navbar and Footer.
+  const ownChrome = !shellProvidesChrome(pathname);
+  const showNavbar = ownChrome && !hideNavbar;
   const isPremium = user?.is_premium || false;
   // Hide the site-wide upgrade promo while the student's department has not
   // reached the Premium question threshold (backend-enforced anyway).
@@ -27,9 +31,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      {!hideNavbar && <Navbar isLoggedIn={isLoggedIn} userRole={user?.role as 'student' | 'admin' | 'encoder'} />}
+      {showNavbar && <Navbar isLoggedIn={isLoggedIn} userRole={user?.role as 'student' | 'admin' | 'encoder'} />}
 
-      <main className={hideNavbar ? 'flex-1' : 'flex-1 pt-16'}>
+      <main className={showNavbar ? 'flex-1 pt-16' : 'flex-1'}>
         {children}
       </main>
 
@@ -62,7 +66,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
         </div>
       )}
 
-      <Footer />
+      {ownChrome && <Footer />}
     </div>
   );
 }

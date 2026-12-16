@@ -1,14 +1,31 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@shared/lib/seo";
 import { Suspense } from 'react';
 import UniversityDetailPage from '@apps/universities/pages/UniversityDetailPage';
 import StudentLayout from '@shared/components/StudentLayout';
 
-export const metadata = {
-  title: 'University | Ofijan',
-  description: 'University details, reviews, and information.',
-};
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+/** "addis-ababa-university" -> "Addis Ababa University" (title only; data loads client-side). */
+function nameFromSlug(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const name = nameFromSlug(slug);
+  return buildPageMetadata({
+    title: `${name}: Campuses, Programmes and Reviews`,
+    description: `${name} on Ofijan: campuses, programmes, student life, statistics and student reviews.`,
+    path: `/student/universities/${slug}`,
+  });
 }
 
 export default async function UniversityDetailRoute({ params }: PageProps) {

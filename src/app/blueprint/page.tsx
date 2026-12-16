@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@shared/lib/seo";
 import BlueprintPage from "@shared/pages/BlueprintPage";
 
-export const metadata = {
-  title: "Department Exam Blueprints | Ofijan",
-  description:
-    "Browse the official exam roadmap for every department — the courses, chapters, and topics that make up each exam blueprint, with question weights, expected item counts, and published academic year.",
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: "Department Exam Blueprints",
+  description: "See the courses, chapters and topics each department's exam covers, with question weights and expected item counts, to plan your exit exam study.",
+  path: "/blueprint",
+});
 
 export default function Blueprint() {
   return <BlueprintPage />;

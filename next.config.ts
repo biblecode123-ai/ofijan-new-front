@@ -28,10 +28,10 @@ const nextConfig: NextConfig = {
     { source: "/home", destination: "/", permanent: true },
 
     // SEO Preservation - Exam Categories
-    { source: "/CoC", destination: "/exams/coc", permanent: true },
+    { source: "/CoC", destination: "/exams", permanent: true },
     { source: "/Grade12", destination: "/exams/grade-12", permanent: true },
-    { source: "/Grade8", destination: "/exams/grade-8", permanent: true },
-    { source: "/Grade6", destination: "/exams/grade-6", permanent: true },
+    { source: "/Grade8", destination: "/exams", permanent: true },
+    { source: "/Grade6", destination: "/exams", permanent: true },
     { source: "/ngat", destination: "/exams/gat", permanent: true },
     { source: "/ExitExam", destination: "/exams/exit-exam", permanent: true },
     { source: "/Exit_Exam", destination: "/", permanent: true },

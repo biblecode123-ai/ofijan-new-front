@@ -1,6 +1,16 @@
 import HomePage from "@apps/home/pages/HomePage";
 import HeroBanner from "@apps/home/components/HeroBanner";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@shared/lib/seo";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+  description:
+    "Practise Ethiopian university exit exams, GAT, Grade 12 national exams and job exams with real past questions, answers, explanations and timed mock tests on Ofijan.",
+  path: "/",
+  absoluteTitle: true,
+});
 
 export const revalidate = 60;
 

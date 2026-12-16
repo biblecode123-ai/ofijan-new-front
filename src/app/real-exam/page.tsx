@@ -1,16 +1,26 @@
-import { Suspense } from 'react';
-import CategoryExamsPage from '@apps/exams/pages/CategoryExamsPage';
-import Loader from '@shared/components/Loader';
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
+import CategorySeoSection from "@/components/SEO/CategorySeoSection";
+import Loader from "@shared/components/Loader";
+import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
+import { buildPageMetadata } from "@shared/lib/seo";
 
-export const metadata = {
-  title: 'Real Exam | Ofijan',
-  description: 'Practice real exam questions and authentic assessments on Ofijan.',
-};
+const seo = getCategorySeo("real-exam");
+
+export const metadata: Metadata = buildPageMetadata({
+  title: seo.title,
+  description: seo.description,
+  path: categoryPath(seo),
+});
 
 export default function RealExamPage() {
   return (
-    <Suspense fallback={<Loader />}>
-      <CategoryExamsPage slug="real-exam" />
-    </Suspense>
+    <>
+      <Suspense fallback={<Loader />}>
+        <CategoryExamsPage slug="real-exam" />
+      </Suspense>
+      <CategorySeoSection seo={seo} />
+    </>
   );
 }
