@@ -9,6 +9,7 @@ import {
   ArrowRight, ShieldCheck, HelpCircle, Loader2, Gauge, Compass
 } from 'lucide-react';
 import MathText from '@shared/components/MathText';
+import ReviewQuestionContext from '@shared/components/ReviewQuestionContext';
 import { passMarkLabel, resolvePassMark } from '@shared/lib/passMark';
 import {
   calculateOutcome,
@@ -226,6 +227,9 @@ export default function DiagnosticDashboard({
         historicalCorrectRate: typeof historicalRate === 'number' ? historicalRate : null,
         courseName: q.academic_alignment?.course_name || q.course || null,
         topicName: q.academic_alignment?.topic_name || q.topic || null,
+        places: Array.isArray(q.places) ? q.places : undefined,
+        relatedNotes: Array.isArray(q.related_notes) ? q.related_notes : undefined,
+        versionChanged: Boolean(q.version?.changed_since_answered),
         options,
       };
     });
@@ -670,10 +674,10 @@ export default function DiagnosticDashboard({
             {recommendations.weakModules.length > 0 && (
               <div className="no-print flex-shrink-0">
                 <Link
-                  href={`/study-materials`}
+                  href={`/short-notes`}
                   className="inline-flex items-center gap-1 px-4 py-2 bg-white border border-purple-200 text-[#594fb6] text-xs font-bold rounded-xl hover:bg-purple-50 transition shadow-sm"
                 >
-                  Review Study Materials <ArrowRight className="w-3.5 h-3.5" />
+                  Review Short Notes <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             )}
@@ -973,6 +977,13 @@ export default function DiagnosticDashboard({
                         )}
                       </div>
                     </div>
+
+                    <ReviewQuestionContext
+                      places={q.places}
+                      notes={q.relatedNotes}
+                      versionChanged={q.versionChanged}
+                      compact
+                    />
                   </div>
                 );
               })}

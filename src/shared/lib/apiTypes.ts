@@ -1311,6 +1311,28 @@ export interface QuizEngineReviewOption {
 }
 
 /** Per-question entry in the result review block. */
+/** One curriculum place of a reviewed question (main one first). */
+export interface ReviewPlace {
+  role: "primary" | "secondary";
+  course_id: number | null;
+  course_name: string | null;
+  chapter_id: number | null;
+  chapter_name: string | null;
+  topic_id: number | null;
+  topic_name: string | null;
+  sub_topic_id: number | null;
+  sub_topic_name: string | null;
+  label: string;
+}
+
+/** A published short note that covers one of a question's places. */
+export interface ReviewNote {
+  id: number;
+  title: string;
+  description: string | null;
+  match_level: "subtopic" | "topic" | "chapter" | "course";
+}
+
 export interface QuizEngineReviewQuestion {
   question_id: number;
   position: number;
@@ -1318,9 +1340,15 @@ export interface QuizEngineReviewQuestion {
   question_type: string;
   answered: boolean;
   is_correct: boolean;
+  /** correct / incorrect / unanswered, kept apart by the server. */
+  answer_status?: "correct" | "incorrect" | "unanswered";
   selected_option_id: number | null;
   explanation: string | null;
   options: QuizEngineReviewOption[];
+  /** Set when the question was edited after this attempt; the text above is the version answered. */
+  version?: { revision_number: number; changed_since_answered: boolean } | null;
+  places?: ReviewPlace[];
+  related_notes?: ReviewNote[];
 }
 
 /** Final result payload (POST/GET .../submit + .../result). */

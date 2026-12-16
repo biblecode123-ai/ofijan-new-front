@@ -10,7 +10,7 @@ import {
   isNavLinkActive,
 } from "./navLinks.ts";
 
-test("Premium navbar keeps every link it had before", () => {
+test("Premium navbar keeps every link it had before, plus My Learning", () => {
   const paths = [...PREMIUM_PRIMARY_LINKS, ...PREMIUM_STUDY_GROUP.links].map((l) => l.path).sort();
   assert.deepEqual(
     paths,
@@ -21,6 +21,7 @@ test("Premium navbar keeps every link it had before", () => {
       "/quizzes",
       "/short-notes",
       "/student/blueprint",
+      "/student/learning",
       "/student/performance",
       "/student/study-plan",
     ].sort(),

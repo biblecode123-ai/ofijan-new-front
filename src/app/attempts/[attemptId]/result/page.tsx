@@ -216,7 +216,7 @@ export default function AttemptResultPage() {
                     </div>
                   </div>
                   <Link
-                    href={`/study-materials/${note.id}`}
+                    href={`/short-notes/${note.id}`}
                     className="px-4 py-2 bg-white border border-gray-200 text-primary text-sm font-bold rounded-lg hover:border-primary/40 transition-all"
                   >
                     Read
