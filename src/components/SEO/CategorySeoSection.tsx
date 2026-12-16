@@ -75,7 +75,18 @@ function examTitle(exam: { exam_title?: string; name?: string; title?: string })
  * adds no new backend endpoints; if the backend is unreachable it still renders
  * the copy and FAQs.
  */
-export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) {
+export default async function CategorySeoSection({
+  seo,
+  hub = false,
+}: {
+  seo: CategorySeo;
+  /**
+   * The page above already shows the breadcrumb, the title and the linked
+   * department list (the redesigned exit exam hub), so leave those out here
+   * and keep the copy, FAQs and structured data.
+   */
+  hub?: boolean;
+}) {
   const ids = new Set(seo.categoryIds.map(String));
   const path = categoryPath(seo);
 
@@ -139,6 +150,7 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
     >
       <JsonLd data={structuredData} />
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        {!hub && (
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-soft">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
@@ -152,6 +164,7 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
             <li aria-current="page" className="font-medium text-ink">{seo.name}</li>
           </ol>
         </nav>
+        )}
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div>
@@ -159,7 +172,7 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
               id="category-about-heading"
               className="font-display text-2xl font-bold text-ink sm:text-3xl"
             >
-              {seo.title}
+              {hub ? `About the ${seo.name.toLowerCase()}` : seo.title}
             </h2>
             {seo.intro.map((p) => (
               <p key={p.slice(0, 32)} className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -191,7 +204,7 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
           </div>
         </div>
 
-        {listed.length > 0 && (
+        {!hub && listed.length > 0 && (
           <div className="mt-12">
             <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
               {departments.length > 0 ? (
