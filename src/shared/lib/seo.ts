@@ -3,20 +3,18 @@ import type { Metadata } from "next";
 /**
  * One place for page-level SEO: canonical URLs, Open Graph/Twitter cards and
  * robots directives. The root layout only sets site-wide defaults; every
- * indexable page builds its own metadata here so it gets its own canonical
- * (a site-wide canonical would tell Google every page is the homepage).
+ * indexable page builds its own canonical.
  */
-
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com").replace(/\/+$/, "");
 export const SITE_NAME = "Ofijan";
 export const DEFAULT_OG_IMAGE = "/images/olml.png";
 
-/** Official profiles, kept identical to the links shown in the site footer. */
+/** Official profiles. Keep these aligned with the public social accounts. */
 export const SOCIAL_PROFILES = [
   "https://web.facebook.com/ofijanexitexams",
   "https://youtube.com/@OfijanExams",
   "https://t.me/ofijanexams",
-  "https://www.tiktok.com/@ofijan.com",
+  "https://www.tiktok.com/@ofijan_exams",
 ];
 
 /** Absolute URL for a site path ("/exams" -> "https://ofijan.com/exams"). */
@@ -27,17 +25,13 @@ export function absoluteUrl(path = "/"): string {
 }
 
 export interface PageSeo {
-  /** Page title without the brand; the root template appends "| Ofijan". */
   title: string;
   description: string;
-  /** Site path of the page, used for the canonical and og:url. */
   path: string;
-  /** Keep the page out of search results (it may still pass link equity). */
   noIndex?: boolean;
   image?: string;
   type?: "website" | "article";
   keywords?: string[];
-  /** Use the title as-is (no "| Ofijan" template), e.g. for the homepage. */
   absoluteTitle?: boolean;
 }
 
@@ -68,7 +62,7 @@ export function buildPageMetadata({
       title: socialTitle,
       description,
       siteName: SITE_NAME,
-      locale: "en_US",
+      locale: "en_ET",
       images: [{ url: image, width: 1200, height: 630, alt: socialTitle }],
     },
     twitter: {
