@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/past-papers', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
@@ -143,6 +144,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
+    // 4. Exit exam past papers: one page per department and per paper. Both
+    // lists are skipped quietly when the past-papers API is not available.
+    const ppDepts = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers/departments`))?.data;
+    if (Array.isArray(ppDepts)) {
+      for (const d of ppDepts) {
+        if (d?.department_id == null || !d?.department_slug) continue;
+        sitemapEntries.push({
+          url: `${baseUrl}/past-papers/department/${d.department_id}-${d.department_slug}`,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        });
+      }
+    }
+    const ppSets = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers`))?.data;
+    if (Array.isArray(ppSets)) {
+      for (const set of ppSets) {
+        if (!set?.slug) continue;
+        sitemapEntries.push({
+          url: `${baseUrl}/past-papers/${set.slug}`,
+          ...(set.updated_at ? { lastModified: new Date(set.updated_at) } : {}),
+          changeFrequency: 'monthly',
+          priority: 0.8,
+        });
+      }
+    }
   } catch {
     // If dynamic fetching encounters any failure, continue with static entries
   }

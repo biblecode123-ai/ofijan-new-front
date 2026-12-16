@@ -253,9 +253,15 @@ export default function SubscriptionPage() {
     setPaymentsLoading(true);
     try {
         const res = await paymentApi.verifyChapa(txRef);
-        if (res.success) {
-            toast.success("Payment verified successfully!");
+        // A successful request is not a successful payment: only the verified
+        // Chapa status unlocks Premium, everything else is pending/failed.
+        const status = String(res?.data?.status ?? "").toLowerCase();
+        if (res.success && status === "success") {
+            toast.success("Payment verified — Premium is now active.");
             await refreshUser();
+            setStatusRefresh((n) => n + 1);
+        } else if (res.success) {
+            toast.info(res.message || "Chapa hasn't confirmed this payment yet. Check again in a moment.");
             setStatusRefresh((n) => n + 1);
         } else {
             toast.error(res.message || "Payment verification failed");
@@ -436,6 +442,9 @@ export default function SubscriptionPage() {
         payment_accounts: Array.isArray(data.payment_accounts) ? data.payment_accounts : [],
         instructions:
           typeof data.instructions === "object" ? data.instructions : data.instructions ?? null,
+        // Backend only sends this once a Chapa secret key is configured; when
+        // it is absent the secure checkout must stay hidden.
+        chapa_enabled: data.chapa_enabled === true,
       });
       setStep("instructions");
     } catch (e: any) {
@@ -455,6 +464,10 @@ export default function SubscriptionPage() {
         const res = await paymentApi.initiateChapa(selectedPlan.id);
         if (res.success && res.data.checkout_url) {
             window.location.href = res.data.checkout_url;
+        } else if (res.data?.requires_verification && res.data?.tx_ref) {
+            // The previous checkout's outcome is unknown — confirm it rather
+            // than starting a second charge.
+            window.location.href = `/payment/result?tx_ref=${encodeURIComponent(res.data.tx_ref)}`;
         } else {
             toast.error(res.message || "Failed to initiate Chapa payment");
         }

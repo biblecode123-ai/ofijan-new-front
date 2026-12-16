@@ -6,8 +6,11 @@ import { Plan } from "@/shared/lib/apiTypes";
 
 export type PaymentMethodType = "manual" | "chapa";
 
-// Global feature flag: set to false while Chapa gateway undergoes maintenance in production
-export const CHAPA_PAYMENT_ENABLED = false;
+// Global feature flag. Chapa checkout is live by default; set
+// NEXT_PUBLIC_CHAPA_PAYMENT_ENABLED=false to fall back to manual payment only
+// (e.g. while the gateway is under maintenance).
+export const CHAPA_PAYMENT_ENABLED =
+  process.env.NEXT_PUBLIC_CHAPA_PAYMENT_ENABLED !== "false";
 
 interface PaymentMethodSelectorProps {
   onSelectMethod: (method: PaymentMethodType) => void;

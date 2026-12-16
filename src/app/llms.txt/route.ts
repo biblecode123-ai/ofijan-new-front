@@ -1,6 +1,7 @@
 import { SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 import { getExitExamIndex } from "@shared/lib/exitExamServer";
 import { groupByField } from "@shared/lib/exitExamDepartments";
+import { departmentPath, fetchPastPaperDepartments, fetchPastPaperSets } from "@apps/past-papers/api";
 
 /** Rebuilt hourly so new exit exam departments appear without a deploy. */
 export const revalidate = 3600;
@@ -16,6 +17,35 @@ export async function GET() {
     .map((g) => `### ${g.field}\n\n${g.departments.map((d) => `- [${d.name} exit exam](${SITE_URL}${d.path})`).join("\n")}`)
     .join("\n\n");
 
+  // Past papers come from their own API; the section is left out when it
+  // returns nothing, so the file never lists pages that have no content.
+  const [ppDepartments, ppSets] = await Promise.all([fetchPastPaperDepartments(), fetchPastPaperSets()]);
+  const pastPaperDepartments = (ppDepartments ?? []).filter((d) => d.questions > 0);
+  const pastPaperSets = (ppSets ?? []).filter((s) => s.question_count > 0);
+  const pastPapers = pastPaperDepartments.length
+    ? [
+        "## Exit exam past papers",
+        "",
+        `- [All departments](${SITE_URL}/past-papers): Exit exam past paper questions, organised by department.`,
+        ...pastPaperDepartments.map(
+          (d) =>
+            `- [${d.department_name} exit exam past papers](${SITE_URL}${departmentPath(d)}): ${d.questions} questions, ${d.free_questions} free to view`,
+        ),
+        ...(pastPaperSets.length
+          ? [
+              "",
+              "### Papers",
+              "",
+              ...pastPaperSets.map(
+                (s) => `- [${s.title}](${SITE_URL}/past-papers/${s.slug}): ${s.question_count} questions, ${s.free_count} free to view`,
+              ),
+            ]
+          : []),
+        "",
+        "",
+      ].join("\n")
+    : "";
+
   const body = `# Ofijan
 
 > Ofijan (ofijan.com) is an Ethiopian online exam preparation platform for two national exams: the university exit exam, practised by department, and the National Graduate Admission Test (NGAT, also called GAT). Students practise past and model questions with answers, explanations and timed mock exams.
@@ -27,7 +57,7 @@ Ofijan provides study and timed-test experiences where supported by the selected
 - [Ethiopian University Exit Exam](${SITE_URL}/exams/exit-exam): Department-based past and model exam practice, with links to department pages and exam blueprints.
 - [Graduate Admission Test (GAT/NGAT)](${SITE_URL}/exams/gat): Practice for verbal, quantitative and analytical reasoning question types.
 
-${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}## Study tools
+${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${pastPapers}## Study tools
 
 - [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
 - [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
