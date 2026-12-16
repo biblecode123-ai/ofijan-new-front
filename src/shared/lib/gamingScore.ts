@@ -1,11 +1,14 @@
 /**
- * Client-side scoring for gaming mode (quizzes run there). Pure functions so
- * they can be unit-tested under node:test.
+ * Scoring for gaming mode (quizzes run there). Pure functions so they can be
+ * unit-tested under node:test.
  *
- * The questions payload often carries no answer key; then the verdict is
- * 'unknown' and the UI must say "Answer recorded", never "Wrong!".
+ * The questions payload carries no answer key, so the verdict comes from the
+ * server's practice check (POST /questions/{id}/submit-answer), which returns
+ * the correct answer as text ("B - Option text", the option text, or the
+ * question's stored answer). When that check fails, is rate limited or its
+ * key matches no option, the verdict is 'unknown' and the UI says "Answer
+ * recorded", never "Wrong!".
  */
-import { parseCorrectAnswerIndex } from './answerKey.ts';
 
 export type GamingVerdict = 'correct' | 'wrong' | 'unknown';
 
@@ -16,19 +19,73 @@ export interface GamingPoints {
   totalPoints: number;
 }
 
-const norm = (s: unknown) => String(s ?? '').trim().toLowerCase();
+/** What the practice check told us, normalised. */
+export interface ServerAnswerCheck {
+  /** The correct answer as the server wrote it, or null when it gave none. */
+  correctAnswer: string | null;
+  /** A real explanation (not the "currently unavailable" placeholder), or null. */
+  explanation: string | null;
+}
 
-/** Grade an answer (option text) against the question's answer key, if any. */
-export function gradeGamingAnswer(
+const norm = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * Read the practice-check response: `{ success, data: { question_id,
+ * correct_answer, explanation, source } }` (the error fallback uses
+ * `correctAnswer: null` and `source: 'error'`).
+ */
+export function parseServerAnswerCheck(res: unknown): ServerAnswerCheck {
+  const body = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
+  const data = body.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : body;
+  const rawKey = data.correct_answer ?? data.correctAnswer;
+  const key = typeof rawKey === 'string' && rawKey.trim() && norm(rawKey) !== 'not specified' ? rawKey.trim() : null;
+  const source = String(data.source ?? '');
+  const rawExplanation = typeof data.explanation === 'string' ? data.explanation.trim() : '';
+  const explanation = rawExplanation && (source === 'database' || source === 'ai_generated') ? rawExplanation : null;
+  return { correctAnswer: key, explanation };
+}
+
+/**
+ * Index of the option the server's key names, or -1 when it can't be told
+ * for sure. Accepts the option's text, the backend's "B - text" / "B. text"
+ * form (the text must then match an option — a label alone is not trusted
+ * when text is given), or a bare letter.
+ */
+export function serverKeyIndex(correctAnswer: string | null | undefined, options: string[]): number {
+  if (!correctAnswer) return -1;
+  const key = norm(correctAnswer);
+  if (!key) return -1;
+  const byText = (t: string) => options.findIndex((o) => norm(o) === t);
+  const whole = byText(key);
+  if (whole >= 0) return whole;
+  const labelled = key.match(/^\(?([a-j])\)?\s*[.):-]\s*(.+)$/);
+  if (labelled) return byText(labelled[2].trim());
+  const bare = key.match(/^\(?([a-j])\)?$/);
+  if (bare) {
+    const i = 'abcdefghij'.indexOf(bare[1]);
+    return i < options.length ? i : -1;
+  }
+  return -1;
+}
+
+/** Verdict for the student's answer (option text) against the server's key. */
+export function gradeAgainstServerKey(
   userAnswer: string | null | undefined,
   options: string[],
-  correctAnswer: unknown,
+  correctAnswer: string | null | undefined,
 ): GamingVerdict {
-  const correctIndex = parseCorrectAnswerIndex(correctAnswer, options);
+  const correctIndex = serverKeyIndex(correctAnswer, options);
   if (correctIndex < 0) return 'unknown';
-  if (userAnswer === undefined || userAnswer === null || userAnswer === '') return 'wrong';
+  if (userAnswer === undefined || userAnswer === null || userAnswer === '') return 'unknown';
   const userIndex = options.findIndex((o) => norm(o) === norm(userAnswer));
+  if (userIndex < 0) return 'unknown';
   return userIndex === correctIndex ? 'correct' : 'wrong';
+}
+
+/** The correct option's text for display (drops the "B - " label). */
+export function correctOptionText(correctAnswer: string | null | undefined, options: string[]): string | null {
+  const i = serverKeyIndex(correctAnswer, options);
+  return i >= 0 ? options[i] : null;
 }
 
 /** The time bonus applies while more than 80% of the attempt's time is left. */

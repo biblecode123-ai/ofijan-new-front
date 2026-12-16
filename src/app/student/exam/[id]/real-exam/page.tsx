@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -20,7 +20,9 @@ import {
   resolveExamDeadline,
   restoreAnswers,
 } from '@shared/lib/examAutosave';
-import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
+import { toSyncAnswers } from '@shared/lib/answerSync';
+import AnswerSyncStatus from '@apps/exams/components/AnswerSyncStatus';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
 import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 import LazyMathText from '@apps/exams/components/LazyMathText';
@@ -200,6 +202,15 @@ const RealExamMode: React.FC = () => {
     attempt ? { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id } : null,
     { answers, currentIndex: currentQuestionIndex, deadline },
   );
+
+  // Also save the answers to the server while the student works (the
+  // device copy above stays the fallback; the submit below still sends all).
+  const syncAnswers = useMemo(() => toSyncAnswers(questions, answers), [questions, answers]);
+  const syncStatus = useServerAnswerSync({
+    attemptId: attempt?.id,
+    answers: syncAnswers,
+    enabled: autosaveReady && examStarted && !completed && !submitting && !!attempt && userId !== null,
+  });
 
   // Time-up auto-submit goes through a ref inside the hook, so it always
   // submits the LATEST answers.
@@ -620,8 +631,11 @@ const RealExamMode: React.FC = () => {
               </nav>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-gray-500 text-sm">
-                  No going back in real exam mode · {answeredCount} of {questions.length} answered
+                <div>
+                  <div className="text-gray-500 text-sm">
+                    No going back in real exam mode · {answeredCount} of {questions.length} answered
+                  </div>
+                  <AnswerSyncStatus status={syncStatus} className="mt-1" />
                 </div>
 
                 <div className="flex flex-wrap gap-2">

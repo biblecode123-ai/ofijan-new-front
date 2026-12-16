@@ -19,6 +19,11 @@ export const PRICING_FAQ_ITEMS = [
       "Yes! Your Premium subscription is billed yearly. You can cancel at any time, and you'll continue to have access until your current billing period ends.",
   },
   {
+    question: "Can I get a refund?",
+    answer:
+      "No. Premium payments are not refundable, so please check the plan before you pay.",
+  },
+  {
     question: "How much does Premium cost?",
     answer:
       "The Premium price is shown on the plan card above, in Ethiopian birr, together with how long the plan lasts.",

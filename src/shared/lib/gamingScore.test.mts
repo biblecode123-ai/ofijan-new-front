@@ -1,21 +1,54 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeGamingAnswer, scoreGamingAnswer, timeBonusActive } from "./gamingScore.ts";
+import {
+  correctOptionText,
+  gradeAgainstServerKey,
+  parseServerAnswerCheck,
+  scoreGamingAnswer,
+  timeBonusActive,
+} from "./gamingScore.ts";
 
 const options = ["Paris", "London", "Rome", "Berlin"];
 
-test("grades against text, letter or index answer keys", () => {
-  assert.equal(gradeGamingAnswer("Paris", options, "Paris"), "correct");
-  assert.equal(gradeGamingAnswer("Paris", options, "A"), "correct");
-  assert.equal(gradeGamingAnswer("Rome", options, "C. Rome"), "correct");
-  assert.equal(gradeGamingAnswer("London", options, "A"), "wrong");
-  assert.equal(gradeGamingAnswer("true", ["true", "false"], "True"), "correct");
+test("grades against the server's key: option text, 'B - text' or a bare letter", () => {
+  assert.equal(gradeAgainstServerKey("Paris", options, "Paris"), "correct");
+  assert.equal(gradeAgainstServerKey("Paris", options, "A - Paris"), "correct");
+  assert.equal(gradeAgainstServerKey("Rome", options, "C. Rome"), "correct");
+  assert.equal(gradeAgainstServerKey("London", options, "A - Paris"), "wrong");
+  assert.equal(gradeAgainstServerKey("London", options, "A"), "wrong");
+  assert.equal(gradeAgainstServerKey("true", ["true", "false"], "True"), "correct");
+  // The label is not trusted when its text names no option.
+  assert.equal(gradeAgainstServerKey("Paris", options, "A - Madrid"), "unknown");
+  assert.equal(correctOptionText("B - London", options), "London");
 });
 
-test("a missing answer key is 'unknown', never 'wrong'", () => {
-  assert.equal(gradeGamingAnswer("Paris", options, undefined), "unknown");
-  assert.equal(gradeGamingAnswer("Paris", options, ""), "unknown");
-  assert.equal(gradeGamingAnswer("Paris", options, "not an option"), "unknown");
+test("no usable key from the server is 'unknown', never 'wrong'", () => {
+  assert.equal(gradeAgainstServerKey("Paris", options, null), "unknown");
+  assert.equal(gradeAgainstServerKey("Paris", options, ""), "unknown");
+  assert.equal(gradeAgainstServerKey("Paris", options, "not an option"), "unknown");
+  assert.equal(gradeAgainstServerKey("Paris", options, "Z"), "unknown");
+});
+
+test("reads the practice-check response and drops placeholder explanations", () => {
+  assert.deepEqual(
+    parseServerAnswerCheck({
+      success: true,
+      data: { question_id: 5, correct_answer: "B - London", explanation: "Because.", source: "database" },
+    }),
+    { correctAnswer: "B - London", explanation: "Because." },
+  );
+  assert.deepEqual(
+    parseServerAnswerCheck({
+      success: true,
+      data: { questionId: 5, correctAnswer: null, explanation: "Explanation is currently unavailable.", source: "error" },
+    }),
+    { correctAnswer: null, explanation: null },
+  );
+  assert.deepEqual(
+    parseServerAnswerCheck({ data: { correct_answer: "Not specified", explanation: "x", source: "fallback" } }),
+    { correctAnswer: null, explanation: null },
+  );
+  assert.deepEqual(parseServerAnswerCheck(undefined), { correctAnswer: null, explanation: null });
 });
 
 test("wrong and unknown answers earn no points", () => {

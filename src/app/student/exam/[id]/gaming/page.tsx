@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import { Gamepad2, Trophy, Zap, Target, Star, Timer } from 'lucide-react';
@@ -17,15 +17,33 @@ import {
   resolveExamDeadline,
   restoreAnswers,
 } from '@shared/lib/examAutosave';
-import { gradeGamingAnswer, scoreGamingAnswer, timeBonusActive, type GamingPoints, type GamingVerdict } from '@shared/lib/gamingScore';
-import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import {
+  correctOptionText,
+  gradeAgainstServerKey,
+  parseServerAnswerCheck,
+  scoreGamingAnswer,
+  timeBonusActive,
+  type GamingPoints,
+  type GamingVerdict,
+} from '@shared/lib/gamingScore';
+import { toSyncAnswers } from '@shared/lib/answerSync';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
+import AnswerSyncStatus from '@apps/exams/components/AnswerSyncStatus';
 import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 import LazyMathText from '@apps/exams/components/LazyMathText';
 
 const AUTOSAVE_MODE = 'gaming';
 
 /** The verdict + points recorded for one answered question. */
-type ScoredAnswer = GamingPoints & { verdict: GamingVerdict };
+type ScoredAnswer = GamingPoints & {
+  verdict: GamingVerdict;
+  /** The correct option's text from the server's check (when it gave one). */
+  correctAnswer?: string | null;
+  explanation?: string | null;
+};
+
+/** Give up on the server's verdict after this long and say "Answer recorded". */
+const CHECK_TIMEOUT_MS = 10_000;
 
 const optionsFor = (q: { type: string; options?: string[] }): string[] =>
   q.type === 'true_false' ? ['true', 'false'] : (q.options ?? []);
@@ -124,6 +142,9 @@ const GamingMode: React.FC = () => {
   const [completed, setCompleted] = useState(false);
   const [completing, setCompleting] = useState(false);
   const completingRef = useRef(false);
+  /** Waiting for the server's verdict on the current answer. */
+  const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { user, isLoading: authLoading } = useAuth();
   const userId = user?.id ?? null;
@@ -273,6 +294,18 @@ const GamingMode: React.FC = () => {
     },
   );
 
+  // Save each locked-in answer to the server while the game runs (the device
+  // copy above stays the fallback; the final submit still sends all).
+  const syncAnswers = useMemo(
+    () => toSyncAnswers(questions.filter((q) => scored[q.id]), answers),
+    [questions, scored, answers],
+  );
+  const syncStatus = useServerAnswerSync({
+    attemptId: attempt?.id,
+    answers: syncAnswers,
+    enabled: autosaveReady && !completed && !completing && !!attempt && userId !== null,
+  });
+
   // Time-up auto-submit goes through a ref inside the hook, so it always
   // submits the LATEST answers.
   const secondsLeft = useDeadlineCountdown(deadline, autosaveReady && !completed, () => {
@@ -291,21 +324,52 @@ const GamingMode: React.FC = () => {
     : undefined;
   const showResult = !!currentResult;
 
-  const handleSubmitAnswer = () => {
+  const handleSubmitAnswer = async () => {
     const currentQuestion = questions[currentQuestionIndex];
-    if (!currentQuestion || scored[currentQuestion.id]) return;
+    if (!currentQuestion || scored[currentQuestion.id] || checkingRef.current) return;
+    const answer = answers[currentQuestion.id];
+    if (!answer) return;
+    checkingRef.current = true;
+    setChecking(true);
 
-    // Only a correct answer earns points; with no answer key the verdict is
-    // 'unknown' (shown as "Answer recorded", never "Wrong!").
-    const verdict = gradeGamingAnswer(answers[currentQuestion.id], optionsFor(currentQuestion), currentQuestion.correct_answer);
+    // Capture the clock and streak at the moment the answer is locked in.
+    const secondsRemaining = secondsLeft ?? 0;
+    const streakBefore = gameState.streak;
+    const options = optionsFor(currentQuestion);
+
+    // The verdict comes from the server's practice check — the questions
+    // payload has no answer key. Any failure (offline, rate limit, timeout,
+    // blocked) leaves it 'unknown': "Answer recorded", never a fake "Wrong!".
+    let verdict: GamingVerdict = 'unknown';
+    let correctAnswer: string | null = null;
+    let explanation: string | null = null;
+    if (userId !== null) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+      try {
+        const res = await apiClient.student.checkPracticeAnswer(currentQuestion.id, answer, { signal: controller.signal });
+        const check = parseServerAnswerCheck(res);
+        verdict = gradeAgainstServerKey(answer, options, check.correctAnswer);
+        if (verdict !== 'unknown') {
+          correctAnswer = correctOptionText(check.correctAnswer, options);
+          explanation = check.explanation;
+        }
+      } catch {
+        verdict = 'unknown';
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Only a correct verdict earns points.
     const points = scoreGamingAnswer({
       verdict,
       points: currentQuestion.points,
-      streak: gameState.streak,
-      secondsRemaining: secondsLeft ?? 0,
+      streak: streakBefore,
+      secondsRemaining,
       totalSeconds,
     });
-    setScored(prev => ({ ...prev, [currentQuestion.id]: { verdict, ...points } }));
+    setScored(prev => ({ ...prev, [currentQuestion.id]: { verdict, ...points, correctAnswer, explanation } }));
 
     setGameState(prev => {
       const newStreak = verdict === 'correct' ? prev.streak + 1 : verdict === 'wrong' ? 0 : prev.streak;
@@ -320,6 +384,8 @@ const GamingMode: React.FC = () => {
         timeBonus: prev.timeBonus + points.timeBonus
       };
     });
+    checkingRef.current = false;
+    setChecking(false);
   };
 
   const handleNextQuestion = () => {
@@ -505,6 +571,7 @@ const GamingMode: React.FC = () => {
             <span>Question {currentQuestionIndex + 1} of {realTotalQuestions}</span>
             <span>{Math.round(progress)}% Complete</span>
           </div>
+          <AnswerSyncStatus status={syncStatus} tone="dark" className="mt-2" />
         </div>
 
         {/* Question */}
@@ -540,7 +607,7 @@ const GamingMode: React.FC = () => {
                       answers[currentQuestion.id] === option.toString()
                         ? 'border-purple-500 bg-purple-50'
                         : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                    } ${showResult ? 'pointer-events-none' : ''}`}
+                    } ${showResult || checking ? 'pointer-events-none' : ''}`}
                   >
                     <input
                       type="radio"
@@ -549,7 +616,7 @@ const GamingMode: React.FC = () => {
                       checked={answers[currentQuestion.id] === option.toString()}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="mr-3"
-                      disabled={showResult}
+                      disabled={showResult || checking}
                     />
                     <LazyMathText className="text-gray-900 font-medium">{option}</LazyMathText>
                     {showResult && answers[currentQuestion.id] === option.toString() && currentResult?.verdict !== 'unknown' && (
@@ -575,7 +642,7 @@ const GamingMode: React.FC = () => {
                       answers[currentQuestion.id] === option
                         ? 'border-purple-500 bg-purple-50'
                         : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                    } ${showResult ? 'pointer-events-none' : ''}`}
+                    } ${showResult || checking ? 'pointer-events-none' : ''}`}
                   >
                     <input
                       type="radio"
@@ -584,7 +651,7 @@ const GamingMode: React.FC = () => {
                       checked={answers[currentQuestion.id] === option}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="mr-3"
-                      disabled={showResult}
+                      disabled={showResult || checking}
                     />
                     <span className="text-gray-900 font-medium capitalize">{option}</span>
                     {showResult && answers[currentQuestion.id] === option && currentResult?.verdict !== 'unknown' && (
@@ -628,7 +695,13 @@ const GamingMode: React.FC = () => {
               </h3>
 
               {currentResult.verdict === 'unknown' && (
-                <p className="text-blue-700">Your answer is saved and will be checked when you finish.</p>
+                <p className="text-blue-700">We couldn&apos;t check this answer right now. It will be marked when you finish.</p>
+              )}
+
+              {currentResult.verdict === 'wrong' && currentResult.correctAnswer && (
+                <p className="text-red-800">
+                  Correct answer: <LazyMathText className="font-semibold">{currentResult.correctAnswer}</LazyMathText>
+                </p>
               )}
 
               {currentResult.verdict === 'correct' && (
@@ -641,6 +714,13 @@ const GamingMode: React.FC = () => {
                     <p>Streak Bonus: +{currentResult.streakBonus}</p>
                   )}
                   <p className="font-bold text-lg">Total: +{currentResult.totalPoints}</p>
+                </div>
+              )}
+
+              {currentResult.verdict !== 'unknown' && currentResult.explanation && (
+                <div className="mt-4 text-left text-sm text-gray-700 bg-white/70 rounded-lg p-3">
+                  <p className="font-semibold text-gray-900 mb-1">Explanation</p>
+                  <LazyMathText>{currentResult.explanation}</LazyMathText>
                 </div>
               )}
             </div>
@@ -658,12 +738,13 @@ const GamingMode: React.FC = () => {
         <div className="text-center">
           {!showResult ? (
             <button
-              onClick={handleSubmitAnswer}
-              disabled={!answers[currentQuestion.id]}
+              onClick={() => void handleSubmitAnswer()}
+              disabled={!answers[currentQuestion.id] || checking}
+              aria-busy={checking}
               className="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-bold text-lg hover:from-purple-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105"
             >
-              <Target className="w-5 h-5 inline mr-2" />
-              Submit Answer
+              <Target className="w-5 h-5 inline mr-2" aria-hidden="true" />
+              {checking ? 'Checking…' : 'Submit Answer'}
             </button>
           ) : (
             <button

@@ -9,6 +9,19 @@ import {
   type AutosaveExpectation,
   type StorageLike,
 } from '@shared/lib/examAutosave';
+import {
+  applyBatchResponse,
+  buildBatchPayload,
+  classifySyncError,
+  emptyLedger,
+  pendingAnswers,
+  retryDelayMs,
+  unsavedCount,
+  type SyncAnswer,
+  type SyncLedger,
+  type SyncStatus,
+} from '@shared/lib/answerSync';
+import { apiClient } from '@shared/lib/apiClient';
 
 /** window.localStorage, or null where it is unavailable (SSR, disabled). */
 export function browserStorage(): StorageLike | null {
@@ -89,3 +102,162 @@ export const formatClock = (seconds: number): string => {
   const secs = s % 60;
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
+
+/**
+ * Save answers to the server while the student works (not only at submit).
+ *
+ * A few seconds after the answers change, and when the tab is hidden or the
+ * page is left, the answers that changed since the last accepted save go to
+ * POST /student/exams/attempts/{id}/answers/batch. The device autosave stays
+ * the fallback; nothing here blocks the UI or the final submit. A 423 (attempt
+ * closed / time up) stops saving and leaves it to the page's submit/expiry
+ * flow; a refused request (401/403/404/422) stops online saving for the
+ * attempt; anything else retries with backoff.
+ *
+ * Returns the status to show (see syncStatusText).
+ */
+export function useServerAnswerSync(opts: {
+  attemptId: string | number | null | undefined;
+  answers: SyncAnswer[];
+  /** False while loading, submitting or after completion. */
+  enabled: boolean;
+  debounceMs?: number;
+}): SyncStatus {
+  const { attemptId, enabled } = opts;
+  const debounceMs = opts.debounceMs ?? 3000;
+  const answersKey = JSON.stringify(opts.answers);
+
+  const [status, setStatus] = useState<SyncStatus>('idle');
+  const [ledger, setLedger] = useState<SyncLedger>(emptyLedger);
+
+  const latest = useRef({ answers: opts.answers, attemptId, enabled });
+  useEffect(() => {
+    latest.current = { answers: opts.answers, attemptId, enabled };
+  });
+  const ledgerRef = useRef<SyncLedger>(emptyLedger());
+  const run = useRef({
+    inFlight: false,
+    again: false,
+    failures: 0,
+    stopped: false,
+    timer: null as ReturnType<typeof setTimeout> | null,
+  });
+  const flushRef = useRef<(keepalive?: boolean) => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    const r = run.current;
+    const schedule = (ms: number) => {
+      if (r.timer) clearTimeout(r.timer);
+      r.timer = setTimeout(() => {
+        r.timer = null;
+        void flushRef.current();
+      }, ms);
+    };
+    flushRef.current = async (keepalive = false) => {
+      const { answers, attemptId: id, enabled: on } = latest.current;
+      if (!on || r.stopped || id === null || id === undefined || id === '') return;
+      if (r.inFlight) {
+        r.again = true;
+        return;
+      }
+      if (r.timer) {
+        clearTimeout(r.timer);
+        r.timer = null;
+      }
+      const pending = pendingAnswers(answers, ledgerRef.current);
+      if (pending.length === 0) return;
+      const payload = buildBatchPayload(pending, ledgerRef.current);
+      r.inFlight = true;
+      setStatus('saving');
+      try {
+        const res = await apiClient.student.saveAnswersBatch(id, payload, { keepalive });
+        ledgerRef.current = applyBatchResponse(ledgerRef.current, payload.answers, res);
+        setLedger(ledgerRef.current);
+        r.failures = 0;
+        const now = latest.current.answers;
+        if (pendingAnswers(now, ledgerRef.current).length > 0) {
+          setStatus('pending');
+          r.again = true;
+        } else {
+          setStatus(unsavedCount(now, ledgerRef.current) > 0 ? 'partial' : 'saved');
+        }
+      } catch (err) {
+        const kind = classifySyncError(err);
+        if (kind === 'closed') {
+          r.stopped = true;
+          setStatus('closed');
+        } else if (kind === 'rejected') {
+          r.stopped = true;
+          setStatus('stopped');
+        } else {
+          r.failures += 1;
+          setStatus('offline');
+          r.again = false;
+          schedule(retryDelayMs(r.failures, kind));
+        }
+      } finally {
+        r.inFlight = false;
+        if (r.again && !r.stopped) {
+          r.again = false;
+          schedule(1000);
+        }
+      }
+    };
+    return () => {
+      if (r.timer) clearTimeout(r.timer);
+      r.timer = null;
+    };
+  }, []);
+
+  // A new attempt starts with a clean slate.
+  const ledgerFor = useRef(attemptId);
+  useEffect(() => {
+    if (ledgerFor.current === attemptId) return;
+    ledgerFor.current = attemptId;
+    ledgerRef.current = emptyLedger();
+    run.current.stopped = false;
+    run.current.failures = 0;
+  }, [attemptId]);
+
+  // Debounced save after each change (a failing save keeps its own backoff).
+  useEffect(() => {
+    const r = run.current;
+    if (!enabled || r.stopped) {
+      if (r.timer) clearTimeout(r.timer);
+      r.timer = null;
+      return;
+    }
+    if (r.failures > 0 && r.timer) return;
+    if (r.timer) clearTimeout(r.timer);
+    r.timer = setTimeout(() => {
+      r.timer = null;
+      void flushRef.current();
+    }, debounceMs);
+  }, [answersKey, enabled, debounceMs]);
+
+  // Save right away when the tab is hidden, the page is left or the
+  // connection comes back.
+  useEffect(() => {
+    if (!enabled) return;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flushRef.current(true);
+    };
+    const onPageHide = () => void flushRef.current(true);
+    const onOnline = () => void flushRef.current();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [enabled]);
+
+  if (!enabled && status !== 'closed' && status !== 'stopped') return 'idle';
+  if (status === 'closed' || status === 'stopped' || status === 'saving' || status === 'offline') return status;
+  // Answers changed since the last save: say so instead of "saved".
+  if (pendingAnswers(opts.answers, ledger).length > 0) return 'pending';
+  if (status === 'idle') return 'idle';
+  return unsavedCount(opts.answers, ledger) > 0 ? 'partial' : 'saved';
+}

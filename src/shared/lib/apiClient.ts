@@ -2288,6 +2288,45 @@ export const apiClient = {
         return await attemptAPI.submitExam(attemptId, data);
       }
     },
+    /**
+     * Save in-progress answers while the student works (versioned upsert).
+     * POST /student/exams/attempts/{attemptId}/answers/batch — body
+     * `{ answers: [{ question_id, selected_option_id?, answer_text?, version? }] }`
+     * (max 200). Throws on HTTP errors; 423 = attempt closed or time up.
+     * `keepalive` lets a save started on pagehide outlive the page (the
+     * browser caps keepalive bodies at 64 KB, so larger ones go without it).
+     */
+    saveAnswersBatch: async (
+      attemptId: string | number,
+      payload: { answers: Array<{ question_id: number; selected_option_id?: number; answer_text?: string; version?: number }> },
+      opts: { keepalive?: boolean } = {},
+    ): Promise<unknown> => {
+      const body = JSON.stringify(payload);
+      const keepalive = !!opts.keepalive && new TextEncoder().encode(body).length < 60_000;
+      return fetchAPI(`/student/exams/attempts/${attemptId}/answers/batch`, {
+        method: 'POST',
+        body,
+        ...(keepalive ? { keepalive: true } : {}),
+      });
+    },
+    /**
+     * Practice check for one question (student-only, 20/min). POST
+     * /questions/{id}/submit-answer `{ selectedAnswer }` → `{ success, data:
+     * { question_id, correct_answer, explanation, source } }`. It returns the
+     * key, not a verdict — compare it with gradeAgainstServerKey(). Blocked
+     * (403) while the student has an active test/real-exam attempt on an exam
+     * containing the question.
+     */
+    checkPracticeAnswer: async (
+      questionId: string | number,
+      selectedAnswer: string,
+      opts: { signal?: AbortSignal } = {},
+    ): Promise<unknown> =>
+      fetchAPI(`/questions/${questionId}/submit-answer`, {
+        method: 'POST',
+        body: JSON.stringify({ selectedAnswer: String(selectedAnswer).slice(0, 500) }),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      }),
     submitAnswers: async (attemptId: string | number, answers: any) => {
       try {
         // Submit each answer individually
