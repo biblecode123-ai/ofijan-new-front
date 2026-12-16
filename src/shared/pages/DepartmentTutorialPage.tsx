@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import Navbar from "@shared/components/Navbar";
-import Footer from "@shared/components/Footer";
 import { tutorialAPI } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import {
@@ -75,7 +73,6 @@ export default function DepartmentTutorialPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-      <Navbar />
       <div className="max-w-6xl mx-auto px-4 py-10">
         {/* Header */}
         <div className="flex items-center gap-3">
@@ -222,7 +219,6 @@ export default function DepartmentTutorialPage() {
           </>
         )}
       </div>
-      <Footer />
     </div>
   );
 }

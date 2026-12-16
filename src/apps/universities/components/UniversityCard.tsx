@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { MapPin, Star, Building2, Users } from 'lucide-react';
+import { MapPin, Star, Building2, ChevronRight } from 'lucide-react';
 import type { University } from '../lib/universityTypes';
 import { cn } from '@shared/components/ui/utils';
 
@@ -10,125 +10,112 @@ interface UniversityCardProps {
   university: University;
 }
 
+const GENERATION_SHORT: Record<string, string> = {
+  '1': '1st generation',
+  '2': '2nd generation',
+  '3': '3rd generation',
+  '4': '4th generation',
+};
+
+function hasImage(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/**
+ * Compact directory card. The whole card is one link to the university's
+ * readable /student/universities/{slug} page. Ratings show only when students
+ * have reviewed the university, so an empty profile never reads as "0 stars".
+ */
 export default function UniversityCard({ university }: UniversityCardProps) {
-  const rating = university.average_rating || 0;
-  const reviewCount = university.total_reviews || 0;
+  const rating = Number(university.average_rating || 0);
+  const reviewCount = Number(university.total_reviews || 0);
   const uniName = university.name || 'University';
-  const detailUrl = `/student/universities/${university.id}`;
+  const key = university.slug || (university.id != null ? String(university.id) : '');
+  const detailUrl = key ? `/student/universities/${encodeURIComponent(key)}` : '/student/universities';
+  const generation = university.institution_type === 'public'
+    ? GENERATION_SHORT[String(university.generation ?? '').replace(/[^0-9]/g, '')]
+    : undefined;
+  const place = [university.city, university.region].filter(Boolean).join(', ');
+  const campuses = Number(university.campuses_count || 0);
 
   return (
     <Link
       href={detailUrl}
-      className="group block bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-xl hover:shadow-[#594fb6]/10 hover:border-[#594fb6]/30 transition-all duration-300 transform hover:-translate-y-1 cursor-pointer"
+      className="group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 transition-all duration-200 hover:border-[#594fb6]/40 hover:shadow-lg hover:shadow-[#594fb6]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#594fb6] focus-visible:ring-offset-2 motion-safe:hover:-translate-y-0.5"
     >
-      {/* Cover Image */}
-      <div className="relative h-40 bg-gradient-to-br from-[#594fb6]/10 to-[#7c6fd4]/10 overflow-hidden">
-        {university.cover_image ? (
-          <Image
-            src={university.cover_image}
-            alt={uniName}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Building2 className="w-16 h-16 text-[#594fb6]/20" />
-          </div>
-        )}
-        {/* Badge */}
-        <div className="absolute top-3 left-3">
-          <span
-            className={cn(
-              'px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-sm',
-              university.institution_type === 'public'
-                ? 'bg-blue-500/90 text-white'
-                : 'bg-emerald-500/90 text-white'
-            )}
-          >
-            {university.institution_type === 'public' ? 'Public' : 'Private'}
-          </span>
+      <div className="flex items-start gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#594fb6]/15 bg-[#594fb6]/5">
+          {hasImage(university.logo) ? (
+            <Image
+              src={university.logo}
+              alt=""
+              width={48}
+              height={48}
+              className="h-full w-full object-contain p-1"
+            />
+          ) : (
+            <span className="text-lg font-bold text-[#594fb6]" aria-hidden="true">
+              {uniName.charAt(0).toUpperCase()}
+            </span>
+          )}
         </div>
-        {/* Logo */}
-        <div className="absolute -bottom-6 left-4">
-          <div className="w-14 h-14 rounded-xl bg-white shadow-lg border-2 border-white overflow-hidden flex items-center justify-center">
-            {university.logo ? (
-              <Image
-                src={university.logo}
-                alt={`${uniName} logo`}
-                width={56}
-                height={56}
-                className="w-full h-full object-contain p-1"
-              />
-            ) : (
-              <span className="text-lg font-bold text-[#594fb6]">
-                {uniName.charAt(0).toUpperCase()}
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold leading-snug text-gray-900 transition-colors group-hover:text-[#594fb6]">
+            {uniName}
+          </h3>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-medium',
+                university.institution_type === 'private'
+                  ? 'bg-amber-50 text-amber-800'
+                  : 'bg-[#594fb6]/10 text-[#463d9a]'
+              )}
+            >
+              {university.institution_type === 'private' ? 'Private' : 'Public'}
+            </span>
+            {generation && (
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                {generation}
               </span>
             )}
           </div>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="p-4 pt-8">
-        <h3 className="font-bold text-gray-900 text-base leading-tight group-hover:text-[#594fb6] transition-colors line-clamp-2 min-h-[2.5rem]">
-          {uniName}
-        </h3>
-
-        <div className="flex items-center gap-2 mt-2 text-sm text-gray-500">
-          <MapPin className="w-3.5 h-3.5" />
-          <span>{university.city || 'Ethiopia'}</span>
-          {university.generation && (
-            <>
-              <span className="text-gray-300">|</span>
-              <span>{university.generation}</span>
-            </>
-          )}
-        </div>
-
-        {/* Rating */}
-        <div className="flex items-center gap-2 mt-3">
-          <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star
-                key={star}
-                className={cn(
-                  'w-4 h-4',
-                  star <= Math.round(rating)
-                    ? 'fill-yellow-400 text-yellow-400'
-                    : 'fill-gray-200 text-gray-200'
-                )}
-              />
-            ))}
-          </div>
-          <span className="text-sm font-semibold text-gray-700">
-            {rating > 0 ? rating.toFixed(1) : 'N/A'}
+      <div className="mt-4 flex flex-1 flex-col justify-end gap-2 text-sm text-gray-600">
+        {place && (
+          <p className="flex items-center gap-1.5">
+            <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+            <span className="truncate">{place}</span>
+          </p>
+        )}
+        <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
+          <span className="flex items-center gap-1.5">
+            {reviewCount > 0 && rating > 0 ? (
+              <>
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                <span className="font-semibold text-gray-800">{rating.toFixed(1)}</span>
+                <span className="text-xs text-gray-500">
+                  ({reviewCount} review{reviewCount === 1 ? '' : 's'})
+                </span>
+              </>
+            ) : (
+              <span className="text-xs text-gray-500">No reviews yet</span>
+            )}
           </span>
-          <span className="text-xs text-gray-400">({reviewCount})</span>
-        </div>
-
-        {/* Stats */}
-        <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
-          {university.distance_from_addis !== undefined && (
-            <div className="flex items-center gap-1 text-xs text-gray-500">
-              <MapPin className="w-3 h-3" />
-              <span>{university.distance_from_addis} km</span>
-            </div>
+          {campuses > 0 && (
+            <span className="flex items-center gap-1 text-xs text-gray-500">
+              <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {campuses} campus{campuses === 1 ? '' : 'es'}
+            </span>
           )}
-          {university.campuses_count !== undefined && (
-            <div className="flex items-center gap-1 text-xs text-gray-500">
-              <Building2 className="w-3 h-3" />
-              <span>{university.campuses_count} campus{university.campuses_count !== 1 ? 'es' : ''}</span>
-            </div>
-          )}
-        </div>
-
-        {/* View Details Button */}
-        <div className="mt-4">
-          <span className="w-full inline-flex items-center justify-center px-4 py-2 bg-gray-50 group-hover:bg-[#594fb6] text-gray-600 group-hover:text-white rounded-xl text-sm font-medium transition-all duration-300">
-            View Details
-          </span>
         </div>
       </div>
+      <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[#594fb6]">
+        View profile
+        <ChevronRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+      </span>
     </Link>
   );
 }

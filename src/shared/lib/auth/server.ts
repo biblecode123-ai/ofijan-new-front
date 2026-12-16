@@ -10,6 +10,7 @@ export type PublicUser = {
   name: string;
   email: string;
   role: string;
+  department_id?: number | string;
 };
 
 export async function getUserBySessionToken(token: string): Promise<PublicUser | null> {

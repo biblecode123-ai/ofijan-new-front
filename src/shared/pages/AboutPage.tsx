@@ -1,148 +1,90 @@
 import Link from 'next/link';
-import { Trophy, Code, Database, Palette, Users, Smartphone, Cloud, BookOpen } from 'lucide-react';
-
-const team = [
-  { name: 'Million Sime', role: '' },
-  { name: 'Tadele Shimelis', role: '' },
-];
-
-const backEnd = ['Laravel', 'Node JS', 'Firebase', 'Mongo DB'];
-const frontEnd = ['HTML, CSS, SaSS, Tailwind CSS and Bootstrap', 'React JS', 'Next JS'];
-const cms = ['Odoo CRM', 'Wordpress', 'Moodle', 'Elementer'];
-const mobile = ['Android Studio', 'Flutter'];
-const graphics = ['Adobe Illustrator', 'Adobe Photoshop'];
-const services = [
-  'Full Stack Software Development',
-  'API Integration',
-  'Tutoring and Consultancy',
-  'Payment Getway Integration Service',
-  'Graphic Design Services including logo, banner, YouTube thumbnail, and 3D design',
-];
+import Image from 'next/image';
+import { Trophy, Code, Database, Palette, Users, Smartphone, Cloud, ChevronRight, Linkedin, Target, Eye, Mail, BookOpen, CheckCircle2 } from 'lucide-react';
+import { teamMembers } from '../lib/teamData';
+import { cn } from '@shared/components/ui/utils';
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-white relative overflow-hidden pt-20">
-      <div className="absolute inset-0 z-0">
-        <div className="absolute -top-48 -left-48 w-96 h-96 bg-[#594fb6]/5 rounded-full blur-3xl" />
-        <div className="absolute -bottom-48 -right-48 w-96 h-96 bg-[#594fb6]/10 rounded-full blur-3xl" />
-      </div>
-
-      <div className="relative z-10 max-w-5xl mx-auto px-4 py-16">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <Link href="/" className="inline-flex items-center gap-3 group mb-8">
-            <div className="w-12 h-12 bg-[#594fb6] rounded-2xl flex items-center justify-center shadow-lg">
-              <Trophy className="w-7 h-7 text-white" />
-            </div>
-            <span className="text-3xl font-bold text-gray-900 tracking-tight">Ofijan</span>
-          </Link>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4">About Us</h1>
-          <p className="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed">
-            Welcome to OFIN TECH, your premier destination for cutting-edge software solutions and services. At Ofijan, we pride ourselves on utilizing the latest technologies, including Laravel, React, Odoo CRM, Firebase, and more, to deliver top-notch software products tailored to your needs.
-          </p>
+    <div className="min-h-screen bg-[#F8F9FC] pt-24 pb-16">
+      {/* Hero Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-24 text-center">
+        <span className="text-[#594fb6] font-semibold tracking-wider text-sm uppercase mb-4 block">ABOUT OFIJANA</span>
+        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-[#202033] mb-6 tracking-tight">
+          Building Technology.<br />Empowering Ideas.
+        </h1>
+        <p className="text-lg text-[#626477] max-w-2xl mx-auto mb-10 leading-relaxed">
+          OFIJANA is a technology-driven company focused on software development, digital innovation, and educational technology. We turn ideas into practical digital solutions.
+        </p>
+        <div className="flex gap-4 justify-center">
+          <a href="#team" className="px-8 py-3 bg-[#594fb6] text-white rounded-xl font-semibold hover:bg-[#483d99] transition-all">Meet Our Team</a>
+          <a href="#services" className="px-8 py-3 bg-white text-[#594fb6] border border-[#E7E5F0] rounded-xl font-semibold hover:bg-[#F2F0FF] transition-all">Explore Our Services</a>
         </div>
+      </section>
 
-        {/* Services */}
-        <div className="mb-16">
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center">
-                <Code className="w-6 h-6 text-[#594fb6]" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900">Our Services</h2>
-            </div>
-            <ul className="space-y-3">
-              {services.map((s, i) => (
-                <li key={i} className="flex items-center gap-3 text-gray-700">
-                  <div className="w-6 h-6 bg-[#594fb6]/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <div className="w-1.5 h-1.5 bg-[#594fb6] rounded-full" />
-                  </div>
-                  {s}
-                </li>
-              ))}
-            </ul>
+      {/* Who We Are */}
+      <section className="max-w-5xl mx-auto px-4 mb-24">
+        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#E7E5F0] shadow-sm">
+          <h2 className="text-3xl font-bold text-[#202033] mb-6">Who We Are</h2>
+          <div className="text-[#626477] space-y-4 leading-relaxed">
+            <p>OFIJANA is a technology company built around software development, digital innovation, and practical problem-solving.</p>
+            <p>Our team brings together technical development skills, leadership, and marketing to create useful digital products and solutions. We work collaboratively to transform ideas into applications, digital services, and educational experiences that address real needs.</p>
           </div>
         </div>
+      </section>
 
-        {/* Team */}
-        <div className="mb-16">
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center">
-                <Users className="w-6 h-6 text-[#594fb6]" />
+      {/* Mission & Vision */}
+      <section className="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-8 mb-24">
+        <div className="bg-[#594fb6] rounded-3xl p-8 text-white">
+          <Target className="w-10 h-10 mb-4 opacity-80" />
+          <h3 className="text-2xl font-bold mb-4">Our Mission</h3>
+          <p className="opacity-90 leading-relaxed">To develop innovative, accessible, and reliable digital solutions that empower individuals, support businesses, and expand opportunities through technology.</p>
+        </div>
+        <div className="bg-white rounded-3xl p-8 border border-[#E7E5F0] shadow-sm">
+          <Eye className="w-10 h-10 mb-4 text-[#594fb6]" />
+          <h3 className="text-2xl font-bold mb-4 text-[#202033]">Our Vision</h3>
+          <p className="text-[#626477] leading-relaxed">To become a trusted technology company recognized for impactful software products, educational innovation, and practical digital solutions.</p>
+        </div>
+      </section>
+
+      {/* Team */}
+      <section id="team" className="max-w-7xl mx-auto px-4 mb-24">
+        <h2 className="text-3xl font-bold text-[#202033] mb-12 text-center">Meet Our Team</h2>
+        <div className="grid md:grid-cols-3 gap-8">
+          {teamMembers.map((member) => (
+            <div key={member.name} className="bg-white rounded-3xl p-8 border border-[#E7E5F0] shadow-sm hover:shadow-md transition-all">
+              <div className="w-24 h-24 rounded-full overflow-hidden mb-6 mx-auto bg-[#F2F0FF] flex items-center justify-center">
+                {member.photo ? (
+                  <Image src={member.photo} alt={member.name} width={96} height={96} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-[#594fb6] font-bold text-2xl">{member.initials}</span>
+                )}
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Our Team</h2>
+              <h3 className="text-xl font-bold text-[#202033] text-center mb-1">{member.name}</h3>
+              <p className="text-[#594fb6] font-semibold text-center mb-2">{member.role}</p>
+              <p className="text-sm text-[#626477] text-center mb-6 font-medium">{member.designation}</p>
+              <p className="text-[#626477] text-sm text-center mb-6 leading-relaxed">{member.bio}</p>
+              <div className="flex justify-center">
+                <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className="p-2 bg-[#F2F0FF] text-[#594fb6] rounded-full hover:bg-[#594fb6] hover:text-white transition-all">
+                  <Linkedin className="w-5 h-5" />
+                </a>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {team.map((member) => (
-                <div key={member.name} className="bg-gray-50 rounded-2xl p-6 border border-gray-100 text-center">
-                  <div className="w-16 h-16 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <span className="text-2xl font-bold text-[#594fb6]">{member.name.split(' ').map(n => n[0]).join('')}</span>
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900">{member.name}</h3>
-                  {member.role && <p className="text-sm text-gray-500">{member.role}</p>}
-                </div>
-              ))}
-            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured Product */}
+      <section className="max-w-5xl mx-auto px-4 mb-24">
+        <div className="bg-[#594fb6] rounded-3xl p-8 sm:p-12 text-white flex flex-col md:flex-row items-center gap-8">
+          <div className="flex-1">
+            <span className="text-white/70 font-semibold tracking-wider text-sm uppercase mb-2 block">OUR FEATURED PRODUCT</span>
+            <h2 className="text-3xl font-bold mb-4">Ofijan Exams — Your Exam Companion</h2>
+            <p className="text-white/80 leading-relaxed mb-6">Ofijan is an educational platform designed to help Ethiopian students prepare for important examinations through practice exams, study materials, and digital learning experiences.</p>
+            <a href="https://www.ofijan.com/" target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-3 bg-white text-[#594fb6] rounded-xl font-semibold hover:bg-gray-100 transition-all">Explore Ofijan</a>
           </div>
         </div>
-
-        {/* Technologies */}
-        <div className="mb-16">
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-12 h-12 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center">
-                <Database className="w-6 h-6 text-[#594fb6]" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900">Technologies We Use</h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              <TechCategory icon={<Database className="w-5 h-5" />} title="Back End" items={backEnd} />
-              <TechCategory icon={<Code className="w-5 h-5" />} title="Front End" items={frontEnd} />
-              <TechCategory icon={<Cloud className="w-5 h-5" />} title="CMS And ERP" items={cms} />
-              <TechCategory icon={<Smartphone className="w-5 h-5" />} title="Mobile Application Development" items={mobile} />
-              <TechCategory icon={<Palette className="w-5 h-5" />} title="Graphics" items={graphics} />
-            </div>
-          </div>
-        </div>
-
-        {/* Design */}
-        <div>
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-gray-100">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 bg-[#594fb6]/10 rounded-2xl flex items-center justify-center">
-                <Palette className="w-6 h-6 text-[#594fb6]" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">Design</h2>
-              </div>
-            </div>
-            <p className="text-gray-700 leading-relaxed">
-              We believe in creating beautiful and intuitive designs that enhance user experience. Our team is proficient in Ant Design, JSX, and SASS, ensuring that your products not only function flawlessly but also look stunning.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TechCategory({ icon, title, items }: { icon: React.ReactNode; title: string; items: string[] }) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
-        <div className="text-[#594fb6]">{icon}</div>
-        <h3 className="font-bold text-gray-900">{title}</h3>
-      </div>
-      <ul className="space-y-1.5">
-        {items.map((item) => (
-          <li key={item} className="text-sm text-gray-600 flex items-center gap-2">
-            <div className="w-1 h-1 bg-gray-400 rounded-full" />
-            {item}
-          </li>
-        ))}
-      </ul>
+      </section>
     </div>
   );
 }

@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Navbar from "@shared/components/Navbar";
-import Footer from "@shared/components/Footer";
 import { tutorialAPI, paymentAPI, type TutorialPackageInfo } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import {
@@ -100,7 +98,6 @@ export default function TutorialPackagePage() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-        <Navbar />
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <GraduationCap className="h-14 w-14 mx-auto text-purple-500 mb-4" />
           <h1 className="text-3xl font-bold text-slate-900">Tutorial Package</h1>
@@ -114,7 +111,6 @@ export default function TutorialPackagePage() {
             Log in to continue <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <Footer />
       </div>
     );
   }
@@ -122,11 +118,9 @@ export default function TutorialPackagePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-        <Navbar />
         <div className="max-w-3xl mx-auto px-4 py-24 flex items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
         </div>
-        <Footer />
       </div>
     );
   }
@@ -134,14 +128,12 @@ export default function TutorialPackagePage() {
   if (loadError || !pkg) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-        <Navbar />
         <div className="max-w-2xl mx-auto px-4 py-24 text-center">
           <p className="text-slate-700">{loadError || "Tutorial Package is unavailable."}</p>
           <button onClick={load} className="mt-4 rounded-xl bg-purple-600 px-5 py-2.5 font-semibold text-white hover:bg-purple-700">
             Retry
           </button>
         </div>
-        <Footer />
       </div>
     );
   }
@@ -158,7 +150,6 @@ export default function TutorialPackagePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
-      <Navbar />
       <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
         {/* Header */}
         <div className="text-center">
@@ -297,7 +288,6 @@ export default function TutorialPackagePage() {
           )}
         </div>
       </div>
-      <Footer />
     </div>
   );
 }

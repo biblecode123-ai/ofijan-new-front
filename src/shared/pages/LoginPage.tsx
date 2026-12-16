@@ -7,7 +7,6 @@ import { Mail, Lock, Eye, EyeOff, CheckCircle, ArrowRight, AlertCircle, Sparkles
 import { useState, useEffect } from 'react';
 // Adjust this import based on your actual project structure
 import { useAuth } from '../contexts/AuthContext';
-import { API_BASE_URL_WITH_VERSION } from '../lib/config';
 import { authAPI } from '../lib/apiClient';
 import TelegramLoginButton from '../components/auth/TelegramLoginButton';
 import type { TelegramAuthPayload } from '../hooks/useTelegramLogin';
@@ -30,8 +29,6 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const { isLoading: authLoading } = auth;
 
-  const API_URL = API_BASE_URL_WITH_VERSION;
-
   const redirectTo = resolveRedirect(searchParams?.get('redirect'));
   // All users — premium or not — land on the index page after login.
   const defaultDashboard = (_premium: boolean) => '/';
@@ -42,8 +39,6 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [googleError, setGoogleError] = useState('');
   const [telegramError, setTelegramError] = useState('');
   const [telegramUnknown, setTelegramUnknown] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -94,126 +89,6 @@ export default function LoginPage() {
       setRememberMe(true);
     }
   }, []);
-
-  const handleGoogleLogin = async () => {
-    setIsGoogleLoading(true);
-    setGoogleError('');
-    
-    try {
-      // 1. Fetch the Google OAuth target URL from your Laravel backend
-      const res = await fetch(`${API_URL}/auth/google`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-      
-      const data = await res.json();
-      
-      if (!res.ok || !data.data?.url) {
-        throw new Error(data.message || 'Failed to initialize Google login.');
-      }
-
-      const googleUrl = data.data.url;
-
-      // Guard against a misconfigured backend: if GOOGLE_CLIENT_ID is empty on
-      // the server, the generated URL has an empty client_id and Google rejects
-      // it with "Missing required parameter: client_id" (Error 400). Fail fast
-      // with a clear message instead of opening a broken consent screen.
-      let googleUrlObj: URL;
-      try {
-        googleUrlObj = new URL(googleUrl);
-      } catch {
-        setIsGoogleLoading(false);
-        setGoogleError('Google sign-in returned an invalid URL. Please try again later.');
-        return;
-      }
-      if (!googleUrlObj.searchParams.get('client_id')) {
-        setIsGoogleLoading(false);
-        setGoogleError(
-          'Google sign-in is not configured yet. The server is missing its Google Client ID — please contact the site administrator.'
-        );
-        return;
-      }
-
-      // 2. Open the popup with the actual Google URL
-      const width = 500;
-      const height = 600;
-      const left = (window.screen.width - width) / 2;
-      const top = (window.screen.height - height) / 2;
-      
-      const popup = window.open(
-        googleUrl,
-        'google-auth',
-        `width=${width},height=${height},left=${left},top=${top}`
-      );
-      
-      if (!popup) {
-        setIsGoogleLoading(false);
-        setGoogleError('Popup blocked. Please allow popups for this site.');
-        return;
-      }
-
-      // 3. Monitor the popup using postMessage
-      const messageHandler = (event: MessageEvent) => {
-        if (event.origin !== window.location.origin) return;
-        
-        if (event.data.type === 'GOOGLE_AUTH_SUCCESS') {
-          const token = event.data.token;
-          if (token) {
-            localStorage.setItem('token', token);
-            
-            // Fetch user profile data using the token
-            (async () => {
-              try {
-                const userRes = await fetch(`${API_URL}/profile`, {
-                  headers: { Authorization: `Bearer ${token}` },
-                });
-                
-                if (userRes.ok) {
-                  const userData = await userRes.json();
-                  const user = userData.data?.user || userData.user || userData.data || userData;
-                  if (user) {
-                    localStorage.setItem('user', JSON.stringify(user));
-                    auth.login(token, user);
-                    router.replace(redirectTo || '/');
-                    return;
-                  }
-                }
-              } catch {
-                // Profile fetch failed
-              }
-              
-              // If we get here, profile fetch failed or returned no user
-              localStorage.removeItem('token');
-              setGoogleError('Failed to retrieve user profile. Please try again.');
-              setIsGoogleLoading(false);
-            })();
-          }
-          window.removeEventListener('message', messageHandler);
-          popup?.close();
-        } else if (event.data.type === 'GOOGLE_AUTH_ERROR') {
-          setGoogleError(event.data.error || 'Google authentication failed');
-          window.removeEventListener('message', messageHandler);
-          popup?.close();
-          setIsGoogleLoading(false);
-        }
-      };
-
-      window.addEventListener('message', messageHandler);
-
-      // Check if popup was closed manually
-      const checkPopup = setInterval(() => {
-        if (!popup || popup.closed) {
-          clearInterval(checkPopup);
-          window.removeEventListener('message', messageHandler);
-          setIsGoogleLoading(false);
-        }
-      }, 1000);
-
-    } catch (err: any) {
-      setGoogleError(err.message || 'Could not connect to Google authentication.');
-      setIsGoogleLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -331,12 +206,12 @@ export default function LoginPage() {
               Welcome back — your next exam is waiting
             </h2>
             <p className="text-base md:text-lg text-ink-soft leading-relaxed">
-              Pick up where you left off: timed practice, instant feedback, and progress tracking across every exam category.
+              Pick up where you left off: timed practice, instant feedback, and progress tracking for your Exit Exam and GAT preparation.
             </p>
             <ul className="space-y-2.5 pt-2 text-sm text-ink-soft">
               <li className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
-                Exit exams, GAT, COC and department mocks
+                Exit exam and NGAT (GAT) practice by department
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
@@ -379,13 +254,6 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
-            {googleError && (
-              <div className="rounded-xl bg-destructive/5 border border-destructive/20 p-3 md:p-4 text-xs md:text-sm text-destructive flex items-center gap-3">
-                <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
-                <span className="font-medium">{googleError}</span>
-              </div>
-            )}
-
             {error && (
               <div className="rounded-xl bg-destructive/5 border border-destructive/20 p-3 md:p-4 text-xs md:text-sm text-destructive flex items-center gap-3">
                 <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
@@ -484,29 +352,6 @@ export default function LoginPage() {
                 <span className="px-3 bg-white text-ink-soft">Or continue with</span>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              disabled={isGoogleLoading}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-white border border-line hover:border-primary/40 hover:bg-mist text-ink rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.99]"
-            >
-              {isGoogleLoading ? (
-                <div className="w-4 h-4 border-2 border-line border-t-primary rounded-full animate-spin" />
-              ) : (
-                <>
-                  <div className="w-4 h-4 flex items-center justify-center">
-                    <svg className="w-full h-full" viewBox="0 0 24 24" fill="none">
-                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                    </svg>
-                  </div>
-                  <span>Continue with Google</span>
-                </>
-              )}
-            </button>
 
             {/* Telegram login — official signed widget, verified server-side */}
             <TelegramLoginButton onAuth={handleTelegramAuth} />

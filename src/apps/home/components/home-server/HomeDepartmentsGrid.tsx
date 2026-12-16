@@ -4,31 +4,48 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
-import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_LIST, isFocusCategoryId } from "@shared/lib/examCategories";
+import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
+import { useAuth } from "@shared/contexts/AuthContext";
 import HomeQuizSection from "./HomeQuizSection";
 
 const PAGE_SIZE = 8;
 
 /** Exam category tabs shown above the departments grid, keyed by backend id
  * (kept alphabetical, as the previous hand-written list was). */
-const CATEGORY_TABS: { id: number; name: string }[] = [...EXAM_CATEGORY_LIST].sort(
-  (a, b) => a.name.localeCompare(b.name),
-);
+const CATEGORY_TABS: { id: number; name: string; slug: string }[] = EXAM_CATEGORY_LIST.map(
+  (c) => ({ id: c.id, name: c.name, slug: c.slug }),
+).sort((a, b) => a.name.localeCompare(b.name));
 
-/** Categories that must never appear as tabs on the home departments grid.
- * COC and Real Exam are not department-scoped offerings yet; the Quiz tab is
- * handled separately below (it renders the quiz section, not departments). */
-const HIDDEN_CATEGORY_NAMES = new Set(["coc", "real exam"]);
-
-function isHiddenCategory(name: string | null | undefined): boolean {
-  return HIDDEN_CATEGORY_NAMES.has(String(name || "").trim().toLowerCase());
+/** Only these exam categories may appear as tabs on the home departments
+ * grid — everything else (Grade 12, Job Exam, Quiz, Freshman, Remedial, …)
+ * is filtered out below. Matched on slug first, then name, so backend
+ * renames like "NGAT/GAT" still resolve. */
+function isAllowedCategoryTab(tab: { name: string; slug?: string }): boolean {
+  const slug = String(tab.slug ?? "").toLowerCase();
+  const name = String(tab.name ?? "").toLowerCase();
+  return (
+    slug === "exit-exam" ||
+    slug === "gat" ||
+    slug.includes("gat") ||
+    name.includes("exit") ||
+    name.includes("gat")
+  );
 }/** Resolve the exam category name a department belongs to (by id, then precomputed fallback). */
 function resolveCategoryName(
   dept: HomeDepartment,
   categories: HomeCategory[],
 ): string | null {
-  // 1) Direct match on the department's category id  const catId = dept.exam_category_id ?? dept.category_id;  if (catId != null) {    const found = categories.find((c) => String(c.id) === String(catId));    if (found?.name) return found.name;  }  // 2) Precomputed fallback extracted server-side from the department's exams  return dept.category_name;}
+  // 1) Direct match on the department's category id
+  const catId = dept.exam_category_id ?? dept.category_id;
+  if (catId != null) {
+    const found = categories.find((c) => String(c.id) === String(catId));
+    if (found?.name) return found.name;
+  }
+  // 2) Precomputed fallback extracted server-side from the department's exams
+  return dept.category_name;
+}
 
 export default function HomeDepartmentsGrid({
   departments,
@@ -37,34 +54,63 @@ export default function HomeDepartmentsGrid({
   departments: HomeDepartment[];
   categories: HomeCategory[];
 }) {
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
+  // Exit exam departments link straight to their readable /exams/exit-exam/{slug} page.
+  const exitExamPaths = useMemo(() => exitExamHrefMap(departments), [departments]);
 
   // Tabs come from the runtime /exam-categories API (new backend categories
-  // appear without a code change), falling back to the bundled list. COC and
-  // Real Exam are hidden by name so the runtime list can't re-add them.
+  // appear without a code change), falling back to the bundled list. Only
+  // the allowlisted categories (Exit Exam, GAT/NGAT) may appear as tabs.
   const { categories: runtimeCategories } = useExamCategories();
 
   // Departments arrive pre-filtered to exam-bearing ones; rank by exam count
   // (the backend exposes no per-department attempt counts publicly). Empty
   // departments (0 exams) would be dead links, so they never render.
   const ranked = useMemo(() => {
-    return [...departments]
-      .filter((dept) => dept.exams_count > 0)
-      .sort(
-        (a, b) =>
-          b.exams_count - a.exams_count ||
-          String(a.name || "").localeCompare(String(b.name || "")),
-      )
-      .map((dept) => ({ dept, categoryName: resolveCategoryName(dept, categories) }));
-  }, [departments, categories]);
+    const userDeptId = user?.department_id;
+    // Ofijan is only for the exit exam and NGAT: hide departments of other
+    // categories (ones with no category recorded stay, to be safe).
+    let filteredDepts = [...departments].filter((dept) => {
+      if (!(dept.exams_count > 0)) return false;
+      const cat = dept.exam_category_id ?? dept.category_id;
+      return cat == null || cat === "" || isFocusCategoryId(Number(cat));
+    });
 
-  const tabs: { id: number; name: string }[] = (
+    // If user is logged in, show only their department
+    if (userDeptId) {
+      filteredDepts = filteredDepts.filter(
+        (dept) => String(dept.id) === String(userDeptId)
+      );
+    }
+
+    return filteredDepts
+      .sort((a, b) => {
+        // Sort: User's department first (relevant if not already filtered to just one)
+        const aIsUserDept = userDeptId && String(a.id) === String(userDeptId);
+        const bIsUserDept = userDeptId && String(b.id) === String(userDeptId);
+        if (aIsUserDept && !bIsUserDept) return -1;
+        if (!aIsUserDept && bIsUserDept) return 1;
+
+        // Then by exam count
+        return (
+          b.exams_count - a.exams_count ||
+          String(a.name || "").localeCompare(String(b.name || ""))
+        );
+      })
+      .map((dept) => ({
+        dept,
+        categoryName: resolveCategoryName(dept, categories),
+      }));
+  }, [departments, categories, user?.department_id]);
+
+  const tabs: { id: number; name: string; slug?: string }[] = (
     runtimeCategories.length > 0
-      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name }))
+      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))
       : CATEGORY_TABS
-  ).filter((t) => !isHiddenCategory(t.name));
+  ).filter(isAllowedCategoryTab);
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
   // The Quiz tab never filters departments — the quiz category holds quiz
@@ -217,7 +263,7 @@ export default function HomeDepartmentsGrid({
               return (
                 <Link
                   key={String(dept.id)}
-                  href={`/exams/department/${dept.id}`}
+                  href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
                   className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />

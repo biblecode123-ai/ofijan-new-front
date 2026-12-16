@@ -38,44 +38,6 @@ function SkeletonRow() {
   );
 }
 
-function PlaceholderRow({ index }: { index: number }) {
-  const rows = [
-    { theme: "Theme 1: General Knowledge", course: "CS101 — Programming", weight: "25%", hours: "3", cog: "25", att: "8", psy: "7", outcomes: "12" },
-    { theme: "Theme 1: General Knowledge", course: "CS102 — Data Structures", weight: "20%", hours: "3", cog: "22", att: "7", psy: "6", outcomes: "10" },
-    { theme: "Theme 2: Applied Skills", course: "CS201 — Algorithms", weight: "30%", hours: "4", cog: "30", att: "10", psy: "10", outcomes: "15" },
-  ];
-  const r = rows[index % rows.length];
-
-  return (
-    <tr className="border-b border-gray-50 opacity-40">
-      <td className="px-4 py-2.5">
-        <span className="text-xs text-gray-400 italic">{r.course}</span>
-      </td>
-      <td className="px-4 py-2.5 hidden md:table-cell">
-        <span className="text-xs text-gray-400">{r.theme}</span>
-      </td>
-      <td className="px-4 py-2.5">
-        <span className="text-xs text-gray-400">{r.weight}</span>
-      </td>
-      <td className="px-4 py-2.5 hidden lg:table-cell">
-        <span className="text-xs text-gray-400">{r.hours} hrs</span>
-      </td>
-      <td className="px-4 py-2.5 hidden xl:table-cell">
-        <span className="text-xs text-gray-400">{r.cog}</span>
-      </td>
-      <td className="px-4 py-2.5 hidden xl:table-cell">
-        <span className="text-xs text-gray-400">{r.att}</span>
-      </td>
-      <td className="px-4 py-2.5 hidden xl:table-cell">
-        <span className="text-xs text-gray-400">{r.psy}</span>
-      </td>
-      <td className="px-4 py-2.5">
-        <div className="w-20 h-1.5 bg-gray-100 rounded-full" />
-      </td>
-    </tr>
-  );
-}
-
 function OutcomeDetailRow({ outcomes, generalObjective, specificObjectives }: { outcomes: BlueprintOutcome[]; generalObjective?: string | null; specificObjectives?: string[] | null }) {
   return (
     <tr className="border-b border-gray-100 bg-gray-50/50">
@@ -390,7 +352,10 @@ export default function BlueprintOverviewTable({ blueprints, loading = false }: 
               { label: "Items", value: stats.totalItems, icon: Target, color: "text-amber-600" },
               { label: "Outcomes", value: stats.totalOutcomes, icon: ListChecks, color: "text-emerald-600" },
               { label: "Weight", value: `${stats.totalWeight.toFixed(0)}%`, icon: BarChart3, color: "text-violet-600" },
-            ].map((s) => (
+            ]
+              // A total the blueprint record doesn't state is left out, not shown as 0.
+              .filter((s) => !((s.label === "Items" && stats.totalItems === 0) || (s.label === "Weight" && stats.totalWeight === 0)))
+              .map((s) => (
               <div key={s.label} className="flex items-center gap-1.5 bg-gray-50 rounded-lg px-2.5 py-1.5">
                 <s.icon className={`w-3.5 h-3.5 ${s.color}`} />
                 <span className="text-[10px] font-bold text-gray-600 uppercase">{s.label}</span>
@@ -444,7 +409,11 @@ export default function BlueprintOverviewTable({ blueprints, loading = false }: 
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={`sk-${i}`} />)
             ) : blueprints.length === 0 ? (
-              Array.from({ length: 3 }).map((_, i) => <PlaceholderRow key={`ph-${i}`} index={i} />)
+              <tr className="border-b border-gray-50">
+                <td colSpan={8} className="px-4 py-8 text-center text-xs text-gray-500">
+                  No published blueprint to show.
+                </td>
+              </tr>
             ) : (
               filteredBlueprints.flatMap((bp) =>
                 (bp.themes || []).length > 0

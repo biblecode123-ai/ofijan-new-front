@@ -9,9 +9,10 @@ import type {
   ReviewsResponse,
 } from '../lib/universityTypes';
 
-export function useUniversityList(filters?: UniversityFilters) {
+export function useUniversityList(filters?: UniversityFilters, options?: { skip?: boolean }) {
+  const skip = options?.skip ?? false;
   const [universities, setUniversities] = useState<University[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!skip);
   const [error, setError] = useState<string | null>(null);
 
   const fetchUniversities = useCallback(async () => {
@@ -20,7 +21,8 @@ export function useUniversityList(filters?: UniversityFilters) {
     try {
       const res = await universityExplorerAPI.list(filters);
       setUniversities(normalizeList(res));
-    } catch {
+    } catch (err) {
+      console.error('Failed to fetch universities:', err);
       setError('Universities are temporarily unavailable. Please try again later.');
     } finally {
       setLoading(false);
@@ -28,8 +30,10 @@ export function useUniversityList(filters?: UniversityFilters) {
   }, [filters?.search, filters?.institution_type, filters?.rating, filters?.sort, filters?.region, filters?.city]);
 
   useEffect(() => {
+    // The server already rendered the list: no second request from the browser.
+    if (skip) return;
     fetchUniversities();
-  }, [fetchUniversities]);
+  }, [fetchUniversities, skip]);
 
   return { universities, loading, error, refetch: fetchUniversities };
 }

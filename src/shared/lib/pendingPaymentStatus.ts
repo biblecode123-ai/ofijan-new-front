@@ -35,9 +35,10 @@ export type PaymentUploadGate =
  * block: the flow simply has nothing left to submit for them.
  */
 export function resolvePaymentUploadGate(
-  pending: unknown,
+  pending: any,
   payments: any[],
 ): PaymentUploadGate {
+  // If explicitly flagged as pending by the API, it blocks
   if (pending) return { allowed: false, kind: "pending", payment: pending };
 
   const latest = [...payments].sort(
@@ -46,6 +47,16 @@ export function resolvePaymentUploadGate(
       new Date(a?.created_at || 0).getTime(),
   )[0] ?? null;
 
+  // Manual payments awaiting review block new submissions
+  if (
+    latest &&
+    latest.payment_flow === "manual_review" &&
+    latest.requires_admin_review === true
+  ) {
+    return { allowed: false, kind: "pending", payment: latest };
+  }
+
+  // Fallback: maintain support for old status-based pending
   if (latest && String(latest?.status || "").toLowerCase() === "pending") {
     return { allowed: false, kind: "pending", payment: latest };
   }

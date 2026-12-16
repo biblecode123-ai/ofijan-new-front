@@ -1,27 +1,55 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { ExamContent } from './ExamClient';
+import ExamSummary from './ExamSummary';
+import Loader from '@shared/components/Loader';
+import { buildPageMetadata } from '@shared/lib/seo';
+import { findById } from '@shared/lib/exitExamDepartments';
+import { getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  
-  // Fetch exam metadata (placeholder for backend API)
-  // const exam = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/exams/${id}`).then(res => res.json());
-
-  return {
-    title: `Exam Preview`, // Replace with: exam.title
-    description: `Take the exam on Ofijan platform`, // Replace with: exam.description
-    openGraph: {
-      title: `Exam Preview | Ofijan`,
-      description: `Take this exam on Ofijan platform to test your knowledge!`,
-    }
-  };
+interface ExamPageProps {
+  params: Promise<{ id: string }>;
 }
 
-export default async function PublicExamPage({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { id } = await params;
+  const found = await getPublicExamServer(id);
+  if (found.status === 'missing') notFound();
+
+  if (found.status !== 'ok') {
+    return buildPageMetadata({
+      title: `Exam #${id}`,
+      description: `Practice and test your knowledge with exam #${id} on Ofijan Ethiopia.`,
+      path: `/exam/${id}`,
+    });
+  }
+
+  const { exam } = found;
+  const dept = exam.departmentName ? ` - ${exam.departmentName}` : '';
+  const count = exam.questions ? `${exam.questions} questions, ` : '';
+  return buildPageMetadata({
+    title: `${exam.title}${dept}`,
+    description: `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`,
+    path: `/exam/${id}`,
+  });
+}
+
+export default async function PublicExamPage({ params }: ExamPageProps) {
+  const { id } = await params;
+  const found = await getPublicExamServer(id);
+  // Only a definite 404 from the backend; an outage still renders the player.
+  if (found.status === 'missing') notFound();
+
+  let fallback: React.ReactNode = <Loader />;
+  if (found.status === 'ok') {
+    const index = await getExitExamIndex();
+    const department = found.exam.departmentId ? findById(index, found.exam.departmentId) : undefined;
+    fallback = <ExamSummary exam={found.exam} department={department} />;
+  }
+
   return (
-    <Suspense fallback={<div className="p-8 text-center">Loading Exam...</div>}>
+    <Suspense fallback={fallback}>
       <ExamContent id={id} />
     </Suspense>
   );

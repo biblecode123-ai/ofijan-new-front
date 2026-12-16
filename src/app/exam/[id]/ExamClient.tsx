@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense, use } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { apiClient } from '@shared/lib/apiClient';
+import { denialFromErrorCode } from '@shared/lib/accessRules';
 import { useAuth } from '@shared/contexts/AuthContext';
 
 // Lazy-load heavy exam mode components to keep initial bundle small
@@ -18,6 +19,7 @@ export function ExamContent({ id }: { id: string }) {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [denial, setDenial] = useState<string | null>(null);
   const { user } = useAuth();
 
   const isRealMode = mode === 'real-mode' || mode === 'real-exam';
@@ -54,7 +56,9 @@ export function ExamContent({ id }: { id: string }) {
         }));
         
         setQuestions(formattedQuestions);
-      } catch (err) {
+      } catch (err: any) {
+        const d = denialFromErrorCode(err?.code);
+        if (d) setDenial(d);
       } finally {
         setLoading(false);
       }
@@ -64,7 +68,10 @@ export function ExamContent({ id }: { id: string }) {
   }, [id, isRealMode]);
 
   const premiumLocked =
-    !!(exam?.isPremium || exam?.is_premium) && !(user?.is_premium === true);
+    !!(exam?.isPremium || exam?.is_premium) && !(user?.is_premium === true)
+    || denial === 'PREMIUM_REQUIRED'
+    || denial === 'PREMIUM_SUBSCRIPTION_REQUIRED'
+    || denial === 'PREMIUM_SUBSCRIPTION_EXPIRED';
 
   if (isRealMode) {
     if (loading) {

@@ -1,25 +1,41 @@
 import { Suspense } from "react";
 import type { Metadata } from 'next';
+import { BACKEND_URL } from '@shared/lib/config';
 import BlogPostPage from "@apps/blog/pages/BlogPostPage";
-
-export async function generateMetadata({ params }: BlogPostProps): Promise<Metadata> {
-  const { slug } = await params;
-  
-  // Fetch blog metadata (placeholder for backend API)
-  // const post = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/blogs/${slug}`).then(res => res.json());
-
-  return {
-    title: `Blog Post`, // Replace with: post.title
-    description: `Read this article on Ofijan`, // Replace with: post.excerpt
-    openGraph: {
-      title: `Blog Post | Ofijan`,
-      description: `Read this article on Ofijan to learn more!`,
-    }
-  };
-}
+import { buildPageMetadata } from "@shared/lib/seo";
 
 interface BlogPostProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: BlogPostProps): Promise<Metadata> {
+  const { slug } = await params;
+  let title = `Blog Article`;
+  let description = `Read insightful articles, exam updates, and study tips on Ofijan Ethiopia.`;
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/posts/${slug}`, {
+      headers: { 'Content-Type': 'application/json' },
+      next: { revalidate: 3600 },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const post = json.data || json;
+      if (post?.title) {
+        title = post.title;
+        description = post.excerpt || post.content?.substring(0, 160) || description;
+      }
+    }
+  } catch {
+    // Fall back to clean default
+  }
+
+  return buildPageMetadata({
+    title,
+    description: String(description).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 160),
+    path: `/blog/${slug}`,
+    type: "article",
+  });
 }
 
 export default async function BlogPost({ params }: BlogPostProps) {

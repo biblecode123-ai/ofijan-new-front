@@ -90,6 +90,7 @@ interface SubmitAnswerRequest {
 }
 interface SubmitAnswerResponse {
   success: boolean;
+  message?: string;
   data?: any;
   error?: string;
 }
@@ -755,6 +756,7 @@ interface IndexAPI {
     q?: string;
     exam_category_id?: number | string | null;
     has_materials?: boolean;
+    has_exams?: boolean;
   }) => Promise<{ data: unknown[]; pagination?: any }>;
   getDepartmentExams: (id: number | string) => Promise<{ department: any; exams: any[] }>;
   getDepartment: (id: number | string) => Promise<{ data: any }>;
@@ -882,6 +884,7 @@ export const indexAPI: IndexAPI = {
     q?: string;
     exam_category_id?: number | string | null;
     has_materials?: boolean;
+    has_exams?: boolean;
   }) => {
     try {
       // Use local proxy (no auth required) — falls back to direct backend call.
@@ -892,6 +895,7 @@ export const indexAPI: IndexAPI = {
       if (params?.q) qs.set('q', params.q);
       if (params?.exam_category_id != null) qs.set('exam_category_id', String(params.exam_category_id));
       if (params?.has_materials) qs.set('has_materials', '1');
+      if (params?.has_exams) qs.set('has_exams', '1');
       const query = qs.toString();
 
       const res = await fetch(`/api/departments${query ? `?${query}` : ''}`);
@@ -1197,7 +1201,7 @@ export const attemptAPI: AttemptAPI = {
     try {
       return await fetchAPI('/student/exam-attempts');
     } catch (err: any) {
-      if (err?.status === 403 || err?.status === 404) {
+      if (err?.status === 401 || err?.status === 403 || err?.status === 404) {
         try {
           return await fetchAPI('/exam-attempts');
         } catch {
@@ -1333,6 +1337,28 @@ export const paymentAPI = {
       return { success: true, message: res.message, data: res };
     } catch {
       return { success: false, message: 'Failed to initiate' };
+    }
+  },
+  initiateChapa: async (planId: number): Promise<any> => {
+    try {
+      const res = await fetchAPI<any>('/payments/chapa/initiate', { method: 'POST', body: JSON.stringify({ plan_id: planId }) });
+      return { success: true, data: res.data ?? res };
+    } catch (err: any) {
+      return {
+        success: false,
+        status: err?.status,
+        message: err?.message || 'Failed to initiate Chapa payment',
+        error_code: err?.code,
+        data: err?.data,
+      };
+    }
+  },
+  verifyChapa: async (txRef: string): Promise<any> => {
+    try {
+      const res = await fetchAPI<any>(`/payments/chapa/verify/${txRef}`, { method: 'POST' });
+      return { success: true, data: res.data };
+    } catch {
+      return { success: false, message: 'Failed to verify Chapa payment' };
     }
   },
   verify: async (reference: string): Promise<any> => fetchAPI(`/payments/verify/${reference}`),
@@ -2530,6 +2556,19 @@ export function normalizePendingPayment(payload: unknown): unknown {
 // ============================================================================
 
 export const paymentApi = {
+  initiateChapa: (planId: number) => paymentAPI.initiateChapa(planId),
+  verifyChapa: (txRef: string) => paymentAPI.verifyChapa(txRef),
+  /**
+   * Personalized Premium value summary for the student dashboard.
+   * Backend derives the department from the authenticated user and returns
+   * counts, the free-preview maths and the configured price — never question
+   * content. Shape: { department, exams_count, total_questions,
+   * preview_questions, additional_questions, price, payment, … }.
+   */
+  getPremiumOpportunity: async (): Promise<any> => {
+    const res: any = await fetchAPI('/premium/opportunity');
+    return res?.data ?? res;
+  },
   getPublicKey: () => fetchAPI('/payments/public-key'),
   initialize: (data: any) => fetchAPI('/payments/initialize', { method: 'POST', body: JSON.stringify(data) }),
   verify: (reference: string) => fetchAPI(`/payments/verify/${reference}`),
@@ -2557,6 +2596,7 @@ export const paymentApi = {
       body: formData,
     }).then(async res => { if (!res.ok) throw await buildApiError(res, "Failed to submit payment proof"); return res.json(); });
   },
+
   getMyPayments: async () => {
     const res = await fetchAPI('/payments/my');
     const payments = unwrapList(res);

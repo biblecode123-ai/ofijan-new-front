@@ -12,6 +12,7 @@ export default function PaymentPage() {
   const { examId } = useParams();
   const router = useRouter();
   const [exam, setExam] = useState<any>(null);
+  const [plan, setPlan] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'approved' | 'failed'>('pending');
@@ -38,6 +39,10 @@ export default function PaymentPage() {
 
     return () => clearInterval(interval);
   }, [paymentReference, paymentStatus]);
+
+  useEffect(() => {
+    apiClient.payment.getPlans().then(res => setPlan(res.plans?.[0])).catch(console.error);
+  }, []);
 
   const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -186,7 +191,7 @@ export default function PaymentPage() {
             {/* Order Summary */}
             <div className="bg-card-bg border border-gray-200 rounded-xl p-6">
               <h2 className="text-xl font-bold text-black mb-4">Order Summary</h2>
-              
+
               <div className="space-y-4">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Exam</p>
@@ -201,7 +206,7 @@ export default function PaymentPage() {
                 <div className="pt-4 border-t border-gray-200">
                   <div className="flex items-center justify-between">
                     <p className="font-semibold text-black">Total</p>
-                    <p className="text-2xl font-bold text-primary">200 ETB</p>
+                    <p className="text-2xl font-bold text-primary">{plan ? `${plan.price} ${plan.currency || 'ETB'}` : 'Plan Price'}</p>
                   </div>
                 </div>
               </div>
@@ -232,7 +237,7 @@ export default function PaymentPage() {
                     disabled={paymentStatus === 'processing'}
                     className="w-full px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {paymentStatus === 'processing' ? 'Processing...' : 'Pay 200 ETB'}
+                    {paymentStatus === 'processing' ? 'Processing...' : `Pay ${plan?.price ? `${plan.price} ${plan.currency || 'ETB'}` : 'Now'}`}
                   </button>
                 </div>
               </form>

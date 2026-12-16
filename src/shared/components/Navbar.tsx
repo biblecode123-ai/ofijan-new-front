@@ -2,42 +2,145 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Menu, X, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Trophy, BookOpenText, Home, Layout, GraduationCap, FileText, Video, List, Ruler, Calendar } from 'lucide-react';
+import {
+  Menu,
+  X,
+  LogOut,
+  User as UserIcon,
+  ChevronDown,
+  AlertTriangle,
+  Trophy,
+  Home,
+  FileText,
+  Ruler,
+  Calendar,
+  Award,
+  BookOpen,
+  ListChecks,
+  School,
+  TrendingUp,
+  Crown,
+  type LucideIcon,
+} from 'lucide-react';
 import { memo, useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePathname } from 'next/navigation';
 import {
-  NAV_EXAM_CATEGORY_GROUPS,
-} from '../lib/examCategories';
+  PREMIUM_PRIMARY_LINKS,
+  PREMIUM_STUDY_GROUP,
+  PUBLIC_PRIMARY_LINKS,
+  avatarInitial,
+  firstName,
+  isNavGroupActive,
+  isNavLinkActive,
+  type NavIconKey,
+  type NavLink,
+} from '../lib/navLinks';
 
+const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
+  home: Home,
+  exitExam: Award,
+  gat: BookOpen,
+  quizzes: ListChecks,
+  blueprint: Ruler,
+  studyPlan: Calendar,
+  notes: FileText,
+  performance: TrendingUp,
+  universities: School,
+};
 
 interface NavbarProps {
   isLoggedIn?: boolean;
   userRole?: 'student' | 'admin' | 'encoder';
 }
 
+interface AvatarProps {
+  src?: string | null;
+  name?: string | null;
+  size: number;
+  failed: boolean;
+  onFail: () => void;
+  className?: string;
+}
+
+/**
+ * Profile photo, or the first letter of the name when there is no photo or it
+ * fails to load. Photos come from Google (googleusercontent.com) or backend
+ * storage; through the Next image optimizer an off-list host answered 400 and
+ * a missing file 404, so they load directly (unoptimized).
+ */
+function Avatar({ src, name, size, failed, onFail, className = '' }: AvatarProps) {
+  if (src && !failed) {
+    return (
+      <Image
+        src={src}
+        alt={name ?? 'Profile photo'}
+        unoptimized
+        referrerPolicy="no-referrer"
+        onError={onFail}
+        width={size}
+        height={size}
+        className={`rounded-full object-cover ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  return (
+    <div
+      className={`rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold ${className}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
+      aria-hidden="true"
+    >
+      {avatarInitial(name)}
+    </div>
+  );
+}
+
+function PremiumPill() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold ring-1 ring-gold/30">
+      <Crown className="h-3 w-3" aria-hidden="true" />
+      Premium
+    </span>
+  );
+}
+
+function PremiumDot() {
+  return (
+    <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-gold flex items-center justify-center ring-2 ring-[#594fb6]" aria-hidden="true">
+      <Crown className="w-2.5 h-2.5 text-gray-900" />
+    </span>
+  );
+}
+
+const ActiveBar = () => (
+  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-gold rounded-full" aria-hidden="true" />
+);
+
+const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500';
+
 function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showExamsMenu, setShowExamsMenu] = useState(false);
-  const [mobileExamsOpen, setMobileExamsOpen] = useState(false);
+  const [showStudyMenu, setShowStudyMenu] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
-  const pathname = usePathname();
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
+  const avatarFailed = !!user?.avatar && failedAvatarSrc === user.avatar;
+  const markAvatarFailed = () => setFailedAvatarSrc(user?.avatar ?? null);
+  const pathname = usePathname() ?? '/';
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const examsMenuRef = useRef<HTMLDivElement>(null);
+  const studyMenuRef = useRef<HTMLDivElement>(null);
 
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
-      return !!(window as any).__bannerImagesLoaded;
+      return !!(window as Window & { __bannerImagesLoaded?: boolean }).__bannerImagesLoaded;
     }
     return false;
   });
 
   useEffect(() => {
-    setMounted(true);
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
@@ -48,73 +151,95 @@ function Navbar({ userRole }: NavbarProps) {
     };
     window.addEventListener('banner-images-loaded', handleImagesLoaded);
 
-    // Close user menu when clicking outside
+    // Close the desktop menus when clicking outside them
     const handleClickOutside = (event: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setShowUserMenu(false);
       }
-      if (examsMenuRef.current && !examsMenuRef.current.contains(event.target as Node)) {
-        setShowExamsMenu(false);
+      if (studyMenuRef.current && !studyMenuRef.current.contains(target)) {
+        setShowStudyMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
+
+    // Escape closes whichever menu is open
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowUserMenu(false);
+        setShowStudyMenu(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('banner-images-loaded', handleImagesLoaded);
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  const closeAllMenus = () => {
+    setShowUserMenu(false);
+    setShowStudyMenu(false);
+    setMobileMenuOpen(false);
+  };
 
   const isHomePage = pathname === '/';
   const isTransparent = isHomePage && !scrolled && imagesLoaded;
 
-  // Check if user is on profile, dashboard, or exam pages
-  const isUserPage = pathname.includes('/student/profile') || 
-                     pathname.includes('/student/dashboard') || 
+  // Account pages light up the profile button
+  const isUserPage = pathname.includes('/student/profile') ||
+                     pathname.includes('/student/dashboard') ||
                      pathname.includes('/student/exam') ||
-                     pathname.includes('/student/universities');
-
-  // Check if user is on login or register pages
-  const isAuthPage = pathname === '/login' || pathname === '/register';
+                     pathname.includes('/student/leaderboard');
 
   // Determine navigation items based on user status
   const isPremium = user?.is_premium || false;
   const isStudent = userRole === 'student';
-
-  // Exam-category menu groups resolve from the shared examCategories module
-  // (single source of truth for labels/slugs/paths site-wide — a rename there
-  // updates this menu automatically).
-  const examCategoryGroups = NAV_EXAM_CATEGORY_GROUPS;
-
-  const premiumStudentNavItems = [
-    { label: 'Home', path: '/' },
-    { label: 'Exams', path: '/student/exam' },
-    { label: 'Quizzes', path: '/quizzes' },
-    { label: 'Study Plan', path: '/student/study-plan', premium: true },
-    { label: 'Notes', path: '/short-notes', premium: true },
-    { label: 'Blueprint', path: '/student/blueprint' },
-    { label: 'My Performance', path: '/student/performance' },
-  ];
-
-  // Public quick links shown for logged-out / non-premium users.
-  const publicNavItems = [
-    { label: 'Universities', path: '/student/universities' },
-    { label: 'Quizzes', path: '/quizzes' },
-  ];
-
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
-  const navItems = isPremiumStudent ? premiumStudentNavItems : [];
-  const isExamsActive = pathname.startsWith('/exams');
 
+  const barLinks: NavLink[] = isPremiumStudent ? PREMIUM_PRIMARY_LINKS : PUBLIC_PRIMARY_LINKS;
+  const studyGroupActive = isNavGroupActive(pathname, PREMIUM_STUDY_GROUP);
 
+  const desktopLinkClass = (active: boolean) =>
+    `relative px-3 xl:px-4 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-colors duration-200 ${active
+      ? 'text-white'
+      : 'text-gray-300 hover:text-white hover:bg-white/10'
+    }`;
+
+  const mobileLinkClass = (active: boolean) =>
+    `flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-colors duration-200 ${active
+      ? 'text-white bg-white/10'
+      : 'text-gray-300 hover:text-white hover:bg-white/10'
+    }`;
+
+  const renderMobileLink = (item: NavLink) => {
+    const Icon = NAV_ICONS[item.icon];
+    const active = isNavLinkActive(pathname, item.path);
+    return (
+      <Link
+        key={item.path}
+        href={item.path}
+        className={mobileLinkClass(active)}
+        aria-current={active ? 'page' : undefined}
+        onClick={closeAllMenus}
+      >
+        <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+        {item.label}
+        {active && <span className="ml-auto w-2 h-2 bg-gold rounded-full" aria-hidden="true" />}
+      </Link>
+    );
+  };
 
   return (
     <>
       {/* Main Navigation */}
       <nav className={`
         fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out
-        ${isTransparent
+        ${isTransparent && !mobileMenuOpen
           ? 'bg-gradient-to-b from-black/60 to-transparent backdrop-blur-none shadow-none'
           : 'bg-[#594fb6]/90 backdrop-blur-lg shadow-[0_8px_32px_rgba(89,79,182,0.15)]'
         }
@@ -124,9 +249,9 @@ function Navbar({ userRole }: NavbarProps) {
           }`} />
 
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex justify-between items-center gap-4 h-16">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
+            <Link href="/" className="flex items-center gap-1 group shrink-0">
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 group-hover:rotate-3 overflow-hidden rounded-xl bg-gradient-to-br from-primary/20 to-primary-dark/20 backdrop-blur-sm">
                   <Image
@@ -143,125 +268,75 @@ function Navbar({ userRole }: NavbarProps) {
               <span className="text-xl font-bold bg-gradient-to-r from-white via-white to-gray-300 bg-clip-text text-transparent group-hover:from-white group-hover:to-white transition-all duration-300">Ofijan</span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-1">
-              {isPremiumStudent ? (
-                navItems.map((item) => {
-                  const isActive = pathname === item.path;
-                  return (
-                    <Link
-                      key={item.path}
-                      href={item.path}
-                      className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
-                          ? 'text-white'
-                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                        }`}
-                    >
-                      {item.label}
-                      {isActive && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                      )}
-                    </Link>
-                  );
-                })
-              ) : (
-                <>
+            {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
+            <div className="hidden lg:flex items-center gap-1 min-w-0">
+              {barLinks.map((item) => {
+                const active = isNavLinkActive(pathname, item.path);
+                return (
                   <Link
-                    href="/"
-                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname === '/'
-                        ? 'text-white'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
-                      }`}
+                    key={item.path}
+                    href={item.path}
+                    className={desktopLinkClass(active)}
+                    aria-current={active ? 'page' : undefined}
                   >
-                    Home
-                    {pathname === '/' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                    )}
+                    {item.label}
+                    {active && <ActiveBar />}
                   </Link>
+                );
+              })}
 
-                  {/* Exam Categories dropdown */}
-                  <div className="relative" ref={examsMenuRef}>
-                    <button
-                      onClick={() => setShowExamsMenu(!showExamsMenu)}
-                      className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isExamsActive || showExamsMenu
-                          ? 'text-white'
-                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                        }`}
-                      aria-expanded={showExamsMenu}
-                      aria-haspopup="true"
+              {isPremiumStudent && (
+                <div className="relative" ref={studyMenuRef}>
+                  <button
+                    type="button"
+                    className={`${desktopLinkClass(studyGroupActive)} inline-flex items-center gap-1`}
+                    aria-haspopup="menu"
+                    aria-expanded={showStudyMenu}
+                    aria-controls="navbar-study-menu"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      setShowStudyMenu((open) => !open);
+                    }}
+                  >
+                    {PREMIUM_STUDY_GROUP.label}
+                    <ChevronDown className={`w-4 h-4 transition-transform ${showStudyMenu ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    {studyGroupActive && <ActiveBar />}
+                  </button>
+
+                  {showStudyMenu && (
+                    <div
+                      id="navbar-study-menu"
+                      role="menu"
+                      className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-72 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-2 z-50"
                     >
-                      Exams
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${showExamsMenu ? 'rotate-180' : ''}`} />
-                      {isExamsActive && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                      )}
-                    </button>
-
-                    {showExamsMenu && (
-                      <div className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[21rem] bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-5 z-50">
-                        <div className="space-y-4">
-                          {examCategoryGroups.map((group) => (
-                            <div key={group.title}>
-                              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5 px-2">{group.title}</p>
-                              <div className="space-y-0.5">
-                                {group.items.map((item) => {
-                                  const isActive = pathname === item.path;
-                                  return (
-                                    <Link
-                                      key={item.path}
-                                      href={item.path}
-                                      onClick={() => setShowExamsMenu(false)}
-                                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all duration-200 ${isActive
-                                          ? 'text-white bg-white/10'
-                                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                                        }`}
-                                    >
-                                      {item.label}
-                                      {isActive && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
-                                      )}
-                                    </Link>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <Link
-                    href="/blueprint"
-                    className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${pathname === '/blueprint'
-                        ? 'text-white'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
-                      }`}
-                  >
-                    Blueprint
-                    {pathname === '/blueprint' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                    )}
-                  </Link>
-
-                  {publicNavItems.map((item) => {
-                    const isActive = pathname === item.path;
-                    return (
-                      <Link
-                        key={item.path}
-                        href={item.path}
-                        className={`px-4 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative group ${isActive
-                            ? 'text-white'
-                            : 'text-gray-300 hover:text-white hover:bg-white/10'
-                          }`}
-                      >
-                        {item.label}
-                        {isActive && (
-                          <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </>
+                      {PREMIUM_STUDY_GROUP.links.map((item) => {
+                        const Icon = NAV_ICONS[item.icon];
+                        const active = isNavLinkActive(pathname, item.path);
+                        return (
+                          <Link
+                            key={item.path}
+                            href={item.path}
+                            role="menuitem"
+                            aria-current={active ? 'page' : undefined}
+                            className={`flex items-start gap-3 px-3 py-2.5 rounded-xl transition-colors duration-200 group ${active ? 'bg-white/10' : 'hover:bg-white/10'}`}
+                            onClick={closeAllMenus}
+                          >
+                            <span className="mt-0.5 w-8 h-8 rounded-lg bg-primary/25 group-hover:bg-primary/40 flex items-center justify-center shrink-0 transition-colors">
+                              <Icon className="w-4 h-4 text-white" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-white">{item.label}</span>
+                              {item.description && (
+                                <span className="block text-xs text-gray-400">{item.description}</span>
+                              )}
+                            </span>
+                            {active && <span className="ml-auto mt-2 w-2 h-2 bg-gold rounded-full shrink-0" aria-hidden="true" />}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               )}
 
               {isLoading ? (
@@ -276,377 +351,207 @@ function Navbar({ userRole }: NavbarProps) {
                     className={`px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative ${pathname === '/login' ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`}
                   >
                     Login
-                    {pathname === '/login' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                    )}
+                    {pathname === '/login' && <ActiveBar />}
                   </Link>
                   <Link
                     href="/register"
-                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/30 hover:scale-105 transition-all duration-300 text-sm relative"
+                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/30 hover:scale-105 transition-all duration-300 text-sm relative whitespace-nowrap"
                   >
                     Sign Up
-                    {pathname === '/register' && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                    )}
+                    {pathname === '/register' && <ActiveBar />}
                   </Link>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 ml-2 relative">
-                  <div className="flex items-center gap-3 relative" ref={userMenuRef}>
-                  <div 
-                    className={`flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105 relative ${isUserPage ? 'text-white' : ''}`}
-                    onClick={() => setShowUserMenu(!showUserMenu)}
+                <div className="relative ml-2 pl-3 border-l border-white/15" ref={userMenuRef}>
+                  <button
+                    type="button"
+                    className={`relative flex items-center gap-2 pl-1 pr-2 py-1 bg-white/10 rounded-full hover:bg-white/15 transition-colors ${isUserPage ? 'ring-1 ring-gold/60' : ''}`}
+                    aria-haspopup="menu"
+                    aria-expanded={showUserMenu}
+                    aria-controls="navbar-account-menu"
+                    aria-label="Open account menu"
+                    onClick={() => {
+                      setShowStudyMenu(false);
+                      setShowUserMenu((open) => !open);
+                    }}
                   >
-                    {user?.avatar ? (
-                      <Image
-                        src={user.avatar}
-                        alt={user.name}
-                        width={32}
-                        height={32}
-                        className="w-8 h-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold text-sm">
-                        {user?.name?.charAt(0).toUpperCase() || 'U'}
-                      </div>
-                    )}
-                    <span className="text-sm font-medium text-white hidden sm:block">{user?.name}</span>
-                    <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
-                    {isUserPage && (
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                    )}
-                  </div>
-                  
-                  {/* User Dropdown Menu */}
+                    <span className="relative">
+                      <Avatar src={user?.avatar} name={user?.name} size={32} failed={avatarFailed} onFail={markAvatarFailed} />
+                      {isPremium && <PremiumDot />}
+                    </span>
+                    <span className="hidden xl:block max-w-[8rem] truncate text-sm font-medium text-white">{firstName(user?.name)}</span>
+                    <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
+
+                  {/* Account menu */}
                   {showUserMenu && (
-                    <div className="absolute right-0 top-full mt-3 w-72 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl py-4 z-50 overflow-hidden">
-                      {/* User Info Section with gradient background */}
-                      <div className="px-5 pb-4 border-b border-white/10 bg-gradient-to-r from-primary/20 to-primary-dark/20">
+                    <div
+                      id="navbar-account-menu"
+                      role="menu"
+                      className="absolute right-0 top-full mt-3 w-72 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl py-2 z-50 overflow-hidden"
+                    >
+                      <div className="px-5 py-4 border-b border-white/10 bg-gradient-to-r from-primary/20 to-primary-dark/20">
                         <div className="flex items-center gap-4">
-                          {user?.avatar ? (
-                            <div className="relative flex-shrink-0 flex items-center justify-center">
-                              <Image
-                                src={user.avatar}
-                                alt={user.name}
-                                width={56}
-                                height={56}
-                                className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/50 ring-offset-2 ring-offset-gray-900"
-                              />
-                              <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 rounded-full border-2 border-gray-900"></div>
-                            </div>
-                          ) : (
-                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold text-xl ring-2 ring-primary/50 ring-offset-2 ring-offset-gray-900 flex-shrink-0 mt-2">
-                              {user?.name?.charAt(0).toUpperCase() || 'U'}
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0 flex flex-col justify-center">
+                          <Avatar
+                            src={user?.avatar}
+                            name={user?.name}
+                            size={48}
+                            failed={avatarFailed}
+                            onFail={markAvatarFailed}
+                            className="ring-2 ring-primary/50 ring-offset-2 ring-offset-gray-900 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
                             <p className="text-white font-semibold text-base truncate">{user?.name}</p>
                             <p className="text-gray-400 text-sm truncate">{user?.email}</p>
+                            {isPremium && <div className="mt-1"><PremiumPill /></div>}
                           </div>
                         </div>
                       </div>
-                      
-                      {/* Menu Items */}
+
                       <div className="py-2">
                         <Link
                           href="/student/profile"
-                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
-                          onClick={() => setShowUserMenu(false)}
+                          role="menuitem"
+                          className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-colors duration-200 group"
+                          onClick={closeAllMenus}
                         >
-                          <div className="w-8 h-8 rounded-lg bg-blue-500/20 group-hover:bg-blue-500/30 flex items-center justify-center transition-colors">
-                            <UserIcon className="w-4 h-4 text-blue-400 group-hover:text-blue-300" />
-                          </div>
+                          <span className="w-8 h-8 rounded-lg bg-blue-500/20 group-hover:bg-blue-500/30 flex items-center justify-center transition-colors">
+                            <UserIcon className="w-4 h-4 text-blue-400 group-hover:text-blue-300" aria-hidden="true" />
+                          </span>
                           <span className="font-medium">My Profile</span>
                         </Link>
                         <Link
                           href="/student/leaderboard"
-                          className="flex items-center gap-3 px-5 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200 group"
-                          onClick={() => setShowUserMenu(false)}
+                          role="menuitem"
+                          className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-colors duration-200 group"
+                          onClick={closeAllMenus}
                         >
-                          <div className="w-8 h-8 rounded-lg bg-amber-500/20 group-hover:bg-amber-500/30 flex items-center justify-center transition-colors">
-                            <Trophy className="w-4 h-4 text-amber-400 group-hover:text-amber-300" />
-                          </div>
+                          <span className="w-8 h-8 rounded-lg bg-amber-500/20 group-hover:bg-amber-500/30 flex items-center justify-center transition-colors">
+                            <Trophy className="w-4 h-4 text-amber-400 group-hover:text-amber-300" aria-hidden="true" />
+                          </span>
                           <span className="font-medium">Leaderboard</span>
                         </Link>
                       </div>
-                      
-                      {/* Divider */}
-                      <div className="my-2 border-t border-white/10"></div>
-                      
-                      {/* Logout Button */}
-                      <button
-                        onClick={() => {
-                          setShowUserMenu(false);
-                          setShowLogoutModal(true);
-                        }}
-                        className="w-full flex items-center gap-3 px-5 py-3 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all duration-200 group"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-red-500/20 group-hover:bg-red-500/30 flex items-center justify-center transition-colors">
-                          <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-300" />
-                        </div>
-                        <span className="font-medium">Logout</span>
-                      </button>
+
+                      <div className="border-t border-white/10 pt-2">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            setShowLogoutModal(true);
+                          }}
+                          className="w-full flex items-center gap-3 px-5 py-2.5 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors duration-200 group"
+                        >
+                          <span className="w-8 h-8 rounded-lg bg-red-500/20 group-hover:bg-red-500/30 flex items-center justify-center transition-colors">
+                            <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-300" aria-hidden="true" />
+                          </span>
+                          <span className="font-medium">Logout</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
-              </div>
               )}
             </div>
 
-            {/* Mobile menu button */}
-            <button
-              className="md:hidden p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors duration-300"
-              onClick={() => {
-                setMobileMenuOpen(!mobileMenuOpen);
-                if (mobileMenuOpen) setMobileExamsOpen(false);
-              }}
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+            {/* Below 1024px: the avatar stays visible beside the menu button */}
+            <div className="flex lg:hidden items-center gap-2">
+              {isLoggedIn && !isLoading && (
+                <span className="relative" aria-hidden="true">
+                  <Avatar src={user?.avatar} name={user?.name} size={32} failed={avatarFailed} onFail={markAvatarFailed} />
+                  {isPremium && <PremiumDot />}
+                </span>
+              )}
+              <button
+                type="button"
+                className="p-2 text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors duration-300"
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-primary-navigation"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              >
+                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Mobile Navigation */}
+        {/* Phone and tablet navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
-            <div className="px-3 py-4 space-y-1">
-              {isPremiumStudent ? (
-                navItems.map((item) => {
-                  const isActive = pathname === item.path;
-                  const getIcon = () => {
-                    switch (item.label) {
-                      case 'Study Plan':
-                        return <Calendar className="w-5 h-5" />;
-                      case 'Universities':
-                        return <GraduationCap className="w-5 h-5" />;
-                      case 'Notes':
-                        return <FileText className="w-5 h-5" />;
-                      case 'Blueprint':
-                        return <Ruler className="w-5 h-5" />;
-                      case 'Exams':
-                        return <BookOpenText className="w-5 h-5" />;
-                      default:
-                        return null;
-                    }
-                  };
-                  return (
-                    <Link
-                      key={item.path}
-                      href={item.path}
-                      className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
-                          ? 'text-white'
-                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                        }`}
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      {getIcon()}
-                      {item.label}
-                      {isActive && (
-                        <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
-                      )}
-                    </Link>
-                  );
-                })
-              ) : (
-                <>
-                  <Link
-                    href="/"
-                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname === '/'
-                        ? 'text-white'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
-                      }`}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <Home className="w-5 h-5" />
-                    Home
-                    {pathname === '/' && (
-                      <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
-                    )}
-                  </Link>
-
-                  {/* Exam Categories accordion */}
-                  <div>
-                    <button
-                      onClick={() => setMobileExamsOpen(!mobileExamsOpen)}
-                      className={`w-full flex items-center justify-between px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isExamsActive || mobileExamsOpen
-                          ? 'text-white'
-                          : 'text-gray-300 hover:text-white hover:bg-white/10'
-                        }`}
-                      aria-expanded={mobileExamsOpen}
-                    >
-                      <span className="flex items-center gap-3">
-                        <List className="w-5 h-5" />
-                        Exams
-                        {isExamsActive && (
-                          <span className="w-2 h-2 rounded-full bg-gold"></span>
-                        )}
-                      </span>
-                      <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${mobileExamsOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {mobileExamsOpen && (
-                      <div className="pl-3 mt-1 space-y-3 border-l border-white/10 ml-4">
-                        {examCategoryGroups.map((group) => (
-                          <div key={group.title}>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1 px-2">{group.title}</p>
-                            {group.items.map((item) => {
-                              const isActive = pathname === item.path;
-                              // Icon keyed on the stable slug (not the label)
-                              // so renames in the shared module can't break it.
-                              const getExamIcon = () => {
-                                switch (item.slug) {
-                                  case 'grade-6':
-                                  case 'grade-8':
-                                  case 'grade-12-natural':
-                                  case 'grade-12-social':
-                                    return <GraduationCap className="w-4 h-4" />;
-                                  case 'exit-exam':
-                                    return <Trophy className="w-4 h-4" />;
-                                  case 'coc':
-                                    return <AlertTriangle className="w-4 h-4" />;
-                                  case 'gat':
-                                    return <BookOpenText className="w-4 h-4" />;
-                                  case 'job-exam':
-                                    return <Layout className="w-4 h-4" />;
-                                  case 'freshman-exam':
-                                    return <GraduationCap className="w-4 h-4" />;
-                                  default:
-                                    return <BookOpenText className="w-4 h-4" />;
-                                }
-                              };
-                              return (
-                                <Link
-                                  key={item.path}
-                                  href={item.path}
-                                  onClick={() => {
-                                    setMobileMenuOpen(false);
-                                    setMobileExamsOpen(false);
-                                  }}
-                                  className={`flex items-center justify-between px-4 py-2.5 font-medium rounded-xl transition-all duration-200 ${isActive
-                                      ? 'text-white bg-white/10'
-                                      : 'text-gray-300 hover:text-white hover:bg-white/10'
-                                    }`}
-                                >
-                                  <span className="flex items-center gap-3">
-                                    {getExamIcon()}
-                                    {item.label}
-                                  </span>
-                                  {isActive && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
-                                  )}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+          <div
+            id="mobile-primary-navigation"
+            className="lg:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain"
+          >
+            <div className="px-3 py-4 space-y-4 max-w-xl mx-auto">
+              {isLoggedIn && !isLoading && (
+                <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
+                  <Avatar
+                    src={user?.avatar}
+                    name={user?.name}
+                    size={40}
+                    failed={avatarFailed}
+                    onFail={markAvatarFailed}
+                    className="ring-2 ring-primary/50 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white font-medium truncate">{user?.name}</p>
+                    <p className="text-gray-400 text-xs truncate">{user?.email}</p>
                   </div>
-
-                  <Link
-                    href="/blueprint"
-                    className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${pathname === '/blueprint'
-                        ? 'text-white'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
-                      }`}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <Layout className="w-5 h-5" />
-                    Blueprint
-                    {pathname === '/blueprint' && (
-                      <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
-                    )}
-                  </Link>
-
-                  {publicNavItems.map((item) => {
-                    const isActive = pathname === item.path;
-                    const getIcon = () => {
-                      switch (item.label) {
-                        case 'Study Plan':
-                          return <Calendar className="w-5 h-5" />;
-                        case 'Universities':
-                          return <GraduationCap className="w-5 h-5" />;
-                        case 'Notes':
-                          return <FileText className="w-5 h-5" />;
-                        default:
-                          return null;
-                      }
-                    };
-                    return (
-                      <Link
-                        key={item.path}
-                        href={item.path}
-                        className={`flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-all duration-300 ${isActive
-                            ? 'text-white'
-                            : 'text-gray-300 hover:text-white hover:bg-white/10'
-                          }`}
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        {getIcon()}
-                        {item.label}
-                        {isActive && (
-                          <div className="ml-auto w-2 h-2 bg-gold rounded-full"></div>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </>
+                  {isPremium && <PremiumPill />}
+                </div>
               )}
 
-              <div className="pt-3 mt-3 border-t border-white/10">
-                {!isLoggedIn ? (
+              {isPremiumStudent ? (
+                <>
+                  <div>
+                    <p className={SECTION_LABEL}>Explore</p>
+                    <div className="space-y-1">{PREMIUM_PRIMARY_LINKS.map(renderMobileLink)}</div>
+                  </div>
+                  <div>
+                    <p className={SECTION_LABEL}>{PREMIUM_STUDY_GROUP.label}</p>
+                    <div className="space-y-1">{PREMIUM_STUDY_GROUP.links.map(renderMobileLink)}</div>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-1">{PUBLIC_PRIMARY_LINKS.map(renderMobileLink)}</div>
+              )}
+
+              <div className="pt-3 border-t border-white/10">
+                {isLoading ? null : !isLoggedIn ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <Link 
-                      href="/login" 
-                      className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`} 
-                      onClick={() => setMobileMenuOpen(false)}
+                    <Link
+                      href="/login"
+                      className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`}
+                      onClick={closeAllMenus}
                     >
                       Login
-                      {pathname === '/login' && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                      )}
                     </Link>
-                    <Link 
-                      href="/register" 
+                    <Link
+                      href="/register"
                       className="py-2.5 text-center bg-gradient-to-r from-primary to-primary-dark rounded-xl font-bold text-white hover:shadow-lg hover:shadow-primary/30 transition text-sm relative"
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={closeAllMenus}
                     >
                       Sign Up
-                      {pathname === '/register' && (
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[70%] h-0.5 bg-gold rounded-full"></div>
-                      )}
                     </Link>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
-                      {user?.avatar ? (
-                        <Image
-                          src={user.avatar}
-                          alt={user.name}
-                          width={40}
-                          height={40}
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/50"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold">
-                          {user?.name?.charAt(0).toUpperCase() || 'U'}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white font-medium truncate">{user?.name}</p>
-                        <p className="text-gray-400 text-xs truncate">{user?.email}</p>
-                      </div>
-                    </div>
-                    <Link href="/student/profile" className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
-                      <UserIcon className="w-4 h-4" />
-                      Profile
+                  <div className="space-y-1">
+                    <p className={SECTION_LABEL}>Account</p>
+                    <Link href="/student/profile" className={mobileLinkClass(isNavLinkActive(pathname, '/student/profile'))} onClick={closeAllMenus}>
+                      <UserIcon className="w-5 h-5" aria-hidden="true" />
+                      My Profile
                     </Link>
-                    <Link href="/student/leaderboard" className="block px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
-                      <Trophy className="w-4 h-4 text-amber-400" />
+                    <Link href="/student/leaderboard" className={mobileLinkClass(isNavLinkActive(pathname, '/student/leaderboard'))} onClick={closeAllMenus}>
+                      <Trophy className="w-5 h-5 text-amber-400" aria-hidden="true" />
                       Leaderboard
                     </Link>
-                    <button onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }} className="w-full py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 font-medium hover:bg-red-500/20 transition text-sm flex items-center justify-center gap-3">
-                      <LogOut className="w-4 h-4" />
+                    <button
+                      type="button"
+                      onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }}
+                      className="w-full mt-2 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 font-medium hover:bg-red-500/20 transition text-sm flex items-center justify-center gap-3"
+                    >
+                      <LogOut className="w-4 h-4" aria-hidden="true" />
                       Logout
                     </button>
                   </div>
@@ -693,8 +598,6 @@ function Navbar({ userRole }: NavbarProps) {
   );
 }
 
-
-
 // Memoized: mounted inside exam modes that re-render every timer tick — memo
-// keeps the 727-line navbar from re-rendering each second.
+// keeps the navbar from re-rendering each second.
 export default memo(Navbar);

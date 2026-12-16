@@ -2,26 +2,12 @@
  * Centralized HTML sanitization — the ONE sanitizer used by every
  * `dangerouslySetInnerHTML` render site in the app.
  *
- * Previous state: two ad-hoc regex-based strippers (BlogPostPage.tsx and
- * AIExplanationCard.tsx) that only removed literal `<script>`/`<iframe>`/
- * `<object>`/`<embed>`/`<form>` tags, quoted event handlers and the strings
- * `javascript:` / `data:text/html`. Regex block-lists are bypassable (unquoted
- * handlers, `<svg onload=...>`, `<math>`, nested/obfuscated encodings, etc.).
- *
  * DOMPurify is a battle-tested, standards-grade HTML5 sanitizer with an
- * allow-list model: everything not explicitly permitted is stripped. It runs
- * against the real DOM parser, so obfuscated payloads that survive a regex
- * pass are removed.
+ * allow-list model: everything not explicitly permitted is stripped.
  */
 import DOMPurify from "dompurify";
 
-/** Allowed tag / attribute configuration for app-rendered content.
- *
- * - Blog posts & AI explanations only need inline text formatting, headings,
- *   lists, code, links and images.
- * - `target`/`rel` on links are rewritten by DOMPurify's default hooks so
- *   `target="_blank"` always carries `rel="noopener noreferrer"`.
- */
+/** Allowed tag / attribute configuration for app-rendered content. */
 const PURIFY_CONFIG = {
   ALLOWED_TAGS: [
     "p", "br", "hr",
@@ -32,6 +18,7 @@ const PURIFY_CONFIG = {
     "a", "img",
     "blockquote",
     "span", "div",
+    "table", "thead", "tbody", "tfoot", "tr", "th", "td",
   ],
   ALLOWED_ATTR: ["href", "src", "alt", "title", "class", "target", "rel"],
   ALLOW_DATA_ATTR: false,

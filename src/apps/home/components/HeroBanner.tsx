@@ -5,123 +5,146 @@ import Image from "next/image";
 import Link from "next/link";
 import SearchBar from "@shared/components/SearchBar";
 
-// Move outside component so it is not re-created on every render
 const SLIDES = [
-  '/banner/ofijan 1.webp',
-  '/banner/ofijan 2.webp',
-  '/banner/ofijan 3.webp',
-  '/banner/ofijan 4.webp',
+  "/banner/ofijan 1.webp",
+  "/banner/ofijan 2.webp",
+  "/banner/ofijan 3.webp",
+  "/banner/ofijan 4.webp",
 ];
 
-/**
- * Static hero — rendered OUTSIDE the homepage Suspense boundary so it is
- * prerendered in the initial HTML. The LCP banner image and headline paint
- * immediately instead of waiting on the backend homepage fetch, and the
- * skeleton→content swap below the fold no longer shifts the viewport
- * (performance: fixes LCP delay + CLS 1.0).
- */
 export default function HeroBanner() {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    setIsMounted(true);
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionPreference.matches || isPaused) return;
+
+    const interval = window.setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
+    }, 7000);
+
+    return () => window.clearInterval(interval);
+  }, [isPaused]);
+
+  const showPrevious = () =>
+    setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
+  const showNext = () =>
+    setCurrentSlide((prev) => (prev + 1) % SLIDES.length);
 
   return (
-    <div className="w-full h-[60vh] sm:h-[70vh] md:h-[80vh] lg:h-[90vh] landscape:h-screen -mt-16 relative z-0 bg-[#211c46] overflow-hidden">
-      {SLIDES.map((slide, index) => (
-        <div
-          key={slide}
-          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-            index === currentSlide ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <Image
-            src={slide}
-            alt={`Banner ${index + 1}`}
-            fill
-            // Priority for the first slide to improve LCP
-            priority={index === 0}
-            // Use eager for first, lazy for others to save bandwidth
-            loading={index === 0 ? "eager" : "lazy"}
-            className="object-cover"
-            sizes="100vw"
-            quality={75}
-            onLoad={() => {
-              if (index === 0 && typeof window !== 'undefined') {
-                (window as any).__bannerImagesLoaded = true;
-                window.dispatchEvent(new CustomEvent("banner-images-loaded"));
-              }
-            }}
-          />
-        </div>
-      ))}
+    <section
+      aria-label="Ofijan exam preparation"
+      aria-roledescription="carousel"
+      className="relative z-0 -mt-16 h-[60vh] min-h-[520px] w-full overflow-hidden bg-[#211c46] sm:h-[70vh] md:h-[80vh] lg:h-[90vh]"
+    >
+      {SLIDES.map((slide, index) => {
+        const isVisible = !isMounted ? index === 0 : index === currentSlide;
+        return (
+          <div
+            key={slide}
+            aria-hidden={!isVisible}
+            className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isVisible ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          >
+            <Image
+              src={slide}
+              alt=""
+              fill
+              priority={index === 0}
+              loading={index === 0 ? "eager" : "lazy"}
+              className="object-cover"
+              sizes="100vw"
+              quality={75}
+              onLoad={() => {
+                if (index === 0) {
+                  (window as any).__bannerImagesLoaded = true;
+                  window.dispatchEvent(new CustomEvent("banner-images-loaded"));
+                }
+              }}
+            />
+          </div>
+        );
+      })}
 
-      {/* Overlay: deeper at the base so headline and actions stay readable over any slide */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#191530]/85 via-[#191530]/40 to-[#191530]/40" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#191530]/90 via-[#191530]/55 to-[#191530]/45" />
 
-      {/* Combined Control Panel */}
-      <div className="absolute bottom-6 right-6 flex items-center gap-3 z-20 bg-black/30 backdrop-blur-md rounded-2xl p-3 border border-white/10 shadow-2xl">
+      <div className="absolute bottom-5 right-4 z-20 flex items-center gap-2 rounded-2xl border border-white/15 bg-black/35 p-2 text-white shadow-xl backdrop-blur-md sm:bottom-6 sm:right-6">
         <button
-          onClick={() => setCurrentSlide((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
-          className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 group"
-          aria-label="Previous slide"
+          type="button"
+          onClick={showPrevious}
+          className="rounded-full p-2 transition-colors hover:bg-white/20 focus-visible:outline-white"
+          aria-label="Previous banner"
         >
-          <svg className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2" aria-label={`Slide ${currentSlide + 1} of ${SLIDES.length}`}>
           {SLIDES.map((_, index) => (
             <button
               key={index}
+              type="button"
               onClick={() => setCurrentSlide(index)}
-              aria-label={`Go to slide ${index + 1}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                index === currentSlide
-                  ? 'w-6 bg-white'
-                  : 'w-2 bg-white/40 hover:bg-white/60 hover:w-3'
-              }`}
+              aria-label={`Show banner ${index + 1}`}
+              aria-current={index === currentSlide ? "true" : undefined}
+              className={`h-2 rounded-full transition-all motion-reduce:transition-none ${index === currentSlide ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"}`}
             />
           ))}
         </div>
 
         <button
-          onClick={() => setCurrentSlide((prev) => (prev + 1) % SLIDES.length)}
-          className="p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all duration-300 group"
-          aria-label="Next slide"
+          type="button"
+          onClick={() => setIsPaused((paused) => !paused)}
+          className="rounded-full px-2 py-1 text-xs font-semibold transition-colors hover:bg-white/20"
+          aria-label={isPaused ? "Resume banner rotation" : "Pause banner rotation"}
         >
-          <svg className="w-5 h-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {isPaused ? "Play" : "Pause"}
+        </button>
+
+        <button
+          type="button"
+          onClick={showNext}
+          className="rounded-full p-2 transition-colors hover:bg-white/20 focus-visible:outline-white"
+          aria-label="Next banner"
+        >
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
           </svg>
         </button>
       </div>
 
-      {/* Content: one statement, one line of support, two actions */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center z-10 px-4 sm:px-6 md:px-8 text-center text-white">
-        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.1] mb-4 max-w-3xl [text-shadow:0_1px_14px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-bottom-4 duration-700">
-          Practice the exam that decides your next step
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-4 text-center text-white sm:px-6 md:px-8">
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-white/85 sm:text-sm">
+          Ofijan Exams — Your Exam Companion
+        </p>
+        <h1 className="mb-4 max-w-4xl font-display text-3xl font-bold leading-[1.1] [text-shadow:0_1px_14px_rgba(0,0,0,0.5)] sm:text-4xl md:text-5xl lg:text-6xl">
+          Prepare for Ethiopia’s University Exit Exam and GAT
         </h1>
-        <p className="text-sm sm:text-base md:text-lg mb-6 opacity-90 max-w-xl leading-relaxed [text-shadow:0_1px_10px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
-          Exit exams, GAT, COC and department mocks — timed practice with instant feedback, free to start.
+        <p className="mb-7 max-w-2xl text-sm leading-relaxed text-white/90 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)] sm:text-base md:text-lg">
+          Practice department-based questions, model exams and detailed explanations. Build confidence with realistic timed practice.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+        <div className="flex w-full max-w-3xl flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <Link
-            href="/exams"
-            className="w-full sm:w-auto px-7 py-3 bg-white text-[#211c46] rounded-lg font-bold text-sm hover:bg-gold transition-colors"
+            href="/exams/exit-exam"
+            className="w-full rounded-lg bg-white px-7 py-3 text-center text-sm font-bold text-[#211c46] transition-colors hover:bg-[#f0b429] sm:w-auto"
           >
-            Browse exams
+            Start Exit Exam preparation
           </Link>
-          <div className="w-full sm:w-80 md:w-96 rounded-2xl bg-white shadow-sm">
+          <Link
+            href="/exams/gat"
+            className="w-full rounded-lg border border-white/80 bg-white/10 px-7 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-white/20 sm:w-auto"
+          >
+            Prepare for GAT
+          </Link>
+          <div className="w-full rounded-2xl bg-white shadow-sm sm:w-80 md:w-96">
             <SearchBar />
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

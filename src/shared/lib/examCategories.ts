@@ -37,7 +37,7 @@ export const EXAM_CATEGORY_LIST: ExamCategoryMeta[] = [
   { id: 4, name: "COC", slug: "coc" },
   { id: 5, name: "Exit Exam", slug: "exit-exam" },
   { id: 6, name: "Job Exam", slug: "job-exam" },
-  { id: 7, name: "GAT", slug: "gat" },
+  { id: 7, name: "NGAT", slug: "gat" },
   { id: 8, name: "Real Exam", slug: "real-exam", path: "/real-exam" },
   { id: 9, name: "Quiz", slug: "quiz", path: "/quizzes" },
   { id: 10, name: "Grade 12-social", slug: "grade-12-social" },
@@ -117,10 +117,28 @@ export function examCategoryHref(slugOrId: number | string): string {
 // Labels/paths are resolved from EXAM_CATEGORY_LIST, so a rename here or in
 // the list above updates the menu automatically.
 
+/**
+ * Backend category id for a frontend route slug (e.g. "gat" → 7).
+ *
+ * The backend resolves non-numeric category params by its own `slug` column,
+ * and its slug for the NGAT/GAT category is not "gat" — so
+ * /exams/public/category/gat returned 404 on every /exams/gat visit. Asking
+ * by id avoids depending on the backend's slug spelling. Numeric input is
+ * passed through; unknown slugs return null so callers can fall back.
+ */
+export function examCategoryIdForSlug(slugOrId: string | number | null | undefined): number | null {
+  if (slugOrId == null) return null;
+  const raw = String(slugOrId).trim().toLowerCase();
+  if (raw === "") return null;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  const aliases: Record<string, string> = { ngat: "gat", "ngat-gat": "gat", "gat-ngat": "gat", "exit-exams": "exit-exam" };
+  const slug = aliases[raw] ?? raw;
+  return EXAM_CATEGORY_LIST.find((c) => c.slug === slug)?.id ?? null;
+}
+
 const NAV_GROUP_IDS: Record<string, number[]> = {
-  "School & National": [3, 10], // Grade 12-natural, Grade 12-social
-  "University & Career": [5, 11, 6], // Exit Exam, Freshman Exam, Job Exam
-  "Admission & Practice": [7], // GAT
+  // Ofijan covers only the exit exam and NGAT (owner's decision, Dec 2026).
+  Exams: [5, 7], // Exit Exam, NGAT
 };
 
 export interface ExamCategoryNavItem {
@@ -216,19 +234,30 @@ export function examCategorySlugForName(name: string | null | undefined): string
 }
 
 /**
- * Admin/quiz categories hidden from student-facing category grids (the live
- * quiz page fetches its own data; these would render as empty cards).
+ * Ofijan covers only two exams: the national university exit exam and NGAT
+ * (the National Graduate Admission Test, backend slug "gat"). Every other
+ * category (Grade 6/8/12, COC, Job Exam, Freshman, Real Exam, quizzes) is
+ * hidden from student-facing grids, tabs, menus, the footer and the sitemap.
+ * The backend still holds those categories; this only hides them.
  *
  * The ONE place this visibility rule is defined — every dashboard, category
- * page and browser that filters its grid uses it, so a new backend admin
- * category appears in grids only after a single decision here.
+ * page and browser that filters its grid uses it.
  */
-const STUDENT_HIDDEN_CATEGORY_SLUGS = new Set(["real-exam", "weekly-quiz", "monthly-quiz", "grade-6", "grade-8", "coc", "test-hidden"]);
+export const FOCUS_CATEGORY_IDS: readonly number[] = [5, 7];
+
+const FOCUS_CATEGORY_SLUGS = new Set(["exit-exam", "exit-exams", "gat", "ngat", "ngat-gat", "gat-ngat"]);
 
 export function isStudentFacingCategory(slugOrName: string | null | undefined): boolean {
   const key = String(slugOrName ?? "").toLowerCase().trim();
   if (!key) return true;
-  // Accept both slug and human-name forms ("real-exam" / "Real Exam").
-  const hyphenated = key.replace(/\s+/g, "-");
-  return !STUDENT_HIDDEN_CATEGORY_SLUGS.has(key) && !STUDENT_HIDDEN_CATEGORY_SLUGS.has(hyphenated);
+  // Accept both slug and human-name forms ("exit-exam" / "Exit Exam", "NGAT/GAT").
+  const hyphenated = key.replace(/[\s/_]+/g, "-");
+  if (FOCUS_CATEGORY_SLUGS.has(key) || FOCUS_CATEGORY_SLUGS.has(hyphenated)) return true;
+  return /\bexit\b/.test(key) || /\bn?gat\b/.test(key);
+}
+
+/** True for the exit exam and NGAT category ids. */
+export function isFocusCategoryId(id: number | string | null | undefined): boolean {
+  const numId = parseId(id);
+  return numId !== null && FOCUS_CATEGORY_IDS.includes(numId);
 }

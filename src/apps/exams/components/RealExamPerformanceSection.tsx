@@ -22,8 +22,10 @@ import {
   GraduationCap,
   TrendingUp,
 } from 'lucide-react';
+import Link from 'next/link';
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
+import { useAuth } from '@shared/contexts/AuthContext';
 import {
   formatDuration,
   type RealExamAttemptRow,
@@ -32,6 +34,7 @@ import {
 } from '@shared/lib/realExamReportService';
 
 export default function RealExamPerformanceSection() {
+  const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,7 +82,16 @@ export default function RealExamPerformanceSection() {
       });
 
       if (res?.success && res?.data) {
-        setOverview(res.data.overview);
+        setOverview(res.data.overview || {
+          total_attempted: 0,
+          total_completed: 0,
+          total_passed: 0,
+          total_failed: 0,
+          average_score: 0,
+          total_correct: 0,
+          total_incorrect: 0,
+          total_unanswered: 0,
+        });
         setHistory(res.data.history || []);
         if (res.data.pagination) {
           setPagination(res.data.pagination);
@@ -90,15 +102,22 @@ export default function RealExamPerformanceSection() {
       }
     } catch (err: any) {
       console.error('Real exam performance fetch error:', err);
-      setError('Unable to load Real Exam performance records.');
+      const isAuthError = err?.status === 401 || /unauthorized|authentication/i.test(err?.message || '');
+      setError(
+        isAuthError
+          ? 'Please log in to view your Real Exam performance.'
+          : 'Unable to load Real Exam performance records.'
+      );
     } finally {
       setLoading(false);
     }
   }, [search, statusFilter, departmentFilter, currentPage]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (!authLoading) {
+      fetchData();
+    }
+  }, [fetchData, authLoading]);
 
   // Load detailed report when selected
   const handleOpenReport = async (attemptId: string | number) => {
@@ -244,12 +263,21 @@ export default function RealExamPerformanceSection() {
           <div className="p-8 text-center">
             <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-2" />
             <p className="text-sm font-semibold text-gray-800">{error}</p>
-            <button
-              onClick={fetchData}
-              className="mt-3 px-4 py-2 bg-[#594fb6] text-white text-xs font-semibold rounded-xl"
-            >
-              Try Again
-            </button>
+            {error.includes('Please log in') || !isLoggedIn ? (
+              <Link
+                href="/login?redirect=/student/performance?tab=real_exams"
+                className="inline-block mt-3 px-5 py-2 bg-[#594fb6] hover:bg-[#4a419c] text-white text-xs font-semibold rounded-xl transition"
+              >
+                Log In to Your Account
+              </Link>
+            ) : (
+              <button
+                onClick={fetchData}
+                className="mt-3 px-4 py-2 bg-[#594fb6] hover:bg-[#4a419c] text-white text-xs font-semibold rounded-xl transition"
+              >
+                Try Again
+              </button>
+            )}
           </div>
         ) : history.length === 0 ? (
           <div className="py-16 px-4 text-center">

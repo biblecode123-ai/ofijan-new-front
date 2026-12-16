@@ -1,5 +1,6 @@
 import useSWR, { mutate } from 'swr';
 import { studentAPI, leaderboardAPI, studyMaterialAPI, dailyQuizAPI, examAPI, indexAPI } from '../lib/apiClient';
+import { examCategoryIdForSlug } from '../lib/examCategories';
 import type { 
   StudentDashboardData, 
   StudentPerformanceStats, 
@@ -152,7 +153,9 @@ export function useMaterials() {
 export function useExamsByCategory(slug: string, page = 1) {
   const { data, error, isLoading, isValidating } = useSWR(
     slug ? `exams/category/${slug}/page/${page}` : null,
-    () => examAPI.getByCategory(slug, page),
+    // Query by backend id when the slug is known ("gat" → 7): the backend's
+    // own slug for NGAT differs, so /exams/public/category/gat 404'd.
+    () => examAPI.getByCategory(examCategoryIdForSlug(slug) ?? slug, page),
     {
       revalidateOnFocus: false,
       dedupingInterval: 300000, // 5 minute cache

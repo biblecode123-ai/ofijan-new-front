@@ -1,5 +1,6 @@
 import type { IndexData } from "@shared/lib/indexData";
 import { isStudentFacingCategory } from "@shared/lib/examCategories";
+import { toPublicTestimonials } from "@shared/lib/publicTestimonials";
 import type {
   CategoryIconKey,
   HomeCategory,
@@ -304,25 +305,10 @@ export function normalizeHomepage(
 
 
 
-  const testimonials: HomeTestimonial[] =
+  // Only reviews about the Exit Exam or GAT, featured first, at most 3.
+  const testimonials: HomeTestimonial[] = toPublicTestimonials(index.testimonials, 3);
 
-    index.testimonials.length > 0
-
-      ? (index.testimonials as Record<string, unknown>[]).map((item, i) => ({
-
-          id: Number(item.id) || i + 1,
-
-          studentName: String(item.student_name || item.name || "Anonymous"),
-
-          title: String(item.course_or_exam || item.title || "Student"),
-
-          testimony: String(item.testimonial || item.testimony || item.content || item.message || ""),
-
-          rating: Number(item.rating) || 5,
-
-        }))
-
-      : [];  // Departments are serialized into the RSC payload, so only the fields the
+  // Departments are serialized into the RSC payload, so only the fields the
   // UI actually renders may cross that boundary. `/dept-list` nests FULL raw
   // exam objects under each department (previously shipped wholesale — ~96
   // full backend rows inflating the home HTML); the grid only ever needed the

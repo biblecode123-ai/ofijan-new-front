@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
+import { Suspense } from "react";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { BACKEND_URL } from "@shared/lib/config";
+import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
+import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
+import JsonLd from "@/components/SEO/JsonLd";
+import { DEFAULT_OG_IMAGE, SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 
-// Display face carries the scholastic personality (headings only);
-// Hanken Grotesk is the quiet, highly legible body/UI sans.
 const displayFont = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
@@ -18,48 +21,59 @@ const hankenGrotesk = Hanken_Grotesk({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const siteUrl = SITE_URL;
+const SITE_DESCRIPTION =
+  "Practise the Ethiopian university exit exam by department and the NGAT (Graduate Admission Test, also called GAT) with past and model questions, answers, explanations and timed mock tests.";
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
+    default: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
     template: "%s | Ofijan",
   },
-  description:
-    "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-  keywords: [
-    "exit exam Ethiopia",
-    "GAT exam prep",
-    "COC exam",
-    "grade 12 exam Ethiopia",
-    "online exam platform",
-    "Ofijan",
-  ],
+  description: SITE_DESCRIPTION,
+  applicationName: "Ofijan",
   authors: [{ name: "Ofijan" }],
+  creator: "Ofijan",
+  publisher: "Ofijan",
   openGraph: {
     type: "website",
-    title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
-    description:
-      "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
+    locale: "en_ET",
     siteName: "Ofijan",
-    ...(siteUrl ? { url: siteUrl } : {}),
-    images: siteUrl ? [{ url: "/images/olml.png", width: 512, height: 512 }] : undefined,
+    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    description: SITE_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan Exams – Your Exam Companion" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
-    description:
-      "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-    ...(siteUrl ? { images: ["/images/olml.png"] } : {}),
+    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+      "max-snippet": -1,
+    },
   },
   icons: {
     icon: "/images/olml.png",
+    apple: "/images/olml.png",
+  },
+  manifest: "/manifest.json",
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+  },
+  other: {
+    "llms-txt": `${siteUrl}/llms.txt`,
+    // Keeps the site verified with AdSense now that the ad script is only
+    // loaded for visitors who see ads (see AdSenseLoader).
+    ...(adsenseClientId ? { "google-adsense-account": adsenseClientId } : {}),
   },
 };
 
@@ -74,34 +88,75 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "Ofijan",
+        description: SITE_DESCRIPTION,
+        publisher: { "@id": `${siteUrl}/#organization` },
+        inLanguage: "en-ET",
+      },
+      {
+        "@type": "EducationalOrganization",
+        "@id": `${siteUrl}/#organization`,
+        name: "Ofijan",
+        alternateName: "Ofijan Exams",
+        url: siteUrl,
+        logo: {
+          "@type": "ImageObject",
+          url: `${siteUrl}/images/olml.png`,
+        },
+        description:
+          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the national university exit exam, by department, and the NGAT (National Graduate Admission Test, also called GAT).",
+        areaServed: { "@type": "Country", name: "Ethiopia" },
+        sameAs: SOCIAL_PROFILES,
+        contactPoint: {
+          "@type": "ContactPoint",
+          email: "support@ofijan.com",
+          contactType: "customer support",
+          availableLanguage: ["English", "Amharic"],
+        },
+      },
+    ],
+  };
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-ET" suppressHydrationWarning>
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: "Ofijan",
-            url: siteUrl || "https://ofijan.com",
-            description:
-              "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
-            potentialAction: {
-              "@type": "SearchAction",
-              target: `${siteUrl || "https://ofijan.com"}/exams?q={search_term_string}`,
-              "query-input": "required name=search_term_string",
-            },
-          }),
-        }}
-      />
+        <JsonLd data={structuredData} />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
+        {googleAnalyticsId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                window.gtag = gtag;
+                gtag('js', new Date());
+                gtag('config', '${googleAnalyticsId}', {
+                  send_page_view: false
+                });
+              `}
+            </Script>
+            <Suspense fallback={null}>
+              <AnalyticsPageViewTracker />
+            </Suspense>
+          </>
+        ) : null}
         <SiteShell>{children}</SiteShell>
       </body>
     </html>

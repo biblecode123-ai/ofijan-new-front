@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { claimAutoPopup } from '@shared/lib/popupBudget';
 import {
   X,
   Star,
@@ -15,12 +16,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  REFERENCE_TESTIMONIALS,
   SUPPORTED_EXAM_CATEGORIES,
-  type TestimonialItem,
   isRouteExcluded,
-  EXCLUDED_ROUTE_PREFIXES,
 } from '../lib/feedbackService';
+import type { PublicTestimonial } from '../lib/publicTestimonials';
 
 const DISMISSAL_STORAGE_KEY = 'ofijan_testimonials_dismissed_until';
 const COOLDOWN_DAYS = 7;
@@ -55,7 +54,8 @@ export default function TestimonialPopup() {
   const [view, setView] = useState<'testimonials' | 'form'>('testimonials');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [testimonials, setTestimonials] = useState<TestimonialItem[]>(REFERENCE_TESTIMONIALS);
+  // Approved Exit Exam and GAT reviews from the backend; never a fixed list.
+  const [testimonials, setTestimonials] = useState<PublicTestimonial[]>([]);
 
   // Form states
   const [rating, setRating] = useState(5);
@@ -63,7 +63,7 @@ export default function TestimonialPopup() {
   const [category, setCategory] = useState<string>(SUPPORTED_EXAM_CATEGORIES[0]);
   const [message, setMessage] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -83,25 +83,18 @@ export default function TestimonialPopup() {
     }
   }, [user, displayName]);
 
-  // Load published testimonials or fallback to verified reference items
+  // Load published reviews (already filtered to the Exit Exam and GAT).
   useEffect(() => {
     let cancelled = false;
     fetch('/api/feedback')
       .then((res) => res.json())
       .then((data) => {
-        if (!cancelled && data.success && Array.isArray(data.data) && data.data.length > 0) {
-          // Combine fetched approved items with reference items, keeping reference items prominent
-          const combined = [...data.data];
-          REFERENCE_TESTIMONIALS.forEach((ref) => {
-            if (!combined.some((item) => item.student_name === ref.student_name)) {
-              combined.unshift(ref);
-            }
-          });
-          setTestimonials(combined);
+        if (!cancelled && data?.success && Array.isArray(data.data)) {
+          setTestimonials(data.data as PublicTestimonial[]);
         }
       })
       .catch(() => {
-        // Fallback to reference items
+        // No reviews to show; the popup then only opens from a button, on the form.
       });
     return () => {
       cancelled = true;
@@ -130,23 +123,28 @@ export default function TestimonialPopup() {
 
   // Timer to open popup after engagement delay on eligible routes
   useEffect(() => {
-    if (isRouteExcluded(pathname) || isDismissed()) {
+    if (testimonials.length === 0 || isRouteExcluded(pathname) || isDismissed()) {
       return;
     }
 
     const timer = setTimeout(() => {
       // Re-verify route in case navigation occurred during timeout
-      if (!isRouteExcluded(window.location.pathname) && !isDismissed()) {
+      if (
+        !isRouteExcluded(window.location.pathname) &&
+        !isDismissed() &&
+        // Only one popup opens by itself per visit (see popupBudget).
+        claimAutoPopup('reviews')
+      ) {
         setIsOpen(true);
       }
     }, ENGAGEMENT_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [pathname]);
+  }, [pathname, testimonials.length]);
 
   // Carousel auto-advance
   useEffect(() => {
-    if (!isOpen || view !== 'testimonials' || isPaused || prefersReducedMotion) {
+    if (!isOpen || view !== 'testimonials' || isPaused || prefersReducedMotion || testimonials.length < 2) {
       return;
     }
 
@@ -189,10 +187,12 @@ export default function TestimonialPopup() {
   }, []);
 
   const handlePrev = useCallback(() => {
+    if (testimonials.length < 2) return;
     setCurrentIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length);
   }, [testimonials.length]);
 
   const handleNext = useCallback(() => {
+    if (testimonials.length < 2) return;
     setCurrentIndex((prev) => (prev + 1) % testimonials.length);
   }, [testimonials.length]);
 
@@ -255,10 +255,9 @@ export default function TestimonialPopup() {
   // If closed or on an active exam / auth path, do not render
   if (!isOpen || isRouteExcluded(pathname)) return null;
 
-  const currentItem = testimonials[currentIndex] || REFERENCE_TESTIMONIALS[0];
-  const averageRating = (
-    testimonials.reduce((sum, item) => sum + item.rating, 0) / (testimonials.length || 1)
-  ).toFixed(1);
+  const currentItem = testimonials[currentIndex] ?? testimonials[0];
+  // With no published reviews there is nothing to show, so open on the form.
+  const activeView = view === 'testimonials' && !currentItem ? 'form' : view;
 
   return (
     <div
@@ -284,7 +283,7 @@ export default function TestimonialPopup() {
             </div>
             <div>
               <h2 id="testimonial-popup-title" className="text-lg font-bold leading-tight">
-                {view === 'testimonials' ? 'Student Voices' : 'Share Your Experience'}
+                {activeView === 'testimonials' ? 'What students say' : 'Share your story'}
               </h2>
               <p className="text-xs text-white/80">Ofijan Exams — Your Exam Companion</p>
             </div>
@@ -300,68 +299,48 @@ export default function TestimonialPopup() {
         </div>
 
         {/* View 1: Testimonials Carousel */}
-        {view === 'testimonials' && (
+        {activeView === 'testimonials' && currentItem && (
           <div className="p-6">
-            {/* Aggregate rating badge */}
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="flex text-amber-400">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      className={`w-4 h-4 ${
-                        star <= Math.round(Number(averageRating))
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-gray-300'
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-xs font-semibold text-gray-700">
-                  {averageRating} / 5.0 Rating
-                </span>
-              </div>
-              <span className="text-xs bg-[#594fb6]/10 text-[#594fb6] font-medium px-2.5 py-0.5 rounded-full">
-                Verified Student Reviews
-              </span>
-            </div>
-
             {/* Testimonial Quote Card */}
             <div className="min-h-[140px] flex flex-col justify-between py-2">
               <p className="text-gray-800 text-sm sm:text-base leading-relaxed italic mb-4">
-                &ldquo;{currentItem.testimonial}&rdquo;
+                &ldquo;{currentItem.testimony}&rdquo;
               </p>
               <div className="flex items-center justify-between mt-auto">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#594fb6]/10 border border-[#594fb6]/20 flex items-center justify-center font-bold text-[#594fb6] text-sm">
-                    {currentItem.student_name.charAt(0).toUpperCase()}
+                    {currentItem.studentName.charAt(0).toUpperCase()}
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-gray-900 leading-tight">
-                      {currentItem.student_name}
+                      {currentItem.studentName}
                     </h4>
                     <p className="text-xs text-gray-500 font-medium">
-                      {currentItem.course_or_exam}
+                      {currentItem.exam === 'GAT' ? 'Preparing for the GAT' : 'Preparing for the Exit Exam'}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex text-amber-400" aria-label={`Rated ${currentItem.rating} of 5`}>
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <Star
-                      key={i}
-                      className={`w-3.5 h-3.5 ${
-                        i < currentItem.rating
-                          ? 'fill-amber-400 text-amber-400'
-                          : 'text-gray-300'
-                      }`}
-                    />
-                  ))}
-                </div>
+                {currentItem.rating !== null && (
+                  <div className="flex text-amber-400" aria-label={`Rated ${currentItem.rating} of 5`}>
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <Star
+                        key={i}
+                        aria-hidden="true"
+                        className={`w-3.5 h-3.5 ${
+                          i < (currentItem.rating ?? 0)
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-gray-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Carousel Navigation & Indicators */}
+            {testimonials.length > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
               <div className="flex gap-1.5 items-center">
                 {testimonials.map((_, idx) => (
@@ -393,6 +372,7 @@ export default function TestimonialPopup() {
                 </button>
               </div>
             </div>
+            )}
 
             {/* Actions */}
             <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
@@ -401,7 +381,7 @@ export default function TestimonialPopup() {
                 className="flex-1 py-2.5 px-4 bg-[#594fb6] hover:bg-[#4a409d] text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
               >
                 <MessageSquare className="w-4 h-4" />
-                Share your experience
+                Share your story
               </button>
               <button
                 onClick={handleDismiss}
@@ -414,17 +394,33 @@ export default function TestimonialPopup() {
         )}
 
         {/* View 2: Feedback Form */}
-        {view === 'form' && (
+        {activeView === 'form' && (
           <div className="p-6">
             {submitSuccess ? (
               <div className="py-8 text-center space-y-3">
                 <div className="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900">Thank You for Your Feedback!</h3>
+                <h3 className="text-lg font-bold text-gray-900">Thank you for your review</h3>
                 <p className="text-sm text-gray-600 max-w-sm mx-auto">
-                  Your feedback has been received and will be reviewed by our team before publishing.
+                  We received it. It will appear on Ofijan after our team checks it.
                 </p>
+              </div>
+            ) : !isLoggedIn ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center mx-auto">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold text-gray-900">Log in to share your story</h3>
+                <p className="text-sm text-gray-600 max-w-sm mx-auto">
+                  Reviews come from student accounts, so other students know they are real.
+                </p>
+                <a
+                  href={`/login?redirect=${encodeURIComponent(pathname || '/')}`}
+                  className="inline-flex items-center justify-center py-2.5 px-5 bg-[#594fb6] hover:bg-[#4a409d] text-white text-sm font-semibold rounded-xl transition"
+                >
+                  Log in
+                </a>
               </div>
             ) : (
               <form onSubmit={handleFormSubmit} className="space-y-4">
@@ -469,7 +465,7 @@ export default function TestimonialPopup() {
                     htmlFor="feedback-category-select"
                     className="block text-xs font-semibold text-gray-700 mb-1.5"
                   >
-                    Exam or Department Category *
+                    Which exam are you preparing for? *
                   </label>
                   <select
                     id="feedback-category-select"
@@ -523,12 +519,12 @@ export default function TestimonialPopup() {
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="e.g. Salah M."
+                    placeholder="Your first name"
                     maxLength={50}
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
                   />
                   <p className="text-[11px] text-gray-400 mt-1">
-                    Leave blank to appear as an Anonymous Student.
+                    Leave blank to appear as an anonymous student.
                   </p>
                 </div>
 
@@ -550,14 +546,14 @@ export default function TestimonialPopup() {
                 <div className="pt-2 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setView('testimonials')}
+                    onClick={() => (testimonials.length > 0 ? setView('testimonials') : handleDismiss())}
                     className="px-4 py-2.5 border border-gray-200 text-gray-600 text-sm font-semibold rounded-xl hover:bg-gray-50 transition"
                   >
                     Back
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting || message.trim().length < 15}
+                    disabled={submitting || !consent || message.trim().length < 15}
                     className="flex-1 py-2.5 bg-[#594fb6] hover:bg-[#4a409d] text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {submitting ? (

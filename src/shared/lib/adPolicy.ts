@@ -1,0 +1,72 @@
+/**
+ * Where ads and auto-opening popups may appear, and who never sees them.
+ *
+ * Plain functions (no React, no browser globals) so the rules can be unit
+ * tested and shared by the AdSense loader, the site's own ad slots and the
+ * popups in <SiteShell>.
+ */
+
+/**
+ * Routes where a student is taking or reviewing an exam, signing in, paying
+ * or working in their own area. No ads and no auto-opening popups here: they
+ * interrupt the task the student came for.
+ */
+export const AD_FREE_ROUTE_PREFIXES = [
+  "/exam",
+  "/real-exam",
+  "/attempts",
+  "/practice",
+  "/student",
+  "/login",
+  "/register",
+  "/auth",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/onboarding",
+  "/admin",
+] as const;
+
+/** `/quizzes/12` (taking a quiz) is ad-free; `/quizzes` (the list) is not. */
+const QUIZ_TAKING = /^\/quizzes\/\d+(\/|$)/;
+
+export function isAdFreeRoute(pathname: string | null | undefined): boolean {
+  const path = (pathname ?? "").split(/[?#]/)[0];
+  if (!path) return false;
+  if (QUIZ_TAKING.test(path)) return true;
+  return AD_FREE_ROUTE_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+  );
+}
+
+export interface PremiumLike {
+  is_premium?: unknown;
+  isPremium?: unknown;
+  premium_expires_at?: unknown;
+}
+
+/**
+ * True when the stored user has Premium. Reads the same fields the existing ad
+ * components checked, but treats an expiry date in the past as not Premium.
+ */
+export function isPremiumUser(user: PremiumLike | null | undefined, now: number = Date.now()): boolean {
+  if (!user) return false;
+  if (user.is_premium === true || user.isPremium === true) return true;
+  const expires = user.premium_expires_at;
+  if (typeof expires === "string" && expires.trim()) {
+    const at = Date.parse(expires);
+    return Number.isFinite(at) ? at > now : false;
+  }
+  return false;
+}
+
+/** Reads the cached user that AuthContext keeps in localStorage. */
+export function readStoredUser(storage: Pick<Storage, "getItem"> | null | undefined): PremiumLike | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem("user");
+    return raw ? (JSON.parse(raw) as PremiumLike) : null;
+  } catch {
+    return null;
+  }
+}

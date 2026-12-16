@@ -26,7 +26,9 @@ export default function SearchBar({ placeholder = 'Search exams, departments, to
       <div className="relative">
         <Search className={`absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 ${compact ? 'w-4 h-4' : 'w-5 h-5'}`} />
         <input
-          type="text"
+          type="search"
+          name="q"
+          aria-label="Search exams, departments and topics"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}

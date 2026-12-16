@@ -1,17 +1,24 @@
 name: Deploy Ofijan Frontend
 
-"on":
+on:
   push:
     branches:
       - main
   workflow_dispatch:
 
+# Never cancel a deploy that is already running: stopping one half way through
+# the server step could leave the site part-updated. Newer pushes wait instead.
+concurrency:
+  group: deploy-frontend-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  deploy:
+    name: Build and Deploy Frontend
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -44,10 +51,15 @@ jobs:
             console.log("Server module configuration validated.");
           '
 
-      - name: Build
+      - name: Build Next.js
         run: npm run build
         env:
           NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://2019api.ofijan.com/api' }}
+          NEXT_PUBLIC_BACKEND_URL: ${{ vars.NEXT_PUBLIC_BACKEND_URL || 'https://2019api.ofijan.com' }}
+          NEXT_PUBLIC_GOOGLE_ANALYTICS_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971' }}
+          NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444' }}
 
       - name: Prepare deployment package
         run: |
@@ -61,91 +73,113 @@ jobs:
           cp package.json deploy/package.json
           cp package-lock.json deploy/package-lock.json
           cp server.js deploy/server.js
+          # Release id, checked on the server before the release goes live.
+          echo "${{ github.sha }}" > deploy/RELEASE
 
           npm ci --omit=dev --prefix deploy
 
+          # Build id the health check looks for in the live pages.
+          cp .next/BUILD_ID build-id.txt
+
           tar -czf ofijan-frontend-deploy.tar.gz -C deploy .
 
-      - name: Upload deployment package
-        uses: actions/upload-artifact@v4
-        with:
-          name: ofijan-frontend-deployment
-          path: ofijan-frontend-deploy.tar.gz
-          retention-days: 3
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Download deployment package
-        uses: actions/download-artifact@v4
-        with:
-          name: ofijan-frontend-deployment
-
-      - name: Deploy to cPanel
+      - name: Upload package to cPanel
+        if: github.ref == 'refs/heads/main'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           set -e
 
           mkdir -p ~/.ssh
-
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+
+          # Verify the server's host key when DEPLOY_KNOWN_HOSTS is set
+          # (the output of `ssh-keyscan -p PORT HOST`); otherwise keep the old
+          # behaviour so deploys don't stop until that secret is added.
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            HOST_CHECK="-o StrictHostKeyChecking=yes"
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so the server's host key is not verified."
+            HOST_CHECK="-o StrictHostKeyChecking=no"
+          fi
 
           scp \
             -i ~/.ssh/deploy_key \
             -P "$DEPLOY_PORT" \
             -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=no \
+            $HOST_CHECK \
             ofijan-frontend-deploy.tar.gz \
-            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/ofijan-frontend-deploy.tar.gz"
+            scripts/deploy/remote-release.sh \
+            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/"
 
-          ssh \
-            -i ~/.ssh/deploy_key \
-            -p "$DEPLOY_PORT" \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=no \
-            "$DEPLOY_USER@$DEPLOY_HOST" << 'EOF'
+          rm -f ~/.ssh/deploy_key
 
+      - name: Unpack release and switch over via SSH
+        id: release
+        if: github.ref == 'refs/heads/main'
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          script: |
             set -e
+            APP="${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}"
+            # Unpacks next to the live site, checks it, then switches over.
+            # If unpacking fails, the live site is left exactly as it was.
+            bash /tmp/remote-release.sh deploy "$APP" /tmp/ofijan-frontend-deploy.tar.gz "${{ github.sha }}"
 
-            APP="/home/ofijancom/ofijan-new-front"
-            TMP="/tmp/ofijan-frontend-deploy.tar.gz"
-            BACKUP="/tmp/ofijan-env.local.backup"
+      - name: Post-deployment Health Check
+        id: health
+        if: github.ref == 'refs/heads/main'
+        env:
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com' }}
+        run: |
+          # Passes only when the pages are served by the build that was just
+          # deployed (its build id appears in the HTML), not just any 200.
+          BUILD_ID="$(cat build-id.txt)"
+          echo "Waiting for the new build ($BUILD_ID) to be served..."
+          sleep 8
+          for i in $(seq 1 12); do
+            ok=1
+            for path in / /exams/gat /exams/exit-exam; do
+              BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
+              STATUS="$(printf '%s' "$BODY" | tail -n 1)"
+              if [ "$STATUS" != "200" ] || ! printf '%s' "$BODY" | grep -q "$BUILD_ID"; then
+                echo "Attempt $i: $path returned HTTP $STATUS or an older build"
+                ok=0
+                break
+              fi
+            done
+            if [ "$ok" = "1" ]; then
+              echo "Health check passed: /, /exams/gat and /exams/exit-exam serve build $BUILD_ID."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The new build is not being served after about 3 minutes."
+          exit 1
 
-            echo "Starting Ofijan frontend deployment..."
-
-            cd "$APP"
-
-            echo "Backing up production environment..."
-            cp .env.local "$BACKUP"
-
-            echo "Removing old deployment files..."
-            rm -rf .next
-            rm -rf public
-            rm -rf node_modules
-            rm -f server.js
-            rm -f package.json
-            rm -f package-lock.json
-
-            echo "Extracting new deployment..."
-            tar -xzf "$TMP" -C "$APP"
-
-            echo "Restoring production environment..."
-            cp "$BACKUP" .env.local
-
-            echo "Restarting Node.js application..."
-            mkdir -p tmp
-            touch tmp/restart.txt
-
-            rm -f "$TMP"
-            rm -f "$BACKUP"
-
-            echo "Deployment completed successfully."
-
-          EOF
+      - name: Roll back to the previous version
+        if: failure() && steps.health.conclusion == 'failure'
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          script: |
+            set -e
+            APP="${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}"
+            SCRIPT="$APP-releases/remote-release.sh"
+            [ -f "$SCRIPT" ] || SCRIPT=/tmp/remote-release.sh
+            bash "$SCRIPT" rollback "$APP"

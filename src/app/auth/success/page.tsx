@@ -1,9 +1,11 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function AuthSuccess() {
+function AuthSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -97,5 +99,15 @@ export default function AuthSuccess() {
         )}
       </div>
     </div>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary of its own now that the root
+// loading screen is gone (it was the only boundary before).
+export default function AuthSuccess() {
+  return (
+    <Suspense fallback={null}>
+      <AuthSuccessContent />
+    </Suspense>
   );
 }

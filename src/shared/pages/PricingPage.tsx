@@ -11,27 +11,31 @@ import {
   BookOpen,
   Gamepad2,
   BarChart3,
-  Star,
   ArrowRight,
-  Loader2,
 } from "lucide-react";
-import { paymentApi, platformApi } from "../lib/apiClient";
+import { paymentApi } from "../lib/apiClient";
+import { PRICING_FAQ_ITEMS as FAQ_ITEMS } from "../lib/pricingFaq";
+import type { PricingPlan } from "../lib/pricingServer";
 import { useAuth } from "../contexts/AuthContext";
 import { isPaidPlan } from "../lib/plans";
 import { premiumUnavailableMessage } from "../lib/accessRules";
 import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 
-interface PlanData {
-  id: number;
-  name: string;
-  price: number;
-  currency: string;
-  duration_days: number;
-  billing_cycle: string;
-  is_premium: boolean;
-  description: string | null;
-  is_active: boolean;
-  features: Record<string, any>;
+type PlanData = PricingPlan;
+
+/** "for 365 days", "for 1 year" style label from the plan's own duration. */
+function durationLabel(plan: PlanData): string | null {
+  const days = Number(plan.duration_days);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  if (days % 365 === 0) {
+    const years = days / 365;
+    return `for ${years} year${years === 1 ? "" : "s"}`;
+  }
+  if (days % 30 === 0) {
+    const months = days / 30;
+    return `for ${months} month${months === 1 ? "" : "s"}`;
+  }
+  return `for ${days} days`;
 }
 
 // Premium plan features (fallback when the API doesn't provide feature_limits).
@@ -51,55 +55,30 @@ const PREMIUM_FEATURES = [
   { text: "Early access to new features", included: true },
 ];
 
-const FAQ_ITEMS = [
-  {
-    question: "What do I get before upgrading?",
-    answer:
-      "Every new account starts on the free tier with access to a limited number of exams per day across all categories, study mode, and basic progress tracking. Gaming mode, detailed explanations, and unlimited access are reserved for Premium users.",
-  },
-  {
-    question: "What payment methods do you accept?",
-    answer:
-      "We accept payment through Telebirr, CBE Birr, and bank transfers. After selecting the Premium plan, you'll be guided through the payment process with your preferred method.",
-  },
-  {
-    question: "Can I cancel my subscription?",
-    answer:
-      "Yes! Your Premium subscription is billed yearly. You can cancel at any time, and you'll continue to have access until your current billing period ends.",
-  },
-  {
-    question: "Is there a student discount?",
-    answer:
-      "Our pricing is already designed to be affordable for Ethiopian students. Our Premium plan is just a few birr per year — an incredible value for unlimited access to all exam preparation resources.",
-  },
-  {
-    question: "What happens when my subscription expires?",
-    answer:
-      "When your Premium subscription expires, your account will revert to the Free plan. All your progress, scores, and history will be preserved — you just won't have access to Premium-only features until you renew.",
-  },
-];
 
-export default function PricingPage() {
+
+export default function PricingPage({ initialPlans }: { initialPlans?: PlanData[] }) {
   const { isLoggedIn } = useAuth();
   // Logged-in students whose department is below the Premium question
   // threshold get the "not available yet" notice instead of the upgrade CTA.
   const { availability: premiumAvailability, ineligible: premiumIneligible } =
     usePremiumAvailability();
-  const [plans, setPlans] = useState<PlanData[]>([]);
-  const [stats, setStats] = useState<{ active_students: string; success_rate: string; exams_available: string; student_rating: string } | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Plans come from the server when it could reach the backend, so the price
+  // is in the first HTML; otherwise they load here as before.
+  const [plans, setPlans] = useState<PlanData[]>(initialPlans ?? []);
+  const [loading, setLoading] = useState(!initialPlans);
   const [error, setError] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [billingAnimation, setBillingAnimation] = useState(false);
+  // Content is visible from the first paint; the old fade-in started every
+  // section at opacity 0 and delayed the largest paint.
+  const billingAnimation = true;
 
   useEffect(() => {
+    if (initialPlans) return;
     async function fetchPlans() {
       try {
         setLoading(true);
-        const [planRes, statsRes] = await Promise.allSettled([
-          paymentApi.getPlans(),
-          platformApi.getStats(),
-        ]);
+        const [planRes] = await Promise.allSettled([paymentApi.getPlans()]);
 
         if (planRes.status === 'fulfilled') {
           const rawPlans = (planRes.value as any)?.data || (planRes.value as any)?.plans || [];
@@ -112,52 +91,21 @@ export default function PricingPage() {
           setError("Failed to load pricing. Please try again later.");
         }
 
-        if (statsRes.status === 'fulfilled') {
-          const s = (statsRes.value as any)?.data || statsRes.value;
-          if (s) {
-            setStats({
-              active_students: s.active_students ?? '10,000+',
-              success_rate: s.success_rate ?? '95%',
-              exams_available: s.exams_available ?? '500+',
-              student_rating: s.student_rating ?? '4.9',
-            });
-          }
-        }
-      } catch (err) {
-        if (!plans.length) setError("Failed to load pricing. Please try again later.");
+      } catch {
+        setError("Failed to load pricing. Please try again later.");
       } finally {
         setLoading(false);
       }
     }
     fetchPlans();
-  }, []);
-
-  // Trigger animation on mount
-  useEffect(() => {
-    const timer = setTimeout(() => setBillingAnimation(true), 300);
-    return () => clearTimeout(timer);
-  }, []);
+  }, [initialPlans]);
 
   // Only paid plans are shown — the free tier is the default state for
-  // non-premium accounts, not a plan users pay for. Never fall back to a
-  // free plan masquerading as the premium card.
-  const premiumPlan =
-    plans.find((p) => p.is_premium && isPaidPlan(p)) ||
-    plans.find(isPaidPlan);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-white to-primary/5">
-        <div className="text-center">
-          <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
-          <p className="text-gray-500 text-lg">Loading plans...</p>
-        </div>
-      </div>
-    );
-  }
+  // non-premium accounts, not a plan users pay for.
+  const paidPlans = plans.filter(isPaidPlan);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/[0.03] via-white to-primary/[0.03] pt-24 pb-16 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-primary/[0.03] via-white to-primary/[0.03] pt-10 sm:pt-14 pb-16 relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
@@ -191,28 +139,37 @@ export default function PricingPage() {
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 gap-6 lg:gap-8 max-w-xl mx-auto mb-20">
-          {/* Premium Plan Card */}
-          {!premiumPlan && (
-            <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto mb-20">
+          {/* Plan Cards */}
+          {loading && (
+            <div
+              aria-hidden="true"
+              className="h-[22rem] rounded-3xl border-2 border-primary/10 bg-white/70 animate-pulse md:col-start-1 lg:col-start-2"
+            />
+          )}
+          {!loading && paidPlans.length === 0 && (
+            <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center col-span-full">
               <p className="text-gray-500">{error || "No pricing plans available at the moment."}</p>
             </div>
           )}
-          {premiumPlan && (
+          {paidPlans.map((plan) => (
             <div
+              key={plan.id}
               className={`relative bg-gradient-to-br from-primary/5 via-white to-primary/[0.02] border-2 border-primary/30 rounded-3xl p-8 lg:p-10 transition-all duration-700 delay-200 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/10 group ${
                 billingAnimation
                   ? "opacity-100 translate-y-0"
                   : "opacity-0 translate-y-12"
               }`}
             >
-              {/* Popular badge */}
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                <div className="px-6 py-1.5 bg-gradient-to-r from-primary to-primary-dark rounded-full text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/30 flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5" />
-                  Most Popular
+              {/* Optional: Popular badge for premium plans */}
+              {plan.is_premium && (
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                  <div className="px-6 py-1.5 bg-gradient-to-r from-primary to-primary-dark rounded-full text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-primary/30 flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5" />
+                    Popular
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="mb-8">
                 <div className="flex items-center gap-3 mb-4">
@@ -221,43 +178,36 @@ export default function PricingPage() {
                   </div>
                   <div>
                     <h3 className="text-2xl font-bold text-gray-900">
-                      {premiumPlan.name}
+                      {plan.name}
                     </h3>
-                    <p className="text-sm text-primary">Full access to everything</p>
                   </div>
                 </div>
                 <p className="text-gray-500 text-sm leading-relaxed">
-                  {premiumPlan.description ||
-                    "Unlock unlimited exams, gaming mode, and advanced analytics for the best preparation experience."}
+                  {plan.description || "Enjoy our plan features."}
                 </p>
               </div>
 
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-bold text-gray-900">
-                    {premiumPlan.price.toLocaleString()}
+                  <span className="font-display text-5xl font-bold text-ink">
+                    {Number.isFinite(Number(plan.price))
+                      ? Number(plan.price).toLocaleString()
+                      : plan.price}
                   </span>
-                  <span className="text-xl text-gray-500 ml-1">
-                    {premiumPlan.currency}
+                  <span className="text-xl text-ink-soft ml-1">
+                    {plan.currency || "ETB"}
                   </span>
                 </div>
-                <p className="text-sm text-gray-500 mt-2">
-                  per year •{" "}
-                  <span className="text-primary font-semibold">
-                    less than{" "}
-                    {Math.ceil(premiumPlan.price / 365).toLocaleString()} ETB/day
-                  </span>
-                </p>
+                {durationLabel(plan) && (
+                  <p className="mt-2 text-sm font-medium text-ink-soft">{durationLabel(plan)}</p>
+                )}
               </div>
 
-              {premiumIneligible && isLoggedIn ? (
+              {plan.is_premium && premiumIneligible && isLoggedIn ? (
                 <div className="block w-full py-4 px-6 text-center bg-amber-50 border border-amber-200 rounded-2xl mb-8">
                   <p className="text-sm text-amber-800 leading-relaxed font-medium">
                     {premiumAvailability?.message ||
                       premiumUnavailableMessage(premiumAvailability?.min_questions)}
-                  </p>
-                  <p className="text-xs text-amber-700 mt-2">
-                    All current questions stay free while we add more.
                   </p>
                 </div>
               ) : (
@@ -267,27 +217,13 @@ export default function PricingPage() {
                 >
                   <span className="flex items-center justify-center gap-2">
                     <Zap className="w-5 h-5" />
-                    Upgrade to Premium
+                    {plan.is_premium ? "Upgrade to Premium" : "Select Plan"}
                     <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
                   </span>
                 </Link>
               )}
-
-              <div className="space-y-4">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Everything included
-                </p>
-                {PREMIUM_FEATURES.map((feature, idx) => (
-                  <div key={idx} className="flex items-start gap-3">
-                    <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Check className="w-3 h-3 text-primary" />
-                    </div>
-                    <span className="text-sm text-gray-700">{feature.text}</span>
-                  </div>
-                ))}
-              </div>
             </div>
-          )}
+          ))}
         </div>
 
         {/* Feature Highlights */}
@@ -330,7 +266,7 @@ export default function PricingPage() {
                 icon: <BookOpen className="w-7 h-7" />,
                 title: "Unlimited Exams",
                 description:
-                  "Access every exam across all categories without daily limits — practice as much as you want",
+                  "Practise without the free tier's daily limit, as much as you want",
                 gradient: "from-primary/10 to-primary/5",
                 iconColor: "text-primary",
               },
@@ -363,33 +299,6 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* Social Proof Bar */}
-        <div
-          className={`mb-20 transition-all duration-700 delay-400 ${
-            billingAnimation
-              ? "opacity-100 translate-y-0"
-              : "opacity-0 translate-y-12"
-          }`}
-        >
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-lg shadow-primary/5">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              {[
-                { value: stats?.active_students ?? "10,000+", label: "Active Students" },
-                { value: stats?.success_rate ?? "95%", label: "Success Rate" },
-                { value: stats?.exams_available ?? "500+", label: "Exams Available" },
-                { value: stats?.student_rating ?? "4.9", label: "Student Rating" },
-              ].map((stat, idx) => (
-                <div key={idx}>
-                  <div className="text-2xl sm:text-3xl font-bold text-primary mb-1">
-                    {stat.value}
-                  </div>
-                  <div className="text-sm text-gray-500">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
         {/* FAQ Section */}
         <div
           className={`max-w-3xl mx-auto mb-20 transition-all duration-700 delay-500 ${
@@ -414,9 +323,12 @@ export default function PricingPage() {
                 className="bg-white border border-gray-200 rounded-2xl overflow-hidden transition-all duration-300 hover:border-primary/30"
               >
                 <button
+                  type="button"
                   onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
                   className="w-full flex items-center justify-between px-6 py-5 text-left group"
                   id={`faq-trigger-${idx}`}
+                  aria-expanded={openFaq === idx}
+                  aria-controls={`faq-panel-${idx}`}
                 >
                   <span className="text-gray-900 font-medium pr-4">
                     {faq.question}
@@ -436,6 +348,9 @@ export default function PricingPage() {
                   </div>
                 </button>
                 <div
+                  id={`faq-panel-${idx}`}
+                  role="region"
+                  aria-labelledby={`faq-trigger-${idx}`}
                   className={`overflow-hidden transition-all duration-300 ${
                     openFaq === idx ? "max-h-48 pb-5" : "max-h-0"
                   }`}
@@ -458,20 +373,12 @@ export default function PricingPage() {
           }`}
         >
           <div className="bg-gradient-to-br from-primary/5 via-white to-primary/5 border border-primary/20 rounded-3xl p-10 lg:p-14 max-w-4xl mx-auto">
-            <div className="flex items-center justify-center gap-1 mb-4">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  className="w-5 h-5 text-amber-400 fill-amber-400"
-                />
-              ))}
-            </div>
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Ready to Ace Your Exams?
             </h2>
             <p className="text-gray-500 max-w-lg mx-auto mb-8 text-lg">
-              Join thousands of students who have improved their scores with
-              Ofijan. Create your account today and upgrade when you&apos;re ready.
+              Start practising Exit Exam and NGAT questions for free. Create your
+              account today and upgrade when you&apos;re ready.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link

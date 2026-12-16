@@ -75,6 +75,7 @@ interface PaymentInstructionData {
   payment_accounts?: PaymentAccountCard[];
   instructions?: Record<string, string> | string | null;
   error?: string | null;
+  chapa_enabled?: boolean;
 }
 
 interface PaymentRecord {
@@ -192,7 +193,7 @@ function Skeleton({ className = "" }: { className?: string }) {
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function SubscriptionPage() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, refreshUser } = useAuth();
   // Access rule: profile complete + department selected BEFORE any upgrade.
   // The shared dialog explains which one is missing; the backend rejects the
   // same request with DEPARTMENT_REQUIRED as the authoritative check.
@@ -248,6 +249,34 @@ export default function SubscriptionPage() {
   const [reUploading, setReUploading] = useState(false);
   const [reUploadError, setReUploadError] = useState<string | null>(null);
   const [reUploadReason, setReUploadReason] = useState<string | null>(null);
+
+  // ── Verify Chapa ──────────────────────────────────────────────────────
+  const verifyChapa = async (txRef: string) => {
+    setPaymentsLoading(true);
+    try {
+        const res = await paymentApi.verifyChapa(txRef);
+        if (res.success) {
+            toast.success("Payment verified successfully!");
+            await refreshUser();
+            setStatusRefresh((n) => n + 1);
+        } else {
+            toast.error(res.message || "Payment verification failed");
+        }
+    } catch (e) {
+        toast.error("Payment verification failed");
+    } finally {
+        setPaymentsLoading(false);
+        // Clear query param
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  };
+
+  useEffect(() => {
+    const txRef = new URLSearchParams(window.location.search).get("tx_ref");
+    if (txRef) {
+        verifyChapa(txRef);
+    }
+  }, []);
 
   // ── Load plans ─────────────────────────────────────────────────────────
   const loadPlans = useCallback(async () => {
@@ -382,6 +411,17 @@ export default function SubscriptionPage() {
     }
   }, [isLoggedIn, router]);
 
+  useEffect(() => {
+    if (step === 'approved') {
+        const returnExamId = sessionStorage.getItem('ofijan:premium:return_exam');
+        if (returnExamId) {
+            sessionStorage.removeItem('ofijan:premium:return_exam');
+            sessionStorage.setItem('ofijan:premium:show_restricted_modes', 'true');
+            router.push(`/student/exam/${returnExamId}`);
+        }
+    }
+  }, [step, router]);
+
   // ── Plan selection → fetch instructions ───────────────────────────────
   const handlePlanSelect = async (plan: PlanCard) => {
     if (!guard({ kind: "content" })) return;
@@ -411,6 +451,20 @@ export default function SubscriptionPage() {
     }
   };
 
+  const handleChapaPayment = async () => {
+    if (!selectedPlan) return;
+    try {
+        const res = await paymentApi.initiateChapa(selectedPlan.id);
+        if (res.success && res.data.checkout_url) {
+            window.location.href = res.data.checkout_url;
+        } else {
+            toast.error(res.message || "Failed to initiate Chapa payment");
+        }
+    } catch (e: any) {
+        toast.error(e?.message || "Failed to initiate Chapa payment");
+    }
+  };
+
   const paymentAccounts = useMemo(
     () => instructions?.payment_accounts || [],
     [instructions],
@@ -428,6 +482,7 @@ export default function SubscriptionPage() {
   // ── File handling (upload) ────────────────────────────────────────────
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    console.log("File changed:", file);
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       setUploadError("Please upload an image file (JPG, PNG).");
@@ -446,10 +501,21 @@ export default function SubscriptionPage() {
   // ── Submit proof ──────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guard({ kind: "content" })) return;
-    if (premiumIneligible) return;
-    if (!selectedPlan) return;
+    console.log("Submitting payment proof...");
+    if (!guard({ kind: "content" })) {
+      console.warn("Guard check failed");
+      return;
+    }
+    if (premiumIneligible) {
+      console.warn("Premium ineligible");
+      return;
+    }
+    if (!selectedPlan) {
+      console.warn("No plan selected");
+      return;
+    }
     if (duplicatePending) {
+      console.log("Duplicate pending, redirecting to waiting");
       // A payment is already awaiting admin review — do not submit again.
       setStep("waiting");
       setStatusRefresh((n) => n + 1);
@@ -459,6 +525,7 @@ export default function SubscriptionPage() {
       return;
     }
     if (!screenshot) {
+      console.warn("No screenshot provided");
       setUploadError("Please upload a payment receipt screenshot.");
       return;
     }
@@ -478,13 +545,16 @@ export default function SubscriptionPage() {
       if (paymentMethod) fd.append("payment_method", paymentMethod);
       if (notes.trim()) fd.append("notes", notes.trim());
 
+      console.log("Sending API request with FormData...");
       await paymentApi.submitPaymentProof(fd);
+      console.log("API request successful");
       toast.success("Payment proof submitted!", {
         description: "Your payment is now waiting for verification.",
       });
       setStep("waiting");
       setStatusRefresh((n) => n + 1);
     } catch (err: any) {
+      console.error("API submission error:", err);
       if (err?.status === 409) {
         setDuplicatePending(true);
         setStep("waiting");
@@ -917,12 +987,29 @@ export default function SubscriptionPage() {
             <CreditCard className="w-5 h-5 text-primary" />
             Payment Accounts
           </h3>
-          {paymentAccounts.length === 0 ? (
+          {paymentAccounts.length === 0 && !instructions?.chapa_enabled ? (
             <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center">
               <p className="text-gray-500">No payment accounts available.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {instructions?.chapa_enabled && (
+                <button
+                  onClick={handleChapaPayment}
+                  className="bg-white rounded-2xl border border-primary p-6 shadow-sm hover:shadow-md transition text-left"
+                >
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                      <CreditCard className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-gray-900">Pay with Chapa</h4>
+                      <p className="text-xs text-primary font-bold">Recommended</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-600">Secure online payment via Chapa.</p>
+                </button>
+              )}
               {paymentAccounts.map((acc) => (
                 <div
                   key={acc.id}
@@ -1166,9 +1253,9 @@ export default function SubscriptionPage() {
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
           <Crown className="w-10 h-10 text-green-600" />
         </div>
-        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Premium Activated</h2>
+        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Payment Successful</h2>
         <p className="text-gray-500 mb-8">
-          Congratulations! Your subscription has been activated successfully.
+          Your payment has been verified successfully. Your Premium subscription is active.
         </p>
 
         <div className="grid grid-cols-2 gap-4 mb-8">

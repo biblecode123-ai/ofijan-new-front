@@ -1,34 +1,144 @@
-import { Suspense } from 'react';
-import UniversityDetailPage from '@apps/universities/pages/UniversityDetailPage';
-import StudentLayout from '@shared/components/StudentLayout';
-
-export const metadata = {
-  title: 'University | Ofijan',
-  description: 'University details, reviews, and information.',
-};
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import JsonLd from "@/components/SEO/JsonLd";
+import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
+import UniversityDetailPage from "@apps/universities/pages/UniversityDetailPage";
+import StudentLayout from "@shared/components/StudentLayout";
+import {
+  UNIVERSITIES_PATH,
+  generationLabel,
+  isIndexableProfile,
+  universityPath,
+  type DirectoryUniversity,
+} from "@apps/universities/lib/universityDirectory";
+import { getUniversityServer } from "@apps/universities/lib/universityServer";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+/** "addis-ababa-university" -> "Addis Ababa University" (only when the backend can't be reached). */
+function nameFromSlug(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function kindOf(uni: DirectoryUniversity): string {
+  if (uni.type === "private") return "private higher education institution";
+  return uni.generation ? `${generationLabel(uni.generation).toLowerCase()} public university` : "public university";
+}
+
+/** Meta description from real fields only. */
+function describe(uni: DirectoryUniversity): string {
+  if (uni.description) {
+    const clean = uni.description.replace(/\s+/g, " ").trim();
+    return clean.length > 158 ? `${clean.slice(0, 155).replace(/\s+\S*$/, "")}…` : clean;
+  }
+  const place = [uni.city, uni.region].filter(Boolean).join(", ");
+  const campuses = uni.campuses > 0 ? ` with ${uni.campuses} campus${uni.campuses === 1 ? "" : "es"}` : "";
+  return `${uni.name} is a ${kindOf(uni)} in ${place || "Ethiopia"}${campuses}. See its campuses and student reviews, and prepare for your exit exam on Ofijan.`;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const lookup = await getUniversityServer(slug);
+
+  if (lookup.status === "missing") notFound();
+
+  if (lookup.status === "unavailable") {
+    // Backend unreachable: keep the page working, but don't ask search
+    // engines to index a page whose real name we couldn't confirm.
+    const name = /^\d+$/.test(slug) ? "University" : nameFromSlug(slug);
+    return buildPageMetadata({
+      title: `${name}: Campuses and Student Reviews`,
+      description: `${name} on Ofijan: campuses and student reviews.`,
+      path: universityPath(slug),
+      noIndex: true,
+    });
+  }
+
+  const uni = lookup.university;
+  return buildPageMetadata({
+    title: `${uni.name}: Campuses and Student Reviews`,
+    description: describe(uni),
+    // Numeric URLs (/student/universities/231) point at the readable one.
+    path: uni.path,
+    // Profiles without a real description stay out of search until they
+    // are filled in, so Google doesn't see dozens of near-empty pages.
+    noIndex: !isIndexableProfile(uni),
+  });
+}
+
+function universityJsonLd(uni: DirectoryUniversity) {
+  const address =
+    uni.city || uni.region
+      ? {
+          "@type": "PostalAddress",
+          ...(uni.city ? { addressLocality: uni.city } : {}),
+          ...(uni.region ? { addressRegion: uni.region } : {}),
+          addressCountry: "ET",
+        }
+      : undefined;
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollegeOrUniversity",
+    name: uni.name,
+    url: absoluteUrl(uni.path),
+    ...(uni.description ? { description: uni.description } : {}),
+    ...(address ? { address } : {}),
+    ...(/^https?:\/\//i.test(uni.website) ? { sameAs: [uni.website] } : {}),
+  };
+}
+
 export default async function UniversityDetailRoute({ params }: PageProps) {
   const { slug } = await params;
+  const lookup = await getUniversityServer(slug);
+  if (lookup.status === "missing") notFound();
+  const uni = lookup.status === "found" ? lookup.university : null;
 
   return (
     <StudentLayout>
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
-            <div className="h-64 bg-gray-200 animate-pulse" />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              <div className="h-8 bg-gray-200 rounded w-1/3 animate-pulse" />
-              <div className="h-4 bg-gray-200 rounded w-1/2 mt-4 animate-pulse" />
-            </div>
+      {uni && (
+        <JsonLd
+          data={[
+            universityJsonLd(uni),
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Universities", path: UNIVERSITIES_PATH },
+              { name: uni.name, path: uni.path },
+            ]),
+          ]}
+        />
+      )}
+      <UniversityDetailPage universityId={slug} />
+      <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="university-exam-prep">
+        <div className="rounded-2xl border border-[#594fb6]/15 bg-[#594fb6]/5 p-5 sm:p-6">
+          <h2 id="university-exam-prep" className="text-lg font-bold text-gray-900">
+            {uni ? `Studying at ${uni.name}?` : "Preparing for the exit exam?"}
+          </h2>
+          <p className="mt-1 text-sm text-gray-700">
+            The exit exam is set nationally for each department, so prepare by department wherever you study.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/exams/exit-exam" className="rounded-xl bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4a409d]">
+              Exit exam practice
+            </Link>
+            <Link href="/blueprint" className="rounded-xl border border-[#594fb6]/30 bg-white px-4 py-2 text-sm font-semibold text-[#463d9a] hover:border-[#594fb6]">
+              Exam blueprints
+            </Link>
+            <Link href="/exams/gat" className="rounded-xl border border-[#594fb6]/30 bg-white px-4 py-2 text-sm font-semibold text-[#463d9a] hover:border-[#594fb6]">
+              GAT practice
+            </Link>
+            <Link href={UNIVERSITIES_PATH} className="rounded-xl px-4 py-2 text-sm font-semibold text-gray-700 hover:text-[#594fb6]">
+              All universities
+            </Link>
           </div>
-        }
-      >
-        <UniversityDetailPage universityId={slug} />
-      </Suspense>
+        </div>
+      </section>
     </StudentLayout>
   );
 }

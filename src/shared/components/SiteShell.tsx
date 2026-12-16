@@ -14,10 +14,24 @@ import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 import { shouldShowProfileSetup } from "../lib/profileNudge";
+import { shellProvidesChrome } from "../lib/shellChrome";
+import { useNewExamNotifier } from "../hooks/useNewExamNotifier";
+import { useAdFree } from "../hooks/useAdFree";
+import AdSenseLoader from "./AdSenseLoader";
+import { Toaster } from "sonner";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
 const AdBanner = dynamic(() => import("./AdBanner"), { ssr: false, loading: () => null });
-const PaymentPlanPopup = dynamic(() => import("./PaymentPlanPopup"), { ssr: false, loading: () => null });
+const PaymentPlanPopup = dynamic(
+  () =>
+    import("./PaymentPlanPopup").catch((err) => {
+      if (typeof window !== "undefined") {
+        console.warn("PaymentPlanPopup chunk failed to load:", err);
+      }
+      return () => null;
+    }),
+  { ssr: false, loading: () => null }
+);
 const AdFooterBar = dynamic(() => import("./AdFooterBar"), { ssr: false, loading: () => null });
 const FloatingOpportunity = dynamic(() => import("./FloatingOpportunity"), { ssr: false, loading: () => null });
 const TestimonialPopup = dynamic(() => import("./TestimonialPopup"), { ssr: false, loading: () => null });
@@ -31,7 +45,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   // department is still below the question threshold (the backend rejects it).
   const { ineligible: premiumIneligible } = usePremiumAvailability();
 
-  const isStudentRoute = pathname.startsWith("/student");
+  useNewExamNotifier();
+
+  // Premium members, and everyone on exam, sign-in, payment and student
+  // pages, get no ads and no auto-opening popups.
+  const adFree = useAdFree();
+
+  const isStudentRoute = !shellProvidesChrome(pathname);
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
   const showMarketingChrome = !isStudentRoute;
 
@@ -57,21 +77,26 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <Toaster richColors position="top-right" />
       {showMarketingChrome && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
       {showMarketingChrome && <ProfileSetupBanner />}
       {isLoggedIn && <PasswordNudgeBanner />}
       {isLoggedIn && <RealExamPopup />}
-      {showMarketingChrome && <AdBanner position="top" />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
         <div className="grow">{children}</div>
+        {/* The site's own banner sits after the page content, above the
+            footer: when it loads it no longer pushes the page down (it was
+            the main cause of layout shift on exam pages). */}
+        {showMarketingChrome && !adFree && <AdBanner position="top" />}
         {showMarketingChrome && <Footer />}
       </div>
-      {showMarketingChrome && <AdPopup />}
-      {showMarketingChrome && <AdFooterBar />}
-      {isLoggedIn && !isStudentRoute && <FloatingOpportunity />}
-      {showPopup && !premiumIneligible && <PaymentPlanPopup onClose={dismissPopup} />}
+      <AdSenseLoader />
+      {showMarketingChrome && !adFree && <AdPopup />}
+      {showMarketingChrome && !adFree && <AdFooterBar />}
+      {isLoggedIn && !isStudentRoute && !adFree && <FloatingOpportunity />}
+      {showPopup && !premiumIneligible && !adFree && <PaymentPlanPopup onClose={dismissPopup} />}
       <TestimonialPopup />
     </>
   );

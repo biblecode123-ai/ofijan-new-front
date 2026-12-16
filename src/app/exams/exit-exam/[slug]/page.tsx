@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
+import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
+import { findBySlug } from "@shared/lib/exitExamDepartments";
+import { getDepartmentExamsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
+import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
+import { buildPageMetadata } from "@shared/lib/seo";
+
+type Params = { params: Promise<{ slug: string }> };
+
+/** Department exam lists change when encoders publish; refresh hourly. */
+export const revalidate = 3600;
+
+async function resolve(slug: string) {
+  const index = await getExitExamIndex();
+  // An empty index means the backend was unreachable: fail this render
+  // instead of caching a "not found" page for every department.
+  if (index.length === 0) throw new Error("Exit exam departments are unavailable");
+  const department = findBySlug(index, slug);
+  return department ? { department, index } : null;
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { slug } = await params;
+  const found = await resolve(slug);
+  if (!found) notFound();
+
+  const { department } = found;
+  const exams = await getDepartmentExamsServer(String(department.id));
+  const count = exams.length || department.examsCount;
+  return buildPageMetadata({
+    title: `${department.name} Exit Exam Questions and Answers`,
+    description:
+      count > 0
+        ? `Practise ${count} ${department.name} exit exam past papers and model exams with answers and explanations. Free questions and timed mock tests for Ethiopian university students.`
+        : `${department.name} exit exam preparation for Ethiopian university students: what the exam covers, how to prepare and practice questions with answers on Ofijan.`,
+    path: department.path,
+    keywords: [
+      `${department.name} exit exam`,
+      `${department.name} exit exam questions and answers`,
+      `${department.name} exit exam pdf`,
+      `${department.name} model exit exam`,
+      `${department.name} exit exam past papers`,
+    ],
+    noIndex: count === 0,
+  });
+}
+
+export default async function Page({ params }: Params) {
+  const { slug } = await params;
+  const found = await resolve(slug);
+  if (!found) notFound();
+
+  const { department, index } = found;
+  const exams = await getDepartmentExamsServer(String(department.id));
+  const related = index.filter((d) => d.field === department.field && d.id !== department.id);
+  // Non-blocking: links to the department's blueprint only once the blueprint
+  // list is known to include it; otherwise the page links to the directory.
+  const hasBlueprint = (peekBlueprintDirectory() ?? []).some((d) => String(d.id) === String(department.id));
+
+  return (
+    <>
+      <DepartmentExamsPage
+        id={String(department.id)}
+        heading={`${department.name} Exit Exam`}
+        departmentName={department.name}
+      />
+      <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
+    </>
+  );
+}

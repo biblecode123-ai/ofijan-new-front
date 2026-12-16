@@ -4,6 +4,7 @@ import next from 'next';
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = 'localhost';
+// cPanel / Passenger / LiteSpeed automatically assigns process.env.PORT
 const port = process.env.PORT || 3000;
 
 const app = next({ dev, hostname, port });

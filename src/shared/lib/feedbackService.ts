@@ -1,8 +1,10 @@
 /**
  * Feedback & Testimonials Service
  *
- * Handles validation, sanitization, rate-limiting, and persistence
- * for student feedback and testimonials.
+ * Validation, sanitization and rate-limiting for the "Share your story"
+ * form. Reviews are stored and moderated by the Laravel backend
+ * (student_testimonials table); this module keeps no copies of its own, so
+ * nothing is lost on restart and every app instance sees the same data.
  */
 
 export interface TestimonialItem {
@@ -56,65 +58,35 @@ export interface FeedbackValidationResult {
   sanitized?: FeedbackSubmissionInput;
 }
 
-/** Supported exam categories in Ofijan */
-export const SUPPORTED_EXAM_CATEGORIES = [
-  'Exit Exam',
-  'GAT',
-  'COC',
-  'Grade 8',
-  'Grade 12 Natural',
-  'Grade 12 Social',
-  'Freshman',
-  'Job Exam',
-  'Other',
-] as const;
+/** Exams a student can write a review about: Ofijan serves only these two. */
+export const SUPPORTED_EXAM_CATEGORIES = ['Exit Exam', 'GAT'] as const;
 
-/** Canonical verified reference testimonials */
-export const REFERENCE_TESTIMONIALS: TestimonialItem[] = [
-  {
-    id: 1,
-    student_name: 'Salah Mo',
-    course_or_exam: 'Exit Exam',
-    testimonial:
-      'This platform helped me prepare for my exit exam efficiently. The practice questions were very close to the actual exam!',
-    rating: 5,
-    is_approved: true,
-    is_featured: true,
+/**
+ * Map a backend testimonial row (StudentTestimonialResource) to the shape
+ * the admin moderation panel uses. `consent_to_publish` is true because the
+ * form only submits a review after the student agrees to publication.
+ */
+export function fromBackendTestimonial(raw: Record<string, unknown>): TestimonialItem {
+  return {
+    id: raw.id as number | string,
+    student_name: String(raw.student_name || 'Anonymous student'),
+    course_or_exam: String(raw.course_or_exam || ''),
+    testimonial: String(raw.testimonial || ''),
+    rating: Number(raw.rating) || 0,
+    is_approved: Boolean(raw.is_approved),
+    is_featured: Boolean(raw.is_featured),
     consent_to_publish: true,
-    created_at: '2026-09-19T08:47:47.000Z',
-  },
-  {
-    id: 2,
-    student_name: 'Isayas Mo',
-    course_or_exam: 'Grade 8',
-    testimonial:
-      'I improved my Grade 8 scores significantly after using the study materials and practice exams here. Highly recommended!',
-    rating: 5,
-    is_approved: true,
-    is_featured: true,
-    consent_to_publish: true,
-    created_at: '2026-09-19T08:47:47.000Z',
-  },
-  {
-    id: 3,
-    student_name: 'Dame',
-    course_or_exam: 'GAT',
-    testimonial:
-      'Great variety of exams and the gaming mode makes studying fun. My confidence has grown a lot since I started practicing here.',
-    rating: 4,
-    is_approved: true,
-    is_featured: true,
-    consent_to_publish: true,
-    created_at: '2026-09-19T08:47:47.000Z',
-  },
-];
+    created_at: String(raw.created_at || ''),
+    updated_at: raw.updated_at ? String(raw.updated_at) : undefined,
+  };
+}
 
 /** Basic sanitization to strip dangerous tags and normalize strings */
 export function sanitizeString(input: string, maxLength: number): string {
   if (!input || typeof input !== 'string') return '';
   return input
     .replace(/<[^>]*>/g, '') // remove HTML tags
-    .replace(/[^\w\s.,!?'"()\-–—:@/&]/g, '') // strip uncommon control characters
+    .replace(/[^\p{L}\p{M}\p{N}\s.,!?'"()\-–—:@/&።፣፤፥፦፧]/gu, '') // keep letters in any script (Amharic too), drop symbols and control characters
     .trim()
     .slice(0, maxLength);
 }
@@ -141,11 +113,8 @@ export function validateFeedbackSubmission(
   const categoryRaw = typeof raw.category === 'string' ? raw.category.trim() : '';
   if (!categoryRaw) {
     errors.category = 'Please select an exam category.';
-  } else if (
-    !SUPPORTED_EXAM_CATEGORIES.includes(categoryRaw as any) &&
-    categoryRaw.length > 50
-  ) {
-    errors.category = 'Invalid exam category.';
+  } else if (!(SUPPORTED_EXAM_CATEGORIES as readonly string[]).includes(categoryRaw)) {
+    errors.category = 'Please choose the Exit Exam or the GAT.';
   }
 
   // 3. Message validation (min 15 chars, max 600 chars)
@@ -159,9 +128,10 @@ export function validateFeedbackSubmission(
   }
 
   // 4. Publication consent
-  const consent = Boolean(raw.consent_to_publish);
-  if (raw.consent_to_publish !== undefined && typeof raw.consent_to_publish !== 'boolean') {
-    errors.consent_to_publish = 'Consent must be a boolean.';
+  // A review is only sent for publication when the student agrees to it.
+  const consent = raw.consent_to_publish === true;
+  if (!consent) {
+    errors.consent_to_publish = 'Please agree that Ofijan may publish your review.';
   }
 
   // 5. Display name (optional, max 50 chars)
@@ -204,63 +174,4 @@ export function checkRateLimit(key: string, maxRequests = 3, windowMs = 60_000):
   recent.push(now);
   submissionTimestamps.set(key, recent);
   return true;
-}
-
-/** In-memory store for feedback submissions awaiting moderation */
-const localFeedbackStore: TestimonialItem[] = [...REFERENCE_TESTIMONIALS];
-
-export function addFeedbackSubmission(
-  submission: FeedbackSubmissionInput,
-  studentId?: string | number
-): TestimonialItem {
-  const item: TestimonialItem = {
-    id: `fb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    student_name: submission.display_name || 'Anonymous Student',
-    course_or_exam: submission.category,
-    testimonial: submission.message,
-    rating: submission.rating,
-    is_approved: false, // Pending moderation by default!
-    is_featured: false,
-    consent_to_publish: submission.consent_to_publish,
-    created_at: new Date().toISOString(),
-    student_id: studentId || null,
-  };
-
-  localFeedbackStore.unshift(item);
-  return item;
-}
-
-export function getAllFeedbackSubmissions(): TestimonialItem[] {
-  return [...localFeedbackStore];
-}
-
-export function getApprovedPublicTestimonials(): TestimonialItem[] {
-  return localFeedbackStore.filter((item) => item.is_approved && item.consent_to_publish);
-}
-
-export function moderateFeedbackItem(
-  id: string | number,
-  action: 'approve' | 'reject' | 'feature' | 'unfeature',
-  updatedName?: string
-): TestimonialItem | null {
-  const item = localFeedbackStore.find((t) => String(t.id) === String(id));
-  if (!item) return null;
-
-  if (action === 'approve') {
-    item.is_approved = true;
-  } else if (action === 'reject') {
-    item.is_approved = false;
-  } else if (action === 'feature') {
-    item.is_approved = true;
-    item.is_featured = true;
-  } else if (action === 'unfeature') {
-    item.is_featured = false;
-  }
-
-  if (updatedName && updatedName.trim()) {
-    item.student_name = sanitizeString(updatedName, 50);
-  }
-
-  item.updated_at = new Date().toISOString();
-  return item;
 }

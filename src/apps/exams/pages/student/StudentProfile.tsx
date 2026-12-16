@@ -16,7 +16,7 @@ import PreferencesSection from './PreferencesSection';
 import AcademicInfoForm from './AcademicInfoForm';
 import PasswordChangeModal from './PasswordChangeModal';
 import SetPasswordModal from './SetPasswordModal';
-import PremiumUpgradeModal from './PremiumUpgradeModal';
+import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import PremiumStatusCard from './PremiumStatusCard';
 import AccountStatsCard from './AccountStatsCard';
 import SecurityCard from './SecurityCard';

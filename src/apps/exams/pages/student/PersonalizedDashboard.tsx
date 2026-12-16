@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { BookOpen, Building2, GraduationCap, TrendingUp, Target, Trophy, Lock, Users, School, Book } from 'lucide-react';
 import { Skeleton } from '@shared/components/Skeleton';
 import { apiClient } from '@shared/lib/apiClient';
+import PremiumOpportunityCard from './PremiumOpportunityCard';
 
 export default function PersonalizedDashboard({ data, user }: { data: any; user: any }) {
   const { stats, recent_attempts, recommended_exams, subscription_status } = data;
@@ -35,6 +36,10 @@ export default function PersonalizedDashboard({ data, user }: { data: any; user:
           Category: {user.exam_category?.name || 'Not set'}
         </p>
       </div>
+
+      {/* Personalized Premium opportunity — real counts for this student's
+          department, computed by the backend. */}
+      <PremiumOpportunityCard />
 
       {/* Recently Added Exams */}
       {recommended_exams && recommended_exams.length > 0 && (

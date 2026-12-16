@@ -1,7 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@shared/lib/seo";
+import ShortNotesClient from "./ShortNotesClient";
 
-import ShortNotesPage from "@apps/home/pages/ShortNotesPage";
+export const metadata: Metadata = buildPageMetadata({
+  title: "Short Notes for Exit Exam Revision",
+  description: "Revision short notes for Ethiopian exit exam courses, organised by course, chapter and topic.",
+  path: "/short-notes",
+});
 
-export default function ShortNotes() {
-  return <ShortNotesPage />;
+export default function Page() {
+  return <ShortNotesClient />;
 }

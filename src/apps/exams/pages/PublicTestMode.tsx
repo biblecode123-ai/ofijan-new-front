@@ -1,20 +1,21 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check } from 'lucide-react';
+import ExamQuestionCard from '@shared/components/ExamQuestionCard';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
-import { apiClient } from '@shared/lib/apiClient';
+import { apiClient, aiAPI } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
-import PremiumExamGate from '@shared/components/PremiumExamGate';
+import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
-import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
+import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
-import { GraduationCap } from 'lucide-react';
+import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -28,41 +29,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const mode = searchParams?.get?.('mode') || '';
   const isStudyMode = mode === 'study';
 
-  const isStudent = pathname.startsWith("/student") || (typeof window !== 'undefined' && !!localStorage.getItem('token'));
-  const basePath = isStudent ? "/student/exam" : "/exams";
-
   const { user } = useAuth();
-  // Department Premium eligibility — gates every upgrade CTA on this screen
-  // so an ineligible department never sees a live "Upgrade to Premium" button.
-  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
 
-  const params = useParams() as any;
-  const routerExamId = params?.id || params?.examId;
-  const resolvedExamId = routerExamId || propExamId;
-
-  /**
-   * The authenticated question payload (GET /exams/{id}/questions) strips the
-   * answer key — `is_correct` and `answer` are absent — so a signed-in student
-   * would otherwise see every question resolve to "option A" (index 0).
-   * Re-fetch the same public `?mode=study` mirror the guest flow relies on and
-   * merge the keys in BY QUESTION ID. The question list itself is never
-   * replaced (guest preview limits must not shrink a signed-in student's
-   * exam), and a failed merge simply leaves keys unknown — which the UI shows
-   * as "not available" rather than a wrong option A.
-   */
-  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number }[]) => {
-    if (!mapped.some((q) => q.correctAnswer < 0)) return;
-    const keysById = await fetchMirrorAnswerKeys(resolvedExamId);
-    if (keysById.size === 0) return;
-    setQuestions((prev) =>
-      prev.map((q) =>
-        q.correctAnswer < 0 && keysById.has(Number(q.id))
-          ? { ...q, correctAnswer: keysById.get(Number(q.id)) as number }
-          : q
-      )
-    );
-  };
-
+  const isStudent = pathname.startsWith("/student") || user?.role === 'student';
+  const basePath = isStudent ? "/student/exam" : "/exams";
+  
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -70,6 +41,37 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [authRequired, setAuthRequired] = useState(false);
   /** Backend department gate (403 + error_code) — never a generic empty state. */
   const [accessDenial, setAccessDenial] = useState<AccessDenial | null>(null);
+
+  const params = useParams() as any;
+  const routerExamId = params?.id || params?.examId;
+  const resolvedExamId = routerExamId || propExamId;
+
+  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number; explanation?: string }[]) => {
+    const dataById = await fetchMirrorQuestionData(resolvedExamId);
+    if (dataById.size === 0) return;
+    setQuestions((prev) =>
+      prev.map((q) => {
+        const mirror = dataById.get(Number(q.id));
+        if (!mirror) return q;
+        return {
+          ...q,
+          correctAnswer: q.correctAnswer >= 0 ? q.correctAnswer : (mirror.correctIndex >= 0 ? mirror.correctIndex : q.correctAnswer),
+          explanation: (q.explanation && String(q.explanation).trim() !== '') ? q.explanation : (mirror.explanation || q.explanation),
+        };
+      })
+    );
+  };
+
+  // Restriction check
+  useEffect(() => {
+    if (exam && isStudent && user?.department_id && exam.departmentId && String(exam.departmentId) !== String(user.department_id)) {
+      setAccessDenial('DEPARTMENT_ACCESS_DENIED');
+    }
+  }, [exam, isStudent, user?.department_id]);
+
+  // Department Premium eligibility — gates every upgrade CTA on this screen
+  // so an ineligible department never sees a live "Upgrade to Premium" button.
+  const { availability: premiumAvailability, ineligible: premiumIneligible } = usePremiumAvailability();
   /** 403 INSUFFICIENT_ENTITLEMENT straight from the questions endpoint. */
   const [entitlementDenied, setEntitlementDenied] = useState(false);
   /** Any other questions-fetch failure — shown instead of a misleading empty state. */
@@ -292,16 +294,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   // A tutorial exam is locked if the user is not a tutorial student
   const tutorialLocked = exam?.audience === 'tutorial' && !(user?.is_tutorial === true);
   
-  // A premium exam is locked if the user is not a premium student (tutorial students are also premium)
-  // The BACKEND owns the Premium decision (ExamAccessService). A Premium
-  // exam is previewable — the first 10 questions — for a non-Premium student,
-  // and fully open while the department has not reached the Premium question
-  // threshold, so a client-side full-screen gate here would contradict the API
-  // and hide questions the student is allowed to see. Only audience=tutorial
-  // (hard entitlement) still seals the page; every other entitlement answer
-  // arrives as a 403 (entitlementDenied) from the questions endpoint itself.
-  const premiumLocked = tutorialLocked;
+  const isPremiumUser = user?.is_premium === true || user?.is_tutorial === true;
+  const premiumLocked = (exam?.audience === 'premium' || exam?.is_premium === true) && !isPremiumUser;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
+  /** The API capped this Premium exam at its free preview (question 6 onward). */
+  const premiumPreviewLimited = limitInfo?.lock === 'premium';
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
@@ -349,13 +346,31 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
+  // Access check order: restriction first, then premium, then general failure
+  if ((accessDenial === 'WRONG_DEPARTMENT' || accessDenial === 'DEPARTMENT_ACCESS_DENIED')) {
+    return (
+      <div className="flex flex-col bg-gray-50 min-h-screen">
+        <div className="flex-1 flex items-center justify-center">
+          <DepartmentRestrictionCard
+            studentDepartmentName={user?.department?.name || 'your department'}
+            examDepartmentName={exam?.departmentName || 'the exam department'}
+            onReturn={() => router.push(basePath)}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (premiumLocked || entitlementDenied) {
     return (
-      <PremiumExamGate
-        examName={exam?.name || exam?.exam_title}
-        isStudent={isStudent}
-        backHref={basePath}
-      />
+      <div className="flex flex-col bg-gray-50 min-h-screen py-10 px-4 sm:px-6">
+        <PremiumUpgradeModal
+          isOpen={true}
+          onClose={() => router.push(basePath)}
+          examName={exam?.name || exam?.exam_title}
+          variant="inline"
+        />
+      </div>
     );
   }
 
@@ -410,25 +425,23 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               </>
-            ) : accessDenial ? (
+            ) : accessDenial === 'DEPARTMENT_REQUIRED' ? (
               <>
                 <div className="text-primary mb-4 inline-flex justify-center p-3 rounded-full bg-primary/10">
                   <GraduationCap className="w-8 h-8" />
                 </div>
                 <h2 className="text-2xl font-bold text-gray-800 mb-2">
-                  {accessDenial === 'WRONG_DEPARTMENT' ? "Another department's exam" : 'Select your department'}
+                  Select your department
                 </h2>
                 <p className="text-xl text-gray-600 mb-6">
-                  {accessDenial === 'WRONG_DEPARTMENT'
-                    ? ACCESS_MESSAGES.WRONG_DEPARTMENT.exam
-                    : ACCESS_MESSAGES.DEPARTMENT_REQUIRED}
+                  {ACCESS_MESSAGES.DEPARTMENT_REQUIRED}
                 </p>
                 <div className="flex flex-col items-center gap-4 mb-8">
                   <Link
-                    href={accessDenial === 'DEPARTMENT_REQUIRED' ? '/student/profile?focus=academic' : basePath}
+                    href={'/student/profile?focus=academic'}
                     className="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-bold rounded-xl transition shadow-lg"
                   >
-                    {accessDenial === 'DEPARTMENT_REQUIRED' ? 'Choose Department' : 'Browse My Department Exams'}
+                    Choose Department
                   </Link>
                 </div>
               </>
@@ -476,10 +489,62 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const currentQuestion = questions[currentQuestionIndex];
 
   const handleAnswer = (answer: string | number) => {
-    // Lock the answer once submitted in study mode — the verdict and
-    // feedback must stay accurate to what the student actually answered.
     if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
+    if (isStudyMode) {
+      evaluateStudyAnswer(currentQuestionIndex, answer);
+    }
+  };
+
+  const evaluateStudyAnswer = async (index: number, answer: string | number) => {
+    setSubmittedQuestions(prev => ({ ...prev, [index]: true }));
+    setShowFeedback(true);
+    setAnsweredCount(prev => prev + 1);
+
+    const q = questions[index];
+    if (!q) return;
+
+    let localCorrect = false;
+    let correctIndex = q.correctAnswer;
+    let explanation = q.explanation;
+    let correctAnswerText = q.correctAnswer >= 0 ? q.options?.[q.correctAnswer] : undefined;
+
+    if (q.correctAnswer >= 0) {
+      localCorrect = typeof answer === 'number'
+        ? answer === q.correctAnswer
+        : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
+    }
+
+    setStudyFeedback(prev => ({
+      ...prev,
+      [index]: {
+        correct: localCorrect,
+        correctIndex,
+        correct_answer: correctAnswerText,
+        explanation: explanation || undefined,
+      },
+    }));
+
+    if (!explanation || String(explanation).trim() === '') {
+      try {
+        const selectedOptionText = typeof answer === 'number' ? q.options?.[answer] : String(answer);
+        const aiRes = await aiAPI.explainQuestion({
+          question_id: Number(q.id),
+          student_answer: selectedOptionText || '',
+        });
+        if (aiRes?.ai_explanation) {
+          setStudyFeedback(prev => ({
+            ...prev,
+            [index]: {
+              ...(prev[index] || { correct: localCorrect, correctIndex }),
+              explanation: aiRes.ai_explanation,
+            },
+          }));
+        }
+      } catch {
+        // Silently keep default
+      }
+    }
   };
 
   const handleSubmitAnswer = async () => {
@@ -1224,11 +1289,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           )}
         </div>
 
-        {/* Middle Col - Question Content with mint/teal background card */}
-        <div className="lg:col-span-7 bg-[#E0F2F1] p-8 rounded shadow-sm border border-[#b2dfdb] min-h-[500px] flex flex-col justify-between">
+        {/* Middle Col - Question Content with card styling matching Study Mode */}
+        <div className="lg:col-span-7 bg-white p-6 rounded-xl shadow-sm border border-gray-200 min-h-[500px] flex flex-col justify-between">
           {currentQuestion ? (
             <div>
-              {isStudent && questionStats && questionStats.success_rate !== undefined && (
+              {isStudent && isStudyMode && questionStats && questionStats.success_rate !== undefined && (
                 <div className="flex items-center gap-2 mb-3 flex-wrap text-xs">
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold ${
                     questionStats.difficulty === 'very easy' ? 'bg-green-100 text-green-700' :
@@ -1280,17 +1345,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         : (currentQuestion.correctAnswer >= 0 && !isCorrect));
                       
                       return (
-                        <label key={index} className={`w-full text-left flex items-center gap-4 p-3 rounded-lg transition-all cursor-pointer ${isSelected ? 'bg-white/60 font-medium' : 'hover:bg-white/40'}`}>
+                        <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300'}`}>
                           <input
                             type="radio"
                             name={`question-${currentQuestionIndex}`}
                             value={index}
                             checked={isSelected}
                             onChange={() => handleAnswer(index)}
-                            className="h-4 w-4 text-primary border-gray-400 focus:ring-primary"
+                            className="mr-3"
                           />
-                          <span className="font-bold text-gray-800">{letter}.</span>
-                          <span className="flex-1 text-gray-800 text-lg">
+                          <span className="font-bold text-gray-800 mr-2">{letter}.</span>
+                          <span className="flex-1 text-gray-800">
                             <MathText>{String(option)}</MathText>
                           </span>
                           {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
@@ -1325,7 +1390,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               )}
 
               {/* Explanation Block for Study Mode */}
-              {isStudyMode && showFeedback && (currentFeedback?.explanation || currentQuestion.explanation) && (
+              {isStudyMode && (showFeedback || submittedQuestions[currentQuestionIndex]) && (currentFeedback?.explanation || currentQuestion.explanation) && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
@@ -1341,13 +1406,25 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="mt-6 flex gap-3">
-                    <button
-                      onClick={handleSubmitAnswer}
-                      disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
-                      className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
-                    >
-                      {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
-                    </button>
+                    {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
+                      <button
+                        type="button"
+                        onClick={() => evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)}
+                        className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-semibold text-sm transition flex items-center gap-1.5"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Show Answer & Explanation</span>
+                      </button>
+                    )}
+                    {isStudyMode && (
+                      <button
+                        onClick={handleSubmitAnswer}
+                        disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
+                        className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
+                      >
+                        {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
+                      </button>
+                    )}
                     {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
                       <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                         {currentFeedback.correct ? 'Correct' : 'Incorrect'}
@@ -1398,6 +1475,31 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               <p>Question content is unavailable.</p>
             </div>
           )}
+
+          {/* Premium preview ends here: the API served the free preview only and
+              every further question is locked behind the upgrade. */}
+          {premiumPreviewLimited &&
+            currentQuestionIndex === questions.length - 1 && (
+              <div className="mx-2 mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+                <div className="inline-flex justify-center p-3 rounded-full bg-amber-100 text-amber-600 mb-3">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">
+                  Premium Content Locked
+                </h3>
+                <p className="text-sm text-gray-600 max-w-md mx-auto">
+                  You have completed the {limitInfo?.showing_questions ?? questions.length}-question
+                  free preview. Upgrade to Ofijan Premium to access all questions in
+                  this examination.
+                </p>
+                <Link
+                  href={isStudent ? '/student/premium' : '/pricing'}
+                  className="inline-block mt-4 px-6 py-2.5 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition"
+                >
+                  Upgrade to Premium
+                </Link>
+              </div>
+            )}
 
           {/* Action Links & Footer Navigation Buttons */}
           <div>
@@ -1467,9 +1569,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               return (
                 <button
                   key={idx}
-                  onClick={() => (isLocked ? setShowLoginModal(true) : navigateToQuestion(idx))}
+                  onClick={() =>
+                    isLocked
+                      ? premiumPreviewLimited
+                        ? setShowPremiumModal(true)
+                        : setShowLoginModal(true)
+                      : navigateToQuestion(idx)
+                  }
                   className={btnClass}
-                  title={isLocked ? "Locked - login to access all questions" : undefined}
+                  title={
+                    isLocked
+                      ? premiumPreviewLimited
+                        ? "Locked - upgrade to Premium to unlock all questions"
+                        : "Locked - login to access all questions"
+                      : undefined
+                  }
                 >
                   {isFlagged && (
                     <span className="absolute top-0 left-0 w-0 h-0 border-t-[8px] border-t-red-600 border-r-[8px] border-r-transparent z-30"></span>

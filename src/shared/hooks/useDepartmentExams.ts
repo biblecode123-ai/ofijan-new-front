@@ -75,11 +75,15 @@ export function mapRawExams(
         | Record<string, unknown>
         | string
         | undefined;
-      const category = String(
-        (categoryData as Record<string, unknown>)?.name ??
-          categoryData ??
-          fallbackCategory,
-      );
+      let category = fallbackCategory;
+      if (typeof categoryData === 'string') {
+        category = categoryData;
+      } else if (categoryData && typeof categoryData === 'object' && 'name' in categoryData) {
+        category = String(categoryData.name);
+      } else if (categoryData && typeof categoryData === 'object' && 'id' in categoryData) {
+        // Fallback for objects without name but with id
+        category = String(categoryData.id);
+      }
       const departmentData = raw.department as
         | Record<string, unknown>
         | undefined;
@@ -217,8 +221,8 @@ export function useDepartmentExams(
   );
 
   const totalQuestions = useMemo(
-    () => gatedExams.reduce((sum, e) => sum + (e.totalQuestions || 0), 0),
-    [gatedExams],
+    () => exams.reduce((sum, e) => sum + (e.totalQuestions || 0), 0),
+    [exams],
   );
 
   // ── Reset year tab if invalid ───────────────────────────────────────
