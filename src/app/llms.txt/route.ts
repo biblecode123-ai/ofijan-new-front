@@ -15,17 +15,22 @@ export function GET() {
 
   const body = `# Ofijan
 
-> Ofijan (ofijan.com) is an Ethiopian online exam preparation platform. Students practise past and model questions for the national university exit exam, the Graduate Admission Test (GAT), the Grade 12 national exam, job exams and first-year university courses, with answers, explanations and timed mock exams.
+> Ofijan Exams (ofijan.com) is an Ethiopian study companion focused on university Exit Exam and Graduate Admission Test (GAT) preparation. Students can find department-based past and model practice, exam blueprints, timed practice and question explanations where available. Coverage and explanation availability vary by department and exam.
 
-Every exam can be taken in study mode (answer and explanation after each question) or timed test mode (scored at the end, like the real exam). A free account includes a limited number of exams per day; Premium unlocks unlimited exams and every study mode. The site is in English and serves students across Ethiopia.
+Ofijan provides study and timed-test experiences where supported by the selected exam. Students should check each exam page for its available modes, question coverage and explanation detail. The platform serves students across Ethiopia.
 
-## Exam categories
+## Primary preparation areas
+
+- [Ethiopian University Exit Exam](${SITE_URL}/exams/exit-exam): Department-based past and model exam practice, with links to department pages and exam blueprints.
+- [Graduate Admission Test (GAT/NGAT)](${SITE_URL}/exams/gat): Practice for verbal, quantitative and analytical reasoning question types.
+
+## Additional exam categories
 
 ${categories}
 
 ## Study tools
 
-- [All exams](${SITE_URL}/exams): Every exam category and department.
+- [All exams](${SITE_URL}/exams): Browse the other exam categories and available department resources.
 - [Exam blueprints](${SITE_URL}/blueprint): The courses, chapters and topics each department's exam covers, with question weights.
 - [Short notes](${SITE_URL}/short-notes): Revision notes organised by course, chapter and topic.
 - [Quizzes](${SITE_URL}/quizzes): Short timed quizzes.
