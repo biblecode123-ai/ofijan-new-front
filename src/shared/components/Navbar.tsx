@@ -74,6 +74,8 @@ function Navbar({ userRole }: NavbarProps) {
   const isStudent = userRole === 'student';
 
   const premiumStudentNavItems = [
+    { label: 'Exit Exam', path: '/exams/exit-exam' },
+    { label: 'GAT', path: '/exams/gat' },
     { label: 'Home', path: '/' },
     { label: 'Quizzes', path: '/quizzes' },
     { label: 'Study Plan', path: '/student/study-plan', premium: true },
@@ -84,6 +86,8 @@ function Navbar({ userRole }: NavbarProps) {
 
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
+    { label: 'Exit Exam', path: '/exams/exit-exam' },
+    { label: 'GAT', path: '/exams/gat' },
     { label: 'Universities', path: '/student/universities' },
     { label: 'Quizzes', path: '/quizzes' },
   ];
