@@ -127,6 +127,18 @@ export default function RootLayout({
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
         <JsonLd data={structuredData} />
+        {adsenseClientId ? (
+          // Plain <script>, not next/script: next/script stamps a
+          // `data-nscript` attribute on the tag, and AdSense logs
+          // "AdSense head tag doesn't support data-nscript attribute".
+          // This is the snippet Google documents, which React 19 hoists
+          // into <head> once and loads async.
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
@@ -153,14 +165,6 @@ export default function RootLayout({
               <AnalyticsPageViewTracker />
             </Suspense>
           </>
-        ) : null}
-        {adsenseClientId ? (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
         ) : null}
         <SiteShell>{children}</SiteShell>
       </body>

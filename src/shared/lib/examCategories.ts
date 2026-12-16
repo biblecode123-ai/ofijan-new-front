@@ -117,6 +117,25 @@ export function examCategoryHref(slugOrId: number | string): string {
 // Labels/paths are resolved from EXAM_CATEGORY_LIST, so a rename here or in
 // the list above updates the menu automatically.
 
+/**
+ * Backend category id for a frontend route slug (e.g. "gat" → 7).
+ *
+ * The backend resolves non-numeric category params by its own `slug` column,
+ * and its slug for the NGAT/GAT category is not "gat" — so
+ * /exams/public/category/gat returned 404 on every /exams/gat visit. Asking
+ * by id avoids depending on the backend's slug spelling. Numeric input is
+ * passed through; unknown slugs return null so callers can fall back.
+ */
+export function examCategoryIdForSlug(slugOrId: string | number | null | undefined): number | null {
+  if (slugOrId == null) return null;
+  const raw = String(slugOrId).trim().toLowerCase();
+  if (raw === "") return null;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  const aliases: Record<string, string> = { ngat: "gat", "ngat-gat": "gat", "gat-ngat": "gat", "exit-exams": "exit-exam" };
+  const slug = aliases[raw] ?? raw;
+  return EXAM_CATEGORY_LIST.find((c) => c.slug === slug)?.id ?? null;
+}
+
 const NAV_GROUP_IDS: Record<string, number[]> = {
   // Ofijan covers only the exit exam and NGAT (owner's decision, Dec 2026).
   Exams: [5, 7], // Exit Exam, NGAT

@@ -20,6 +20,12 @@ function Navbar({ userRole }: NavbarProps) {
   const [mounted, setMounted] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
+  // Profile photos come from Google (googleusercontent.com) or backend storage.
+  // Through the Next image optimizer an off-list host answered 400 and a
+  // missing file 404 ("image" errors in the console); load them directly
+  // and fall back to the initial if the photo can't load.
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
+  const avatarFailed = !!user?.avatar && failedAvatarSrc === user.avatar;
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -244,10 +250,13 @@ function Navbar({ userRole }: NavbarProps) {
                     }}
                     onClick={() => setShowUserMenu(!showUserMenu)}
                   >
-                    {user?.avatar ? (
+                    {user?.avatar && !avatarFailed ? (
                       <Image
                         src={user.avatar}
                         alt={user.name}
+                        unoptimized
+                        referrerPolicy="no-referrer"
+                        onError={() => setFailedAvatarSrc(user.avatar ?? null)}
                         width={32}
                         height={32}
                         className="w-8 h-8 rounded-full object-cover"
@@ -270,11 +279,14 @@ function Navbar({ userRole }: NavbarProps) {
                       {/* User Info Section with gradient background */}
                       <div className="px-5 pb-4 border-b border-white/10 bg-gradient-to-r from-primary/20 to-primary-dark/20">
                         <div className="flex items-center gap-4">
-                          {user?.avatar ? (
+                          {user?.avatar && !avatarFailed ? (
                             <div className="relative flex-shrink-0 flex items-center justify-center">
                               <Image
                                 src={user.avatar}
                                 alt={user.name}
+                                unoptimized
+                                referrerPolicy="no-referrer"
+                                onError={() => setFailedAvatarSrc(user.avatar ?? null)}
                                 width={56}
                                 height={56}
                                 className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/50 ring-offset-2 ring-offset-gray-900"
@@ -483,10 +495,13 @@ function Navbar({ userRole }: NavbarProps) {
                 ) : (
                   <div className="space-y-2">
                     <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
-                      {user?.avatar ? (
+                      {user?.avatar && !avatarFailed ? (
                         <Image
                           src={user.avatar}
                           alt={user.name}
+                          unoptimized
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedAvatarSrc(user.avatar ?? null)}
                           width={40}
                           height={40}
                           className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/50"

@@ -3,358 +3,393 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Search,
-  RefreshCw,
   AlertTriangle,
+  ArrowRight,
   BookOpenCheck,
-  ChevronLeft,
-  ChevronRight,
-  LayoutGrid,
-  List,
+  Layers,
+  ListChecks,
+  RefreshCw,
+  Search,
+  Target,
+  X,
 } from "lucide-react";
+import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
 import {
-  examCategoryName,
-  EXAM_CATEGORY_LIST,
-} from "@shared/lib/examCategories";
-import { useExamCategories } from "@shared/hooks/useExamCategories";
-// ---------------------------------------------------------------------------
-// Types (mirrors GET /api/dept-list)
-// ---------------------------------------------------------------------------
+  buildDepartmentGroups,
+  departmentDisplayName,
+  departmentExamCount,
+  departmentGroupCounts,
+  departmentMonogram,
+  type DirectoryDepartment,
+} from "@features/blueprint/departmentDirectory";
 
-interface ExamBlueprint {
-  id: number;
-  exam_title: string;
-}
-
-interface DepartmentBlueprint {
-  id: number;
-  name: string;
-  abbreviation?: string | null;
-  college?: { id?: number; name?: string; abbreviation?: string | null } | null;
-  exam_category_id?: number | null;
-  exams?: ExamBlueprint[];
-}
-
-// ---------------------------------------------------------------------------
-// Category metadata: shared source of truth in @shared/lib/examCategories
-// (imported above as categoryName / categoryColor / examCategoryIcon).
-// ---------------------------------------------------------------------------
-
-// Only the Exit Exam category is surfaced on this page.
+// Only the Exit Exam category has department blueprints.
 const EXIT_EXAM_CATEGORY_ID = EXAM_CATEGORY_LIST.find((c) => c.slug === "exit-exam")?.id ?? 5;
 
-// ---------------------------------------------------------------------------
-// Main page
-// ---------------------------------------------------------------------------
+const STEPS = [
+  {
+    icon: Search,
+    title: "Find your department",
+    text: "Search or browse the departments below and open the one you will sit the exit exam for.",
+  },
+  {
+    icon: Layers,
+    title: "See what the exam covers",
+    text: "Each blueprint lists the themes, courses and learning outcomes, with how many questions each area carries.",
+  },
+  {
+    icon: Target,
+    title: "Study where the marks are",
+    text: "Spend more time on the heavy areas, then practise with your department's exams on Ofijan.",
+  },
+] as const;
 
 export default function BlueprintPage() {
-  const [departments, setDepartments] = useState<DepartmentBlueprint[]>([]);
+  const [departments, setDepartments] = useState<DirectoryDepartment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [deptPage, setDeptPage] = useState(1);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const DEPTS_PER_PAGE = 6;
+  const [group, setGroup] = useState<string | null>(null);
 
-  // Category tab labels come from the runtime /exam-categories API (bundled
-  // fallback when unreachable), so new backend categories appear without a
-  // code change.
-  const { categories: examCategories } = useExamCategories();
-  const categoryName = useCallback(
-    (id?: number | null) => examCategories.find((c) => c.id === id)?.name ?? examCategoryName(id),
-    [examCategories],
-  );
-
-  const fetchBlueprints = useCallback(async () => {
+  const fetchDepartments = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // Use the same /api/departments proxy as the student blueprint hooks so
-      // both surfaces share one source of truth (backend /dept-list), scoped to
-      // the Exit Exam category only.
-      const res = await fetch(`/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1&has_blueprints=1`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // Same /api/departments proxy as the student blueprint picker (backend
+      // /dept-list, cached server-side), scoped to Exit Exam departments that
+      // have exams and an official blueprint.
+      const res = await fetch(
+        `/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1&has_blueprints=1`,
+      );
+      if (!res.ok) {
+        throw new Error(
+          res.status === 429
+            ? "The server is busy right now. Please try again in a minute."
+            : `The department list could not be loaded (error ${res.status}).`,
+        );
+      }
       const text = await res.text();
-      const json = JSON.parse(text.replace(/^\uFEFF/, ""));
-      const arr = Array.isArray(json) ? json : json.data || [];
-      setDepartments(arr as DepartmentBlueprint[]);
+      const json = JSON.parse(text.replace(/^﻿/, ""));
+      const arr = Array.isArray(json) ? json : json?.data || [];
+      setDepartments((arr as DirectoryDepartment[]).filter((d) => d && d.name));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load departments");
+      setError(e instanceof Error ? e.message : "The department list could not be loaded.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchBlueprints();
-  }, [fetchBlueprints]);
+    fetchDepartments();
+  }, [fetchDepartments]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return departments
-      .filter((d) => {
-        if (!q) return true;
-        const hay = [d.name, d.abbreviation, d.college?.name, categoryName(d.exam_category_id)]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [departments, query, categoryName]);
+  const groupCounts = useMemo(() => departmentGroupCounts(departments), [departments]);
+  const groups = useMemo(() => buildDepartmentGroups(departments, query, group), [departments, query, group]);
+  const shownCount = groups.reduce((n, g) => n + g.departments.length, 0);
+  const totalExams = useMemo(
+    () => departments.reduce((n, d) => n + departmentExamCount(d), 0),
+    [departments],
+  );
+  const showGroupFilter = groupCounts.length > 1;
+  const showGroupHeadings = groups.length > 1 || (groups.length === 1 && showGroupFilter);
 
-  const totalDeptPages = Math.max(1, Math.ceil(filtered.length / DEPTS_PER_PAGE));
-  const safeDeptPage = Math.min(deptPage, totalDeptPages);
-  const paginatedDepts = filtered.slice((safeDeptPage - 1) * DEPTS_PER_PAGE, safeDeptPage * DEPTS_PER_PAGE);
+  const clearFilters = () => {
+    setQuery("");
+    setGroup(null);
+  };
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-mist">
       {/* ============================ HERO ============================ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-ink via-primary-dark to-primary text-white">
         <div
-          className="absolute inset-0 opacity-[0.12]"
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
+              "linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)",
+            backgroundSize: "32px 32px",
           }}
         />
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
+        <div aria-hidden="true" className="absolute -top-32 right-0 h-96 w-96 rounded-full bg-primary-light/30 blur-3xl" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-          <div className="flex items-center gap-3 mb-4">
-            <button
-              onClick={fetchBlueprints}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
-            <span className="text-xs font-semibold text-white/70">
-              {filtered.length > 0 && `${filtered.length} departments`}
-            </span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-            Department{" "}
-            <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
-              Blueprints
-            </span>
-          </h1>
-          <p className="text-base text-white/80 max-w-xl leading-relaxed">
-            Exit-exam blueprints by department — official courses, chapters, topics, and how many questions each area carries. Choose your department to see its full roadmap.
+        <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 lg:px-8 lg:pb-20 lg:pt-16">
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-white/85">
+            <BookOpenCheck className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+            Exit Exam blueprints
           </p>
-        </div>
+          <h1 className="font-display max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            Know what your exit exam covers{" "}
+            <span className="text-gold">before you study</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
+            Every department&apos;s blueprint shows the themes, courses and learning outcomes on the
+            national exit exam, and how many questions each area carries.
+          </p>
 
-        <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
-        </svg>
+          <div className="mt-8 max-w-2xl">
+            <label htmlFor="blueprint-search" className="sr-only">
+              Search departments
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <input
+                id="blueprint-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search your department, e.g. Computer Science"
+                autoComplete="off"
+                className="w-full rounded-2xl border border-white/20 bg-white py-4 pl-12 pr-12 text-base text-ink shadow-xl shadow-ink/20 placeholder:text-ink-soft/70 focus:outline-none focus:ring-4 focus:ring-gold/40"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-soft hover:bg-mist hover:text-ink"
+                  aria-label="Clear search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {!loading && !error && departments.length > 0 && (
+            <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-white/60">Departments</dt>
+                <dd className="font-display text-2xl font-bold">{departments.length}</dd>
+              </div>
+              {totalExams > 0 && (
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-white/60">Practice exams</dt>
+                  <dd className="font-display text-2xl font-bold">{totalExams}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        {/* ============================ ERROR ============================ */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-8">
-            <div className="w-11 h-11 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+      {/* ============================ HOW IT HELPS ============================ */}
+      <section aria-labelledby="blueprint-steps" className="relative z-10 mx-auto -mt-8 max-w-6xl px-4 sm:px-6 lg:px-8">
+        <h2 id="blueprint-steps" className="sr-only">
+          How to use a blueprint
+        </h2>
+        <ol className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:grid-cols-3 sm:p-6">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="flex gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <step.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  <span className="text-primary">{i + 1}.</span> {step.title}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-soft">{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* ============================ DIRECTORY ============================ */}
+      <section aria-labelledby="blueprint-departments" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="blueprint-departments" className="font-display text-2xl font-bold text-ink">
+              Choose your department
+            </h2>
+            {!loading && !error && departments.length > 0 && (
+              <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
+                {shownCount === departments.length
+                  ? `${departments.length} departments with an official blueprint`
+                  : `Showing ${shownCount} of ${departments.length} departments`}
+              </p>
+            )}
+          </div>
+          {(query || group) && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {showGroupFilter && !loading && !error && (
+          <div className="-mx-4 mb-6 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            <div className="flex gap-2 sm:flex-wrap" role="group" aria-label="Filter by field">
+              <FilterChip active={group === null} onClick={() => setGroup(null)}>
+                All <span className="opacity-70">{departments.length}</span>
+              </FilterChip>
+              {groupCounts.map((g) => (
+                <FilterChip key={g.name} active={group === g.name} onClick={() => setGroup(g.name)}>
+                  {g.name} <span className="opacity-70">{g.count}</span>
+                </FilterChip>
+              ))}
             </div>
+          </div>
+        )}
+
+        {error ? (
+          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 sm:flex-row sm:items-center">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            </span>
             <div className="flex-1">
-              <h2 className="font-bold text-red-800 mb-1">Could not load departments</h2>
+              <p className="font-semibold text-red-800">Could not load departments</p>
               <p className="text-sm text-red-700">{error}</p>
             </div>
             <button
-              onClick={fetchBlueprints}
-              className="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
+              type="button"
+              onClick={fetchDepartments}
+              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
             >
-              Retry
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
             </button>
           </div>
-        )}
-
-        {/* ============================ SEARCH + FILTER ============================ */}
-        <div className="flex flex-col lg:flex-row gap-4 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setDeptPage(1);
-              }}
-              placeholder="Search Exit Exam departments or universities…"
-              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent text-sm shadow-sm"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            {/* View toggle */}
-            <div className="hidden sm:flex items-center border border-gray-200 rounded-lg overflow-hidden">
-              <button
-                onClick={() => setViewMode("grid")}
-                className={`p-2 transition-colors ${
-                  viewMode === "grid" ? "bg-[#594fb6] text-white" : "bg-white text-gray-500 hover:bg-gray-50"
-                }`}
-                aria-label="Grid view"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode("list")}
-                className={`p-2 transition-colors ${
-                  viewMode === "list" ? "bg-[#594fb6] text-white" : "bg-white text-gray-500 hover:bg-gray-50"
-                }`}
-                aria-label="List view"
-              >
-                <List className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ============================ GRID ============================ */}
-        {loading ? (
-          <div className={viewMode === "grid" ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3" : "space-y-2"}>
-            {Array.from({ length: 18 }).map((_, i) => (
-              viewMode === "grid" ? (
-                <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
-                  <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-gray-100" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-4 w-3/4 bg-gray-100 rounded" />
-                      <div className="h-3 w-1/2 bg-gray-100 rounded" />
-                    </div>
-                  </div>
-                  <div className="h-5 w-16 bg-gray-100 rounded-full mt-3" />
+        ) : loading ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading departments">
+            {Array.from({ length: 9 }).map((_, i) => (
+              <div key={i} className="flex animate-pulse items-center gap-4 rounded-2xl border border-line bg-white p-4">
+                <div className="h-12 w-12 shrink-0 rounded-xl bg-mist" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-3/4 rounded bg-mist" />
+                  <div className="h-3 w-1/2 rounded bg-mist" />
                 </div>
-              ) : (
-                <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-gray-100 shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 w-1/3 bg-gray-100 rounded" />
-                    <div className="h-3 w-1/4 bg-gray-100 rounded" />
-                  </div>
-                  <div className="h-5 w-20 bg-gray-100 rounded-full" />
-                </div>
-              )
+              </div>
             ))}
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
-            <Search className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-600 font-medium">No Exit Exam departments match your search.</p>
-            <button
-              onClick={() => setQuery("")}
-              className="mt-3 text-sm text-[#594fb6] font-semibold hover:underline"
-            >
-              Clear search
-            </button>
+        ) : shownCount === 0 ? (
+          <div className="rounded-2xl border border-line bg-white p-10 text-center">
+            <Search className="mx-auto mb-3 h-9 w-9 text-ink-soft/40" aria-hidden="true" />
+            <p className="font-medium text-ink">
+              {departments.length === 0
+                ? "No department blueprints are available yet."
+                : "No department matches your search."}
+            </p>
+            {departments.length > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-3 text-sm font-semibold text-primary hover:underline"
+              >
+                Show all departments
+              </button>
+            )}
           </div>
         ) : (
-          <>
-            {viewMode === "grid" ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                {paginatedDepts.map((dept) => {
-                  const examCount = dept.exams?.length ?? 0;
-                  return (
-                    <Link
-                      key={dept.id}
-                      href={`/blueprint/department/${dept.id}`}
-                      className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all hover:-translate-y-0.5 block"
-                    >
-                      <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
-                        {dept.name}
-                      </h3>
-                      {dept.abbreviation && (
-                        <p className="text-[10px] font-semibold text-gray-400 mt-0.5">{dept.abbreviation}</p>
-                      )}
-                      <div className="flex items-center gap-2 mt-3">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#594fb6]/10 px-2 py-0.5 text-[10px] font-bold text-[#594fb6]">
-                          <BookOpenCheck className="w-3 h-3" />
-                          {examCount} {examCount === 1 ? "exam" : "exams"}
-                        </span>
-                        {dept.college?.abbreviation && (
-                          <span className="text-[10px] text-gray-400 font-medium truncate">{dept.college.abbreviation}</span>
-                        )}
-                      </div>
-                    </Link>
-                  );
-                })}
+          <div className="space-y-8">
+            {groups.map((g) => (
+              <div key={g.name}>
+                {showGroupHeadings && (
+                  <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-soft">
+                    {g.name}
+                    <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                  </h3>
+                )}
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {g.departments.map((dept) => (
+                    <li key={dept.id}>
+                      <DepartmentCard dept={dept} />
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ) : (
-              <div className="space-y-2">
-                {paginatedDepts.map((dept) => {
-                  const examCount = dept.exams?.length ?? 0;
-                  return (
-                    <Link
-                      key={dept.id}
-                      href={`/blueprint/department/${dept.id}`}
-                      className="group bg-white border border-gray-200 rounded-xl p-4 hover:shadow-lg hover:border-[#594fb6]/40 transition-all flex items-center gap-4 block"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#594fb6] transition-colors">
-                            {dept.name}
-                          </h3>
-                          {dept.abbreviation && (
-                            <span className="text-[10px] font-semibold text-gray-400">({dept.abbreviation})</span>
-                          )}
-                        </div>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          {dept.college?.name || "No university assigned"}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#594fb6]/10 px-2.5 py-1 text-[10px] font-bold text-[#594fb6] shrink-0">
-                        <BookOpenCheck className="w-3 h-3" />
-                        {examCount} {examCount === 1 ? "exam" : "exams"}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Pagination */}
-            {totalDeptPages > 1 && (
-              <div className="flex items-center justify-center gap-2 mt-8">
-                <button
-                  onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
-                  disabled={safeDeptPage === 1}
-                  className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
-                  aria-label="Previous page"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                {Array.from({ length: totalDeptPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setDeptPage(p)}
-                    className={`w-9 h-9 rounded-lg font-bold text-sm transition-all ${
-                      p === safeDeptPage
-                        ? "bg-[#594fb6] text-white shadow-lg shadow-[#594fb6]/25"
-                        : "border border-gray-200 text-gray-600 hover:bg-gray-100"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setDeptPage((p) => Math.min(totalDeptPages, p + 1))}
-                  disabled={safeDeptPage === totalDeptPages}
-                  className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
-                  aria-label="Next page"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-            {totalDeptPages > 1 && (
-              <p className="text-center text-sm text-gray-500 mt-3">
-                Page {safeDeptPage} of {totalDeptPages} • {filtered.length} departments
-              </p>
-            )}
-          </>
+            ))}
+          </div>
         )}
-      </div>
+      </section>
+
+      {/* ============================ PRACTICE CTA ============================ */}
+      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-ink px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10">
+          <div>
+            <h2 className="font-display text-xl font-bold sm:text-2xl">Ready to practise?</h2>
+            <p className="mt-1 max-w-xl text-sm text-white/75">
+              Use your blueprint as a checklist, then test yourself with past and model exams for your department.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/exams/exit-exam"
+              className="inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-3 text-sm font-bold text-ink hover:bg-gold/90"
+            >
+              <ListChecks className="h-4 w-4" aria-hidden="true" />
+              Exit Exam practice
+            </Link>
+            <Link
+              href="/exams/gat"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              NGAT practice
+            </Link>
+          </div>
+        </div>
+      </section>
     </main>
+  );
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+        active
+          ? "border-primary bg-primary text-white"
+          : "border-line bg-white text-ink-soft hover:border-primary/40 hover:text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function DepartmentCard({ dept }: { dept: DirectoryDepartment }) {
+  const examCount = departmentExamCount(dept);
+  return (
+    <Link
+      href={`/blueprint/department/${dept.id}`}
+      className="group flex h-full items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span
+        aria-hidden="true"
+        className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-white"
+      >
+        {departmentMonogram(dept)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug text-ink group-hover:text-primary">{departmentDisplayName(dept)}</span>
+        <span className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
+          {examCount > 0 ? (
+            <span>
+              {examCount} practice {examCount === 1 ? "exam" : "exams"}
+            </span>
+          ) : (
+            <span>Blueprint available</span>
+          )}
+        </span>
+      </span>
+      <ArrowRight
+        className="h-4 w-4 shrink-0 text-ink-soft/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }

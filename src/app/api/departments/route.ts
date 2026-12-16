@@ -68,6 +68,69 @@ function slimDepartment(raw: any): Record<string, unknown> | null {
   };
 }
 
+/**
+ * Shared server-side cache of the backend /dept-list payload.
+ *
+ * Every browser call to this proxy used to re-fetch /dept-list with
+ * `cache: 'no-store'`. All those fetches leave from this server's single IP,
+ * and the backend's `throttle:api` limit is per IP (300/min), so busy hours
+ * surfaced as HTTP 429 on /api/departments (seen on /blueprint). The list
+ * changes rarely, so one fetch is shared across visitors for a few minutes,
+ * concurrent misses share one in-flight request, and an upstream error or 429
+ * falls back to the last good copy instead of failing the page.
+ */
+const DEPT_LIST_TTL_MS = 5 * 60 * 1000;
+const DEPT_LIST_STALE_MAX_MS = 6 * 60 * 60 * 1000;
+/** One raw backend department row (same input slimDepartment accepts). */
+type RawDepartment = Parameters<typeof slimDepartment>[0];
+let deptListCache: { data: RawDepartment[]; fetchedAt: number } | null = null;
+let deptListInFlight: Promise<RawDepartment[]> | null = null;
+
+async function fetchDeptListFromBackend(): Promise<RawDepartment[]> {
+  const response = await fetch(`${BASE_URL}/dept-list`, {
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const err = new Error(`dept-list HTTP ${response.status}`) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data : (data?.data || []);
+}
+
+/** Returns the dept-list (cached), or throws with `.status` when no copy exists. */
+async function getDeptList(): Promise<RawDepartment[]> {
+  const now = Date.now();
+  if (deptListCache && now - deptListCache.fetchedAt < DEPT_LIST_TTL_MS) {
+    return deptListCache.data;
+  }
+  if (!deptListInFlight) {
+    deptListInFlight = fetchDeptListFromBackend()
+      .then((data) => {
+        deptListCache = { data, fetchedAt: Date.now() };
+        return data;
+      })
+      .finally(() => {
+        deptListInFlight = null;
+      });
+  }
+  try {
+    return await deptListInFlight;
+  } catch (e) {
+    if (deptListCache && Date.now() - deptListCache.fetchedAt < DEPT_LIST_STALE_MAX_MS) {
+      return deptListCache.data;
+    }
+    throw e;
+  }
+}
+
+/** Public list responses are identical for every guest: let CDNs/browsers reuse them briefly. */
+const LIST_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+};
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -108,23 +171,10 @@ export async function GET(request: NextRequest) {
 
       if (!response || !response.ok) {
         try {
-          const listResponse = await fetch(`${BASE_URL}/dept-list`, {
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            cache: 'no-store',
-          });
-
-          if (listResponse.ok) {
-            const listData = await listResponse.json();
-            const departments = listData.data || listData;
-            const department = Array.isArray(departments)
-              ? departments.find((d: any) => String(d.id) === String(id))
-              : null;
-
-            if (department) {
-              return NextResponse.json({ data: slimDepartment(department) });
-            }
+          const departments = await getDeptList();
+          const department = departments.find((d: RawDepartment) => String(d?.id) === String(id));
+          if (department) {
+            return NextResponse.json({ data: slimDepartment(department) });
           }
         } catch { /* fall through */ }
 
@@ -160,22 +210,13 @@ export async function GET(request: NextRequest) {
       // The backend /dept-list endpoint ignores page/per_page params and
       // returns the full list, so slicing happens here in the proxy — the
       // browser only ever receives one page of departments.
-      let response: Response | null = null;
+      let departments: RawDepartment[];
       try {
-        response = await fetch(`${BASE_URL}/dept-list`, {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          cache: 'no-store',
-        });
-      } catch { /* network error */ }
-
-      if (!response || !response.ok) {
-        return NextResponse.json({ data: [] }, { status: response?.status || 502 });
+        departments = await getDeptList();
+      } catch (e) {
+        const status = (e as { status?: number })?.status;
+        return NextResponse.json({ data: [] }, { status: status || 502 });
       }
-
-      const data = await response.json();
-      let departments = Array.isArray(data) ? data : (data.data || []);
 
       // Optional filters (applied before pagination so counts stay accurate)
       const categoryId = searchParams.get('exam_category_id') || searchParams.get('category_id');
@@ -229,7 +270,7 @@ export async function GET(request: NextRequest) {
             current_page: 1,
             last_page: 1,
           },
-        });
+        }, { headers: LIST_CACHE_HEADERS });
       }
 
       const perPage = Math.max(1, Number(perPageRaw) || 10);
@@ -248,7 +289,7 @@ export async function GET(request: NextRequest) {
           current_page: currentPage,
           last_page: lastPage,
         },
-      });
+      }, { headers: LIST_CACHE_HEADERS });
     }
   } catch {
     return NextResponse.json({ data: [] }, { status: 500 });
