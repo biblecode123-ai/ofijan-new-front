@@ -4,12 +4,9 @@ import {
   isRouteExcluded,
   validateFeedbackSubmission,
   sanitizeString,
-  REFERENCE_TESTIMONIALS,
-  addFeedbackSubmission,
-  getAllFeedbackSubmissions,
-  getApprovedPublicTestimonials,
-  moderateFeedbackItem,
   checkRateLimit,
+  fromBackendTestimonial,
+  SUPPORTED_EXAM_CATEGORIES,
 } from '../../lib/feedbackService.ts';
 
 test('isRouteExcluded bails out on all active exam and authentication paths', () => {
@@ -42,23 +39,25 @@ test('isRouteExcluded bails out on all active exam and authentication paths', ()
   assert.equal(isRouteExcluded('/blog'), false);
 });
 
-test('REFERENCE_TESTIMONIALS contains verified canonical students only', () => {
-  assert.equal(REFERENCE_TESTIMONIALS.length, 3);
+test('reviews can only be about the Exit Exam or the GAT', () => {
+  assert.deepEqual([...SUPPORTED_EXAM_CATEGORIES], ['Exit Exam', 'GAT']);
 
-  const salah = REFERENCE_TESTIMONIALS.find((t) => t.student_name === 'Salah Mo');
-  assert.ok(salah, 'Salah Mo testimonial must exist');
-  assert.equal(salah.course_or_exam, 'Exit Exam');
-  assert.equal(salah.rating, 5);
+  const offTopic = validateFeedbackSubmission({
+    rating: 5,
+    category: 'Grade 8',
+    message: 'This is a valid long feedback message.',
+    consent_to_publish: true,
+  });
+  assert.equal(offTopic.valid, false);
+  assert.ok(offTopic.errors.category);
+});
 
-  const isayas = REFERENCE_TESTIMONIALS.find((t) => t.student_name === 'Isayas Mo');
-  assert.ok(isayas, 'Isayas Mo testimonial must exist');
-  assert.equal(isayas.course_or_exam, 'Grade 8');
-  assert.equal(isayas.rating, 5);
-
-  const dame = REFERENCE_TESTIMONIALS.find((t) => t.student_name === 'Dame');
-  assert.ok(dame, 'Dame testimonial must exist');
-  assert.equal(dame.course_or_exam, 'GAT');
-  assert.equal(dame.rating, 4);
+test('a review is only accepted when the student agrees to publication', () => {
+  const base = { rating: 5, category: 'Exit Exam', message: 'This is a valid long feedback message.' };
+  assert.equal(validateFeedbackSubmission({ ...base }).valid, false);
+  assert.equal(validateFeedbackSubmission({ ...base, consent_to_publish: false }).valid, false);
+  assert.equal(validateFeedbackSubmission({ ...base, consent_to_publish: 'yes' }).valid, false);
+  assert.equal(validateFeedbackSubmission({ ...base, consent_to_publish: true }).valid, true);
 });
 
 test('validateFeedbackSubmission validates star ratings (1 to 5)', () => {
@@ -130,31 +129,25 @@ test('sanitizeString strips malicious HTML tags', () => {
   assert.equal(clean, 'alert("hack")Great platform!');
 });
 
-test('addFeedbackSubmission keeps submissions pending moderation by default', () => {
-  const submission = {
-    rating: 5,
-    category: 'Exit Exam',
-    message: 'Passed my exit exam with flying colors thanks to Ofijan practice mode!',
-    display_name: 'Test Student',
-    consent_to_publish: true,
-  };
+test('sanitizeString keeps Amharic text', () => {
+  assert.equal(sanitizeString('ኦፊጃን በጣም ጠቃሚ ነው።', 100), 'ኦፊጃን በጣም ጠቃሚ ነው።');
+});
 
-  const saved = addFeedbackSubmission(submission, 'student_123');
-  assert.equal(saved.is_approved, false, 'New submissions must be unapproved by default');
-  assert.equal(saved.student_name, 'Test Student');
-  assert.equal(saved.course_or_exam, 'Exit Exam');
-
-  // Verify it does NOT appear in public approved testimonials
-  const publicApproved = getApprovedPublicTestimonials();
-  assert.ok(!publicApproved.some((item) => item.id === saved.id));
-
-  // Admin approves it
-  const approved = moderateFeedbackItem(saved.id, 'approve');
-  assert.equal(approved?.is_approved, true);
-
-  // Now it appears in public approved testimonials
-  const publicApprovedAfter = getApprovedPublicTestimonials();
-  assert.ok(publicApprovedAfter.some((item) => item.id === saved.id));
+test('fromBackendTestimonial maps the backend resource for the admin panel', () => {
+  const item = fromBackendTestimonial({
+    id: 7,
+    student_name: 'Hana',
+    course_or_exam: 'GAT',
+    testimonial: 'Helpful practice for the GAT.',
+    rating: 4,
+    is_approved: false,
+    is_featured: false,
+    created_at: '2026-12-01T10:00:00Z',
+  });
+  assert.equal(item.id, 7);
+  assert.equal(item.student_name, 'Hana');
+  assert.equal(item.is_approved, false);
+  assert.equal(item.rating, 4);
 });
 
 test('checkRateLimit throttles burst submissions', () => {
