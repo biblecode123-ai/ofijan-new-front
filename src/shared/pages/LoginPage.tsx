@@ -206,12 +206,12 @@ export default function LoginPage() {
               Welcome back — your next exam is waiting
             </h2>
             <p className="text-base md:text-lg text-ink-soft leading-relaxed">
-              Pick up where you left off: timed practice, instant feedback, and progress tracking across every exam category.
+              Pick up where you left off: timed practice, instant feedback, and progress tracking for your Exit Exam and GAT preparation.
             </p>
             <ul className="space-y-2.5 pt-2 text-sm text-ink-soft">
               <li className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
-                Exit exams, GAT, COC and department mocks
+                University Exit Exam and GAT practice
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
