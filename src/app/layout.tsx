@@ -6,6 +6,8 @@ import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
 import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
 import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
+import JsonLd from "@/components/SEO/JsonLd";
+import { DEFAULT_OG_IMAGE, SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 
 // Display face carries the scholastic personality (headings only);
 // Hanken Grotesk is the quiet, highly legible body/UI sans.
@@ -21,50 +23,37 @@ const hankenGrotesk = Hanken_Grotesk({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com";
+const siteUrl = SITE_URL;
+const SITE_DESCRIPTION =
+  "Practise Ethiopian exit exams, GAT, Grade 12 national exams, job exams and more with past and model questions, answers, explanations and timed mock tests.";
 
+// Site-wide defaults only. Canonical URLs are set per page (see
+// @shared/lib/seo) — a canonical here would be inherited by every page that
+// forgets its own and point them all at the homepage.
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
+    default: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
     template: "%s | Ofijan",
   },
-  description:
-    "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-  keywords: [
-    "exit exam Ethiopia",
-    "GAT exam prep",
-    "COC exam",
-    "grade 12 exam Ethiopia",
-    "online exam platform",
-    "Ofijan",
-    "university exit exam",
-    "model exit exams",
-    "exam blueprints",
-    "Ethiopian education",
-    "exit exam answers",
-    "national exit exam",
-    "exam preparation Ethiopia",
-  ],
+  description: SITE_DESCRIPTION,
+  applicationName: "Ofijan",
   authors: [{ name: "Ofijan" }],
   creator: "Ofijan",
   publisher: "Ofijan",
   openGraph: {
     type: "website",
     locale: "en_US",
-    title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
-    description:
-      "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
     siteName: "Ofijan",
-    url: siteUrl,
-    images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: "Ofijan Logo" }],
+    title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    description: SITE_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
-    description:
-      "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-    images: [`${siteUrl}/images/olml.png`],
+    title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
@@ -82,15 +71,12 @@ export const metadata: Metadata = {
     apple: "/images/olml.png",
   },
   manifest: "/manifest.json",
-  alternates: {
-    canonical: siteUrl,
-    languages: {
-      'en': siteUrl,
-      'en-ET': siteUrl,
-    },
-  },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+  },
+  other: {
+    // Points AI assistants at the plain-text site guide (app/llms.txt).
+    "llms-txt": `${siteUrl}/llms.txt`,
   },
 };
 
@@ -113,11 +99,11 @@ export default function RootLayout({
         "@id": `${siteUrl}/#website`,
         url: siteUrl,
         name: "Ofijan",
-        description:
-          "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
+        description: SITE_DESCRIPTION,
+        publisher: { "@id": `${siteUrl}/#organization` },
         potentialAction: {
           "@type": "SearchAction",
-          target: `${siteUrl}/exams?q={search_term_string}`,
+          target: `${siteUrl}/search?q={search_term_string}`,
           "query-input": "required name=search_term_string",
         },
         inLanguage: "en-ET",
@@ -126,16 +112,21 @@ export default function RootLayout({
         "@type": "EducationalOrganization",
         "@id": `${siteUrl}/#organization`,
         name: "Ofijan",
+        alternateName: "Ofijan Exams",
         url: siteUrl,
-        logo: `${siteUrl}/images/olml.png`,
-        sameAs: [
-          "https://www.tiktok.com/@ofijan.com",
-          "https://t.me/ofijan_exams",
-        ],
+        logo: {
+          "@type": "ImageObject",
+          url: `${siteUrl}/images/olml.png`,
+        },
+        description:
+          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the university exit exam, GAT, Grade 12 national exam, job exams and more.",
+        areaServed: { "@type": "Country", name: "Ethiopia" },
+        sameAs: SOCIAL_PROFILES,
         contactPoint: {
           "@type": "ContactPoint",
           email: "support@ofijan.com",
           contactType: "customer support",
+          availableLanguage: ["English", "Amharic"],
         },
         address: {
           "@type": "PostalAddress",
@@ -150,15 +141,8 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
-        {/* Preload first banner image for LCP */}
-        <link rel="preload" href="/banner/ofijan%201.webp" as="image" fetchPriority="high" />
-        <Script
-          id="structured-data"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(structuredData),
-          }}
-        />
+        {/* Plain server-rendered script so every crawler sees it in the HTML. */}
+        <JsonLd data={structuredData} />
         {/* GEO meta tags for Ethiopia targeting */}
         <meta name="geo.region" content="ET" />
         <meta name="geo.placename" content="Ethiopia" />

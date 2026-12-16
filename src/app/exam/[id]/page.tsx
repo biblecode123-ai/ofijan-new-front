@@ -2,6 +2,8 @@ import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { BACKEND_URL } from '@shared/lib/config';
 import { ExamContent } from './ExamClient';
+import Loader from '@shared/components/Loader';
+import { buildPageMetadata } from '@shared/lib/seo';
 
 interface ExamPageProps {
   params: Promise<{ id: string }>;
@@ -9,8 +11,6 @@ interface ExamPageProps {
 
 export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { id } = await params;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
-  
   let examTitle = `Exam #${id}`;
   let examDesc = `Practice and test your knowledge with exam #${id} on Ofijan Ethiopia.`;
   let deptName = '';
@@ -33,35 +33,17 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
     // Fall back to clean default
   }
 
-  const title = `${examTitle}${deptName}`;
-
-  return {
-    title,
+  return buildPageMetadata({
+    title: `${examTitle}${deptName}`,
     description: examDesc,
-    alternates: {
-      canonical: `${siteUrl}/exam/${id}`,
-    },
-    openGraph: {
-      title: `${title} | Ofijan`,
-      description: examDesc,
-      url: `${siteUrl}/exam/${id}`,
-      siteName: 'Ofijan',
-      images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: title }],
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${title} | Ofijan`,
-      description: examDesc,
-      images: [`${siteUrl}/images/olml.png`],
-    },
-  };
+    path: `/exam/${id}`,
+  });
 }
 
 export default async function PublicExamPage({ params }: ExamPageProps) {
   const { id } = await params;
   return (
-    <Suspense fallback={<div className="p-8 text-center text-gray-500">Loading Exam...</div>}>
+    <Suspense fallback={<Loader />}>
       <ExamContent id={id} />
     </Suspense>
   );

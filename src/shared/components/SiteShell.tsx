@@ -14,6 +14,7 @@ import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 import { shouldShowProfileSetup } from "../lib/profileNudge";
+import { shellProvidesChrome } from "../lib/shellChrome";
 import { useNewExamNotifier } from "../hooks/useNewExamNotifier";
 import { Toaster } from "sonner";
 
@@ -44,7 +45,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   useNewExamNotifier();
 
-  const isStudentRoute = pathname.startsWith("/student");
+  const isStudentRoute = !shellProvidesChrome(pathname);
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
   const showMarketingChrome = !isStudentRoute;
 

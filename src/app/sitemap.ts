@@ -1,51 +1,44 @@
 import type { MetadataRoute } from 'next';
 import { BACKEND_URL } from '@shared/lib/config';
+import { SITE_URL } from '@shared/lib/seo';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
+  const baseUrl = SITE_URL;
   const now = new Date();
 
+  // Only public, indexable pages. Login/registration, per-user pages
+  // (history, performance, custom practice) and pages that redirect
+  // (/exams/coc, /exams/grade-8, /exams/grade-6) are left out: listing them
+  // wastes crawl budget and shows up as errors in Search Console.
   const staticPaths = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
     { path: '/exams', priority: 0.9, changeFrequency: 'daily' as const },
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/exams/coc', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/exams/grade-12', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/exams/grade-12-natural', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/exams/grade-12-social', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-8', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-6', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/exams/job-exam', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/exams/freshman-exam', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
+    { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/scholarships', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/opportunities', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/student/universities', priority: 0.6, changeFrequency: 'monthly' as const },
+    { path: '/leaderboard', priority: 0.6, changeFrequency: 'daily' as const },
+    { path: '/leagues', priority: 0.5, changeFrequency: 'weekly' as const },
+    { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
+    { path: '/tutorial', priority: 0.5, changeFrequency: 'monthly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/terms', priority: 0.4, changeFrequency: 'yearly' as const },
-    { path: '/privacy', priority: 0.4, changeFrequency: 'yearly' as const },
-    { path: '/login', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/register', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/forgot-password', priority: 0.3, changeFrequency: 'yearly' as const },
-    { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/quizzes/history', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/quizzes/performance', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/practice/custom', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/leaderboard', priority: 0.7, changeFrequency: 'daily' as const },
-    { path: '/leagues', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/search', priority: 0.6, changeFrequency: 'daily' as const },
-    { path: '/study-plan', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/tutorial', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/tutorial-package', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/templates', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/delete_my_data', priority: 0.3, changeFrequency: 'yearly' as const },
+    { path: '/terms', priority: 0.3, changeFrequency: 'yearly' as const },
+    { path: '/privacy', priority: 0.3, changeFrequency: 'yearly' as const },
   ];
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({

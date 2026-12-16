@@ -232,11 +232,13 @@ export default function PricingPage() {
 
               <div className="mb-8">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-bold text-gray-900">
-                    {plan.price.toLocaleString()}
+                  <span className="font-display text-5xl font-bold text-ink">
+                    {Number.isFinite(Number(plan.price))
+                      ? Number(plan.price).toLocaleString()
+                      : plan.price}
                   </span>
-                  <span className="text-xl text-gray-500 ml-1">
-                    {plan.currency}
+                  <span className="text-xl text-ink-soft ml-1">
+                    {plan.currency || "ETB"}
                   </span>
                 </div>
               </div>

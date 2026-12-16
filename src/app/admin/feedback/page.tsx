@@ -1,10 +1,8 @@
+import { noIndexMetadata } from "@shared/lib/seo";
 import { Metadata } from 'next';
 import FeedbackModerationPanel from '@apps/admin/components/FeedbackModerationPanel';
 
-export const metadata: Metadata = {
-  title: 'Feedback Moderation | Ofijan Admin',
-  description: 'Moderate student testimonials, reviews, and feedback submissions.',
-};
+export const metadata: Metadata = noIndexMetadata("Feedback Moderation");
 
 export default function AdminFeedbackPage() {
   return (

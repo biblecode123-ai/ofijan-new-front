@@ -21,7 +21,6 @@ import Link from "next/link";
 import ExamCard from "@shared/components/ExamCard";
 import BackToTop from "@shared/components/BackToTop";
 import QuizPremiumModal from "@shared/components/QuizPremiumModal";
-import Navbar from "@shared/components/Navbar";
 import { resolveMissingExamCounts, applyResolvedCounts } from "@shared/lib/resolveExamCounts";
 import { mapRawExams } from "@shared/hooks/useDepartmentExams";
 import { useTrafficTracker } from "@shared/hooks/useTraffic";
@@ -90,8 +89,7 @@ function categoryLabel(slug: string): string {
 function CategorySkeleton() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16">
+      <div className="flex-1">
         {/* Hero skeleton */}
         <div className="relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-gray-200 via-gray-100 to-gray-200 animate-pulse" />
@@ -599,8 +597,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16">
+      <div className="flex-1">
         {/* ── Hero Header ──────────────────────────────────────────── */}
         <div ref={heroRef} className={`relative overflow-hidden bg-gradient-to-br ${gradient}`}>
           {/* Decorative blurs */}
