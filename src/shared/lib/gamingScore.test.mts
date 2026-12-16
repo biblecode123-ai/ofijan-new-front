@@ -73,3 +73,29 @@ test("correct answers earn base, time and streak bonuses", () => {
   const late = scoreGamingAnswer({ verdict: "correct", points: undefined, streak: 0, secondsRemaining: 10, totalSeconds: 1800 });
   assert.deepEqual(late, { basePoints: 1, timeBonus: 0, streakBonus: 0, totalPoints: 1 });
 });
+
+test("game-mode check: a quiz verdict never carries the answer key", async () => {
+  const { parseGamingAnswerCheck } = await import("./gamingScore.ts");
+  const quiz = parseGamingAnswerCheck({
+    success: true,
+    data: {
+      verdict: "wrong", reveals_answer: false, correct_answer: "Paris", explanation: "x",
+      selected_option_id: 12, selected_answer: "London", already_answered: false,
+    },
+  });
+  assert.equal(quiz.verdict, "wrong");
+  assert.equal(quiz.correctAnswer, null);
+  assert.equal(quiz.explanation, null);
+  assert.equal(quiz.selectedOptionId, 12);
+
+  const practice = parseGamingAnswerCheck({
+    data: { verdict: "correct", reveals_answer: true, correct_answer: "Paris", explanation: "Capital", already_answered: true },
+  });
+  assert.equal(practice.verdict, "correct");
+  assert.equal(practice.correctAnswer, "Paris");
+  assert.equal(practice.explanation, "Capital");
+  assert.equal(practice.alreadyAnswered, true);
+
+  assert.equal(parseGamingAnswerCheck({ data: { verdict: "maybe" } }).verdict, "unknown");
+  assert.equal(parseGamingAnswerCheck(null).verdict, "unknown");
+});

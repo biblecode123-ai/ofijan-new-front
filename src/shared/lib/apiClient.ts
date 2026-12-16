@@ -2255,6 +2255,20 @@ export const apiClient = {
             existing_attempt: err?.existing_attempt ?? null,
           };
         }
+        // The quiz is closed, not open yet, hidden or empty: the server
+        // checks the quiz's times on start. Falling back to the public start
+        // can't change that, so pass the reason on for the page to show.
+        if (['QUIZ_NOT_STARTED', 'QUIZ_EXPIRED', 'QUIZ_NOT_AVAILABLE', 'NO_QUESTIONS'].includes(blockCode)) {
+          return {
+            attempt: null,
+            success: false,
+            error: err,
+            quiz_unavailable: true,
+            message: String(err?.message || 'This quiz is not open right now.'),
+            code: blockCode,
+            status: err?.status,
+          };
+        }
         // The student endpoint REJECTED this mode for this exam (per-exam
         // allowed-modes config). The public start endpoint does not enforce
         // that config — falling back would start a mode the exam forbids,
@@ -2325,6 +2339,26 @@ export const apiClient = {
       fetchAPI(`/questions/${questionId}/submit-answer`, {
         method: 'POST',
         body: JSON.stringify({ selectedAnswer: String(selectedAnswer).slice(0, 500) }),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      }),
+    /**
+     * Game Mode answer check bound to the attempt (student-only, 60/min).
+     * POST /student/exams/attempts/{attemptId}/check-answer
+     * `{ question_id, selected_option_id? , answer_text? }` → `{ success, data:
+     * { verdict, already_answered, selected_option_id, selected_answer,
+     * reveals_answer, correct_answer, explanation } }`. The first answer to a
+     * question is final. During a quiz only the verdict comes back; the key
+     * stays on the server until the quiz is submitted. Read it with
+     * parseGamingAnswerCheck().
+     */
+    checkGamingAnswer: async (
+      attemptId: string | number,
+      payload: { question_id: number; selected_option_id?: number; answer_text?: string },
+      opts: { signal?: AbortSignal } = {},
+    ): Promise<unknown> =>
+      fetchAPI(`/student/exams/attempts/${attemptId}/check-answer`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
         ...(opts.signal ? { signal: opts.signal } : {}),
       }),
     submitAnswers: async (attemptId: string | number, answers: any) => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extractPublicQuiz, extractPublicQuizList, normalizePublicQuiz, quizFacts } from "./quizData.ts";
+import { extractPublicQuiz, extractPublicQuizList, formatQuizTime, normalizePublicQuiz, opensLabel, quizFacts } from "./quizData.ts";
 
 const item = {
   id: 12,
@@ -59,4 +59,15 @@ test("quizFacts uses only real numbers", () => {
   assert.equal(quizFacts({ total_questions: 10, duration_seconds: 900, duration_minutes: 15 }), "10 questions, 15 minutes");
   assert.equal(quizFacts({ total_questions: 1, duration_seconds: null, duration_minutes: 0 }), "1 question");
   assert.equal(quizFacts({ total_questions: 0, duration_seconds: null, duration_minutes: 0 }), "");
+});
+
+test("quiz times show in Addis Ababa time, not UTC", () => {
+  // 06:00 UTC is 9:00 AM in Addis Ababa.
+  assert.equal(formatQuizTime("2026-12-16T06:00:00.000000Z"), "Dec 16, 9:00 AM");
+  // Late UTC evening rolls over to the next Addis day.
+  assert.equal(formatQuizTime("2026-12-16T22:30:00Z"), "Dec 17, 1:30 AM");
+  assert.equal(formatQuizTime(null), null);
+  assert.equal(formatQuizTime("nope"), null);
+  assert.equal(opensLabel("2026-12-16T06:00:00Z"), "Opens Dec 16, 9:00 AM");
+  assert.equal(opensLabel(null), "Opens soon");
 });

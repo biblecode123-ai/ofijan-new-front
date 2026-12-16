@@ -11,6 +11,7 @@ import {
 import { quizEngineApi, quizAttemptStatusFrom, quizStartInGamingMode, quizExamIdFor, quizResultHref } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAvailabilityCountdown, formatCountdown } from "@shared/hooks/useQuizEngine";
+import { opensLabel } from "@shared/lib/quizData";
 import type { QuizEngineQuiz, QuizEngineMeProfile } from "@shared/lib/apiTypes";
 
 /**
@@ -444,7 +445,7 @@ function TodayQuizCard({
                 {expired
                   ? "Window closed"
                   : upcoming
-                    ? "Opens soon"
+                    ? opensLabel(quiz.starts_at)
                     : `Open for ${formatCountdown(availability ?? 0)}`}
               </span>
             </div>
@@ -559,7 +560,7 @@ function QuizCard({ quiz, attempt, starting, onStart }: {
         {expired ? (
           <span>Quiz Expired</span>
         ) : upcoming ? (
-          <span>Opens soon</span>
+          <span>{opensLabel(quiz.starts_at)}</span>
         ) : (
           <span>Quiz available for: <span className="tabular-nums">{formatCountdown(availability ?? 0)}</span></span>
         )}
