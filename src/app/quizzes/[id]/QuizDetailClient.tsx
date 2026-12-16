@@ -46,6 +46,11 @@ export default function QuizDetailClient({
     (quiz.availability === "expired" ||
       (!quiz.expires_at ? false : availability !== null && availability <= 0));
 
+  // Not open yet: the server refuses a start before the quiz opens, so the
+  // button waits too instead of leading to an error.
+  const upcoming =
+    quiz && quiz !== "unavailable" && quiz.availability === "upcoming";
+
   const loadQuiz = useCallback(async () => {
     if (!quizId) return;
     // With the server's copy on screen, refresh quietly instead of showing a spinner.
@@ -260,9 +265,9 @@ export default function QuizDetailClient({
                   ) : (
                     <button
                       onClick={() => void startQuiz()}
-                      disabled={expired || starting}
+                      disabled={expired || upcoming || starting}
                       className={`flex-1 py-3.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-                        expired
+                        expired || upcoming
                           ? "bg-mist text-ink-soft cursor-not-allowed"
                           : "bg-primary text-white hover:bg-primary-dark disabled:opacity-60"
                       }`}
@@ -271,6 +276,8 @@ export default function QuizDetailClient({
                         <><Loader2 className="w-4 h-4 animate-spin" /> Starting...</>
                       ) : expired ? (
                         <><Lock className="w-4 h-4" /> Quiz Unavailable</>
+                      ) : upcoming ? (
+                        <><Lock className="w-4 h-4" /> Not open yet</>
                       ) : (
                         <><Play className="w-4 h-4" /> Start in Gaming Mode</>
                       )}
