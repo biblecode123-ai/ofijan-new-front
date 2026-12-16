@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Edit2, Save, Crown, Lock, Trophy } from 'lucide-react';
 import { leaderboardAPI } from '@shared/lib/apiClient';
-import Navbar from '@shared/components/Navbar';
-import Footer from '@shared/components/Footer';
 import PendingPaymentBanner from '@shared/components/PendingPaymentBanner';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -185,22 +183,19 @@ export default function StudentProfile() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Navbar />
-        <div className="flex-1 pt-16 mx-4">
-          <div className="flex justify-center items-center h-64">
+      <div className="bg-gray-50 flex flex-col">
+        <div className="flex-1 mx-4">
+          <div className="flex justify-center items-center h-64" role="status">
             <p className="text-lg text-gray-500 animate-pulse">Loading profile...</p>
           </div>
         </div>
-        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar isLoggedIn={isLoggedIn} />
-      <div className="flex-1 pt-16 m-4">
+    <div className="bg-gray-50 flex flex-col">
+      <div className="flex-1 m-4">
         <div className="space-y-6">
           <div className="flex items-start justify-between mx-4 gap-4">
             <div className="min-w-0">
@@ -443,7 +438,6 @@ export default function StudentProfile() {
         onClose={() => setIsSetPasswordModalOpen(false)}
         onSuccess={() => void refreshUser()}
       />
-      <Footer />
     </div>
   );
 }

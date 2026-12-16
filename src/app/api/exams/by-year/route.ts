@@ -2,6 +2,10 @@
 import { cookies } from "next/headers";
 import { API_BASE_URL } from "@shared/lib/config";
 import { getUserBySessionToken } from "@shared/lib/auth/server";
+import {
+  examYearLabel,
+  filterExamsByYear,
+} from "@shared/lib/examYearArchive";
 
 const BASE_URL = API_BASE_URL;
 
@@ -64,10 +68,9 @@ function slimExam(raw: any): Record<string, unknown> | null {
   if (!categoryName && raw.category_name) categoryName = String(raw.category_name);
   if (!categoryId && raw.category_id != null) categoryId = raw.category_id;
 
-  const academicYearRaw =
-    raw.academic_year != null && String(raw.academic_year).trim() !== ""
-      ? String(raw.academic_year).trim()
-      : null;
+  // Effective year label via the same precedence the archive grouping uses
+  // (academic_year → academicYear → year), so card badges match the group.
+  const academicYearRaw = examYearLabel(raw);
 
   return {
     id: raw.id ?? raw.exam_id,
@@ -163,20 +166,19 @@ export async function GET(req: NextRequest) {
     .map((raw) => slimExam(raw))
     .filter(Boolean) as Record<string, unknown>[];
 
-  let filtered = normalized.filter((exam) => {
+  // Department-scoped exams first, then year filtering via the same
+  // canonical key rules as /api/exams/year-groups — "2015", "2015 E.C."
+  // and "2015/16" all resolve to the same group, and digit-less labels
+  // (e.g. stray text in academic_year) count as unclassified.
+  const deptExams = normalized.filter((exam) => {
     const examDeptId = exam.department_id ?? exam.departmentId;
-    if (examDeptId != null && String(examDeptId) !== deptId) return false;
-
-    const isUnknown = requestedYear === "unknown" || requestedYear === "__none__";
-    if (isUnknown) {
-      const rawYear = exam.academic_year ?? exam.academicYear ?? exam.year;
-      return rawYear == null || String(rawYear).trim() === "";
-    }
-
-    const rawYear = exam.academic_year ?? exam.academicYear ?? exam.year;
-    if (rawYear == null || String(rawYear).trim() === "") return false;
-    return String(rawYear).trim() === String(requestedYear).trim();
+    return examDeptId == null || String(examDeptId) === deptId;
   });
+
+  const filtered = filterExamsByYear(deptExams, requestedYear) as Record<
+    string,
+    unknown
+  >[];
 
   const total = filtered.length;
   const lastPage = Math.max(1, Math.ceil(total / perPage));

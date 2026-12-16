@@ -23,7 +23,9 @@
   --primary-light: #7b6fd8;
   --secondary: #555555;
   --secondary-foreground: #000000;
-  --accent: #DBEAFE;
+  --muted: #f6f5fb;
+  --muted-foreground: #55507a;
+  --accent: #efedfa;
   --accent-foreground: #594fb6;
   --destructive: #DC2626;
   --destructive-foreground: #ffffff;

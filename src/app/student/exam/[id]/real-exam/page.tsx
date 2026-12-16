@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { FileText, Clock, AlertTriangle, CheckCircle, Lock } from 'lucide-react';
@@ -9,6 +10,22 @@ import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
+import { useAuth } from '@shared/contexts/AuthContext';
+import {
+  clearExamAutosave,
+  submitRejectionMessage,
+  countUnanswered,
+  hasTimeLimit,
+  loadExamAutosave,
+  resolveExamDeadline,
+  restoreAnswers,
+} from '@shared/lib/examAutosave';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
+import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
+import LazyMathText from '@apps/exams/components/LazyMathText';
+
+const AUTOSAVE_MODE = 'real-exam';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 
@@ -55,13 +72,23 @@ const RealExamMode: React.FC = () => {
   const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [timeRemaining, setTimeRemaining] = useState(0);
+  /** Epoch ms when time runs out; null = no time limit / not resolved yet. */
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const submittingRef = useRef(false);
+  /** Attempt submitted successfully — stops the timer and the autosave. */
+  const [completed, setCompleted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showFinishDialog, setShowFinishDialog] = useState(false);
+  /** Local autosave restored (or nothing to restore) — writing may start. */
+  const [autosaveReady, setAutosaveReady] = useState(false);
+  const [restoredCount, setRestoredCount] = useState(0);
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
   const [loading, setLoading] = useState(true);
   /** Exam requires a plan the user doesn't have — show the upgrade gate. */
   const [premiumLocked, setPremiumLocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [examStarted, setExamStarted] = useState(false);
-  const [warningShown, setWarningShown] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   /** Guest question cap + real total from the backend limit_info payload. */
   const [limitInfo, setLimitInfo] = useState<{
@@ -99,23 +126,14 @@ const RealExamMode: React.FC = () => {
         const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'real-exam' as any }) as any;
         if (attemptRes && attemptRes.attempt) {
           const resumed = attemptRes.attempt as ExamAttempt;
-          // On resume the server's expires_at is authoritative — resetting to
-          // a full duration*60 hands back every second already spent, and an
-          // expired attempt would restart with a whole fresh timer.
-          const expiresAt = Date.parse(String(resumed.expires_at ?? ''));
-          const remaining = Number.isNaN(expiresAt)
-            ? examData.duration * 60
-            : Math.min(examData.duration * 60,
-                Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)));
-
-          // Fetch questions first: the timer effect auto-submits when
-          // timeRemaining hits 0, which must not race an empty question list.
+          // Fetch questions first: the timer only starts once they are loaded
+          // (see the restore effect), so an expired attempt can never
+          // auto-submit an empty question list.
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          setQuestions(questionsRes.data as Question[]);
+          setQuestions((questionsRes.data as Question[]) || []);
           setLimitInfo((questionsRes as any)?.limit_info || null);
 
           setAttempt(resumed);
-          setTimeRemaining(remaining);
         } else {
           const startErr = attemptRes?.error;
           const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
@@ -145,28 +163,55 @@ const RealExamMode: React.FC = () => {
     }
   }, [examId, router]);
 
+  // Once the attempt, its questions and the signed-in user are known:
+  // restore answers saved on this device for THIS attempt, then arm the
+  // timer. The server's expires_at is authoritative — resetting to a full
+  // duration handed back every second already spent. Duration 0/missing
+  // means no time limit (no countdown, no auto-submit).
   useEffect(() => {
-    if (timeRemaining > 0 && attempt?.status === 'started') {
-      const timer = setTimeout(() => {
-        setTimeRemaining(prev => prev - 1);
-      }, 1000);
-      return () => clearTimeout(timer);
-    } else if (timeRemaining === 0 && attempt) {
-      handleSubmitExam();
+    if (autosaveReady || authLoading || !attempt || !exam || questions.length === 0) return;
+    const saved = loadExamAutosave(
+      browserStorage(),
+      { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id },
+      Date.now(),
+    );
+    if (saved) {
+      const restored = restoreAnswers<string>(saved.answers, questions.map((q) => q.id));
+      const restoredN = Object.keys(restored).length;
+      if (restoredN > 0) {
+        setAnswers(restored);
+        setRestoredCount(restoredN);
+      }
+      setCurrentQuestionIndex(Math.min(saved.currentIndex, questions.length - 1));
     }
+    setDeadline(
+      resolveExamDeadline({
+        durationMinutes: exam.duration,
+        serverExpiresAt: attempt.expires_at,
+        savedDeadline: saved?.deadline ?? null,
+        now: Date.now(),
+      }),
+    );
+    setAutosaveReady(true);
+  }, [autosaveReady, authLoading, attempt, exam, questions, examId, userId]);
 
-    // Show warning when time is running out. Guard on `attempt` +
-    // `timeRemaining > 0`: timeRemaining boots at 0, so without the guard the
-    // "less than 5 minutes" banner fired on mount and stuck around forever.
-    if (attempt && timeRemaining > 0 && timeRemaining < 300 && !warningShown) {
-      setWarningShown(true);
-    }
-  }, [timeRemaining, attempt, warningShown]);
+  useAutosaveWriter(
+    autosaveReady && !completed && !!attempt,
+    attempt ? { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id } : null,
+    { answers, currentIndex: currentQuestionIndex, deadline },
+  );
+
+  // Time-up auto-submit goes through a ref inside the hook, so it always
+  // submits the LATEST answers.
+  const secondsLeft = useDeadlineCountdown(deadline, autosaveReady && !completed, () => {
+    void handleSubmitExam();
+  });
+  const warningShown = secondsLeft !== null && secondsLeft > 0 && secondsLeft < 300;
 
   useEffect(() => {
     // Prevent navigation away from exam
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (examStarted && attempt?.status === 'started') {
+      if (examStarted && attempt?.status === 'started' && !completed) {
         e.preventDefault();
         e.returnValue = 'You are in the middle of a real exam. Are you sure you want to leave?';
       }
@@ -174,13 +219,8 @@ const RealExamMode: React.FC = () => {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [examStarted, attempt]);
+  }, [examStarted, attempt, completed]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const handleAnswerSelect = (questionId: number, answer: string) => {
     setAnswers(prev => ({
@@ -205,11 +245,23 @@ const RealExamMode: React.FC = () => {
     setExamStarted(true);
   };
 
+  const elapsedSeconds = (): number => {
+    if (deadline !== null && secondsLeft !== null && exam?.duration) {
+      return Math.max(0, exam.duration * 60 - secondsLeft);
+    }
+    const startedMs = Date.parse(String(attempt?.start_time ?? ''));
+    return Number.isFinite(startedMs) ? Math.max(0, Math.round((Date.now() - startedMs) / 1000)) : 0;
+  };
+
   const handleSubmitExam = async () => {
-    if (!attempt || submitting) return;
+    if (!attempt || submittingRef.current || completed) return;
+    // Never submit before the questions exist (that sent an empty set).
+    if (questions.length === 0) return;
+    submittingRef.current = true;
     
     try {
       setSubmitting(true);
+      setSubmitError(null);
       
       // Submit all answers
       const answerData = questions.map((q) => {
@@ -227,7 +279,7 @@ const RealExamMode: React.FC = () => {
       await apiClient.student.submitAnswers(attempt.id, answerData);
 
       // Complete the exam
-      await apiClient.student.finishExamAttempt(attempt.id, {
+      const finishRes = await apiClient.student.finishExamAttempt(attempt.id, {
         answers: questions.map((q) => {
           const answer = answers[q.id];
           const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
@@ -238,14 +290,27 @@ const RealExamMode: React.FC = () => {
             ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
           };
         }),
-        time_taken: (exam?.duration || 0) * 60 - timeRemaining
+        time_taken: elapsedSeconds(),
       });
+      const rejection = submitRejectionMessage(finishRes);
+      if (rejection) throw new Error(rejection);
+      setCompleted(true);
+      setShowFinishDialog(false);
+      clearExamAutosave(browserStorage(), { examId, mode: AUTOSAVE_MODE, userId });
       
       // Show feedback modal instead of redirect
       setShowFeedback(true);
-      setSubmitting(false);
-      
-    } catch (error) {
+    } catch (err) {
+      // Keep every answer (in memory and in the local autosave) so the
+      // student can retry — a failed submit used to be silent.
+      const detail = err instanceof Error && err.message ? err.message : 'Please check your connection and try again.';
+      setSubmitError(detail);
+      setShowFinishDialog(false);
+      toast.error('Your exam was not submitted', {
+        description: `${detail} Your answers are saved on this device — press Submit to try again.`,
+      });
+    } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -270,7 +335,7 @@ const RealExamMode: React.FC = () => {
     );
   }
 
-  if (!exam || !attempt) {
+  if (!exam || !attempt || questions.length === 0) {
     return (
       <StudentLayout>
         <div className="text-center py-12">
@@ -302,23 +367,32 @@ const RealExamMode: React.FC = () => {
       : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+  const unansweredCount = countUnanswered(questions.map((q) => q.id), answers);
+  const answeredCount = questions.length - unansweredCount;
 
   return (
     <StudentLayout>
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Real Exam Header */}
         <div className="bg-gradient-to-r from-red-600 to-orange-600 rounded-xl shadow-lg p-6 mb-6 text-white">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h1 className="text-2xl font-bold mb-1">{exam.name}</h1>
               <p className="text-red-100">Real Exam Mode - Official Conditions</p>
             </div>
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
-              timeRemaining < 300 ? 'bg-red-700 animate-pulse' : 'bg-white/20'
-            }`}>
-              <Clock className="w-5 h-5" />
-              <span className="font-mono font-bold">{formatTime(timeRemaining)}</span>
+            <div
+              role="timer"
+              aria-label="Time remaining"
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
+                warningShown ? 'bg-red-700 animate-pulse' : 'bg-white/20'
+              }`}
+            >
+              <Clock className="w-5 h-5" aria-hidden="true" />
+              <span className="font-mono font-bold">
+                {secondsLeft !== null ? formatClock(secondsLeft) : deadline === null && autosaveReady ? 'No time limit' : '--:--'}
+              </span>
             </div>
+            <TimerAnnouncer secondsLeft={secondsLeft} />
           </div>
           
           {/* Warning */}
@@ -373,7 +447,7 @@ const RealExamMode: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <span className="text-gray-600">Duration:</span>
-                    <span className="font-semibold">{exam.duration} minutes</span>
+                    <span className="font-semibold">{hasTimeLimit(exam.duration) ? `${exam.duration} minutes` : 'No time limit'}</span>
                   </div>
                   <div>
                     <span className="text-gray-600">Questions:</span>
@@ -393,8 +467,13 @@ const RealExamMode: React.FC = () => {
                 onClick={handleStartExam}
                 className="px-8 py-4 bg-red-600 text-white rounded-xl font-bold text-lg hover:bg-red-700 transition-all transform hover:scale-105"
               >
-                Start Real Exam
+                {restoredCount > 0 ? 'Resume Real Exam' : 'Start Real Exam'}
               </button>
+              {restoredCount > 0 && (
+                <p className="mt-4 text-sm text-green-700" role="status">
+                  We restored {restoredCount} answer{restoredCount === 1 ? '' : 's'} saved on this device.
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -407,9 +486,9 @@ const RealExamMode: React.FC = () => {
                     {currentQuestionIndex + 1}
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    <LazyMathText as="h3" id={`real-question-${currentQuestion?.id}`} className="text-lg font-semibold text-gray-900 mb-2 block">
                       {currentQuestion?.question}
-                    </h3>
+                    </LazyMathText>
                     <div className="flex items-center gap-3">
                       <p className="text-sm text-gray-600">Points: {currentQuestion?.points || 1}</p>
                       {attempt && <QuestionFeedbackButton questionId={currentQuestion.id} examAttemptId={attempt.id} />}
@@ -419,7 +498,7 @@ const RealExamMode: React.FC = () => {
 
                 {/* Answer Options */}
                 {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
-                  <div className="space-y-3 ml-11">
+                  <div className="space-y-3 sm:ml-11" role="radiogroup" aria-labelledby={`real-question-${currentQuestion.id}`}>
                     {currentQuestion.options.map((option, index) => (
                       <label 
                         key={index}
@@ -437,14 +516,14 @@ const RealExamMode: React.FC = () => {
                           onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                           className="mr-3"
                         />
-                        <span className="text-gray-900">{option}</span>
+                        <LazyMathText className="text-gray-900">{option}</LazyMathText>
                       </label>
                     ))}
                   </div>
                 )}
 
                 {currentQuestion?.type === 'true_false' && (
-                  <div className="space-y-3 ml-11">
+                  <div className="space-y-3 sm:ml-11" role="radiogroup" aria-labelledby={`real-question-${currentQuestion.id}`}>
                     {['true', 'false'].map((option) => (
                       <label 
                         key={option}
@@ -469,8 +548,9 @@ const RealExamMode: React.FC = () => {
                 )}
 
                 {currentQuestion?.type === 'essay' && (
-                  <div className="ml-11">
+                  <div className="sm:ml-11">
                     <textarea
+                      aria-labelledby={`real-question-${currentQuestion.id}`}
                       value={answers[currentQuestion.id] || ''}
                       onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
                       className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-red-600 focus:outline-none"
@@ -482,78 +562,140 @@ const RealExamMode: React.FC = () => {
               </div>
             </div>
 
-            {/* Navigation */}
-            <div className="flex items-center justify-between">
-              <div className="text-gray-400 text-sm">
-                No going back in real exam mode
-              </div>
-
-              <div className="flex gap-2 flex-wrap justify-center">
-                {Array.from({ length: realTotalQuestions }, (_, index) => {
-                  const isLocked = isGuestLimited && index >= guestQuestionLimit;
-                  return (
-                    <button
-                      key={index}
-                      disabled={index < currentQuestionIndex && !isLocked}
-                      onClick={() => (isLocked ? setShowLoginModal(true) : undefined)}
-                      title={isLocked ? "Locked - login to access all questions" : undefined}
-                      className={`w-10 h-10 rounded-lg font-medium transition-colors ${
-                        isLocked
-                          ? 'bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed'
-                          : index === currentQuestionIndex
-                          ? 'bg-red-600 text-white'
-                          : answers[index + 1]
-                          ? 'bg-green-100 text-green-700'
-                          : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      }`}
-                    >
-                      {index + 1}
-                      {isLocked && <Lock className="w-3 h-3 ml-0.5 inline" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {currentQuestionIndex === questions.length - 1 ? (
+            {submitError && !completed && (
+              <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 flex flex-wrap items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="flex-1 min-w-[12rem] text-sm">
+                  <p className="font-semibold text-red-800">Your exam was not submitted.</p>
+                  <p className="text-red-700 mt-1">{submitError} Your answers are still here and saved on this device.</p>
+                </div>
                 <button
-                  onClick={handleSubmitExam}
+                  type="button"
+                  onClick={() => void handleSubmitExam()}
                   disabled={submitting}
-                  className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                  className="shrink-0 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-lg transition disabled:opacity-50"
                 >
-                  {submitting ? (
+                  {submitting ? 'Submitting...' : 'Try again'}
+                </button>
+              </div>
+            )}
+
+            {/* Navigation: the palette wraps in a scrollable box (up to 150
+                questions), so the action buttons below always stay visible. */}
+            <div className="space-y-4">
+              <nav
+                aria-label="Question navigator"
+                className="max-h-40 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3"
+              >
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-2">
+                  {Array.from({ length: realTotalQuestions }, (_, index) => {
+                    const isLocked = isGuestLimited && index >= guestQuestionLimit;
+                    const qId = questions[index]?.id;
+                    const isAnswered = qId !== undefined && !!answers[qId];
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        disabled={index < currentQuestionIndex && !isLocked}
+                        onClick={() => (isLocked ? setShowLoginModal(true) : undefined)}
+                        title={isLocked ? "Locked - login to access all questions" : undefined}
+                        aria-label={`Question ${index + 1}${isLocked ? ', locked' : isAnswered ? ', answered' : ''}`}
+                        aria-current={index === currentQuestionIndex ? 'step' : undefined}
+                        className={`h-10 rounded-lg text-sm font-medium transition-colors ${
+                          isLocked
+                            ? 'bg-gray-100 text-gray-400 opacity-60 cursor-not-allowed'
+                            : index === currentQuestionIndex
+                            ? 'bg-red-600 text-white'
+                            : isAnswered
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        }`}
+                      >
+                        {index + 1}
+                        {isLocked && <Lock className="w-3 h-3 ml-0.5 inline" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-gray-500 text-sm">
+                  No going back in real exam mode · {answeredCount} of {questions.length} answered
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {currentQuestionIndex < questions.length - 1 && (
                     <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      Submitting...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-5 h-5" />
-                      Submit Exam
+                      {/* Finish is reachable from any question, not only the last. */}
+                      <button
+                        type="button"
+                        onClick={() => setShowFinishDialog(true)}
+                        disabled={submitting || completed}
+                        className="px-4 py-3 border-2 border-red-600 text-red-700 rounded-lg font-semibold hover:bg-red-50 disabled:opacity-50 transition-colors"
+                      >
+                        Finish exam
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextQuestion}
+                        className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                      >
+                        Next Question
+                      </button>
                     </>
                   )}
-                </button>
-              ) : (
-                <button
-                  onClick={handleNextQuestion}
-                  className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                >
-                  Next Question
-                </button>
-              )}
+                  {currentQuestionIndex >= questions.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFinishDialog(true)}
+                      disabled={submitting || completed}
+                      className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                    >
+                      {submitting ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          Submitting...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-5 h-5" />
+                          Submit Exam
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </>
         )}
       </div>
 
+      <FinishExamDialog
+        open={showFinishDialog && !completed}
+        totalQuestions={questions.length}
+        unansweredCount={unansweredCount}
+        submitting={submitting}
+        onConfirm={() => void handleSubmitExam()}
+        onCancel={() => setShowFinishDialog(false)}
+      />
+
       {/* Locked Question Modal - guests are capped at question_limit */}
       {showLoginModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setShowLoginModal(false)}></div>
-          <div className="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full relative z-10 text-center">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" aria-hidden="true" onClick={() => setShowLoginModal(false)}></div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="locked-question-title"
+            onKeyDown={(e) => { if (e.key === 'Escape') setShowLoginModal(false); }}
+            className="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full relative z-10 text-center"
+          >
             <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
               <Lock className="w-7 h-7 text-primary" />
             </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-3">Login to get the rest of the questions!</h3>
+            <h3 id="locked-question-title" className="text-xl font-bold text-gray-800 mb-3">Login to get the rest of the questions!</h3>
             <p className="text-gray-600 mb-6">
               You're viewing {questions.length} of {realTotalQuestions} questions. Create a free account to unlock all of them.
             </p>
@@ -566,6 +708,7 @@ const RealExamMode: React.FC = () => {
               </Link>
             </div>
             <button
+              autoFocus
               onClick={() => setShowLoginModal(false)}
               className="mt-4 text-sm text-gray-500 hover:text-gray-700 font-medium"
             >

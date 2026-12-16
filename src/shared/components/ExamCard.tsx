@@ -9,13 +9,14 @@ import {
   BarChart3,
   CalendarDays,
   ArrowRight,
-  AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import PremiumSubscriptionModal from "./PremiumSubscriptionModal";
 import { toast } from "sonner";
+import { formatDepartmentName } from "../lib/departmentName";
+import { formatAcademicYearLabel } from "../lib/academicYear";
 
 interface Exam {
   id: string;
@@ -56,7 +57,6 @@ function ExamCard({
   onLockedClick,
 }: ExamCardProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, isLoggedIn } = useAuth();
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
 
@@ -87,52 +87,27 @@ function ExamCard({
         ? String(rawDeptName.name || rawDeptName.department_name || "")
         : String(rawDeptName || "");
 
-  // Debugging the department check
-  console.log("ExamCard Debug:", { 
-    examId: exam.id, 
-    examDeptId: safeDeptId, 
-    userDeptId: user?.department_id,
-    isStudent 
-  });
-
   const startExamUrl = isStudent
     ? `/student/exam/${exam.id}/select-mode`
     : `/exam/${exam.id}/select-mode`;
 
+  const categoryLabel = formatDepartmentName(safeCategory);
   const categoryColor =
     categoryColors[safeCategory] || "bg-gray-50 text-gray-700 ring-1 ring-gray-200/60";
+  // The category badge often already shows the department name (it is the
+  // fallback category for department exams), so the subtitle only appears
+  // when it adds something.
+  const subtitle = formatDepartmentName(safeDeptName || exam.topic);
+  const showSubtitle =
+    subtitle !== "" && subtitle.toLowerCase() !== categoryLabel.toLowerCase();
   const formattedDuration = exam.duration > 0 ? `${exam.duration} min` : "—";
   const formattedQuestions = exam.totalQuestions > 0 ? exam.totalQuestions : null;
   const academicYear =
     exam.academicYear && String(exam.academicYear).trim() !== ""
-      ? String(exam.academicYear).trim()
+      ? formatAcademicYearLabel(String(exam.academicYear))
       : null;
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    // If the click happened on an interactive element (link/button), let that handle it
-    const target = e.target as HTMLElement;
-    if (target.closest("button") || target.closest("a")) {
-      return;
-    }
-
-    if (isWrongDept) {
-      toast.error("This is not your department exam");
-      return;
-    }
-
-    if (isLockedForUser) {
-      if (onLockedClick) {
-        onLockedClick();
-      } else {
-        setShowSubscriptionModal(true);
-      }
-    } else {
-      router.push(startExamUrl);
-    }
-  };
-
-  const handleActionClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleGatedClick = () => {
     if (isWrongDept) {
       toast.error("This is not your department exam");
       return;
@@ -143,17 +118,43 @@ function ExamCard({
       } else {
         setShowSubscriptionModal(true);
       }
-    } else {
-      router.push(startExamUrl);
+      return;
     }
+    onLockedClick?.();
   };
 
+  // One interactive element per card: the title. Its ::after covers the whole
+  // card, so a click anywhere on the card activates it, keyboards reach it
+  // with Tab, and there is no link nested inside another clickable element.
+  const coverClass =
+    "rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
+  const navigates = !isWrongDept && !isLockedForUser && !onLockedClick;
+
+  // Looks like a button but is not one: the title above is the control.
+  const actionLabel = isLockedForUser ? (
+    <span
+      aria-hidden="true"
+      className="w-full py-2.5 bg-gradient-to-r from-[#594fb6] to-[#463c9b] group-hover:shadow-lg group-hover:shadow-[#594fb6]/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2"
+    >
+      <Lock className="w-3.5 h-3.5" />
+      <span>Unlock Premium Exam</span>
+      <Crown className="w-3.5 h-3.5 text-amber-300" />
+    </span>
+  ) : (
+    <span
+      aria-hidden="true"
+      className="w-full py-2.5 bg-gradient-to-r from-primary to-primary-dark group-hover:shadow-lg group-hover:shadow-primary/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2"
+    >
+      {onLockedClick && <Lock className="w-3.5 h-3.5" />}
+      Start Exam
+      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+    </span>
+  );
 
   return (
     <>
       <div
-        onClick={handleCardClick}
-        className={`group relative bg-white border border-gray-200 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/30 ${isWrongDept ? 'opacity-60 grayscale cursor-not-allowed' : isLockedForUser ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+        className={`group relative bg-white border border-gray-200 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/30 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 ${isWrongDept ? 'opacity-60 grayscale cursor-not-allowed' : isLockedForUser ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       >
         {/* Top accent gradient line — brightens on hover */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/0 via-primary/40 to-primary/0 opacity-40 group-hover:opacity-100 group-hover:via-primary transition-all duration-300" />
@@ -165,31 +166,49 @@ function ExamCard({
           {/* Top row: category + access badge */}
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${categoryColor}`}>
-              {safeCategory}
+              {categoryLabel}
             </span>
             {exam.audience === "tutorial" ? (
               <span className="flex items-center gap-1 text-purple-700 text-xs font-semibold bg-purple-50 px-2 py-1 rounded-lg ring-1 ring-purple-200/60">
-                <Lock className="w-3 h-3" />
+                <Lock className="w-3 h-3" aria-hidden="true" />
                 Tutorial
               </span>
             ) : isPremiumExam ? (
               <span className="inline-flex items-center gap-1.5 text-amber-700 text-xs font-bold bg-amber-50 px-2.5 py-1 rounded-lg ring-1 ring-amber-300/80 shadow-xs">
-                <Crown className="w-3.5 h-3.5 text-amber-500" />
-                <Lock className="w-3 h-3 text-amber-600" />
+                <Crown className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                <Lock className="w-3 h-3 text-amber-600" aria-hidden="true" />
                 Premium
               </span>
             ) : null}
           </div>
 
-          {/* Exam name */}
+          {/* Exam name — the card's single link or button */}
           <h3 className="text-base font-bold text-gray-900 group-hover:text-primary transition-colors duration-200 mb-1 line-clamp-2 leading-snug">
-            {exam.name}
+            {navigates ? (
+              <Link href={startExamUrl} className={coverClass}>
+                {exam.name}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGatedClick}
+                aria-disabled={isWrongDept ? true : undefined}
+                aria-haspopup={isLockedForUser && !onLockedClick ? "dialog" : undefined}
+                className={`text-left font-bold ${coverClass} ${isWrongDept ? "cursor-not-allowed" : isLockedForUser ? "cursor-not-allowed" : "cursor-pointer"}`}
+              >
+                {exam.name}
+                {isLockedForUser && <span className="sr-only"> (Premium, unlock to start)</span>}
+                {isWrongDept && <span className="sr-only"> (not your department)</span>}
+              </button>
+            )}
           </h3>
 
-          {/* Topic / department */}
-          <p className="text-sm text-gray-500 mb-4 line-clamp-1">
-            {safeDeptName || exam.topic}
-          </p>
+          {/* Topic / department (only when it differs from the badge) */}
+          {showSubtitle ? (
+            <p className="text-sm text-gray-500 mb-4 line-clamp-1">{subtitle}</p>
+          ) : (
+            <div className="mb-4" />
+          )}
 
           {/* Stat chips */}
           <div className="flex flex-wrap items-center gap-1.5 mb-5">
@@ -197,7 +216,7 @@ function ExamCard({
               className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600"
               title="Duration"
             >
-              <Clock className="w-3.5 h-3.5 text-gray-400" />
+              <Clock className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
               {formattedDuration}
             </span>
             {formattedQuestions && (
@@ -205,7 +224,7 @@ function ExamCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600"
                 title="Questions"
               >
-                <HelpCircle className="w-3.5 h-3.5 text-primary/60" />
+                <HelpCircle className="w-3.5 h-3.5 text-primary/60" aria-hidden="true" />
                 {formattedQuestions} Q
               </span>
             )}
@@ -214,7 +233,7 @@ function ExamCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 ring-1 ring-slate-200/60 px-2 py-1 text-xs font-semibold text-slate-600"
                 title="Academic year"
               >
-                <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
+                <CalendarDays className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                 {academicYear}
               </span>
             )}
@@ -223,44 +242,14 @@ function ExamCard({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600"
                 title="Has analytics"
               >
-                <BarChart3 className="w-3.5 h-3.5 text-gray-400" />
+                <BarChart3 className="w-3.5 h-3.5 text-gray-400" aria-hidden="true" />
                 {exam.preferences.length}
               </span>
             )}
           </div>
 
-          {/* Action */}
-          {showActions &&
-            (isLockedForUser ? (
-              <button
-                type="button"
-                onClick={handleActionClick}
-                className="group/btn w-full py-2.5 bg-gradient-to-r from-[#594fb6] to-[#463c9b] hover:shadow-lg hover:shadow-[#594fb6]/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98]"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Unlock Premium Exam</span>
-                <Crown className="w-3.5 h-3.5 text-amber-300" />
-              </button>
-            ) : onLockedClick ? (
-              <button
-                type="button"
-                onClick={onLockedClick}
-                className="group/btn w-full py-2.5 bg-gradient-to-r from-primary to-primary-dark hover:shadow-lg hover:shadow-primary/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98]"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                Start Exam
-                <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
-              </button>
-            ) : (
-              <Link
-                href={startExamUrl}
-                onClick={(e) => e.stopPropagation()}
-                className="group/btn flex w-full py-2.5 bg-gradient-to-r from-primary to-primary-dark hover:shadow-lg hover:shadow-primary/30 text-white rounded-xl text-sm font-semibold transition-all duration-300 items-center justify-center gap-2 active:scale-[0.98]"
-              >
-                Start Exam
-                <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
-              </Link>
-            ))}
+          {/* Action (visual only) */}
+          {showActions && actionLabel}
         </div>
       </div>
 

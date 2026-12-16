@@ -54,3 +54,6 @@ export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFA
 
 // Google Analytics ID
 export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971';
+
+// Google AdSense Client ID
+export const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444';

@@ -1,86 +1,139 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getAllFeedbackSubmissions,
-  moderateFeedbackItem,
-} from '@shared/lib/feedbackService';
+import { fromBackendTestimonial, sanitizeString } from '@shared/lib/feedbackService';
+import { BACKEND_URL } from '@shared/lib/config';
+
+/**
+ * Admin moderation of student reviews.
+ *
+ * Thin proxy to the Laravel admin routes (auth:sanctum + role:admin):
+ *   GET  /api/v1/admin/feedbacks            list (pending and approved)
+ *   GET  /api/v1/admin/feedback/statistics  counts
+ *   PUT  /api/v1/admin/feedbacks/{id}       approve, reject, feature, rename
+ *
+ * The backend checks the token and the admin role on every call. This route
+ * used to accept any Authorization header and moderate an in-memory list
+ * that the homepage never read.
+ */
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader) {
-    return NextResponse.json(
-      { success: false, message: 'Unauthorized. Admin credentials required.' },
-      { status: 401 }
-    );
-  }
+const TIMEOUT_MS = 15_000;
 
-  const all = getAllFeedbackSubmissions();
+function bearer(req: NextRequest): string | null {
+  const header = req.headers.get('authorization');
+  return header && /^Bearer\s+\S+/.test(header) ? header : null;
+}
 
-  const total = all.length;
-  const pending = all.filter((item) => !item.is_approved).length;
-  const approved = all.filter((item) => item.is_approved).length;
-  const featured = all.filter((item) => item.is_featured).length;
-  const avgRating = total > 0 ? (all.reduce((s, x) => s + x.rating, 0) / total).toFixed(1) : '0';
-
-  return NextResponse.json({
-    success: true,
-    data: all,
-    stats: {
-      total,
-      pending,
-      approved,
-      featured,
-      averageRating: avgRating,
+async function backend(path: string, auth: string, init?: RequestInit): Promise<Response> {
+  return fetch(`${BACKEND_URL}/api/v1${path}`, {
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: auth,
     },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }
 
-export async function PATCH(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader) {
+function denied(status: number) {
+  return NextResponse.json(
+    { success: false, message: status === 401 ? 'Please log in as an admin.' : 'Admin access required.' },
+    { status }
+  );
+}
+
+export async function GET(req: NextRequest) {
+  const auth = bearer(req);
+  if (!auth) return denied(401);
+
+  try {
+    const [listRes, statsRes] = await Promise.all([
+      backend('/admin/feedbacks?per_page=50', auth),
+      backend('/admin/feedback/statistics', auth),
+    ]);
+    if (listRes.status === 401 || listRes.status === 403) return denied(listRes.status);
+    if (!listRes.ok) throw new Error(`list ${listRes.status}`);
+
+    const list = (await listRes.json()) as { data?: Record<string, unknown>[] };
+    const items = (Array.isArray(list.data) ? list.data : []).map(fromBackendTestimonial);
+
+    const stats = statsRes.ok
+      ? (((await statsRes.json()) as { data?: Record<string, number> }).data ?? {})
+      : {};
+
+    return NextResponse.json({
+      success: true,
+      data: items,
+      stats: {
+        total: stats.total ?? items.length,
+        pending: stats.pending ?? items.filter((i) => !i.is_approved).length,
+        approved: stats.approved ?? items.filter((i) => i.is_approved).length,
+        featured: stats.featured ?? items.filter((i) => i.is_featured).length,
+        averageRating: Number(stats.average_rating ?? 0).toFixed(1),
+      },
+    });
+  } catch {
     return NextResponse.json(
-      { success: false, message: 'Unauthorized. Admin credentials required.' },
-      { status: 401 }
+      { success: false, message: 'Could not load reviews from the backend.' },
+      { status: 502 }
     );
   }
+}
 
-  let body: any;
+const ACTION_BODY: Record<string, Record<string, boolean>> = {
+  approve: { is_approved: true },
+  reject: { is_approved: false, is_featured: false },
+  feature: { is_approved: true, is_featured: true },
+  unfeature: { is_featured: false },
+};
+
+export async function PATCH(req: NextRequest) {
+  const auth = bearer(req);
+  if (!auth) return denied(401);
+
+  let body: { id?: unknown; action?: unknown; display_name?: unknown };
   try {
     body = await req.json();
   } catch {
+    return NextResponse.json({ success: false, message: 'Invalid payload.' }, { status: 400 });
+  }
+
+  const id = String(body.id ?? '');
+  const action = String(body.action ?? '');
+  if (!/^\d+$/.test(id) || !ACTION_BODY[action]) {
     return NextResponse.json(
-      { success: false, message: 'Invalid payload.' },
+      { success: false, message: 'A numeric id and a valid action are required.' },
       { status: 400 }
     );
   }
 
-  const { id, action, display_name } = body;
-  if (!id || !action) {
-    return NextResponse.json(
-      { success: false, message: 'id and action are required.' },
-      { status: 400 }
-    );
+  const payload: Record<string, unknown> = { ...ACTION_BODY[action] };
+  if (typeof body.display_name === 'string' && body.display_name.trim()) {
+    payload.student_name = sanitizeString(body.display_name, 50);
   }
 
-  if (!['approve', 'reject', 'feature', 'unfeature'].includes(action)) {
+  try {
+    const res = await backend(`/admin/feedbacks/${id}`, auth, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 401 || res.status === 403) return denied(res.status);
+    if (res.status === 404) {
+      return NextResponse.json({ success: false, message: 'Review not found.' }, { status: 404 });
+    }
+    if (!res.ok) throw new Error(`update ${res.status}`);
+    const json = (await res.json()) as { data?: Record<string, unknown> };
+    return NextResponse.json({
+      success: true,
+      message: `Review ${action === 'reject' ? 'unpublished' : `${action}d`}.`,
+      data: json.data ? fromBackendTestimonial(json.data) : null,
+    });
+  } catch {
     return NextResponse.json(
-      { success: false, message: 'Invalid moderation action.' },
-      { status: 400 }
+      { success: false, message: 'The backend could not update this review.' },
+      { status: 502 }
     );
   }
-
-  const updated = moderateFeedbackItem(id, action, display_name);
-  if (!updated) {
-    return NextResponse.json(
-      { success: false, message: 'Feedback submission not found.' },
-      { status: 404 }
-    );
-  }
-
-  return NextResponse.json({
-    success: true,
-    message: `Feedback ${action}d successfully.`,
-    data: updated,
-  });
 }

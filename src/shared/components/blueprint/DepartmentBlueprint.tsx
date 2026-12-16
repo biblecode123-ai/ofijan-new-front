@@ -1,28 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useMemo } from "react";
-import {
-  AlertTriangle,
-  BookMarked,
-  CalendarDays,
-  ChevronRight,
-  FileSignature,
-  Layers,
-  Lock,
-  LogIn,
-  Printer,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Target,
-  User,
-} from "lucide-react";
-import useSWR from "swr";
-import { blueprintAPI } from "../../lib/apiClient";
-import type { Blueprint, BlueprintCourse } from "../../lib/apiTypes";
+import { BookMarked, Layers, Printer, ShieldCheck, Sparkles, Target } from "lucide-react";
+import type { Blueprint } from "../../lib/apiTypes";
 import BlueprintOverviewTable from "./BlueprintOverviewTable";
+import { formatDepartmentName } from "@shared/lib/departmentName";
 
 export interface BlueprintDepartmentRef {
   id: number | string;
@@ -31,215 +12,80 @@ export interface BlueprintDepartmentRef {
   college?: { name?: string } | null;
 }
 
-interface DepartmentBlueprintProps {
-  department: BlueprintDepartmentRef;
+export interface DepartmentBlueprintStats {
+  themes: number;
+  courses: number;
+  outcomes: number;
+  /** Planned questions; null when the blueprint record states none. */
+  items: number | null;
+  /** True when only some courses state an item count. */
+  itemsPartial: boolean;
+  /** Sum of course weights; null when the record states none. */
+  totalWeight: number | null;
 }
 
-const treeKey = (deptId: number | string) => ["blueprints", "tree", String(deptId)];
+interface DepartmentBlueprintProps {
+  department: BlueprintDepartmentRef;
+  /**
+   * The department's published blueprint, read on the server from the public
+   * read-only endpoint. Only this one blueprint is shown, never a mix of years.
+   */
+  blueprint: Blueprint;
+  stats: DepartmentBlueprintStats;
+}
 
-export default function DepartmentBlueprint({ department }: DepartmentBlueprintProps) {
-  const pathname = usePathname();
-  const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
-  const {
-    data: treeResponse,
-    error,
-    isLoading,
-    isValidating,
-    mutate,
-  } = useSWR(treeKey(department.id), () => blueprintAPI.getDepartmentTree(department.id), {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    errorRetryCount: 1,
-    dedupingInterval: 60_000,
-  });
-
-  const blueprints = useMemo<Blueprint[]>(() => treeResponse?.data || [], [treeResponse]);
-
-  const active = useMemo(() => {
-    const sorted = [...blueprints].sort((a, b) => {
-      const aTime = a.published_date || a.created_at || "";
-      const bTime = b.published_date || b.created_at || "";
-      return String(bTime).localeCompare(String(aTime));
-    });
-    return sorted[0] || null;
-  }, [blueprints]);
-
-  const stats = useMemo(() => {
-    const themes = active?.themes || [];
-    const courses: BlueprintCourse[] = themes.flatMap((t) => t.courses || []);
-    const totalItems = courses.reduce((acc, c) => acc + Number(c.item_distribution?.total_items || 0), 0);
-    const outcomesCount = courses.reduce((acc, c) => acc + (c.outcomes?.length || 0), 0);
-    const totalWeight = courses.reduce((acc, c) => acc + Number(c.weight_percentage || 0), 0);
-    return { themes: themes.length, courses: courses.length, totalItems, outcomesCount, totalWeight };
-  }, [active]);
-
-  const status = error && typeof error === "object" ? (error as { status?: number }).status : undefined;
-  const unauthorized = status === 401 || status === 403;
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const header = (
-    <div className="rounded-2xl border border-[#594fb6]/20 bg-gradient-to-br from-[#594fb6]/[0.06] via-white to-[#7b6fd8]/[0.08] p-5 print:border-0 print:bg-white">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-gray-400 mb-4">
-        <Link href="/blueprint" className="hover:text-[#594fb6] transition-colors">
-          Blueprints
-        </Link>
-        <ChevronRight className="w-3 h-3" />
-        <span className="text-gray-700">{department.name}</span>
-      </div>
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#594fb6] uppercase tracking-wider mb-1">
-            <BookMarked className="w-4 h-4" />
-            Official Exam Roadmap
-          </div>
-          <h3 className="text-xl font-bold text-gray-900">{department.name}</h3>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {department.abbreviation ? department.abbreviation : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors text-xs font-semibold"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Print
-          </button>
-          {active && (
-            <div className="flex flex-col items-end gap-1.5 text-xs font-semibold text-gray-500">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
-                <CalendarDays className="w-3.5 h-3.5 text-[#594fb6]" />
-                Academic year: <span className="text-gray-800">{active.academic_year_ec || "—"}</span>
-              </span>
-              {active.published_date && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
-                  <FileSignature className="w-3.5 h-3.5 text-[#594fb6]" />
-                  Published: <span className="text-gray-800">{active.published_date}</span>
-                </span>
-              )}
-              {active.compiled_by && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
-                  <User className="w-3.5 h-3.5 text-[#594fb6]" />
-                  Compiled by: <span className="text-gray-800">{active.compiled_by}</span>
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+/**
+ * Interactive part of a department blueprint page: the summary numbers, the
+ * searchable course table with expandable learning outcomes, and Print.
+ * It receives its data from the server page, so the first HTML already holds it.
+ */
+export default function DepartmentBlueprint({ department, blueprint, stats }: DepartmentBlueprintProps) {
+  const tiles = [
+    stats.themes > 0 ? { icon: Layers, label: "Themes", value: String(stats.themes), color: "text-[#594fb6] bg-[#594fb6]/10" } : null,
+    { icon: BookMarked, label: "Courses", value: String(stats.courses), color: "text-blue-600 bg-blue-50" },
+    stats.outcomes > 0
+      ? { icon: Sparkles, label: "Learning outcomes", value: String(stats.outcomes), color: "text-emerald-600 bg-emerald-50" }
+      : null,
+    stats.items != null
+      ? {
+          icon: ShieldCheck,
+          label: stats.itemsPartial ? "Planned items (some courses)" : "Planned items",
+          value: String(stats.items),
+          color: "text-amber-600 bg-amber-50",
+        }
+      : null,
+    stats.totalWeight != null
+      ? { icon: Target, label: "Total weight", value: `${stats.totalWeight}%`, color: "text-violet-600 bg-violet-50" }
+      : null,
+  ].filter((t): t is NonNullable<typeof t> => t !== null);
 
   return (
     <div className="space-y-4 print:space-y-2">
-      {header}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-gray-900">{formatDepartmentName(department.name)} blueprint at a glance</h2>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50 print:hidden"
+        >
+          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+          Print
+        </button>
+      </div>
 
-      {/* Stats strip */}
-      {active && !error && (
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 print:grid-cols-5 print:gap-2">
-          {[
-            { icon: Layers, label: "Themes", value: stats.themes, color: "text-[#594fb6] bg-[#594fb6]/10" },
-            { icon: BookMarked, label: "Courses", value: stats.courses, color: "text-blue-600 bg-blue-50" },
-            { icon: Sparkles, label: "Outcomes", value: stats.outcomesCount, color: "text-emerald-600 bg-emerald-50" },
-            { icon: ShieldCheck, label: "Expected items", value: stats.totalItems, color: "text-amber-600 bg-amber-50" },
-            { icon: Target, label: "Total weight", value: `${stats.totalWeight}%`, color: "text-violet-600 bg-violet-50" },
-          ].map((s) => (
-            <div key={s.label} className="rounded-xl border border-gray-200 bg-white px-4 py-3 print:py-2">
-              <div className={`w-7 h-7 rounded-lg flex items-center justify-center mb-1.5 ${s.color.split(" ")[1]}`}>
-                <s.icon className={`w-4 h-4 ${s.color.split(" ")[0]}`} />
-              </div>
-              <div className="text-xl font-bold text-gray-900 tabular-nums">{s.value}</div>
-              <div className="text-[11px] font-semibold text-gray-500">{s.label}</div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 print:grid-cols-5 print:gap-2">
+        {tiles.map((s) => (
+          <div key={s.label} className="flex flex-col rounded-xl border border-gray-200 bg-white px-4 py-3 print:py-2">
+            <div className={`mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg ${s.color.split(" ")[1]}`}>
+              <s.icon className={`h-4 w-4 ${s.color.split(" ")[0]}`} aria-hidden="true" />
             </div>
-          ))}
-        </div>
-      )}
-
-      {isLoading && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-          <div className="mx-auto mb-4 h-10 w-10 rounded-xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center">
-            <RefreshCw className="w-5 h-5 animate-spin" />
+            <dt className="order-2 text-[11px] font-semibold text-gray-500">{s.label}</dt>
+            <dd className="order-1 text-xl font-bold tabular-nums text-gray-900">{s.value}</dd>
           </div>
-          <p className="text-sm font-semibold text-gray-600">Loading the exam roadmap…</p>
-          <p className="text-xs text-gray-400 mt-1">Fetching themes, courses and chapter weights.</p>
-        </div>
-      )}
+        ))}
+      </dl>
 
-      {!isLoading && unauthorized && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
-          <div className="mx-auto mb-4 h-12 w-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-            <Lock className="w-6 h-6" />
-          </div>
-          <h4 className="text-sm font-bold text-amber-800">Sign in to view this blueprint</h4>
-          <p className="text-xs text-amber-700 mt-1 max-w-sm mx-auto">
-            Department blueprints are available to signed-in students and staff.
-          </p>
-          <Link
-            href={loginHref}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition-colors"
-          >
-            <LogIn className="w-3.5 h-3.5" /> Sign in
-          </Link>
-        </div>
-      )}
-
-      {!isLoading && error && !unauthorized && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
-          <div className="mx-auto mb-4 h-12 w-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center">
-            <AlertTriangle className="w-6 h-6" />
-          </div>
-          <h4 className="text-sm font-bold text-red-800">Could not load this blueprint</h4>
-          <p className="text-xs text-red-700 mt-1">{error instanceof Error ? error.message : String(error)}</p>
-          <button
-            onClick={() => mutate()}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Retry
-          </button>
-        </div>
-      )}
-
-      {!isLoading && !error && blueprints.length === 0 && (
-        <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-          <div className="p-6 text-center border-b border-gray-100">
-            <div className="mx-auto mb-3 h-12 w-12 rounded-xl bg-[#594fb6]/10 text-[#594fb6] flex items-center justify-center">
-              <BookMarked className="w-6 h-6" />
-            </div>
-            <h4 className="text-sm font-bold text-gray-800">No blueprint published yet</h4>
-            <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
-              The official exam roadmap for <span className="font-semibold text-gray-700">{department.name}</span> has not been published yet.
-            </p>
-          </div>
-
-          {/* Placeholder table */}
-          <BlueprintOverviewTable blueprints={[]} />
-        </div>
-      )}
-
-      {/* Blueprint overview table — real data */}
-      {!isLoading && !error && active && (active.themes || []).length > 0 && (
-        <BlueprintOverviewTable blueprints={blueprints} />
-      )}
-
-      {/* Fallback: themes with no courses */}
-      {!isLoading && !error && active && (active.themes || []).length === 0 && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-          <Layers className="w-8 h-8 text-gray-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-gray-600">No themes in this blueprint</p>
-          <p className="text-xs text-gray-400 mt-1">Themes, courses, and outcomes will appear here once published.</p>
-        </div>
-      )}
-
-      {!isLoading && error && (
-        <p className="text-center text-xs text-gray-400">
-          {isValidating ? "Retrying…" : ""}
-        </p>
-      )}
+      {(blueprint.themes || []).length > 0 && <BlueprintOverviewTable blueprints={[blueprint]} />}
     </div>
   );
 }

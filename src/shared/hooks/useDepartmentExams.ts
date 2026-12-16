@@ -9,6 +9,8 @@ import {
 import {
   academicYearKey,
   canonicalAcademicYearLabel,
+  compareAcademicYearKeysDesc,
+  formatAcademicYearLabel,
 } from "@shared/lib/academicYear";
 
 /* ─── Types ───────────────────────────────────────────────────────────── */
@@ -203,14 +205,16 @@ export function useDepartmentExams(
           firstSeen: exam.academicYear,
         });
     }
+    // Newest year first, every year labelled "E.C." (the page adds the
+    // Unclassified chip after these, so it always comes last).
     return Array.from(groups.entries())
       .map(([key, g]) => ({
         key,
-        label: canonicalAcademicYearLabel(g.variants, g.firstSeen),
+        label: formatAcademicYearLabel(
+          canonicalAcademicYearLabel(g.variants, g.firstSeen),
+        ),
       }))
-      .sort((a, b) =>
-        a.key.localeCompare(b.key, undefined, { numeric: true }),
-      );
+      .sort((a, b) => compareAcademicYearKeysDesc(a.key, b.key));
   }, [exams]);
 
   const hasYearData = yearGroups.length > 0;

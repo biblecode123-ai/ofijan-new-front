@@ -22,8 +22,7 @@ import {
 import Link from "next/link";
 import ExamCard from "@shared/components/ExamCard";
 import BackToTop from "@shared/components/BackToTop";
-import Navbar from "@shared/components/Navbar";
-import Footer from "@shared/components/Footer";
+import { ShellAwareNavbar, ShellAwareFooter } from "@shared/components/ShellAwareChrome";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useDepartmentExams } from "@shared/hooks/useDepartmentExams";
 import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
@@ -93,8 +92,8 @@ function deptGradient(name: string): string {
 function DepartmentSkeleton() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16">
+      <ShellAwareNavbar />
+      <div className="flex-1">
         {/* Hero skeleton */}
         <div className="relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-gray-200 via-gray-100 to-gray-200 animate-pulse" />
@@ -118,8 +117,16 @@ function DepartmentSkeleton() {
           </div>
         </div>
 
-        {/* Tabs + grid skeleton */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <DepartmentBodySkeleton />
+      </div>
+    </div>
+  );
+}
+
+/** Tabs, search bar and exam-card placeholders below the hero. */
+function DepartmentBodySkeleton() {
+  return (
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex gap-2 mb-6">
             {[1, 2, 3].map((i) => (
               <div
@@ -153,6 +160,52 @@ function DepartmentSkeleton() {
             ))}
           </div>
         </div>
+  );
+}
+
+/**
+ * Loading state for pages that already know the department (the readable exit
+ * exam pages pass its name from the server): the real hero, heading included,
+ * renders at once, also in the server HTML, and only the exam list waits.
+ * The stats row keeps its height so nothing jumps when the data arrives.
+ */
+function DepartmentLoadingShell({ heading, departmentName }: { heading: string; departmentName: string }) {
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <ShellAwareNavbar />
+      <div className="flex-1">
+        <div className={`relative overflow-hidden bg-gradient-to-br ${deptGradient(departmentName)}`}>
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
+            <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-white/5 rounded-full blur-2xl" />
+            <div className="absolute top-1/2 right-1/4 w-32 h-32 bg-white/5 rounded-full blur-xl" />
+          </div>
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+            <Link
+              href="/exams"
+              className="inline-flex items-center gap-2 text-white/70 hover:text-white text-sm font-medium mb-8 transition-colors group"
+            >
+              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+              Back to Exams
+            </Link>
+            <div className="flex items-center gap-5 mb-8">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg ring-1 ring-white/30">
+                <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">{heading}</h1>
+                <p className="text-white/70 text-sm sm:text-base mt-1">
+                  Browse exams and study materials for this department
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3" aria-hidden="true">
+              <div className="h-10 w-28 bg-white/15 rounded-xl ring-1 ring-white/20 animate-pulse" />
+              <div className="h-10 w-36 bg-white/15 rounded-xl ring-1 ring-white/20 animate-pulse" />
+            </div>
+          </div>
+        </div>
+        <DepartmentBodySkeleton />
       </div>
     </div>
   );
@@ -163,8 +216,8 @@ function DepartmentSkeleton() {
 function NotFoundState() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16 flex items-center justify-center">
+      <ShellAwareNavbar />
+      <div className="flex-1 flex items-center justify-center">
         <div className="text-center px-4">
           <div className="w-24 h-24 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
             <Building2 className="w-12 h-12 text-gray-300" />
@@ -185,7 +238,7 @@ function NotFoundState() {
           </Link>
         </div>
       </div>
-      <Footer />
+      <ShellAwareFooter />
     </div>
   );
 }
@@ -245,7 +298,15 @@ function NotesSkeleton() {
 
 /* ─── Main Component ──────────────────────────────────────────────────── */
 
-function DepartmentExamsPageContent({ id }: { id: string }) {
+function DepartmentExamsPageContent({
+  id,
+  heading,
+  departmentName,
+}: {
+  id: string;
+  heading?: string;
+  departmentName?: string;
+}) {
   const { user } = useAuth();
   const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
 
@@ -322,14 +383,20 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
 
   // ── Render ──────────────────────────────────────────────────────────
 
-  if (loading) return <DepartmentSkeleton />;
+  if (loading) {
+    return heading && departmentName ? (
+      <DepartmentLoadingShell heading={heading} departmentName={departmentName} />
+    ) : (
+      <DepartmentSkeleton />
+    );
+  }
   if (!department) return <NotFoundState />;
 
-  const gradient = deptGradient(department.name);
+  const gradient = deptGradient(departmentName || department.name);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
+      <ShellAwareNavbar />
       {/* Page transition: fades in after the loading skeleton on every
           department navigation (the content component is keyed by id and
           remounts, so this plays once per department). */}
@@ -343,7 +410,8 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
           .dept-page-enter { animation: none !important; }
         }
       `}</style>
-      <div className="flex-1 pt-16 dept-page-enter">
+      {/* No fade-in when the hero was already shown while loading. */}
+      <div className={departmentName ? "flex-1" : "flex-1 dept-page-enter"}>
         {/* ── Hero Header ──────────────────────────────────────────── */}
         <div
           ref={heroRef}
@@ -373,7 +441,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
               </div>
               <div>
                 <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
-                  {department.name}
+                  {heading || department.name}
                 </h1>
                 <p className="text-white/70 text-sm sm:text-base mt-1">
                   Browse exams and study materials for this department
@@ -793,14 +861,27 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   );
 }
 
-export default function DepartmentExamsPage({ id }: { id: string }) {
+/**
+ * `heading` replaces the department name in the page's H1, e.g. "Nursing Exit
+ * Exam" on the readable exit exam department pages.
+ */
+export default function DepartmentExamsPage({
+  id,
+  heading,
+  departmentName,
+}: {
+  id: string;
+  heading?: string;
+  /** Known on the server for the readable exit exam pages; lets the hero render before the data. */
+  departmentName?: string;
+}) {
   return (
     <ErrorBoundary>
       {/* Keyed by id: navigating between departments remounts the whole
           content component — every state (search, tabs, year filter, notes)
           resets and the loading skeleton shows immediately, with no flash
           of the previous department's data. */}
-      <DepartmentExamsPageContent key={id} id={id} />
+      <DepartmentExamsPageContent key={id} id={id} heading={heading} departmentName={departmentName} />
     </ErrorBoundary>
   );
 }

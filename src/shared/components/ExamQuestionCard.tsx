@@ -34,19 +34,25 @@ interface ExamQuestionCardProps {
 
 const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, onAnswerSelect, isStudyMode, feedback }) => {
   const selectedAnswer = answers[question.id];
+  // Shared per-question name: native radios then form one group, so arrow
+  // keys move between options and only one can be checked.
+  const radioName = `question-${question.id}`;
+  const questionTextId = `question-${question.id}-text`;
 
   return (
     <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4"><MathText>{question.question ?? ''}</MathText></h3>
+      <h3 id={questionTextId} className="text-lg font-semibold text-gray-900 mb-4"><MathText>{question.question ?? ''}</MathText></h3>
       
       {question.type === 'multiple_choice' && question.options && (
-        <div className="space-y-3">
+        <div className="space-y-3" role="radiogroup" aria-labelledby={questionTextId}>
           {question.options.map((option, index) => {
             const isSelected = selectedAnswer === option.toString();
             return (
               <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
                 <input 
                   type="radio" 
+                  name={radioName}
+                  value={option.toString()}
                   checked={isSelected} 
                   onChange={() => onAnswerSelect(question.id, option.toString())} 
                   className="mr-3" 
@@ -58,12 +64,12 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
         </div>
       )}
       {question.type === 'true_false' && (
-        <div className="space-y-3">
+        <div className="space-y-3" role="radiogroup" aria-labelledby={questionTextId}>
           {['true', 'false'].map((option) => {
             const isSelected = selectedAnswer === option;
             return (
               <label key={option} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
-                <input type="radio" checked={isSelected} onChange={() => onAnswerSelect(question.id, option)} className="mr-3" />
+                <input type="radio" name={radioName} value={option} checked={isSelected} onChange={() => onAnswerSelect(question.id, option)} className="mr-3" />
                 <span className="capitalize">{option}</span>
               </label>
             );
@@ -71,12 +77,13 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
         </div>
       )}
       {question.type === 'essay' && (
-        <textarea value={selectedAnswer || ''} onChange={(e) => onAnswerSelect(question.id, e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg" rows={6} placeholder="Write your answer..." />
+        <textarea aria-labelledby={questionTextId} value={selectedAnswer || ''} onChange={(e) => onAnswerSelect(question.id, e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg" rows={6} placeholder="Write your answer..." />
       )}
       
       {isStudyMode && feedback && (
-        <div className={`mt-6 p-4 rounded-lg ${feedback.correct ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-          <p className="font-semibold">{feedback.correct ? 'Correct!' : 'Incorrect.'}</p>
+        <div className={`mt-6 p-4 rounded-lg ${feedback.correct === true ? 'bg-green-50 border border-green-200' : feedback.correct === false ? 'bg-red-50 border border-red-200' : 'bg-blue-50 border border-blue-200'}`}>
+          {/* No verdict (answer key unavailable) is not "Incorrect". */}
+          <p className="font-semibold">{feedback.correct === true ? 'Correct!' : feedback.correct === false ? 'Incorrect.' : 'Answer recorded.'}</p>
           {feedback.explanation && <p className="text-sm mt-1">{feedback.explanation}</p>}
         </div>
       )}

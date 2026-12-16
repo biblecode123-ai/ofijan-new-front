@@ -1,127 +1,134 @@
 import type { MetadataRoute } from 'next';
 import { BACKEND_URL } from '@shared/lib/config';
+import { SITE_URL } from '@shared/lib/seo';
+import { getHomepageDataServer } from '@shared/lib/serverApi';
+import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
+import { isFocusCategoryId } from '@shared/lib/examCategories';
+import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
-  const now = new Date();
+  const baseUrl = SITE_URL;
 
+  // Only public, indexable pages. Login/registration, per-user pages
+  // (history, performance, custom practice) and pages that redirect
+  // (/exams/coc, /exams/grade-8, /exams/grade-6) are left out: listing them
+  // wastes crawl budget and shows up as errors in Search Console. Ofijan is
+  // now only for the exit exam and NGAT, so the other category pages (Grade
+  // 12, job exam, freshman) are noindexed and left out too. Pages outside
+  // that focus (scholarships, opportunities, universities, leaderboard,
+  // leagues), the hidden real-exam category and the sign-in-only tutorial are
+  // left out as well; they stay reachable from the site's own links.
   const staticPaths = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
     { path: '/exams', priority: 0.9, changeFrequency: 'daily' as const },
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/exams/coc', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-12', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-12-natural', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-12-social', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-8', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-6', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/job-exam', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/freshman-exam', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/past-papers', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/scholarships', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/opportunities', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
+    { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/terms', priority: 0.4, changeFrequency: 'yearly' as const },
-    { path: '/privacy', priority: 0.4, changeFrequency: 'yearly' as const },
-    { path: '/login', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/register', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/forgot-password', priority: 0.3, changeFrequency: 'yearly' as const },
-    { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/quizzes/history', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/quizzes/performance', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/practice/custom', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/leaderboard', priority: 0.7, changeFrequency: 'daily' as const },
-    { path: '/leagues', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/search', priority: 0.6, changeFrequency: 'daily' as const },
-    { path: '/study-plan', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/tutorial', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/tutorial-package', priority: 0.6, changeFrequency: 'monthly' as const },
-    { path: '/templates', priority: 0.5, changeFrequency: 'monthly' as const },
-    { path: '/delete_my_data', priority: 0.3, changeFrequency: 'yearly' as const },
+    { path: '/terms', priority: 0.3, changeFrequency: 'yearly' as const },
+    { path: '/privacy', priority: 0.3, changeFrequency: 'yearly' as const },
   ];
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
     url: `${baseUrl}${item.path}`,
-    lastModified: now,
     changeFrequency: item.changeFrequency,
     priority: item.priority,
   }));
 
-  // Helper with 10-second timeout to safely fetch dynamic routes without slowing down build/SSR
+  // Bounded timeout prevents an unavailable API from blocking sitemap generation.
   const safeFetch = async (url: string) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
       const res = await fetch(url, {
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         next: { revalidate: 3600 },
       });
-      clearTimeout(timeoutId);
       if (!res.ok) return null;
       return await res.json();
     } catch {
       return null;
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
   try {
-    // 1. Fetch departments
-    const deptData = await safeFetch(`${BACKEND_URL}/api/dept-list`);
-    const departments = Array.isArray(deptData) ? deptData : (deptData?.data || []);
-    if (Array.isArray(departments)) {
-      for (const dept of departments) {
-        if (dept?.id) {
-          sitemapEntries.push({
-            url: `${baseUrl}/exams/department/${dept.id}`,
-            lastModified: now,
-            changeFrequency: 'weekly',
-            priority: 0.8,
-          });
-          sitemapEntries.push({
-            url: `${baseUrl}/blueprint/department/${dept.id}`,
-            lastModified: now,
-            changeFrequency: 'weekly',
-            priority: 0.7,
-          });
-        }
+    // 1. Departments of the focus categories (exit exam and NGAT) from the
+    // cached homepage data, which carries each department's category. Exit
+    // exam departments are listed at their readable /exams/exit-exam/{slug}
+    // URL; their old numeric URLs redirect there.
+    try {
+      const { departments } = await getHomepageDataServer();
+      const exitIndex = buildExitExamDepartmentIndex(departments);
+      for (const dept of exitIndex) {
+        if (dept.examsCount <= 0) continue;
+        sitemapEntries.push({ url: `${baseUrl}${dept.path}`, changeFrequency: 'weekly', priority: 0.8 });
       }
+      for (const dept of departments) {
+        const cat = Number(dept.exam_category_id ?? dept.category_id);
+        if (!dept?.id || cat === EXIT_EXAM_CATEGORY_ID || !isFocusCategoryId(cat) || !(dept.exams_count > 0)) continue;
+        sitemapEntries.push({ url: `${baseUrl}/exams/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.8 });
+      }
+    } catch {
+      // Departments are skipped if the backend is unreachable.
+    }
+
+    // Department blueprint pages: only departments with a published (active,
+    // non-empty) blueprint. Empty, missing and restricted pages are noindex and
+    // left out; if the blueprint list can't be loaded, none are listed.
+    try {
+      for (const dept of await getBlueprintDirectoryServer()) {
+        sitemapEntries.push({ url: `${baseUrl}/blueprint/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.6 });
+      }
+    } catch {
+      // Skipped while the backend is unreachable.
     }
 
     // 2. Fetch public exams (paginate to get all exams)
     let examPage = 1;
     let hasMoreExams = true;
-    while (hasMoreExams && examPage <= 10) { // Limit to 10 pages to prevent timeout
+    while (hasMoreExams && examPage <= 100) { // Safety ceiling; follow API pagination metadata when available
       const examsData = await safeFetch(`${BACKEND_URL}/api/v1/allexams?page=${examPage}`);
       const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
       if (Array.isArray(exams) && exams.length > 0) {
         for (const exam of exams) {
+          // Leave out exams of categories Ofijan no longer offers, when the
+          // API says which category an exam is in.
+          const cat = exam?.exam_category_id ?? exam?.category_id;
+          if (cat != null && cat !== '' && !isFocusCategoryId(Number(cat))) continue;
           if (exam?.id) {
             sitemapEntries.push({
               url: `${baseUrl}/exam/${exam.id}`,
-              lastModified: exam.updated_at ? new Date(exam.updated_at) : now,
+              ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
               changeFrequency: 'weekly',
               priority: 0.7,
             });
           }
         }
+        const lastPage = Number(examsData?.meta?.last_page ?? examsData?.last_page ?? 0);
         examPage++;
+        hasMoreExams = lastPage > 0 ? examPage <= lastPage : exams.length > 0;
       } else {
         hasMoreExams = false;
       }
     }
 
     // 3. Fetch blog posts
-    const blogData = await safeFetch(`${BACKEND_URL}/api/posts`);
+    // Same endpoint the blog pages use (GET /v1/posts); the old unversioned
+    // path is kept as a fallback.
+    const blogData =
+      (await safeFetch(`${BACKEND_URL}/api/v1/posts`)) ?? (await safeFetch(`${BACKEND_URL}/api/posts`));
     const posts = blogData?.data?.data || blogData?.data || (Array.isArray(blogData) ? blogData : []);
     if (Array.isArray(posts)) {
       for (const post of posts) {
@@ -129,29 +136,43 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (identifier) {
           sitemapEntries.push({
             url: `${baseUrl}/blog/${identifier}`,
-            lastModified: post.updated_at ? new Date(post.updated_at) : now,
+            ...(post.updated_at ? { lastModified: new Date(post.updated_at) } : {}),
             changeFrequency: 'monthly',
             priority: 0.7,
           });
         }
       }
     }
-    // 4. Exit-exam past papers: one page per department and per paper (SEO/GEO).
+
+    // 4. Exit exam past papers: one page per department and per paper. Both
+    // lists are skipped quietly when the past-papers API is not available.
     const ppDepts = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers/departments`))?.data;
     if (Array.isArray(ppDepts)) {
       for (const d of ppDepts) {
-        sitemapEntries.push({ url: `${baseUrl}/past-papers/department/${d.department_id}-${d.department_slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+        if (d?.department_id == null || !d?.department_slug) continue;
+        sitemapEntries.push({
+          url: `${baseUrl}/past-papers/department/${d.department_id}-${d.department_slug}`,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        });
       }
     }
     const ppSets = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers`))?.data;
     if (Array.isArray(ppSets)) {
-      for (const s of ppSets) {
-        sitemapEntries.push({ url: `${baseUrl}/past-papers/${s.slug}`, lastModified: s.updated_at ? new Date(s.updated_at) : now, changeFrequency: 'monthly', priority: 0.8 });
+      for (const set of ppSets) {
+        if (!set?.slug) continue;
+        sitemapEntries.push({
+          url: `${baseUrl}/past-papers/${set.slug}`,
+          ...(set.updated_at ? { lastModified: new Date(set.updated_at) } : {}),
+          changeFrequency: 'monthly',
+          priority: 0.8,
+        });
       }
     }
   } catch {
     // If dynamic fetching encounters any failure, continue with static entries
   }
 
-  return sitemapEntries;
+  // Avoid duplicate URLs if the API returns overlapping pages or duplicate records.
+  return Array.from(new Map(sitemapEntries.map((entry) => [entry.url, entry])).values());
 }

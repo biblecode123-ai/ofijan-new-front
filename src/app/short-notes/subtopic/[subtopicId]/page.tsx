@@ -1,25 +1,35 @@
-"use client";
-
-import { useParams, useSearchParams } from "next/navigation";
+import type { Metadata } from "next";
 import ShortNoteReader from "@features/short-notes/components/ShortNoteReader";
+import { getCurriculumNamesServer } from "@features/short-notes/lib/curriculumServer";
+import { shortNotePageSeo } from "@features/short-notes/lib/shortNoteSeo";
+import { buildPageMetadata } from "@shared/lib/seo";
 
-export default function SubtopicNotePage() {
-  const params = useParams<{ subtopicId: string }>();
-  const searchParams = useSearchParams();
+type Params = Promise<{ subtopicId: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-  const subtopicId = Array.isArray(params?.subtopicId) ? params.subtopicId[0] : params?.subtopicId;
-  const courseId = searchParams.get("courseId") || undefined;
-  const chapterId = searchParams.get("chapterId") || undefined;
-  const topicId = searchParams.get("topicId") || undefined;
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) || undefined;
 
-  if (!subtopicId) return null;
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { subtopicId } = await params;
+  const seo = shortNotePageSeo("subtopic", await getCurriculumNamesServer("subtopic", subtopicId));
+  // The ?courseId=…&chapterId=… query only restores the sidebar; the canonical drops it.
+  return buildPageMetadata({ ...seo, path: `/short-notes/subtopic/${subtopicId}` });
+}
 
+export default async function SubtopicNotePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
+  const [{ subtopicId }, query] = await Promise.all([params, searchParams]);
   return (
     <ShortNoteReader
       subtopicId={subtopicId}
-      initialCourseId={courseId}
-      initialChapterId={chapterId}
-      initialTopicId={topicId}
+      initialCourseId={first(query.courseId)}
+      initialChapterId={first(query.chapterId)}
+      initialTopicId={first(query.topicId)}
     />
   );
 }

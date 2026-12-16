@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import ExamQuestionCard from '@shared/components/ExamQuestionCard';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
@@ -16,6 +17,18 @@ import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirr
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
+import {
+  clearExamAutosave,
+  submitRejectionMessage,
+  countUnanswered,
+  hasTimeLimit,
+  loadExamAutosave,
+  restoreAnswers,
+  secondsUntil,
+} from '@shared/lib/examAutosave';
+import { browserStorage, useAutosaveWriter } from '@apps/exams/hooks/useExamSession';
+import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
+import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -29,10 +42,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const mode = searchParams?.get?.('mode') || '';
   const isStudyMode = mode === 'study';
 
-  const isStudent = pathname.startsWith("/student") || (typeof window !== 'undefined' && !!localStorage.getItem('token'));
-  const basePath = isStudent ? "/student/exam" : "/exams";
+  const { user, isLoading: authLoading } = useAuth();
 
-  const { user } = useAuth();
+  const isStudent = pathname.startsWith("/student") || user?.role === 'student';
+  const basePath = isStudent ? "/student/exam" : "/exams";
   
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
@@ -124,6 +137,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [studyFeedback, setStudyFeedback] = useState<{ [key: number]: { correct: boolean; correctIndex: number; correct_answer?: string; explanation?: string } }>({});
   const [serverResult, setServerResult] = useState<any>(null);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
+  /** Sync double-submit guard (state updates are async). */
+  const submittingRef = useRef(false);
+  const [showFinishDialog, setShowFinishDialog] = useState(false);
+  /** The exam has a real time limit. Duration 0/missing = untimed: the old
+   *  check auto-submitted instantly because timeLeft stayed at 0. */
+  const [timeLimited, setTimeLimited] = useState(false);
+  /** Epoch ms when the timed attempt runs out (saved with the autosave). */
+  const [deadlineAt, setDeadlineAt] = useState<number | null>(null);
+  /** Local autosave restored (or nothing to restore) — writing may start. */
+  const [autosaveReady, setAutosaveReady] = useState(false);
+  const [restoredCount, setRestoredCount] = useState(0);
 
   const QUESTION_LIMIT = 10;
   const LOGGED_IN_QUESTION_LIMIT = 100;
@@ -186,8 +210,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             is_premium: premium,
             audience: audience 
           } : examData);
-          if (!isStudyMode && (examData?.duration || examData?.total_time)) {
-            setTimeLeft((examData.duration || examData.total_time) * 60);
+          const durationMinutes = examData?.duration || examData?.total_time;
+          if (!isStudyMode && hasTimeLimit(durationMinutes)) {
+            setTimeLeft(Number(durationMinutes) * 60);
+            setDeadlineAt(Date.now() + Number(durationMinutes) * 60_000);
+            setTimeLimited(true);
           } else if (isStudyMode) {
             setTimeLeft(9999);
           }
@@ -326,14 +353,59 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     }
   };
 
+  /** The exam screen (and handleSubmit) is actually rendered — mirrors the
+   *  early returns below, so the timer can never fire into a gate screen. */
+  const examRunnable =
+    !isLoading &&
+    !!exam &&
+    questions.length > 0 &&
+    !premiumLocked &&
+    !entitlementDenied &&
+    accessDenial !== 'WRONG_DEPARTMENT' &&
+    accessDenial !== 'DEPARTMENT_ACCESS_DENIED';
+  const timerRunning = examState === 'testing' && !isStudyMode && timeLimited && examRunnable;
+
   useEffect(() => {
-    if (examState === 'testing' && timeLeft > 0 && !isStudyMode && !premiumLocked) {
+    if (timerRunning && timeLeft > 0) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
-    } else if (examState === 'testing' && timeLeft === 0 && !isStudyMode && exam && !premiumLocked) {
+    } else if (timerRunning && timeLeft === 0) {
+      // This effect re-runs every tick, so handleSubmit here is the current
+      // render's — it sees the latest answers.
       handleSubmit();
     }
-  }, [timeLeft, examState, isStudyMode, exam, premiumLocked]);
+  }, [timeLeft, timerRunning]);
+
+  // Autosave (test mode only — study mode reveals answers as you go): keyed
+  // by exam + user, answers by question index. Restored once questions load.
+  const autosaveIdentity = { examId: String(resolvedExamId), mode: 'public-test', userId: user?.id ?? null };
+  useEffect(() => {
+    if (autosaveReady || isStudyMode || authLoading || !examRunnable) return;
+    const saved = loadExamAutosave(browserStorage(), autosaveIdentity, Date.now());
+    if (saved) {
+      const restored = restoreAnswers(saved.answers, questions.map((_, i) => i));
+      const restoredN = Object.keys(restored).length;
+      if (restoredN > 0) {
+        setAnswers(restored);
+        setRestoredCount(restoredN);
+      }
+      setCurrentQuestionIndex(Math.min(saved.currentIndex, questions.length - 1));
+      if (timeLimited && saved.deadline !== null) {
+        // Continue the saved countdown instead of handing back a full timer.
+        const capped = Math.min(saved.deadline, deadlineAt ?? saved.deadline);
+        setDeadlineAt(capped);
+        setTimeLeft(secondsUntil(capped, Date.now()));
+      }
+    }
+    setAutosaveReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autosaveReady, isStudyMode, authLoading, examRunnable]);
+
+  useAutosaveWriter(
+    autosaveReady && !isStudyMode && examState === 'testing',
+    autosaveIdentity,
+    { answers, currentIndex: currentQuestionIndex, deadline: timeLimited ? deadlineAt : null },
+  );
 
   if (isLoading) {
     return (
@@ -621,12 +693,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   };
 
   const handleSubmit = async () => {
-    if (isSubmittingResult) return;
+    if (isSubmittingResult || submittingRef.current) return;
+    submittingRef.current = true;
 
     if (isStudent && exam?.id) {
       setIsSubmittingResult(true);
       try {
-        const formattedAnswers = Object.entries(answers).map(([index, value]) => {
+        const formattedAnswers = Object.entries(answers)
+          .filter(([, value]) => value !== undefined && value !== null)
+          .map(([index, value]) => {
           const question = questions[parseInt(index)];
           // `value` is the selected option's array index (0-based) or a text
           // answer. Resolve the index to the option's REAL id — the backend
@@ -650,23 +725,43 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             time_taken: Math.max(0, (exam.duration || 60) * 60 - timeLeft)
           };
 
-          await apiClient.student.finishExamAttempt(attempt, submissionPayload);
+          try {
+            const finishRes = await apiClient.student.finishExamAttempt(attempt, submissionPayload);
+            const rejection = submitRejectionMessage(finishRes);
+            if (rejection) throw new Error(rejection);
+          } catch (submitErr) {
+            // The attempt was NOT submitted: say so and keep every answer
+            // (in memory and on this device) so the student can retry,
+            // instead of a results screen that implies it went through.
+            const detail = submitErr instanceof Error && submitErr.message ? submitErr.message : 'Please check your connection and try again.';
+            setShowFinishDialog(false);
+            toast.error('Your exam was not submitted', {
+              description: `${detail} Your answers are saved on this device — press Finish Exam to try again.`,
+            });
+            return;
+          }
           // Scoring happens on the server: the questions payload never
           // carries answer keys, so results must come from the attempt
           // result endpoint instead of a client-side calculation.
-          const res: any = await apiClient.student.getAttemptResult(attempt);
-          if (res?.success && res?.data) {
-            setServerResult(res.data);
+          try {
+            const res: any = await apiClient.student.getAttemptResult(attempt);
+            if (res?.success && res?.data) {
+              setServerResult(res.data);
+            }
+          } catch {
+            // Graded results unavailable: the results screen degrades to an
+            // honest "not graded" state instead of a fabricated score.
           }
         }
-      } catch (e) {
-        // Graded results unavailable: the results screen degrades to an
-        // honest "not graded" state instead of a fabricated score.
       } finally {
+        submittingRef.current = false;
         setIsSubmittingResult(false);
       }
     }
+    submittingRef.current = false;
 
+    setShowFinishDialog(false);
+    if (!isStudyMode) clearExamAutosave(browserStorage(), autosaveIdentity);
     setExamState('results');
 
     setTimeout(() => {
@@ -771,6 +866,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             <div className="flex gap-4">
               <button
                 onClick={async () => {
+                  // The countdown starts now, so the saved deadline does too.
+                  if (timeLimited) setDeadlineAt(Date.now() + timeLeft * 1000);
                   setExamState('testing');
                   if (isStudent && exam?.id) {
                     try {
@@ -901,7 +998,16 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               <Link href={basePath} className="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition">
                 Back to Exams
               </Link>
-              <button onClick={() => { setExamState('testing'); setCurrentQuestionIndex(0); setAnswers({}); }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
+              <button onClick={() => {
+                // A fresh try gets a fresh timer: re-entering with timeLeft at
+                // 0 used to auto-submit the new attempt instantly.
+                if (timeLimited) {
+                  const fullSeconds = Number(exam.duration || exam.total_time) * 60;
+                  setTimeLeft(fullSeconds);
+                  setDeadlineAt(Date.now() + fullSeconds * 1000);
+                }
+                setExamState('testing'); setCurrentQuestionIndex(0); setAnswers({}); setRestoredCount(0);
+              }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
                 Try Again
               </button>
             </div>
@@ -1262,13 +1368,51 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
       {/* Timer Bar styled with the exact red box border layout */}
       {!isStudyMode && (
-        <div className="flex justify-center mb-2 mt-3">
-          <div className="inline-flex items-center gap-2 border border-red-500 rounded px-4 py-1.5 text-red-600 font-medium bg-white shadow-sm">
-            <Clock className="w-4 h-4 text-red-600" />
-            Time left {formatTime(timeLeft)} sec
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-2 mt-3 px-4">
+          <div
+            role="timer"
+            aria-label="Time remaining"
+            className="inline-flex items-center gap-2 border border-red-500 rounded px-4 py-1.5 text-red-600 font-medium bg-white shadow-sm"
+          >
+            <Clock className="w-4 h-4 text-red-600" aria-hidden="true" />
+            {timeLimited ? `Time left ${formatTime(timeLeft)}` : 'No time limit'}
+          </div>
+          <TimerAnnouncer secondsLeft={timeLimited ? timeLeft : null} />
+          {/* Finish is reachable from any question, not only the last. */}
+          <button
+            type="button"
+            onClick={() => setShowFinishDialog(true)}
+            disabled={isSubmittingResult}
+            className="px-4 py-1.5 rounded font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white text-sm transition shadow-sm disabled:opacity-60"
+          >
+            {isSubmittingResult ? 'Submitting...' : 'Finish Exam'}
+          </button>
+        </div>
+      )}
+
+      {!isStudyMode && restoredCount > 0 && (
+        <div role="status" className="max-w-3xl mx-auto mb-2 px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-800">
+            <span>We restored {restoredCount} answer{restoredCount === 1 ? '' : 's'} saved on this device.</span>
+            <button
+              type="button"
+              onClick={() => { setAnswers({}); setCurrentQuestionIndex(0); setRestoredCount(0); }}
+              className="font-semibold underline hover:text-green-900"
+            >
+              Start over
+            </button>
           </div>
         </div>
       )}
+
+      <FinishExamDialog
+        open={showFinishDialog}
+        totalQuestions={questions.length}
+        unansweredCount={countUnanswered(questions.map((_: unknown, i: number) => i), answers)}
+        submitting={isSubmittingResult}
+        onConfirm={() => void handleSubmit()}
+        onCancel={() => setShowFinishDialog(false)}
+      />
 
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-2 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
@@ -1320,7 +1464,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
-              <h3 className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
+              <h3 id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
                 {currentQuestion.question_type === 'image' ? (
                   <img src={currentQuestion.image_url} alt="Question" className="max-w-full h-auto" />
                 ) : (
@@ -1329,7 +1473,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               </h3>
 
                 {currentQuestion.question_type !== 'image' && (
-                  <div className="space-y-1 max-w-2xl">
+                  <div className="space-y-1 max-w-2xl" role="radiogroup" aria-labelledby={`public-question-${currentQuestionIndex}`}>
                     {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
                       const letter = String.fromCharCode(65 + index);
                       const isSelected = answers[currentQuestionIndex] === index || answers[currentQuestionIndex] === letter;
@@ -1527,7 +1671,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   Submit Answer
                 </button>
               ) : currentQuestionIndex === questions.length - 1 ? (
-                <button onClick={handleSubmit} disabled={isSubmittingResult} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-60">
+                <button onClick={() => setShowFinishDialog(true)} disabled={isSubmittingResult} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-60">
                   {isSubmittingResult ? 'Submitting...' : 'Finish Exam'}
                 </button>
               ) : (

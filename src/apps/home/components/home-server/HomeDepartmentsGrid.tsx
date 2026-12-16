@@ -4,26 +4,35 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
-import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_LIST, isFocusCategoryId } from "@shared/lib/examCategories";
+import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { formatDepartmentName } from "@shared/lib/departmentName";
 import HomeQuizSection from "./HomeQuizSection";
 
 const PAGE_SIZE = 8;
 
 /** Exam category tabs shown above the departments grid, keyed by backend id
  * (kept alphabetical, as the previous hand-written list was). */
-const CATEGORY_TABS: { id: number; name: string }[] = [...EXAM_CATEGORY_LIST].sort(
-  (a, b) => a.name.localeCompare(b.name),
-);
+const CATEGORY_TABS: { id: number; name: string; slug: string }[] = EXAM_CATEGORY_LIST.map(
+  (c) => ({ id: c.id, name: c.name, slug: c.slug }),
+).sort((a, b) => a.name.localeCompare(b.name));
 
-/** Categories that must never appear as tabs on the home departments grid.
- * COC and Real Exam are not department-scoped offerings yet; the Quiz tab is
- * handled separately below (it renders the quiz section, not departments). */
-const HIDDEN_CATEGORY_NAMES = new Set(["coc", "real exam"]);
-
-function isHiddenCategory(name: string | null | undefined): boolean {
-  return HIDDEN_CATEGORY_NAMES.has(String(name || "").trim().toLowerCase());
+/** Only these exam categories may appear as tabs on the home departments
+ * grid — everything else (Grade 12, Job Exam, Quiz, Freshman, Remedial, …)
+ * is filtered out below. Matched on slug first, then name, so backend
+ * renames like "NGAT/GAT" still resolve. */
+function isAllowedCategoryTab(tab: { name: string; slug?: string }): boolean {
+  const slug = String(tab.slug ?? "").toLowerCase();
+  const name = String(tab.name ?? "").toLowerCase();
+  return (
+    slug === "exit-exam" ||
+    slug === "gat" ||
+    slug.includes("gat") ||
+    name.includes("exit") ||
+    name.includes("gat")
+  );
 }/** Resolve the exam category name a department belongs to (by id, then precomputed fallback). */
 function resolveCategoryName(
   dept: HomeDepartment,
@@ -50,10 +59,12 @@ export default function HomeDepartmentsGrid({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
+  // Exit exam departments link straight to their readable /exams/exit-exam/{slug} page.
+  const exitExamPaths = useMemo(() => exitExamHrefMap(departments), [departments]);
 
   // Tabs come from the runtime /exam-categories API (new backend categories
-  // appear without a code change), falling back to the bundled list. COC and
-  // Real Exam are hidden by name so the runtime list can't re-add them.
+  // appear without a code change), falling back to the bundled list. Only
+  // the allowlisted categories (Exit Exam, GAT/NGAT) may appear as tabs.
   const { categories: runtimeCategories } = useExamCategories();
 
   // Departments arrive pre-filtered to exam-bearing ones; rank by exam count
@@ -61,7 +72,13 @@ export default function HomeDepartmentsGrid({
   // departments (0 exams) would be dead links, so they never render.
   const ranked = useMemo(() => {
     const userDeptId = user?.department_id;
-    let filteredDepts = [...departments].filter((dept) => dept.exams_count > 0);
+    // Ofijan is only for the exit exam and NGAT: hide departments of other
+    // categories (ones with no category recorded stay, to be safe).
+    let filteredDepts = [...departments].filter((dept) => {
+      if (!(dept.exams_count > 0)) return false;
+      const cat = dept.exam_category_id ?? dept.category_id;
+      return cat == null || cat === "" || isFocusCategoryId(Number(cat));
+    });
 
     // If user is logged in, show only their department
     if (userDeptId) {
@@ -90,11 +107,11 @@ export default function HomeDepartmentsGrid({
       }));
   }, [departments, categories, user?.department_id]);
 
-  const tabs: { id: number; name: string }[] = (
+  const tabs: { id: number; name: string; slug?: string }[] = (
     runtimeCategories.length > 0
-      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name }))
+      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))
       : CATEGORY_TABS
-  ).filter((t) => !isHiddenCategory(t.name));
+  ).filter(isAllowedCategoryTab);
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
   // The Quiz tab never filters departments — the quiz category holds quiz
@@ -128,7 +145,7 @@ export default function HomeDepartmentsGrid({
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+  const end = start + PAGE_SIZE;
 
   const goToPage = (p: number) => setPage(Math.min(Math.max(1, p), totalPages));
 
@@ -218,7 +235,7 @@ export default function HomeDepartmentsGrid({
         </div>
       </div>
 
-      {pageItems.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-200">
           <Building2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
           <p className="text-gray-500 font-medium">
@@ -243,11 +260,16 @@ export default function HomeDepartmentsGrid({
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {pageItems.map(({ dept, categoryName }) => {
+            {/* Every department link stays in the HTML so crawlers and
+                no-JS visitors can reach all of them; pagination only hides
+                the cards outside the current page. */}
+            {filtered.map(({ dept, categoryName }, index) => {
+              const onPage = index >= start && index < end;
               return (
                 <Link
                   key={String(dept.id)}
-                  href={`/exams/department/${dept.id}`}
+                  href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
+                  hidden={!onPage}
                   className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -256,7 +278,7 @@ export default function HomeDepartmentsGrid({
                       <Building2 className="w-7 h-7 text-[#594fb6]" />
                     </div>
                     <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
-                      {dept.name}
+                      {formatDepartmentName(dept.name)}
                     </h3>
                     {categoryName && (
                       <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#594fb6]/10 text-[#594fb6] text-xs font-semibold mb-3">
@@ -277,7 +299,7 @@ export default function HomeDepartmentsGrid({
           {totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-8">
               <p className="text-sm text-gray-500">
-                Showing {start + 1}–{Math.min(start + PAGE_SIZE, filtered.length)} of{" "}
+                Showing {start + 1}–{Math.min(end, filtered.length)} of{" "}
                 {filtered.length} departments
               </p>
               <div className="flex items-center gap-2">

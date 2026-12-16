@@ -33,22 +33,14 @@ export async function POST(request: Request) {
       "Authorization": `Bearer ${token}`,
     };
 
-    // Prefer the versioned endpoint; fall back to the unversioned path for
-    // older backend deployments (same dual-path pattern as the auth server).
-    let response = await fetch(`${OFIJAN_API_BASE}/v1/auth/change-password`, {
+    // The backend route is POST /api/v1/change-password (routes/api/v1/auth.php).
+    // OFIJAN_API_BASE already ends in /v1. The old paths (/v1/v1/auth/...
+    // and /v1/auth/...) don't exist, so password changes always failed.
+    const response = await fetch(`${OFIJAN_API_BASE}/change-password`, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
     });
-
-    if (!response.ok) {
-      const fallback = await fetch(`${OFIJAN_API_BASE}/auth/change-password`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-      });
-      response = fallback.ok ? fallback : response;
-    }
 
     // Read as text first: the backend can answer with an HTML error page
     // instead of JSON. Strip a leading UTF-8 BOM if present.

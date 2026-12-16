@@ -1,11 +1,16 @@
-"use client";
-
+import type { Metadata } from "next";
 import ProtectedShortNoteViewer from "@apps/home/pages/ProtectedShortNoteViewer";
-import { useParams } from "next/navigation";
+import { noIndexMetadata } from "@shared/lib/seo";
 
-export default function ShortNoteDetailPage() {
-  const params = useParams<{ id: string }>();
-  const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
-  if (!id) return null;
+type Params = Promise<{ id: string }>;
+
+/** The note itself is only served to signed-in students, so the page stays out of search. */
+export const metadata: Metadata = noIndexMetadata(
+  "Short Note",
+  "A protected exit exam revision note for signed-in Ofijan students.",
+);
+
+export default async function ShortNoteDetailPage({ params }: { params: Params }) {
+  const { id } = await params;
   return <ProtectedShortNoteViewer noteId={id} />;
 }

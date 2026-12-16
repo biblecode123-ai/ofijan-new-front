@@ -1,66 +1,88 @@
-import { Suspense } from "react";
-import type { Metadata } from 'next';
-import { BACKEND_URL } from '@shared/lib/config';
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import BlogPostPage from "@apps/blog/pages/BlogPostPage";
+import JsonLd from "@/components/SEO/JsonLd";
+import { postAuthorName, postImageUrl, postSummary } from "@shared/lib/blogContent";
+import { getBlogPostServer } from "@shared/lib/blogServer";
+import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata, SITE_NAME } from "@shared/lib/seo";
 
 interface BlogPostProps {
   params: Promise<{ slug: string }>;
 }
 
+/** Posts change when the team publishes; refresh every 10 minutes. */
+export const revalidate = 600;
+
+const isAbsolute = (url: string | null): url is string => Boolean(url && /^https?:\/\//i.test(url));
+
 export async function generateMetadata({ params }: BlogPostProps): Promise<Metadata> {
   const { slug } = await params;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
-  
-  let title = `Blog Article`;
-  let description = `Read insightful articles, exam updates, and study tips on Ofijan Ethiopia.`;
+  const found = await getBlogPostServer(slug);
+  if (found.status === "missing") notFound();
 
-  try {
-    const res = await fetch(`${BACKEND_URL}/api/posts/${slug}`, {
-      headers: { 'Content-Type': 'application/json' },
-      next: { revalidate: 3600 },
+  if (found.status !== "ok") {
+    return buildPageMetadata({
+      title: "Blog Article",
+      description: "Exam news, study tips and updates for Ethiopian students from the Ofijan team.",
+      path: `/blog/${slug}`,
+      type: "article",
     });
-    if (res.ok) {
-      const json = await res.json();
-      const post = json.data || json;
-      if (post?.title) {
-        title = post.title;
-        description = post.excerpt || post.content?.substring(0, 160) || description;
-      }
-    }
-  } catch {
-    // Fall back to clean default
   }
 
-  const pageTitle = `${title} | Ofijan Blog`;
-
-  return {
-    title: pageTitle,
-    description,
-    alternates: {
-      canonical: `${siteUrl}/blog/${slug}`,
-    },
-    openGraph: {
-      title: pageTitle,
-      description,
-      url: `${siteUrl}/blog/${slug}`,
-      siteName: 'Ofijan',
-      images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: title }],
-      type: 'article',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: pageTitle,
-      description,
-      images: [`${siteUrl}/images/olml.png`],
-    },
-  };
+  const { post } = found;
+  const image = postImageUrl(post);
+  return buildPageMetadata({
+    title: post.title,
+    description: postSummary(post) || `${post.title} on the Ofijan blog.`,
+    path: `/blog/${slug}`,
+    type: "article",
+    ...(isAbsolute(image) ? { image } : {}),
+  });
 }
 
 export default async function BlogPost({ params }: BlogPostProps) {
   const { slug } = await params;
+  const found = await getBlogPostServer(slug);
+  // Only a definite "doesn't exist" from the backend is a 404. When the
+  // backend can't be reached the page loads the post in the browser instead,
+  // and shows a plain error if that fails too.
+  if (found.status === "missing") notFound();
+  if (found.status !== "ok") return <BlogPostPage slug={slug} initialPost={null} />;
+
+  const { post } = found;
+  const image = postImageUrl(post);
+  const published = typeof post.created_at === "string" ? post.created_at : undefined;
+  const updated = typeof post.updated_at === "string" ? post.updated_at : published;
+  const summary = postSummary(post);
+  const authorName = postAuthorName(post, "");
+
   return (
-    <Suspense fallback={<div>Loading Article...</div>}>
-      <BlogPostPage slug={slug} />
-    </Suspense>
+    <>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: post.title, path: `/blog/${slug}` },
+          ]),
+          {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: post.title,
+            ...(summary ? { description: summary } : {}),
+            url: absoluteUrl(`/blog/${slug}`),
+            mainEntityOfPage: absoluteUrl(`/blog/${slug}`),
+            ...(published ? { datePublished: published } : {}),
+            ...(updated ? { dateModified: updated } : {}),
+            ...(isAbsolute(image) ? { image } : {}),
+            author: authorName
+              ? { "@type": "Person", name: authorName }
+              : { "@type": "Organization", name: SITE_NAME },
+            publisher: { "@type": "Organization", name: SITE_NAME },
+          },
+        ]}
+      />
+      <BlogPostPage slug={slug} initialPost={post} />
+    </>
   );
 }

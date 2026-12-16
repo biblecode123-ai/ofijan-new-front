@@ -1,17 +1,30 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { Suspense } from "react";
+
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function AuthSuccess() {
+function AuthSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('Completing authentication...');
+  // Process once: removing the query below updates useSearchParams.
+  const handledRef = useRef(false);
 
   useEffect(() => {
+    if (handledRef.current) return;
+    handledRef.current = true;
+
     const token = searchParams.get('token');
     const error = searchParams.get('error');
+
+    // The sign-in token must not stay in the address bar or browser history:
+    // drop the query as soon as it is read.
+    if (window.location.search) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+    }
 
     if (error) {
       setStatus('error');
@@ -64,7 +77,7 @@ export default function AuthSuccess() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#594fb6] to-[#4a409d]">
-      <div className="text-white text-center">
+      <div className="text-white text-center" role="status" aria-live="polite">
         {status === 'loading' && (
           <>
             <div className="w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4"></div>
@@ -97,5 +110,15 @@ export default function AuthSuccess() {
         )}
       </div>
     </div>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary of its own now that the root
+// loading screen is gone (it was the only boundary before).
+export default function AuthSuccess() {
+  return (
+    <Suspense fallback={null}>
+      <AuthSuccessContent />
+    </Suspense>
   );
 }

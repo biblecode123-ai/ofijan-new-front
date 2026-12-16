@@ -1,11 +1,25 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import YearExamsPage from "@apps/exams/pages/YearExamsPage";
+import Loader from "@shared/components/Loader";
+import { buildPageMetadata } from "@shared/lib/seo";
 
-export default async function YearExams({ params }: { params: Promise<{ year: string }> }) {
+type Params = { params: Promise<{ year: string }> };
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { year } = await params;
-  console.log("Params in page.tsx:", year);
+  const label = decodeURIComponent(year);
+  return buildPageMetadata({
+    title: `${label} Past Exams`,
+    description: `Practise past exam papers from the ${label} academic year on Ofijan, with answers, explanations and timed mock tests.`,
+    path: `/exams/year/${year}`,
+  });
+}
+
+export default async function YearExams({ params }: Params) {
+  const { year } = await params;
   return (
-    <Suspense fallback={<div>Loading Exams for {year}...</div>}>
+    <Suspense fallback={<Loader />}>
       <YearExamsPage year={year} />
     </Suspense>
   );

@@ -35,7 +35,7 @@ export default function RelatedUniversities({ universities, loading }: RelatedUn
         return (
           <Link
             key={uni.id}
-            href={`/student/universities/${uni.id}`}
+            href={`/student/universities/${encodeURIComponent(uni.slug || String(uni.id))}`}
             className="group bg-white rounded-2xl border border-gray-200 p-4 hover:shadow-lg hover:border-[#594fb6]/30 transition-all duration-300"
           >
             <div className="flex items-center gap-3 mb-3">

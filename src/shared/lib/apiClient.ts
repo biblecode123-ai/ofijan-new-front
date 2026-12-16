@@ -756,6 +756,7 @@ interface IndexAPI {
     q?: string;
     exam_category_id?: number | string | null;
     has_materials?: boolean;
+    has_exams?: boolean;
   }) => Promise<{ data: unknown[]; pagination?: any }>;
   getDepartmentExams: (id: number | string) => Promise<{ department: any; exams: any[] }>;
   getDepartment: (id: number | string) => Promise<{ data: any }>;
@@ -883,6 +884,7 @@ export const indexAPI: IndexAPI = {
     q?: string;
     exam_category_id?: number | string | null;
     has_materials?: boolean;
+    has_exams?: boolean;
   }) => {
     try {
       // Use local proxy (no auth required) — falls back to direct backend call.
@@ -893,6 +895,7 @@ export const indexAPI: IndexAPI = {
       if (params?.q) qs.set('q', params.q);
       if (params?.exam_category_id != null) qs.set('exam_category_id', String(params.exam_category_id));
       if (params?.has_materials) qs.set('has_materials', '1');
+      if (params?.has_exams) qs.set('has_exams', '1');
       const query = qs.toString();
 
       const res = await fetch(`/api/departments${query ? `?${query}` : ''}`);

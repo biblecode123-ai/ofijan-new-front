@@ -720,10 +720,27 @@ export default function StudyPlanPage() {
           },
         ];
 
+  // While sign-in and the plan load (and in the server HTML, which guests and
+  // crawlers get first) show the page heading and what the page does, with a
+  // loader in place of the schedule.
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader />
+      <div className="min-h-screen bg-gray-50 pb-16">
+        <div className="bg-gradient-to-br from-primary via-[#594fb6] to-indigo-700 text-white pt-12 pb-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white/70 mb-3">
+              <CalendarDays className="w-4 h-4" />
+              Your Weekly Roadmap
+            </div>
+            <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Study Plan</h1>
+            <p className="text-lg text-white/80 max-w-2xl">
+              A balanced, exam-focused weekly schedule that blends theory, timed practice, gaming mode, and revision — built around your department&apos;s blueprint.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center justify-center py-16">
+          <Loader />
+        </div>
       </div>
     );
   }

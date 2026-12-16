@@ -1183,9 +1183,10 @@ export default function HierarchicalShortNotesWorkspace() {
               {/* Subtopic Header */}
               <header className="border-b border-gray-200 pb-5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
-                  <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">
+                  {/* The page's h1 is rendered by the server route; this is a section heading. */}
+                  <h2 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">
                     {getSubtopicTitle(currentEntry.subtopic)}
-                  </h1>
+                  </h2>
                   {readingTime && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded-full border border-purple-200/80 shrink-0 self-start md:self-auto">
                       <Clock className="w-3.5 h-3.5" />
@@ -1373,9 +1374,9 @@ export default function HierarchicalShortNotesWorkspace() {
                 <span className="text-xs font-semibold text-[#594fb6] uppercase tracking-wider bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
                   {departmentName}
                 </span>
-                <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight pt-2">
+                <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight pt-2">
                   Hierarchical Academic Short Notes
-                </h1>
+                </h2>
                 <p className="text-sm text-gray-600 leading-relaxed">
                   Navigate your curriculum from the sidebar to review concise, revision-ready
                   notes curated by course, chapter, topic, and subtopic.

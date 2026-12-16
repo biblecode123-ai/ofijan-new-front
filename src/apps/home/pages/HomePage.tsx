@@ -1,11 +1,9 @@
-import { cookies } from "next/headers";
-import { getUserBySessionToken } from "@shared/lib/auth/server";
 import HomeInteractive from "../components/HomeInteractive";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
 import HomeYearGrid from "../components/home-server/HomeYearGrid";
 import HomeTestimonials from "../components/home-server/HomeTestimonials";
 import HomeWhySection from "../components/home-server/HomeWhySection";
-import type { HomepageViewModel } from "../lib/homeTypes";
+import type { HomeExam, HomepageViewModel } from "../lib/homeTypes";
 import { rankFeaturedExams } from "../lib/normalizeHomeData";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 
@@ -16,16 +14,19 @@ interface HomePageProps {
 export default async function HomePage({ data: initial }: HomePageProps) {
   const homepage = initial ?? (await getHomepageDataServer());
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get("ofijan_token")?.value;
-  const user = token ? await getUserBySessionToken(token) : null;
-  const departmentId = user?.department_id;
-
-  const filteredExams = departmentId
-    ? homepage.exams.filter(
-        (e) => String(e.department_id) === String(departmentId)
-      )
-    : homepage.exams;
+  // No cookies() here: reading the session made the home page render on
+  // every request (so `revalidate` did nothing) and stream behind a spinner.
+  // The page is now the same for everyone and cached; a signed-in student's
+  // own department is picked in the browser from these small per-department
+  // lists, in the same card slots, so nothing moves.
+  const byDepartment: Record<string, HomeExam[]> = {};
+  for (const exam of homepage.exams) {
+    if (exam.department_id == null) continue;
+    (byDepartment[String(exam.department_id)] ??= []).push(exam);
+  }
+  for (const key of Object.keys(byDepartment)) {
+    byDepartment[key] = rankFeaturedExams(byDepartment[key], 5);
+  }
 
   return (
     <div className="min-h-screen bg-mist">
@@ -33,7 +34,8 @@ export default async function HomePage({ data: initial }: HomePageProps) {
           exam list used to be serialized into the RSC payload for a single
           five-card grid, inflating every home-page load. */}
       <HomeInteractive
-        exams={rankFeaturedExams(filteredExams, 5)}
+        exams={rankFeaturedExams(homepage.exams, 5)}
+        examsByDepartment={byDepartment}
         yearGrid={<HomeYearGrid />}
         departmentsGrid={<HomeDepartmentsGrid departments={homepage.departments} categories={homepage.categories} />}
         departmentsView={

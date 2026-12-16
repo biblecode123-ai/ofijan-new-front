@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -11,6 +11,7 @@ import {
 import { apiClient } from '@shared/lib/apiClient';
 import type { Post, Comment } from '@shared/lib/apiTypes';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
+import { htmlToPlainText, type BlogPostLike } from '@shared/lib/blogContent';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -83,7 +84,8 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
 
   const authorName = post.author?.name || 'Ofijan Team';
   const avatarColor = AVATAR_COLORS[index % AVATAR_COLORS.length];
-  const excerpt = post.excerpt || post.content?.substring(0, 200) || '';
+  // Plain text: the excerpt (or the start of the article) may hold HTML.
+  const excerpt = (htmlToPlainText(post.excerpt) || htmlToPlainText(post.content)).slice(0, 200);
   const isLong = excerpt.length > 150;
 
   const handleLike = async () => {
@@ -144,7 +146,8 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
           <div style={styles.authorName}>{authorName}</div>
           <div style={styles.metaRow}>
             <Clock size={12} style={{ opacity: 0.6 }} />
-            <span>{timeAgo(post.created_at)}</span>
+            {/* Relative time differs between the server render and the browser. */}
+            <span suppressHydrationWarning>{timeAgo(post.created_at)}</span>
             <span style={styles.dot}>·</span>
             <Globe size={12} style={{ opacity: 0.6 }} />
           </div>
@@ -294,13 +297,26 @@ const PostCard: React.FC<PostCardProps> = ({ post, index }) => {
 /* ------------------------------------------------------------------ */
 /*  Main Page                                                          */
 /* ------------------------------------------------------------------ */
-const BlogListingPage: React.FC = () => {
-  const [posts, setPosts] = useState<Post[]>([]);
+interface BlogListingPageProps {
+  /**
+   * The first page of posts, fetched on the server so the article links are
+   * in the first HTML. null/undefined when the server couldn't reach the
+   * backend: the posts then load in the browser as before.
+   */
+  initialPosts?: BlogPostLike[] | null;
+  initialHasMore?: boolean;
+}
+
+const BlogListingPage: React.FC<BlogListingPageProps> = ({ initialPosts, initialHasMore }) => {
+  const hasInitialPosts = Array.isArray(initialPosts);
+  const [posts, setPosts] = useState<Post[]>(() => (initialPosts ?? []) as unknown as Post[]);
   const [categories, setCategories] = useState<any[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasInitialPosts);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [hasMore, setHasMore] = useState(hasInitialPosts ? Boolean(initialHasMore) : true);
+  // The server already sent page 1 of "all topics"; don't fetch it again on mount.
+  const skipFirstFetch = useRef(hasInitialPosts);
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'latest' | 'trending' | 'featured'>('latest');
@@ -394,6 +410,11 @@ const BlogListingPage: React.FC = () => {
   }, [fetchCategories, fetchAds]);
 
   useEffect(() => {
+    if (skipFirstFetch.current && selectedCategory === null) {
+      skipFirstFetch.current = false;
+      return;
+    }
+    skipFirstFetch.current = false;
     setPage(1);
     fetchPosts(1, false, selectedCategory);
   }, [selectedCategory, fetchPosts]);
@@ -530,7 +551,7 @@ const BlogListingPage: React.FC = () => {
             <div style={styles.headerTop}>
               <div>
                 <h1 style={styles.pageTitle}>
-                  <Sparkles size={24} style={{ color: '#594fb6' }} /> Ofijan Feed
+                  <Sparkles size={24} style={{ color: '#594fb6' }} aria-hidden="true" /> Ofijan Blog: Exam News and Study Tips
                 </h1>
                 <p style={styles.pageSubtitle}>Study tips, exam strategies & campus news</p>
               </div>
@@ -645,22 +666,26 @@ const BlogListingPage: React.FC = () => {
             <h4 style={{ fontSize: 14, fontWeight: 700, color: '#65676b', marginBottom: 12 }}>Trending Categories</h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {categories.slice(0, 10).map((cat: any) => (
-                <span 
-                  key={cat.id} 
+                <button
+                  type="button"
+                  key={cat.id}
                   onClick={() => setSelectedCategory(cat.slug)}
-                  style={{ 
-                    background: selectedCategory === cat.slug ? 'rgba(89,79,182,0.1)' : '#f0f2f5', 
-                    padding: '6px 12px', 
-                    borderRadius: 16, 
-                    fontSize: 12, 
-                    color: selectedCategory === cat.slug ? '#594fb6' : '#1c1e21', 
+                  aria-pressed={selectedCategory === cat.slug}
+                  style={{
+                    background: selectedCategory === cat.slug ? 'rgba(89,79,182,0.1)' : '#f0f2f5',
+                    padding: '6px 12px',
+                    minHeight: 28,
+                    border: 'none',
+                    borderRadius: 16,
+                    fontSize: 12,
+                    color: selectedCategory === cat.slug ? '#594fb6' : '#1c1e21',
                     fontWeight: 500,
                     cursor: 'pointer',
                     transition: 'all 0.2s'
                   }}
                 >
                   {cat.name}
-                </span>
+                </button>
               ))}
             </div>
           </div>

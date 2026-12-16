@@ -136,6 +136,9 @@ async function fetchMostAttemptedCounts(): Promise<Map<string, number>> {
   return attempts;
 }
 
+/** Approved reviews, featured first; filtered to Exit Exam and GAT on our side. */
+const TESTIMONIALS_PATH = "/v1/testimonials/published?per_page=20&featured_first=1";
+
 async function fetchHomepageBundle(): Promise<IndexData | null> {
   const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH);
   if (!raw) return null;
@@ -169,8 +172,21 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
     // value when both provide a count for the same exam.
     const merged = new Map([...attemptCounts, ...popularCounts]);
 
-    const bundled = await fetchHomepageBundle();
-    if (bundled) return { ...bundled, exams: applyAttemptCounts(bundled.exams, merged) };
+    // Reviews are fetched on their own: the homepage bundle returns only the
+    // 3 newest, and after keeping just Exit Exam and GAT reviews that can be
+    // none. A wider list lets toPublicTestimonials pick the right ones.
+    const [bundled, reviewsRes] = await Promise.all([
+      fetchHomepageBundle(),
+      serverFetch<{ data?: unknown[] }>(TESTIMONIALS_PATH),
+    ]);
+    const reviews = Array.isArray(reviewsRes?.data) ? reviewsRes.data : null;
+    if (bundled) {
+      return {
+        ...bundled,
+        exams: applyAttemptCounts(bundled.exams, merged),
+        testimonials: reviews ?? bundled.testimonials,
+      };
+    }
 
     const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
       await Promise.all([
@@ -178,7 +194,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
         serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/v1/allexams"),
         serverFetch<{ data?: unknown[] }>("/posts?featured=true&per_page=6"),
         serverFetch<{ data?: unknown[] }>("/scholarships?status=active&per_page=6"),
-        serverFetch<{ data?: unknown[] }>("/v1/testimonials/published?per_page=3"),
+        Promise.resolve(reviewsRes),
         serverFetch<JsonRecord>("/dept-list"),
       ]);
 

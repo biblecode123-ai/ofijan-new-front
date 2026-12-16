@@ -4,11 +4,11 @@ import { Suspense } from "react";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
-import { BACKEND_URL, googleAnalyticsId } from "@shared/lib/config";
+import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
 import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracker";
+import JsonLd from "@/components/SEO/JsonLd";
+import { DEFAULT_OG_IMAGE, SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 
-// Display face carries the scholastic personality (headings only);
-// Hanken Grotesk is the quiet, highly legible body/UI sans.
 const displayFont = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
@@ -21,50 +21,34 @@ const hankenGrotesk = Hanken_Grotesk({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com";
+const siteUrl = SITE_URL;
+const SITE_DESCRIPTION =
+  "Practise the Ethiopian university exit exam by department and the NGAT (Graduate Admission Test, also called GAT) with past and model questions, answers, explanations and timed mock tests.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
+    default: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
     template: "%s | Ofijan",
   },
-  description:
-    "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-  keywords: [
-    "exit exam Ethiopia",
-    "GAT exam prep",
-    "COC exam",
-    "grade 12 exam Ethiopia",
-    "online exam platform",
-    "Ofijan",
-    "university exit exam",
-    "model exit exams",
-    "exam blueprints",
-    "Ethiopian education",
-    "exit exam answers",
-    "national exit exam",
-    "exam preparation Ethiopia",
-  ],
+  description: SITE_DESCRIPTION,
+  applicationName: "Ofijan",
   authors: [{ name: "Ofijan" }],
   creator: "Ofijan",
   publisher: "Ofijan",
   openGraph: {
     type: "website",
-    locale: "en_US",
-    title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
-    description:
-      "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
+    locale: "en_ET",
     siteName: "Ofijan",
-    url: siteUrl,
-    images: [{ url: `${siteUrl}/images/olml.png`, width: 1200, height: 630, alt: "Ofijan Logo" }],
+    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    description: SITE_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan Exams – Your Exam Companion" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan — Ethiopia's Ultimate Online Exam Platform",
-    description:
-      "Prepare for Ethiopia's national exit exams, GAT, COC, job exams and more with Ofijan's expertly curated question bank, study plans and mock exams.",
-    images: [`${siteUrl}/images/olml.png`],
+    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
@@ -82,15 +66,14 @@ export const metadata: Metadata = {
     apple: "/images/olml.png",
   },
   manifest: "/manifest.json",
-  alternates: {
-    canonical: siteUrl,
-    languages: {
-      'en': siteUrl,
-      'en-ET': siteUrl,
-    },
-  },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+  },
+  other: {
+    "llms-txt": `${siteUrl}/llms.txt`,
+    // Keeps the site verified with AdSense now that the ad script is only
+    // loaded for visitors who see ads (see AdSenseLoader).
+    ...(adsenseClientId ? { "google-adsense-account": adsenseClientId } : {}),
   },
 };
 
@@ -113,33 +96,29 @@ export default function RootLayout({
         "@id": `${siteUrl}/#website`,
         url: siteUrl,
         name: "Ofijan",
-        description:
-          "Ethiopia's ultimate online exam platform — practice exit exams, GAT, COC, job exams and more with curated question banks and mock tests.",
-        potentialAction: {
-          "@type": "SearchAction",
-          target: `${siteUrl}/exams?q={search_term_string}`,
-          "query-input": "required name=search_term_string",
-        },
+        description: SITE_DESCRIPTION,
+        publisher: { "@id": `${siteUrl}/#organization` },
         inLanguage: "en-ET",
       },
       {
         "@type": "EducationalOrganization",
         "@id": `${siteUrl}/#organization`,
         name: "Ofijan",
+        alternateName: "Ofijan Exams",
         url: siteUrl,
-        logo: `${siteUrl}/images/olml.png`,
-        sameAs: [
-          "https://www.tiktok.com/@ofijan.com",
-          "https://t.me/ofijan_exams",
-        ],
+        logo: {
+          "@type": "ImageObject",
+          url: `${siteUrl}/images/olml.png`,
+        },
+        description:
+          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the national university exit exam, by department, and the NGAT (National Graduate Admission Test, also called GAT).",
+        areaServed: { "@type": "Country", name: "Ethiopia" },
+        sameAs: SOCIAL_PROFILES,
         contactPoint: {
           "@type": "ContactPoint",
           email: "support@ofijan.com",
           contactType: "customer support",
-        },
-        address: {
-          "@type": "PostalAddress",
-          addressCountry: "ET",
+          availableLanguage: ["English", "Amharic"],
         },
       },
     ],
@@ -150,20 +129,7 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
-        {/* Preload first banner image for LCP */}
-        <link rel="preload" href="/banner/ofijan%201.webp" as="image" fetchPriority="high" />
-        <Script
-          id="structured-data"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(structuredData),
-          }}
-        />
-        {/* GEO meta tags for Ethiopia targeting */}
-        <meta name="geo.region" content="ET" />
-        <meta name="geo.placename" content="Ethiopia" />
-        <meta name="geo.position" content="9.1450;40.4897" />
-        <meta name="ICBM" content="9.1450, 40.4897" />
+        <JsonLd data={structuredData} />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}

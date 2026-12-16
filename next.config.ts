@@ -28,10 +28,10 @@ const nextConfig: NextConfig = {
     { source: "/home", destination: "/", permanent: true },
 
     // SEO Preservation - Exam Categories
-    { source: "/CoC", destination: "/exams/coc", permanent: true },
+    { source: "/CoC", destination: "/exams", permanent: true },
     { source: "/Grade12", destination: "/exams/grade-12", permanent: true },
-    { source: "/Grade8", destination: "/exams/grade-8", permanent: true },
-    { source: "/Grade6", destination: "/exams/grade-6", permanent: true },
+    { source: "/Grade8", destination: "/exams", permanent: true },
+    { source: "/Grade6", destination: "/exams", permanent: true },
     { source: "/ngat", destination: "/exams/gat", permanent: true },
     { source: "/ExitExam", destination: "/exams/exit-exam", permanent: true },
     { source: "/Exit_Exam", destination: "/", permanent: true },
@@ -52,9 +52,28 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
     { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
+    // Old-site exam player URLs that Google still lists (e.g. /ofijan_exam_plate/testmode/151).
+    { source: "/ofijan_exam_plate/:mode/:id", destination: "/exam/:id", permanent: true },
+
+    // Short exit exam and NGAT URLs people type or share.
+    { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/exit-exam/:slug", destination: "/exams/exit-exam/:slug", permanent: true },
+    { source: "/exams/ngat", destination: "/exams/gat", permanent: true },
+
+    // Categories no longer offered to students, and legacy dashboard URLs.
+    // These used to call redirect() inside the page, which runs after the
+    // response has started streaming, so crawlers got a 200 page with the
+    // home title instead of a real redirect.
+    { source: "/exams/coc", destination: "/exams", permanent: true },
+    { source: "/exams/grade-6", destination: "/exams", permanent: true },
+    { source: "/exams/grade-8", destination: "/exams", permanent: true },
+    { source: "/student", destination: "/", permanent: false },
+    { source: "/student/dashboard", destination: "/", permanent: false },
   ],
   rewrites: async () => [
     { source: '/manifest.json', destination: '/manifest.webmanifest' },
+    // Browsers and crawlers ask for /favicon.ico directly; it used to 404.
+    { source: '/favicon.ico', destination: '/images/olml.png' },
   ],
   headers: async () => [
     {
@@ -63,9 +82,9 @@ const nextConfig: NextConfig = {
         {
           key: "Content-Security-Policy",
           value: process.env.NODE_ENV === 'production'
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://google.com https://*.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https: blob: https://*.google.com; frame-ancestors 'none';"
+            ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://static.cloudflareinsights.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob: https://*.google-analytics.com https://*.googletagmanager.com https://pagead2.googlesyndication.com https://*.doubleclick.net; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://ep2.adtrafficquality.google; frame-src 'self' https: blob: https://*.google.com https://*.doubleclick.net; frame-ancestors 'none';"
             // Dev only: allow a local (http) Laravel API on 127.0.0.1/localhost.
-            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://google.com https://*.google.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
+            : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://google.com https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.gstatic.com https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: http://127.0.0.1:* http://localhost:* https://ep2.adtrafficquality.google; frame-src 'self' https: blob: http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';",
         },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
@@ -81,6 +100,25 @@ const nextConfig: NextConfig = {
         { key: "X-XSS-Protection", value: "1; mode=block" },
       ],
     },
+    // Signed-in, per-student and admin pages must not appear in search.
+    // /student/universities is a public directory and stays indexable.
+    ...[
+      "/student/:path((?!universities).*)",
+      "/admin/:path*",
+      "/attempts/:path*",
+      "/practice/:path*",
+      "/exam/:id/select-mode",
+      "/exam/:id/results",
+      "/quizzes/:id/attempt",
+      "/quizzes/:id/result",
+      "/onboarding/:path*",
+      "/auth/:path*",
+      "/verify-email",
+      "/reset-password",
+    ].map((source) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+    })),
   ],
   images: {
     formats: ["image/avif", "image/webp"],

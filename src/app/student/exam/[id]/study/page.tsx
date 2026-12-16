@@ -529,9 +529,11 @@ const StudyMode: React.FC = () => {
             </div>
           )}
 
-          <div className="flex justify-between">
-            <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
-            <div className="flex gap-2">
+          {/* Navigator wraps inside a scrollable box so it can never push the
+              Submit/Next buttons off-screen on a phone. */}
+          <div className="space-y-4">
+            <nav aria-label="Question navigator" className="max-h-40 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-2">
                 {Array.from({ length: realTotalQuestions }, (_, index) => {
                     // Anything beyond what the backend served is locked — the
                     // palette mirrors the API's cap instead of pretending the
@@ -549,11 +551,17 @@ const StudyMode: React.FC = () => {
                           setCurrentQuestionIndex(index);
                         }}
                         title={isLocked ? 'Locked — upgrade or log in to unlock' : undefined}
-                        className={`w-10 h-10 rounded-lg ${index === currentQuestionIndex ? 'bg-primary text-white' : isLocked ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-100'}`}
-                      >{index + 1}{isLocked && <Lock className="w-3 h-3 inline ml-0.5" />}</button>
+                        type="button"
+                        aria-label={`Question ${index + 1}${isLocked ? ', locked' : ''}`}
+                        aria-current={index === currentQuestionIndex ? 'step' : undefined}
+                        className={`h-10 rounded-lg text-sm ${index === currentQuestionIndex ? 'bg-primary text-white' : isLocked ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-100'}`}
+                      >{index + 1}{isLocked && <Lock className="w-3 h-3 inline ml-0.5" aria-hidden="true" />}</button>
                     );
                 })}
-            </div>
+              </div>
+            </nav>
+            <div className="flex flex-wrap justify-between gap-3">
+            <button onClick={handlePreviousQuestion} disabled={currentQuestionIndex === 0} className="px-6 py-3 border rounded-lg disabled:opacity-50">Previous</button>
             {!submittedQuestions[currentQuestion.id] ? (
               <button
                 onClick={handleSubmitAnswer}
@@ -567,6 +575,7 @@ const StudyMode: React.FC = () => {
             ) : (
               <button onClick={handleNextQuestion} className="px-6 py-3 bg-primary text-white rounded-lg">Next</button>
             )}
+            </div>
           </div>
         </div>
       </StudentLayout>

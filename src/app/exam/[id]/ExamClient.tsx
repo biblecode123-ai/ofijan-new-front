@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, Suspense, use } from 'react';
+import React, { useEffect, useState, Suspense, use, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { apiClient } from '@shared/lib/apiClient';
@@ -12,7 +12,15 @@ const RealExamMode = dynamic(() => import('@shared/components/RealExamMode'), { 
 const PublicTestMode = dynamic(() => import('@/apps/exams/pages/PublicTestMode'), { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div> });
 const PremiumExamGate = dynamic(() => import('@shared/components/PremiumExamGate'), { ssr: false });
 
-export function ExamContent({ id }: { id: string }) {
+const noopSubscribe = () => () => {};
+
+/**
+ * `summary` is the server-rendered exam summary (title, department, facts).
+ * It is what crawlers and the first paint see; the interactive test, which
+ * only runs in the browser, replaces it once the page has hydrated.
+ */
+export function ExamContent({ id, summary }: { id: string; summary?: React.ReactNode }) {
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const searchParams = useSearchParams();
   const mode = searchParams?.get('mode');
 
@@ -69,7 +77,9 @@ export function ExamContent({ id }: { id: string }) {
 
   const premiumLocked =
     !!(exam?.isPremium || exam?.is_premium) && !(user?.is_premium === true)
-    || denial === 'PREMIUM_REQUIRED';
+    || denial === 'PREMIUM_REQUIRED'
+    || denial === 'PREMIUM_SUBSCRIPTION_REQUIRED'
+    || denial === 'PREMIUM_SUBSCRIPTION_EXPIRED';
 
   if (isRealMode) {
     if (loading) {
@@ -89,5 +99,6 @@ export function ExamContent({ id }: { id: string }) {
     );
   }
 
+  if (!hydrated && summary) return <>{summary}</>;
   return <PublicTestMode examId={id} />;
 }

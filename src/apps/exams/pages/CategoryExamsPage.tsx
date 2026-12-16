@@ -21,7 +21,6 @@ import Link from "next/link";
 import ExamCard from "@shared/components/ExamCard";
 import BackToTop from "@shared/components/BackToTop";
 import QuizPremiumModal from "@shared/components/QuizPremiumModal";
-import Navbar from "@shared/components/Navbar";
 import { resolveMissingExamCounts, applyResolvedCounts } from "@shared/lib/resolveExamCounts";
 import { mapRawExams } from "@shared/hooks/useDepartmentExams";
 import { useTrafficTracker } from "@shared/hooks/useTraffic";
@@ -62,6 +61,10 @@ interface DepartmentRow {
 
 interface CategoryExamsPageProps {
   slug?: string;
+  /** Page heading. When set, it replaces the heading built from the slug. */
+  title?: string;
+  /** One-line lead under the heading. */
+  intro?: string;
 }
 
 /* ─── Helpers ─────────────────────────────────────────────────────────── */
@@ -87,33 +90,10 @@ function categoryLabel(slug: string): string {
 
 /* ─── Skeleton ────────────────────────────────────────────────────────── */
 
-function CategorySkeleton() {
+/** Search bar and exam-card placeholders, sized like the loaded grid. */
+export function CategoryContentSkeleton() {
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16">
-        {/* Hero skeleton */}
-        <div className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-gray-200 via-gray-100 to-gray-200 animate-pulse" />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div className="h-4 w-40 bg-gray-300/40 rounded-full mb-8 animate-pulse" />
-            <div className="flex items-center gap-5">
-              <div className="w-16 h-16 bg-gray-300/50 rounded-2xl animate-pulse" />
-              <div className="flex-1">
-                <div className="h-8 w-72 bg-gray-300/50 rounded-xl mb-3 animate-pulse" />
-                <div className="h-4 w-56 bg-gray-300/30 rounded-lg animate-pulse" />
-              </div>
-            </div>
-            <div className="flex gap-4 mt-8">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 w-36 bg-white/40 rounded-xl animate-pulse" />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Content skeleton */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div aria-hidden="true">
           <div className="flex gap-3 mb-8">
             <div className="flex-1 h-12 bg-gray-200 rounded-xl animate-pulse" />
             <div className="w-24 h-12 bg-gray-200 rounded-xl animate-pulse" />
@@ -131,8 +111,6 @@ function CategorySkeleton() {
               </div>
             ))}
           </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -247,7 +225,7 @@ function Pagination({
 
 /* ─── Main Component ──────────────────────────────────────────────────── */
 
-const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp }) => {
+const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, title, intro }) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
   const { user, isLoggedIn } = useAuth();
@@ -365,6 +343,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         page: deptPage,
         per_page: 12,
         q: deptSearchQuery || undefined,
+        // Departments with no published exams have nothing to open.
+        has_exams: true,
       })
       .then((res) => {
         if (cancelled) return;
@@ -389,13 +369,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               id: String(d.id ?? d.department_id ?? d.name ?? ""),
               name: String(d.name || d.department_name || ""),
               examCount:
-                typeof d.exam_count === "number"
-                  ? d.exam_count
-                  : Array.isArray(d.exams)
-                    ? d.exams.length
-                    : null,
+                typeof d.exams_count === "number"
+                  ? d.exams_count
+                  : typeof d.exam_count === "number"
+                    ? d.exam_count
+                    : Array.isArray(d.exams)
+                      ? d.exams.length
+                      : null,
             }))
-            .filter((d) => d.name),
+            .filter((d) => d.name && d.examCount !== 0),
         );
         setDeptPagination({
           current_page: Number(pag.current_page || 1),
@@ -588,9 +570,10 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   // ── Loading state ─────────────────────────────────────────────────
 
-  if ((loading || isFallbackLoading) && !res && exams.length === 0) {
-    return <CategorySkeleton />;
-  }
+  // The hero (heading and intro) renders straight away, also in the server
+  // HTML; only the exam list waits for data. Swapping the whole page for a
+  // skeleton hid the heading from crawlers and shifted the layout.
+  const isInitialLoading = (loading || isFallbackLoading) && !res && exams.length === 0;
 
   const gradient = gradientFor(String(slug));
   const slugLabel = categoryLabel(String(slug));
@@ -599,8 +582,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      <div className="flex-1 pt-16">
+      <div className="flex-1">
         {/* ── Hero Header ──────────────────────────────────────────── */}
         <div ref={heroRef} className={`relative overflow-hidden bg-gradient-to-br ${gradient}`}>
           {/* Decorative blurs */}
@@ -626,13 +608,16 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                 <GraduationCap className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight capitalize">
-                  {slugLabel}
+                <h1
+                  className={`text-3xl sm:text-4xl font-extrabold text-white leading-tight${title ? "" : " capitalize"}`}
+                >
+                  {title ?? slugLabel}
                 </h1>
                 <p className="text-white/70 text-sm sm:text-base mt-1">
-                  {isDeptCategory
-                    ? "Select a department below to view its exams."
-                    : `Practice and excel in your ${slugLabel} assessments.`}
+                  {intro ??
+                    (isDeptCategory
+                      ? "Select a department below to view its exams."
+                      : `Practice and excel in your ${slugLabel} assessments.`)}
                 </p>
               </div>
             </div>
@@ -692,13 +677,18 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
 
         {/* ── Content Area ─────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {isInitialLoading ? (
+            <CategoryContentSkeleton />
+          ) : (
+          <>
           {/* Search + View Controls */}
           {(isDeptCategory || exams.length > 0) && (
             <div className="flex items-center gap-3 mb-8">
               <div className="relative flex-1 max-w-xl">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
-                  type="text"
+                  type="search"
+                  aria-label={isDeptCategory ? "Search departments" : "Search exams"}
                   value={isDeptCategory ? deptSearchInput : searchQuery}
                   onChange={(e) =>
                     isDeptCategory
@@ -1011,6 +1001,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
                 label="total exams"
               />
             </>
+          )}
+          </>
           )}
         </div>
       </div>

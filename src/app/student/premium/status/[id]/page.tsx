@@ -1,9 +1,10 @@
 "use client";
 
 import StudentLayout from "@shared/components/StudentLayout";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Clock, CheckCircle, AlertCircle, Crown, FileText, RefreshCw } from "lucide-react";
+import { Clock, CheckCircle, AlertCircle, Crown, RefreshCw, Upload } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import Loader from "@shared/components/Loader";
 import PendingPaymentBanner from "@shared/components/PendingPaymentBanner";
@@ -17,28 +18,31 @@ export default function PaymentStatusPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchPaymentStatus = async () => {
-      try {
-        const response = await apiClient.payment.getMyPayments();
-        if (response.payments) {
-          setPayments(response.payments);
-        }
-      } catch (err) {
-        setError('Failed to load payment status');
-      } finally {
-        setLoading(false);
+  // `silent` refreshes (the polling below) keep the current screen on a
+  // network hiccup instead of swapping it for the error page.
+  const fetchPaymentStatus = useCallback(async (silent = false) => {
+    try {
+      const response = await apiClient.payment.getMyPayments();
+      if (response.payments) {
+        setPayments(response.payments);
       }
-    };
-
-    fetchPaymentStatus();
+      if (!silent) setError(null);
+    } catch {
+      if (!silent) setError('Failed to load payment status');
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchPaymentStatus();
+  }, [fetchPaymentStatus]);
 
   const getPaymentStatus = (status: string) => {
     switch (status) {
       case 'pending':
         return {
-          color: 'yellow',
+          textColor: 'text-yellow-700',
           bgColor: 'bg-yellow-50',
           borderColor: 'border-yellow-200',
           icon: <Clock className="w-5 h-5" />,
@@ -47,7 +51,7 @@ export default function PaymentStatusPage() {
         };
       case 'approved':
         return {
-          color: 'green',
+          textColor: 'text-green-700',
           bgColor: 'bg-green-50',
           borderColor: 'border-green-200',
           icon: <CheckCircle className="w-5 h-5" />,
@@ -56,16 +60,26 @@ export default function PaymentStatusPage() {
         };
       case 'rejected':
         return {
-          color: 'red',
+          textColor: 'text-red-700',
           bgColor: 'bg-red-50',
           borderColor: 'border-red-200',
           icon: <AlertCircle className="w-5 h-5" />,
           text: 'Payment Rejected',
           description: 'Your payment was rejected. Please check the details and try again.'
         };
+      case 're_upload_requested':
+      case 're-upload-requested':
+        return {
+          textColor: 'text-orange-700',
+          bgColor: 'bg-orange-50',
+          borderColor: 'border-orange-200',
+          icon: <Upload className="w-5 h-5" />,
+          text: 'New Receipt Needed',
+          description: 'Our team needs a clearer or corrected receipt before your payment can be approved.'
+        };
       default:
         return {
-          color: 'gray',
+          textColor: 'text-gray-700',
           bgColor: 'bg-gray-50',
           borderColor: 'border-gray-200',
           icon: <Clock className="w-5 h-5" />,
@@ -76,6 +90,21 @@ export default function PaymentStatusPage() {
   };
 
   const currentPayment = payments.find(p => p.id === parseInt(paymentId));
+  const currentStatus = String(currentPayment?.status ?? '').toLowerCase();
+  const isPending = currentStatus === 'pending';
+  const needsReUpload = currentStatus === 're_upload_requested' || currentStatus === 're-upload-requested';
+  const reUploadReason: string | null = currentPayment?.reason || currentPayment?.admin_note || null;
+
+  // While the receipt is being checked, re-read the status every 45 seconds
+  // so the page updates by itself. Stops as soon as the status is no longer
+  // pending, and when the page is left.
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void fetchPaymentStatus(true);
+    }, 45_000);
+    return () => window.clearInterval(timer);
+  }, [isPending, fetchPaymentStatus]);
 
   if (loading) {
     return (
@@ -97,7 +126,7 @@ export default function PaymentStatusPage() {
                 <AlertCircle className="w-8 h-8 text-red-600" />
               </div>
             </div>
-            <h2 className="text-2xl font-bold text-red-600 mb-4">Error Loading Payment Status</h2>
+            <h1 className="text-2xl font-bold text-red-600 mb-4">Error Loading Payment Status</h1>
             <p className="text-gray-600 mb-6">{error}</p>
             <button
               onClick={() => router.push('/student/premium')}
@@ -121,7 +150,7 @@ export default function PaymentStatusPage() {
                 <AlertCircle className="w-8 h-8 text-yellow-600" />
               </div>
             </div>
-            <h2 className="text-2xl font-bold text-yellow-600 mb-4">Payment Not Found</h2>
+            <h1 className="text-2xl font-bold text-yellow-700 mb-4">Payment Not Found</h1>
             <p className="text-gray-600 mb-6">
               The payment you're looking for could not be found in our records.
             </p>
@@ -137,7 +166,7 @@ export default function PaymentStatusPage() {
     );
   }
 
-  const status = getPaymentStatus(currentPayment?.status);
+  const status = getPaymentStatus(currentStatus);
 
   return (
     <StudentLayout>
@@ -160,15 +189,18 @@ export default function PaymentStatusPage() {
         {/* Payment Status Card */}
         <div className="bg-white rounded-2xl shadow-lg p-8">
           <div className="text-center mb-6">
-            <div className={`w-16 h-16 ${status.bgColor} rounded-full flex items-center justify-center mx-auto mb-4`}>
+            <div className={`w-16 h-16 ${status.bgColor} ${status.textColor} rounded-full flex items-center justify-center mx-auto mb-4`} aria-hidden="true">
               {status.icon}
             </div>
-            <h1 className={`text-3xl font-bold ${status.color} mb-2`}>
+            <h1 className={`text-3xl font-bold ${status.textColor} mb-2`}>
               {status.text}
             </h1>
-            <p className="text-gray-600">
+            <p className="text-gray-600" role="status" aria-live="polite">
               {status.description}
             </p>
+            {isPending && (
+              <p className="text-xs text-gray-500 mt-2">This page checks for updates automatically.</p>
+            )}
           </div>
 
           {/* Payment Details */}
@@ -216,7 +248,28 @@ export default function PaymentStatusPage() {
             </div>
 
             {/* Status Specific Actions */}
-            {currentPayment?.status === 'pending' && (
+            {needsReUpload && (
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-6 mt-6">
+                <h2 className="text-lg font-semibold text-orange-900 mb-3">What to do next</h2>
+                {reUploadReason && (
+                  <p className="text-orange-900 mb-3">
+                    <span className="font-semibold">Note from our team:</span> {reUploadReason}
+                  </p>
+                )}
+                <p className="text-orange-800 mb-4">
+                  Upload a new screenshot of your payment receipt so our team can finish checking it.
+                </p>
+                <Link
+                  href="/student/premium?step=re-upload"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-orange-600 text-white font-semibold rounded-lg hover:bg-orange-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2"
+                >
+                  <Upload className="w-4 h-4" aria-hidden="true" />
+                  Upload a new receipt
+                </Link>
+              </div>
+            )}
+
+            {isPending && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mt-6">
                 <h3 className="text-lg font-semibold text-blue-900 mb-3">What happens next?</h3>
                 <div className="space-y-3 text-blue-800">
@@ -251,7 +304,7 @@ export default function PaymentStatusPage() {
               </div>
             )}
 
-            {currentPayment?.status === 'rejected' && (
+            {currentStatus === 'rejected' && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-6 mt-6">
                 <h3 className="text-lg font-semibold text-red-900 mb-3">Payment Rejected</h3>
                 <p className="text-red-800 mb-4">
@@ -274,7 +327,7 @@ export default function PaymentStatusPage() {
               </div>
             )}
 
-            {currentPayment?.status === 'approved' && (
+            {currentStatus === 'approved' && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-6 mt-6">
                 <div className="text-center">
                   <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">

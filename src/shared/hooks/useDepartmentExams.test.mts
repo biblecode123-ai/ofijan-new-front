@@ -6,7 +6,8 @@
 //  2. Hook fetch: missing counts resolved via /api/exam-counts; visibility
 //     gate (gated hidden for non-plan-holders); count gate (drops <15,
 //     keeps unknown); totals aggregate.
-//  3. Year groups + year-tab/search filtering; invalid year tab resets.
+//  3. Year groups (newest first, "E.C." labels) + year-tab/search
+//     filtering; invalid year tab resets.
 //  4. A stale department response after an id change is discarded.
 
 import { test } from "node:test";
@@ -129,10 +130,17 @@ test("fetch resolves missing counts and applies both gates", async () => {
       view.gatedExams.map((e: any) => e.id),
       ["1", "2", "4"],
     );
-    assert.equal(view.totalQuestions, 20 + 42 + 30);
+    // totalQuestions aggregates ALL department exams — including the
+    // gated-out micro-set (3) — not just the visible gatedExams list.
+    assert.equal(view.totalQuestions, 20 + 42 + 30 + 3);
+    // Newest year first; every year chip names the Ethiopian calendar,
+    // whether or not the CMS label carried "E.C." ("2017" -> "2017 E.C.").
     assert.deepEqual(
-      view.yearGroups.map((g: any) => g.key),
-      ["2016", "2017"],
+      view.yearGroups.map((g: any) => [g.key, g.label]),
+      [
+        ["2017", "2017 E.C."],
+        ["2016", "2016 E.C."],
+      ],
     );
     assert.equal(view.unclassifiedCount, 2);
 
@@ -142,7 +150,7 @@ test("fetch resolves missing counts and applies both gates", async () => {
       holder.gatedExams.map((e: any) => e.id),
       ["1", "2", "4"],
     );
-    assert.equal(holder.totalQuestions, 20 + 42 + 30);
+    assert.equal(holder.totalQuestions, 20 + 42 + 30 + 3);
   } finally {
     globalThis.fetch = realFetch;
     harness.unmount();
