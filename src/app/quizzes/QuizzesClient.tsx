@@ -478,9 +478,9 @@ function TodayQuizCard({
                 ) : (
                   <button
                     onClick={onStart}
-                    disabled={expired || starting}
+                    disabled={expired || upcoming || starting}
                     className={`inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold transition-all ${
-                      expired
+                      expired || upcoming
                         ? "bg-white/20 text-white/60 cursor-not-allowed"
                         : "bg-white text-primary hover:shadow-lg hover:scale-[1.02]"
                     }`}
@@ -489,6 +489,8 @@ function TodayQuizCard({
                       <><Loader2 className="w-5 h-5 animate-spin" /> Starting...</>
                     ) : expired ? (
                       <><Lock className="w-5 h-5" /> Unavailable</>
+                    ) : upcoming ? (
+                      <><Lock className="w-5 h-5" /> Not open yet</>
                     ) : (
                       <><Play className="w-5 h-5" /> Start Quiz</>
                     )}
@@ -584,9 +586,9 @@ function QuizCard({ quiz, attempt, starting, onStart }: {
         ) : (
           <button
             onClick={onStart}
-            disabled={expired || starting}
+            disabled={expired || upcoming || starting}
             className={`w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-              expired
+              expired || upcoming
                 ? "bg-mist text-ink-soft cursor-not-allowed"
                 : "bg-primary text-white hover:bg-primary-dark disabled:opacity-60"
             }`}
@@ -595,6 +597,8 @@ function QuizCard({ quiz, attempt, starting, onStart }: {
               <><Loader2 className="w-4 h-4 animate-spin" /> Starting...</>
             ) : expired ? (
               <><Lock className="w-4 h-4" /> Start Quiz</>
+            ) : upcoming ? (
+              <><Lock className="w-4 h-4" /> Not open yet</>
             ) : (
               <><Play className="w-4 h-4" /> Start in Gaming Mode</>
             )}
