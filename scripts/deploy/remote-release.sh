@@ -67,6 +67,10 @@ deploy() {
 
   # Leftovers from an earlier deploy that was stopped part way.
   rm -rf "$releases"/incoming-* "$releases"/parking-*
+  # Drop the older fallback copy first, so the server only ever holds two
+  # copies at once (live + incoming). The live site keeps working meanwhile,
+  # and the version being replaced becomes the new fallback below.
+  rm -rf "$releases/previous" "$releases/failed"
 
   local attempt ok=0
   for attempt in 1 2; do
@@ -95,7 +99,6 @@ deploy() {
   restart_app "$app"
 
   # Keep exactly one earlier version to fall back on.
-  rm -rf "$releases/previous"
   mv "$parking" "$releases/previous"
   rmdir "$incoming" 2>/dev/null || rm -rf "$incoming"
   rm -f "$tarball"
