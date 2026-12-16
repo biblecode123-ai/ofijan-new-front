@@ -1,155 +1,100 @@
-// Department-specific SEO configuration
+// Department-specific SEO configuration. Keys are canonical aliases, not
+// assumptions about the exact display names returned by the API.
 export const departmentSeoData: Record<string, {
   title: string;
   description: string;
   keywords: string[];
 }> = {
-  'accounting': {
-    title: 'Accounting Exit Exam Preparation | Ofijan',
-    description: 'Comprehensive accounting exit exam resources, practice tests, and study guides for Ethiopian university students. Prepare effectively with our expert-curated materials.',
-    keywords: [
-      'accounting principles',
-      'financial accounting',
-      'cost accounting',
-      'auditing',
-      'taxation',
-      'Ethiopian accounting standards',
-      'accounting exam questions',
-      'accounting study guide',
-      'accounting practice test'
-    ]
+  "accounting": {
+    title: "Accounting and Finance Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Accounting and Finance Exit Exam with department-focused practice questions, model exams, answer explanations and timed revision on Ofijan.",
+    keywords: ["Accounting and Finance Exit Exam Ethiopia", "financial accounting", "cost accounting", "auditing", "taxation", "accounting exit exam questions", "accounting model exams"]
   },
-  'computer-science': {
-    title: 'Computer Science Exit Exam | Ofijan',
-    description: 'Prepare for your Computer Science exit exam with our comprehensive study materials, practice tests, and expert guidance tailored for Ethiopian university students.',
-    keywords: [
-      'programming',
-      'algorithms',
-      'data structures',
-      'database',
-      'networking',
-      'software engineering',
-      'computer science exam',
-      'CS study materials',
-      'programming concepts'
-    ]
+  "computer-science": {
+    title: "Computer Science Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Computer Science Exit Exam with practice questions, model exams, explanations and timed revision on Ofijan.",
+    keywords: ["Computer Science Exit Exam Ethiopia", "programming", "algorithms", "data structures", "database systems", "computer networks", "software engineering"]
   },
-  'medicine': {
-    title: 'Medical Exit Exam Preparation | Ofijan',
-    description: 'Comprehensive medical exit exam resources for Ethiopian medical students. Access study guides, practice questions, and expert-curated materials for your medical licensing exam.',
-    keywords: [
-      'medical exam',
-      'clinical medicine',
-      'anatomy',
-      'physiology',
-      'pharmacology',
-      'medical licensing',
-      'medical study guide',
-      'clinical practice',
-      'medical board exam'
-    ]
+  "medicine": {
+    title: "Medical Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian medical Exit Exam with focused practice questions, model exams and detailed explanations on Ofijan.",
+    keywords: ["medical exit exam Ethiopia", "clinical medicine", "anatomy", "physiology", "pharmacology", "medical exam questions"]
   },
-  'law': {
-    title: 'Law Exit Exam Preparation | Ofijan',
-    description: 'Comprehensive law exit exam resources for Ethiopian law students. Access study materials, case studies, and practice tests for your legal education.',
-    keywords: [
-      'constitutional law',
-      'criminal law',
-      'civil law',
-      'legal studies',
-      'Ethiopian legal system',
-      'bar exam preparation',
-      'law study guide',
-      'legal principles',
-      'case law analysis'
-    ]
+  "law": {
+    title: "Law Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Law Exit Exam with practice questions, model exams and explanations on Ofijan.",
+    keywords: ["Law Exit Exam Ethiopia", "constitutional law", "criminal law", "civil law", "Ethiopian legal system", "law exam questions"]
   },
-  'management': {
-    title: 'Management Exit Exam | Ofijan',
-    description: 'Prepare for your Management exit exam with our comprehensive study resources, practice tests, and expert guidance for Ethiopian university students.',
-    keywords: [
-      'business administration',
-      'human resources',
-      'organizational behavior',
-      'strategic management',
-      'business strategy',
-      'management principles',
-      'business exam preparation',
-      'management study guide'
-    ]
+  "management": {
+    title: "Management Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Management Exit Exam with department-focused practice questions, model exams and detailed explanations on Ofijan.",
+    keywords: ["Management Exit Exam Ethiopia", "business administration", "human resource management", "organizational behavior", "strategic management", "management exam questions"]
   },
-  'economics': {
-    title: 'Economics Exit Exam | Ofijan',
-    description: 'Comprehensive economics exit exam preparation for Ethiopian university students. Access study materials, practice questions, and expert guidance.',
-    keywords: [
-      'microeconomics',
-      'macroeconomics',
-      'econometrics',
-      'development economics',
-      'economic theory',
-      'economics exam',
-      'economic principles',
-      'economic analysis'
-    ]
+  "economics": {
+    title: "Economics Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Economics Exit Exam with practice questions, model exams and explanations on Ofijan.",
+    keywords: ["Economics Exit Exam Ethiopia", "microeconomics", "macroeconomics", "econometrics", "development economics", "economics exam questions"]
   },
-  'engineering': {
-    title: 'Engineering Exit Exam | Ofijan',
-    description: 'Prepare for your Engineering exit exam with our comprehensive study resources, practice tests, and expert guidance for Ethiopian engineering students.',
-    keywords: [
-      'civil engineering',
-      'mechanical engineering',
-      'electrical engineering',
-      'chemical engineering',
-      'engineering principles',
-      'engineering exam',
-      'engineering study guide',
-      'technical drawing'
-    ]
+  "engineering": {
+    title: "Engineering Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Engineering Exit Exam with focused practice questions, model exams and explanations on Ofijan.",
+    keywords: ["Engineering Exit Exam Ethiopia", "civil engineering", "mechanical engineering", "electrical engineering", "engineering exam questions"]
   },
-  'education': {
-    title: 'Education Exit Exam | Ofijan',
-    description: 'Comprehensive education exit exam preparation for Ethiopian university students. Access study materials, teaching methods, and educational psychology resources.',
-    keywords: [
-      'teaching methods',
-      'educational psychology',
-      'curriculum development',
-      'classroom management',
-      'education theory',
-      'teaching practice',
-      'education exam',
-      'pedagogical approaches'
-    ]
-  }
+  "education": {
+    title: "Education Exit Exam Preparation | Ofijan",
+    description: "Prepare for the Ethiopian university Education Exit Exam with practice questions, model exams and explanations on Ofijan.",
+    keywords: ["Education Exit Exam Ethiopia", "teaching methods", "educational psychology", "curriculum development", "education exam questions"]
+  },
 };
 
-// Default SEO data for non-department pages
 export const defaultSeoData = {
-  title: 'Ethiopian University Exit Exam Preparation | Ofijan',
-  description: 'Access comprehensive exit exam preparation materials for all Ethiopian university departments. Study guides, practice tests, and expert resources for your success.',
+  title: "Ethiopian University Exit Exam Preparation | Ofijan",
+  description: "Prepare for Ethiopia's university Exit Exam with department-based practice questions, model exams, answer explanations and timed revision on Ofijan.",
   keywords: [
-    'Ethiopian university exit exam',
-    'exit exam preparation',
-    'study guide',
-    'practice test',
-    'Ethiopian education',
-    'higher education Ethiopia',
-    'university exam resources',
-    'exam questions and answers',
-    'Ethiopian curriculum',
-    'academic preparation'
+    "Ethiopian university exit exam",
+    "Exit Exam preparation Ethiopia",
+    "Exit Exam questions and answers",
+    "university exit exam model questions",
+    "department exit exam practice",
+    "Ethiopian higher education"
   ]
 };
 
-// Function to get SEO data for a specific department
-export const getDepartmentSeo = (department?: string) => {
-  if (department && departmentSeoData[department.toLowerCase()]) {
-    return departmentSeoData[department.toLowerCase()];
-  }
-  return defaultSeoData;
+const DEPARTMENT_ALIASES: Record<string, string> = {
+  "accounting and finance": "accounting",
+  "accounting finance": "accounting",
+  "accounting": "accounting",
+  "computer science": "computer-science",
+  "computer science and information technology": "computer-science",
+  "cs": "computer-science",
+  "business administration": "management",
+  "management": "management",
+  "economics": "economics",
+  "law": "law",
+  "medicine": "medicine",
+  "engineering": "engineering",
+  "education": "education",
 };
 
-// Function to generate meta keywords for a department
+function normalizeDepartmentName(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export const getDepartmentSeo = (department?: string) => {
+  if (!department) return defaultSeoData;
+  const normalized = normalizeDepartmentName(department);
+  const alias = DEPARTMENT_ALIASES[normalized] ?? normalized.replace(/\s+/g, "-");
+  return departmentSeoData[alias] ?? defaultSeoData;
+};
+
 export const generateMetaKeywords = (department?: string) => {
   const seoData = getDepartmentSeo(department);
-  return [...seoData.keywords, ...defaultSeoData.keywords].join(', ');
+  return [...seoData.keywords, ...defaultSeoData.keywords].join(", ");
 };
