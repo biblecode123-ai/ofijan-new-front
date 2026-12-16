@@ -9,8 +9,6 @@ import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracke
 import JsonLd from "@/components/SEO/JsonLd";
 import { DEFAULT_OG_IMAGE, SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 
-// Display face carries the scholastic personality (headings only);
-// Hanken Grotesk is the quiet, highly legible body/UI sans.
 const displayFont = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
@@ -25,15 +23,12 @@ const hankenGrotesk = Hanken_Grotesk({
 
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
-  "Practise Ethiopian exit exams, GAT, Grade 12 national exams, job exams and more with past and model questions, answers, explanations and timed mock tests.";
+  "Prepare for Ethiopia's university Exit Exam and GAT with department-based practice questions, model exams, answer explanations and realistic timed practice.";
 
-// Site-wide defaults only. Canonical URLs are set per page (see
-// @shared/lib/seo) — a canonical here would be inherited by every page that
-// forgets its own and point them all at the homepage.
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    default: "Ofijan – Ethiopian University Exit Exam and GAT Preparation",
     template: "%s | Ofijan",
   },
   description: SITE_DESCRIPTION,
@@ -43,15 +38,15 @@ export const metadata: Metadata = {
   publisher: "Ofijan",
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_ET",
     siteName: "Ofijan",
-    title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    title: "Ofijan – Ethiopian University Exit Exam and GAT Preparation",
     description: SITE_DESCRIPTION,
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan" }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan Exams – Your Exam Companion" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    title: "Ofijan – Ethiopian University Exit Exam and GAT Preparation",
     description: SITE_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },
@@ -75,7 +70,6 @@ export const metadata: Metadata = {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
   },
   other: {
-    // Points AI assistants at the plain-text site guide (app/llms.txt).
     "llms-txt": `${siteUrl}/llms.txt`,
   },
 };
@@ -101,11 +95,6 @@ export default function RootLayout({
         name: "Ofijan",
         description: SITE_DESCRIPTION,
         publisher: { "@id": `${siteUrl}/#organization` },
-        potentialAction: {
-          "@type": "SearchAction",
-          target: `${siteUrl}/search?q={search_term_string}`,
-          "query-input": "required name=search_term_string",
-        },
         inLanguage: "en-ET",
       },
       {
@@ -118,8 +107,7 @@ export default function RootLayout({
           "@type": "ImageObject",
           url: `${siteUrl}/images/olml.png`,
         },
-        description:
-          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the university exit exam, GAT, Grade 12 national exam, job exams and more.",
+        description: "Ofijan Exams is an Ethiopian study companion for university Exit Exam and GAT preparation, with department-based practice, model exams and answer explanations.",
         areaServed: { "@type": "Country", name: "Ethiopia" },
         sameAs: SOCIAL_PROFILES,
         contactPoint: {
@@ -127,10 +115,6 @@ export default function RootLayout({
           email: "support@ofijan.com",
           contactType: "customer support",
           availableLanguage: ["English", "Amharic"],
-        },
-        address: {
-          "@type": "PostalAddress",
-          addressCountry: "ET",
         },
       },
     ],
@@ -141,13 +125,7 @@ export default function RootLayout({
       <head>
         <link rel="dns-prefetch" href={BACKEND_URL} />
         <link rel="preconnect" href={BACKEND_URL} crossOrigin="anonymous" />
-        {/* Plain server-rendered script so every crawler sees it in the HTML. */}
         <JsonLd data={structuredData} />
-        {/* GEO meta tags for Ethiopia targeting */}
-        <meta name="geo.region" content="ET" />
-        <meta name="geo.placename" content="Ethiopia" />
-        <meta name="geo.position" content="9.1450;40.4897" />
-        <meta name="ICBM" content="9.1450, 40.4897" />
       </head>
       <body
         className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
