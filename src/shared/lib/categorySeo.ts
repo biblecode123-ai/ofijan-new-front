@@ -40,12 +40,13 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   "exit-exam": {
     slug: "exit-exam",
     name: "Exit Exam",
-    title: "Ethiopian University Exit Exam Practice by Department",
+    title: "Ethiopian Exit Exam Questions and Answers by Department",
     description:
-      "Practise past and model Ethiopian university exit exam questions by department, with answers, explanations and timed mock tests on Ofijan.",
+      "Ethiopian university exit exam preparation for every department: past papers and model exit exams with answers and explanations, timed mock tests and each department's blueprint.",
     categoryIds: [5],
     intro: [
-      "The national exit exam is taken by undergraduate students in Ethiopia before they graduate. Ofijan collects past and model exit exam questions for each department, so you can practise the exact courses your exam covers.",
+      "The national exit exam is taken by undergraduate students in Ethiopia before they graduate, and you need 50% or more to pass. Ofijan collects past and model exit exam questions for each department, so you can practise the exact courses your exam covers.",
+      "Pick your department below to see its exams grouped by year, the courses the exam covers and the official blueprint with question weights. የዩኒቨርሲቲ መውጫ ፈተና ጥያቄዎችና መልሶች በትምህርት ክፍል።",
       HOW_OFIJAN_WORKS,
     ],
     faqs: [
@@ -53,6 +54,11 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
         question: "How do I find exit exam questions for my department?",
         answer:
           "Choose your department from the list on this page. Each department page lists its past and model exit exams, grouped by year, and you can open any exam in study mode or timed test mode.",
+      },
+      {
+        question: "What is the pass mark for the exit exam?",
+        answer:
+          "The Ministry of Education pass mark is 50%. Aim well above it in your practice tests so you have room to spare on exam day.",
       },
       {
         question: "Are the exit exam questions on Ofijan answered and explained?",
@@ -64,32 +70,48 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
         answer:
           "It covers the core courses of your degree programme. The department blueprint pages on Ofijan show which courses and topics are included and how many questions each one carries.",
       },
+      {
+        question: "Where can I see my exit exam result?",
+        answer:
+          "Results are published by the Ministry of Education on its official result portal. Only enter your details on the official Ministry site, and be careful with look-alike sites and Telegram channels that ask for payment.",
+      },
       { question: "Can I practise the exit exam for free?", answer: FREE_ANSWER },
     ],
   },
   gat: {
     slug: "gat",
-    name: "GAT",
-    title: "GAT (Graduate Admission Test) Practice Exams",
+    name: "NGAT",
+    title: "NGAT Ethiopia: National Graduate Admission Test Practice Questions",
     description:
-      "Prepare for the Ethiopian Graduate Admission Test (GAT/NGAT) with practice questions on verbal, quantitative and analytical reasoning, with answers on Ofijan.",
+      "Prepare for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning practice questions, answers and timed mock tests on Ofijan.",
     categoryIds: [7],
     intro: [
-      "The Graduate Admission Test (GAT, also called NGAT) is used for admission to postgraduate programmes in Ethiopia. Ofijan has practice tests that help you get used to its question types and timing.",
+      "The National Graduate Admission Test (NGAT, also called GAT) is the Ministry of Education's entrance test for master's and PhD programmes at Ethiopian public universities. It tests general reasoning rather than one subject, so practising its question types and timing makes a real difference.",
+      "Ofijan's NGAT practice covers verbal reasoning, quantitative reasoning and analytical thinking, with the correct answer for every question. Registration and results are handled on the Ministry's official NGAT portal.",
       HOW_OFIJAN_WORKS,
     ],
     faqs: [
       {
-        question: "What kind of questions are on the GAT?",
+        question: "What kind of questions are on the NGAT?",
         answer:
-          "The GAT tests general reasoning rather than one subject, with questions on verbal reasoning, quantitative reasoning and analytical thinking.",
+          "The NGAT tests general reasoning rather than one subject, with sections on verbal reasoning (reading, vocabulary and grammar), quantitative reasoning (arithmetic, algebra and data) and analytical or critical thinking.",
       },
       {
-        question: "How should I practise for the GAT?",
+        question: "Is NGAT the same as GAT?",
         answer:
-          "Start in study mode to learn the question types, then take full practice tests in timed test mode to build speed. Review your results to see which sections need more work.",
+          "Yes. In Ethiopia the Graduate Admission Test (GAT) is now run nationally by the Ministry of Education as the NGAT, so GAT and NGAT practice questions cover the same test.",
       },
-      { question: "Is GAT practice on Ofijan free?", answer: FREE_ANSWER },
+      {
+        question: "How should I practise for the NGAT?",
+        answer:
+          "Start in study mode to learn the question types, then take full practice tests in timed test mode to build speed. Review your results to see which section needs more work.",
+      },
+      {
+        question: "Where do I register for the NGAT and see my result?",
+        answer:
+          "Registration, exam dates and results are published by the Ministry of Education on its official NGAT portal. Check dates there, since they change each round.",
+      },
+      { question: "Is NGAT practice on Ofijan free?", answer: FREE_ANSWER },
     ],
   },
   "grade-12": {

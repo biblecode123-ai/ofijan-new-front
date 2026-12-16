@@ -12,6 +12,9 @@ export const metadata: Metadata = buildPageMetadata({
   title: seo.title,
   description: seo.description,
   path: categoryPath(seo),
+  // Ofijan now covers only the exit exam and NGAT: this page stays reachable
+  // for existing links but is kept out of search results and the sitemap.
+  noIndex: true,
 });
 
 export default function ExamsGrade12Page() {

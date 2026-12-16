@@ -23,12 +23,12 @@ const hankenGrotesk = Hanken_Grotesk({
 
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
-  "Prepare for Ethiopia's university Exit Exam and GAT with department-based practice questions, model exams, answer explanations and realistic timed practice.";
+  "Practise the Ethiopian university exit exam by department and the NGAT (Graduate Admission Test, also called GAT) with past and model questions, answers, explanations and timed mock tests.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan – Ethiopian University Exit Exam and GAT Preparation",
+    default: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
     template: "%s | Ofijan",
   },
   description: SITE_DESCRIPTION,
@@ -40,13 +40,13 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_ET",
     siteName: "Ofijan",
-    title: "Ofijan – Ethiopian University Exit Exam and GAT Preparation",
+    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
     description: SITE_DESCRIPTION,
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan Exams – Your Exam Companion" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan – Ethiopian University Exit Exam and GAT Preparation",
+    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
     description: SITE_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },
@@ -107,7 +107,8 @@ export default function RootLayout({
           "@type": "ImageObject",
           url: `${siteUrl}/images/olml.png`,
         },
-        description: "Ofijan Exams is an Ethiopian study companion for university Exit Exam and GAT preparation, with department-based practice, model exams and answer explanations.",
+        description:
+          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the national university exit exam, by department, and the NGAT (National Graduate Admission Test, also called GAT).",
         areaServed: { "@type": "Country", name: "Ethiopia" },
         sameAs: SOCIAL_PROFILES,
         contactPoint: {

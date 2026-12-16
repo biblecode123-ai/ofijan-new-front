@@ -9,7 +9,8 @@ import { departmentsStore } from '@shared/hooks/useDepartments';
 import Loader from '@shared/components/Loader';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { useExamCategories, type ExamCategoryItem } from '@shared/hooks/useExamCategories';
-import { EXAM_CATEGORY_LIST, EXAM_CATEGORY_ICONS, EXAM_CATEGORY_NAMES, examCategoryHref, examCategorySlugForName, isStudentFacingCategory } from '@shared/lib/examCategories';
+import { exitExamHrefMap } from '@shared/lib/exitExamDepartments';
+import { EXAM_CATEGORY_LIST, EXAM_CATEGORY_ICONS, EXAM_CATEGORY_NAMES, examCategoryHref, examCategorySlugForName, isFocusCategoryId, isStudentFacingCategory } from '@shared/lib/examCategories';
 
 interface Department {
   id: string | number;
@@ -79,12 +80,20 @@ const ExamsCategoriesPage: React.FC = () => {
     );
   }, [categories, searchQuery]);
 
+  // Exit exam departments link straight to their readable /exams/exit-exam/{slug} page.
+  const exitExamPaths = useMemo(() => exitExamHrefMap(departments), [departments]);
+
   const filteredDepartments = useMemo(() => {
-    if (!searchQuery.trim()) return departments;
+    // Only exit exam and NGAT departments are listed (departments with no
+    // category id stay, so a backend gap never empties the page).
+    const focused = departments.filter(
+      (dept) => dept.exam_category_id == null || isFocusCategoryId(dept.exam_category_id),
+    );
+    if (!searchQuery.trim()) return focused;
     const q = searchQuery.toLowerCase();
     // College is no longer displayed on department cards, so it no longer
     // matches search either — the department's exam category does.
-    return departments.filter(dept =>
+    return focused.filter(dept =>
       (dept.name || '').toLowerCase().includes(q) ||
       (EXAM_CATEGORY_NAMES[Number(dept.exam_category_id)] || '').toLowerCase().includes(q)
     );
@@ -140,7 +149,7 @@ const ExamsCategoriesPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="text-center mb-8">
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink mb-3">Departments &amp; Exam Categories</h1>
-        <p className="text-lg text-ink-soft">Browse by department or explore all exam categories</p>
+        <p className="text-lg text-ink-soft">Practise the Ethiopian university exit exam by department, or prepare for NGAT</p>
       </div>
 
       {/* Search + Controls */}
@@ -332,7 +341,7 @@ const ExamsCategoriesPage: React.FC = () => {
                     {paginatedDepts.map((dept) => (
                       <Link
                         key={String(dept.id)}
-                        href={`/exams/department/${dept.id}`}
+                        href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
                         className="bg-white rounded-xl p-5 border border-line hover:border-primary transition-colors group"
                       >
                         <div className="w-11 h-11 bg-primary/10 rounded-lg flex items-center justify-center mb-4 text-primary">
@@ -356,7 +365,7 @@ const ExamsCategoriesPage: React.FC = () => {
                     {paginatedDepts.map((dept) => (
                       <Link
                         key={String(dept.id)}
-                        href={`/exams/department/${dept.id}`}
+                        href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
                         className="bg-white rounded-xl p-5 border border-line hover:border-primary transition-colors group flex items-center gap-4"
                       >
                         <div className="w-11 h-11 bg-primary/10 rounded-lg flex items-center justify-center shrink-0 text-primary">

@@ -244,7 +244,7 @@ function NotesSkeleton() {
 
 /* ─── Main Component ──────────────────────────────────────────────────── */
 
-function DepartmentExamsPageContent({ id }: { id: string }) {
+function DepartmentExamsPageContent({ id, heading }: { id: string; heading?: string }) {
   const { user } = useAuth();
   const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
 
@@ -372,7 +372,7 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
               </div>
               <div>
                 <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
-                  {department.name}
+                  {heading || department.name}
                 </h1>
                 <p className="text-white/70 text-sm sm:text-base mt-1">
                   Browse exams and study materials for this department
@@ -792,14 +792,18 @@ function DepartmentExamsPageContent({ id }: { id: string }) {
   );
 }
 
-export default function DepartmentExamsPage({ id }: { id: string }) {
+/**
+ * `heading` replaces the department name in the page's H1, e.g. "Nursing Exit
+ * Exam" on the readable exit exam department pages.
+ */
+export default function DepartmentExamsPage({ id, heading }: { id: string; heading?: string }) {
   return (
     <ErrorBoundary>
       {/* Keyed by id: navigating between departments remounts the whole
           content component — every state (search, tabs, year filter, notes)
           resets and the loading skeleton shows immediately, with no flash
           of the previous department's data. */}
-      <DepartmentExamsPageContent key={id} id={id} />
+      <DepartmentExamsPageContent key={id} id={id} heading={heading} />
     </ErrorBoundary>
   );
 }

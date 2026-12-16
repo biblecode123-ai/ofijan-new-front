@@ -4,7 +4,7 @@ import QuizzesClient from "./QuizzesClient";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Daily Quizzes and Timed Practice",
-  description: "Take short timed quizzes on Ofijan to practise exit exam, GAT and Grade 12 topics and track your scores.",
+  description: "Take short timed quizzes on Ofijan to practise exit exam and NGAT topics and track your scores.",
   path: "/quizzes",
 });
 

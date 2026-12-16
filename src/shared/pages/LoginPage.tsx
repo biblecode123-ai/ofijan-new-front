@@ -211,7 +211,7 @@ export default function LoginPage() {
             <ul className="space-y-2.5 pt-2 text-sm text-ink-soft">
               <li className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
-                University Exit Exam and GAT practice
+                Exit exam and NGAT (GAT) practice by department
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />

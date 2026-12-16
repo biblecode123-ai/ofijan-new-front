@@ -174,7 +174,7 @@ export default function RegisterPage() {
               Start preparing for the exam that decides your next step
             </h3>
             <p className="text-base md:text-lg text-ink-soft leading-relaxed">
-              Create a free account to prepare for Ethiopia’s university Exit Exam and GAT with timed practice, answer explanations and progress tracking.
+              Create a free account to practise the exit exam and NGAT (GAT), with timed practice, answer explanations and progress tracking.
             </p>
             <ul className="space-y-2.5 pt-2 text-sm text-ink-soft">
               <li className="flex items-center gap-2.5">
