@@ -111,3 +111,38 @@ export function scoreGamingAnswer(opts: {
   const streakBonus = opts.streak > 2 ? Math.floor(base * 0.1 * opts.streak) : 0;
   return { basePoints: base, timeBonus, streakBonus, totalPoints: base + timeBonus + streakBonus };
 }
+
+/**
+ * The server's verdict for one answer in Game Mode, from
+ * POST /student/exams/attempts/{id}/check-answer. The server keeps the first
+ * answer to each question; `selectedOptionId` is the one it kept, which can
+ * differ from the one just sent when the question was already answered
+ * (another tab, a refresh). During a quiz the server gives only the verdict:
+ * `correctAnswer` and `explanation` stay null until the quiz is submitted.
+ */
+export interface GamingAnswerCheck {
+  verdict: GamingVerdict;
+  alreadyAnswered: boolean;
+  selectedOptionId: number | null;
+  selectedAnswer: string | null;
+  correctAnswer: string | null;
+  explanation: string | null;
+}
+
+export function parseGamingAnswerCheck(res: unknown): GamingAnswerCheck {
+  const body = res && typeof res === 'object' ? (res as Record<string, unknown>) : {};
+  const data = body.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : body;
+  const raw = String(data.verdict ?? '');
+  const verdict: GamingVerdict = raw === 'correct' || raw === 'wrong' ? raw : 'unknown';
+  const reveals = data.reveals_answer === true;
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const id = Number(data.selected_option_id);
+  return {
+    verdict,
+    alreadyAnswered: data.already_answered === true,
+    selectedOptionId: Number.isFinite(id) && id > 0 ? id : null,
+    selectedAnswer: text(data.selected_answer),
+    correctAnswer: reveals ? text(data.correct_answer) : null,
+    explanation: reveals ? text(data.explanation) : null,
+  };
+}

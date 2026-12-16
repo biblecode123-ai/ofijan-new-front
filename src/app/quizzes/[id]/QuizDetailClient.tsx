@@ -10,6 +10,7 @@ import {
 import { quizEngineApi, quizAttemptStatusFrom, quizStartInGamingMode, quizExamIdFor, quizResultHref } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAvailabilityCountdown, formatCountdown } from "@shared/hooks/useQuizEngine";
+import { formatQuizTime, opensLabel } from "@shared/lib/quizData";
 import type { QuizEngineQuiz, QuizEngineAttempt } from "@shared/lib/apiTypes";
 
 /**
@@ -196,13 +197,24 @@ export default function QuizDetailClient({
                 value={
                   expired
                     ? "Closed"
-                    : !quiz.expires_at
-                      ? "Always open"
-                      : formatCountdown(availability ?? 0)
+                    : quiz.availability === "upcoming"
+                      ? opensLabel(quiz.starts_at)
+                      : !quiz.expires_at
+                        ? "Always open"
+                        : formatCountdown(availability ?? 0)
                 }
                 valueClass={expired ? "text-destructive" : "text-primary"}
               />
             </div>
+
+            {(quiz.starts_at || quiz.expires_at) && (
+              <p className="-mt-5 mb-8 text-xs text-ink-soft">
+                {quiz.starts_at && <>Opens {formatQuizTime(quiz.starts_at)}</>}
+                {quiz.starts_at && quiz.expires_at && " · "}
+                {quiz.expires_at && <>Closes {formatQuizTime(quiz.expires_at)}</>}
+                {" "}(Addis Ababa time)
+              </p>
+            )}
 
             {/* Rules */}
             <div className="bg-mist rounded-2xl border border-line p-5 mb-8">

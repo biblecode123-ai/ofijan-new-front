@@ -103,3 +103,28 @@ export function quizFacts(quiz: Pick<QuizEngineQuiz, "total_questions" | "durati
   }
   return parts.join(", ");
 }
+
+/**
+ * A quiz time as students in Ethiopia read it, e.g. "Dec 16, 9:00 AM".
+ * Quiz times are stored in UTC; we always show them in Africa/Addis_Ababa
+ * (UTC+3, no daylight saving) so the server and browser agree whatever zone
+ * the device is set to. Returns null for a missing or bad time.
+ */
+export function formatQuizTime(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Addis_Ababa",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
+}
+
+/** "Opens Dec 16, 9:00 AM" for an upcoming quiz, or "Opens soon" without a time. */
+export function opensLabel(startsAt: string | null | undefined): string {
+  const when = formatQuizTime(startsAt);
+  return when ? `Opens ${when}` : "Opens soon";
+}

@@ -20,6 +20,7 @@ import {
 import {
   correctOptionText,
   gradeAgainstServerKey,
+  parseGamingAnswerCheck,
   parseServerAnswerCheck,
   scoreGamingAnswer,
   timeBonusActive,
@@ -199,6 +200,13 @@ const GamingMode: React.FC = () => {
             setPremiumLocked(true);
             return;
           }
+          // The quiz isn't open (not started yet, closed or hidden): say so
+          // and go back to the quiz list rather than bouncing silently.
+          if (attemptRes?.quiz_unavailable) {
+            toast.error(String(attemptRes.message || 'This quiz is not open right now.'));
+            router.push('/quizzes');
+            return;
+          }
           // Quiz already completed (or once-only limit reached): route to the
           // recorded attempt's result page, never start a fresh attempt.
           if (attemptRes?.already_completed) {
@@ -225,6 +233,12 @@ const GamingMode: React.FC = () => {
         // once-only/completed guard, land on the result page as well.
         if (/already completed this quiz|only attempt this quiz once/i.test(msg)) {
           await redirectToQuizResult();
+          return;
+        }
+        const code = String((error as { code?: string })?.code || '');
+        if (['QUIZ_NOT_STARTED', 'QUIZ_EXPIRED', 'QUIZ_NOT_AVAILABLE', 'NO_QUESTIONS'].includes(code)) {
+          toast.error(msg || 'This quiz is not open right now.');
+          router.push('/quizzes');
           return;
         }
         router.push('/student/exam');
@@ -337,25 +351,59 @@ const GamingMode: React.FC = () => {
     const streakBefore = gameState.streak;
     const options = optionsFor(currentQuestion);
 
-    // The verdict comes from the server's practice check — the questions
-    // payload has no answer key. Any failure (offline, rate limit, timeout,
-    // blocked) leaves it 'unknown': "Answer recorded", never a fake "Wrong!".
+    // The verdict comes from the server, which grades the answer against
+    // this attempt and keeps the first answer to each question. During a
+    // quiz it returns only right or wrong; the correct answer shows on the
+    // results page after submitting. Any failure (offline, rate limit,
+    // timeout) leaves it 'unknown': "Answer recorded", never a fake "Wrong!".
     let verdict: GamingVerdict = 'unknown';
     let correctAnswer: string | null = null;
     let explanation: string | null = null;
-    if (userId !== null) {
+    if (userId !== null && attempt) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+      const optIndex = options.indexOf(answer);
+      const selectedOptionId = optIndex >= 0 ? currentQuestion.optionIds?.[optIndex] : undefined;
       try {
-        const res = await apiClient.student.checkPracticeAnswer(currentQuestion.id, answer, { signal: controller.signal });
-        const check = parseServerAnswerCheck(res);
-        verdict = gradeAgainstServerKey(answer, options, check.correctAnswer);
-        if (verdict !== 'unknown') {
-          correctAnswer = correctOptionText(check.correctAnswer, options);
-          explanation = check.explanation;
+        const res = await apiClient.student.checkGamingAnswer(
+          attempt.id,
+          {
+            question_id: currentQuestion.id,
+            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : { answer_text: answer }),
+          },
+          { signal: controller.signal },
+        );
+        const check = parseGamingAnswerCheck(res);
+        verdict = check.verdict;
+        explanation = check.explanation;
+        correctAnswer = check.correctAnswer ? correctOptionText(check.correctAnswer, options) ?? check.correctAnswer : null;
+        // Already answered (another tab or a refresh): show the answer the
+        // server kept, not the one picked just now.
+        if (check.alreadyAnswered) {
+          const keptIndex = check.selectedOptionId !== null
+            ? (currentQuestion.optionIds ?? []).indexOf(check.selectedOptionId)
+            : -1;
+          const kept = keptIndex >= 0 ? options[keptIndex] : check.selectedAnswer;
+          if (kept) setAnswers(prev => ({ ...prev, [currentQuestion.id]: kept }));
         }
-      } catch {
-        verdict = 'unknown';
+      } catch (err) {
+        // A backend without the attempt check yet answers 404: use the
+        // practice check there (never reached once the backend is updated).
+        if ((err as { status?: number })?.status === 404) {
+          try {
+            const res = await apiClient.student.checkPracticeAnswer(currentQuestion.id, answer, { signal: controller.signal });
+            const check = parseServerAnswerCheck(res);
+            verdict = gradeAgainstServerKey(answer, options, check.correctAnswer);
+            if (verdict !== 'unknown') {
+              correctAnswer = correctOptionText(check.correctAnswer, options);
+              explanation = check.explanation;
+            }
+          } catch {
+            verdict = 'unknown';
+          }
+        } else {
+          verdict = 'unknown';
+        }
       } finally {
         clearTimeout(timer);
       }
@@ -702,6 +750,10 @@ const GamingMode: React.FC = () => {
                 <p className="text-red-800">
                   Correct answer: <LazyMathText className="font-semibold">{currentResult.correctAnswer}</LazyMathText>
                 </p>
+              )}
+
+              {currentResult.verdict === 'wrong' && !currentResult.correctAnswer && (
+                <p className="text-red-800">You&apos;ll see the right answer on your results after you finish.</p>
               )}
 
               {currentResult.verdict === 'correct' && (
