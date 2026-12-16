@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 function GoogleCallbackContent() {
@@ -8,14 +8,26 @@ function GoogleCallbackContent() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('Completing authentication...');
+  // Process the response once: removing the query below updates
+  // useSearchParams, which would otherwise re-run this effect with no data.
+  const handledRef = useRef(false);
 
   useEffect(() => {
+    if (handledRef.current) return;
+    handledRef.current = true;
+
     // Check if we have URL parameters (from redirect)
     const error = searchParams.get('error');
     const success = searchParams.get('success');
     const userData = searchParams.get('user');
     const token = searchParams.get('token');
     const responseMessage = searchParams.get('message');
+
+    // The sign-in token must not stay in the address bar, browser history or
+    // anything that copies the URL: drop the query as soon as it is read.
+    if (window.location.search) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+    }
 
     // If we have URL parameters, process them
     if (error || (success && userData && token)) {
@@ -106,11 +118,9 @@ function GoogleCallbackContent() {
   };
 
   const checkForJsonResponse = () => {
-    // Try to get the response from the page content or session storage
-    const urlParams = new URLSearchParams(window.location.search);
-    const hasParams = urlParams.has('success') || urlParams.has('error');
-    
-    if (!hasParams) {
+    // Only reached when the URL carried no success/error params (they were
+    // read, and stripped from the URL, in the effect above).
+    {
       // Check if there's a response in session storage (set by backend middleware)
       const authResponse = sessionStorage.getItem('googleAuthResponse');
       if (authResponse) {
@@ -211,7 +221,7 @@ function GoogleCallbackContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#594fb6] to-[#4a409d]">
-      <div className="text-white text-center">
+      <div className="text-white text-center" role="status" aria-live="polite">
         {status === 'loading' && (
           <>
             <div className="w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4"></div>

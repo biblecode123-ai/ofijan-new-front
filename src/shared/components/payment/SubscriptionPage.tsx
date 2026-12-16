@@ -28,13 +28,11 @@ import {
 } from "lucide-react";
 import { paymentApi, paymentErrorMessage } from "@shared/lib/apiClient";
 import { isPaidPlan } from "@/shared/lib/plans";
-import Navbar from "@/shared/components/Navbar";
-import Footer from "@/shared/components/Footer";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { useAccessGate } from "@/shared/components/AccessGate";
 import { premiumUnavailableMessage } from "@shared/lib/accessRules";
 import { usePremiumAvailability } from "@shared/hooks/usePremiumAvailability";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import { BACKEND_URL } from "@shared/lib/config";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -1082,19 +1080,22 @@ export default function SubscriptionPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {uploadError && (
-            <div className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl">
-              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+            <div role="alert" className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl">
+              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" aria-hidden="true" />
               <p className="text-sm text-red-600">{uploadError}</p>
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="payment-tx-id" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Transaction ID
               </label>
               <input
+                id="payment-tx-id"
+                name="transaction_id"
                 type="text"
+                autoComplete="off"
                 value={txId}
                 onChange={(e) => setTxId(e.target.value)}
                 placeholder="e.g. TRX-1234567890"
@@ -1102,8 +1103,9 @@ export default function SubscriptionPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Amount (ETB)</label>
+              <label htmlFor="payment-amount" className="block text-sm font-semibold text-gray-700 mb-1.5">Amount (ETB)</label>
               <input
+                id="payment-amount"
                 type="text"
                 value={`${selectedPlan?.price || ""} ETB`}
                 readOnly
@@ -1111,10 +1113,12 @@ export default function SubscriptionPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="payment-method" className="block text-sm font-semibold text-gray-700 mb-1.5">
                 Payment Method
               </label>
               <select
+                id="payment-method"
+                name="payment_method"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
@@ -1131,8 +1135,9 @@ export default function SubscriptionPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-              Receipt Screenshot *
+            <label htmlFor="payment-receipt" id="payment-receipt-label" className="block text-sm font-semibold text-gray-700 mb-1.5">
+              Receipt Screenshot <span aria-hidden="true">*</span>
+              <span className="sr-only">(required)</span>
             </label>
             {preview ? (
               <div className="relative">
@@ -1148,26 +1153,42 @@ export default function SubscriptionPage() {
                     setScreenshot(null);
                     setPreview(null);
                   }}
-                  className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
+                  aria-label="Remove receipt screenshot"
+                  className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <X className="w-4 h-4 text-gray-600" />
+                  <X className="w-4 h-4 text-gray-600" aria-hidden="true" />
                 </button>
               </div>
             ) : (
-              <label className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary transition-colors cursor-pointer block">
-                <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleFileChange} className="hidden" />
-                <Upload className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-                <p className="text-sm text-gray-600 mb-1">Click to upload receipt screenshot</p>
-                <p className="text-xs text-gray-400">JPG, PNG (max 4MB)</p>
+              // The real file input stays in the tab order (visually hidden, not
+              // display:none) so keyboard and screen-reader users can choose a
+              // file; the dashed box shows its focus ring.
+              <label className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary transition-colors cursor-pointer block focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/40">
+                <input
+                  id="payment-receipt"
+                  name="receipt"
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png"
+                  onChange={handleFileChange}
+                  aria-required="true"
+                  aria-labelledby="payment-receipt-label payment-receipt-cta"
+                  aria-describedby="payment-receipt-hint"
+                  className="sr-only"
+                />
+                <Upload className="w-10 h-10 text-gray-400 mx-auto mb-2" aria-hidden="true" />
+                <p id="payment-receipt-cta" className="text-sm text-gray-600 mb-1">Click to upload receipt screenshot</p>
+                <p id="payment-receipt-hint" className="text-xs text-gray-500">JPG, PNG (max 4MB)</p>
               </label>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-              Notes <span className="text-gray-400 font-normal">(Optional)</span>
+            <label htmlFor="payment-notes" className="block text-sm font-semibold text-gray-700 mb-1.5">
+              Notes <span className="text-gray-500 font-normal">(Optional)</span>
             </label>
             <textarea
+              id="payment-notes"
+              name="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
@@ -1221,7 +1242,7 @@ export default function SubscriptionPage() {
             <span className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse" />
             Status: Pending
           </span>
-          <p className="text-sm text-gray-500">Estimated review time: 1–6 hours</p>
+          <p className="text-sm text-gray-500">Our team will review your payment within 24 hours.</p>
         </div>
 
         {latestPayment?.screenshot && (
@@ -1318,8 +1339,8 @@ export default function SubscriptionPage() {
         </p>
 
         {reUploadError && (
-          <div className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl mb-5">
-            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+          <div role="alert" className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl mb-5">
+            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" aria-hidden="true" />
             <p className="text-sm text-red-600">{reUploadError}</p>
           </div>
         )}
@@ -1332,22 +1353,32 @@ export default function SubscriptionPage() {
               className="w-full max-h-64 object-contain rounded-xl border border-gray-200 bg-gray-50"
             />
             <button
+              type="button"
               onClick={() => {
                 if (reUploadPreview) URL.revokeObjectURL(reUploadPreview);
                 setReUploadFile(null);
                 setReUploadPreview(null);
               }}
-              className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition"
+              aria-label="Remove new receipt screenshot"
+              className="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md hover:bg-gray-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
-              <X className="w-4 h-4 text-gray-600" />
+              <X className="w-4 h-4 text-gray-600" aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <label className="border-2 border-dashed border-orange-200 rounded-xl p-8 text-center hover:border-orange-400 transition-colors cursor-pointer block mb-6">
-            <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleReUploadFile} className="hidden" />
-            <Upload className="w-10 h-10 text-orange-400 mx-auto mb-2" />
+          <label className="border-2 border-dashed border-orange-200 rounded-xl p-8 text-center hover:border-orange-400 transition-colors cursor-pointer block mb-6 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/40">
+            <input
+              id="payment-reupload-receipt"
+              name="receipt"
+              type="file"
+              accept="image/jpeg,image/jpg,image/png"
+              onChange={handleReUploadFile}
+              aria-describedby="payment-reupload-hint"
+              className="sr-only"
+            />
+            <Upload className="w-10 h-10 text-orange-400 mx-auto mb-2" aria-hidden="true" />
             <p className="text-sm text-gray-600 mb-1">Click to upload a new receipt screenshot</p>
-            <p className="text-xs text-gray-400">JPG, PNG (max 4MB)</p>
+            <p id="payment-reupload-hint" className="text-xs text-gray-500">JPG, PNG (max 4MB)</p>
           </label>
         )}
 
@@ -1476,9 +1507,8 @@ export default function SubscriptionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar isLoggedIn={isLoggedIn} />
-      <div className="flex-1 pt-16">
+    <div className="bg-gray-50 flex flex-col">
+      <div className="flex-1">
         <div className="max-w-5xl mx-auto px-4 py-8">
           {renderHeader()}
           {renderStatusCard()}
@@ -1494,8 +1524,6 @@ export default function SubscriptionPage() {
           )}
         </div>
       </div>
-      <Footer />
-      <Toaster position="top-center" richColors />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { noIndexMetadata } from '@shared/lib/seo';
 import { Suspense } from 'react';
 import ScholarshipPreferences from '@apps/scholarships/pages/ScholarshipPreferences';
 import Loader from '@shared/components/Loader';
+import StudentLayout from '@shared/components/StudentLayout';
 
 export const metadata: Metadata = noIndexMetadata(
   'Scholarship Preferences',
@@ -11,8 +12,10 @@ export const metadata: Metadata = noIndexMetadata(
 
 export default function ScholarshipPreferencesPage() {
   return (
-    <Suspense fallback={<Loader />}>
-      <ScholarshipPreferences />
-    </Suspense>
+    <StudentLayout>
+      <Suspense fallback={<Loader />}>
+        <ScholarshipPreferences />
+      </Suspense>
+    </StudentLayout>
   );
 }

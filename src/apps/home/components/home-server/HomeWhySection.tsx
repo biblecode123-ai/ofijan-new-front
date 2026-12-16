@@ -16,8 +16,8 @@ const ITEMS = [
   {
     icon: BookOpen,
     color: "purple",
-    title: "Wide Subject Range",
-    text: "Access exams across grade 6, 8, 12, COC, exit exams, job exams, GAT and more",
+    title: "Exit Exam and NGAT",
+    text: "Practise past and model exit exam questions for your department, and NGAT (GAT) verbal, quantitative and analytical reasoning",
   },
   {
     icon: GraduationCap,

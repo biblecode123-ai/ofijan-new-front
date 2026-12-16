@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { memo, useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useDialogA11y } from './ui/useDialogA11y';
 import { usePathname } from 'next/navigation';
 import {
   PREMIUM_PRIMARY_LINKS,
@@ -564,27 +565,49 @@ function Navbar({ userRole }: NavbarProps) {
 
       {/* Logout Confirmation Modal */}
       {showLogoutModal && (
+        <LogoutDialog
+          onCancel={() => setShowLogoutModal(false)}
+          onConfirm={() => {
+            setShowLogoutModal(false);
+            logout();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function LogoutDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onCancel);
+  return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLogoutModal(false)} />
-          <div className="relative bg-gray-900 border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onCancel} aria-hidden="true" />
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="navbar-logout-title"
+            aria-describedby="navbar-logout-desc"
+            tabIndex={-1}
+            className="relative bg-gray-900 border border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl focus:outline-none"
+          >
             <div className="flex flex-col items-center text-center">
               <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
-                <AlertTriangle className="w-6 h-6 text-red-400" />
+                <AlertTriangle className="w-6 h-6 text-red-400" aria-hidden="true" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">Logout</h3>
-              <p className="text-sm text-gray-400 mb-6">Are you sure you want to logout?</p>
+              <h2 id="navbar-logout-title" className="text-lg font-bold text-white mb-2">Logout</h2>
+              <p id="navbar-logout-desc" className="text-sm text-gray-400 mb-6">Are you sure you want to logout?</p>
               <div className="flex gap-3 w-full">
                 <button
-                  onClick={() => setShowLogoutModal(false)}
+                  type="button"
+                  onClick={onCancel}
                   className="flex-1 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition text-sm"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={() => {
-                    setShowLogoutModal(false);
-                    logout();
-                  }}
+                  type="button"
+                  onClick={onConfirm}
                   className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition text-sm"
                 >
                   Logout
@@ -593,8 +616,6 @@ function Navbar({ userRole }: NavbarProps) {
             </div>
           </div>
         </div>
-      )}
-    </>
   );
 }
 

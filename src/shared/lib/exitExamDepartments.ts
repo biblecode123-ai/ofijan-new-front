@@ -8,6 +8,8 @@
  * slug clash is settled by department id.
  */
 
+import { formatDepartmentName } from "./departmentName.ts";
+
 /** Backend `exam_categories.id` of the national exit exam. */
 export const EXIT_EXAM_CATEGORY_ID = 5;
 
@@ -106,7 +108,9 @@ export function buildExitExamDepartmentIndex(departments: DepartmentLike[]): Exi
     .filter(isExitExamDepartment)
     .map((d) => {
       const rawName = String(d.name).trim();
-      const name = cleanDepartmentName(rawName);
+      // Display name only: the slug below is still built from the raw name,
+      // so formatting "A || B" names doesn't change any address.
+      const name = formatDepartmentName(cleanDepartmentName(rawName));
       return {
         id: String(d.id),
         rawName,

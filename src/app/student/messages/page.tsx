@@ -1,4 +1,5 @@
 import TutorMessagesPage from "@apps/tutor-messages/TutorMessagesPage";
+import StudentLayout from "@shared/components/StudentLayout";
 
 export default async function StudentMessagesPage({
   searchParams,
@@ -7,9 +8,11 @@ export default async function StudentMessagesPage({
 }) {
   const params = await searchParams;
   return (
-    <TutorMessagesPage
-      initialWith={params.with}
-      initialWithName={params.name}
-    />
+    <StudentLayout>
+      <TutorMessagesPage
+        initialWith={params.with}
+        initialWithName={params.name}
+      />
+    </StudentLayout>
   );
 }

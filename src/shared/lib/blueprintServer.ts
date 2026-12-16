@@ -2,6 +2,7 @@ import "server-only";
 
 import { API_BASE_URL } from "./config";
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, cleanDepartmentName } from "./exitExamDepartments";
+import { formatDepartmentName } from "./departmentName";
 import { isListedBlueprint, type RawBlueprint } from "../../features/blueprint/publicBlueprint";
 
 /**
@@ -209,7 +210,7 @@ async function loadDirectory(): Promise<BlueprintDirectoryEntry[]> {
       const listRow = byId.get(id);
       return {
         id: Number(d.id),
-        name: cleanDepartmentName(String(d.name)),
+        name: formatDepartmentName(cleanDepartmentName(String(d.name))),
         abbreviation: (String(d.abbreviation ?? listRow?.abbreviation ?? "").trim() || null),
         examsCount: Number(listRow?.exams_count ?? 0) || 0,
         practicePath: practice.get(id) ?? null,
@@ -271,7 +272,7 @@ export async function getBlueprintDepartmentInfo(departmentId: string): Promise<
   const cat = row.exam_category_id ?? row.category_id;
   return {
     id: Number(row.id),
-    name: cleanDepartmentName(String(row.name)),
+    name: formatDepartmentName(cleanDepartmentName(String(row.name))),
     abbreviation: String(row.abbreviation ?? "").trim() || null,
     examsCount: Number(row.exams_count ?? 0) || 0,
     practicePath: practice?.path ?? null,

@@ -110,8 +110,12 @@ export default function DepartmentTutorialPage() {
         {!isLoggedIn && (
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm p-8 text-center">
             <h2 className="text-lg font-semibold text-slate-900">Log in to see your department exams</h2>
+            <p className="mt-2 text-sm text-slate-600 max-w-md mx-auto">
+              This page lists the exams for the department on your profile, with each exam&apos;s question count. The
+              department comes from your account, so the list is only shown after you log in.
+            </p>
             <Link
-              href="/login"
+              href={`/login?redirect=${encodeURIComponent("/tutorial")}`}
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-purple-600 px-6 py-3 font-semibold text-white hover:bg-purple-700"
             >
               Log in <ArrowRight className="h-4 w-4" />
@@ -132,8 +136,8 @@ export default function DepartmentTutorialPage() {
           </div>
         )}
 
-        {/* Loading */}
-        {loading && (
+        {/* Loading (guests never load anything here) */}
+        {isLoggedIn && loading && (
           <div className="mt-8 flex items-center justify-center py-12">
             <Loader2 className="h-7 w-7 animate-spin text-purple-500" />
           </div>

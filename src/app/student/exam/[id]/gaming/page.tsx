@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import { Gamepad2, Trophy, Zap, Target, Star, Timer } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
@@ -8,6 +9,26 @@ import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
+import { useAuth } from '@shared/contexts/AuthContext';
+import {
+  clearExamAutosave,
+  submitRejectionMessage,
+  loadExamAutosave,
+  resolveExamDeadline,
+  restoreAnswers,
+} from '@shared/lib/examAutosave';
+import { gradeGamingAnswer, scoreGamingAnswer, timeBonusActive, type GamingPoints, type GamingVerdict } from '@shared/lib/gamingScore';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
+import LazyMathText from '@apps/exams/components/LazyMathText';
+
+const AUTOSAVE_MODE = 'gaming';
+
+/** The verdict + points recorded for one answered question. */
+type ScoredAnswer = GamingPoints & { verdict: GamingVerdict };
+
+const optionsFor = (q: { type: string; options?: string[] }): string[] =>
+  q.type === 'true_false' ? ['true', 'false'] : (q.options ?? []);
 
 interface Question {
   id: number;
@@ -36,6 +57,7 @@ interface ExamAttempt {
   id: number;
   exam_id: number;
   start_time: string;
+  expires_at?: string | null;
   end_time?: string;
   score?: number;
   status: 'started' | 'completed' | 'expired';
@@ -89,12 +111,22 @@ const GamingMode: React.FC = () => {
     timeBonus: 0,
     achievements: []
   });
-  const [timeRemaining, setTimeRemaining] = useState(0);
+  /** Epoch ms when time runs out; null = no time limit / not resolved yet. */
+  const [deadline, setDeadline] = useState<number | null>(null);
+  /** Length of the attempt's time window in SECONDS (time-bonus baseline). */
+  const [totalSeconds, setTotalSeconds] = useState(0);
   const [loading, setLoading] = useState(true);
   /** Exam requires a plan the user doesn't have — show the upgrade gate. */
   const [premiumLocked, setPremiumLocked] = useState(false);
-  const [showResult, setShowResult] = useState(false);
-  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  /** Verdict + points per answered question id (so a refresh can't re-score). */
+  const [scored, setScored] = useState<Record<number, ScoredAnswer>>({});
+  const [autosaveReady, setAutosaveReady] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const completingRef = useRef(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
   /** Guest question cap + real total from the backend limit_info payload. */
   const [limitInfo, setLimitInfo] = useState<{
     question_limit?: number;
@@ -129,25 +161,16 @@ const GamingMode: React.FC = () => {
         // endpoint, where the 403 would arrive unstructured).
         const attemptRes = await apiClient.student.startExamAttempt(examId, { exam_id: Number(examId), mode: 'gaming' }) as any;
         if (attemptRes && attemptRes.attempt) {
-          setAttempt(attemptRes.attempt as ExamAttempt);
-          // Anchor the countdown to the SERVER's expires_at when available.
-          // exam.total_time is unit-ambiguous (minutes for academic exams,
-          // seconds for legacy quiz categories), so deriving the timer from
-          // the attempt expiry is correct for both — and for resumed attempts
-          // it picks up exactly where the server clock says the student is.
-          const expiresAtMs = (attemptRes.attempt as any)?.expires_at
-            ? new Date((attemptRes.attempt as any).expires_at).getTime()
-            : null;
-          if (expiresAtMs && Number.isFinite(expiresAtMs)) {
-            setTimeRemaining(Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000)));
-          } else {
-            setTimeRemaining(examData.duration * 60); // Convert to seconds
-          }
-          
-          // Fetch questions
+          // Fetch questions BEFORE arming the attempt/timer: a timer that ran
+          // before the questions arrived could auto-submit an empty set. The
+          // countdown itself is armed in the restore effect below, anchored to
+          // the SERVER's expires_at when available (exam.total_time is
+          // unit-ambiguous: minutes for academic exams, seconds for legacy
+          // quiz categories).
           const questionsRes = await apiClient.student.getExamQuestions(examId);
-          setQuestions(questionsRes.data as Question[]);
+          setQuestions((questionsRes.data as Question[]) || []);
           setLimitInfo((questionsRes as any)?.limit_info || null);
+          setAttempt(attemptRes.attempt as ExamAttempt);
         } else {
           const startErr = attemptRes?.error;
           const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
@@ -194,22 +217,67 @@ const GamingMode: React.FC = () => {
     }
   }, [examId, router]);
 
+  // Restore this attempt's progress saved on this device, then arm the
+  // timer — only once the attempt, its questions and the user are known.
   useEffect(() => {
-    if (timeRemaining > 0 && attempt?.status === 'started') {
-      const timer = setTimeout(() => {
-        setTimeRemaining(prev => prev - 1);
-      }, 1000);
-      return () => clearTimeout(timer);
-    } else if (timeRemaining === 0 && attempt) {
-      handleCompleteGaming();
+    if (autosaveReady || authLoading || !attempt || !exam || questions.length === 0) return;
+    const saved = loadExamAutosave(
+      browserStorage(),
+      { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id },
+      Date.now(),
+    );
+    if (saved) {
+      const ids = questions.map((q) => q.id);
+      setAnswers(restoreAnswers<string>(saved.answers, ids));
+      setCurrentQuestionIndex(Math.min(saved.currentIndex, questions.length - 1));
+      const extra = saved.extra as { gameState?: GameState; scored?: Record<string, ScoredAnswer> } | undefined;
+      if (extra?.gameState && typeof extra.gameState.score === 'number') {
+        setGameState({ ...extra.gameState, achievements: Array.isArray(extra.gameState.achievements) ? extra.gameState.achievements : [] });
+      }
+      if (extra?.scored && typeof extra.scored === 'object') {
+        const valid = new Set(ids.map(String));
+        const restoredScored: Record<number, ScoredAnswer> = {};
+        for (const [k, v] of Object.entries(extra.scored)) {
+          if (valid.has(k) && v && typeof v === 'object') restoredScored[Number(k)] = v;
+        }
+        setScored(restoredScored);
+      }
     }
-  }, [timeRemaining, attempt]);
+    const now = Date.now();
+    const nextDeadline = resolveExamDeadline({
+      durationMinutes: exam.duration,
+      serverExpiresAt: attempt.expires_at,
+      savedDeadline: saved?.deadline ?? null,
+      now,
+    });
+    setDeadline(nextDeadline);
+    // Time-bonus baseline in seconds: the attempt's server window when known,
+    // otherwise the exam duration (minutes) converted to seconds.
+    const startMs = Date.parse(String(attempt.start_time ?? ''));
+    const endMs = Date.parse(String(attempt.expires_at ?? ''));
+    const windowSeconds = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+      ? Math.round((endMs - startMs) / 1000)
+      : 0;
+    setTotalSeconds(nextDeadline === null ? 0 : windowSeconds || Number(exam.duration) * 60);
+    setAutosaveReady(true);
+  }, [autosaveReady, authLoading, attempt, exam, questions, examId, userId]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  useAutosaveWriter(
+    autosaveReady && !completed && !!attempt,
+    attempt ? { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id } : null,
+    {
+      answers,
+      currentIndex: currentQuestionIndex,
+      deadline,
+      extra: { gameState, scored },
+    },
+  );
+
+  // Time-up auto-submit goes through a ref inside the hook, so it always
+  // submits the LATEST answers.
+  const secondsLeft = useDeadlineCountdown(deadline, autosaveReady && !completed, () => {
+    void handleCompleteGaming();
+  });
 
   const handleAnswerSelect = (questionId: number, answer: string) => {
     setAnswers(prev => ({
@@ -218,61 +286,43 @@ const GamingMode: React.FC = () => {
     }));
   };
 
-  const calculateScore = () => {
-    const currentQuestion = questions[currentQuestionIndex];
-    if (!currentQuestion) return { isCorrect: false, basePoints: 0, timeBonus: 0, streakBonus: 0, totalPoints: 0 };
-    
-    const userAnswer = answers[currentQuestion.id];
-    const isAnswerCorrect = userAnswer === currentQuestion.correct_answer;
-    
-    let points = currentQuestion.points || 1;
-    let timeBonus = 0;
-    
-    // Time bonus for quick answers
-    if (timeRemaining > (exam?.duration || 60) * 0.8) {
-      timeBonus = Math.floor(points * 0.2);
-    }
-    
-    // Streak bonus
-    const streakBonus = gameState.streak > 2 ? Math.floor(points * 0.1 * gameState.streak) : 0;
-    
-    const totalPoints = points + timeBonus + streakBonus;
-    
-    return {
-      isCorrect: isAnswerCorrect,
-      basePoints: points,
-      timeBonus,
-      streakBonus,
-      totalPoints
-    };
-  };
+  const currentResult: ScoredAnswer | undefined = questions[currentQuestionIndex]
+    ? scored[questions[currentQuestionIndex].id]
+    : undefined;
+  const showResult = !!currentResult;
 
   const handleSubmitAnswer = () => {
-    const scoreResult = calculateScore();
-    setIsCorrect(scoreResult.isCorrect);
-    
-    // Update game state
+    const currentQuestion = questions[currentQuestionIndex];
+    if (!currentQuestion || scored[currentQuestion.id]) return;
+
+    // Only a correct answer earns points; with no answer key the verdict is
+    // 'unknown' (shown as "Answer recorded", never "Wrong!").
+    const verdict = gradeGamingAnswer(answers[currentQuestion.id], optionsFor(currentQuestion), currentQuestion.correct_answer);
+    const points = scoreGamingAnswer({
+      verdict,
+      points: currentQuestion.points,
+      streak: gameState.streak,
+      secondsRemaining: secondsLeft ?? 0,
+      totalSeconds,
+    });
+    setScored(prev => ({ ...prev, [currentQuestion.id]: { verdict, ...points } }));
+
     setGameState(prev => {
-      const newStreak = scoreResult.isCorrect ? prev.streak + 1 : 0;
-      const newScore = prev.score + scoreResult.totalPoints;
+      const newStreak = verdict === 'correct' ? prev.streak + 1 : verdict === 'wrong' ? 0 : prev.streak;
+      const newScore = prev.score + points.totalPoints;
       const newLevel = Math.floor(newScore / 100) + 1;
-      
+
       return {
         ...prev,
         score: newScore,
         streak: newStreak,
         level: newLevel,
-        timeBonus: prev.timeBonus + scoreResult.timeBonus
+        timeBonus: prev.timeBonus + points.timeBonus
       };
     });
-    
-    setShowResult(true);
   };
 
   const handleNextQuestion = () => {
-    setShowResult(false);
-    setIsCorrect(null);
-    
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     } else {
@@ -281,7 +331,12 @@ const GamingMode: React.FC = () => {
   };
 
   const handleCompleteGaming = async () => {
-    if (!attempt) return;
+    if (!attempt || completingRef.current || completed) return;
+    // Never submit before the questions exist (that sent an empty set).
+    if (questions.length === 0) return;
+    completingRef.current = true;
+    setCompleting(true);
+    setSubmitError(null);
     
     try {
       // Submit all answers
@@ -300,7 +355,7 @@ const GamingMode: React.FC = () => {
       await apiClient.student.submitAnswers(attempt.id, answerData);
 
       // Complete the exam
-      await apiClient.student.finishExamAttempt(attempt.id, {
+      const finishRes = await apiClient.student.finishExamAttempt(attempt.id, {
         answers: questions.map((q) => {
           const answer = answers[q.id];
           const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
@@ -311,13 +366,31 @@ const GamingMode: React.FC = () => {
             ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
           };
         }),
-        time_taken: exam?.duration ? exam.duration * 60 - timeRemaining : 0
+        time_taken: totalSeconds > 0 && secondsLeft !== null
+          ? Math.max(0, totalSeconds - secondsLeft)
+          : (() => {
+              const startedMs = Date.parse(String(attempt.start_time ?? ''));
+              return Number.isFinite(startedMs) ? Math.max(0, Math.round((Date.now() - startedMs) / 1000)) : 0;
+            })(),
       });
-      
+      const rejection = submitRejectionMessage(finishRes);
+      if (rejection) throw new Error(rejection);
+      setCompleted(true);
+      clearExamAutosave(browserStorage(), { examId, mode: AUTOSAVE_MODE, userId });
+
       // Redirect to results
       router.push(`/student/exam/${examId}/results`);
-    } catch (error) {
-      // Gaming session completion failed
+    } catch (err) {
+      // Gaming session completion failed — say so and keep the answers
+      // (in memory and on this device) so the student can retry.
+      const detail = err instanceof Error && err.message ? err.message : 'Please check your connection and try again.';
+      setSubmitError(detail);
+      toast.error('Your game was not submitted', {
+        description: `${detail} Your answers are saved on this device — press Complete Game to try again.`,
+      });
+    } finally {
+      completingRef.current = false;
+      setCompleting(false);
     }
   };
 
@@ -341,7 +414,7 @@ const GamingMode: React.FC = () => {
     );
   }
 
-  if (!exam || !attempt) {
+  if (!exam || !attempt || questions.length === 0) {
     return (
       <StudentLayout>
         <div className="text-center py-12">
@@ -379,20 +452,21 @@ const GamingMode: React.FC = () => {
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Gaming Header */}
         <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-xl shadow-lg p-6 mb-6 text-white">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h1 className="text-2xl font-bold mb-1">{exam.name}</h1>
               <p className="text-purple-100">Gaming Mode - Level {gameState.level}</p>
             </div>
             <div className="flex items-center gap-4">
-              <div className="text-center">
-                <Timer className="w-5 h-5 mx-auto mb-1" />
+              <div className="text-center" role="timer" aria-label="Time remaining">
+                <Timer className="w-5 h-5 mx-auto mb-1" aria-hidden="true" />
                 <div className={`font-mono font-semibold ${
-                  timeRemaining < 60 ? 'text-red-300' : 'text-white'
+                  secondsLeft !== null && secondsLeft < 60 ? 'text-red-300' : 'text-white'
                 }`}>
-                  {formatTime(timeRemaining)}
+                  {secondsLeft !== null ? formatClock(secondsLeft) : deadline === null && autosaveReady ? 'No limit' : '--:--'}
                 </div>
               </div>
+              <TimerAnnouncer secondsLeft={secondsLeft} />
               <div className="text-center">
                 <Trophy className="w-5 h-5 mx-auto mb-1" />
                 <div className="font-bold">{gameState.score.toLocaleString()}</div>
@@ -401,7 +475,7 @@ const GamingMode: React.FC = () => {
           </div>
           
           {/* Game Stats Bar */}
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white/20 rounded-lg p-3 text-center">
               <div className="text-2xl font-bold">{gameState.streak}</div>
               <div className="text-sm text-purple-100">Streak</div>
@@ -441,12 +515,12 @@ const GamingMode: React.FC = () => {
                 {currentQuestionIndex + 1}
               </div>
               <div className="flex-1">
-                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                <LazyMathText as="h3" id={`gaming-question-${currentQuestion?.id}`} className="text-xl font-bold text-gray-900 mb-2 block">
                   {currentQuestion?.question}
-                </h3>
+                </LazyMathText>
                 <div className="flex items-center gap-4 text-sm">
                   <span className="text-gray-600">Points: {currentQuestion?.points || 1}</span>
-                  {timeRemaining > (exam?.duration || 60) * 0.8 && (
+                  {secondsLeft !== null && timeBonusActive(secondsLeft, totalSeconds) && (
                     <span className="text-green-600 font-semibold">
                       <Zap className="w-4 h-4 inline mr-1" />
                       Time Bonus Active!
@@ -458,7 +532,7 @@ const GamingMode: React.FC = () => {
 
             {/* Answer Options */}
             {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
-              <div className="space-y-3 ml-13">
+              <div className="space-y-3 sm:ml-13" role="radiogroup" aria-labelledby={`gaming-question-${currentQuestion.id}`}>
                 {currentQuestion.options.map((option, index) => (
                   <label 
                     key={index}
@@ -477,13 +551,13 @@ const GamingMode: React.FC = () => {
                       className="mr-3"
                       disabled={showResult}
                     />
-                    <span className="text-gray-900 font-medium">{option}</span>
-                    {showResult && answers[currentQuestion.id] === option.toString() && (
+                    <LazyMathText className="text-gray-900 font-medium">{option}</LazyMathText>
+                    {showResult && answers[currentQuestion.id] === option.toString() && currentResult?.verdict !== 'unknown' && (
                       <div className="ml-auto">
-                        {isCorrect ? (
-                          <Star className="w-6 h-6 text-yellow-500" />
+                        {currentResult?.verdict === 'correct' ? (
+                          <Star className="w-6 h-6 text-yellow-500" aria-label="Correct" />
                         ) : (
-                          <div className="w-6 h-6 text-red-500">✗</div>
+                          <div className="w-6 h-6 text-red-500" aria-label="Wrong">✗</div>
                         )}
                       </div>
                     )}
@@ -493,7 +567,7 @@ const GamingMode: React.FC = () => {
             )}
 
             {currentQuestion?.type === 'true_false' && (
-              <div className="space-y-3 ml-13">
+              <div className="space-y-3 sm:ml-13" role="radiogroup" aria-labelledby={`gaming-question-${currentQuestion.id}`}>
                 {['true', 'false'].map((option) => (
                   <label 
                     key={option}
@@ -513,12 +587,12 @@ const GamingMode: React.FC = () => {
                       disabled={showResult}
                     />
                     <span className="text-gray-900 font-medium capitalize">{option}</span>
-                    {showResult && answers[currentQuestion.id] === option && (
+                    {showResult && answers[currentQuestion.id] === option && currentResult?.verdict !== 'unknown' && (
                       <div className="ml-auto">
-                        {isCorrect ? (
-                          <Star className="w-6 h-6 text-yellow-500" />
+                        {currentResult?.verdict === 'correct' ? (
+                          <Star className="w-6 h-6 text-yellow-500" aria-label="Correct" />
                         ) : (
-                          <div className="w-6 h-6 text-red-500">✗</div>
+                          <div className="w-6 h-6 text-red-500" aria-label="Wrong">✗</div>
                         )}
                       </div>
                     )}
@@ -529,36 +603,56 @@ const GamingMode: React.FC = () => {
           </div>
 
           {/* Result Animation */}
-          {showResult && (
-            <div className={`mt-6 p-6 rounded-xl text-center ${
-              isCorrect 
-                ? 'bg-green-50 border-2 border-green-200' 
-                : 'bg-red-50 border-2 border-red-200'
-            }`}>
-              <div className="text-4xl mb-2">
-                {isCorrect ? '🎉' : '😔'}
+          {showResult && currentResult && (
+            <div
+              role="status"
+              className={`mt-6 p-6 rounded-xl text-center ${
+                currentResult.verdict === 'correct'
+                  ? 'bg-green-50 border-2 border-green-200'
+                  : currentResult.verdict === 'wrong'
+                    ? 'bg-red-50 border-2 border-red-200'
+                    : 'bg-blue-50 border-2 border-blue-200'
+              }`}
+            >
+              <div className="text-4xl mb-2" aria-hidden="true">
+                {currentResult.verdict === 'correct' ? '🎉' : currentResult.verdict === 'wrong' ? '😔' : '📝'}
               </div>
               <h3 className={`text-xl font-bold mb-2 ${
-                isCorrect ? 'text-green-800' : 'text-red-800'
+                currentResult.verdict === 'correct'
+                  ? 'text-green-800'
+                  : currentResult.verdict === 'wrong'
+                    ? 'text-red-800'
+                    : 'text-blue-800'
               }`}>
-                {isCorrect ? 'Correct!' : 'Wrong!'}
+                {currentResult.verdict === 'correct' ? 'Correct!' : currentResult.verdict === 'wrong' ? 'Wrong!' : 'Answer recorded'}
               </h3>
-              
-              {isCorrect && (
+
+              {currentResult.verdict === 'unknown' && (
+                <p className="text-blue-700">Your answer is saved and will be checked when you finish.</p>
+              )}
+
+              {currentResult.verdict === 'correct' && (
                 <div className="space-y-2 text-green-700">
-                  <p>Base Points: +{calculateScore().basePoints}</p>
-                  {calculateScore().timeBonus > 0 && (
-                    <p>Time Bonus: +{calculateScore().timeBonus}</p>
+                  <p>Base Points: +{currentResult.basePoints}</p>
+                  {currentResult.timeBonus > 0 && (
+                    <p>Time Bonus: +{currentResult.timeBonus}</p>
                   )}
-                  {calculateScore().streakBonus > 0 && (
-                    <p>Streak Bonus: +{calculateScore().streakBonus}</p>
+                  {currentResult.streakBonus > 0 && (
+                    <p>Streak Bonus: +{currentResult.streakBonus}</p>
                   )}
-                  <p className="font-bold text-lg">Total: +{calculateScore().totalPoints}</p>
+                  <p className="font-bold text-lg">Total: +{currentResult.totalPoints}</p>
                 </div>
               )}
             </div>
           )}
         </div>
+
+        {submitError && !completed && (
+          <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 text-sm text-left">
+            <p className="font-semibold text-red-800">Your game was not submitted.</p>
+            <p className="text-red-700 mt-1">{submitError} Your answers are still here and saved on this device.</p>
+          </div>
+        )}
 
         {/* Action Button */}
         <div className="text-center">
@@ -574,9 +668,10 @@ const GamingMode: React.FC = () => {
           ) : (
             <button
               onClick={handleNextQuestion}
-              className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-bold text-lg hover:from-green-700 hover:to-emerald-700 transition-all transform hover:scale-105"
+              disabled={completing}
+              className="px-8 py-4 disabled:opacity-60 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-bold text-lg hover:from-green-700 hover:to-emerald-700 transition-all transform hover:scale-105"
             >
-              {currentQuestionIndex === questions.length - 1 ? 'Complete Game' : 'Next Question'}
+              {currentQuestionIndex === questions.length - 1 ? (completing ? 'Submitting...' : 'Complete Game') : 'Next Question'}
             </button>
           )}
         </div>

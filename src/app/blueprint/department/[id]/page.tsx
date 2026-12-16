@@ -27,11 +27,12 @@ import {
 } from "@features/blueprint/publicBlueprint";
 
 /**
- * Rendered on every request from an in-memory copy of the backend data
- * (refreshed hourly, kept through backend errors), so a failed backend call
- * is never cached as an empty or missing blueprint.
+ * Regenerated at most hourly (blueprints change a few times a year). The data
+ * comes from an in-memory copy that is refreshed hourly and kept through
+ * backend errors for up to a day, so a backend hiccup during regeneration
+ * normally still renders the last good data.
  */
-export const revalidate = 0;
+export const revalidate = 3600;
 
 type Params = Promise<{ id: string }>;
 

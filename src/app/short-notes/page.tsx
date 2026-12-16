@@ -8,6 +8,25 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/short-notes",
 });
 
+/**
+ * The heading and intro render on the server; the notes workspace (which
+ * reads the URL and the student's department) loads in the browser.
+ */
 export default function Page() {
-  return <ShortNotesClient />;
+  return (
+    <>
+      <header className="border-b border-purple-100 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+            Short notes for exit exam revision
+          </h1>
+          <p className="mt-1 text-sm text-gray-600">
+            Concise, revision-ready notes for your department&apos;s courses, organised by course, chapter, topic and
+            subtopic.
+          </p>
+        </div>
+      </header>
+      <ShortNotesClient />
+    </>
+  );
 }

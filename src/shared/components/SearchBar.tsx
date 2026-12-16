@@ -22,9 +22,9 @@ export default function SearchBar({ placeholder = 'Search exams, departments, to
   }, [query, router]);
 
   return (
-    <form onSubmit={handleSubmit} className={`w-full ${className}`}>
+    <form onSubmit={handleSubmit} role="search" className={`w-full ${className}`}>
       <div className="relative">
-        <Search className={`absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 ${compact ? 'w-4 h-4' : 'w-5 h-5'}`} />
+        <Search className={`absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 ${compact ? 'w-4 h-4' : 'w-5 h-5'}`} aria-hidden="true" />
         <input
           type="search"
           name="q"

@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import { quizEngineApi } from "@shared/lib/apiClient";
 import { Loader2, Crown, Zap, Check, Plus, AlertTriangle } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@shared/contexts/AuthContext";
 import type { QuizEngineLeaguesResponse } from "@shared/lib/apiTypes";
 
 /**
@@ -14,6 +16,8 @@ import type { QuizEngineLeaguesResponse } from "@shared/lib/apiTypes";
  * competes on many leagues at once.
  */
 export default function LeagueDiscoveryPage() {
+  const router = useRouter();
+  const { isLoggedIn, isLoading: authLoading } = useAuth();
   const [data, setData] = useState<QuizEngineLeaguesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +45,12 @@ export default function LeagueDiscoveryPage() {
   }, [load]);
 
   const toggleMembership = async (leagueId: number, joined: boolean) => {
+    // Joining needs an account: send guests to sign in (and back here)
+    // instead of calling the API and showing its raw error.
+    if (!isLoggedIn) {
+      if (!authLoading) router.push(`/login?redirect=${encodeURIComponent("/leagues")}`);
+      return;
+    }
     setToggling(leagueId);
     setToggleError(null);
     try {

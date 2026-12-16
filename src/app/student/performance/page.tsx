@@ -381,6 +381,20 @@ function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; formatValue: 
   );
 }
 
+type PerformanceTabId = 'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study';
+
+const PERFORMANCE_TABS: { id: PerformanceTabId; label: string; icon: typeof BarChart3 }[] = [
+  { id: 'overview', label: 'Overview', icon: BarChart3 },
+  { id: 'complete_history', label: 'Complete History', icon: BookOpen },
+  { id: 'real_exams', label: 'Real Exam Results', icon: Award },
+  { id: 'courses', label: 'By Course', icon: BookOpen },
+  { id: 'topics', label: 'By Topic', icon: Target },
+  { id: 'cognitive', label: 'Cognitive', icon: Brain },
+  { id: 'trends', label: 'Trends', icon: TrendingUp },
+  { id: 'study', label: 'Study Time', icon: Activity },
+  { id: 'insights', label: 'Insights', icon: AlertCircle },
+];
+
 const PerformancePage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -389,7 +403,22 @@ const PerformancePage = () => {
   const [trendsData, setTrendsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study'>(initialTab);
+  const [activeTab, setActiveTab] = useState<PerformanceTabId>(initialTab);
+  const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  // WAI-ARIA tabs keyboard model: arrows move (and activate) the next/previous
+  // tab, Home/End jump to the first/last one.
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = PERFORMANCE_TABS.length - 1;
+    let next: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = index === last ? 0 : index + 1;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = index === 0 ? last : index - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    if (next === null) return;
+    event.preventDefault();
+    setActiveTab(PERFORMANCE_TABS[next].id);
+    tabRefs.current[next]?.focus();
+  };
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
@@ -610,34 +639,43 @@ const PerformancePage = () => {
           {/* flex-wrap keeps all 7 tabs reachable on narrow viewports —
             without it the Insights tab fell into an invisible horizontal
             scroll area of the tab strip. */}
-        <div className="flex flex-wrap border-b">
-            {[
-              { id: 'overview', label: 'Overview', icon: BarChart3 },
-              { id: 'complete_history', label: 'Complete History', icon: BookOpen },
-              { id: 'real_exams', label: 'Real Exam Results', icon: Award },
-              { id: 'courses', label: 'By Course', icon: BookOpen },
-              { id: 'topics', label: 'By Topic', icon: Target },
-              { id: 'cognitive', label: 'Cognitive', icon: Brain },
-              { id: 'trends', label: 'Trends', icon: TrendingUp },
-              { id: 'study', label: 'Study Time', icon: Activity },
-              { id: 'insights', label: 'Insights', icon: AlertCircle },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'text-primary border-b-2 border-primary'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
-              </button>
-            ))}
+        <div className="flex flex-wrap border-b" role="tablist" aria-label="Performance sections">
+            {PERFORMANCE_TABS.map((tab, index) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`performance-tab-${tab.id}`}
+                  aria-selected={selected}
+                  aria-controls={selected ? `performance-panel-${tab.id}` : undefined}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+                    selected
+                      ? 'text-primary border-b-2 border-primary'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="p-6">
+          <div
+            className="p-6"
+            role="tabpanel"
+            id={`performance-panel-${activeTab}`}
+            aria-labelledby={`performance-tab-${activeTab}`}
+            tabIndex={0}
+          >
             {/* Overview Tab */}
             {activeTab === 'overview' && (
               !data || overviewStats.total_attempts === 0 ? (
@@ -1026,7 +1064,7 @@ const PerformancePage = () => {
                     {trendsData.weekly_trends && trendsData.weekly_trends.length > 0 && (
                       <div className="bg-gray-50 rounded-xl p-6">
                         <h3 className="text-lg font-semibold text-gray-900 mb-4">Weekly Activity</h3>
-                        <div className="grid grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                           {trendsData.weekly_trends.map((week: any, idx: number) => (
                             <div key={idx} className="text-center p-3 bg-white rounded-lg">
                               <div className="text-sm text-gray-600 mb-1">{week.week}</div>

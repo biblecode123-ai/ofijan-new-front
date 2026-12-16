@@ -3,6 +3,7 @@
 import { BookMarked, Layers, Printer, ShieldCheck, Sparkles, Target } from "lucide-react";
 import type { Blueprint } from "../../lib/apiTypes";
 import BlueprintOverviewTable from "./BlueprintOverviewTable";
+import { formatDepartmentName } from "@shared/lib/departmentName";
 
 export interface BlueprintDepartmentRef {
   id: number | string;
@@ -61,7 +62,7 @@ export default function DepartmentBlueprint({ department, blueprint, stats }: De
   return (
     <div className="space-y-4 print:space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-gray-900">{department.name} blueprint at a glance</h2>
+        <h2 className="text-xl font-bold text-gray-900">{formatDepartmentName(department.name)} blueprint at a glance</h2>
         <button
           type="button"
           onClick={() => window.print()}

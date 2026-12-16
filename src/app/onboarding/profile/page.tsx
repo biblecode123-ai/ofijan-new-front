@@ -10,6 +10,13 @@ import { departmentsStore, type DepartmentItem } from '@shared/hooks/useDepartme
 import { examCategoriesStore } from '@shared/hooks/useExamCategories';
 import { clearProfileSetup } from '@shared/lib/profileNudge';
 import Loader from '@shared/components/Loader';
+import { safeReturnPath } from '@shared/lib/authRedirect';
+
+/** Where to go when onboarding ends: the page the student came from, if safe. */
+function nextPath(): string {
+  if (typeof window === 'undefined') return '/';
+  return safeReturnPath(new URLSearchParams(window.location.search).get('redirect')) ?? '/';
+}
 
 type Category = { id: number; name: string };
 type Department = DepartmentItem;
@@ -43,7 +50,7 @@ export default function ProfileCompletionPage() {
 
     // Redirect if user already has profile details
     if (user?.department_id || user?.university_id) {
-      router.replace('/');
+      router.replace(nextPath());
       return;
     }
 
@@ -141,7 +148,7 @@ export default function ProfileCompletionPage() {
       await refreshUser();
 
       // Redirect to home
-      router.replace('/');
+      router.replace(nextPath());
     } catch (err: any) {
       setError(err?.message || 'Failed to save profile. Please try again.');
     } finally {
@@ -332,7 +339,7 @@ export default function ProfileCompletionPage() {
           <p className="text-center text-xs text-ink-soft mt-6">
             <button
               type="button"
-              onClick={() => router.replace('/')}
+              onClick={() => router.replace(nextPath())}
               className="text-primary hover:underline font-medium"
             >
               Skip for now

@@ -41,16 +41,16 @@ export default async function PublicExamPage({ params }: ExamPageProps) {
   // Only a definite 404 from the backend; an outage still renders the player.
   if (found.status === 'missing') notFound();
 
-  let fallback: React.ReactNode = <Loader />;
+  let summary: React.ReactNode = null;
   if (found.status === 'ok') {
     const index = await getExitExamIndex();
     const department = found.exam.departmentId ? findById(index, found.exam.departmentId) : undefined;
-    fallback = <ExamSummary exam={found.exam} department={department} />;
+    summary = <ExamSummary exam={found.exam} department={department} />;
   }
 
   return (
-    <Suspense fallback={fallback}>
-      <ExamContent id={id} />
+    <Suspense fallback={summary ?? <Loader />}>
+      <ExamContent id={id} summary={summary} />
     </Suspense>
   );
 }
