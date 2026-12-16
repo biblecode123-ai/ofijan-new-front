@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import { cache } from "react";
+import { permanentRedirect } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 import { departmentSeoData } from "@shared/lib/departmentSeo";
 import { EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { buildPageMetadata } from "@shared/lib/seo";
+import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, findById } from "@shared/lib/exitExamDepartments";
+import { getDepartmentExamsServer } from "@shared/lib/exitExamServer";
+import type { HomeExam } from "@apps/home/lib/homeTypes";
 
-type Params = { params: Promise<{ id: string }> };
+type Params = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 /** Department + its exams from the cached homepage data (no extra backend calls). */
 const getDepartment = cache(async (id: string) => {
@@ -17,14 +24,37 @@ const getDepartment = cache(async (id: string) => {
     if (!department) return null;
     const catId = Number(department.exam_category_id ?? department.category_id);
     const categoryName = EXAM_CATEGORY_NAMES[catId] ?? null;
-    const exams = data.exams.filter((e) => String(e.department_id ?? "") === String(id));
-    return { department, categoryName, exams };
+    // Exit exam departments now live at /exams/exit-exam/{slug}.
+    const exitExamPath =
+      catId === EXIT_EXAM_CATEGORY_ID ? findById(buildExitExamDepartmentIndex(data.departments), id)?.path ?? null : null;
+    // The homepage bundle only carries the first page of exams, so most
+    // departments had none; fetch this department's own list on the server.
+    const serverExams = await getDepartmentExamsServer(String(id));
+    const exams: HomeExam[] =
+      serverExams.length > 0
+        ? serverExams.map((e) => ({
+            id: e.id,
+            exam_title: e.title,
+            category: categoryName ?? "",
+            totalQuestions: e.questions ?? undefined,
+          }))
+        : data.exams.filter((e) => String(e.department_id ?? "") === String(id));
+    return { department, categoryName, exams, exitExamPath };
   } catch {
     return null;
   }
 });
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+function withQuery(path: string, query: Record<string, string | string[] | undefined>): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    for (const v of Array.isArray(value) ? value : value == null ? [] : [value]) qs.append(key, v);
+  }
+  const str = qs.toString();
+  return str ? `${path}?${str}` : path;
+}
+
+export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
   const { id } = await params;
   const found = await getDepartment(id);
   const path = `/exams/department/${id}`;
@@ -38,6 +68,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const { department, categoryName } = found;
+  // Redirect here too: metadata resolves before the page shell for crawlers
+  // that need it in <head>, so they get a real 308 instead of a meta refresh.
+  if (found.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
   const label = categoryName ? `${department.name} ${categoryName}` : department.name;
   const curated = departmentSeoData[department.name.toLowerCase()];
   return buildPageMetadata({
@@ -50,9 +83,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
-export default async function Page({ params }: Params) {
+export default async function Page({ params, searchParams }: Params) {
   const { id } = await params;
   const found = await getDepartment(id);
+  if (found?.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
   return (
     <>
       <DepartmentExamsPage id={id} />

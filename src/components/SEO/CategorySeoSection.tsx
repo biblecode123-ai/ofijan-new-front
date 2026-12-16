@@ -3,6 +3,7 @@ import { ChevronRight, BookOpenCheck, Building2 } from "lucide-react";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 import { categoryPath, type CategorySeo } from "@shared/lib/categorySeo";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
+import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, groupByField } from "@shared/lib/exitExamDepartments";
 import JsonLd from "./JsonLd";
 
 const MAX_DEPARTMENTS = 60;
@@ -29,11 +30,24 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
   const ids = new Set(seo.categoryIds.map(String));
   const path = categoryPath(seo);
 
+  const isExitExam = ids.has(String(EXIT_EXAM_CATEGORY_ID));
   let departments: LinkItem[] = [];
+  let groups: { field: string; items: LinkItem[] }[] = [];
   let exams: LinkItem[] = [];
   try {
     const data = await getHomepageDataServer();
-    departments = data.departments
+    if (isExitExam) {
+      // Every exit exam department, at its readable /exams/exit-exam/{slug}
+      // URL, grouped by field so students (and crawlers) find theirs fast.
+      const index = buildExitExamDepartmentIndex(data.departments).filter((d) => d.examsCount > 0);
+      const toLink = (d: (typeof index)[number]): LinkItem => ({
+        name: d.name,
+        path: d.path,
+        meta: `${d.examsCount} exam${d.examsCount === 1 ? "" : "s"}`,
+      });
+      groups = groupByField(index).map((g) => ({ field: g.field, items: g.departments.map(toLink) }));
+      departments = index.map(toLink);
+    } else departments = data.departments
       .filter((d) => {
         const cat = d.exam_category_id ?? d.category_id;
         return cat != null && ids.has(String(cat)) && d.exams_count > 0 && d.name;
@@ -134,6 +148,26 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
               )}
               {departments.length > 0 ? `${seo.name} departments` : `${seo.name} exams`}
             </h2>
+            {groups.length > 0 ? (
+              groups.map((group) => (
+                <div key={group.field} className="mt-6">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-soft">{group.field}</h3>
+                  <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.items.map((item) => (
+                      <li key={item.path}>
+                        <Link
+                          href={item.path}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm transition-colors hover:border-primary/40 hover:bg-mist"
+                        >
+                          <span className="font-medium text-ink">{item.name} exit exam</span>
+                          {item.meta && <span className="shrink-0 text-xs text-ink-soft">{item.meta}</span>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            ) : (
             <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {listed.map((item) => (
                 <li key={item.path}>
@@ -147,6 +181,7 @@ export default async function CategorySeoSection({ seo }: { seo: CategorySeo }) 
                 </li>
               ))}
             </ul>
+            )}
           </div>
         )}
       </div>

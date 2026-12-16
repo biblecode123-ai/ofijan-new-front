@@ -52,6 +52,13 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
     { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
+    // Old-site exam player URLs that Google still lists (e.g. /ofijan_exam_plate/testmode/151).
+    { source: "/ofijan_exam_plate/:mode/:id", destination: "/exam/:id", permanent: true },
+
+    // Short exit exam and NGAT URLs people type or share.
+    { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/exit-exam/:slug", destination: "/exams/exit-exam/:slug", permanent: true },
+    { source: "/exams/ngat", destination: "/exams/gat", permanent: true },
   ],
   rewrites: async () => [
     { source: '/manifest.json', destination: '/manifest.webmanifest' },

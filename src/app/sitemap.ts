@@ -1,6 +1,9 @@
 import type { MetadataRoute } from 'next';
 import { BACKEND_URL } from '@shared/lib/config';
 import { SITE_URL } from '@shared/lib/seo';
+import { getHomepageDataServer } from '@shared/lib/serverApi';
+import { isFocusCategoryId } from '@shared/lib/examCategories';
+import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -11,17 +14,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Only public, indexable pages. Login/registration, per-user pages
   // (history, performance, custom practice) and pages that redirect
   // (/exams/coc, /exams/grade-8, /exams/grade-6) are left out: listing them
-  // wastes crawl budget and shows up as errors in Search Console.
+  // wastes crawl budget and shows up as errors in Search Console. Ofijan is
+  // now only for the exit exam and NGAT, so the other category pages (Grade
+  // 12, job exam, freshman) are noindexed and left out too.
   const staticPaths = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
     { path: '/exams', priority: 0.9, changeFrequency: 'daily' as const },
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-12', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-12-natural', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/grade-12-social', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/job-exam', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/exams/freshman-exam', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
@@ -67,26 +67,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   try {
-    // 1. Fetch departments
-    const deptData = await safeFetch(`${BACKEND_URL}/api/dept-list`);
-    const departments = Array.isArray(deptData) ? deptData : (deptData?.data || []);
-    if (Array.isArray(departments)) {
-      for (const dept of departments) {
-        if (dept?.id) {
-          sitemapEntries.push({
-            url: `${baseUrl}/exams/department/${dept.id}`,
-            lastModified: now,
-            changeFrequency: 'weekly',
-            priority: 0.8,
-          });
-          sitemapEntries.push({
-            url: `${baseUrl}/blueprint/department/${dept.id}`,
-            lastModified: now,
-            changeFrequency: 'weekly',
-            priority: 0.7,
-          });
-        }
+    // 1. Departments of the focus categories (exit exam and NGAT) from the
+    // cached homepage data, which carries each department's category. Exit
+    // exam departments are listed at their readable /exams/exit-exam/{slug}
+    // URL; their old numeric URLs redirect there.
+    try {
+      const { departments } = await getHomepageDataServer();
+      const exitIndex = buildExitExamDepartmentIndex(departments);
+      for (const dept of exitIndex) {
+        if (dept.examsCount <= 0) continue;
+        sitemapEntries.push({ url: `${baseUrl}${dept.path}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+        sitemapEntries.push({ url: `${baseUrl}/blueprint/department/${dept.id}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 });
       }
+      for (const dept of departments) {
+        const cat = Number(dept.exam_category_id ?? dept.category_id);
+        if (!dept?.id || cat === EXIT_EXAM_CATEGORY_ID || !isFocusCategoryId(cat) || !(dept.exams_count > 0)) continue;
+        sitemapEntries.push({ url: `${baseUrl}/exams/department/${dept.id}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+      }
+    } catch {
+      // Departments are skipped if the backend is unreachable.
     }
 
     // 2. Fetch public exams (paginate to get all exams)
@@ -97,6 +96,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
       if (Array.isArray(exams) && exams.length > 0) {
         for (const exam of exams) {
+          // Leave out exams of categories Ofijan no longer offers, when the
+          // API says which category an exam is in.
+          const cat = exam?.exam_category_id ?? exam?.category_id;
+          if (cat != null && cat !== '' && !isFocusCategoryId(Number(cat))) continue;
           if (exam?.id) {
             sitemapEntries.push({
               url: `${baseUrl}/exam/${exam.id}`,

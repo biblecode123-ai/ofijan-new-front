@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
-import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_LIST, isFocusCategoryId } from "@shared/lib/examCategories";
+import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 import { useAuth } from "@shared/contexts/AuthContext";
 import HomeQuizSection from "./HomeQuizSection";
@@ -57,6 +58,8 @@ export default function HomeDepartmentsGrid({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null);
+  // Exit exam departments link straight to their readable /exams/exit-exam/{slug} page.
+  const exitExamPaths = useMemo(() => exitExamHrefMap(departments), [departments]);
 
   // Tabs come from the runtime /exam-categories API (new backend categories
   // appear without a code change), falling back to the bundled list. Only
@@ -68,7 +71,13 @@ export default function HomeDepartmentsGrid({
   // departments (0 exams) would be dead links, so they never render.
   const ranked = useMemo(() => {
     const userDeptId = user?.department_id;
-    let filteredDepts = [...departments].filter((dept) => dept.exams_count > 0);
+    // Ofijan is only for the exit exam and NGAT: hide departments of other
+    // categories (ones with no category recorded stay, to be safe).
+    let filteredDepts = [...departments].filter((dept) => {
+      if (!(dept.exams_count > 0)) return false;
+      const cat = dept.exam_category_id ?? dept.category_id;
+      return cat == null || cat === "" || isFocusCategoryId(Number(cat));
+    });
 
     // If user is logged in, show only their department
     if (userDeptId) {
@@ -254,7 +263,7 @@ export default function HomeDepartmentsGrid({
               return (
                 <Link
                   key={String(dept.id)}
-                  href={`/exams/department/${dept.id}`}
+                  href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
                   className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />

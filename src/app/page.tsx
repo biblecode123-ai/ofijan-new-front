@@ -5,9 +5,9 @@ import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+  title: "Ofijan: Ethiopian Exit Exam and NGAT Practice",
   description:
-    "Practise Ethiopian university exit exams, GAT, Grade 12 national exams and job exams with real past questions, answers, explanations and timed mock tests on Ofijan.",
+    "Practise Ethiopian university exit exam questions by department and NGAT questions, with past and model exams, answers, explanations and timed mock tests on Ofijan.",
   path: "/",
   absoluteTitle: true,
 });

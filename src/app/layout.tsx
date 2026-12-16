@@ -25,7 +25,7 @@ const hankenGrotesk = Hanken_Grotesk({
 
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
-  "Practise Ethiopian exit exams, GAT, Grade 12 national exams, job exams and more with past and model questions, answers, explanations and timed mock tests.";
+  "Practise the Ethiopian university exit exam by department and NGAT (Graduate Admission Test) with past and model questions, answers, explanations and timed mock tests.";
 
 // Site-wide defaults only. Canonical URLs are set per page (see
 // @shared/lib/seo) — a canonical here would be inherited by every page that
@@ -33,7 +33,7 @@ const SITE_DESCRIPTION =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    default: "Ofijan: Ethiopian Exit Exam and NGAT Practice",
     template: "%s | Ofijan",
   },
   description: SITE_DESCRIPTION,
@@ -45,13 +45,13 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: "Ofijan",
-    title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    title: "Ofijan: Ethiopian Exit Exam and NGAT Practice",
     description: SITE_DESCRIPTION,
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan: Ethiopian Exit Exam, GAT and Grade 12 Practice",
+    title: "Ofijan: Ethiopian Exit Exam and NGAT Practice",
     description: SITE_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },
@@ -119,7 +119,7 @@ export default function RootLayout({
           url: `${siteUrl}/images/olml.png`,
         },
         description:
-          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the university exit exam, GAT, Grade 12 national exam, job exams and more.",
+          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the national university exit exam, by department, and the NGAT (National Graduate Admission Test).",
         areaServed: { "@type": "Country", name: "Ethiopia" },
         sameAs: SOCIAL_PROFILES,
         contactPoint: {
