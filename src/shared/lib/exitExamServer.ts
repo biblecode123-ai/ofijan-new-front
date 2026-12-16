@@ -82,3 +82,64 @@ export const getDepartmentExamsServer = cache(async (id: string): Promise<Server
   }
   return [];
 });
+
+export interface PublicExamSummary {
+  id: string;
+  title: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  year: string | null;
+  questions: number | null;
+  durationMinutes: number | null;
+}
+
+export type PublicExamLookup =
+  | { status: "ok"; exam: PublicExamSummary }
+  /** The backend answered 404: the exam does not exist. */
+  | { status: "missing" }
+  /** The backend could not be reached or answered with an error. */
+  | { status: "error" };
+
+/**
+ * One exam's public details for /exam/[id], from the same public endpoint the
+ * page's metadata already used (GET /v1/exams/{id}); no new backend API.
+ * "missing" only when the backend says 404, so a backend outage never turns
+ * real exam pages into 404s.
+ */
+export const getPublicExamServer = cache(async (id: string): Promise<PublicExamLookup> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/exams/${encodeURIComponent(id)}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+    if (res.status === 404) return { status: "missing" };
+    if (!res.ok) return { status: "error" };
+    const json = (await res.json()) as Record<string, unknown>;
+    const raw = (json?.data ?? json?.exam ?? json) as Record<string, unknown>;
+    const base = toServerExam(raw);
+    if (!base) return { status: "error" };
+    const dept = (raw.department ?? null) as Record<string, unknown> | null;
+    const deptName = typeof dept?.name === "string" ? dept.name.trim() : "";
+    const deptId = dept?.id ?? raw.department_id ?? null;
+    const duration = Number(raw.duration ?? raw.duration_minutes ?? raw.time_limit ?? NaN);
+    return {
+      status: "ok",
+      exam: {
+        id: base.id,
+        title: base.title,
+        departmentId: deptId == null ? null : String(deptId),
+        departmentName: deptName || null,
+        year: base.year,
+        questions: base.questions,
+        durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : null,
+      },
+    };
+  } catch {
+    return { status: "error" };
+  } finally {
+    clearTimeout(timeout);
+  }
+});

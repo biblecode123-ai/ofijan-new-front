@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isAdFreeRoute, isPremiumUser, readStoredUser } from "./adPolicy.ts";
+import { autoPopupTaken, claimAutoPopup } from "./popupBudget.ts";
+
+test("exam-taking, sign-in and student routes are ad-free", () => {
+  for (const p of [
+    "/exam/12",
+    "/exam/12/select-mode",
+    "/exam/12/results",
+    "/real-exam",
+    "/attempts/9",
+    "/practice/custom",
+    "/student",
+    "/student/premium",
+    "/login",
+    "/register",
+    "/onboarding/profile",
+    "/quizzes/4",
+    "/quizzes/4/result",
+  ]) {
+    assert.equal(isAdFreeRoute(p), true, p);
+  }
+});
+
+test("browsing pages can show ads", () => {
+  for (const p of ["/", "/exams", "/exams/gat", "/exams/exit-exam/accounting", "/pricing", "/quizzes", "/quizzes/history", "/examples", "/blog/x"]) {
+    assert.equal(isAdFreeRoute(p), false, p);
+  }
+  assert.equal(isAdFreeRoute(null), false);
+  assert.equal(isAdFreeRoute(""), false);
+});
+
+test("Premium is read from the flags or a future expiry date", () => {
+  const now = Date.parse("2026-12-16T00:00:00Z");
+  assert.equal(isPremiumUser({ is_premium: true }, now), true);
+  assert.equal(isPremiumUser({ isPremium: true }, now), true);
+  assert.equal(isPremiumUser({ premium_expires_at: "2027-01-01T00:00:00Z" }, now), true);
+  assert.equal(isPremiumUser({ premium_expires_at: "2026-01-01T00:00:00Z" }, now), false);
+  assert.equal(isPremiumUser({ premium_expires_at: "not a date" }, now), false);
+  assert.equal(isPremiumUser({ is_premium: false }, now), false);
+  assert.equal(isPremiumUser(null, now), false);
+});
+
+test("stored user is read safely", () => {
+  assert.deepEqual(readStoredUser({ getItem: () => '{"is_premium":true}' }), { is_premium: true });
+  assert.equal(readStoredUser({ getItem: () => "{bad" }), null);
+  assert.equal(readStoredUser({ getItem: () => null }), null);
+  assert.equal(readStoredUser(null), null);
+});
+
+test("only one auto popup per session", () => {
+  const data = new Map<string, string>();
+  const s = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  assert.equal(autoPopupTaken("ad", s), false);
+  assert.equal(claimAutoPopup("ad", s), true);
+  assert.equal(claimAutoPopup("ad", s), true);
+  assert.equal(claimAutoPopup("reviews", s), false);
+  assert.equal(autoPopupTaken("reviews", s), true);
+});

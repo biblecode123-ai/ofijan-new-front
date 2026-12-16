@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense } from "react";
+
 import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -33,7 +35,7 @@ interface PracticeSessionData {
   questions: PracticeQuestion[];
 }
 
-export default function CustomPracticePage() {
+function CustomPracticePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const sessionId = searchParams.get('session');
@@ -384,5 +386,15 @@ export default function CustomPracticePage() {
         </div>
       </div>
     </StudentLayout>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary of its own now that the root
+// loading screen is gone (it was the only boundary before).
+export default function CustomPracticePage() {
+  return (
+    <Suspense fallback={null}>
+      <CustomPracticePageContent />
+    </Suspense>
   );
 }

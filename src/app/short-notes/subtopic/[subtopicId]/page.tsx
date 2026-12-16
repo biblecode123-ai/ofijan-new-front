@@ -1,9 +1,11 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { useParams, useSearchParams } from "next/navigation";
 import ShortNoteReader from "@features/short-notes/components/ShortNoteReader";
 
-export default function SubtopicNotePage() {
+function SubtopicNotePageContent() {
   const params = useParams<{ subtopicId: string }>();
   const searchParams = useSearchParams();
 
@@ -21,5 +23,15 @@ export default function SubtopicNotePage() {
       initialChapterId={chapterId}
       initialTopicId={topicId}
     />
+  );
+}
+
+// useSearchParams() needs a Suspense boundary of its own now that the root
+// loading screen is gone (it was the only boundary before).
+export default function SubtopicNotePage() {
+  return (
+    <Suspense fallback={null}>
+      <SubtopicNotePageContent />
+    </Suspense>
   );
 }

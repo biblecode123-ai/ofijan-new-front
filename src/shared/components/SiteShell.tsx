@@ -16,6 +16,8 @@ import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 import { shouldShowProfileSetup } from "../lib/profileNudge";
 import { shellProvidesChrome } from "../lib/shellChrome";
 import { useNewExamNotifier } from "../hooks/useNewExamNotifier";
+import { useAdFree } from "../hooks/useAdFree";
+import AdSenseLoader from "./AdSenseLoader";
 import { Toaster } from "sonner";
 
 const AdPopup = dynamic(() => import("./AdPopup"), { ssr: false, loading: () => null });
@@ -44,6 +46,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const { ineligible: premiumIneligible } = usePremiumAvailability();
 
   useNewExamNotifier();
+
+  // Premium members, and everyone on exam, sign-in, payment and student
+  // pages, get no ads and no auto-opening popups.
+  const adFree = useAdFree();
 
   const isStudentRoute = !shellProvidesChrome(pathname);
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
@@ -78,15 +84,19 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {showMarketingChrome && <ProfileSetupBanner />}
       {isLoggedIn && <PasswordNudgeBanner />}
       {isLoggedIn && <RealExamPopup />}
-      {showMarketingChrome && <AdBanner position="top" />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
         <div className="grow">{children}</div>
+        {/* The site's own banner sits after the page content, above the
+            footer: when it loads it no longer pushes the page down (it was
+            the main cause of layout shift on exam pages). */}
+        {showMarketingChrome && !adFree && <AdBanner position="top" />}
         {showMarketingChrome && <Footer />}
       </div>
-      {showMarketingChrome && <AdPopup />}
-      {showMarketingChrome && <AdFooterBar />}
-      {isLoggedIn && !isStudentRoute && <FloatingOpportunity />}
-      {showPopup && !premiumIneligible && <PaymentPlanPopup onClose={dismissPopup} />}
+      <AdSenseLoader />
+      {showMarketingChrome && !adFree && <AdPopup />}
+      {showMarketingChrome && !adFree && <AdFooterBar />}
+      {isLoggedIn && !isStudentRoute && !adFree && <FloatingOpportunity />}
+      {showPopup && !premiumIneligible && !adFree && <PaymentPlanPopup onClose={dismissPopup} />}
       <TestimonialPopup />
     </>
   );
