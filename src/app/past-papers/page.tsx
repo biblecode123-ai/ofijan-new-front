@@ -1,13 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Crown } from 'lucide-react';
 import StructuredData, { getBreadcrumbSchema } from '@/components/SEO/StructuredData';
 import { SITE_URL, departmentPath, fetchPastPaperDepartments } from '@apps/past-papers/api';
 
 export const revalidate = 3600;
 
+/**
+ * The page is hidden (404, not indexed) until the backend serves past papers,
+ * so it never shows "0 questions for 0 departments". It comes back by itself
+ * within the hour once the past-papers API returns departments.
+ */
+function hasPastPapers(depts: { questions: number }[]): boolean {
+  return depts.some((d) => d.questions > 0);
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const depts = (await fetchPastPaperDepartments()) ?? [];
+  if (!hasPastPapers(depts)) return { title: 'Past papers', robots: { index: false, follow: true } };
   const total = depts.reduce((s, d) => s + d.questions, 0);
   const description = `${total ? total.toLocaleString('en-US') + ' ' : ''}Ethiopian exit exam mock questions for ${depts.length || 'every'} departments (2016–2018 E.C.), from the Ministry of Education online exam. Free sample questions for every paper.`;
   return {
@@ -20,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PastPapersIndex() {
   const depts = (await fetchPastPaperDepartments()) ?? [];
+  if (!hasPastPapers(depts)) notFound();
   const total = depts.reduce((s, d) => s + d.questions, 0);
   const free = depts.reduce((s, d) => s + d.free_questions, 0);
 
