@@ -227,6 +227,17 @@ function Navbar({ userRole }: NavbarProps) {
                   <div className="flex items-center gap-3 relative" ref={userMenuRef}>
                   <div 
                     className={`flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105 relative ${isUserPage ? 'text-white' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-haspopup="menu"
+                    aria-expanded={showUserMenu}
+                    aria-label="Open account menu"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setShowUserMenu((open) => !open);
+                      }
+                    }}
                     onClick={() => setShowUserMenu(!showUserMenu)}
                   >
                     {user?.avatar ? (
