@@ -1,0 +1,253 @@
+/**
+ * Pure helpers for the public universities directory (/student/universities).
+ *
+ * The server page renders the directory from these so the university names,
+ * links and FAQ are in the first HTML that search engines read. Everything
+ * here is derived from the backend's /v1/universities records; nothing is
+ * invented, and fields the backend leaves empty stay empty.
+ */
+
+export const UNIVERSITIES_PATH = "/student/universities";
+
+/** A profile shorter than this is too thin to ask search engines to index. */
+export const MIN_INDEXABLE_DESCRIPTION = 80;
+
+export type Generation = 1 | 2 | 3 | 4;
+
+export interface DirectoryUniversity {
+  id: string;
+  name: string;
+  slug: string;
+  path: string;
+  type: "public" | "private";
+  generation: Generation | null;
+  city: string;
+  region: string;
+  description: string;
+  campuses: number;
+  reviews: number;
+  averageRating: number | null;
+  website: string;
+  logo: string;
+  updatedAt: string | null;
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim();
+}
+
+function count(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/** "Bahir Dar University" -> "bahir-dar-university". */
+export function slugifyUniversityName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/['’.]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function universityPath(slugOrId: string): string {
+  return `${UNIVERSITIES_PATH}/${encodeURIComponent(slugOrId)}`;
+}
+
+function toGeneration(value: unknown): Generation | null {
+  const n = Number(String(value ?? "").replace(/[^0-9]/g, ""));
+  return n === 1 || n === 2 || n === 3 || n === 4 ? n : null;
+}
+
+/** Normalise one backend record. Returns null for records without an id or name. */
+export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = text(r.id);
+  const name = text(r.name_en) || text(r.name) || text(r.name_am);
+  if (!id || !name) return null;
+  if (r.is_published === false) return null;
+
+  const slug = text(r.slug) || slugifyUniversityName(name) || id;
+  const type = text(r.institution_type).toLowerCase() === "private" ? "private" : "public";
+  const rating = Number(r.average_rating ?? r.reviews_avg_rating);
+  const reviews = count(r.total_reviews ?? r.reviews_count);
+
+  return {
+    id,
+    name,
+    slug,
+    path: universityPath(slug),
+    type,
+    generation: type === "public" ? toGeneration(r.generation) : null,
+    city: text(r.city),
+    region: text(r.region),
+    description: text(r.description),
+    campuses: count(r.campuses_count ?? (Array.isArray(r.campuses) ? r.campuses.length : 0)),
+    reviews,
+    averageRating: reviews > 0 && Number.isFinite(rating) && rating > 0 ? Math.round(rating * 10) / 10 : null,
+    website: text(r.official_website ?? r.website),
+    logo: text(r.logo),
+    updatedAt: text(r.updated_at) || null,
+  };
+}
+
+/** Pull the record array out of the API's paginated or plain response. */
+export function extractUniversityRecords(json: unknown): unknown[] {
+  if (Array.isArray(json)) return json;
+  if (!json || typeof json !== "object") return [];
+  const obj = json as { data?: unknown; universities?: unknown };
+  if (Array.isArray(obj.data)) return obj.data;
+  const nested = obj.data as { data?: unknown } | null | undefined;
+  if (nested && typeof nested === "object" && Array.isArray(nested.data)) return nested.data;
+  if (Array.isArray(obj.universities)) return obj.universities;
+  return [];
+}
+
+export function buildDirectory(json: unknown): DirectoryUniversity[] {
+  const seen = new Set<string>();
+  const list: DirectoryUniversity[] = [];
+  for (const raw of extractUniversityRecords(json)) {
+    const uni = toDirectoryUniversity(raw);
+    if (!uni || seen.has(uni.slug)) continue;
+    seen.add(uni.slug);
+    list.push(uni);
+  }
+  return list.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export interface DirectoryGroup {
+  id: string;
+  title: string;
+  universities: DirectoryUniversity[];
+}
+
+const GENERATION_LABEL: Record<Generation, string> = {
+  1: "First",
+  2: "Second",
+  3: "Third",
+  4: "Fourth",
+};
+
+export function generationLabel(generation: Generation): string {
+  return `${GENERATION_LABEL[generation]} generation`;
+}
+
+/**
+ * Public universities by the generation recorded for them, then public ones
+ * with no generation, then private universities and colleges. Empty groups
+ * are left out.
+ */
+export function groupDirectory(list: DirectoryUniversity[]): DirectoryGroup[] {
+  const groups: DirectoryGroup[] = [];
+  for (const g of [1, 2, 3, 4] as Generation[]) {
+    groups.push({
+      id: `generation-${g}`,
+      title: `${generationLabel(g)} public universities`,
+      universities: list.filter((u) => u.type === "public" && u.generation === g),
+    });
+  }
+  groups.push({
+    id: "public-other",
+    title: "Other public universities",
+    universities: list.filter((u) => u.type === "public" && u.generation === null),
+  });
+  groups.push({
+    id: "private",
+    title: "Private universities and colleges",
+    universities: list.filter((u) => u.type === "private"),
+  });
+  return groups.filter((g) => g.universities.length > 0);
+}
+
+export interface DirectoryStats {
+  total: number;
+  public: number;
+  private: number;
+  withReviews: number;
+}
+
+export function directoryStats(list: DirectoryUniversity[]): DirectoryStats {
+  return {
+    total: list.length,
+    public: list.filter((u) => u.type === "public").length,
+    private: list.filter((u) => u.type === "private").length,
+    withReviews: list.filter((u) => u.reviews > 0).length,
+  };
+}
+
+/** Only profiles with a real description are offered to search engines. */
+export function isIndexableProfile(uni: Pick<DirectoryUniversity, "description">): boolean {
+  return uni.description.length >= MIN_INDEXABLE_DESCRIPTION;
+}
+
+export function latestUpdate(list: DirectoryUniversity[]): Date | null {
+  let latest = 0;
+  for (const u of list) {
+    const t = u.updatedAt ? Date.parse(u.updatedAt) : NaN;
+    if (Number.isFinite(t) && t > latest) latest = t;
+  }
+  return latest > 0 ? new Date(latest) : null;
+}
+
+export interface DirectoryFaq {
+  question: string;
+  answer: string;
+}
+
+/** Visible FAQ text; the FAQPage structured data uses exactly these strings. */
+export function directoryFaqs(stats: DirectoryStats, firstGeneration: string[]): DirectoryFaq[] {
+  const faqs: DirectoryFaq[] = [];
+  if (stats.total > 0) {
+    faqs.push({
+      question: "How many universities are listed on Ofijan?",
+      answer: `Ofijan lists ${stats.total} Ethiopian higher education institutions: ${stats.public} public universities and ${stats.private} private universities and colleges. Each one has its own page with its campuses and reviews from students.`,
+    });
+  }
+  faqs.push({
+    question: "What does first, second, third or fourth generation university mean?",
+    answer:
+      "Ethiopia opened its public universities in several waves, and each university is often called by the wave it belongs to. First generation universities are the oldest" +
+      (firstGeneration.length > 0 ? `, such as ${firstGeneration.slice(0, 4).join(", ")}` : "") +
+      ". Later generations were opened afterwards. Ofijan shows the generation recorded for each public university.",
+  });
+  faqs.push({
+    question: "Is the exit exam different at each university?",
+    answer:
+      "No. The University Exit Exam is a national exam set by the Ministry of Education for each department, so students in the same department prepare for the same exam whichever university they attend. Ofijan's exit exam practice is organised by department for that reason.",
+  });
+  faqs.push({
+    question: "Can I review my university on Ofijan?",
+    answer:
+      "Yes. Signed-in students can rate their university and write a review on its page. Reviews are students' own opinions, not official information from the university.",
+  });
+  faqs.push({
+    question: "Does Ofijan publish exit exam results for each university?",
+    answer:
+      "No. Ofijan does not publish pass rates or rankings for universities. Exit exam results come from the Ministry of Education and from each university.",
+  });
+  return faqs;
+}
+
+/**
+ * The small record the interactive directory needs, in the backend's own
+ * field names so the browser-side normaliser reads it like an API record.
+ */
+export function toExplorerRecord(uni: DirectoryUniversity) {
+  return {
+    id: uni.id,
+    name_en: uni.name,
+    slug: uni.slug,
+    institution_type: uni.type === "private" ? "Private" : "Public",
+    generation: uni.generation == null ? null : String(uni.generation),
+    city: uni.city || null,
+    region: uni.region || null,
+    logo: uni.logo || null,
+    campuses_count: uni.campuses,
+    total_reviews: uni.reviews,
+    average_rating: uni.averageRating,
+  };
+}
+
+export type ExplorerRecord = ReturnType<typeof toExplorerRecord>;
