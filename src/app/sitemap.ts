@@ -79,7 +79,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           });
           sitemapEntries.push({
             url: `${baseUrl}/blueprint/department/${dept.id}`,
-            lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.7,
           });
@@ -98,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           if (exam?.id) {
             sitemapEntries.push({
               url: `${baseUrl}/exam/${exam.id}`,
-              lastModified: exam.updated_at ? new Date(exam.updated_at) : now,
+              ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
               changeFrequency: 'weekly',
               priority: 0.7,
             });
@@ -121,7 +120,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (identifier) {
           sitemapEntries.push({
             url: `${baseUrl}/blog/${identifier}`,
-            lastModified: post.updated_at ? new Date(post.updated_at) : now,
+            ...(post.updated_at ? { lastModified: new Date(post.updated_at) } : {}),
             changeFrequency: 'monthly',
             priority: 0.7,
           });
