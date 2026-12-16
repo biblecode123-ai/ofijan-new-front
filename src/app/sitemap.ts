@@ -6,7 +6,6 @@ export const revalidate = 3600; // Revalidate sitemap hourly
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL;
-  const now = new Date();
 
   // Only public, indexable pages. Login/registration, per-user pages
   // (history, performance, custom practice) and pages that redirect
@@ -43,26 +42,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
     url: `${baseUrl}${item.path}`,
-    lastModified: now,
     changeFrequency: item.changeFrequency,
     priority: item.priority,
   }));
 
-  // Helper with 10-second timeout to safely fetch dynamic routes without slowing down build/SSR
+  // Bounded timeout prevents an unavailable API from blocking sitemap generation.
   const safeFetch = async (url: string) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
       const res = await fetch(url, {
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         next: { revalidate: 3600 },
       });
-      clearTimeout(timeoutId);
       if (!res.ok) return null;
       return await res.json();
     } catch {
       return null;
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
@@ -75,7 +74,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (dept?.id) {
           sitemapEntries.push({
             url: `${baseUrl}/exams/department/${dept.id}`,
-            lastModified: now,
             changeFrequency: 'weekly',
             priority: 0.8,
           });
@@ -92,7 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 2. Fetch public exams (paginate to get all exams)
     let examPage = 1;
     let hasMoreExams = true;
-    while (hasMoreExams && examPage <= 10) { // Limit to 10 pages to prevent timeout
+    while (hasMoreExams && examPage <= 100) { // Safety ceiling; follow API pagination metadata when available
       const examsData = await safeFetch(`${BACKEND_URL}/api/v1/allexams?page=${examPage}`);
       const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
       if (Array.isArray(exams) && exams.length > 0) {
@@ -106,7 +104,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             });
           }
         }
+        const lastPage = Number(examsData?.meta?.last_page ?? examsData?.last_page ?? 0);
         examPage++;
+        hasMoreExams = lastPage > 0 ? examPage <= lastPage : exams.length > 0;
       } else {
         hasMoreExams = false;
       }
@@ -132,5 +132,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // If dynamic fetching encounters any failure, continue with static entries
   }
 
-  return sitemapEntries;
+  // Avoid duplicate URLs if the API returns overlapping pages or duplicate records.
+  return Array.from(new Map(sitemapEntries.map((entry) => [entry.url, entry])).values());
 }
