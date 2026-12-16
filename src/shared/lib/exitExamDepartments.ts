@@ -191,9 +191,17 @@ export function groupByField(index: ExitExamDepartment[]): { field: DepartmentFi
 
 /* ─── Per-department copy ───────────────────────────────────────────────── */
 
+/**
+ * Ofijan's own study guidance: common core course areas of each degree, for
+ * revision planning. These lists are NOT taken from an official blueprint and
+ * carry no weights or question numbers, so pages must label them as Ofijan's
+ * guide and never present them as the official course list or distribution.
+ * Official blueprint data comes only from the backend blueprint records
+ * (see src/features/blueprint/publicBlueprint.ts).
+ */
 interface DepartmentProfile {
   match: RegExp;
-  /** Core course areas of the national curriculum, for revision planning. */
+  /** General study areas for the degree (Ofijan guidance, not an official list). */
   courses: string[];
 }
 
@@ -230,7 +238,7 @@ const PROFILES: DepartmentProfile[] = [
   { match: /^(applied )?mathematics$/i, courses: ["Calculus", "Linear algebra", "Real analysis", "Abstract algebra", "Differential equations", "Numerical analysis", "Probability and statistics", "Complex analysis"] },
 ];
 
-/** Core course areas for a department, or [] when no profile matches. */
+/** Ofijan's general study areas for a department (not official), or [] when no profile matches. */
 export function departmentCourses(name: string): string[] {
   const clean = cleanDepartmentName(name).replace(DEGREE_PREFIX, "").trim();
   return PROFILES.find((p) => p.match.test(clean))?.courses ?? [];
@@ -241,13 +249,23 @@ export interface Faq {
   answer: string;
 }
 
-/** FAQs for one department page; answers name the department so each page is distinct. */
-export function departmentFaqs(name: string, examsCount: number): Faq[] {
+/**
+ * FAQs for one department page; answers name the department so each page is
+ * distinct. `hasBlueprint` is true only when the department has a published
+ * blueprint record on Ofijan, so the answer never points to one that isn't there.
+ */
+export function departmentFaqs(name: string, examsCount: number, hasBlueprint = false): Faq[] {
   const courses = departmentCourses(name);
   const examCount =
     examsCount > 0
       ? `Ofijan has ${examsCount} ${name} exit exam practice set${examsCount === 1 ? "" : "s"}, grouped by year, including past and model exams.`
       : `Ofijan is adding ${name} exit exam practice sets; the list on this page updates as new exams are published.`;
+  const studyAreas = courses.length
+    ? ` Common core areas to revise include ${courses.slice(0, 5).join(", ").toLowerCase()}.`
+    : "";
+  const blueprint = hasBlueprint
+    ? ` The ${name} blueprint page on Ofijan lists the courses, chapters and topics the blueprint covers, with the question weights where the blueprint states them.`
+    : " Check your university and the Ministry of Education for the official blueprint, which sets the courses and their weights.";
 
   return [
     {
@@ -256,9 +274,7 @@ export function departmentFaqs(name: string, examsCount: number): Faq[] {
     },
     {
       question: `What does the ${name} exit exam cover?`,
-      answer: courses.length
-        ? `It tests the core courses of the ${name} degree, such as ${courses.slice(0, 5).join(", ").toLowerCase()}. The ${name} blueprint on Ofijan shows the official course list and how many questions each course carries.`
-        : `It tests the core courses of the ${name} degree. The ${name} blueprint on Ofijan shows the official course list and how many questions each course carries.`,
+      answer: `It tests the core courses of the ${name} degree.${studyAreas}${blueprint}`,
     },
     {
       question: `What is the pass mark for the ${name} exit exam?`,

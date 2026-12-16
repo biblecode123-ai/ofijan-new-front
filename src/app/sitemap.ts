@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { BACKEND_URL } from '@shared/lib/config';
 import { SITE_URL } from '@shared/lib/seo';
 import { getHomepageDataServer } from '@shared/lib/serverApi';
+import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
 
@@ -76,7 +77,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const dept of exitIndex) {
         if (dept.examsCount <= 0) continue;
         sitemapEntries.push({ url: `${baseUrl}${dept.path}`, changeFrequency: 'weekly', priority: 0.8 });
-        sitemapEntries.push({ url: `${baseUrl}/blueprint/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.6 });
       }
       for (const dept of departments) {
         const cat = Number(dept.exam_category_id ?? dept.category_id);
@@ -85,6 +85,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     } catch {
       // Departments are skipped if the backend is unreachable.
+    }
+
+    // Department blueprint pages: only departments with a published (active,
+    // non-empty) blueprint. Empty, missing and restricted pages are noindex and
+    // left out; if the blueprint list can't be loaded, none are listed.
+    try {
+      for (const dept of await getBlueprintDirectoryServer()) {
+        sitemapEntries.push({ url: `${baseUrl}/blueprint/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.6 });
+      }
+    } catch {
+      // Skipped while the backend is unreachable.
     }
 
     // 2. Fetch public exams (paginate to get all exams)

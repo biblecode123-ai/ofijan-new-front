@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -13,7 +13,6 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { EXAM_CATEGORY_LIST } from "@shared/lib/examCategories";
 import {
   buildDepartmentGroups,
   departmentDisplayName,
@@ -22,9 +21,6 @@ import {
   departmentMonogram,
   type DirectoryDepartment,
 } from "@features/blueprint/departmentDirectory";
-
-// Only the Exit Exam category has department blueprints.
-const EXIT_EXAM_CATEGORY_ID = EXAM_CATEGORY_LIST.find((c) => c.slug === "exit-exam")?.id ?? 5;
 
 const STEPS = [
   {
@@ -35,7 +31,7 @@ const STEPS = [
   {
     icon: Layers,
     title: "See what the exam covers",
-    text: "Each blueprint lists the themes, courses and learning outcomes, with how many questions each area carries.",
+    text: "Each blueprint lists the themes, courses and learning outcomes, and how many questions each area carries where it states them.",
   },
   {
     icon: Target,
@@ -44,44 +40,22 @@ const STEPS = [
   },
 ] as const;
 
-export default function BlueprintPage() {
-  const [departments, setDepartments] = useState<DirectoryDepartment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface BlueprintPageProps {
+  /**
+   * Departments with a published blueprint, loaded on the server so the list
+   * and its links are in the first HTML. Null when the list couldn't be
+   * loaded: the page then shows no counts and offers a reload.
+   */
+  departments: DirectoryDepartment[] | null;
+  /** Server-rendered explanatory content, shown under the directory. */
+  children?: ReactNode;
+}
+
+export default function BlueprintPage({ departments: initial, children }: BlueprintPageProps) {
+  const departments = useMemo(() => (initial ?? []).filter((d) => d && d.name), [initial]);
+  const error = initial === null ? "The department list could not be loaded just now." : null;
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string | null>(null);
-
-  const fetchDepartments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // Same /api/departments proxy as the student blueprint picker (backend
-      // /dept-list, cached server-side), scoped to Exit Exam departments that
-      // have exams and an official blueprint.
-      const res = await fetch(
-        `/api/departments?exam_category_id=${EXIT_EXAM_CATEGORY_ID}&has_exams=1&has_blueprints=1`,
-      );
-      if (!res.ok) {
-        throw new Error(
-          res.status === 429
-            ? "The server is busy right now. Please try again in a minute."
-            : `The department list could not be loaded (error ${res.status}).`,
-        );
-      }
-      const text = await res.text();
-      const json = JSON.parse(text.replace(/^﻿/, ""));
-      const arr = Array.isArray(json) ? json : json?.data || [];
-      setDepartments((arr as DirectoryDepartment[]).filter((d) => d && d.name));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The department list could not be loaded.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchDepartments();
-  }, [fetchDepartments]);
 
   const groupCounts = useMemo(() => departmentGroupCounts(departments), [departments]);
   const groups = useMemo(() => buildDepartmentGroups(departments, query, group), [departments, query, group]);
@@ -119,12 +93,13 @@ export default function BlueprintPage() {
             Exit Exam blueprints
           </p>
           <h1 className="font-display max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-            Know what your exit exam covers{" "}
-            <span className="text-gold">before you study</span>
+            Ethiopian University Exit Exam Blueprints{" "}
+            <span className="text-gold">by Department</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-            Every department&apos;s blueprint shows the themes, courses and learning outcomes on the
-            national exit exam, and how many questions each area carries.
+            A blueprint is the plan behind your department&apos;s national exit exam: the themes and
+            courses it draws on, the learning outcomes it tests and, where the blueprint states them,
+            how many questions each course carries. Find your department to see what to revise first.
           </p>
 
           <div className="mt-8 max-w-2xl">
@@ -155,7 +130,7 @@ export default function BlueprintPage() {
             </div>
           </div>
 
-          {!loading && !error && departments.length > 0 && (
+          {!error && departments.length > 0 && (
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wider text-white/60">Departments</dt>
@@ -201,10 +176,10 @@ export default function BlueprintPage() {
             <h2 id="blueprint-departments" className="font-display text-2xl font-bold text-ink">
               Choose your department
             </h2>
-            {!loading && !error && departments.length > 0 && (
+            {!error && departments.length > 0 && (
               <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
                 {shownCount === departments.length
-                  ? `${departments.length} departments with an official blueprint`
+                  ? `${departments.length} ${departments.length === 1 ? "department has" : "departments have"} a published blueprint`
                   : `Showing ${shownCount} of ${departments.length} departments`}
               </p>
             )}
@@ -220,7 +195,7 @@ export default function BlueprintPage() {
           )}
         </div>
 
-        {showGroupFilter && !loading && !error && (
+        {showGroupFilter && !error && (
           <div className="-mx-4 mb-6 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             <div className="flex gap-2 sm:flex-wrap" role="group" aria-label="Filter by field">
               <FilterChip active={group === null} onClick={() => setGroup(null)}>
@@ -246,24 +221,12 @@ export default function BlueprintPage() {
             </div>
             <button
               type="button"
-              onClick={fetchDepartments}
+              onClick={() => window.location.reload()}
               className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Try again
             </button>
-          </div>
-        ) : loading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading departments">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="flex animate-pulse items-center gap-4 rounded-2xl border border-line bg-white p-4">
-                <div className="h-12 w-12 shrink-0 rounded-xl bg-mist" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-3/4 rounded bg-mist" />
-                  <div className="h-3 w-1/2 rounded bg-mist" />
-                </div>
-              </div>
-            ))}
           </div>
         ) : shownCount === 0 ? (
           <div className="rounded-2xl border border-line bg-white p-10 text-center">
@@ -305,6 +268,8 @@ export default function BlueprintPage() {
           </div>
         )}
       </section>
+
+      {children}
 
       {/* ============================ PRACTICE CTA ============================ */}
       <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8">
@@ -382,7 +347,13 @@ function DepartmentCard({ dept }: { dept: DirectoryDepartment }) {
               {examCount} practice {examCount === 1 ? "exam" : "exams"}
             </span>
           ) : (
-            <span>Blueprint available</span>
+            <span>Practice exams coming soon</span>
+          )}
+          {dept.academic_year && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{dept.academic_year} blueprint</span>
+            </>
           )}
         </span>
       </span>

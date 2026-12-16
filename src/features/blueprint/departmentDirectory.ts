@@ -25,6 +25,8 @@ export interface DirectoryDepartment {
   exam_category_id?: number | null;
   exams_count?: number | null;
   exams?: Array<{ id: number; exam_title?: string; category_id?: number | null }>;
+  /** Academic year of the department's newest published blueprint, as recorded. */
+  academic_year?: string | null;
 }
 
 /**

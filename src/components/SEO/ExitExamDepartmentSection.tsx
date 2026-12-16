@@ -32,17 +32,20 @@ export default function ExitExamDepartmentSection({
   department,
   exams,
   related,
+  hasBlueprint = false,
 }: {
   department: ExitExamDepartment;
   exams: ServerExam[];
   related: ExitExamDepartment[];
+  /** True only when the department has a published blueprint on Ofijan. */
+  hasBlueprint?: boolean;
 }) {
   const { name, path } = department;
   const listed = exams.slice(0, MAX_EXAMS);
   const examCount = exams.length || department.examsCount;
   const totalQuestions = exams.reduce((sum, e) => sum + (e.questions ?? 0), 0);
   const courses = departmentCourses(name);
-  const faqs = departmentFaqs(name, examCount);
+  const faqs = departmentFaqs(name, examCount, hasBlueprint);
   const relatedLinks = related.filter((d) => d.id !== department.id && d.examsCount > 0).slice(0, MAX_RELATED);
 
   const structuredData = [
@@ -118,7 +121,8 @@ export default function ExitExamDepartmentSection({
             {courses.length > 0 ? (
               <>
                 <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                  The exam tests the core courses of the {name} degree. Revise these course areas first:
+                  The exam tests the core courses of the {name} degree. Ofijan&apos;s study guide suggests starting with
+                  these areas (a general guide, not the official blueprint):
                 </p>
                 <ul className="mt-3 grid list-disc gap-1 pl-5 text-sm text-ink-soft sm:grid-cols-2">
                   {courses.map((course) => <li key={course}>{course}</li>)}
@@ -126,20 +130,20 @@ export default function ExitExamDepartmentSection({
               </>
             ) : (
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                The exam tests the core courses of the {name} degree, as set out in the Ministry of Education blueprint.
+                The exam tests the core courses of the {name} degree, as set out in the exit exam blueprint for the department.
               </p>
             )}
             <Link
-              href={`/blueprint/department/${department.id}`}
+              href={hasBlueprint ? `/blueprint/department/${department.id}` : "/blueprint"}
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark"
             >
-              See the official {name} blueprint and question weights
+              {hasBlueprint ? `See the ${name} exit exam blueprint` : "See the exit exam blueprints by department"}
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </Link>
 
             <h3 className="mt-10 font-display text-xl font-bold text-ink">How to prepare</h3>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft">
-              <li>Check the blueprint to see which courses carry the most questions.</li>
+              <li>Check the blueprint for your department to see which courses carry the most questions.</li>
               <li>Work through the newest past exam in study mode and read every explanation.</li>
               <li>Take model exams in timed test mode and aim to score well above {EXIT_EXAM_PASS_MARK}%.</li>
               <li>Review the questions you got wrong and repeat the weakest courses before exam week.</li>

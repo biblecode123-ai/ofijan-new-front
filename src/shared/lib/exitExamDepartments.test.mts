@@ -87,6 +87,15 @@ test("writes department FAQs with the 50% pass mark", () => {
   assert.ok(faqs.some((f) => f.answer.includes("50%")));
 });
 
+test("FAQs only point to a blueprint the department has", () => {
+  const without = departmentFaqs("Nursing", 4).find((f) => f.question.includes("cover"))!;
+  assert.ok(!/official course list|blueprint page on Ofijan/.test(without.answer));
+  assert.ok(without.answer.includes("Ministry of Education"));
+  const withBp = departmentFaqs("Nursing", 4, true).find((f) => f.question.includes("cover"))!;
+  assert.ok(withBp.answer.includes("blueprint page on Ofijan"));
+  assert.ok(withBp.answer.includes("where the blueprint states them"));
+});
+
 test("only the exit exam and NGAT categories face students", () => {
   assert.equal(isFocusCategoryId(5), true);
   assert.equal(isFocusCategoryId(7), true);

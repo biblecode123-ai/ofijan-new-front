@@ -4,6 +4,7 @@ import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
 import { getDepartmentExamsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
+import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
 import { buildPageMetadata } from "@shared/lib/seo";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -32,8 +33,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${department.name} Exit Exam Questions and Answers`,
     description:
       count > 0
-        ? `Practise ${count} ${department.name} exit exam past papers and model exams with answers and explanations. Free questions, timed mock tests and the official blueprint for Ethiopian university students.`
-        : `${department.name} exit exam preparation for Ethiopian university students: the official blueprint, what the exam covers and practice questions with answers on Ofijan.`,
+        ? `Practise ${count} ${department.name} exit exam past papers and model exams with answers and explanations. Free questions and timed mock tests for Ethiopian university students.`
+        : `${department.name} exit exam preparation for Ethiopian university students: what the exam covers, how to prepare and practice questions with answers on Ofijan.`,
     path: department.path,
     keywords: [
       `${department.name} exit exam`,
@@ -54,11 +55,14 @@ export default async function Page({ params }: Params) {
   const { department, index } = found;
   const exams = await getDepartmentExamsServer(String(department.id));
   const related = index.filter((d) => d.field === department.field && d.id !== department.id);
+  // Non-blocking: links to the department's blueprint only once the blueprint
+  // list is known to include it; otherwise the page links to the directory.
+  const hasBlueprint = (peekBlueprintDirectory() ?? []).some((d) => String(d.id) === String(department.id));
 
   return (
     <>
       <DepartmentExamsPage id={String(department.id)} heading={`${department.name} Exit Exam`} />
-      <ExitExamDepartmentSection department={department} exams={exams} related={related} />
+      <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
   );
 }

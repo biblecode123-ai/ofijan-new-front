@@ -188,11 +188,11 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
     name: "Exit Exam",
     title: "Ethiopian Exit Exam Questions and Answers by Department",
     description:
-      "Ethiopian university exit exam preparation for every department: past papers and model exit exams with answers and explanations, timed mock tests and each department's blueprint.",
+      "Ethiopian university exit exam preparation for every department: past papers and model exit exams with answers and explanations, timed mock tests and department exam blueprints where published.",
     categoryIds: [5],
     intro: [
       "The national exit exam is taken by undergraduate students in Ethiopia before they graduate, and you need 50% or more to pass. Ofijan collects past and model exit exam questions for each department, so you can practise the exact courses your exam covers.",
-      "Pick your department below to see its exams grouped by year, the courses the exam covers and the official blueprint with question weights. የዩኒቨርሲቲ መውጫ ፈተና ጥያቄዎችና መልሶች በትምህርት ክፍል።",
+      "Pick your department below to see its exams grouped by year, the courses the exam covers and, where one is published, the department's exam blueprint. የዩኒቨርሲቲ መውጫ ፈተና ጥያቄዎችና መልሶች በትምህርት ክፍል።",
       HOW_OFIJAN_WORKS,
     ],
     faqs: [

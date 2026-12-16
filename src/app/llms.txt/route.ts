@@ -43,7 +43,7 @@ ${departments ? `\n## Exit exam departments\n\n${departments}\n` : ""}
 ## Study tools
 
 - [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
-- [Exam blueprints](${SITE_URL}/blueprint): The courses, chapters and topics each department's exam covers, with question weights.
+- [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
 - [Short notes](${SITE_URL}/short-notes): Revision notes organised by course, chapter and topic.
 - [Quizzes](${SITE_URL}/quizzes): Short timed quizzes.
 - [Universities](${SITE_URL}/student/universities): Profiles of Ethiopian universities.
