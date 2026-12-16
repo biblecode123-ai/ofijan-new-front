@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Trophy, FileText, Shield, Users, AlertCircle } from 'lucide-react';
+import { Trophy, FileText, Shield, Users, AlertCircle, CreditCard } from 'lucide-react';
 
 export default function TermsPage() {
   return (
@@ -64,8 +64,19 @@ export default function TermsPage() {
 
               <section>
                 <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-[#594fb6]" />
+                  4. Payments and Refunds
+                </h2>
+                <ul className="text-gray-600 space-y-2">
+                  <li>Premium is paid in advance for the plan period shown at checkout.</li>
+                  <li>Payments for Premium are not refundable.</li>
+                </ul>
+              </section>
+
+              <section>
+                <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-[#594fb6]" />
-                  4. Privacy
+                  5. Privacy
                 </h2>
                 <p className="text-gray-600">
                   Your use of the Service is subject to our Privacy Policy, which explains how we collect, use, and disclose your information. By using the Service, you consent to the collection, use, and disclosure of your information as described in the Privacy Policy.
@@ -75,7 +86,7 @@ export default function TermsPage() {
               <section>
                 <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-[#594fb6]" />
-                  5. Termination
+                  6. Termination
                 </h2>
                 <ul className="text-gray-600 space-y-2">
                   <li>We reserve the right to suspend or terminate your access to the Service at any time without prior notice or liability for any reason, including but not limited to violation of these Terms.</li>
@@ -86,7 +97,7 @@ export default function TermsPage() {
               <section>
                 <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-[#594fb6]" />
-                  6. Limitation of Liability
+                  7. Limitation of Liability
                 </h2>
                 <ul className="text-gray-600 space-y-2">
                   <li>In no event shall Ofijan, its officers, directors, employees, or agents, be liable to you for any direct, indirect, incidental, special, consequential, or punitive damages arising out of or in connection with your use of the Service or these Terms.</li>
@@ -97,7 +108,7 @@ export default function TermsPage() {
               <section>
                 <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
                   <AlertCircle className="w-5 h-5 text-[#594fb6]" />
-                  7. Changes to Terms
+                  8. Changes to Terms
                 </h2>
                 <ul className="text-gray-600 space-y-2">
                   <li>We reserve the right to update and modify these Terms at any time without prior notice. Any changes will be effective immediately upon posting.</li>

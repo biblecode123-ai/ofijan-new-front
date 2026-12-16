@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -24,7 +24,9 @@ import {
   resolveExamDeadline,
   restoreAnswers,
 } from '@shared/lib/examAutosave';
-import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
+import { toSyncAnswers } from '@shared/lib/answerSync';
+import AnswerSyncStatus from '@apps/exams/components/AnswerSyncStatus';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
 import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 import LazyMathText from '@apps/exams/components/LazyMathText';
@@ -231,6 +233,15 @@ const TestMode: React.FC = () => {
     attempt ? { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id } : null,
     { answers, currentIndex: currentQuestionIndex, deadline },
   );
+
+  // Also save the answers to the server while the student works (the
+  // device copy above stays the fallback; the submit below still sends all).
+  const syncAnswers = useMemo(() => toSyncAnswers(questions, answers), [questions, answers]);
+  const syncStatus = useServerAnswerSync({
+    attemptId: attempt?.id,
+    answers: syncAnswers,
+    enabled: autosaveReady && examStarted && !completed && !submitting && !!attempt && userId !== null,
+  });
 
   // Time-up auto-submit goes through a ref inside the hook, so it always
   // submits the LATEST answers (a stale closure used to submit an old set).
@@ -546,6 +557,7 @@ const TestMode: React.FC = () => {
                 <span>Question {currentQuestionIndex + 1} of {questions.length} · {answeredCount} answered</span>
                 <span>{Math.round(progress)}% Complete</span>
             </div>
+            <AnswerSyncStatus status={syncStatus} className="mt-2" />
           </div>
         {submitError && !completed && (
           <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex flex-wrap items-start gap-3">

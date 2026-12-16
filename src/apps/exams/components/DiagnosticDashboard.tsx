@@ -9,6 +9,7 @@ import {
   ArrowRight, ShieldCheck, HelpCircle, Loader2, Gauge, Compass
 } from 'lucide-react';
 import MathText from '@shared/components/MathText';
+import { passMarkLabel, resolvePassMark } from '@shared/lib/passMark';
 import {
   calculateOutcome,
   groupPerformanceByModule,
@@ -108,13 +109,19 @@ export default function DiagnosticDashboard({
   const attemptStatus = String(rawAttempt.status || 'completed').toLowerCase();
 
   // 2. Authoritative Score & Benchmark
-  const passMark = Number(
-    rawAttempt.pass_mark ||
-    rawAttempt.exam?.pass_mark ||
-    rawAttempt.exam?.passing_score ||
-    rawAttempt.exam?.passing_percentage ||
-    50
+  // getAttemptResult sends the pass mark in `performance.passing_percentage`
+  // (it used to be ignored, so every exam was judged against 50%). 50% — the
+  // national exit exam pass mark — only when the backend sent none.
+  const resolvedPassMark = resolvePassMark(
+    rawPerformance.passing_percentage,
+    rawPerformance.pass_mark,
+    rawAttempt.pass_mark,
+    rawAttempt.exam?.pass_mark,
+    rawAttempt.exam?.passing_score,
+    rawAttempt.exam?.passing_percentage,
   );
+  const passMark = resolvedPassMark.value;
+  const passMarkText = passMarkLabel(resolvedPassMark);
 
   const finalPercentage = Number(
     rawPerformance.percentage != null
@@ -457,7 +464,7 @@ export default function DiagnosticDashboard({
                   {earnedMarks} <span className="text-xs font-semibold text-slate-400">/ {totalPossibleMarks}</span>
                 </div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Pass Mark: <strong>{passMark}%</strong>
+                  Pass Mark: <strong>{passMarkText}</strong>
                 </div>
               </div>
             </div>
@@ -481,8 +488,8 @@ export default function DiagnosticDashboard({
                 </div>
                 <p className="text-xs text-slate-600 mt-0.5">
                   {outcome.passed
-                    ? `Your score of ${finalPercentage}% meets or exceeds the required benchmark of ${passMark}%.`
-                    : `Your score of ${finalPercentage}% is below the passing benchmark of ${passMark}%. Targeted revision recommended.`}
+                    ? `Your score of ${finalPercentage}% meets or exceeds the required benchmark of ${passMarkText}.`
+                    : `Your score of ${finalPercentage}% is below the passing benchmark of ${passMarkText}. Targeted revision recommended.`}
                 </p>
               </div>
             </div>

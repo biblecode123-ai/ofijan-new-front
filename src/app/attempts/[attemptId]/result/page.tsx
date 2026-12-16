@@ -6,6 +6,15 @@ import Link from "next/link";
 import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw, ListChecks, History as HistoryIcon } from "lucide-react";
 import { quizEngineApi, apiClient } from "@shared/lib/apiClient";
 import type { QuizEngineMeProfile, QuizEngineResult } from "@shared/lib/apiTypes";
+import { passMarkLabel, resolvePassMark, resolvePassed } from "@shared/lib/passMark";
+
+/** Pass-mark fields the backend may send for an attempt (ExamAttemptResource). */
+type AttemptPassInfo = {
+  pass_mark?: unknown;
+  passing_percentage?: unknown;
+  passed?: unknown;
+  exam?: { pass_mark?: unknown; passing_percentage?: unknown } | null;
+};
 
 /** Final result page for a submitted/expired attempt. */
 export default function AttemptResultPage() {
@@ -14,6 +23,8 @@ export default function AttemptResultPage() {
   const [result, setResult] = useState<QuizEngineResult | null>(null);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
   const [recommendedNotes, setRecommendedNotes] = useState<any[]>([]);
+  /** GET /exam-attempts/{id} `data` — carries the exam's pass mark and `passed`. */
+  const [attemptInfo, setAttemptInfo] = useState<AttemptPassInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +45,7 @@ export default function AttemptResultPage() {
         if (!cancelled) {
           setResult(data);
           setRecommendedNotes((attemptRes as any).recommended_short_notes || []);
+          setAttemptInfo((attemptRes as { data?: AttemptPassInfo })?.data ?? null);
           if (meRes) {
             const meData = (meRes as { data?: QuizEngineMeProfile })?.data ?? (meRes as unknown as QuizEngineMeProfile);
             setProfile(meData);
@@ -75,7 +87,17 @@ export default function AttemptResultPage() {
   }
 
   const pct = Math.round((result.percentage ?? 0) * 100) / 100;
-  const passed = result.percentage >= 50;
+  // The exam's own pass mark from the backend; 50% (the national exit exam
+  // pass mark) only when none was sent — and labelled as such.
+  const resultPass = result as QuizEngineResult & AttemptPassInfo;
+  const passMark = resolvePassMark(
+    resultPass.pass_mark,
+    resultPass.passing_percentage,
+    attemptInfo?.pass_mark,
+    attemptInfo?.exam?.pass_mark,
+    attemptInfo?.exam?.passing_percentage,
+  );
+  const passed = resolvePassed(resultPass.passed ?? attemptInfo?.passed, result.percentage, passMark);
   const minutes = Math.floor((result.time_used_seconds ?? 0) / 60);
   const seconds = (result.time_used_seconds ?? 0) % 60;
 
@@ -109,6 +131,13 @@ export default function AttemptResultPage() {
           </div>
           <p className="text-sm text-gray-500">
             {result.status === "expired" ? "Submitted automatically when time ran out." : "Your attempt was submitted successfully."}
+          </p>
+          <p className="text-sm text-gray-600 mt-1">
+            Pass mark: <span className="font-semibold">{passMarkLabel(passMark)}</span>
+            {" · "}
+            <span className={`font-semibold ${passed ? "text-emerald-700" : "text-red-700"}`}>
+              {passed ? "Passed" : "Below the pass mark"}
+            </span>
           </p>
         </div>
 

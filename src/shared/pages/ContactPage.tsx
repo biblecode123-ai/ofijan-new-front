@@ -1,29 +1,81 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, MapPin, Clock, Send, CheckCircle } from "lucide-react";
+import { Mail, MapPin, Clock, Send, CheckCircle, AlertCircle } from "lucide-react";
+import {
+  CONTACT_HONEYPOT_FIELD,
+  CONTACT_LIMITS,
+  submitContactMessage,
+  validateContactForm,
+  type ContactFieldErrors,
+} from "@shared/lib/contactApi";
 
 const SUPPORT_EMAIL = "support@ofijan.com";
 
 /**
- * The backend has no public contact endpoint, so the form hands the message
- * to the visitor's own email app, addressed to support. It used to pretend to
- * send and silently dropped every message.
+ * Fallback when the contact endpoint can't take the message (offline, server
+ * error, rate limit): hands the message to the visitor's own email app,
+ * addressed to support.
  */
 export function buildContactMailto({ name, subject, message }: { name: string; subject: string; message: string }): string {
   const body = name.trim() ? `${message.trim()}\n\n${name.trim()}` : message.trim();
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject.trim())}&body=${encodeURIComponent(body)}`;
 }
 
-export default function ContactPage() {
-  const [formState, setFormState] = useState<"idle" | "opened">("idle");
-  const [formData, setFormData] = useState({ name: "", subject: "", message: "" });
+const EMPTY_FORM = { name: "", email: "", subject: "", message: "", [CONTACT_HONEYPOT_FIELD]: "" };
 
-  const handleSubmit = (e: React.FormEvent) => {
+const inputClass =
+  "w-full px-4 py-2.5 bg-mist border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary aria-[invalid=true]:border-red-500";
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1 text-xs text-red-600">
+      {message}
+    </p>
+  );
+}
+
+export default function ContactPage() {
+  const [formState, setFormState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
+  const [statusMessage, setStatusMessage] = useState("");
+
+  const update = (field: keyof typeof EMPTY_FORM) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFormData((prev) => ({ ...prev, [field]: e.target.value }));
+      if (field in fieldErrors) setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    window.location.href = buildContactMailto(formData);
-    setFormState("opened");
+    if (formState === "sending") return;
+
+    const check = validateContactForm(formData);
+    if (!check.valid) {
+      setFieldErrors(check.errors);
+      setFormState("idle");
+      return;
+    }
+
+    setFieldErrors({});
+    setFormState("sending");
+    const result = await submitContactMessage(formData);
+    if (result.ok) {
+      setStatusMessage(result.message);
+      setFormState("sent");
+      return;
+    }
+    setFieldErrors(result.fieldErrors ?? {});
+    setStatusMessage(result.message);
+    setFormState("error");
   };
+
+  const errorProps = (field: keyof ContactFieldErrors) =>
+    fieldErrors[field]
+      ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` }
+      : {};
 
   return (
     <main className="min-h-screen bg-mist">
@@ -103,72 +155,140 @@ export default function ContactPage() {
             <div className="bg-white rounded-2xl border border-line p-6 sm:p-8">
               <h2 className="font-display text-xl font-bold text-ink mb-6">Send us a message</h2>
 
-              {formState === "opened" ? (
+              {formState === "sent" ? (
                 <div className="text-center py-12" role="status">
-                  <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-                  <h3 className="text-lg font-bold text-ink mb-2">Your email app should now be open</h3>
+                  <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" aria-hidden="true" />
+                  <h3 className="text-lg font-bold text-ink mb-2">Message sent</h3>
                   <p className="text-ink-soft text-sm max-w-md mx-auto">
-                    Your message is ready to send to {SUPPORT_EMAIL}. Press send in your email app to deliver it.
-                    If nothing opened, email us directly at{" "}
+                    {statusMessage} Our reply will go to {formData.email.trim()}. You can also email us at{" "}
                     <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline">{SUPPORT_EMAIL}</a>.
                   </p>
                   <button
                     type="button"
-                    onClick={() => { setFormState("idle"); setFormData({ name: "", subject: "", message: "" }); }}
+                    onClick={() => { setFormState("idle"); setFormData(EMPTY_FORM); setStatusMessage(""); }}
                     className="mt-4 text-sm text-primary font-semibold hover:underline"
                   >
                     Write another message
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} className="relative space-y-5" noValidate>
                   <p className="text-sm text-ink-soft">
-                    This opens your email app with the message addressed to {SUPPORT_EMAIL}, so we can reply to you directly.
+                    Send your message here and we will reply by email. You can also write to us directly at{" "}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline">{SUPPORT_EMAIL}</a>.
                   </p>
-                  <div className="grid grid-cols-1 gap-4">
+
+                  {formState === "error" && (
+                    <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                      <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+                      <div>
+                        <p className="font-semibold">Your message was not sent.</p>
+                        <p className="mt-1">{statusMessage}</p>
+                        <p className="mt-2">
+                          <a
+                            href={buildContactMailto(formData)}
+                            className="font-semibold text-primary hover:underline"
+                          >
+                            Email your message to {SUPPORT_EMAIL} instead
+                          </a>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="name" className="block text-sm font-semibold text-ink mb-1.5">Name</label>
                       <input
                         id="name"
+                        name="name"
                         type="text"
                         required
+                        autoComplete="name"
+                        maxLength={CONTACT_LIMITS.nameMax}
                         value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-4 py-2.5 bg-mist border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                        onChange={update("name")}
+                        className={inputClass}
                         placeholder="Your name"
+                        {...errorProps("name")}
                       />
+                      <FieldError id="name-error" message={fieldErrors.name} />
+                    </div>
+                    <div>
+                      <label htmlFor="email" className="block text-sm font-semibold text-ink mb-1.5">Email</label>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        maxLength={CONTACT_LIMITS.emailMax}
+                        value={formData.email}
+                        onChange={update("email")}
+                        className={inputClass}
+                        placeholder="you@example.com"
+                        {...errorProps("email")}
+                      />
+                      <FieldError id="email-error" message={fieldErrors.email} />
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="subject" className="block text-sm font-semibold text-ink mb-1.5">Subject</label>
+                    <label htmlFor="subject" className="block text-sm font-semibold text-ink mb-1.5">
+                      Subject <span className="font-normal text-ink-soft">(optional)</span>
+                    </label>
                     <input
                       id="subject"
+                      name="subject"
                       type="text"
-                      required
+                      maxLength={CONTACT_LIMITS.subjectMax}
                       value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-mist border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                      onChange={update("subject")}
+                      className={inputClass}
                       placeholder="How can we help?"
+                      {...errorProps("subject")}
                     />
+                    <FieldError id="subject-error" message={fieldErrors.subject} />
                   </div>
                   <div>
                     <label htmlFor="message" className="block text-sm font-semibold text-ink mb-1.5">Message</label>
                     <textarea
                       id="message"
+                      name="message"
                       required
                       rows={5}
+                      minLength={CONTACT_LIMITS.messageMin}
+                      maxLength={CONTACT_LIMITS.messageMax}
                       value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-mist border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary resize-none"
+                      onChange={update("message")}
+                      className={`${inputClass} resize-none`}
                       placeholder="Tell us more..."
+                      {...errorProps("message")}
+                    />
+                    <FieldError id="message-error" message={fieldErrors.message} />
+                  </div>
+
+                  {/* Honeypot: hidden from people and screen readers; bots fill it. */}
+                  <div aria-hidden="true" className="absolute -left-[10000px] top-auto w-px h-px overflow-hidden">
+                    <label htmlFor={CONTACT_HONEYPOT_FIELD}>Leave this field empty</label>
+                    <input
+                      id={CONTACT_HONEYPOT_FIELD}
+                      name={CONTACT_HONEYPOT_FIELD}
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={formData[CONTACT_HONEYPOT_FIELD]}
+                      onChange={update(CONTACT_HONEYPOT_FIELD)}
                     />
                   </div>
+
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dark transition-colors"
+                    disabled={formState === "sending"}
+                    aria-busy={formState === "sending"}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:bg-primary-dark transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
-                    Write email
+                    {formState === "sending" ? "Sending..." : "Send message"}
                   </button>
                 </form>
               )}
