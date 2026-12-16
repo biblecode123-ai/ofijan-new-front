@@ -49,6 +49,7 @@ export const PREMIUM_STUDY_GROUP: NavGroup = {
     { label: 'Notes', path: '/short-notes', icon: 'notes', description: 'Short notes by course' },
     { label: 'Blueprint', path: '/student/blueprint', icon: 'blueprint', description: 'What the exam covers' },
     { label: 'My Performance', path: '/student/performance', icon: 'performance', description: 'Scores and weak topics' },
+    { label: 'My Learning', path: '/student/learning', icon: 'performance', description: 'What you fixed and what to study next' },
   ],
 };
 
