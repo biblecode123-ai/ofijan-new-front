@@ -88,19 +88,8 @@ export interface HomeExam {
 
 
 
-export interface HomeTestimonial {
-
-  id: number;
-
-  studentName: string;
-
-  title: string;
-
-  testimony: string;
-
-  rating: number;
-
-}
+/** A published student review about the Exit Exam or GAT (see publicTestimonials.ts). */
+export type HomeTestimonial = import("@shared/lib/publicTestimonials").PublicTestimonial;
 
 
 
