@@ -3,11 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
-import { Gamepad2, Trophy, Zap, Target, Star, Timer } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
-import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { useAuth } from '@shared/contexts/AuthContext';
 import {
@@ -24,15 +22,12 @@ import {
   parseGamingAnswerCheck,
   parseServerAnswerCheck,
   scoreGamingAnswer,
-  timeBonusActive,
   type GamingPoints,
   type GamingVerdict,
 } from '@shared/lib/gamingScore';
 import { toSyncAnswers } from '@shared/lib/answerSync';
-import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
-import AnswerSyncStatus from '@apps/exams/components/AnswerSyncStatus';
-import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
-import LazyMathText from '@apps/exams/components/LazyMathText';
+import { browserStorage, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
+import GameScreen, { GameScreenSkeleton, GameUnavailable } from '@apps/exams/components/gaming/GameScreen';
 
 const AUTOSAVE_MODE = 'gaming';
 
@@ -512,9 +507,7 @@ const GamingMode: React.FC = () => {
   if (loading) {
     return (
       <StudentLayout>
-        <div className="flex justify-center items-center min-h-96">
-          <Loader />
-        </div>
+        <GameScreenSkeleton />
       </StudentLayout>
     );
   }
@@ -532,284 +525,42 @@ const GamingMode: React.FC = () => {
   if (!exam || !attempt || questions.length === 0) {
     return (
       <StudentLayout>
-        <div className="text-center py-12">
-          <Gamepad2 className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Gaming Mode Not Available</h2>
-          <p className="text-gray-600 mb-6">Unable to load gaming session. Please try again.</p>
-          <button 
-            onClick={() => router.push('/student/exam')}
-            className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-          >
-            Back to Exams
-          </button>
-        </div>
+        <GameUnavailable />
       </StudentLayout>
     );
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
   // Guests are limited to the first `question_limit` questions (backend
   // limit_info: "Showing 10 of 51 questions. Register to access all"). Show the
-  // real total and lock the rest.
+  // real total.
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
       ? Number(limitInfo?.total_questions)
       : questions.length;
-  const guestQuestionLimit =
-    Number(limitInfo?.question_limit) > 0
-      ? Number(limitInfo?.question_limit)
-      : 10;
-  const isGuestLimited = realTotalQuestions > questions.length;
-  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
   return (
     <StudentLayout>
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        {/* Gaming Header */}
-        <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-xl shadow-lg p-6 mb-6 text-white">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h1 className="text-2xl font-bold mb-1">{exam.name}</h1>
-              <p className="text-purple-100">Gaming Mode - Level {gameState.level}</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="text-center" role="timer" aria-label="Time remaining">
-                <Timer className="w-5 h-5 mx-auto mb-1" aria-hidden="true" />
-                <div className={`font-mono font-semibold ${
-                  secondsLeft !== null && secondsLeft < 60 ? 'text-red-300' : 'text-white'
-                }`}>
-                  {secondsLeft !== null ? formatClock(secondsLeft) : deadline === null && autosaveReady ? 'No limit' : '--:--'}
-                </div>
-              </div>
-              <TimerAnnouncer secondsLeft={secondsLeft} />
-              <div className="text-center">
-                <Trophy className="w-5 h-5 mx-auto mb-1" />
-                <div className="font-bold">{gameState.score.toLocaleString()}</div>
-              </div>
-            </div>
-          </div>
-          
-          {/* Game Stats Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white/20 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold">{gameState.streak}</div>
-              <div className="text-sm text-purple-100">Streak</div>
-            </div>
-            <div className="bg-white/20 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold">{gameState.level}</div>
-              <div className="text-sm text-purple-100">Level</div>
-            </div>
-            <div className="bg-white/20 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold">+{gameState.timeBonus}</div>
-              <div className="text-sm text-purple-100">Time Bonus</div>
-            </div>
-            <div className="bg-white/20 rounded-lg p-3 text-center">
-              <div className="text-2xl font-bold">{gameState.achievements.length}</div>
-              <div className="text-sm text-purple-100">Achievements</div>
-            </div>
-          </div>
-          
-          {/* Progress Bar */}
-          <div className="w-full bg-white/30 rounded-full h-3 mt-4">
-            <div 
-              className="bg-yellow-400 h-3 rounded-full transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            ></div>
-          </div>
-          <div className="flex justify-between mt-2 text-sm text-purple-100">
-            <span>Question {currentQuestionIndex + 1} of {realTotalQuestions}</span>
-            <span>{Math.round(progress)}% Complete</span>
-          </div>
-          <AnswerSyncStatus status={syncStatus} tone="dark" className="mt-2" />
-        </div>
-
-        {/* Question */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <div className="mb-6">
-            <div className="flex items-start gap-3 mb-4">
-              <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-full flex items-center justify-center font-bold">
-                {currentQuestionIndex + 1}
-              </div>
-              <div className="flex-1">
-                <LazyMathText as="h3" id={`gaming-question-${currentQuestion?.id}`} className="text-xl font-bold text-gray-900 mb-2 block">
-                  {currentQuestion?.question}
-                </LazyMathText>
-                <div className="flex items-center gap-4 text-sm">
-                  <span className="text-gray-600">Points: {currentQuestion?.points || 1}</span>
-                  {secondsLeft !== null && timeBonusActive(secondsLeft, totalSeconds) && (
-                    <span className="text-green-600 font-semibold">
-                      <Zap className="w-4 h-4 inline mr-1" />
-                      Time Bonus Active!
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Answer Options */}
-            {currentQuestion?.type === 'multiple_choice' && currentQuestion.options && (
-              <div className="space-y-3 sm:ml-13" role="radiogroup" aria-labelledby={`gaming-question-${currentQuestion.id}`}>
-                {currentQuestion.options.map((option, index) => (
-                  <label 
-                    key={index}
-                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all transform hover:scale-105 ${
-                      answers[currentQuestion.id] === option.toString()
-                        ? 'border-purple-500 bg-purple-50'
-                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                    } ${showResult || checking ? 'pointer-events-none' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option}
-                      checked={answers[currentQuestion.id] === option.toString()}
-                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                      className="mr-3"
-                      disabled={showResult || checking}
-                    />
-                    <LazyMathText className="text-gray-900 font-medium">{option}</LazyMathText>
-                    {showResult && answers[currentQuestion.id] === option.toString() && currentResult?.verdict !== 'unknown' && (
-                      <div className="ml-auto">
-                        {currentResult?.verdict === 'correct' ? (
-                          <Star className="w-6 h-6 text-yellow-500" aria-label="Correct" />
-                        ) : (
-                          <div className="w-6 h-6 text-red-500" aria-label="Wrong">✗</div>
-                        )}
-                      </div>
-                    )}
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {currentQuestion?.type === 'true_false' && (
-              <div className="space-y-3 sm:ml-13" role="radiogroup" aria-labelledby={`gaming-question-${currentQuestion.id}`}>
-                {['true', 'false'].map((option) => (
-                  <label 
-                    key={option}
-                    className={`flex items-center p-4 rounded-lg border-2 cursor-pointer transition-all transform hover:scale-105 ${
-                      answers[currentQuestion.id] === option
-                        ? 'border-purple-500 bg-purple-50'
-                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                    } ${showResult || checking ? 'pointer-events-none' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${currentQuestion.id}`}
-                      value={option}
-                      checked={answers[currentQuestion.id] === option}
-                      onChange={(e) => handleAnswerSelect(currentQuestion.id, e.target.value)}
-                      className="mr-3"
-                      disabled={showResult || checking}
-                    />
-                    <span className="text-gray-900 font-medium capitalize">{option}</span>
-                    {showResult && answers[currentQuestion.id] === option && currentResult?.verdict !== 'unknown' && (
-                      <div className="ml-auto">
-                        {currentResult?.verdict === 'correct' ? (
-                          <Star className="w-6 h-6 text-yellow-500" aria-label="Correct" />
-                        ) : (
-                          <div className="w-6 h-6 text-red-500" aria-label="Wrong">✗</div>
-                        )}
-                      </div>
-                    )}
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Result Animation */}
-          {showResult && currentResult && (
-            <div
-              role="status"
-              className={`mt-6 p-6 rounded-xl text-center ${
-                currentResult.verdict === 'correct'
-                  ? 'bg-green-50 border-2 border-green-200'
-                  : currentResult.verdict === 'wrong'
-                    ? 'bg-red-50 border-2 border-red-200'
-                    : 'bg-blue-50 border-2 border-blue-200'
-              }`}
-            >
-              <div className="text-4xl mb-2" aria-hidden="true">
-                {currentResult.verdict === 'correct' ? '🎉' : currentResult.verdict === 'wrong' ? '😔' : '📝'}
-              </div>
-              <h3 className={`text-xl font-bold mb-2 ${
-                currentResult.verdict === 'correct'
-                  ? 'text-green-800'
-                  : currentResult.verdict === 'wrong'
-                    ? 'text-red-800'
-                    : 'text-blue-800'
-              }`}>
-                {currentResult.verdict === 'correct' ? 'Correct!' : currentResult.verdict === 'wrong' ? 'Wrong!' : 'Answer recorded'}
-              </h3>
-
-              {currentResult.verdict === 'unknown' && (
-                <p className="text-blue-700">We couldn&apos;t check this answer right now. It will be marked when you finish.</p>
-              )}
-
-              {currentResult.verdict === 'wrong' && currentResult.correctAnswer && (
-                <p className="text-red-800">
-                  Correct answer: <LazyMathText className="font-semibold">{currentResult.correctAnswer}</LazyMathText>
-                </p>
-              )}
-
-              {currentResult.verdict === 'wrong' && !currentResult.correctAnswer && (
-                <p className="text-red-800">You&apos;ll see the right answer on your results after you finish.</p>
-              )}
-
-              {currentResult.verdict === 'correct' && (
-                <div className="space-y-2 text-green-700">
-                  <p>Base Points: +{currentResult.basePoints}</p>
-                  {currentResult.timeBonus > 0 && (
-                    <p>Time Bonus: +{currentResult.timeBonus}</p>
-                  )}
-                  {currentResult.streakBonus > 0 && (
-                    <p>Streak Bonus: +{currentResult.streakBonus}</p>
-                  )}
-                  <p className="font-bold text-lg">Total: +{currentResult.totalPoints}</p>
-                </div>
-              )}
-
-              {currentResult.verdict !== 'unknown' && currentResult.explanation && (
-                <div className="mt-4 text-left text-sm text-gray-700 bg-white/70 rounded-lg p-3">
-                  <p className="font-semibold text-gray-900 mb-1">Explanation</p>
-                  <LazyMathText>{currentResult.explanation}</LazyMathText>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {submitError && !completed && (
-          <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 text-sm text-left">
-            <p className="font-semibold text-red-800">Your game was not submitted.</p>
-            <p className="text-red-700 mt-1">{submitError} Your answers are still here and saved on this device.</p>
-          </div>
-        )}
-
-        {/* Action Button */}
-        <div className="text-center">
-          {!showResult ? (
-            <button
-              onClick={() => void handleSubmitAnswer()}
-              disabled={!answers[currentQuestion.id] || checking}
-              aria-busy={checking}
-              className="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-bold text-lg hover:from-purple-700 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105"
-            >
-              <Target className="w-5 h-5 inline mr-2" aria-hidden="true" />
-              {checking ? 'Checking…' : 'Submit Answer'}
-            </button>
-          ) : (
-            <button
-              onClick={handleNextQuestion}
-              disabled={completing}
-              className="px-8 py-4 disabled:opacity-60 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-bold text-lg hover:from-green-700 hover:to-emerald-700 transition-all transform hover:scale-105"
-            >
-              {currentQuestionIndex === questions.length - 1 ? (completing ? 'Submitting...' : 'Complete Game') : 'Next Question'}
-            </button>
-          )}
-        </div>
-      </div>
+      <GameScreen
+        title={exam.name}
+        questions={questions}
+        currentIndex={currentQuestionIndex}
+        totalQuestions={realTotalQuestions}
+        answers={answers}
+        scored={scored}
+        score={gameState.score}
+        streak={gameState.streak}
+        timeBonusTotal={gameState.timeBonus}
+        secondsLeft={secondsLeft}
+        noTimeLimit={deadline === null && autosaveReady}
+        totalSeconds={totalSeconds}
+        checking={checking}
+        completing={completing}
+        submitError={completed ? null : submitError}
+        syncStatus={syncStatus}
+        onSelect={handleAnswerSelect}
+        onCheck={() => void handleSubmitAnswer()}
+        onNext={handleNextQuestion}
+      />
     </StudentLayout>
   );
 };
