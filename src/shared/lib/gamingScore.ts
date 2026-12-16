@@ -146,3 +146,13 @@ export function parseGamingAnswerCheck(res: unknown): GamingAnswerCheck {
     explanation: reveals ? text(data.explanation) : null,
   };
 }
+
+/**
+ * True when the attempt-bound answer check is not on the server yet, so the
+ * game should use the practice check instead. A backend without the route
+ * answers 404, or 405 when another route shares the path (Laravel answers
+ * "method not allowed" then). Any other failure is a real error.
+ */
+export function attemptCheckMissing(status: unknown): boolean {
+  return status === 404 || status === 405;
+}

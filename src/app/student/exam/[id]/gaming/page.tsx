@@ -18,6 +18,7 @@ import {
   restoreAnswers,
 } from '@shared/lib/examAutosave';
 import {
+  attemptCheckMissing,
   correctOptionText,
   gradeAgainstServerKey,
   parseGamingAnswerCheck,
@@ -387,9 +388,9 @@ const GamingMode: React.FC = () => {
           if (kept) setAnswers(prev => ({ ...prev, [currentQuestion.id]: kept }));
         }
       } catch (err) {
-        // A backend without the attempt check yet answers 404: use the
-        // practice check there (never reached once the backend is updated).
-        if ((err as { status?: number })?.status === 404) {
+        // A backend without the attempt check yet answers 404 or 405: use
+        // the practice check there (never reached once the backend is updated).
+        if (attemptCheckMissing((err as { status?: number })?.status)) {
           try {
             const res = await apiClient.student.checkPracticeAnswer(currentQuestion.id, answer, { signal: controller.signal });
             const check = parseServerAnswerCheck(res);
