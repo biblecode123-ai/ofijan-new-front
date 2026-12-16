@@ -43,6 +43,12 @@ export interface DiagnosticQuestionReview {
   historicalCorrectRate?: number | null;
   courseName?: string | null;
   topicName?: string | null;
+  /** Every curriculum place of the question, main one first. */
+  places?: import('./apiTypes').ReviewPlace[];
+  /** Published short notes covering those places. */
+  relatedNotes?: import('./apiTypes').ReviewNote[];
+  /** The question was edited after this attempt; text shown is the version answered. */
+  versionChanged?: boolean;
   options: Array<{
     id: number | string;
     text: string;

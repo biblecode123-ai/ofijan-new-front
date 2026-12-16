@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { quizEngineApi } from "@shared/lib/apiClient";
 import MathText from "@shared/components/MathText";
+import ReviewQuestionContext from "@shared/components/ReviewQuestionContext";
 import type { QuizEngineResult, QuizEngineReviewQuestion } from "@shared/lib/apiTypes";
 
 /**
@@ -115,31 +116,33 @@ export default function AttemptReviewPage() {
 function ReviewCard({ q, index }: { q: QuizEngineReviewQuestion; index: number }) {
   const selected = q.options.find(o => o.selected);
   const correct = q.options.find(o => o.is_correct);
+  // Prefer the server's status, which keeps unanswered apart from wrong.
+  const status = q.answer_status ?? (!q.answered ? "unanswered" : q.is_correct ? "correct" : "incorrect");
 
   return (
     <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
       <div className="flex items-start gap-3 mb-4">
         <span className={`flex-shrink-0 w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center ${
-          q.answered
-            ? q.is_correct
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-red-50 text-red-600"
-            : "bg-gray-100 text-gray-400"
+          status === "correct"
+            ? "bg-emerald-50 text-emerald-700"
+            : status === "incorrect"
+              ? "bg-red-50 text-red-600"
+              : "bg-gray-100 text-gray-400"
         }`}>
           {index + 1}
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-900 leading-relaxed mb-1.5"><MathText>{q.question_text}</MathText></p>
           <span className={`inline-flex items-center gap-1.5 text-xs font-bold rounded-full px-2.5 py-1 ${
-            !q.answered
+            status === "unanswered"
               ? "bg-gray-100 text-gray-500"
-              : q.is_correct
+              : status === "correct"
                 ? "bg-emerald-50 text-emerald-700"
                 : "bg-red-50 text-red-600"
           }`}>
-            {!q.answered ? (
+            {status === "unanswered" ? (
               <><MinusCircle className="w-3.5 h-3.5" /> Unanswered</>
-            ) : q.is_correct ? (
+            ) : status === "correct" ? (
               <><CheckCircle2 className="w-3.5 h-3.5" /> Correct</>
             ) : (
               <><XCircle className="w-3.5 h-3.5" /> Incorrect</>
@@ -149,7 +152,7 @@ function ReviewCard({ q, index }: { q: QuizEngineReviewQuestion; index: number }
       </div>
 
       <div className="space-y-2">
-        <ReviewLine label="Your Answer" text={selected ? `${letterFor(selected.option_id, q)}. ${selected.option_text}` : "—"} tone={q.answered ? (q.is_correct ? "good" : "bad") : "muted"} mathText />
+        <ReviewLine label="Your Answer" text={selected ? `${letterFor(selected.option_id, q)}. ${selected.option_text}` : "—"} tone={status === "correct" ? "good" : status === "incorrect" ? "bad" : "muted"} mathText />
         <ReviewLine label="Correct Answer" text={correct ? `${letterFor(correct.option_id, q)}. ${correct.option_text}` : "—"} tone="good" mathText />
       </div>
 
@@ -159,6 +162,12 @@ function ReviewCard({ q, index }: { q: QuizEngineReviewQuestion; index: number }
           <p className="text-sm text-gray-700 leading-relaxed"><MathText>{q.explanation}</MathText></p>
         </div>
       )}
+
+      <ReviewQuestionContext
+        places={q.places}
+        notes={q.related_notes}
+        versionChanged={Boolean(q.version?.changed_since_answered)}
+      />
     </div>
   );
 }
