@@ -41,18 +41,20 @@ function Byline({ review, tone }: { review: HomeTestimonial; tone: Tone }) {
   const dark = tone === "dark";
   return (
     <figcaption className="flex items-center gap-3">
+      {/* The initial is drawn with CSS (from data-initial) rather than as a
+          text node, so copied text, crawlers and screen readers read
+          "Salah mo", not "SSalah mo". */}
       <span
         aria-hidden="true"
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+        data-initial={review.studentName.trim().charAt(0).toUpperCase() || "O"}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold before:content-[attr(data-initial)] ${
           dark ? "bg-white text-primary" : "bg-primary/10 text-primary"
         }`}
-      >
-        {review.studentName.trim().charAt(0).toUpperCase() || "O"}
-      </span>
+      />
       <span className="min-w-0">
         <span className={`block truncate text-sm font-semibold ${dark ? "text-white" : "text-ink"}`}>
           {review.studentName}
-        </span>
+        </span>{" "}
         <span className={`block truncate text-xs ${dark ? "text-white/80" : "text-ink-soft"}`}>
           {EXAM_LABEL[review.exam]}
         </span>

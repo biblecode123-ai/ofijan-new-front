@@ -11,6 +11,142 @@ import MathText from "@shared/components/MathText";
 import {
   useQuizEngine, formatTimer, type WarningLevel,
 } from "@shared/hooks/useQuizEngine";
+import { useDialogA11y } from "@shared/components/ui/useDialogA11y";
+
+/**
+ * Radio-group keyboard model for the answer options: arrow keys move to the
+ * previous/next option and select it, Home/End jump to the first/last.
+ */
+function handleOptionKeyDown(
+  event: React.KeyboardEvent<HTMLButtonElement>,
+  onSelect: (index: number) => void,
+) {
+  const group = event.currentTarget.closest('[role="radiogroup"]');
+  if (!group) return;
+  const radios = Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+  const index = radios.indexOf(event.currentTarget);
+  if (index < 0) return;
+  const last = radios.length - 1;
+  let next: number | null = null;
+  if (event.key === "ArrowDown" || event.key === "ArrowRight") next = index === last ? 0 : index + 1;
+  else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = index === 0 ? last : index - 1;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = last;
+  if (next === null) return;
+  event.preventDefault();
+  radios[next]?.focus();
+  onSelect(next);
+}
+
+/** Time-up overlay: modal, not dismissible (the attempt is being submitted). */
+function ExpiredDialog({ submitError }: { submitError: string | null }) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, () => {}, { closeOnEscape: false });
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4">
+      <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="attempt-expired-title"
+        aria-describedby="attempt-expired-desc"
+        tabIndex={-1}
+        className="bg-white rounded-3xl p-8 text-center max-w-sm w-full shadow-2xl focus:outline-none"
+      >
+        <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-red-50 border border-red-200 flex items-center justify-center">
+          <Clock className="w-7 h-7 text-red-500" aria-hidden="true" />
+        </div>
+        <h2 id="attempt-expired-title" className="text-xl font-extrabold text-gray-900 mb-2">Time has expired</h2>
+        <p id="attempt-expired-desc" className="text-sm text-gray-500 mb-6">Submitting your quiz…</p>
+        {submitError && (
+          <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-4">{submitError}</p>
+        )}
+        <div className="flex items-center justify-center gap-2 text-primary" role="status">
+          <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Submitting
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SubmitConfirmDialog({
+  answeredCount, totalQuestions, submitting, onCancel, onConfirm,
+}: {
+  answeredCount: number;
+  totalQuestions: number;
+  submitting: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onCancel);
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="attempt-submit-title"
+        aria-describedby="attempt-submit-desc"
+        tabIndex={-1}
+        className="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl focus:outline-none"
+      >
+        <div className="flex items-start justify-between mb-4">
+          <h2 id="attempt-submit-title" className="text-xl font-extrabold text-gray-900">Submit Quiz?</h2>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            aria-label="Cancel submission"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="space-y-2 mb-6">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-500">Answered</span>
+            <span className="font-bold text-gray-900 tabular-nums">{answeredCount} / {totalQuestions}</span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-500">Unanswered</span>
+            <span className="font-bold text-gray-900 tabular-nums">{Math.max(0, totalQuestions - answeredCount)}</span>
+          </div>
+          <div className="h-2 bg-gray-100 rounded-full overflow-hidden mt-3" aria-hidden="true">
+            <div
+              className="h-full bg-gradient-to-r from-primary to-primary-dark rounded-full transition-all duration-300"
+              style={{ width: totalQuestions > 0 ? `${(answeredCount / totalQuestions) * 100}%` : "0%" }}
+            />
+          </div>
+        </div>
+
+        <p id="attempt-submit-desc" className="text-xs text-gray-500 mb-6">
+          Once submitted, you cannot change your answers.
+        </p>
+
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={submitting}
+            className="flex-1 py-3 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            {submitting ? (
+              <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Submitting…</>
+            ) : (
+              <><Send className="w-4 h-4" aria-hidden="true" /> Submit</>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * In-quiz player (personal attempt timer).
@@ -178,84 +314,20 @@ export default function AttemptPlayerPage() {
   return (
     <main className="min-h-screen bg-gray-50 pb-16">
       {/* Expiry overlay — locks everything and auto-submits */}
-      {expiredOverlay && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4">
-          <div className="bg-white rounded-3xl p-8 text-center max-w-sm w-full shadow-2xl">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-red-50 border border-red-200 flex items-center justify-center">
-              <Clock className="w-7 h-7 text-red-500" />
-            </div>
-            <h2 className="text-xl font-extrabold text-gray-900 mb-2">Time has expired</h2>
-            <p className="text-sm text-gray-500 mb-6">Submitting your quiz…</p>
-            {submitError && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-4">{submitError}</p>
-            )}
-            <div className="flex items-center justify-center gap-2 text-primary">
-              <Loader2 className="w-5 h-5 animate-spin" /> Submitting
-            </div>
-          </div>
-        </div>
-      )}
+      {expiredOverlay && <ExpiredDialog submitError={submitError} />}
 
       {/* Submit confirmation modal */}
       {showSubmitConfirm && !expiredOverlay && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4">
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl">
-            <div className="flex items-start justify-between mb-4">
-              <h2 className="text-xl font-extrabold text-gray-900">Submit Quiz?</h2>
-              <button
-                onClick={() => setShowSubmitConfirm(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                aria-label="Cancel submission"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-2 mb-6">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-500">Answered</span>
-                <span className="font-bold text-gray-900 tabular-nums">{answeredCount} / {totalQuestions}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-500">Unanswered</span>
-                <span className="font-bold text-gray-900 tabular-nums">{Math.max(0, totalQuestions - answeredCount)}</span>
-              </div>
-              <div className="h-2 bg-gray-100 rounded-full overflow-hidden mt-3">
-                <div
-                  className="h-full bg-gradient-to-r from-primary to-primary-dark rounded-full transition-all duration-300"
-                  style={{ width: totalQuestions > 0 ? `${(answeredCount / totalQuestions) * 100}%` : "0%" }}
-                />
-              </div>
-            </div>
-
-            <p className="text-xs text-gray-400 mb-6">
-              Once submitted, you cannot change your answers.
-            </p>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowSubmitConfirm(false)}
-                className="flex-1 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  setShowSubmitConfirm(false);
-                  void submit();
-                }}
-                disabled={submitting}
-                className="flex-1 py-3 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-bold rounded-xl hover:shadow-lg hover:shadow-primary/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                {submitting ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Submitting…</>
-                ) : (
-                  <><Send className="w-4 h-4" /> Submit</>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
+        <SubmitConfirmDialog
+          answeredCount={answeredCount}
+          totalQuestions={totalQuestions}
+          submitting={submitting}
+          onCancel={() => setShowSubmitConfirm(false)}
+          onConfirm={() => {
+            setShowSubmitConfirm(false);
+            void submit();
+          }}
+        />
       )}
 
       <div className="max-w-3xl mx-auto px-4 py-6">
@@ -322,13 +394,13 @@ export default function AttemptPlayerPage() {
           )}
 
           {offline && (
-            <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-200 rounded-xl px-3 py-2">
+            <div role="status" className="mt-3 flex items-center gap-2 text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-200 rounded-xl px-3 py-2">
               <WifiOff className="w-3.5 h-3.5 flex-shrink-0" />
               Working offline. Answers saved locally and will sync when you reconnect — your timer keeps running on server time.
             </div>
           )}
           {submitError && !expiredOverlay && (
-            <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+            <div role="alert" className="mt-3 flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
               <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" /> {submitError}
             </div>
           )}
@@ -354,25 +426,40 @@ export default function AttemptPlayerPage() {
                   <span className={`flex-shrink-0 w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center ${isCurrent ? "bg-primary text-white" : "bg-primary/10 text-primary"}`}>
                     {index + 1}
                   </span>
-                  <p className="text-sm font-semibold text-gray-900 leading-relaxed"><MathText>{q.question_text}</MathText></p>
+                  <p id={`question-text-${q.question_id}`} className="text-sm font-semibold text-gray-900 leading-relaxed">
+                    <span className="sr-only">Question {index + 1}: </span>
+                    <MathText>{q.question_text}</MathText>
+                  </p>
                 </div>
 
-                <div className="space-y-2">
-                  {q.options.map(opt => {
+                <div className="space-y-2" role="radiogroup" aria-labelledby={`question-text-${q.question_id}`}>
+                  {q.options.map((opt, optIndex) => {
                     const active = selected === opt.option_id;
+                    // Roving tab stop: the chosen option, or the first one
+                    // when nothing is chosen yet.
+                    const tabStop = answered ? active : optIndex === 0;
                     return (
                       <button
                         key={opt.option_id}
                         type="button"
+                        role="radio"
+                        aria-checked={active}
+                        tabIndex={tabStop ? 0 : -1}
                         disabled={expiredOverlay || submitting}
                         onClick={() => selectAnswer(q.question_id, opt.option_id)}
-                        className={`w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all flex items-center gap-3 ${
+                        onKeyDown={(e) =>
+                          handleOptionKeyDown(e, (i) => {
+                            const target = q.options[i];
+                            if (target) selectAnswer(q.question_id, target.option_id);
+                          })
+                        }
+                        className={`w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                           active
                             ? "border-primary bg-primary/10 text-primary"
                             : "border-gray-200 bg-white text-gray-700 hover:border-primary/40 hover:bg-gray-50"
                         } disabled:opacity-60 disabled:cursor-not-allowed`}
                       >
-                        <span className={`flex-shrink-0 w-4 h-4 rounded-full border-2 flex items-center justify-center ${active ? "border-primary" : "border-gray-300"}`}>
+                        <span aria-hidden="true" className={`flex-shrink-0 w-4 h-4 rounded-full border-2 flex items-center justify-center ${active ? "border-primary" : "border-gray-300"}`}>
                           {active && <span className="w-2 h-2 rounded-full bg-primary" />}
                         </span>
                         <span><MathText>{opt.option_text}</MathText></span>

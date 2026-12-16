@@ -43,3 +43,42 @@ export function canonicalAcademicYearLabel(
   if (best === null && firstSeen != null) return firstSeen;
   return best ?? '';
 }
+
+const GC_MARK = /\bg\.?\s?c\.?(?=\s|$)/i;
+/** "2017", "2017/18", "2017-18", optionally followed by an E.C. mark. */
+const YEAR_LABEL = /^(\d{4})(?:\s*[/-]\s*(\d{2,4}))?(?:\s*e\.?\s?c\.?)?$/i;
+
+/**
+ * Display label for an academic year, always naming the Ethiopian calendar.
+ *
+ * Exam `academic_year` labels on Ofijan are Ethiopian-calendar years whether
+ * or not the CMS typed the "E.C." (see examYearArchive.ts), so the chips must
+ * not mix "2016" with "2017 E.C.":
+ *
+ * - "2016", "2016 EC", "2016 e.c." -> "2016 E.C."
+ * - "2017/18", "2017 / 18 EC"      -> "2017/18 E.C."
+ * - A label that names the Gregorian calendar (G.C.), or isn't a year
+ *   ("Foundation"), comes back trimmed and otherwise unchanged.
+ */
+export function formatAcademicYearLabel(raw: string | null | undefined): string {
+  if (raw == null) return '';
+  const trimmed = String(raw).trim().replace(/\s+/g, ' ');
+  if (trimmed === '' || GC_MARK.test(trimmed)) return trimmed;
+  const match = trimmed.match(YEAR_LABEL);
+  if (!match) return trimmed;
+  const [, start, end] = match;
+  return `${start}${end ? `/${end}` : ''} E.C.`;
+}
+
+/**
+ * Sort comparator for academic-year group keys: newest year first. Keys that
+ * aren't numeric (text labels) come after every year, alphabetically.
+ */
+export function compareAcademicYearKeysDesc(a: string, b: string): number {
+  const aNum = /^\d+$/.test(a);
+  const bNum = /^\d+$/.test(b);
+  if (aNum && bNum) return Number(b) - Number(a);
+  if (aNum) return -1;
+  if (bNum) return 1;
+  return a.localeCompare(b);
+}

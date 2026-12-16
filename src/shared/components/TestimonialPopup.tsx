@@ -105,6 +105,9 @@ export default function TestimonialPopup() {
   useEffect(() => {
     const handleOpen = (e?: Event) => {
       const customEvent = e as CustomEvent<{ view?: 'testimonials' | 'form' }>;
+      // Tells the "Share your story" link the popup handled the click, so it
+      // does not fall back to navigating to /student/testimony.
+      customEvent?.preventDefault?.();
       setView(customEvent?.detail?.view || 'testimonials');
       setIsOpen(true);
     };

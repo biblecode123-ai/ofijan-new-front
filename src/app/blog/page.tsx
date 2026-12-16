@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
-import { Suspense } from "react";
-import Loader from "@shared/components/Loader";
 import BlogListingPage from "@apps/blog/pages/BlogListingPage";
+import { toPostListItem } from "@shared/lib/blogContent";
+import { getBlogPostsServer } from "@shared/lib/blogServer";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Exam News, Study Tips and Updates",
@@ -10,10 +10,20 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/blog",
 });
 
-export default function Blog() {
+/** Posts change when the team publishes; refresh every 10 minutes. */
+export const revalidate = 600;
+
+/**
+ * The first page of posts is fetched here so the heading and the article
+ * links are in the server HTML. When the backend can't be reached the page
+ * loads the posts in the browser, as it did before.
+ */
+export default async function Blog() {
+  const firstPage = await getBlogPostsServer();
   return (
-    <Suspense fallback={<Loader />}>
-      <BlogListingPage />
-    </Suspense>
+    <BlogListingPage
+      initialPosts={firstPage ? firstPage.posts.map((post) => toPostListItem(post)) : null}
+      initialHasMore={firstPage?.hasMore}
+    />
   );
 }

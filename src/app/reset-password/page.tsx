@@ -100,8 +100,8 @@ function ResetPasswordForm() {
           </div>
 
           {success ? (
-            <div className="rounded-xl bg-emerald-50 px-4 py-4 text-sm text-emerald-700 flex items-start gap-2 border border-emerald-200">
-              <CheckCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div role="status" className="rounded-xl bg-emerald-50 px-4 py-4 text-sm text-emerald-700 flex items-start gap-2 border border-emerald-200">
+              <CheckCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="font-semibold">Password reset successfully.</p>
                 <p className="mt-1">Redirecting you to the login page…</p>
@@ -110,8 +110,8 @@ function ResetPasswordForm() {
           ) : (
             <>
               {error && (
-                <div className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2 border border-destructive/20 mb-4">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div role="alert" className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2 border border-destructive/20 mb-4">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="font-medium">{error}</span>
                 </div>
               )}
@@ -131,6 +131,7 @@ function ResetPasswordForm() {
                       autoComplete="new-password"
                       minLength={8}
                       required
+                      aria-describedby="new-password-hint"
                       className="w-full pl-10 pr-10 py-2.5 border border-line rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
                       placeholder="At least 8 characters"
                     />
@@ -143,6 +144,7 @@ function ResetPasswordForm() {
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  <p id="new-password-hint" className="mt-1 text-[11px] text-ink-soft">At least 8 characters.</p>
                 </div>
 
                 <div>

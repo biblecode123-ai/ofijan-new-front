@@ -43,9 +43,12 @@ export default function HeroBanner() {
       {SLIDES.map((slide, index) => {
         const isVisible = !isMounted ? index === 0 : index === currentSlide;
         return (
+          // The slides are decorative photos behind a dark overlay; the
+          // heading, text and links on top carry the content, so the images
+          // use alt="" and stay hidden from assistive technology.
           <div
             key={slide}
-            aria-hidden={!isVisible}
+            aria-hidden="true"
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isVisible ? "opacity-100" : "pointer-events-none opacity-0"}`}
           >
             <Image

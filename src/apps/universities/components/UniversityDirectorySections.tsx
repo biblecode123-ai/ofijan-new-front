@@ -102,12 +102,13 @@ export function UniversityGenerationIndex({ groups }: { groups: DirectoryGroup[]
               {group.title}
               <span className="text-sm font-normal text-gray-500">{group.universities.length}</span>
             </h3>
-            <ul className="mt-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+            <ul className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2">
               {group.universities.map((uni) => (
                 <li key={uni.slug}>
+                  {/* At least 24px tall so each name is an easy tap target. */}
                   <Link
                     href={uni.path}
-                    className="text-sm text-gray-700 underline-offset-2 hover:text-[#594fb6] hover:underline"
+                    className="inline-flex min-h-6 items-center py-0.5 text-sm text-gray-700 underline-offset-2 hover:text-[#594fb6] hover:underline"
                   >
                     {uni.name}
                   </Link>

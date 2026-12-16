@@ -77,6 +77,12 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#594fb6] focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
+      >
+        Skip to main content
+      </a>
       <Toaster richColors position="top-right" />
       {showMarketingChrome && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
@@ -85,7 +91,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {isLoggedIn && <PasswordNudgeBanner />}
       {isLoggedIn && <RealExamPopup />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
-        <div className="grow">{children}</div>
+        <div id="main-content" tabIndex={-1} className="grow focus:outline-none">
+          {children}
+        </div>
         {/* The site's own banner sits after the page content, above the
             footer: when it loads it no longer pushes the page down (it was
             the main cause of layout shift on exam pages). */}

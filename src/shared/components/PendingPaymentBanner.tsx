@@ -256,7 +256,7 @@ export default function PendingPaymentBanner({
           </p>
           <p className="text-sm text-amber-700 mt-0.5">
             {amount}
-            {date ? ` · submitted on ${date}` : ""} · Our team reviews receipts within 1–6 hours.
+            {date ? ` · submitted on ${date}` : ""} · Our team reviews receipts within 24 hours.
           </p>
         </div>
       </div>

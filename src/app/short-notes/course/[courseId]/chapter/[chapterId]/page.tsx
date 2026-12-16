@@ -1,14 +1,18 @@
-"use client";
-
-import { useParams } from "next/navigation";
+import type { Metadata } from "next";
 import TopicBrowser from "@features/short-notes/components/TopicBrowser";
+import { getCurriculumNamesServer } from "@features/short-notes/lib/curriculumServer";
+import { shortNotePageSeo } from "@features/short-notes/lib/shortNoteSeo";
+import { buildPageMetadata } from "@shared/lib/seo";
 
-export default function ChapterTopicsPage() {
-  const params = useParams<{ courseId: string; chapterId: string }>();
-  const courseId = Array.isArray(params?.courseId) ? params.courseId[0] : params?.courseId;
-  const chapterId = Array.isArray(params?.chapterId) ? params.chapterId[0] : params?.chapterId;
+type Params = Promise<{ courseId: string; chapterId: string }>;
 
-  if (!courseId || !chapterId) return null;
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { courseId, chapterId } = await params;
+  const seo = shortNotePageSeo("chapter", await getCurriculumNamesServer("chapter", chapterId));
+  return buildPageMetadata({ ...seo, path: `/short-notes/course/${courseId}/chapter/${chapterId}` });
+}
 
+export default async function ChapterTopicsPage({ params }: { params: Params }) {
+  const { courseId, chapterId } = await params;
   return <TopicBrowser courseId={courseId} chapterId={chapterId} />;
 }

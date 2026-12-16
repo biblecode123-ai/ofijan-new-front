@@ -74,28 +74,31 @@ export default function ForgotPasswordPage() {
           </div>
 
           {successMessage && (
-            <div className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary flex items-center gap-2 border border-primary/20">
-              <CheckCircle className="w-4 h-4 shrink-0" />
+            <div role="status" className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary flex items-center gap-2 border border-primary/20">
+              <CheckCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="font-medium">{successMessage}</span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2 border border-destructive/20">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div role="alert" className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive flex items-center gap-2 border border-destructive/20">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="font-medium">{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-ink flex items-center gap-2">
-                <Mail className="w-4 h-4 text-primary" />
+              <label htmlFor="forgot-email" className="text-sm font-bold text-ink flex items-center gap-2">
+                <Mail className="w-4 h-4 text-primary" aria-hidden="true" />
                 Email Address
               </label>
               <div className="relative">
                 <input
+                  id="forgot-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-4 py-3 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary focus:bg-white text-ink placeholder-ink-soft transition-all"

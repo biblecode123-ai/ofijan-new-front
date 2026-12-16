@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuth } from "@shared/contexts/AuthContext";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Flag, UserPlus, LogIn } from 'lucide-react';
 import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/lib/apiTypes";
@@ -10,6 +11,10 @@ import StudentLayout from '@shared/components/StudentLayout';
 import MathText from '@shared/components/MathText';
 import Loader from '@shared/components/Loader';
 import DiagnosticDashboard from '@apps/exams/components/DiagnosticDashboard';
+import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
+import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
+import { formatClock, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import { countUnanswered, hasTimeLimit, resolveExamDeadline } from '@shared/lib/examAutosave';
 
 /** Instruction payload — "what the student should do" (student-visible content). */
 interface InstructionItem {
@@ -125,7 +130,11 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const [examState, setExamState] = useState<'loading' | 'instructions' | 'active' | 'paused' | 'completed'>('loading');
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
-  const [timeLeft, setTimeLeft] = useState(0);
+  /** Epoch ms when time runs out; null = no time limit. */
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [showFinishDialog, setShowFinishDialog] = useState(false);
   const [flagged, setFlagged] = useState<{ [key: number]: boolean }>({});
   const [showResults, setShowResults] = useState(false);
   const [attemptId, setAttemptId] = useState<string | null>(null);
@@ -199,28 +208,21 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
     }
   }, [examId, mode]);
 
-  // Timer logic for timed modes
-  useEffect(() => {
-    if (examState !== 'active' || !exam) return;
-    
-    const totalSeconds = exam.duration * 60; // Convert minutes to seconds
-    setTimeLeft(totalSeconds);
-    
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmitExam();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    
-    return () => clearInterval(timer);
-  }, [examState, exam]);
+  // Timer for timed modes. The deadline is fixed when the exam starts and
+  // time-up goes through a ref inside the hook, so the auto-submit always
+  // sends the LATEST answers (the old interval captured the answers from the
+  // moment the exam started — usually none). Duration 0/missing = no time
+  // limit: no countdown and no instant auto-submit.
+  const timeLeft = useDeadlineCountdown(
+    deadline,
+    examState === 'active' && mode !== 'study' && questions.length > 0,
+    () => {
+      void handleSubmitExam();
+    },
+  );
 
   const handleStartExam = () => {
+    setDeadline(mode === 'study' ? null : resolveExamDeadline({ durationMinutes: exam?.duration, now: Date.now() }));
     setExamState('active');
   };
 
@@ -263,10 +265,13 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   };
 
   const handleSubmitExam = async () => {
-    if (!attemptId) return;
+    if (!attemptId || submittingRef.current) return;
+    // Never submit before the questions exist (that sent an empty set).
+    if (questions.length === 0) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     
     try {
-      setExamState('completed');
       
       // Submit answers — one request per answer with the REAL option id
       // (never an index) plus the option text so the backend can score it.
@@ -288,20 +293,24 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       const submitRes = await apiClient.student.submitAnswers(Number(attemptId), payload);
       
       if (submitRes.success) {
+        setShowFinishDialog(false);
+        setExamState('completed');
         setShowResults(true);
       } else {
-        setError('Failed to submit exam');
+        throw new Error(String(submitRes.error || 'Failed to submit exam'));
       }
     } catch (err) {
-      setError('Failed to submit exam');
+      // Stay on the exam with the answers intact so the student can retry.
+      setShowFinishDialog(false);
+      toast.error('Your exam was not submitted', {
+        description: `${err instanceof Error && err.message ? err.message : 'Please check your connection'} — your answers are still here, press Finish exam to try again.`,
+      });
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   // SECURITY: Scoring is done server-side. The client does NOT calculate correctness.
   // The server returns the score after submission via the attempt result API.
@@ -319,9 +328,9 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
             <strong>Total Questions:</strong> {questions.length}
           </div>
           <div>
-            <strong>Duration:</strong> {exam?.duration} minutes
+            <strong>Duration:</strong> {hasTimeLimit(exam?.duration) ? `${exam?.duration} minutes` : 'No time limit'}
           </div>
-          {mode !== 'study' && (
+          {mode !== 'study' && hasTimeLimit(exam?.duration) && (
             <div>
               <strong>Time Limit:</strong> Strict timing enforced
             </div>
@@ -420,11 +429,12 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
             </div>
             
             {mode !== 'study' && (
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-gray-500" />
-                <span className={`font-mono font-semibold ${timeLeft < 300 ? 'text-red-600' : 'text-gray-700'}`}>
-                  {formatTime(timeLeft)}
+              <div className="flex items-center gap-2" role="timer" aria-label="Time remaining">
+                <Clock className="w-4 h-4 text-gray-500" aria-hidden="true" />
+                <span className={`font-mono font-semibold ${timeLeft !== null && timeLeft < 300 ? 'text-red-600' : 'text-gray-700'}`}>
+                  {timeLeft !== null ? formatClock(timeLeft) : 'No time limit'}
                 </span>
+                <TimerAnnouncer secondsLeft={timeLeft} />
               </div>
             )}
           </div>
@@ -469,6 +479,8 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                 return (
                 <button
                   key={optionId}
+                  type="button"
+                  aria-pressed={userAnswer === index}
                   onClick={() => handleAnswerSelect(question.id, index)}
                   className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
                     userAnswer === index
@@ -497,7 +509,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
         {/* Navigation */}
         <div className="bg-white rounded-xl shadow-sm p-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-3">
               <button
                 onClick={handlePreviousQuestion}
@@ -515,7 +527,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
               </button>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <button
                 onClick={handleFlagQuestion}
                 className={`px-4 py-2 rounded-lg transition ${
@@ -534,9 +546,28 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                   Answer Recorded
                 </div>
               )}
+
+              {/* Finish is reachable from any question. */}
+              <button
+                type="button"
+                onClick={() => setShowFinishDialog(true)}
+                disabled={submitting || !attemptId}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition disabled:opacity-50"
+              >
+                {submitting ? 'Submitting...' : 'Finish exam'}
+              </button>
             </div>
           </div>
         </div>
+
+        <FinishExamDialog
+          open={showFinishDialog}
+          totalQuestions={questions.length}
+          unansweredCount={countUnanswered(questions.map((q) => q.id), answers)}
+          submitting={submitting}
+          onConfirm={() => void handleSubmitExam()}
+          onCancel={() => setShowFinishDialog(false)}
+        />
       </div>
     );
   };

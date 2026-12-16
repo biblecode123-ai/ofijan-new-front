@@ -51,11 +51,14 @@ function SearchContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 pt-24">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <form onSubmit={handleSubmit} className="mb-8">
+        <h1 className="sr-only">Search exams</h1>
+        <form onSubmit={handleSubmit} className="mb-8" role="search">
           <div className="relative max-w-2xl mx-auto">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
+              name="q"
+              aria-label="Search exams, departments and topics"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search exams, departments, topics..."

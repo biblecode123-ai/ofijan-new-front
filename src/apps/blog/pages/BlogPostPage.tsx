@@ -8,123 +8,41 @@ import { ArrowLeft, Calendar, Share2, Heart, MessageCircle, Send } from 'lucide-
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
-import { sanitizeHtml } from '@shared/lib/sanitize';
+import {
+  extractPost,
+  postAuthorName,
+  postImageUrl,
+  sanitizeArticleHtml,
+  type BlogPostLike,
+} from '@shared/lib/blogContent';
 
 interface BlogPostPageProps {
   slug?: string;
+  /**
+   * The post as the server fetched it, so the article is in the first HTML.
+   * null when the server couldn't reach the backend: the post is then loaded
+   * in the browser. Left out, the page also loads it in the browser.
+   */
+  initialPost?: BlogPostLike | null;
 }
 
-const vsCodeContent = `<p>Whether you are just starting out or have years of experience, the right extensions change how fast and confidently you write code.</p>
-<h2>1. Prettier – Code Formatter</h2>
-<p>Auto-formats your files on save. Supports JS, TS, HTML, CSS, JSON, Markdown. Never manually indent code again.</p>
-<h2>2. ESLint</h2>
-<p>Catches bugs before you run your code — unused variables, undefined references, accessibility violations — right in the editor.</p>
-<h2>3. GitLens</h2>
-<p>See exactly <em>who</em> changed a line, <em>why</em>, and <em>when</em> — all inline without leaving your file.</p>
-<h2>4. GitHub Copilot</h2>
-<p>AI-powered code completion that suggests entire functions, writes boilerplate, and drafts tests based on context.</p>
-<h2>5. Thunder Client</h2>
-<p>A lightweight REST client built into VS Code. Test APIs, inspect responses, and save request collections — no Postman needed.</p>
-<h2>6. Auto Rename Tag</h2>
-<p>Rename an HTML/JSX opening tag and the matching closing tag updates automatically.</p>
-<h2>7. Error Lens</h2>
-<p>Displays error messages inline next to the problem line instead of making you hover over underlines.</p>
-<h2>8. Path Intellisense</h2>
-<p>Autocompletes file paths as you type import statements. No more <code>../../utils</code> typos.</p>
-<h2>9. Tailwind CSS IntelliSense</h2>
-<p>Class name autocomplete, hover CSS previews, and lint warnings for invalid Tailwind classes.</p>
-<h2>10. Better Comments</h2>
-<p>Color-codes comments by type: <code>!</code> important, <code>?</code> question, <code>TODO</code> task. Makes scanning code for notes much faster.</p>
-<h2>Start here</h2>
-<p>Install <strong>Prettier + ESLint</strong> first — clean, consistent, bug-free code is the foundation. Add GitLens next. Happy coding! 🚀</p>`;
+type LoadState = 'ready' | 'loading' | 'missing' | 'error';
 
-const mockPosts: Record<string, any> = {
-  '10-vs-code-extensions-every-developer-needs': {
-    id: 4,
-    title: '10 VS Code Extensions Every Developer Needs',
-    slug: '10-vs-code-extensions-every-developer-needs',
-    content: vsCodeContent,
-    author: 'Ofijan Team',
-    created_at: '2026-05-07T10:00:00Z',
-    image: null,
-    likes_count: 19,
-    comments_count: 4
-  },
-  'understanding-react-server-components': {
-    id: 1,
-    title: 'Understanding React Server Components in 5 Minutes',
-    slug: 'understanding-react-server-components',
-    content: '<p>A simple breakdown of the latest tech trend...</p><p>React Server Components are a new way to build React applications...</p>',
-    author: 'System Admin',
-    created_at: '2026-05-07T10:00:00Z',
-    image: null,
-    likes_count: 0,
-    comments_count: 0
-  },
-  'student-budgeting-2000-birr': {
-    id: 2,
-    title: 'Student Budgeting: How to Live on 2000 Birr a Month',
-    slug: 'student-budgeting-2000-birr',
-    content: '<p>Practical tips for managing your allowance in Addis Ababa...</p>',
-    author: 'System Admin',
-    created_at: '2026-05-07T10:00:00Z',
-    image: null,
-    likes_count: 0,
-    comments_count: 0
-  },
-  'managing-exam-stress': {
-    id: 3,
-    title: 'Managing Exam Stress: 5 Science-Backed Relaxing Tips',
-    slug: 'managing-exam-stress',
-    content: '<p>Don\'t let anxiety ruin your grades. Try these proven methods...</p>',
-    author: 'System Admin',
-    created_at: '2026-05-07T10:00:00Z',
-    image: null,
-    likes_count: 0,
-    comments_count: 0
-  },
-  'vs-code-extensions': {
-    id: 4,
-    title: '10 VS Code Extensions Every Developer Needs',
-    slug: 'vs-code-extensions',
-    content: '<p>Boost your productivity with these must-have extensions...</p>',
-    author: 'System Admin',
-    created_at: '2026-05-07T10:00:00Z',
-    image: null,
-    likes_count: 0,
-    comments_count: 0
-  },
-  'championship-finals-2026': {
-    id: 5,
-    title: 'Breaking: Championship Finals Results 2026',
-    slug: 'championship-finals-2026',
-    content: '<p>Complete coverage of 2026 championship finals results and highlights.</p>',
-    author: 'System Admin',
-    created_at: '2026-04-24T10:00:00Z',
-    image: null,
-    likes_count: 0,
-    comments_count: 1
-  },
-  'cancer-treatment-breakthrough': {
-    id: 6,
-    title: 'Scientific Breakthrough: New Cancer Treatment Shows Promise',
-    slug: 'cancer-treatment-breakthrough',
-    content: '<p>Revolutionary cancer treatment breakthrough shows promise with 85% success rate in clinical trials.</p>',
-    author: 'System Admin',
-    created_at: '2026-04-24T10:00:00Z',
-    image: null,
-    likes_count: 0,
-    comments_count: 0
-  }
-};
+/** Same date on the server and in the browser, so hydration matches. */
+function formatPostDate(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'Africa/Addis_Ababa' });
+}
 
-const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
+const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug, initialPost }) => {
   const params = useParams<{ slug: string }>();
   const slug = propSlug || params?.slug;
-  const [post, setPost] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [post, setPost] = useState<BlogPostLike | null>(initialPost ?? null);
+  const [state, setState] = useState<LoadState>(initialPost ? 'ready' : 'loading');
   const [liked, setLiked] = useState(false);
-  const [likesCount, setLikesCount] = useState(0);
+  const [likesCount, setLikesCount] = useState(Number(initialPost?.likes_count) || 0);
   const [comments, setComments] = useState<any[]>([]);
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
@@ -132,41 +50,39 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
 
   useTrafficTracker('blog', slug);
 
-   useEffect(() => {
-     const fetchPost = async () => {
-       if (!slug) return;
-       try {
-         const res = await apiClient.blog.getBySlug(slug);
-         // Handle different response formats: { post: {} } or { data: { post: {} } }
-         let postData = null;
-         if (res && (res as any).post) {
-           postData = (res as any).post;
-         } else if (res && (res as any).data && (res as any).data.post) {
-           postData = (res as any).data.post;
-         }
-         setPost(postData);
-         if (postData) {
-           setLikesCount(postData.likes_count || 0);
-           // Fetch comments for this post
-           fetchComments(postData.id);
-           // Check if user liked this post
-           checkIfLiked(postData.id);
-         }
-       } catch (err) {
-         // Try to find in mock data when API fails
-         const mockPost = mockPosts[slug];
-         if (mockPost) {
-           setPost(mockPost);
-           setLikesCount(mockPost.likes_count || 0);
-         }
-       } finally {
-         setLoading(false);
-       }
-     };
-     fetchPost();
-   }, [slug]);
+  // The post itself comes from the server when it could be fetched there.
+  // Only when it couldn't is it loaded here; a failure shows a plain error
+  // (never placeholder articles).
+  useEffect(() => {
+    if (initialPost || !slug) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiClient.blog.getBySlug(slug);
+        if (cancelled) return;
+        const found = extractPost(res);
+        setPost(found);
+        setLikesCount(Number(found?.likes_count) || 0);
+        setState(found ? 'ready' : 'missing');
+      } catch (err) {
+        if (cancelled) return;
+        setState(Number((err as { status?: unknown })?.status) === 404 ? 'missing' : 'error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialPost, slug]);
 
-   const fetchComments = async (postId: number) => {
+  // Comments and the reader's own like are per-visitor, so they always load here.
+  const postId = post?.id;
+  useEffect(() => {
+    if (postId == null) return;
+    fetchComments(postId);
+    checkIfLiked(postId);
+  }, [postId]);
+
+   const fetchComments = async (postId: number | string) => {
      try {
         const res = await apiClient.blog.getComments(postId);
         if (Array.isArray(res)) {
@@ -179,7 +95,7 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
      }
    };
 
-   const checkIfLiked = async (postId: number) => {
+   const checkIfLiked = async (postId: number | string) => {
      try {
        const res = await apiClient.blog.checkLike(postId);
        if (res) {
@@ -191,7 +107,7 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
    };
 
    const handleLike = async () => {
-     if (!post?.id) return;
+     if (post?.id == null) return;
      try {
        const res = await apiClient.blog.toggleLike(post.id);
        if (res) {
@@ -225,7 +141,7 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
 
    const handleSubmitComment = async (e: React.FormEvent) => {
      e.preventDefault();
-     if (!post?.id || !newComment.trim()) return;
+     if (post?.id == null || !newComment.trim()) return;
      
      setIsSubmittingComment(true);
      try {
@@ -244,13 +160,23 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
      }
    };
 
-  if (loading) return <Loader />;
+  if (state === 'loading') return <Loader />;
   if (!post) return (
     <div className="max-w-7xl mx-auto px-4 py-20 text-center">
-      <h1 className="text-2xl font-bold">Post not found</h1>
-       <Link href="/blog" className="text-primary hover:underline mt-4 inline-block">Back to Blog</Link>
+      <h1 className="text-2xl font-bold">
+        {state === 'missing' ? 'Post not found' : 'This article could not be loaded'}
+      </h1>
+      {state === 'error' && (
+        <p className="text-gray-600 mt-3">Please check your connection and try again in a moment.</p>
+      )}
+      <Link href="/blog" className="text-primary hover:underline mt-4 inline-block">Back to Blog</Link>
     </div>
   );
+
+  const authorName = postAuthorName(post, 'Ofijan Team');
+  const imageUrl = postImageUrl(post);
+  const publishedOn = formatPostDate(post.created_at);
+  const articleHtml = sanitizeArticleHtml(post.content);
 
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -270,18 +196,20 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
         <div className="flex flex-wrap items-center gap-6 text-sm text-gray-500">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
-              {post.author?.[0] || 'A'}
+              {authorName[0] || 'O'}
             </div>
             <div>
-              <p className="font-semibold text-gray-900">{post.author || 'Admin'}</p>
+              <p className="font-semibold text-gray-900">{authorName}</p>
               <p className="text-xs">Author</p>
             </div>
           </div>
           
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4" />
-            <span>{new Date(post.created_at).toLocaleDateString(undefined, { dateStyle: 'long' })}</span>
-          </div>
+          {publishedOn && (
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4" />
+              <time dateTime={String(post.created_at)}>{publishedOn}</time>
+            </div>
+          )}
 
           <button 
             onClick={handleLike}
@@ -306,10 +234,10 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
         </div>
       </header>
 
-      {post.image && (
+      {imageUrl && (
         <div className="relative w-full h-[400px] rounded-3xl mb-12 shadow-sm overflow-hidden">
           <Image 
-            src={post.image} 
+            src={imageUrl} 
             alt={post.title} 
             fill
             sizes="(max-width: 768px) 100vw, 800px"
@@ -320,7 +248,7 @@ const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug: propSlug }) => {
 
       <div 
         className="prose prose-lg max-w-none prose-primary text-gray-700 leading-relaxed"
-        dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content || '') }}
+        dangerouslySetInnerHTML={{ __html: articleHtml }}
       />
       
       {/* Comments Section */}

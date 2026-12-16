@@ -6,6 +6,7 @@ import { useDepartments } from "@features/blueprint/hooks";
 import { hasDepartmentBlueprint } from "@features/blueprint/constants";
 import { examCategoryName, EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
+import { formatDepartmentName } from "@shared/lib/departmentName";
 
 const DEPTS_PER_PAGE = 20;
 
@@ -201,7 +202,7 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
-                      {dept.name || dept.department_name}
+                      {formatDepartmentName(dept.name || dept.department_name)}
                     </h3>
                     {dept.college?.name && (
                       <p className="text-[10px] font-semibold text-gray-400 mt-0.5 truncate">

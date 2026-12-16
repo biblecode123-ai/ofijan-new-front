@@ -8,6 +8,7 @@ import { EXAM_CATEGORY_LIST, isFocusCategoryId } from "@shared/lib/examCategorie
 import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { formatDepartmentName } from "@shared/lib/departmentName";
 import HomeQuizSection from "./HomeQuizSection";
 
 const PAGE_SIZE = 8;
@@ -144,7 +145,7 @@ export default function HomeDepartmentsGrid({
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+  const end = start + PAGE_SIZE;
 
   const goToPage = (p: number) => setPage(Math.min(Math.max(1, p), totalPages));
 
@@ -234,7 +235,7 @@ export default function HomeDepartmentsGrid({
         </div>
       </div>
 
-      {pageItems.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-200">
           <Building2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
           <p className="text-gray-500 font-medium">
@@ -259,11 +260,16 @@ export default function HomeDepartmentsGrid({
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {pageItems.map(({ dept, categoryName }) => {
+            {/* Every department link stays in the HTML so crawlers and
+                no-JS visitors can reach all of them; pagination only hides
+                the cards outside the current page. */}
+            {filtered.map(({ dept, categoryName }, index) => {
+              const onPage = index >= start && index < end;
               return (
                 <Link
                   key={String(dept.id)}
                   href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
+                  hidden={!onPage}
                   className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -272,7 +278,7 @@ export default function HomeDepartmentsGrid({
                       <Building2 className="w-7 h-7 text-[#594fb6]" />
                     </div>
                     <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
-                      {dept.name}
+                      {formatDepartmentName(dept.name)}
                     </h3>
                     {categoryName && (
                       <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#594fb6]/10 text-[#594fb6] text-xs font-semibold mb-3">
@@ -293,7 +299,7 @@ export default function HomeDepartmentsGrid({
           {totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-8">
               <p className="text-sm text-gray-500">
-                Showing {start + 1}–{Math.min(start + PAGE_SIZE, filtered.length)} of{" "}
+                Showing {start + 1}–{Math.min(end, filtered.length)} of{" "}
                 {filtered.length} departments
               </p>
               <div className="flex items-center gap-2">

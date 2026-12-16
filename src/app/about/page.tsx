@@ -3,8 +3,9 @@ import AboutPage from "@shared/pages/AboutPage";
 import { Metadata } from "next";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "About OFIJANA: Software Development and Ofijan Exams",
-  description: "Meet OFIJANA, the Ethiopian technology team behind Ofijan Exams, and learn about our software development services and how we help students prepare for national exams.",
+  title: "About Ofijan: Ethiopian Exit Exam and NGAT Practice",
+  description:
+    "Ofijan is an Ethiopian online exam preparation platform for the university exit exam, practised by department, and the NGAT (GAT), with past and model questions, answers, explanations and timed mock exams.",
   path: "/about",
 });
 

@@ -21,20 +21,32 @@ import type { QuizEngineQuiz, QuizEngineMeProfile } from "@shared/lib/apiTypes";
  * is derived from the backend's idempotent resume endpoint — never guessed
  * client-side: no attempt → Start, in_progress → Resume, submitted → View Result.
  */
-export default function QuizEngineListPage() {
+export default function QuizEngineListPage({
+  initialQuizzes = null,
+  initialMeta = null,
+}: {
+  /**
+   * The public quiz list as the server fetched it, so quiz titles are in the
+   * first HTML. The browser still reloads the list once sign-in state is
+   * known (signed-in students get their own attempt state).
+   */
+  initialQuizzes?: QuizEngineQuiz[] | null;
+  initialMeta?: { current_page: number; last_page: number } | null;
+} = {}) {
   const router = useRouter();
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
-  const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>([]);
+  const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>(() => initialQuizzes ?? []);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialQuizzes);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
-  const [meta, setMeta] = useState<{ current_page: number; last_page: number } | null>(null);
+  const [meta, setMeta] = useState<{ current_page: number; last_page: number } | null>(initialMeta);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const loadQuizzes = useCallback(async (page = 1) => {
-    if (page === 1) setLoading(true);
+  const loadQuizzes = useCallback(async (page = 1, quiet = false) => {
+    // quiet: refresh the server-rendered list without swapping it for a skeleton.
+    if (page === 1) setLoading(!quiet);
     else setLoadingMore(true);
     setError(null);
     try {
@@ -48,7 +60,8 @@ export default function QuizEngineListPage() {
       setQuizzes((prev) => (page === 1 ? data : [...prev, ...data.filter((q) => !prev.some((p) => p.id === q.id))]));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load quizzes");
-      if (page === 1) setQuizzes([]);
+      // A failed background refresh keeps the list the server rendered.
+      if (page === 1 && !quiet) setQuizzes([]);
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -78,7 +91,7 @@ export default function QuizEngineListPage() {
   // the right credentials.
   useEffect(() => {
     if (authLoading) return;
-    void loadQuizzes();
+    void loadQuizzes(1, Boolean(initialQuizzes?.length));
     void loadProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isLoggedIn]);

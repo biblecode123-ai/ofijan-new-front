@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
+import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap, X } from 'lucide-react';
@@ -14,6 +15,21 @@ import Loader from '@shared/components/Loader';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import ExamFeedbackModal from '@shared/components/ExamFeedbackModal';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import { useAuth } from '@shared/contexts/AuthContext';
+import {
+  clearExamAutosave,
+  submitRejectionMessage,
+  countUnanswered,
+  loadExamAutosave,
+  resolveExamDeadline,
+  restoreAnswers,
+} from '@shared/lib/examAutosave';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
+import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
+import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
+import LazyMathText from '@apps/exams/components/LazyMathText';
+
+const AUTOSAVE_MODE = 'test';
 
 interface Question {
   id: number;
@@ -58,9 +74,24 @@ const TestMode: React.FC = () => {
   const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [timeRemaining, setTimeRemaining] = useState(0);
+  /** Epoch ms when time runs out; null = no time limit (or not started yet). */
+  const [deadline, setDeadline] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  /** Sync guard: state updates are async, so a double click / timer + click
+   *  could otherwise submit twice. */
+  const submittingRef = useRef(false);
+  /** Attempt submitted successfully — stops the timer and the autosave. */
+  const [completed, setCompleted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showFinishDialog, setShowFinishDialog] = useState(false);
+  /** Local autosave restored (or found nothing) — writing may start. */
+  const [autosaveReady, setAutosaveReady] = useState(false);
+  const [restoredCount, setRestoredCount] = useState(0);
+  const [savedDeadline, setSavedDeadline] = useState<number | null>(null);
+  const startedAtRef = useRef<number | null>(null);
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
   const [error, setError] = useState<string | null>(null);
   const [premiumLocked, setPremiumLocked] = useState(false);
   /** Backend department gate (403 + error_code) — surfaced instead of a generic error. */
@@ -143,14 +174,10 @@ const TestMode: React.FC = () => {
             setError('No questions were returned for this exam. Please try again in a moment.');
             return;
           }
+          // The timer's deadline is resolved when the student starts: the
+          // server's expires_at wins (resetting to the full duration handed
+          // expired/late attempts a fresh timer), then the locally saved one.
           setAttempt(resumed);
-          // Resume from the server deadline — resetting to the full duration
-          // handed expired/late attempts a fresh timer.
-          const expiresMs = resumed.expires_at ? new Date(resumed.expires_at).getTime() : NaN;
-          const remaining = Number.isFinite(expiresMs)
-            ? Math.max(0, Math.floor((expiresMs - Date.now()) / 1000))
-            : examData.duration * 60;
-          setTimeRemaining(remaining);
         } else {
           setError('Failed to start exam attempt');
         }
@@ -176,20 +203,40 @@ const TestMode: React.FC = () => {
     if (examId) initializeExam();
   }, [examId]);
 
+  // Restore answers saved in this browser for THIS attempt (a refresh used
+  // to wipe them while the server timer kept running). Runs once, after the
+  // questions, the attempt and the signed-in user are known.
   useEffect(() => {
-    if (examStarted && timeRemaining > 0 && attempt?.status === 'started') {
-      const timer = setTimeout(() => setTimeRemaining(prev => prev - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (examStarted && timeRemaining === 0 && attempt) {
-      handleSubmitExam();
+    if (autosaveReady || authLoading || !attempt || questions.length === 0) return;
+    const saved = loadExamAutosave(
+      browserStorage(),
+      { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id },
+      Date.now(),
+    );
+    if (saved) {
+      const restored = restoreAnswers<string>(saved.answers, questions.map((q) => q.id));
+      const restoredN = Object.keys(restored).length;
+      if (restoredN > 0) {
+        setAnswers(restored);
+        setRestoredCount(restoredN);
+      }
+      setCurrentQuestionIndex(Math.min(saved.currentIndex, questions.length - 1));
+      setSavedDeadline(saved.deadline);
     }
-  }, [timeRemaining, attempt, examStarted]);
+    setAutosaveReady(true);
+  }, [autosaveReady, authLoading, attempt, questions, examId, userId]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  useAutosaveWriter(
+    autosaveReady && examStarted && !completed && !!attempt,
+    attempt ? { examId, mode: AUTOSAVE_MODE, userId, attemptId: attempt.id } : null,
+    { answers, currentIndex: currentQuestionIndex, deadline },
+  );
+
+  // Time-up auto-submit goes through a ref inside the hook, so it always
+  // submits the LATEST answers (a stale closure used to submit an old set).
+  const secondsLeft = useDeadlineCountdown(deadline, examStarted && !completed, () => {
+    void handleSubmitExam();
+  });
 
   /**
    * Enter Test Mode: request browser full-screen from the Start Test button
@@ -207,6 +254,16 @@ const TestMode: React.FC = () => {
     } else {
       setFullscreenDenied(true);
     }
+    if (startedAtRef.current === null) startedAtRef.current = Date.now();
+    // Duration 0/missing = no time limit: no countdown, no auto-submit.
+    setDeadline(
+      resolveExamDeadline({
+        durationMinutes: exam?.duration,
+        serverExpiresAt: attempt?.expires_at,
+        savedDeadline,
+        now: Date.now(),
+      }),
+    );
     setExamStarted(true);
   };
 
@@ -222,10 +279,23 @@ const TestMode: React.FC = () => {
     if (currentQuestionIndex > 0) setCurrentQuestionIndex(prev => prev - 1);
   };
 
+  const elapsedSeconds = (): number => {
+    if (deadline !== null && secondsLeft !== null && exam?.duration) {
+      return Math.max(0, exam.duration * 60 - secondsLeft);
+    }
+    const startedMs = Date.parse(String(attempt?.start_time ?? ''));
+    const from = Number.isFinite(startedMs) ? startedMs : startedAtRef.current;
+    return from ? Math.max(0, Math.round((Date.now() - from) / 1000)) : 0;
+  };
+
   const handleSubmitExam = async () => {
-    if (!attempt || submitting) return;
+    if (!attempt || submittingRef.current || completed) return;
+    // Never submit before the questions exist (that sent an empty set).
+    if (questions.length === 0) return;
+    submittingRef.current = true;
     try {
       setSubmitting(true);
+      setSubmitError(null);
       const answerData = questions.map((q) => {
         const answer = answers[q.id];
         const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
@@ -238,16 +308,32 @@ const TestMode: React.FC = () => {
         };
       });
       await apiClient.student.submitAnswers(attempt.id, answerData);
-      await apiClient.student.finishExamAttempt(attempt.id, {
+      const finishRes = await apiClient.student.finishExamAttempt(attempt.id, {
         answers: answerData,
-        time_taken: (exam?.duration || 0) * 60 - timeRemaining
+        time_taken: elapsedSeconds(),
       });
+      const rejection = submitRejectionMessage(finishRes);
+      if (rejection) throw new Error(rejection);
+      setCompleted(true);
+      setShowFinishDialog(false);
+      clearExamAutosave(browserStorage(), { examId, mode: AUTOSAVE_MODE, userId });
       setShowFeedback(true);
-      setSubmitting(false);
-    } catch {
+    } catch (err) {
+      // Keep every answer (in memory and in the local autosave) so the
+      // student can retry — a failed submit used to be silent.
+      const detail = err instanceof Error && err.message ? err.message : 'Please check your connection and try again.';
+      setSubmitError(detail);
+      setShowFinishDialog(false);
+      toast.error('Your exam was not submitted', {
+        description: `${detail} Your answers are saved on this device — press Submit to try again.`,
+      });
+    } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
+
+  const resultsHref = attempt ? `/exam/${attempt.id}/results` : '/student/exam';
 
   if (loading) return <StudentLayout><div className="flex justify-center items-center min-h-96"><Loader /></div></StudentLayout>;
   if (denial) return (
@@ -326,7 +412,9 @@ const TestMode: React.FC = () => {
   const guestQuestionLimit = Number(limitInfo?.question_limit) > 0 ? Number(limitInfo?.question_limit) : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
-  const answeredCount = Object.keys(answers).length;
+  const answeredCount = questions.length - countUnanswered(questions.map((q) => q.id), answers);
+  const unansweredCount = questions.length - answeredCount;
+  const hasLimit = deadline !== null;
 
   const handleExitFullscreen = async () => {
     await exitFullscreen();
@@ -372,6 +460,15 @@ const TestMode: React.FC = () => {
                 </ul>
               </div>
 
+              {restoredCount > 0 && (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 flex items-start gap-3" role="status">
+                  <CheckCircle className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+                  <p className="text-sm text-green-800">
+                    We restored {restoredCount} answer{restoredCount === 1 ? '' : 's'} saved on this device. Continue where you left off.
+                  </p>
+                </div>
+              )}
+
               {fullscreenDenied && (
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -399,7 +496,7 @@ const TestMode: React.FC = () => {
                   onClick={handleStartTest}
                   className="flex-1 py-4 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition text-lg"
                 >
-                  Start Test
+                  {restoredCount > 0 ? 'Resume Test' : 'Start Test'}
                 </button>
               </div>
             </div>
@@ -417,11 +514,22 @@ const TestMode: React.FC = () => {
                 <h1 className="text-2xl font-bold">{exam.name}</h1>
                 <p className="text-gray-600">Test Mode</p>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-gray-500" />
-                  <span className="font-mono font-bold text-lg">{formatTime(timeRemaining)}</span>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <div className="flex items-center gap-2" role="timer" aria-label="Time remaining">
+                  <Clock className="w-5 h-5 text-gray-500" aria-hidden="true" />
+                  <span className={`font-mono font-bold text-lg ${secondsLeft !== null && secondsLeft <= 300 ? 'text-red-600' : ''}`}>
+                    {hasLimit && secondsLeft !== null ? formatClock(secondsLeft) : 'No time limit'}
+                  </span>
                 </div>
+                <TimerAnnouncer secondsLeft={hasLimit ? secondsLeft : null} />
+                <button
+                  type="button"
+                  onClick={() => setShowFinishDialog(true)}
+                  disabled={submitting || completed}
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded-lg transition disabled:opacity-50"
+                >
+                  Finish exam
+                </button>
                 {isFullscreen && (
                   <button
                     onClick={handleExitFullscreen}
@@ -434,11 +542,28 @@ const TestMode: React.FC = () => {
                 )}
               </div>
             </div>
-            <div className="flex justify-between">
-                <span>Time: {formatTime(timeRemaining)}</span>
+            <div className="flex flex-wrap justify-between gap-2 text-sm text-gray-600">
+                <span>Question {currentQuestionIndex + 1} of {questions.length} · {answeredCount} answered</span>
                 <span>{Math.round(progress)}% Complete</span>
             </div>
           </div>
+        {submitError && !completed && (
+          <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex flex-wrap items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="flex-1 min-w-[12rem] text-sm">
+              <p className="font-semibold text-red-800">Your exam was not submitted.</p>
+              <p className="text-red-700 mt-1">{submitError} Your answers are still here and saved on this device.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleSubmitExam()}
+              disabled={submitting}
+              className="shrink-0 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-lg transition disabled:opacity-50"
+            >
+              {submitting ? 'Submitting...' : 'Try again'}
+            </button>
+          </div>
+        )}
         {/* Backend access banner — the API capped this attempt's questions
             (Premium preview) and told us via limit_info; we only render it. */}
         {limitInfo?.has_limit && (
@@ -475,12 +600,19 @@ const TestMode: React.FC = () => {
           </div>
         )}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h3 className="text-lg font-semibold mb-4">{currentQuestion?.question}</h3>
-          <div className="space-y-3">
+          <LazyMathText as="h3" id={`test-question-${currentQuestion?.id}`} className="text-lg font-semibold mb-4">{currentQuestion?.question}</LazyMathText>
+          <div className="space-y-3" role="radiogroup" aria-labelledby={`test-question-${currentQuestion?.id}`}>
               {currentQuestion?.options?.map((option, index) => (
                 <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${answers[currentQuestion.id] === option.toString() ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
-                  <input type="radio" checked={answers[currentQuestion.id] === option.toString()} onChange={() => handleAnswerSelect(currentQuestion.id, option.toString())} className="mr-3" />
-                  <span>{option}</span>
+                  <input
+                    type="radio"
+                    name={`question-${currentQuestion.id}`}
+                    value={option.toString()}
+                    checked={answers[currentQuestion.id] === option.toString()}
+                    onChange={() => handleAnswerSelect(currentQuestion.id, option.toString())}
+                    className="mr-3"
+                  />
+                  <LazyMathText>{option}</LazyMathText>
                 </label>
               ))}
           </div>
@@ -493,12 +625,22 @@ const TestMode: React.FC = () => {
         </div>
         {currentQuestionIndex === questions.length - 1 && (
           <div className="mt-6 text-center">
-            <button onClick={handleSubmitExam} disabled={submitting} className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition disabled:opacity-50">
+            <button onClick={() => setShowFinishDialog(true)} disabled={submitting || completed} className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition disabled:opacity-50">
               {submitting ? 'Submitting...' : 'Submit Exam'}
             </button>
           </div>
         )}
-        {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(`/student/exams`)} onSubmitted={() => router.push(`/student/exams`)} />}
+        <FinishExamDialog
+          open={showFinishDialog && !completed}
+          totalQuestions={questions.length}
+          unansweredCount={unansweredCount}
+          submitting={submitting}
+          onConfirm={() => void handleSubmitExam()}
+          onCancel={() => setShowFinishDialog(false)}
+        />
+        {/* Results were promised on the start screen — send the student to
+            this attempt's results page, not back to the exam list. */}
+        {showFeedback && <ExamFeedbackModal examId={examId} examTitle={exam?.name} attemptId={attempt?.id} onClose={() => router.push(resultsHref)} onSubmitted={() => router.push(resultsHref)} />}
       </div>
     );
 

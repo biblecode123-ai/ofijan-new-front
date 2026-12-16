@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import JsonLd from "@/components/SEO/JsonLd";
-import { breadcrumbJsonLd, buildPageMetadata, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
+import { breadcrumbJsonLd, buildPageMetadata, faqJsonLd } from "@shared/lib/seo";
 import UniversityListPage from "@apps/universities/pages/UniversityListPage";
 import StudentLayout from "@shared/components/StudentLayout";
 import {
@@ -52,14 +52,14 @@ export default async function UniversitiesRoute() {
   const firstGeneration = list.filter((u) => u.generation === 1).map((u) => u.name);
   const faqs = directoryFaqs(stats, firstGeneration);
 
+  // No ItemList here: every university is already a plain link in the HTML
+  // (the generation index below) and its data goes to the explorer, so a
+  // third copy of the whole list in JSON-LD only made the page heavier.
   const structuredData = [
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
       { name: "Universities", path: UNIVERSITIES_PATH },
     ]),
-    ...(list.length > 0
-      ? [itemListJsonLd(TITLE, UNIVERSITIES_PATH, list.map((u) => ({ name: u.name, path: u.path })))]
-      : []),
     faqJsonLd(faqs),
   ];
 

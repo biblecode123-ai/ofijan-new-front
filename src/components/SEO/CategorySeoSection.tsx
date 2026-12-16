@@ -140,7 +140,12 @@ export default async function CategorySeoSection({
       { name: seo.name, path },
     ]),
     faqJsonLd(seo.faqs),
-    ...(listed.length > 0 ? [itemListJsonLd(seo.title, path, listed)] : []),
+    // On a hub page the department list above already sends every
+    // department to the browser (as links and as the hub's data), so a third
+    // full copy as an ItemList is left out there.
+    ...(!hub && listed.length > 0
+      ? [itemListJsonLd(seo.title, path, listed.map(({ name, path: itemPath }) => ({ name, path: itemPath })))]
+      : []),
   ];
 
   return (

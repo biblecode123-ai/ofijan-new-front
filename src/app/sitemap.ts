@@ -5,8 +5,6 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
-import { isIndexableProfile, latestUpdate, UNIVERSITIES_PATH } from '@apps/universities/lib/universityDirectory';
-import { getUniversityDirectoryServer } from '@apps/universities/lib/universityServer';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -18,24 +16,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // (/exams/coc, /exams/grade-8, /exams/grade-6) are left out: listing them
   // wastes crawl budget and shows up as errors in Search Console. Ofijan is
   // now only for the exit exam and NGAT, so the other category pages (Grade
-  // 12, job exam, freshman) are noindexed and left out too.
+  // 12, job exam, freshman) are noindexed and left out too. Pages outside
+  // that focus (scholarships, opportunities, universities, leaderboard,
+  // leagues), the hidden real-exam category and the sign-in-only tutorial are
+  // left out as well; they stay reachable from the site's own links.
   const staticPaths = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
     { path: '/exams', priority: 0.9, changeFrequency: 'daily' as const },
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
-    { path: '/real-exam', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/quizzes', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
-    { path: '/scholarships', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/opportunities', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/student/universities', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/leaderboard', priority: 0.6, changeFrequency: 'daily' as const },
-    { path: '/leagues', priority: 0.5, changeFrequency: 'weekly' as const },
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
-    { path: '/tutorial', priority: 0.5, changeFrequency: 'monthly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' as const },
@@ -130,7 +124,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     // 3. Fetch blog posts
-    const blogData = await safeFetch(`${BACKEND_URL}/api/posts`);
+    // Same endpoint the blog pages use (GET /v1/posts); the old unversioned
+    // path is kept as a fallback.
+    const blogData =
+      (await safeFetch(`${BACKEND_URL}/api/v1/posts`)) ?? (await safeFetch(`${BACKEND_URL}/api/posts`));
     const posts = blogData?.data?.data || blogData?.data || (Array.isArray(blogData) ? blogData : []);
     if (Array.isArray(posts)) {
       for (const post of posts) {
@@ -146,26 +143,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
-    // 4. University profiles that have a real description (the rest are
-    // noindexed until they are filled in). The directory's lastModified is
-    // the newest university update.
-    try {
-      const universities = await getUniversityDirectoryServer();
-      const updated = latestUpdate(universities);
-      const directory = sitemapEntries.find((entry) => entry.url === `${baseUrl}${UNIVERSITIES_PATH}`);
-      if (directory && updated) directory.lastModified = updated;
-      for (const uni of universities) {
-        if (!isIndexableProfile(uni)) continue;
-        sitemapEntries.push({
-          url: `${baseUrl}${uni.path}`,
-          ...(uni.updatedAt ? { lastModified: new Date(uni.updatedAt) } : {}),
-          changeFrequency: 'monthly',
-          priority: 0.5,
-        });
-      }
-    } catch {
-      // Universities are skipped if the backend is unreachable.
-    }
   } catch {
     // If dynamic fetching encounters any failure, continue with static entries
   }

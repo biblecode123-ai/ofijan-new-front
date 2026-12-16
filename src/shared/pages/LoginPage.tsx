@@ -10,18 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { authAPI } from '../lib/apiClient';
 import TelegramLoginButton from '../components/auth/TelegramLoginButton';
 import type { TelegramAuthPayload } from '../hooks/useTelegramLogin';
-
-/**
- * Resolve a safe internal redirect target from the ?redirect= query param.
- * Only same-origin paths are allowed (starts with "/" but not "//" and not
- * an auth route) to avoid open-redirect abuse.
- */
-function resolveRedirect(raw: string | null): string | null {
-  if (!raw) return null;
-  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
-  if (/^\/?(login|register|forgot-password|reset-password|auth)(\/|$)/i.test(raw)) return null;
-  return raw;
-}
+import { RETURN_PARAM, safeReturnPath, withReturnParam } from '../lib/authRedirect';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,7 +18,9 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const { isLoading: authLoading } = auth;
 
-  const redirectTo = resolveRedirect(searchParams?.get('redirect'));
+  // Where the student was before being sent to sign in (e.g. a quiz's Start
+  // button sends ?redirect=/quizzes/12). Only same-site paths are honoured.
+  const redirectTo = safeReturnPath(searchParams?.get(RETURN_PARAM));
   // All users — premium or not — land on the index page after login.
   const defaultDashboard = (_premium: boolean) => '/';
 
@@ -74,12 +65,11 @@ export default function LoginPage() {
   useEffect(() => {
     // console.log("LoginPage: Effect check", { user: !!auth?.user, isLoggedIn: auth?.isLoggedIn, loading: authLoading, loggingIn: isLoggingIn, pathname: typeof window !== 'undefined' ? window.location.pathname : 'server' });
     if (auth?.user && auth?.isLoggedIn && !authLoading && !isLoggingIn) {
-      // Always redirect based on premium status, ignore URL redirect parameter
-      const targetPath = defaultDashboard(Boolean(auth.user.is_premium));
-      // console.log("LoginPage: Redirecting to", targetPath);
+      // Return to the page that sent the student here, else the default.
+      const targetPath = redirectTo || defaultDashboard(Boolean(auth.user.is_premium));
       router.replace(targetPath);
     }
-  }, [auth, router, authLoading, defaultDashboard, isLoggingIn]);
+  }, [auth, router, authLoading, defaultDashboard, isLoggingIn, redirectTo]);
 
   // Load remembered email on mount
   useEffect(() => {
@@ -138,8 +128,8 @@ export default function LoginPage() {
 
         const isPremium = Boolean(data.user.is_premium);
 
-        // Always redirect based on premium status, ignore URL redirect parameter
-        const targetPath = defaultDashboard(isPremium);
+        // Return to the page that sent the student here, else the default.
+        const targetPath = redirectTo || defaultDashboard(isPremium);
         router.replace(targetPath);
       } else {
           setError('Invalid response structure from server.');
@@ -243,20 +233,20 @@ export default function LoginPage() {
                 />
               </div>
               <div className="text-center">
-                <h2 className="font-display text-xl lg:text-2xl font-bold text-ink mb-1">Welcome back</h2>
+                <h1 className="font-display text-xl lg:text-2xl font-bold text-ink mb-1">Welcome back</h1>
                 <p className="text-xs text-ink-soft">Sign in to continue preparing</p>
               </div>
             </div>
 
             {/* Desktop/Tablet: Show sign in heading */}
-            <h2 className="hidden md:block font-display text-lg md:text-xl lg:text-2xl font-bold text-ink mb-1">Sign in to your account</h2>
+            <h1 className="hidden md:block font-display text-lg md:text-xl lg:text-2xl font-bold text-ink mb-1">Sign in to your account</h1>
             <p className="hidden md:block text-xs text-ink-soft">Enter your credentials to continue</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
             {error && (
-              <div className="rounded-xl bg-destructive/5 border border-destructive/20 p-3 md:p-4 text-xs md:text-sm text-destructive flex items-center gap-3">
-                <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
+              <div role="alert" className="rounded-xl bg-destructive/5 border border-destructive/20 p-3 md:p-4 text-xs md:text-sm text-destructive flex items-center gap-3">
+                <AlertCircle className="w-4 h-4 md:w-5 md:h-5 shrink-0" aria-hidden="true" />
                 <span className="font-medium">{error}</span>
               </div>
             )}
@@ -322,7 +312,7 @@ export default function LoginPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <div className="w-4 h-4 border-2 border-line rounded-md bg-mist peer-checked:bg-primary peer-checked:border-primary transition-all" />
+                  <div className="w-4 h-4 border-2 border-line rounded-md bg-mist peer-checked:bg-primary peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 transition-all" />
                   <CheckCircle className="absolute inset-0 w-4 h-4 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
                 </div>
                 <span className="text-xs text-ink-soft">Remember me</span>
@@ -356,7 +346,7 @@ export default function LoginPage() {
             {/* Telegram login — official signed widget, verified server-side */}
             <TelegramLoginButton onAuth={handleTelegramAuth} />
             {telegramUnknown && (
-              <p className="text-xs text-center text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              <p role="status" className="text-xs text-center text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                 This Telegram account isn&apos;t connected to an Ofijan account yet. Log in with
                 your email first, then connect Telegram from your profile — or register below.
               </p>
@@ -369,7 +359,7 @@ export default function LoginPage() {
           <div className="mt-5 pt-4 border-t border-line">
             <p className="text-center text-xs text-ink-soft">
               Don&apos;t have an account?{' '}
-              <Link href="/register" className="text-primary font-semibold hover:text-primary-dark transition-colors">
+              <Link href={withReturnParam('/register', redirectTo)} className="text-primary font-semibold hover:text-primary-dark transition-colors">
                 Sign up for free
               </Link>
             </p>

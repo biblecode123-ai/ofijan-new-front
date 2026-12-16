@@ -1,30 +1,40 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { sanitizeHtml } from "@shared/lib/sanitize";
-import katex from "katex";
-import "katex/dist/katex.min.css";
 
 interface ShortNoteContentRendererProps {
   content: string;
   className?: string;
 }
 
-/** Render inline math if present safely using KaTeX */
-function renderWithMath(text: string): string {
+type TexRenderer = (math: string, displayMode: boolean) => string;
+
+/** LaTeX block $$...$$ or inline $...$, the same patterns renderWithMath replaces. */
+const MATH_PATTERN = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/;
+
+/** KaTeX once loaded, shared by every note rendered after it. */
+let loadedTex: TexRenderer | null = null;
+
+/**
+ * Render inline math if present safely using KaTeX. Until KaTeX has loaded
+ * (tex is null) the TeX source is left as written.
+ */
+function renderWithMath(text: string, tex: TexRenderer | null): string {
   if (!text) return "";
+  if (!tex) return text;
   // Check for LaTeX block $$...$$ or inline $...$
   return text
     .replace(/\$\$([\s\S]+?)\$\$/g, (_, math) => {
       try {
-        return `<div class="my-4 overflow-x-auto py-2 text-center">${katex.renderToString(math.trim(), { displayMode: true, throwOnError: false })}</div>`;
+        return `<div class="my-4 overflow-x-auto py-2 text-center">${tex(math.trim(), true)}</div>`;
       } catch {
         return `<code>${math}</code>`;
       }
     })
     .replace(/\$([^\$\n]+?)\$/g, (_, math) => {
       try {
-        return katex.renderToString(math.trim(), { displayMode: false, throwOnError: false });
+        return tex(math.trim(), false);
       } catch {
         return `<code>${math}</code>`;
       }
@@ -32,14 +42,14 @@ function renderWithMath(text: string): string {
 }
 
 /** Format plain text / markdown lines into educational HTML */
-function formatEducationalContent(raw: string): string {
+function formatEducationalContent(raw: string, tex: TexRenderer | null): string {
   if (!raw) return "";
 
   // If content already contains rich HTML tags, we enhance callouts and sanitize
   const isHtml = /<\/?[a-z][\s\S]*>/i.test(raw);
 
   if (isHtml) {
-    const withMath = renderWithMath(raw);
+    const withMath = renderWithMath(raw, tex);
     return sanitizeHtml(withMath);
   }
 
@@ -82,7 +92,7 @@ function formatEducationalContent(raw: string): string {
         htmlParts.push('<div class="overflow-x-auto my-6 rounded-xl border border-gray-200 shadow-sm"><table class="w-full text-left text-sm text-gray-700">');
         htmlParts.push('<thead class="bg-[#594fb6]/10 text-[#594fb6] font-bold"><tr>');
         cells.forEach((cell) => {
-          htmlParts.push(`<th class="px-4 py-3 border-b border-gray-200">${renderWithMath(cell)}</th>`);
+          htmlParts.push(`<th class="px-4 py-3 border-b border-gray-200">${renderWithMath(cell, tex)}</th>`);
         });
         htmlParts.push("</tr></thead><tbody class=\"divide-y divide-gray-100 bg-white\">");
         continue;
@@ -90,7 +100,7 @@ function formatEducationalContent(raw: string): string {
 
       htmlParts.push('<tr class="hover:bg-gray-50/80 transition-colors">');
       cells.forEach((cell) => {
-        htmlParts.push(`<td class="px-4 py-3">${renderWithMath(cell)}</td>`);
+        htmlParts.push(`<td class="px-4 py-3">${renderWithMath(cell, tex)}</td>`);
       });
       htmlParts.push("</tr>");
       continue;
@@ -144,7 +154,7 @@ function formatEducationalContent(raw: string): string {
           <div class="flex items-center gap-2 font-bold text-xs uppercase tracking-wider mb-1.5 ${badgeClass} inline-flex px-2 py-0.5 rounded-md">
             ${title}
           </div>
-          <div class="text-sm font-medium leading-relaxed">${renderWithMath(bodyText)}</div>
+          <div class="text-sm font-medium leading-relaxed">${renderWithMath(bodyText, tex)}</div>
         </div>`
       );
       continue;
@@ -154,19 +164,19 @@ function formatEducationalContent(raw: string): string {
     if (line.startsWith("### ")) {
       if (inList) { htmlParts.push("</ul>"); inList = false; }
       if (inOrderedList) { htmlParts.push("</ol>"); inOrderedList = false; }
-      htmlParts.push(`<h4 class="text-lg font-bold text-gray-900 mt-6 mb-2 tracking-tight">${renderWithMath(line.substring(4))}</h4>`);
+      htmlParts.push(`<h4 class="text-lg font-bold text-gray-900 mt-6 mb-2 tracking-tight">${renderWithMath(line.substring(4), tex)}</h4>`);
       continue;
     }
     if (line.startsWith("## ")) {
       if (inList) { htmlParts.push("</ul>"); inList = false; }
       if (inOrderedList) { htmlParts.push("</ol>"); inOrderedList = false; }
-      htmlParts.push(`<h3 class="text-xl font-bold text-gray-900 mt-8 mb-3 tracking-tight border-b border-gray-100 pb-1.5">${renderWithMath(line.substring(3))}</h3>`);
+      htmlParts.push(`<h3 class="text-xl font-bold text-gray-900 mt-8 mb-3 tracking-tight border-b border-gray-100 pb-1.5">${renderWithMath(line.substring(3), tex)}</h3>`);
       continue;
     }
     if (line.startsWith("# ")) {
       if (inList) { htmlParts.push("</ul>"); inList = false; }
       if (inOrderedList) { htmlParts.push("</ol>"); inOrderedList = false; }
-      htmlParts.push(`<h2 class="text-2xl font-bold text-gray-900 mt-8 mb-4 tracking-tight">${renderWithMath(line.substring(2))}</h2>`);
+      htmlParts.push(`<h2 class="text-2xl font-bold text-gray-900 mt-8 mb-4 tracking-tight">${renderWithMath(line.substring(2), tex)}</h2>`);
       continue;
     }
 
@@ -178,7 +188,7 @@ function formatEducationalContent(raw: string): string {
         htmlParts.push('<ol class="my-3 space-y-2 list-decimal list-inside text-gray-700 pl-2">');
         inOrderedList = true;
       }
-      htmlParts.push(`<li class="leading-relaxed"><span class="text-gray-800">${renderWithMath(orderedMatch[2])}</span></li>`);
+      htmlParts.push(`<li class="leading-relaxed"><span class="text-gray-800">${renderWithMath(orderedMatch[2], tex)}</span></li>`);
       continue;
     }
 
@@ -193,7 +203,7 @@ function formatEducationalContent(raw: string): string {
       htmlParts.push(`
         <li class="flex items-start gap-2.5 leading-relaxed">
           <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#594fb6] mt-2 shrink-0"></span>
-          <span class="flex-1 text-gray-800">${renderWithMath(bulletMatch[1])}</span>
+          <span class="flex-1 text-gray-800">${renderWithMath(bulletMatch[1], tex)}</span>
         </li>
       `);
       continue;
@@ -206,7 +216,7 @@ function formatEducationalContent(raw: string): string {
     // Bold formatting: **text** -> <strong>text</strong>
     let pContent = line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>');
     pContent = pContent.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
-    htmlParts.push(`<p class="my-3.5 leading-relaxed text-gray-700 text-[15px] sm:text-base">${renderWithMath(pContent)}</p>`);
+    htmlParts.push(`<p class="my-3.5 leading-relaxed text-gray-700 text-[15px] sm:text-base">${renderWithMath(pContent, tex)}</p>`);
   }
 
   if (inList) htmlParts.push("</ul>");
@@ -220,7 +230,29 @@ export default function ShortNoteContentRenderer({
   content,
   className = "",
 }: ShortNoteContentRendererProps) {
-  const renderedHtml = useMemo(() => formatEducationalContent(content), [content]);
+  // KaTeX is loaded on demand, only once a note with math is shown.
+  const hasMath = useMemo(() => MATH_PATTERN.test(content || ""), [content]);
+  const [tex, setTex] = useState<TexRenderer | null>(() => loadedTex);
+  useEffect(() => {
+    if (!hasMath || tex) return;
+    let cancelled = false;
+    import("../lib/katexMath")
+      .then((mod) => {
+        loadedTex = mod.renderTex;
+        if (!cancelled) setTex(() => mod.renderTex);
+      })
+      .catch(() => {
+        // Without KaTeX the TeX source stays readable as text.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasMath, tex]);
+
+  const renderedHtml = useMemo(
+    () => formatEducationalContent(content, hasMath ? tex : null),
+    [content, hasMath, tex],
+  );
 
   if (!content) {
     return (

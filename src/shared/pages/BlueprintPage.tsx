@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { formatDepartmentName } from "@shared/lib/departmentName";
 import {
   AlertTriangle,
   ArrowRight,
@@ -340,7 +341,7 @@ function DepartmentCard({ dept }: { dept: DirectoryDepartment }) {
         {departmentMonogram(dept)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold leading-snug text-ink group-hover:text-primary">{departmentDisplayName(dept)}</span>
+        <span className="block font-semibold leading-snug text-ink group-hover:text-primary">{formatDepartmentName(departmentDisplayName(dept))}</span>
         <span className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
           {examCount > 0 ? (
             <span>
