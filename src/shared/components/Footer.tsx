@@ -28,7 +28,7 @@ export default function Footer() {
               <span className="text-2xl font-bold text-white">Ofijan</span>
             </div>
             <p className="text-white/70 text-sm leading-relaxed max-w-sm">
-              Ethiopia&apos;s Ultimate Online Exam Bank. Prepare with confidence using our expertly curated questions for national exit exams.
+              Ofijan Exams is your study companion for Ethiopia&apos;s university Exit Exam and GAT, with department-based practice, model exams and detailed explanations.
             </p>
             <div className="flex items-center gap-3 mt-6">
               <a href="https://web.facebook.com/ofijanexitexams" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors group">
@@ -40,7 +40,7 @@ export default function Footer() {
               <a href="https://t.me/ofijanexams" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors group">
                 <Send className="w-4 h-4 text-white group-hover:text-white" />
               </a>
-              <a href="https://www.tiktok.com/@ofijan.com" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors group">
+              <a href="https://www.tiktok.com/@ofijan_exams" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors group">
                 <Music className="w-4 h-4 text-white group-hover:text-white" />
               </a>
             </div>
@@ -51,7 +51,9 @@ export default function Footer() {
             <ul className="space-y-3">
               <li><Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">Home</Link></li>
               <li><Link href="/about" className="text-sm text-white/60 hover:text-white transition-colors">About</Link></li>
-              <li><Link href="/exams" className="text-sm text-white/60 hover:text-white transition-colors">Exams</Link></li>
+              <li><Link href="/exams/exit-exam" className="text-sm text-white/60 hover:text-white transition-colors">Exit Exam Preparation</Link></li>
+              <li><Link href="/exams/gat" className="text-sm text-white/60 hover:text-white transition-colors">GAT Preparation</Link></li>
+              <li><Link href="/exams" className="text-sm text-white/60 hover:text-white transition-colors">All Exams</Link></li>
               <li><Link href="/blueprint" className="text-sm text-white/60 hover:text-white transition-colors">Blueprint</Link></li>
               <li><Link href="/leaderboard" className="text-sm text-white/60 hover:text-white transition-colors">Leaderboard</Link></li>
               <li><Link href="/pricing" className="text-sm text-white/60 hover:text-white transition-colors">Pricing</Link></li>
@@ -99,7 +101,7 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://www.tiktok.com/@ofijan.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-white/60 hover:text-white transition-colors group">
+                <a href="https://www.tiktok.com/@ofijan_exams" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-white/60 hover:text-white transition-colors group">
                   <span className="w-8 h-8 rounded-full bg-white/20 group-hover:bg-white/30 flex items-center justify-center transition-colors">
                     <Music className="w-4 h-4 text-white" />
                   </span>
