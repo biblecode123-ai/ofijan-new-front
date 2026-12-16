@@ -99,3 +99,12 @@ test("game-mode check: a quiz verdict never carries the answer key", async () =>
   assert.equal(parseGamingAnswerCheck({ data: { verdict: "maybe" } }).verdict, "unknown");
   assert.equal(parseGamingAnswerCheck(null).verdict, "unknown");
 });
+
+test("falls back to the practice check only when the attempt check is missing (404 or 405)", async () => {
+  const { attemptCheckMissing } = await import("./gamingScore.ts");
+  assert.equal(attemptCheckMissing(404), true);
+  assert.equal(attemptCheckMissing(405), true);
+  for (const s of [400, 401, 403, 422, 423, 429, 500, 503, undefined, null, "405"]) {
+    assert.equal(attemptCheckMissing(s), false, String(s));
+  }
+});
