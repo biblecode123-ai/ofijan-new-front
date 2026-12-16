@@ -363,6 +363,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
         page: deptPage,
         per_page: 12,
         q: deptSearchQuery || undefined,
+        // Departments with no published exams have nothing to open.
+        has_exams: true,
       })
       .then((res) => {
         if (cancelled) return;
@@ -387,13 +389,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp })
               id: String(d.id ?? d.department_id ?? d.name ?? ""),
               name: String(d.name || d.department_name || ""),
               examCount:
-                typeof d.exam_count === "number"
-                  ? d.exam_count
-                  : Array.isArray(d.exams)
-                    ? d.exams.length
-                    : null,
+                typeof d.exams_count === "number"
+                  ? d.exams_count
+                  : typeof d.exam_count === "number"
+                    ? d.exam_count
+                    : Array.isArray(d.exams)
+                      ? d.exams.length
+                      : null,
             }))
-            .filter((d) => d.name),
+            .filter((d) => d.name && d.examCount !== 0),
         );
         setDeptPagination({
           current_page: Number(pag.current_page || 1),
