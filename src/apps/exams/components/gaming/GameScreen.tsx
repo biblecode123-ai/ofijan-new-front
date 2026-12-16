@@ -11,6 +11,8 @@ import {
   matchOptionIndex,
   optionIndexForKey,
   optionKey,
+  timerFraction,
+  tileTone,
   verdictTally,
   type SegmentState,
 } from '@shared/lib/gameScreen';
@@ -70,11 +72,26 @@ const optionsFor = (q: GameScreenQuestion): string[] =>
 
 const SEGMENT_CLASS: Record<SegmentState, string> = {
   correct: 'bg-gold',
-  wrong: 'bg-white/50',
-  unknown: 'bg-white/50',
-  current: 'bg-white/20 ring-2 ring-white',
-  todo: 'bg-white/15',
+  wrong: 'bg-arena-line',
+  unknown: 'bg-arena-line',
+  current: 'bg-white',
+  todo: 'bg-arena-raised',
 };
+
+/** Ring timer geometry (viewBox 128). */
+const RING_R = 56;
+const RING_C = 2 * Math.PI * RING_R;
+
+const FOCUS_RING_LIGHT = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
+
+/** The four answer-tile tones (see tileTone), plus the muted look after an answer is checked. */
+const TONES = [
+  { tile: 'bg-primary text-white', key: 'bg-white text-primary', badge: 'bg-white text-ink' },
+  { tile: 'bg-gold text-ink', key: 'bg-ink text-gold', badge: 'bg-ink text-white' },
+  { tile: 'bg-arena-deep text-white', key: 'bg-white text-arena-deep', badge: 'bg-white text-ink' },
+  { tile: 'bg-line text-ink', key: 'bg-ink text-white', badge: 'bg-ink text-white' },
+] as const;
+const MUTED = { tile: 'bg-arena-raised text-arena-soft', key: 'bg-arena-deep text-arena-soft' } as const;
 
 export default function GameScreen(props: GameScreenProps) {
   const {
@@ -162,111 +179,147 @@ export default function GameScreen(props: GameScreenProps) {
   const lowTime = secondsLeft !== null && secondsLeft < 60;
   const bonusOn = secondsLeft !== null && timeBonusActive(secondsLeft, totalSeconds);
   const rightIndex = result?.verdict === 'wrong' ? matchOptionIndex(result.correctAnswer, options) : -1;
+  const ringDash = RING_C * timerFraction(secondsLeft, totalSeconds);
+  const points = question.points || 1;
 
   return (
-    <div className="min-h-screen bg-mist pb-12">
-      {/* Header: quiz name, clock, score, one segment per question */}
-      <header className="bg-ink text-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 pb-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold leading-snug truncate" title={title}>
-                {title}
-              </h1>
-              <p className="text-sm text-white/70 mt-0.5">
-                Question {currentIndex + 1} of {totalQuestions}
-              </p>
-            </div>
-            <div className="flex items-stretch gap-2 shrink-0">
-              <div
-                role="timer"
-                aria-label="Time remaining"
-                className={`rounded-xl px-3 py-1.5 text-right ${lowTime ? 'bg-gold text-ink' : 'bg-white/10'}`}
-              >
-                <span className="block text-[11px] leading-none text-current opacity-75">Time left</span>
-                <span className="block font-mono tabular-nums text-lg font-bold leading-tight">
-                  {secondsLeft !== null ? formatClock(secondsLeft) : noTimeLimit ? 'No limit' : '--:--'}
-                </span>
-              </div>
-              <div className="rounded-xl px-3 py-1.5 text-right bg-white/10">
-                <span className="block text-[11px] leading-none opacity-75">Score</span>
-                <span className="block tabular-nums text-lg font-bold leading-tight">{score.toLocaleString()}</span>
-              </div>
-            </div>
-            <TimerAnnouncer secondsLeft={secondsLeft} />
-          </div>
-
-          <ol className="mt-4 flex gap-[3px]" aria-label={`Progress: ${tally.answered} of ${questions.length} answered`}>
-            {segments.map((s, i) => (
-              <li
-                key={questions[i].id}
-                className={`h-2 flex-1 rounded-full transition-colors ${SEGMENT_CLASS[s]}`}
-                aria-hidden="true"
-              />
-            ))}
-          </ol>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-white/75">
-            <p className="flex items-center gap-3">
-              <span className="flex items-center gap-1">
+    <div className="min-h-screen bg-arena text-white pb-16">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8">
+        {/* Scoreboard: score, ring timer, question count */}
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs uppercase tracking-[0.08em] text-arena-soft">Score</p>
+            <p className="font-display font-extrabold text-4xl sm:text-6xl leading-none text-gold tabular-nums">
+              {score.toLocaleString()}
+            </p>
+            <p className="mt-2 hidden sm:flex flex-wrap gap-2 text-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-arena-raised px-3 py-1">
                 <Flame className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
                 {streak} in a row
               </span>
-              <span className="flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-arena-raised px-3 py-1">
                 <Zap className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
                 +{timeBonusTotal} time bonus
               </span>
-              <span>{tally.correct} correct</span>
             </p>
-            <AnswerSyncStatus status={syncStatus} tone="dark" />
-          </div>
-          {totalQuestions > questions.length && (
-            <p className="mt-2 text-xs text-white/75">
-              You can answer {questions.length} of the {totalQuestions} questions in this quiz.
-            </p>
-          )}
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 mt-6">
-        <section className="bg-white rounded-2xl border border-line p-5 sm:p-7" aria-labelledby={`q-${question.id}`}>
-          <div className="flex items-center justify-between gap-3 text-sm text-ink-soft">
-            <span>{question.points || 1} {(question.points || 1) === 1 ? 'point' : 'points'}</span>
-            {bonusOn && !result && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 text-gold-deep px-2.5 py-0.5 font-semibold">
-                <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                Time bonus on
-              </span>
-            )}
           </div>
 
-          <h2
-            id={`q-${question.id}`}
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-3 text-xl sm:text-2xl font-semibold text-ink leading-snug outline-none"
+          <div
+            role="timer"
+            aria-label="Time remaining"
+            className="relative w-[76px] h-[76px] sm:w-32 sm:h-32"
           >
-            <LazyMathText>{question.question}</LazyMathText>
-          </h2>
+            <svg viewBox="0 0 128 128" className="w-full h-full -rotate-90" aria-hidden="true">
+              <circle cx="64" cy="64" r={RING_R} fill="none" strokeWidth="10" className="stroke-arena-raised" />
+              <circle
+                cx="64"
+                cy="64"
+                r={RING_R}
+                fill="none"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={`${ringDash} ${RING_C}`}
+                className={`transition-[stroke-dasharray] duration-1000 ease-linear ${lowTime ? 'stroke-white' : 'stroke-gold'}`}
+              />
+            </svg>
+            <span className="absolute inset-0 flex flex-col items-center justify-center">
+              <span
+                className={`font-display font-extrabold tabular-nums leading-none ${
+                  secondsLeft === null && noTimeLimit ? 'text-sm sm:text-lg' : 'text-base sm:text-[28px]'
+                } ${lowTime ? 'motion-safe:animate-pulse' : ''}`}
+              >
+                {secondsLeft !== null ? formatClock(secondsLeft) : noTimeLimit ? 'No limit' : '--:--'}
+              </span>
+              <span className="hidden sm:block mt-1 text-[11px] text-arena-soft">{lowTime ? 'hurry' : 'time left'}</span>
+            </span>
+            <TimerAnnouncer secondsLeft={secondsLeft} />
+          </div>
+
+          <div className="min-w-0 text-right">
+            <p className="text-[11px] sm:text-xs uppercase tracking-[0.08em] text-arena-soft">Question</p>
+            <p className="font-display font-extrabold text-4xl sm:text-6xl leading-none tabular-nums">
+              {currentIndex + 1}
+              <span className="text-lg sm:text-2xl text-arena-soft">/{totalQuestions}</span>
+            </p>
+            <p className="mt-2 hidden sm:block text-sm text-arena-soft truncate" title={title}>
+              {title}
+            </p>
+          </div>
+        </header>
+
+        {/* Phone: the quiz name and streak line the desktop shows in the scoreboard */}
+        <div className="sm:hidden mt-3 flex items-center justify-between gap-3 text-xs text-arena-soft">
+          <span className="truncate" title={title}>{title}</span>
+          <span className="shrink-0 flex items-center gap-2">
+            <span className="flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-gold" aria-hidden="true" />{streak}</span>
+            <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-gold" aria-hidden="true" />+{timeBonusTotal}</span>
+          </span>
+        </div>
+
+        <ol
+          className="mt-4 sm:mt-6 flex gap-1 sm:gap-1.5"
+          aria-label={`Progress: ${tally.answered} of ${questions.length} answered, ${tally.correct} correct`}
+        >
+          {segments.map((s, i) => (
+            <li key={questions[i].id} className={`h-2 sm:h-2.5 flex-1 rounded-full transition-colors ${SEGMENT_CLASS[s]}`} aria-hidden="true" />
+          ))}
+        </ol>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-arena-soft">
+          <span>{tally.correct} correct so far</span>
+          <AnswerSyncStatus status={syncStatus} tone="dark" />
+        </div>
+        {totalQuestions > questions.length && (
+          <p className="mt-1 text-xs text-arena-soft">
+            You can answer {questions.length} of the {totalQuestions} questions in this quiz.
+          </p>
+        )}
+
+        <main className="mt-6 sm:mt-10" aria-labelledby={`q-${question.id}`}>
+          <section className="sm:text-center max-w-3xl mx-auto">
+            <p className="flex sm:justify-center flex-wrap gap-2">
+              <span className="rounded-full bg-arena-raised px-3 py-1 text-xs sm:text-sm font-semibold">
+                {points} {points === 1 ? 'point' : 'points'}
+              </span>
+              {bonusOn && !result && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gold text-ink px-3 py-1 text-xs sm:text-sm font-bold">
+                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                  Time bonus on
+                </span>
+              )}
+            </p>
+            <h2
+              id={`q-${question.id}`}
+              ref={headingRef}
+              tabIndex={-1}
+              className="mt-4 font-display font-extrabold text-2xl sm:text-4xl leading-tight outline-none"
+            >
+              <LazyMathText>{question.question}</LazyMathText>
+            </h2>
+          </section>
 
           {options.length > 0 ? (
-            <div role="radiogroup" aria-labelledby={`q-${question.id}`} className="mt-6 space-y-3">
+            <div
+              role="radiogroup"
+              aria-labelledby={`q-${question.id}`}
+              className="mt-6 sm:mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
+            >
               {options.map((option, i) => {
+                const tone = TONES[tileTone(i)];
                 const selected = chosen === option;
-                const isRight = (selected && result?.verdict === 'correct') || i === rightIndex;
-                const isWrong = selected && result?.verdict === 'wrong';
-                const tone = isRight
-                  ? 'border-primary bg-primary/5'
+                const isRight = !!result && ((selected && result.verdict === 'correct') || i === rightIndex);
+                const isWrong = !!result && selected && result.verdict === 'wrong';
+                const muted = !!result && !isRight && !(selected && result.verdict === 'unknown');
+                const look = muted ? MUTED : tone;
+                const ring = isRight || (!result && selected) || (result?.verdict === 'unknown' && selected)
+                  ? 'ring-4 ring-white'
                   : isWrong
-                    ? 'border-ink-soft/50 bg-mist'
-                    : selected
-                      ? 'border-primary bg-primary/5'
-                      : 'border-line hover:border-primary/40 hover:bg-mist';
+                    ? 'ring-2 ring-arena-line'
+                    : '';
                 return (
                   <label
                     key={`${question.id}-${i}`}
-                    className={`flex items-center gap-4 rounded-xl border-2 px-4 py-3.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${tone} ${
-                      locked ? 'cursor-default' : 'cursor-pointer'
+                    className={`relative flex items-center gap-3 sm:gap-4 min-h-[60px] sm:min-h-24 rounded-2xl px-3.5 sm:px-5 py-3 font-bold text-base sm:text-xl transition-[transform,filter] ${look.tile} ${ring} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-white ${
+                      locked ? 'cursor-default' : 'cursor-pointer hover:brightness-110 motion-safe:active:scale-[0.98]'
                     }`}
                   >
                     <input
@@ -279,24 +332,25 @@ export default function GameScreen(props: GameScreenProps) {
                       onChange={(e) => onSelect(question.id, e.target.value)}
                     />
                     <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
-                        selected || isRight ? 'bg-primary text-white' : 'bg-mist text-ink-soft'
-                      }`}
+                      className={`flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl font-display text-lg sm:text-2xl font-extrabold ${look.key}`}
                       aria-hidden="true"
                     >
                       {optionKey(i)}
                     </span>
-                    <LazyMathText className={`flex-1 text-ink ${question.type === 'true_false' ? 'capitalize' : ''}`}>
+                    <LazyMathText className={`flex-1 min-w-0 break-words ${question.type === 'true_false' ? 'capitalize' : ''}`}>
                       {option}
                     </LazyMathText>
-                    {result && isRight && (
-                      <span className="flex items-center gap-1 text-sm font-semibold text-primary">
+                    {!result && selected && (
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs sm:text-sm ${tone.badge}`}>Your pick</span>
+                    )}
+                    {isRight && (
+                      <span className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs sm:text-sm ${tone.badge}`}>
                         <Check className="w-4 h-4" aria-hidden="true" />
                         {selected ? 'Correct' : 'Right answer'}
                       </span>
                     )}
-                    {result && isWrong && (
-                      <span className="flex items-center gap-1 text-sm font-semibold text-ink-soft">
+                    {isWrong && (
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-arena-line/30 px-2.5 py-1 text-xs sm:text-sm text-white">
                         <X className="w-4 h-4" aria-hidden="true" />
                         Your answer
                       </span>
@@ -306,27 +360,25 @@ export default function GameScreen(props: GameScreenProps) {
               })}
             </div>
           ) : (
-            <p className="mt-6 text-ink-soft">This question type can&apos;t be answered in the game. Move on to the next one.</p>
+            <p className="mt-6 text-arena-soft sm:text-center">This question type can&apos;t be answered in the game. Move on to the next one.</p>
           )}
 
           {result && <Feedback result={result} />}
-        </section>
 
-        {submitError && (
-          <div role="alert" className="mt-4 rounded-xl border border-gold/60 bg-gold/10 p-4 text-sm">
-            <p className="font-semibold text-ink">Your quiz was not submitted.</p>
-            <p className="text-ink-soft mt-1">
-              {submitError} Your answers are still here and saved on this device. Press Finish quiz to try again.
-            </p>
-          </div>
-        )}
-      </main>
+          {submitError && (
+            <div role="alert" className="mt-6 rounded-2xl border border-gold/60 bg-gold/10 p-4 text-sm">
+              <p className="font-semibold text-white">Your quiz was not submitted.</p>
+              <p className="text-arena-soft mt-1">
+                {submitError} Your answers are still here and saved on this device. Press Finish quiz to try again.
+              </p>
+            </div>
+          )}
+        </main>
 
-      {/* Action: one button that checks the answer, then moves on */}
-      <div className="mt-6">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
-          <p className="hidden sm:block text-xs text-ink-soft">
-            {result ? 'Press Enter for the next question.' : `Press ${optionKey(0)}–${optionKey(Math.max(options.length - 1, 0))} to choose, Enter to check.`}
+        {/* Action: one button that locks the answer in, then moves on */}
+        <div className="mt-6 sm:mt-8 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <p className="hidden sm:block text-sm text-arena-soft">
+            {result ? 'Press Enter for the next question.' : `Press ${optionKey(0)}–${optionKey(Math.max(options.length - 1, 0))} to choose, Enter to lock it in.`}
           </p>
           {!result ? (
             <button
@@ -334,10 +386,10 @@ export default function GameScreen(props: GameScreenProps) {
               onClick={onCheck}
               disabled={!chosen || checking || options.length === 0}
               aria-busy={checking}
-              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 font-bold text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50 transition-colors ${FOCUS_RING}`}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-gold px-10 py-4 font-display text-lg sm:text-xl font-extrabold text-ink hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40 transition ${FOCUS_RING_LIGHT}`}
             >
-              {checking && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              {checking ? 'Checking…' : 'Check answer'}
+              {checking && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
+              {checking ? 'Checking…' : 'Lock it in'}
             </button>
           ) : (
             <button
@@ -345,9 +397,9 @@ export default function GameScreen(props: GameScreenProps) {
               onClick={onNext}
               disabled={completing}
               aria-busy={completing}
-              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-7 py-3.5 font-bold text-white hover:bg-primary-dark disabled:opacity-60 transition-colors ${FOCUS_RING}`}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-10 py-4 font-display text-lg sm:text-xl font-extrabold text-ink hover:bg-line disabled:opacity-60 transition ${FOCUS_RING_LIGHT}`}
             >
-              {completing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+              {completing && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
               {isLast ? (completing ? 'Submitting…' : 'Finish quiz') : 'Next question'}
             </button>
           )}
@@ -366,37 +418,36 @@ function Feedback({ result }: { result: GameScreenResult }) {
     if (result.streakBonus > 0) parts.push(`${result.streakBonus} streak bonus`);
   }
   return (
-    <div role="status" className="mt-6 border-t border-line pt-5">
+    <div role="status" className="mt-8 text-center">
       {verdict === 'correct' && (
         <>
-          <p className="flex items-baseline gap-3">
-            <span className="font-display text-xl font-bold text-primary">Correct</span>
-            <span className="text-lg font-bold text-gold-deep tabular-nums">+{result.totalPoints}</span>
+          <p className="font-display text-3xl sm:text-4xl font-extrabold text-gold motion-safe:animate-[arena-pop_300ms_ease-out]">
+            Correct! <span className="tabular-nums">+{result.totalPoints}</span>
           </p>
-          <p className="mt-1 text-sm text-ink-soft">{parts.join(', ')}</p>
+          <p className="mt-1 text-sm text-arena-soft">{parts.join(', ')}</p>
         </>
       )}
       {verdict === 'wrong' && (
         <>
-          <p className="font-display text-xl font-bold text-ink">Not quite</p>
+          <p className="font-display text-3xl sm:text-4xl font-extrabold">Not quite</p>
           {result.correctAnswer ? (
-            <p className="mt-1 text-sm text-ink-soft">
-              The right answer is <LazyMathText className="font-semibold text-ink">{result.correctAnswer}</LazyMathText>.
+            <p className="mt-1 text-sm sm:text-base text-arena-soft">
+              The right answer is <LazyMathText className="font-semibold text-white">{result.correctAnswer}</LazyMathText>.
             </p>
           ) : (
-            <p className="mt-1 text-sm text-ink-soft">You&apos;ll see the right answer on your results after you finish.</p>
+            <p className="mt-1 text-sm text-arena-soft">You&apos;ll see the right answer on your results after you finish.</p>
           )}
         </>
       )}
       {verdict === 'unknown' && (
         <>
-          <p className="font-display text-xl font-bold text-ink">Answer saved</p>
-          <p className="mt-1 text-sm text-ink-soft">We couldn&apos;t check this answer right now. It will be marked when you finish.</p>
+          <p className="font-display text-3xl sm:text-4xl font-extrabold">Answer saved</p>
+          <p className="mt-1 text-sm text-arena-soft">We couldn&apos;t check this answer right now. It will be marked when you finish.</p>
         </>
       )}
       {verdict !== 'unknown' && result.explanation && (
-        <div className="mt-4 rounded-xl bg-mist p-4 text-sm text-ink">
-          <p className="font-semibold mb-1">Why</p>
+        <div className="mt-5 mx-auto max-w-2xl rounded-2xl bg-arena-raised p-4 sm:p-5 text-left text-sm sm:text-base text-white">
+          <p className="font-semibold text-gold mb-1">Why</p>
           <LazyMathText>{result.explanation}</LazyMathText>
         </div>
       )}
@@ -407,22 +458,19 @@ function Feedback({ result }: { result: GameScreenResult }) {
 /** Placeholder with the game's shape while the quiz loads. */
 export function GameScreenSkeleton() {
   return (
-    <div className="min-h-screen bg-mist" aria-busy="true" aria-label="Loading the quiz">
-      <div className="bg-ink">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 pb-4 animate-pulse">
-          <div className="h-5 w-2/3 rounded bg-white/15" />
-          <div className="mt-2 h-3.5 w-32 rounded bg-white/10" />
-          <div className="mt-5 h-2 rounded-full bg-white/10" />
+    <div className="min-h-screen bg-arena" aria-busy="true" aria-label="Loading the quiz">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 animate-pulse">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6">
+          <div className="h-12 w-24 rounded-lg bg-arena-raised" />
+          <div className="h-[76px] w-[76px] sm:h-32 sm:w-32 rounded-full border-[10px] border-arena-raised" />
+          <div className="h-12 w-20 justify-self-end rounded-lg bg-arena-raised" />
         </div>
-      </div>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 mt-6">
-        <div className="rounded-2xl border border-line bg-white p-7 animate-pulse">
-          <div className="h-6 w-4/5 rounded bg-mist" />
-          <div className="mt-6 space-y-3">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-mist" />
-            ))}
-          </div>
+        <div className="mt-6 h-2.5 rounded-full bg-arena-raised" />
+        <div className="mt-10 mx-auto h-9 w-4/5 rounded-lg bg-arena-raised" />
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[60px] sm:h-24 rounded-2xl bg-arena-raised" />
+          ))}
         </div>
       </div>
     </div>

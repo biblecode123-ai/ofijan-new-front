@@ -47,3 +47,22 @@ test('optionIndexForKey maps letters and digits within range', () => {
   assert.equal(optionIndexForKey('Enter', 4), -1);
   assert.equal(optionIndexForKey('0', 4), -1);
 });
+
+test('timerFraction gives the share of time left, clamped to 0..1', async () => {
+  const { timerFraction } = await import('./gameScreen.ts');
+  assert.equal(timerFraction(300, 600), 0.5);
+  assert.equal(timerFraction(0, 600), 0);
+  assert.equal(timerFraction(900, 600), 1);
+  assert.equal(timerFraction(-5, 600), 0);
+});
+
+test('timerFraction shows a full ring with no limit or no known length', async () => {
+  const { timerFraction } = await import('./gameScreen.ts');
+  assert.equal(timerFraction(null, 600), 1);
+  assert.equal(timerFraction(120, 0), 1);
+});
+
+test('tileTone cycles through four tones', async () => {
+  const { tileTone } = await import('./gameScreen.ts');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(tileTone), [0, 1, 2, 3, 0, 1]);
+});
