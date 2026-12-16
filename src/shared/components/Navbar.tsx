@@ -74,6 +74,8 @@ function Navbar({ userRole }: NavbarProps) {
   const isStudent = userRole === 'student';
 
   const premiumStudentNavItems = [
+    { label: 'Exit Exam', path: '/exams/exit-exam' },
+    { label: 'GAT', path: '/exams/gat' },
     { label: 'Home', path: '/' },
     { label: 'Quizzes', path: '/quizzes' },
     { label: 'Study Plan', path: '/student/study-plan', premium: true },
@@ -84,6 +86,8 @@ function Navbar({ userRole }: NavbarProps) {
 
   // Public quick links shown for logged-out / non-premium users.
   const publicNavItems = [
+    { label: 'Exit Exam', path: '/exams/exit-exam' },
+    { label: 'GAT', path: '/exams/gat' },
     { label: 'Universities', path: '/student/universities' },
     { label: 'Quizzes', path: '/quizzes' },
   ];
@@ -227,6 +231,17 @@ function Navbar({ userRole }: NavbarProps) {
                   <div className="flex items-center gap-3 relative" ref={userMenuRef}>
                   <div 
                     className={`flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-xl hover:bg-white/15 transition-all cursor-pointer hover:scale-105 relative ${isUserPage ? 'text-white' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-haspopup="menu"
+                    aria-expanded={showUserMenu}
+                    aria-label="Open account menu"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setShowUserMenu((open) => !open);
+                      }
+                    }}
                     onClick={() => setShowUserMenu(!showUserMenu)}
                   >
                     {user?.avatar ? (
@@ -337,7 +352,7 @@ function Navbar({ userRole }: NavbarProps) {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
+          <div id="mobile-primary-navigation" className="md:hidden border-t border-white/10 bg-gray-900/95 backdrop-blur-xl">
             <div className="px-3 py-4 space-y-1">
               {isPremiumStudent ? (
                 navItems.map((item) => {

@@ -4,7 +4,7 @@ import { permanentRedirect } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
-import { departmentSeoData } from "@shared/lib/departmentSeo";
+import { defaultSeoData, getDepartmentSeo } from "@shared/lib/departmentSeo";
 import { EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, findById } from "@shared/lib/exitExamDepartments";
@@ -64,6 +64,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
       title: "Department Exams",
       description: "Practise past and model exam questions for your department on Ofijan, with answers and timed mock tests.",
       path,
+      noIndex: true,
     });
   }
 
@@ -72,14 +73,15 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   // that need it in <head>, so they get a real 308 instead of a meta refresh.
   if (found.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
   const label = categoryName ? `${department.name} ${categoryName}` : department.name;
-  const curated = departmentSeoData[department.name.toLowerCase()];
+  const curated = getDepartmentSeo(department.name);
   return buildPageMetadata({
     title: `${label} Questions and Answers`,
     description:
-      curated?.description ??
-      `Practise ${label} questions for ${department.name} on Ofijan: past and model exams with answers, explanations and timed mock tests.`,
+      curated === defaultSeoData
+        ? `Practise ${label} questions for ${department.name} on Ofijan: past and model exams with answers, explanations and timed mock tests.`
+        : curated.description,
     path,
-    keywords: curated?.keywords,
+    keywords: curated.keywords,
   });
 }
 

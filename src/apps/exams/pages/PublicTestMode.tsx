@@ -29,10 +29,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const mode = searchParams?.get?.('mode') || '';
   const isStudyMode = mode === 'study';
 
-  const isStudent = pathname.startsWith("/student") || (typeof window !== 'undefined' && !!localStorage.getItem('token'));
-  const basePath = isStudent ? "/student/exam" : "/exams";
-
   const { user } = useAuth();
+
+  const isStudent = pathname.startsWith("/student") || user?.role === 'student';
+  const basePath = isStudent ? "/student/exam" : "/exams";
   
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
