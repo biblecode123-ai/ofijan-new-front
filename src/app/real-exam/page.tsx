@@ -11,6 +11,8 @@ export const metadata: Metadata = buildPageMetadata({
   title: seo.title,
   description: seo.description,
   path: categoryPath(seo),
+  // Ofijan's public search focus is Exit Exam and NGAT/GAT only.
+  noIndex: true,
 });
 
 export default function RealExamPage() {
