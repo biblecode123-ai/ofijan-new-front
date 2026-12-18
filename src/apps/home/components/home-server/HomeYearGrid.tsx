@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
 import HomeStudyShortNotesSection from "../HomeStudyShortNotesSection";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { curriculumApi } from "@shared/lib/curriculumApi";
@@ -115,47 +115,82 @@ export default function HomeYearGrid() {
         <div className={hasShortNotes ? "lg:col-span-8 flex flex-col justify-between" : "w-full"}>
           <div>
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">
+              <div aria-hidden="true" className="mb-4 h-1 w-12 bg-gold" />
+              <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {userDeptName ? `Explore ${userDeptName} Exams by Year` : "Explore Exams by Year"}
               </h2>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1.5 max-w-xl text-sm text-ink-soft">
                 Past papers and model exams available for your department.
               </p>
             </div>
-            <div className={`grid gap-4 sm:gap-6 ${hasShortNotes ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}>
+
+            <ul
+              className={`grid gap-4 sm:gap-5 ${hasShortNotes ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}
+            >
               {yearGroups.map(({ year, key, count }) => (
-                <Link
-                  key={key ?? year}
-                  href={`/exams/year/${encodeURIComponent(key ?? year)}`}
-                  className="group bg-white rounded-2xl p-5 sm:p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6]"
-                >
-                  <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-4">
-                    <CalendarDays className="w-6 h-6 text-[#594fb6]" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">{year}</h3>
-                  <p className="text-sm text-gray-700 font-semibold mb-1">Ethiopian Exit Exam &amp; Model Exams</p>
-                  <p className="text-gray-500 font-medium text-sm">
-                    {count} Exam{count !== 1 ? "s" : ""} available
-                  </p>
-                </Link>
+                <li key={key ?? year} className="h-full">
+                  <Link
+                    href={`/exams/year/${encodeURIComponent(key ?? year)}`}
+                    className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white p-5 pl-6 transition-all duration-200 hover:border-primary hover:shadow-[0_18px_38px_-22px_rgba(89,79,182,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1.5 bg-primary transition-colors duration-200 group-hover:bg-gold"
+                    />
+                    <span className="flex items-start justify-between gap-3">
+                      <h3 className="font-display text-4xl font-bold leading-none tracking-tight text-ink tabular-nums transition-colors group-hover:text-primary">
+                        {year}
+                      </h3>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-mist text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-white"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </span>
+                    </span>
+                    <span className="mt-5 block text-sm font-semibold leading-snug text-ink">
+                      Ethiopian Exit Exam &amp; Model Exams
+                    </span>
+                    <span className="mt-3 inline-flex w-fit items-center rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-gold-deep tabular-nums">
+                      {count} Exam{count !== 1 ? "s" : ""} available
+                    </span>
+                  </Link>
+                </li>
               ))}
 
               {hasUnclassified && (
-                <Link
-                  href="/exams/year/unknown"
-                  className="group bg-white rounded-2xl p-5 sm:p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6]"
-                >
-                  <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-4">
-                    <CalendarDays className="w-6 h-6 text-[#594fb6]" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">Other Practice Exams</h3>
-                  <p className="text-sm text-gray-700 font-semibold mb-1">Model and practice exams without a verified year</p>
-                  <p className="text-gray-500 font-medium text-sm">
-                    {unclassifiedCount} Exam{unclassifiedCount !== 1 ? "s" : ""} available
-                  </p>
-                </Link>
+                <li className="h-full">
+                  <Link
+                    href="/exams/year/unknown"
+                    className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-dashed border-primary/35 bg-mist p-5 pl-6 transition-all duration-200 hover:border-primary hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span className="flex items-start justify-between gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-white text-primary transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-white"
+                      >
+                        <CalendarDays className="h-5 w-5" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-white"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </span>
+                    </span>
+                    <h3 className="font-display mt-4 text-xl font-bold leading-tight text-ink transition-colors group-hover:text-primary">
+                      Other Practice Exams
+                    </h3>
+                    <span className="mt-1.5 block text-sm leading-snug text-ink-soft">
+                      Model and practice exams without a verified year
+                    </span>
+                    <span className="mt-3 inline-flex w-fit items-center rounded-full border border-primary/20 bg-white px-2.5 py-1 text-[11px] font-bold text-primary tabular-nums">
+                      {unclassifiedCount} Exam{unclassifiedCount !== 1 ? "s" : ""} available
+                    </span>
+                  </Link>
+                </li>
               )}
-            </div>
+            </ul>
           </div>
         </div>
 
