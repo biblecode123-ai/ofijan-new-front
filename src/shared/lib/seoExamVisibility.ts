@@ -1,4 +1,4 @@
-import { isFocusCategoryId } from "./examCategories";
+import { isFocusCategoryId } from "./examCategories.ts";
 
 /**
  * True only when an exam's category is positively identified as Exit Exam
