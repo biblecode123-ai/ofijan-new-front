@@ -4,21 +4,26 @@ import { isFocusCategoryId } from "./examCategories";
  * True only when an exam's category is positively identified as Exit Exam
  * (5) or NGAT/GAT (7). Unknown categories are never assumed to be in scope.
  */
+const FOCUS_CATEGORY_LABELS = new Set([
+  "exitexam",
+  "exitexams",
+  "gat",
+  "ngat",
+  "ngatgat",
+  "gatngat",
+  "graduateadmissiontest",
+  "nationalgraduateadmissiontest",
+]);
+
 export function isFocusExamCategory(value: unknown): boolean {
   if (value == null || value === "") return false;
-  if (isFocusCategoryId(typeof value === "number" || typeof value === "string" ? value : null)) return true;
+  if (typeof value === "number") return Number.isInteger(value) && (value === 5 || value === 7);
 
-  const label = String(value).trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
-  return new Set([
-    "exitexam",
-    "exitexams",
-    "gat",
-    "ngat",
-    "ngatgat",
-    "gatngat",
-    "graduateadmissiontest",
-    "nationalgraduateadmissiontest",
-  ]).has(label);
+  const raw = String(value).trim();
+  if (/^\d+$/.test(raw)) return isFocusCategoryId(Number(raw));
+
+  const label = raw.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return FOCUS_CATEGORY_LABELS.has(label);
 }
 
 type ExamRecord = {
@@ -48,6 +53,7 @@ export function isIndexableFocusExam(
     exam.exam_category_id ??
     exam.category_id ??
     nestedCategory?.id ??
+    (typeof exam.exam_category === "string" ? exam.exam_category : null) ??
     (typeof exam.category === "object" && exam.category !== null
       ? (exam.category as { id?: unknown; slug?: unknown; name?: unknown }).id ??
         (exam.category as { slug?: unknown; name?: unknown }).slug ??
