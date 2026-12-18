@@ -8,7 +8,7 @@ import { useAuth } from "@shared/contexts/AuthContext";
 
 type QuizCard = { id: number; title: string; description?: string | null; quiz_type: string; duration_seconds?: number | null; questions_count: number; xp_reward?: number };
 type QuizQuestion = { id: number; question_text: string; question_type: "single_choice" | "multiple_choice"; points: number; options: { id: number; text: string }[] };
-type QuizResult = { attempt_id: number; score: number; max_score: number; correct_count: number; total_questions: number; duration_seconds: number; answers: { question_id: number; question_text: string; is_correct: boolean; explanation?: string | null; correct_option_ids?: number[] }[] };
+type QuizResult = { attempt_id: number; score: number; max_score: number; correct_count: number; total_questions: number; duration_seconds: number; gamification?: { xp_earned: number; daily_participation_current: number; consecutive_correct_current: number }; answers: { question_id: number; question_text: string; is_correct: boolean; explanation?: string | null; correct_option_ids?: number[] }[] };
 
 export default function QuizHubPage() {
   const router = useRouter();
@@ -180,7 +180,7 @@ export default function QuizHubPage() {
 
       {result && (
         <section className="space-y-5">
-          <div className="rounded-2xl border bg-white p-6 text-center shadow-sm"><Trophy className="mx-auto text-amber-500" size={36}/><h2 className="mt-2 text-2xl font-bold">Quiz completed</h2><p className="mt-3 text-4xl font-extrabold text-violet-700">{result.score} / {result.max_score}</p><p className="mt-2 text-sm text-gray-600">{result.correct_count} correct out of {result.total_questions} questions · {result.duration_seconds}s</p></div>
+          <div className="rounded-2xl border bg-white p-6 text-center shadow-sm"><Trophy className="mx-auto text-amber-500" size={36}/><h2 className="mt-2 text-2xl font-bold">Quiz completed</h2><p className="mt-3 text-4xl font-extrabold text-violet-700">{result.score} / {result.max_score}</p><p className="mt-2 text-sm text-gray-600">{result.correct_count} correct out of {result.total_questions} questions · {result.duration_seconds}s</p>{result.gamification && <p className="mt-2 text-sm font-semibold text-violet-700">+{result.gamification.xp_earned} XP · {result.gamification.daily_participation_current}-day participation streak · {result.gamification.consecutive_correct_current} consecutive correct</p>}</div>
           {result.answers.map((answer) => <article key={answer.question_id} className="rounded-xl border p-4"><h3 className="font-semibold">{answer.question_text}</h3><p className={`mt-2 text-sm font-medium ${answer.is_correct ? "text-emerald-700" : "text-red-700"}`}>{answer.is_correct ? "Correct" : "Review this question"}</p>{answer.explanation && <p className="mt-2 text-sm text-gray-600">{answer.explanation}</p>}</article>)}
           <button onClick={() => { setActiveQuiz(null); setAttemptId(null); setQuestions([]); setResult(null); void loadQuizzes(); }} className="rounded-lg bg-violet-700 px-5 py-3 font-semibold text-white">Back to Quiz Hub</button>
         </section>
