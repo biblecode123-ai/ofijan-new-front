@@ -9,6 +9,48 @@ import JsonLd from "./JsonLd";
 const MAX_DEPARTMENTS = 60;
 const MAX_EXAMS = 48;
 
+const GAT_REASONING_AREAS = [
+  {
+    id: "verbal-reasoning",
+    title: "Verbal reasoning practice",
+    description:
+      "Verbal reasoning practice develops the ability to understand written information, recognise relationships between words, complete sentences and interpret arguments. Read each question carefully and use the information provided rather than relying on assumptions.",
+    topics: [
+      "Vocabulary, word meaning, synonyms and antonyms",
+      "Analogies and relationships between words",
+      "Sentence completion and sentence meaning",
+      "Reading comprehension and passage-based questions",
+      "Critical reading and interpretation of written arguments",
+    ],
+  },
+  {
+    id: "quantitative-reasoning",
+    title: "Quantitative reasoning and mathematics practice",
+    description:
+      "Quantitative reasoning focuses on interpreting numbers and applying mathematical thinking to solve problems. Build accuracy with basic concepts first, then practise multi-step questions and learn to manage time without skipping the reasoning.",
+    topics: [
+      "Arithmetic, fractions, decimals and percentages",
+      "Ratios, proportions, rates and averages",
+      "Algebra, equations and number patterns",
+      "Geometry, measurement and spatial relationships",
+      "Statistics, probability and data interpretation",
+    ],
+  },
+  {
+    id: "analytical-reasoning",
+    title: "Analytical and logical reasoning practice",
+    description:
+      "Analytical reasoning involves identifying rules, evaluating relationships, organising information and drawing conclusions. Work systematically: identify the conditions, separate facts from assumptions and check that each conclusion follows from the information given.",
+    topics: [
+      "Logical reasoning and deduction",
+      "Sequences, patterns and pattern recognition",
+      "Ordering, grouping and relationship problems",
+      "Critical thinking and evaluating conclusions",
+      "Multi-condition problem solving",
+    ],
+  },
+] as const;
+
 interface LinkItem {
   name: string;
   path: string;
@@ -208,6 +250,52 @@ export default async function CategorySeoSection({
             </div>
           </div>
         </div>
+
+        {seo.slug === "gat" && (
+          <div id="gat-study-areas" className="mt-12 scroll-mt-24">
+            <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+              NGAT and GAT practice areas
+            </h2>
+            <p className="mt-3 max-w-4xl text-base leading-relaxed text-ink-soft">
+              Prepare across the main reasoning skills used in graduate admission aptitude
+              preparation. These topic groups are a study guide, not a substitute for the
+              official examination instructions for your session.
+            </p>
+            <nav aria-label="GAT reasoning practice areas" className="mt-5 flex flex-wrap gap-3">
+              {GAT_REASONING_AREAS.map((area) => (
+                <a
+                  key={area.id}
+                  href={`#${area.id}`}
+                  className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-primary transition-colors hover:border-primary/40 hover:bg-mist"
+                >
+                  {area.title}
+                </a>
+              ))}
+            </nav>
+            <div className="mt-6 grid gap-5 lg:grid-cols-3">
+              {GAT_REASONING_AREAS.map((area) => (
+                <article
+                  key={area.id}
+                  id={area.id}
+                  className="scroll-mt-24 rounded-2xl border border-line bg-mist/50 p-5"
+                >
+                  <h3 className="font-display text-lg font-bold text-ink">{area.title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">{area.description}</p>
+                  <h4 className="mt-4 text-sm font-semibold text-ink">Topics to practise</h4>
+                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft">
+                    {area.topics.map((topic) => <li key={topic}>{topic}</li>)}
+                  </ul>
+                  <Link
+                    href="/exams/gat"
+                    className="mt-4 inline-flex text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark"
+                  >
+                    Browse NGAT / GAT practice exams
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
 
         {!hub && listed.length > 0 && (
           <div className="mt-12">
