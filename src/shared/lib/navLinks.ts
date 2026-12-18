@@ -61,7 +61,6 @@ export const PUBLIC_PRIMARY_LINKS: NavLink[] = [
   { label: 'GAT', path: '/exams/gat', icon: 'gat' },
   { label: 'Universities', path: '/student/universities', icon: 'universities' },
   { label: 'Quizzes', path: '/quizzes', icon: 'quizzes' },
-  { label: 'Quiz Hub', path: '/quiz-hub', icon: 'quizzes' },
 ];
 
 /**
