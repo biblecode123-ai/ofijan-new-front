@@ -114,7 +114,14 @@ export default function HomeYearGrid() {
         {/* Left Column: Explore Exams by Year */}
         <div className={hasShortNotes ? "lg:col-span-8 flex flex-col justify-between" : "w-full"}>
           <div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Explore Exams by Year</h2>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">
+                {userDeptName ? `Explore ${userDeptName} Exams by Year` : "Explore Exams by Year"}
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Past papers and model exams available for your department.
+              </p>
+            </div>
             <div className={`grid gap-4 sm:gap-6 ${hasShortNotes ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}>
               {yearGroups.map(({ year, key, count }) => (
                 <Link
@@ -141,8 +148,8 @@ export default function HomeYearGrid() {
                   <div className="w-12 h-12 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center mb-4">
                     <CalendarDays className="w-6 h-6 text-[#594fb6]" />
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">Year Not Specified</h3>
-                  <p className="text-sm text-gray-700 font-semibold mb-1">Ethiopian Exit Exam &amp; Model Exams</p>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">Other Practice Exams</h3>
+                  <p className="text-sm text-gray-700 font-semibold mb-1">Model and practice exams without a verified year</p>
                   <p className="text-gray-500 font-medium text-sm">
                     {unclassifiedCount} Exam{unclassifiedCount !== 1 ? "s" : ""} available
                   </p>
