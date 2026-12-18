@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const firstPage = await getPublicQuizzesServer();
   const groups = firstPage ? groupQuizzes(firstPage.quizzes) : null;
   const empty = groups !== null && groups.open.length === 0 && groups.upcoming.length === 0;
-  return buildPageMetadata({ title: TITLE, description: DESCRIPTION, path: "/quizzes", noIndex: empty });
+  return buildPageMetadata({ title: TITLE, description: DESCRIPTION, path: "/quizzes", noIndex: firstPage == null || empty });
 }
 
 /**
