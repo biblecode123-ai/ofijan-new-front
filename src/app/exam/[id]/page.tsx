@@ -7,6 +7,7 @@ import Loader from '@shared/components/Loader';
 import { buildPageMetadata } from '@shared/lib/seo';
 import { findById } from '@shared/lib/exitExamDepartments';
 import { getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
+import { isFocusExamCategory } from '@shared/lib/seoExamVisibility';
 
 interface ExamPageProps {
   params: Promise<{ id: string }>;
@@ -19,19 +20,28 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
 
   if (found.status !== 'ok') {
     return buildPageMetadata({
-      title: `Exam #${id}`,
-      description: `Practice and test your knowledge with exam #${id} on Ofijan Ethiopia.`,
+      title: 'Exam temporarily unavailable',
+      description: 'This exam could not be verified right now. Please return to the relevant Exit Exam or NGAT preparation page.',
       path: `/exam/${id}`,
+      noIndex: true,
     });
   }
 
   const { exam } = found;
+  const exitDepartments = await getExitExamIndex();
+  const belongsToExitExam = exam.departmentId
+    ? exitDepartments.some((department) => department.id === exam.departmentId)
+    : false;
+  const isInFocus = exam.categoryId != null
+    ? isFocusExamCategory(exam.categoryId)
+    : belongsToExitExam;
   const dept = exam.departmentName ? ` - ${exam.departmentName}` : '';
   const count = exam.questions ? `${exam.questions} questions, ` : '';
   return buildPageMetadata({
     title: `${exam.title}${dept}`,
     description: `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`,
     path: `/exam/${id}`,
+    noIndex: !isInFocus,
   });
 }
 
