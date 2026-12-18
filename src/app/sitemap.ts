@@ -112,14 +112,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           // Unknown/missing categories are included only when their department
           // is present in the verified focus-department list above.
           if (!exam?.id || !isIndexableFocusExam(exam, focusDepartmentIds)) continue;
-          {
-            sitemapEntries.push({
-              url: `${baseUrl}/exam/${exam.id}`,
-              ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
-              changeFrequency: 'weekly',
-              priority: 0.7,
-            });
-          }
+          sitemapEntries.push({
+            url: `${baseUrl}/exam/${exam.id}`,
+            ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
+            changeFrequency: 'weekly',
+            priority: 0.7,
+          });
         }
         const lastPage = Number(examsData?.meta?.last_page ?? examsData?.last_page ?? 0);
         examPage++;
