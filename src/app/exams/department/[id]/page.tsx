@@ -5,7 +5,7 @@ import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 import { defaultSeoData, getDepartmentSeo } from "@shared/lib/departmentSeo";
-import { EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_NAMES, isFocusCategoryId } from "@shared/lib/examCategories";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, findById } from "@shared/lib/exitExamDepartments";
 import { getDepartmentExamsServer } from "@shared/lib/exitExamServer";
@@ -82,6 +82,9 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
         : curated.description,
     path,
     keywords: curated.keywords,
+    // Legacy numeric department URLs remain usable, but only Exit Exam and
+    // NGAT department pages belong in Ofijan's public search index.
+    noIndex: !isFocusCategoryId(department.exam_category_id ?? department.category_id),
   });
 }
 
