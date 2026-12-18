@@ -515,7 +515,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
             total: filtered.length,
             last_page: Math.ceil(filtered.length / prev.per_page) || 1,
           }));
-        })        .catch(() => setFallbackError(true))
+        })
+        .catch(() => setFallbackError(true))
         .finally(() => setIsFallbackLoading(false));
     };
 
