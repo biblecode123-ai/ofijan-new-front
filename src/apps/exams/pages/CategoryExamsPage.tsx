@@ -444,13 +444,15 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
               { length: Math.min(5, lastPage - start + 1) },
               (_, index) => start + index,
             );
-            const pageResults = await Promise.all(
+            const pageResults = await Promise.allSettled(
               pageNumbers.map((pageNumber) =>
                 apiClient.index.getPublicExams(pageNumber, null),
               ),
             );
-            for (const pageResult of pageResults) {
-              if (Array.isArray(pageResult.data)) allData.push(...pageResult.data);
+            for (const result of pageResults) {
+              if (result.status === "fulfilled" && Array.isArray(result.value.data)) {
+                allData.push(...result.value.data);
+              }
             }
           }
 
