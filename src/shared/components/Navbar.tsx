@@ -155,7 +155,6 @@ function Navbar({ userRole }: NavbarProps) {
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setShowUserMenu(false);
       }
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
 
