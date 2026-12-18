@@ -140,7 +140,7 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         categoryId: (() => {
           const category = raw.exam_category ?? raw.category ?? null;
           const nestedId = category && typeof category === "object" ? (category as Record<string, unknown>).id : null;
-          const categoryId = raw.exam_category_id ?? raw.category_id ?? dept?.exam_category_id ?? dept?.category_id ?? nestedId;
+          const categoryId = raw.exam_category_id ?? raw.category_id ?? dept?.exam_category_id ?? dept?.category_id ?? nestedId ?? (typeof category === "string" ? category : null);
           return categoryId == null || categoryId === "" ? null : String(categoryId);
         })(),
       },
