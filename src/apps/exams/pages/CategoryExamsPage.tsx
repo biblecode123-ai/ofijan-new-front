@@ -461,7 +461,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
           const normalizedSlug = String(slug)
             .toLowerCase()
             .replace(/-/g, " ")
-            .replace(/\\s+/g, " ")
+            .replace(/\s+/g, " ")
             .trim();
           const targetCategoryId = examCategoryIdForSlug(String(slug));
           const filtered = allData.filter((exam: any) => {
@@ -486,13 +486,13 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
             )
               .toLowerCase()
               .replace(/-/g, " ")
-              .replace(/\\s+/g, " ")
+              .replace(/\s+/g, " ")
               .trim();
             const examName = String(
               exam.name || exam.exam_title || exam.title || "",
             )
               .toLowerCase()
-              .replace(/\\s+/g, " ")
+              .replace(/\s+/g, " ")
               .trim();
 
             // Never let an empty category label match every slug.
