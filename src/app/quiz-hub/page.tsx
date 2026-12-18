@@ -40,7 +40,7 @@ export default function QuizHubPage() {
   }, [authLoading, isLoggedIn, router, loadQuizzes]);
 
   useEffect(() => {
-    if (!isLoggedIn || loading || activeQuiz || result || quizzes.length === 0) return;
+    if (!isLoggedIn || loading || activeQuiz || result) return;
     let cancelled = false;
     const resumeInProgress = async () => {
       try {
