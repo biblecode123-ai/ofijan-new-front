@@ -46,7 +46,9 @@ export default function QuizHubPage() {
       setActiveQuiz(quiz);
       setAttemptId(response?.attempt?.id ?? null);
       setQuestions(response?.questions ?? []);
-      setSelected({});
+      const restored: Record<number, number[]> = {};
+      (response?.saved_answers ?? []).forEach((answer: any) => { restored[Number(answer.question_id)] = answer.selected_option_ids ?? []; });
+      setSelected(restored);
       setResult(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not start this Quiz."); }
   };
@@ -59,6 +61,16 @@ export default function QuizHubPage() {
         : (current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId]);
       return { ...previous, [question.id]: next };
     });
+    if (attemptId) {
+      const current = selected[question.id] ?? [];
+      const next = question.question_type === "single_choice"
+        ? (current.includes(optionId) ? [] : [optionId])
+        : (current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId]);
+      void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
+        method: "POST",
+        body: JSON.stringify({ question_id: question.id, selected_option_ids: next }),
+      }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
+    }
   };
 
   const submitQuiz = async () => {
