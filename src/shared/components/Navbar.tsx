@@ -28,11 +28,10 @@ import { useDialogA11y } from './ui/useDialogA11y';
 import { usePathname } from 'next/navigation';
 import {
   PREMIUM_PRIMARY_LINKS,
-  PREMIUM_STUDY_GROUP,
+  PREMIUM_STUDY_LINKS,
   PUBLIC_PRIMARY_LINKS,
   avatarInitial,
   firstName,
-  isNavGroupActive,
   isNavLinkActive,
   type NavIconKey,
   type NavLink,
@@ -125,14 +124,12 @@ function Navbar({ userRole }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showStudyMenu, setShowStudyMenu] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
   const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
   const avatarFailed = !!user?.avatar && failedAvatarSrc === user.avatar;
   const markAvatarFailed = () => setFailedAvatarSrc(user?.avatar ?? null);
   const pathname = usePathname() ?? '/';
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const studyMenuRef = useRef<HTMLDivElement>(null);
 
   const [imagesLoaded, setImagesLoaded] = useState(() => {
     if (typeof window !== "undefined") {
@@ -158,8 +155,6 @@ function Navbar({ userRole }: NavbarProps) {
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setShowUserMenu(false);
       }
-      if (studyMenuRef.current && !studyMenuRef.current.contains(target)) {
-        setShowStudyMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -168,7 +163,6 @@ function Navbar({ userRole }: NavbarProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setShowUserMenu(false);
-        setShowStudyMenu(false);
         setMobileMenuOpen(false);
       }
     };
@@ -184,7 +178,6 @@ function Navbar({ userRole }: NavbarProps) {
 
   const closeAllMenus = () => {
     setShowUserMenu(false);
-    setShowStudyMenu(false);
     setMobileMenuOpen(false);
   };
 
@@ -203,7 +196,6 @@ function Navbar({ userRole }: NavbarProps) {
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
 
   const barLinks: NavLink[] = isPremiumStudent ? PREMIUM_PRIMARY_LINKS : PUBLIC_PRIMARY_LINKS;
-  const studyGroupActive = isNavGroupActive(pathname, PREMIUM_STUDY_GROUP);
 
   const desktopLinkClass = (active: boolean) =>
     `relative px-3 xl:px-4 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-colors duration-200 ${active
@@ -271,7 +263,7 @@ function Navbar({ userRole }: NavbarProps) {
 
             {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
             <div className="hidden lg:flex items-center gap-1 min-w-0">
-              {barLinks.map((item) => {
+              {[...barLinks, ...(isPremiumStudent ? PREMIUM_STUDY_LINKS : [])].map((item) => {
                 const active = isNavLinkActive(pathname, item.path);
                 return (
                   <Link
@@ -285,60 +277,6 @@ function Navbar({ userRole }: NavbarProps) {
                   </Link>
                 );
               })}
-
-              {isPremiumStudent && (
-                <div className="relative" ref={studyMenuRef}>
-                  <button
-                    type="button"
-                    className={`${desktopLinkClass(studyGroupActive)} inline-flex items-center gap-1`}
-                    aria-haspopup="menu"
-                    aria-expanded={showStudyMenu}
-                    aria-controls="navbar-study-menu"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      setShowStudyMenu((open) => !open);
-                    }}
-                  >
-                    {PREMIUM_STUDY_GROUP.label}
-                    <ChevronDown className={`w-4 h-4 transition-transform ${showStudyMenu ? 'rotate-180' : ''}`} aria-hidden="true" />
-                    {studyGroupActive && <ActiveBar />}
-                  </button>
-
-                  {showStudyMenu && (
-                    <div
-                      id="navbar-study-menu"
-                      role="menu"
-                      className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-72 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-2 z-50"
-                    >
-                      {PREMIUM_STUDY_GROUP.links.map((item) => {
-                        const Icon = NAV_ICONS[item.icon];
-                        const active = isNavLinkActive(pathname, item.path);
-                        return (
-                          <Link
-                            key={item.path}
-                            href={item.path}
-                            role="menuitem"
-                            aria-current={active ? 'page' : undefined}
-                            className={`flex items-start gap-3 px-3 py-2.5 rounded-xl transition-colors duration-200 group ${active ? 'bg-white/10' : 'hover:bg-white/10'}`}
-                            onClick={closeAllMenus}
-                          >
-                            <span className="mt-0.5 w-8 h-8 rounded-lg bg-primary/25 group-hover:bg-primary/40 flex items-center justify-center shrink-0 transition-colors">
-                              <Icon className="w-4 h-4 text-white" aria-hidden="true" />
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block text-sm font-semibold text-white">{item.label}</span>
-                              {item.description && (
-                                <span className="block text-xs text-gray-400">{item.description}</span>
-                              )}
-                            </span>
-                            {active && <span className="ml-auto mt-2 w-2 h-2 bg-gold rounded-full shrink-0" aria-hidden="true" />}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
 
               {isLoading ? (
                 <div className="flex items-center gap-2 ml-2">
@@ -372,7 +310,6 @@ function Navbar({ userRole }: NavbarProps) {
                     aria-controls="navbar-account-menu"
                     aria-label="Open account menu"
                     onClick={() => {
-                      setShowStudyMenu(false);
                       setShowUserMenu((open) => !open);
                     }}
                   >
@@ -514,8 +451,8 @@ function Navbar({ userRole }: NavbarProps) {
                     <div className="space-y-1">{PREMIUM_PRIMARY_LINKS.map(renderMobileLink)}</div>
                   </div>
                   <div>
-                    <p className={SECTION_LABEL}>{PREMIUM_STUDY_GROUP.label}</p>
-                    <div className="space-y-1">{PREMIUM_STUDY_GROUP.links.map(renderMobileLink)}</div>
+                    <p className={SECTION_LABEL}>My Study</p>
+                    <div className="space-y-1">{PREMIUM_STUDY_LINKS.map(renderMobileLink)}</div>
                   </div>
                 </>
               ) : (
