@@ -15,7 +15,7 @@ export const revalidate = 300;
 /**
  * While no quiz is open or coming up, the page is an empty schedule, so it
  * asks search engines not to index it (links are still followed). If the
- * backend can't be reached we don't know, and the page stays indexable.
+ * backend is unavailable, the schedule cannot be verified and stays noindex.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const firstPage = await getPublicQuizzesServer();
