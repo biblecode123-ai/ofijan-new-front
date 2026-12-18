@@ -432,6 +432,10 @@ function Navbar({ userRole }: NavbarProps) {
                           </span>
                           <span className="font-medium">Leaderboard</span>
                         </Link>
+                        <Link href="/quiz-hub" role="menuitem" className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-colors duration-200 group" onClick={closeAllMenus}>
+                          <span className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center"><ListChecks className="w-4 h-4 text-violet-300" aria-hidden="true" /></span>
+                          <span className="font-medium">Quiz Hub</span>
+                        </Link>
                       </div>
 
                       <div className="border-t border-white/10 pt-2">
@@ -546,6 +550,10 @@ function Navbar({ userRole }: NavbarProps) {
                     <Link href="/student/leaderboard" className={mobileLinkClass(isNavLinkActive(pathname, '/student/leaderboard'))} onClick={closeAllMenus}>
                       <Trophy className="w-5 h-5 text-amber-400" aria-hidden="true" />
                       Leaderboard
+                    </Link>
+                    <Link href="/quiz-hub" className={mobileLinkClass(isNavLinkActive(pathname, '/quiz-hub'))} onClick={closeAllMenus}>
+                      <ListChecks className="w-5 h-5 text-violet-300" aria-hidden="true" />
+                      Quiz Hub
                     </Link>
                     <button
                       type="button"
