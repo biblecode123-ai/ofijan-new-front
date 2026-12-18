@@ -6,7 +6,7 @@ import { Play, RefreshCw, Trophy } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 
-type QuizCard = { id: number; title: string; description?: string | null; quiz_type: string; duration_seconds?: number | null; questions_count: number };
+type QuizCard = { id: number; title: string; description?: string | null; quiz_type: string; duration_seconds?: number | null; questions_count: number; xp_reward?: number };
 type QuizQuestion = { id: number; question_text: string; question_type: "single_choice" | "multiple_choice"; points: number; options: { id: number; text: string }[] };
 type QuizResult = { attempt_id: number; score: number; max_score: number; correct_count: number; total_questions: number; duration_seconds: number; answers: { question_id: number; question_text: string; is_correct: boolean; explanation?: string | null; correct_option_ids?: number[] }[] };
 
@@ -14,6 +14,8 @@ export default function QuizHubPage() {
   const router = useRouter();
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [quizzes, setQuizzes] = useState<QuizCard[]>([]);
+  const [streak, setStreak] = useState<any>(null);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeQuiz, setActiveQuiz] = useState<QuizCard | null>(null);
@@ -26,9 +28,15 @@ export default function QuizHubPage() {
   const loadQuizzes = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const response: any = await fetchAPI("/standalone-quizzes");
+      const [response, streakResponse, leaderboardResponse]: any[] = await Promise.all([
+        fetchAPI("/standalone-quizzes"),
+        fetchAPI("/standalone-quizzes/my/streak").catch(() => null),
+        fetchAPI("/standalone-quizzes/leaderboard").catch(() => null),
+      ]);
       const rows = response?.data?.data ?? response?.data ?? [];
       setQuizzes(Array.isArray(rows) ? rows : []);
+      setStreak(streakResponse?.data ?? null);
+      setLeaderboard(Array.isArray(leaderboardResponse?.data) ? leaderboardResponse.data.slice(0, 5) : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Quizzes could not be loaded.");
     } finally { setLoading(false); }
@@ -132,7 +140,12 @@ export default function QuizHubPage() {
 
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-      {!activeQuiz && !result && (
+      {streak && <section className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">Daily participation streak</p><p className="mt-1 text-2xl font-bold text-violet-700">{streak.daily_participation_current ?? 0} days</p><p className="text-xs text-gray-500">Best: {streak.daily_participation_best ?? 0} days</p></div>
+        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">Consecutive correct answers</p><p className="mt-1 text-2xl font-bold text-violet-700">{streak.consecutive_correct_current ?? 0}</p><p className="text-xs text-gray-500">Best: {streak.consecutive_correct_best ?? 0}</p></div>
+        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">Quiz XP leaderboard</p>{leaderboard.length ? leaderboard.map((entry) => <p key={entry.user_id} className="mt-1 flex justify-between gap-2 text-sm"><span>{entry.rank}. {entry.name}</span><strong>{entry.total_xp} XP</strong></p>) : <p className="mt-2 text-sm text-gray-500">No XP earned yet.</p>}</div>
+      </section>}
+\n      {!activeQuiz && !result && (
         <section className="space-y-4">
           <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Available quizzes</h2><button onClick={() => void loadQuizzes()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><RefreshCw size={15}/> Refresh</button></div>
           {loading ? <p className="text-sm text-gray-500">Loading quizzes…</p> : quizzes.length === 0 ? <p className="rounded-xl border p-6 text-sm text-gray-500">No published standalone quizzes are available right now.</p> : <div className="grid gap-4 sm:grid-cols-2">
@@ -140,7 +153,7 @@ export default function QuizHubPage() {
               <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold capitalize text-violet-700">{quiz.quiz_type}</span><span className="text-xs text-gray-500">{quiz.questions_count} questions</span></div>
               <h3 className="mt-3 text-lg font-bold">{quiz.title}</h3>
               {quiz.description && <p className="mt-2 line-clamp-3 text-sm text-gray-600">{quiz.description}</p>}
-              <div className="mt-4 flex items-center justify-between"><span className="text-xs text-gray-500">Practice at your own pace</span><button onClick={() => void startQuiz(quiz)} className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"><Play size={15}/> Start Quiz</button></div>
+              <div className="mt-4 flex items-center justify-between"><span className="text-xs text-gray-500">{quiz.xp_reward ? `Earn ${quiz.xp_reward} XP` : "Practice at your own pace"}</span><button onClick={() => void startQuiz(quiz)} className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"><Play size={15}/> Start Quiz</button></div>
             </article>)}
           </div>}
         </section>
