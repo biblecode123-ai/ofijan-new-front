@@ -26,7 +26,7 @@ import { mapRawExams } from "@shared/hooks/useDepartmentExams";
 import { useTrafficTracker } from "@shared/hooks/useTraffic";
 import { useExamsByCategory } from "@shared/hooks/useOptimizedApi";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { examCategoryGradient } from "@shared/lib/examCategories";
+import { examCategoryGradient, examCategoryIdForSlug } from "@shared/lib/examCategories";
 import { examCategoriesStore } from "@shared/hooks/useExamCategories";
 import { apiClient } from "@shared/lib/apiClient";
 
@@ -425,38 +425,86 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
       setIsFallbackLoading(true);
       apiClient.index
         .getPublicExams(1, null)
-        .then((allRes) => {
-          const allData = Array.isArray(allRes.data) ? allRes.data : [];
+        .then(async (firstRes) => {
+          // The public list is paginated. Searching only page 1 can make a
+          // category appear empty when its exams are on later pages.
+          const firstPage = Array.isArray(firstRes.data) ? firstRes.data : [];
+          const reportedLastPage = Number(
+            firstRes.pagination?.last_page ?? firstRes.pagination?.lastPage ?? 1,
+          );
+          const lastPage = Math.min(
+            Number.isFinite(reportedLastPage) && reportedLastPage > 0 ? reportedLastPage : 1,
+            100,
+          );
+          const allData = [...firstPage];
+
+          // Fetch in small batches to avoid flooding the API during fallback.
+          for (let start = 2; start <= lastPage; start += 5) {
+            const pageNumbers = Array.from(
+              { length: Math.min(5, lastPage - start + 1) },
+              (_, index) => start + index,
+            );
+            const pageResults = await Promise.all(
+              pageNumbers.map((pageNumber) =>
+                apiClient.index.getPublicExams(pageNumber, null),
+              ),
+            );
+            for (const pageResult of pageResults) {
+              if (Array.isArray(pageResult.data)) allData.push(...pageResult.data);
+            }
+          }
+
           setAllPublicExams(allData);
 
           const normalizedSlug = String(slug)
             .toLowerCase()
             .replace(/-/g, " ")
-            .replace(/\s+/g, " ")
+            .replace(/\\s+/g, " ")
             .trim();
+          const targetCategoryId = examCategoryIdForSlug(String(slug));
           const filtered = allData.filter((exam: any) => {
+            const rawCategoryId =
+              exam.exam_category_id ??
+              exam.category_id ??
+              exam.category?.id ??
+              exam.category?.category_id ??
+              exam.exam_category?.id;
+            const isIdMatch =
+              targetCategoryId != null &&
+              rawCategoryId != null &&
+              Number(rawCategoryId) === targetCategoryId;
+
             const examCat = String(
               exam.category?.name ||
                 exam.category?.category_name ||
                 exam.category ||
                 exam.category_name ||
+                exam.exam_category?.name ||
                 "",
             )
               .toLowerCase()
               .replace(/-/g, " ")
-              .replace(/\s+/g, " ")
+              .replace(/\\s+/g, " ")
               .trim();
             const examName = String(
-              exam.name || exam.exam_title || "",
-            ).toLowerCase();
+              exam.name || exam.exam_title || exam.title || "",
+            )
+              .toLowerCase()
+              .replace(/\\s+/g, " ")
+              .trim();
 
+            // Never let an empty category label match every slug.
             const isCatMatch =
-              examCat.includes(normalizedSlug) ||
-              normalizedSlug.includes(examCat) ||
-              (normalizedSlug === "exit exam" && examCat === "exit exams") ||
-              (normalizedSlug === "exit exams" && examCat === "exit exam");
-            const isTitleMatch = examName.includes(normalizedSlug);
-            return isCatMatch || isTitleMatch;
+              Boolean(examCat) &&
+              (examCat.includes(normalizedSlug) ||
+                normalizedSlug.includes(examCat) ||
+                (normalizedSlug === "exit exam" && examCat === "exit exams") ||
+                (normalizedSlug === "exit exams" && examCat === "exit exam"));
+            const isTitleMatch =
+              examName.includes(normalizedSlug) ||
+              (normalizedSlug === "gat" &&
+                (examName.includes("ngat") || examName.includes("graduate admission test")));
+            return isIdMatch || isCatMatch || isTitleMatch;
           });
 
           processData(filtered);
@@ -465,8 +513,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
             total: filtered.length,
             last_page: Math.ceil(filtered.length / prev.per_page) || 1,
           }));
-        })
-        .catch(() => setFallbackError(true))
+        })        .catch(() => setFallbackError(true))
         .finally(() => setIsFallbackLoading(false));
     };
 
