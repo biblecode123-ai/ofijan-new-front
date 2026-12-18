@@ -139,8 +139,9 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : null,
         categoryId: (() => {
           const category = raw.exam_category ?? raw.category ?? null;
-          const nestedId = category && typeof category === "object" ? (category as Record<string, unknown>).id : null;
-          const categoryId = raw.exam_category_id ?? raw.category_id ?? dept?.exam_category_id ?? dept?.category_id ?? nestedId ?? (typeof category === "string" ? category : null);
+          const nestedCategory = category && typeof category === "object" ? category as Record<string, unknown> : null;
+          const categoryValue = nestedCategory?.id ?? nestedCategory?.slug ?? nestedCategory?.name ?? (typeof category === "string" ? category : null);
+          const categoryId = raw.exam_category_id ?? raw.category_id ?? raw.exam_category_name ?? raw.category_name ?? dept?.exam_category_id ?? dept?.category_id ?? categoryValue;
           return categoryId == null || categoryId === "" ? null : String(categoryId);
         })(),
       },
