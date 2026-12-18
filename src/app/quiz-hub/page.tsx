@@ -39,6 +39,37 @@ export default function QuizHubPage() {
     if (!authLoading && isLoggedIn) void loadQuizzes();
   }, [authLoading, isLoggedIn, router, loadQuizzes]);
 
+  useEffect(() => {
+    if (!isLoggedIn || loading || activeQuiz || result || quizzes.length === 0) return;
+    let cancelled = false;
+    const resumeInProgress = async () => {
+      try {
+        const historyResponse: any = await fetchAPI("/standalone-quizzes/history");
+        const rows = historyResponse?.data?.data ?? historyResponse?.data ?? [];
+        const current = Array.isArray(rows) ? rows.find((item: any) => item.status === "in_progress") : null;
+        if (!current) return;
+        const response: any = await fetchAPI(`/standalone-quizzes/attempts/${current.id}`);
+        if (cancelled || !response?.questions) return;
+        const quiz = quizzes.find((item) => item.id === Number(current.quiz_id)) ?? {
+          id: Number(current.quiz_id),
+          title: current.quiz?.title ?? "Continue your Quiz",
+          quiz_type: "practice",
+          questions_count: Number(current.total_questions ?? response.questions.length),
+        };
+        const restored: Record<number, number[]> = {};
+        (response?.saved_answers ?? []).forEach((answer: any) => { restored[Number(answer.question_id)] = answer.selected_option_ids ?? []; });
+        setActiveQuiz(quiz);
+        setAttemptId(Number(current.id));
+        setQuestions(response.questions);
+        setSelected(restored);
+      } catch {
+        // Keep the Quiz Hub available if history cannot be reached.
+      }
+    };
+    void resumeInProgress();
+    return () => { cancelled = true; };
+  }, [isLoggedIn, loading, activeQuiz, result, quizzes]);
+
   const startQuiz = async (quiz: QuizCard) => {
     setError("");
     try {
