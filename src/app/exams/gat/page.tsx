@@ -11,6 +11,17 @@ export const metadata: Metadata = buildPageMetadata({
   title: seo.title,
   description: seo.description,
   path: categoryPath(seo),
+  keywords: [
+    "Ethiopian GAT exam preparation",
+    "NGAT practice questions Ethiopia",
+    "GAT practice questions and answers",
+    "GAT verbal reasoning questions",
+    "GAT quantitative reasoning questions",
+    "GAT analytical reasoning questions",
+    "GAT vocabulary and analogy practice",
+    "GAT reading comprehension practice",
+    "GAT mathematics and logical reasoning",
+  ],
 });
 
 export default function ExamsGatPage() {
@@ -18,13 +29,15 @@ export default function ExamsGatPage() {
     <>
       {/* No spinner fallback: the page renders its heading and intro on the
           server and only the exam list waits for data. */}
-      <Suspense fallback={null}>
-        <CategoryExamsPage
-          slug="gat"
-          title="NGAT practice questions and answers"
-          intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
-        />
-      </Suspense>
+      <div id="gat-practice-exams" className="scroll-mt-20">
+        <Suspense fallback={null}>
+          <CategoryExamsPage
+            slug="gat"
+            title="NGAT practice questions and answers"
+            intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
+          />
+        </Suspense>
+      </div>
       <CategorySeoSection seo={seo} />
     </>
   );
