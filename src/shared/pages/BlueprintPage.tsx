@@ -5,8 +5,6 @@ import Link from "next/link";
 import { formatDepartmentName } from "@shared/lib/departmentName";
 import {
   AlertTriangle,
-  ArrowRight,
-  BookOpenCheck,
   Layers,
   ListChecks,
   RefreshCw,
@@ -27,17 +25,17 @@ const STEPS = [
   {
     icon: Search,
     title: "Find your department",
-    text: "Search or browse the departments below and open the one you will sit the exit exam for.",
+    text: "Search or browse the index below and open the department you will sit the exit exam for.",
   },
   {
     icon: Layers,
-    title: "See what the exam covers",
+    title: "Read what the exam covers",
     text: "Each blueprint lists the themes, courses and learning outcomes, and how many questions each area carries where it states them.",
   },
   {
     icon: Target,
     title: "Study where the marks are",
-    text: "Spend more time on the heavy areas, then practise with your department's exams on Ofijan.",
+    text: "Give more time to the heavy courses, then practise with your department's exams on Ofijan.",
   },
 ] as const;
 
@@ -76,109 +74,129 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
   return (
     <main className="min-h-screen bg-mist">
       {/* ============================ HERO ============================ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-ink via-primary-dark to-primary text-white">
+      <section className="relative overflow-hidden bg-ink text-white">
         <div
           aria-hidden="true"
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.08]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)",
-            backgroundSize: "32px 32px",
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
           }}
         />
-        <div aria-hidden="true" className="absolute -top-32 right-0 h-96 w-96 rounded-full bg-primary-light/30 blur-3xl" />
+        {/* A single gold rule: the "pencil line" that runs under the title. */}
+        <div aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-1 bg-gold" />
 
-        <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 lg:px-8 lg:pb-20 lg:pt-16">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-white/85">
-            <BookOpenCheck className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-            Exit Exam blueprints
-          </p>
-          <h1 className="font-display max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-            Ethiopian University Exit Exam Blueprints{" "}
-            <span className="text-gold">by Department</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-            A blueprint is the plan behind your department&apos;s national exit exam: the themes and
-            courses it draws on, the learning outcomes it tests and, where the blueprint states them,
-            how many questions each course carries. Find your department to see what to revise first.
-          </p>
-
-          <div className="mt-8 max-w-2xl">
-            <label htmlFor="blueprint-search" className="sr-only">
-              Search departments
-            </label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-              <input
-                id="blueprint-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search your department, e.g. Computer Science"
-                autoComplete="off"
-                className="w-full rounded-2xl border border-white/20 bg-white py-4 pl-12 pr-12 text-base text-ink shadow-xl shadow-ink/20 placeholder:text-ink-soft/70 focus:outline-none focus:ring-4 focus:ring-gold/40"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-soft hover:bg-mist hover:text-ink"
-                  aria-label="Clear search"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
+        <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-12 sm:px-6 lg:px-8 lg:pb-24 lg:pt-16">
+          <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+            <div>
+              <h1 className="font-display max-w-2xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+                Find the blueprint behind your exit exam.
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
+                A blueprint is the plan for your department&apos;s national exit exam: the courses it
+                draws on, the outcomes it tests and, where the plan states them, the number of
+                questions each course carries.
+              </p>
             </div>
-          </div>
 
-          {!error && departments.length > 0 && (
-            <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-              <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-white/60">Departments</dt>
-                <dd className="font-display text-2xl font-bold">{departments.length}</dd>
-              </div>
-              {totalExams > 0 && (
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-white/60">Practice exams</dt>
-                  <dd className="font-display text-2xl font-bold">{totalExams}</dd>
+            {!error && departments.length > 0 && (
+              <dl className="grid grid-cols-3 gap-0 border-t border-white/15 lg:border-t-0">
+                <div className="border-r border-white/15 py-4 pr-4 lg:border-l lg:pl-5">
+                  <dt className="text-xs leading-snug text-white/60">Departments</dt>
+                  <dd className="font-display mt-1 text-3xl font-bold tabular-nums sm:text-4xl">
+                    {departments.length}
+                  </dd>
                 </div>
-              )}
-            </dl>
-          )}
+                {totalExams > 0 && (
+                  <div className="border-r border-white/15 py-4 px-4 lg:pl-5">
+                    <dt className="text-xs leading-snug text-white/60">Practice exams</dt>
+                    <dd className="font-display mt-1 text-3xl font-bold tabular-nums sm:text-4xl">
+                      {totalExams}
+                    </dd>
+                  </div>
+                )}
+                <div className="py-4 pl-4 lg:pl-5">
+                  <dt className="text-xs leading-snug text-white/60">Fields of study</dt>
+                  <dd className="font-display mt-1 text-3xl font-bold tabular-nums sm:text-4xl">
+                    {groupCounts.length}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* ============================ HOW IT HELPS ============================ */}
-      <section aria-labelledby="blueprint-steps" className="relative z-10 mx-auto -mt-8 max-w-6xl px-4 sm:px-6 lg:px-8">
+      {/* ============================ SEARCH SHEET ============================ */}
+      <section aria-label="Search blueprints" className="relative z-10 mx-auto -mt-8 max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="border border-line bg-white p-2 shadow-[0_18px_40px_-24px_rgba(33,28,70,0.45)]">
+          <label htmlFor="blueprint-search" className="sr-only">
+            Search departments
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft"
+              aria-hidden="true"
+            />
+            <input
+              id="blueprint-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search your department, e.g. Computer Science"
+              autoComplete="off"
+              className="w-full border-0 bg-transparent py-4 pl-12 pr-12 text-base text-ink placeholder:text-ink-soft/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-lg"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-ink-soft hover:text-ink"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ============================ STEPS ============================ */}
+      <section aria-labelledby="blueprint-steps" className="mx-auto mt-6 max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 id="blueprint-steps" className="sr-only">
           How to use a blueprint
         </h2>
-        <ol className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:grid-cols-3 sm:p-6">
+        <ol className="grid border border-line bg-white sm:grid-cols-3">
           {STEPS.map((step, i) => (
-            <li key={step.title} className="flex gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <step.icon className="h-5 w-5" aria-hidden="true" />
+            <li
+              key={step.title}
+              className="flex gap-4 border-b border-line p-5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0"
+            >
+              <span className="font-display shrink-0 text-3xl font-bold leading-none text-primary/30" aria-hidden="true">
+                {i + 1}
               </span>
               <div>
-                <p className="text-sm font-semibold text-ink">
-                  <span className="text-primary">{i + 1}.</span> {step.title}
+                <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <step.icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                  {step.title}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed text-ink-soft">{step.text}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{step.text}</p>
               </div>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* ============================ DIRECTORY ============================ */}
+      {/* ============================ SPECIFICATION INDEX ============================ */}
       <section aria-labelledby="blueprint-departments" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="blueprint-departments" className="font-display text-2xl font-bold text-ink">
-              Choose your department
+            <h2 id="blueprint-departments" className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              Department index
             </h2>
             {!error && departments.length > 0 && (
-              <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
+              <p className="mt-1.5 text-sm text-ink-soft" aria-live="polite">
                 {shownCount === departments.length
                   ? `${departments.length} ${departments.length === 1 ? "department has" : "departments have"} a published blueprint`
                   : `Showing ${shownCount} of ${departments.length} departments`}
@@ -189,7 +207,7 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
             <button
               type="button"
               onClick={clearFilters}
-              className="text-sm font-semibold text-primary hover:underline"
+              className="border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink"
             >
               Clear filters
             </button>
@@ -197,23 +215,23 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
         </div>
 
         {showGroupFilter && !error && (
-          <div className="-mx-4 mb-6 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-            <div className="flex gap-2 sm:flex-wrap" role="group" aria-label="Filter by field">
-              <FilterChip active={group === null} onClick={() => setGroup(null)}>
-                All <span className="opacity-70">{departments.length}</span>
-              </FilterChip>
+          <div className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className="flex min-w-max gap-6 border-b border-line" role="group" aria-label="Filter by field">
+              <FilterTab active={group === null} onClick={() => setGroup(null)}>
+                All fields <span className="text-ink-soft/70 tabular-nums">{departments.length}</span>
+              </FilterTab>
               {groupCounts.map((g) => (
-                <FilterChip key={g.name} active={group === g.name} onClick={() => setGroup(g.name)}>
-                  {g.name} <span className="opacity-70">{g.count}</span>
-                </FilterChip>
+                <FilterTab key={g.name} active={group === g.name} onClick={() => setGroup(g.name)}>
+                  {g.name} <span className="text-ink-soft/70 tabular-nums">{g.count}</span>
+                </FilterTab>
               ))}
             </div>
           </div>
         )}
 
         {error ? (
-          <div className="flex flex-col items-start gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 sm:flex-row sm:items-center">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+          <div className="flex flex-col items-start gap-4 border border-red-200 bg-red-50 p-6 sm:flex-row sm:items-center">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-red-200 bg-white text-red-600">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="flex-1">
@@ -223,14 +241,14 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              className="inline-flex items-center gap-2 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Try again
             </button>
           </div>
         ) : shownCount === 0 ? (
-          <div className="rounded-2xl border border-line bg-white p-10 text-center">
+          <div className="border border-line bg-white p-10 text-center">
             <Search className="mx-auto mb-3 h-9 w-9 text-ink-soft/40" aria-hidden="true" />
             <p className="font-medium text-ink">
               {departments.length === 0
@@ -241,60 +259,69 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-3 text-sm font-semibold text-primary hover:underline"
+                className="mt-3 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink"
               >
                 Show all departments
               </button>
             )}
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="border border-line bg-white px-5 py-2 sm:px-8 sm:py-4">
             {groups.map((g) => (
-              <div key={g.name}>
+              <section key={g.name} className="pt-6 pb-4">
                 {showGroupHeadings && (
-                  <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-soft">
-                    {g.name}
+                  <h3 className="mb-3 flex items-baseline gap-3">
+                    <span className="font-display text-lg font-bold text-ink">{g.name}</span>
+                    <span className="text-xs text-ink-soft tabular-nums">{g.departments.length}</span>
                     <span className="h-px flex-1 bg-line" aria-hidden="true" />
                   </h3>
                 )}
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-x-10 sm:grid-cols-2">
                   {g.departments.map((dept) => (
-                    <li key={dept.id}>
-                      <DepartmentCard dept={dept} />
+                    <li key={dept.id} className="border-b border-line last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
+                      <DepartmentRow dept={dept} />
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             ))}
           </div>
         )}
       </section>
 
-      {children}
+      <div className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8 [&_.rounded-3xl]:rounded-none [&_section]:mx-auto [&_section]:max-w-none [&_section]:px-0 [&_section]:pb-0">
+        {children}
+      </div>
 
       {/* ============================ PRACTICE CTA ============================ */}
-      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-5 rounded-3xl bg-ink px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10">
-          <div>
-            <h2 className="font-display text-xl font-bold sm:text-2xl">Ready to practise?</h2>
-            <p className="mt-1 max-w-xl text-sm text-white/75">
-              Use your blueprint as a checklist, then test yourself with past and model exams for your department.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/exams/exit-exam"
-              className="inline-flex items-center gap-2 rounded-xl bg-gold px-5 py-3 text-sm font-bold text-ink hover:bg-gold/90"
-            >
-              <ListChecks className="h-4 w-4" aria-hidden="true" />
-              Exit Exam practice
-            </Link>
-            <Link
-              href="/exams/gat"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"
-            >
-              NGAT practice
-            </Link>
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden bg-ink px-6 py-10 text-white sm:px-12 sm:py-12">
+          <div aria-hidden="true" className="absolute left-0 top-0 h-full w-1 bg-gold" />
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="font-display max-w-md text-2xl font-bold leading-tight sm:text-3xl">
+                Turn the blueprint into practice.
+              </h2>
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/75">
+                Use your blueprint as a checklist, then test yourself with past and model exams for
+                your department.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/exams/exit-exam"
+                className="inline-flex items-center gap-2 bg-gold px-5 py-3 text-sm font-bold text-ink hover:bg-gold/90"
+              >
+                <ListChecks className="h-4 w-4" aria-hidden="true" />
+                Exit Exam practice
+              </Link>
+              <Link
+                href="/exams/gat"
+                className="inline-flex items-center gap-2 border border-white/30 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                NGAT practice
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -302,7 +329,7 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
   );
 }
 
-function FilterChip({
+function FilterTab({
   active,
   onClick,
   children,
@@ -316,10 +343,10 @@ function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+      className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
         active
-          ? "border-primary bg-primary text-white"
-          : "border-line bg-white text-ink-soft hover:border-primary/40 hover:text-ink"
+          ? "border-primary text-ink"
+          : "border-transparent text-ink-soft hover:border-line hover:text-ink"
       }`}
     >
       {children}
@@ -327,41 +354,28 @@ function FilterChip({
   );
 }
 
-function DepartmentCard({ dept }: { dept: DirectoryDepartment }) {
+function DepartmentRow({ dept }: { dept: DirectoryDepartment }) {
   const examCount = departmentExamCount(dept);
   return (
     <Link
       href={`/blueprint/department/${dept.id}`}
-      className="group flex h-full items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex items-center gap-3.5 py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
     >
       <span
         aria-hidden="true"
-        className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-white"
+        className="font-display flex h-9 w-9 shrink-0 items-center justify-center border border-line text-xs font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-white"
       >
         {departmentMonogram(dept)}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold leading-snug text-ink group-hover:text-primary">{formatDepartmentName(departmentDisplayName(dept))}</span>
-        <span className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
-          {examCount > 0 ? (
-            <span>
-              {examCount} practice {examCount === 1 ? "exam" : "exams"}
-            </span>
-          ) : (
-            <span>Practice exams coming soon</span>
-          )}
-          {dept.academic_year && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{dept.academic_year} blueprint</span>
-            </>
-          )}
-        </span>
+      <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-ink group-hover:text-primary">
+        {formatDepartmentName(departmentDisplayName(dept))}
       </span>
-      <ArrowRight
-        className="h-4 w-4 shrink-0 text-ink-soft/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-        aria-hidden="true"
-      />
+      <span className="shrink-0 text-right text-xs leading-snug text-ink-soft tabular-nums">
+        <span className="block">
+          {examCount > 0 ? `${examCount} ${examCount === 1 ? "exam" : "exams"}` : "Exams coming soon"}
+        </span>
+        {dept.academic_year && <span className="block text-ink-soft/70">{dept.academic_year}</span>}
+      </span>
     </Link>
   );
 }
