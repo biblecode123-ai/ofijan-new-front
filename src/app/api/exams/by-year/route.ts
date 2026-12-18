@@ -175,10 +175,19 @@ export async function GET(req: NextRequest) {
     return examDeptId == null || String(examDeptId) === deptId;
   });
 
-  const filtered = filterExamsByYear(deptExams, requestedYear) as Record<
+  const yearFiltered = filterExamsByYear(deptExams, requestedYear) as Record<
     string,
     unknown
   >[];
+  const accessFilter = (searchParams.get("access") || "all").toLowerCase();
+  const isPremiumExam = (exam: Record<string, unknown>) =>
+    Boolean(exam.is_premium ?? exam.isPremium) ||
+    String(exam.audience ?? "").toLowerCase() === "premium";
+  const filtered = yearFiltered.filter((exam) => {
+    if (accessFilter === "premium") return isPremiumExam(exam);
+    if (accessFilter === "free") return !isPremiumExam(exam);
+    return true;
+  });
 
   const total = filtered.length;
   const lastPage = Math.max(1, Math.ceil(total / perPage));

@@ -49,6 +49,7 @@ export default function YearExamsPage({ year }: { year: string }) {
   } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [accessFilter, setAccessFilter] = useState<"all" | "free" | "premium">("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -59,7 +60,7 @@ export default function YearExamsPage({ year }: { year: string }) {
     setError(null);
     try {
       const res = await fetch(
-        `/api/exams/by-year?year=${encodeURIComponent(year)}&page=${page}&per_page=12`,
+        `/api/exams/by-year?year=${encodeURIComponent(year)}&page=${page}&per_page=12&access=${accessFilter}`,
         {
           headers: { Accept: "application/json" },
           cache: "no-store",
@@ -99,11 +100,11 @@ export default function YearExamsPage({ year }: { year: string }) {
     } finally {
       setLoading(false);
     }
-  }, [year]);
+  }, [year, accessFilter]);
 
   React.useEffect(() => {
     fetchExams(1);
-  }, [year, user]);
+  }, [fetchExams, user]);
 
   const filteredAndSearched = useMemo(() => {
     if (!searchQuery.trim()) return exams;
@@ -117,12 +118,12 @@ export default function YearExamsPage({ year }: { year: string }) {
   }, [exams, searchQuery]);
 
   const pageTitle = isUnknownYear
-    ? "Year Not Specified"
+    ? "Other Practice Exams"
     : `Exams for ${year}`;
 
   const pageDescription = isUnknownYear
-    ? "Exams without a confirmed academic year in your department."
-    : `Exams from ${year} in your department.`;
+    ? "Model and practice exams in your department that do not have a verified academic year."
+    : `Exit Exam and model exams from ${year} in your department.`;
 
   if (loading) return <Loader />;
   if (error) return (
@@ -141,7 +142,7 @@ export default function YearExamsPage({ year }: { year: string }) {
 
         <p className="text-gray-500 mb-8">{pageDescription}</p>
 
-        <div className="flex items-center gap-3 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-8">
           <div className="relative flex-1 max-w-xl">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
@@ -151,6 +152,27 @@ export default function YearExamsPage({ year }: { year: string }) {
               placeholder="Search exams…"
               className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm"
             />
+          </div>
+          <div className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm" role="group" aria-label="Filter exams by access">
+            {([
+              { value: "all", label: "All exams" },
+              { value: "free", label: "Free" },
+              { value: "premium", label: "Premium" },
+            ] as const).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setAccessFilter(option.value)}
+                aria-pressed={accessFilter === option.value}
+                className={`rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  accessFilter === option.value
+                    ? "bg-[#594fb6] text-white"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
           <div className="flex items-center bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
             <button
@@ -174,14 +196,18 @@ export default function YearExamsPage({ year }: { year: string }) {
               <Search className="w-8 h-8 text-gray-400" />
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">
-              {isUnknownYear
-                ? "No unconfirmed-year exams"
-                : "No exams found for this year."}
+              {accessFilter !== "all"
+                ? `No ${accessFilter} exams found`
+                : isUnknownYear
+                  ? "No unconfirmed-year exams"
+                  : "No exams found for this year."}
             </h3>
             <p className="text-gray-500 max-w-md mx-auto mb-6">
-              {isUnknownYear
-                ? "Your department has no exams without a confirmed academic year."
-                : "There are no exams available for this academic year in your department."}
+              {accessFilter !== "all"
+                ? `Try another access filter or view all exams for this year.`
+                : isUnknownYear
+                  ? "Your department has no exams without a confirmed academic year."
+                  : "There are no exams available for this academic year in your department."}
             </p>
             <Link
               href="/"
