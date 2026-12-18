@@ -184,8 +184,10 @@ async function loadDirectory(): Promise<BlueprintDirectoryEntry[]> {
 
   candidates = candidates.filter((d) => {
     if (!d?.id || !String(d.name ?? "").trim()) return false;
-    const cat = d.exam_category_id ?? byId.get(String(d.id))?.exam_category_id;
-    return cat == null || Number(cat) === EXIT_EXAM_CATEGORY_ID;
+    const dept = byId.get(String(d.id));
+    const cat = d.exam_category_id ?? d.category_id ?? dept?.exam_category_id ?? dept?.category_id;
+    // Unknown categories are not assumed to be Exit Exam departments.
+    return cat != null && Number(cat) === EXIT_EXAM_CATEGORY_ID;
   });
 
   // Keep departments with an active blueprint that isn't empty. When this
@@ -270,12 +272,15 @@ export async function getBlueprintDepartmentInfo(departmentId: string): Promise<
   if (!row || !String(row.name ?? "").trim()) return null;
   const practice = buildExitExamDepartmentIndex(list as never).find((d) => d.id === departmentId);
   const cat = row.exam_category_id ?? row.category_id;
+  // Blueprint pages are an Exit Exam product surface; do not expose or index
+  // unrelated departments even when a blueprint record exists for them.
+  if (cat == null || Number(cat) !== EXIT_EXAM_CATEGORY_ID) return null;
   return {
     id: Number(row.id),
     name: formatDepartmentName(cleanDepartmentName(String(row.name))),
     abbreviation: String(row.abbreviation ?? "").trim() || null,
     examsCount: Number(row.exams_count ?? 0) || 0,
     practicePath: practice?.path ?? null,
-    isExitExam: cat != null && Number(cat) === EXIT_EXAM_CATEGORY_ID,
+    isExitExam: true,
   };
 }
