@@ -39,7 +39,6 @@ export const PREMIUM_PRIMARY_LINKS: NavLink[] = [
   { label: 'Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
   { label: 'GAT', path: '/exams/gat', icon: 'gat' },
   { label: 'Quizzes', path: '/quizzes', icon: 'quizzes' },
-  { label: 'Quiz Hub', path: '/quiz-hub', icon: 'quizzes' },
 ];
 
 /** Personal study tools, grouped under one menu for Premium students. */
