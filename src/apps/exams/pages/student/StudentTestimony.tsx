@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from 'react';
-import { MessageCircle, Send, CheckCircle, Heart, Star } from 'lucide-react';
+import { Send, CheckCircle, Heart, Star, AlertCircle } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
 import { studentAPI } from '@shared/lib/apiClient';
+import { REVIEW_EXAM_OPTIONS, type PublicReviewExam } from '@shared/lib/publicTestimonials';
 
 export default function StudentTestimony() {
   const [rating, setRating] = useState(0);
@@ -12,15 +13,21 @@ export default function StudentTestimony() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [title, setTitle] = useState('');
+  const [exam, setExam] = useState<PublicReviewExam>('Exit Exam');
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     if (!title.trim() || !testimony.trim() || rating === 0) return;
     setSubmitting(true);
     try {
+      // The exam tag is required so the review can be filtered to the Exit
+      // Exam or GAT and shown on the homepage once approved.
       await studentAPI.submitTestimonial({
         testimonial: `${title}\n\n${testimony}`,
         rating,
+        course_or_exam: exam,
       });
       setSubmitted(true);
       setTimeout(() => {
@@ -29,8 +36,12 @@ export default function StudentTestimony() {
         setRating(0);
         setSubmitted(false);
       }, 3000);
-    } catch {
-      // silent
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Your testimony could not be saved. Please try again.';
+      setSubmitError(message);
     } finally {
       setSubmitting(false);
     }
@@ -58,6 +69,16 @@ export default function StudentTestimony() {
               </div>
             )}
 
+            {submitError && (
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 text-sm text-red-700"
+              >
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
             <div className="bg-white rounded-xl p-6 border border-gray-200">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 bg-[#594fb6] rounded-lg flex items-center justify-center">
@@ -71,8 +92,30 @@ export default function StudentTestimony() {
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label className="block text-sm font-medium text-black mb-2">Testimony Title *</label>
+                  <label htmlFor="testimony-exam" className="block text-sm font-medium text-black mb-2">
+                    Which exam did you prepare for? *
+                  </label>
+                  <select
+                    id="testimony-exam"
+                    value={exam}
+                    onChange={(e) => setExam(e.target.value as PublicReviewExam)}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
+                    required
+                  >
+                    {REVIEW_EXAM_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option === 'GAT' ? 'GAT (Graduate Admission Test)' : option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="testimony-title" className="block text-sm font-medium text-black mb-2">
+                    Testimony Title *
+                  </label>
                   <input
+                    id="testimony-title"
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -92,6 +135,7 @@ export default function StudentTestimony() {
                         onClick={() => setRating(star)}
                         onMouseEnter={() => setHoverRating(star)}
                         onMouseLeave={() => setHoverRating(0)}
+                        aria-label={`${star} star${star > 1 ? 's' : ''}`}
                         className="p-1 transition-transform hover:scale-110"
                       >
                         <Star
@@ -107,8 +151,11 @@ export default function StudentTestimony() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-black mb-2">Your Story *</label>
+                  <label htmlFor="testimony-story" className="block text-sm font-medium text-black mb-2">
+                    Your Story *
+                  </label>
                   <textarea
+                    id="testimony-story"
                     value={testimony}
                     onChange={(e) => setTestimony(e.target.value)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
