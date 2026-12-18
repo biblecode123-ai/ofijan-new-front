@@ -2,6 +2,7 @@ import HomeInteractive from "../components/HomeInteractive";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
 import HomeYearGrid from "../components/home-server/HomeYearGrid";
 import HomeTestimonials from "../components/home-server/HomeTestimonials";
+import HomeSeoSection from "../components/home-server/HomeSeoSection";
 import type { HomeExam, HomepageViewModel } from "../lib/homeTypes";
 import { rankFeaturedExams } from "../lib/normalizeHomeData";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
@@ -44,6 +45,9 @@ export default async function HomePage({ data: initial }: HomePageProps) {
           </>
         }
       />
+      {/* These crawlable links and explanations are rendered on the server,
+          independently of the interactive department directory above. */}
+      <HomeSeoSection departments={homepage.departments} />
       <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
         <HomeTestimonials testimonials={homepage.testimonials} />
       </div>
