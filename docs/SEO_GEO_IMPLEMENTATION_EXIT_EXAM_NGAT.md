@@ -12,6 +12,7 @@ It does not promise a Google ranking, a fixed SEO score, or AI citations. Those 
 
 1. Added `src/shared/lib/seoExamVisibility.ts` as a shared, fail-closed rule for identifying Exit Exam and NGAT/GAT categories.
 2. Added unit tests covering known focus categories, excluded categories, unknown categories, and department-based fallback.
+3. Added a GitHub Actions validation workflow to run tests, lint and the production build on this feature branch and pull requests to main.
 3. Tightened dynamic sitemap exam inclusion:
    - Includes explicitly identified Exit Exam and NGAT/GAT exams.
    - Allows a missing category only when the exam belongs to a department positively identified as one of the two focus categories.
