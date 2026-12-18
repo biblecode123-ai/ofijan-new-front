@@ -15,13 +15,13 @@ export const revalidate = 300;
 /**
  * While no quiz is open or coming up, the page is an empty schedule, so it
  * asks search engines not to index it (links are still followed). If the
- * backend can't be reached we don't know, and the page stays indexable.
+ * backend is unavailable, the schedule cannot be verified and stays noindex.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const firstPage = await getPublicQuizzesServer();
   const groups = firstPage ? groupQuizzes(firstPage.quizzes) : null;
   const empty = groups !== null && groups.open.length === 0 && groups.upcoming.length === 0;
-  return buildPageMetadata({ title: TITLE, description: DESCRIPTION, path: "/quizzes", noIndex: empty });
+  return buildPageMetadata({ title: TITLE, description: DESCRIPTION, path: "/quizzes", noIndex: firstPage == null || empty });
 }
 
 /**

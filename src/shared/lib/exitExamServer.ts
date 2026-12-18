@@ -91,6 +91,8 @@ export interface PublicExamSummary {
   year: string | null;
   questions: number | null;
   durationMinutes: number | null;
+  /** Backend exam category ID; null when the public API omits it. */
+  categoryId: string | null;
 }
 
 export type PublicExamLookup =
@@ -135,6 +137,13 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         year: base.year,
         questions: base.questions,
         durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : null,
+        categoryId: (() => {
+          const category = raw.exam_category ?? raw.category ?? null;
+          const nestedCategory = category && typeof category === "object" ? category as Record<string, unknown> : null;
+          const categoryValue = nestedCategory?.id ?? nestedCategory?.slug ?? nestedCategory?.name ?? (typeof category === "string" ? category : null);
+          const categoryId = raw.exam_category_id ?? raw.category_id ?? raw.exam_category_name ?? raw.category_name ?? dept?.exam_category_id ?? dept?.category_id ?? categoryValue;
+          return categoryId == null || categoryId === "" ? null : String(categoryId);
+        })(),
       },
     };
   } catch {
