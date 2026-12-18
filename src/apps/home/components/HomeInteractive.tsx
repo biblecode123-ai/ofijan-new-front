@@ -34,7 +34,10 @@ export default function HomeInteractive({
   const { user } = useAuth();
   const departmentId = user?.department_id;
   const ownDepartment = departmentId != null ? examsByDepartment?.[String(departmentId)] : undefined;
-  const exams = ownDepartment && ownDepartment.length > 0 ? ownDepartment : allExams;
+  // Never fall back to the global exam list for a signed-in student: if their
+  // department has no featured exams yet, an empty state is safer than showing
+  // another department's exams on a personalized dashboard.
+  const exams = departmentId != null ? (ownDepartment ?? []) : allExams;
 
   return (
     <div className="w-full">
