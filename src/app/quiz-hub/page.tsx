@@ -134,7 +134,7 @@ export default function QuizHubPage() {
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <header className="rounded-2xl bg-gradient-to-br from-violet-900 to-violet-600 p-6 text-white sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-violet-200">OFIJAN · QUIZ HUB</p>
-        <h1 className="mt-2 text-3xl font-bold">Practice. Compete. Improve.</h1>
+        <h1 className="mt-2 text-3xl font-bold">Practice. Learn. Improve.</h1>
         <p className="mt-2 max-w-xl text-sm text-violet-100">A new independent Quiz experience, separate from the regular Exam system.</p>
       </header>
 
