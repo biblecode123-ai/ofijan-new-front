@@ -118,12 +118,12 @@ export default function YearExamsPage({ year }: { year: string }) {
   }, [exams, searchQuery]);
 
   const pageTitle = isUnknownYear
-    ? "Year Not Specified"
+    ? "Other Practice Exams"
     : `Exams for ${year}`;
 
   const pageDescription = isUnknownYear
-    ? "Exams without a confirmed academic year in your department."
-    : `Exams from ${year} in your department.`;
+    ? "Model and practice exams in your department that do not have a verified academic year."
+    : `Exit Exam and model exams from ${year} in your department.`;
 
   if (loading) return <Loader />;
   if (error) return (
