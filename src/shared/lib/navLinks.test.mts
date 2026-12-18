@@ -2,30 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   PREMIUM_PRIMARY_LINKS,
-  PREMIUM_STUDY_GROUP,
+  PREMIUM_STUDY_LINKS,
   PUBLIC_PRIMARY_LINKS,
   avatarInitial,
   firstName,
-  isNavGroupActive,
   isNavLinkActive,
 } from "./navLinks.ts";
 
-test("Premium navbar keeps every link it had before, plus My Learning", () => {
-  const paths = [...PREMIUM_PRIMARY_LINKS, ...PREMIUM_STUDY_GROUP.links].map((l) => l.path).sort();
+test("Premium navigation exposes study tools as independent links", () => {
   assert.deepEqual(
-    paths,
-    [
-      "/",
-      "/exams/exit-exam",
-      "/exams/gat",
-      "/quizzes",
-      "/short-notes",
-      "/student/blueprint",
-      "/student/learning",
-      "/student/performance",
-      "/student/study-plan",
-    ].sort(),
+    PREMIUM_STUDY_LINKS.map((link) => link.path),
+    ["/student/study-plan", "/short-notes", "/student/blueprint", "/student/performance"],
   );
+});
+
+test("Premium navigation does not include the removed My Learning route", () => {
+  assert.equal(PREMIUM_STUDY_LINKS.some((link) => link.path === "/student/learning"), false);
 });
 
 test("Premium bar shows few enough links to fit one row", () => {
@@ -51,12 +43,6 @@ test("Home is active only on the home page", () => {
   assert.equal(isNavLinkActive("/", "/"), true);
   assert.equal(isNavLinkActive("/quizzes", "/"), false);
   assert.equal(isNavLinkActive(null, "/"), false);
-});
-
-test("My Study is active when one of its pages is open", () => {
-  assert.equal(isNavGroupActive("/student/performance", PREMIUM_STUDY_GROUP), true);
-  assert.equal(isNavGroupActive("/short-notes/course/12", PREMIUM_STUDY_GROUP), true);
-  assert.equal(isNavGroupActive("/quizzes", PREMIUM_STUDY_GROUP), false);
 });
 
 test("profile button shows the first name and an initial", () => {
