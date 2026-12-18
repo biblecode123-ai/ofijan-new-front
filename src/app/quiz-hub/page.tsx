@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock3, Play, RefreshCw, Trophy } from "lucide-react";
+import { Play, RefreshCw, Trophy } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 
@@ -22,7 +22,6 @@ export default function QuizHubPage() {
   const [selected, setSelected] = useState<Record<number, number[]>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
   const loadQuizzes = useCallback(async () => {
     setLoading(true); setError("");
@@ -40,19 +39,6 @@ export default function QuizHubPage() {
     if (!authLoading && isLoggedIn) void loadQuizzes();
   }, [authLoading, isLoggedIn, router, loadQuizzes]);
 
-  useEffect(() => {
-    if (secondsLeft === null || secondsLeft <= 0 || result) return;
-    const timer = window.setInterval(() => setSecondsLeft((value) => value === null ? null : Math.max(0, value - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, [secondsLeft, result]);
-
-  const formattedTime = useMemo(() => {
-    if (secondsLeft === null) return "";
-    const minutes = Math.floor(secondsLeft / 60);
-    const seconds = secondsLeft % 60;
-    return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-  }, [secondsLeft]);
-
   const startQuiz = async (quiz: QuizCard) => {
     setError("");
     try {
@@ -62,7 +48,6 @@ export default function QuizHubPage() {
       setQuestions(response?.questions ?? []);
       setSelected({});
       setResult(null);
-      setSecondsLeft(quiz.duration_seconds ?? null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not start this Quiz."); }
   };
 
@@ -88,7 +73,6 @@ export default function QuizHubPage() {
         method: "POST", body: JSON.stringify({ answers }),
       });
       setResult(response?.result ?? null);
-      setSecondsLeft(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your answers."); }
     finally { setSubmitting(false); }
   };
@@ -113,7 +97,7 @@ export default function QuizHubPage() {
               <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold capitalize text-violet-700">{quiz.quiz_type}</span><span className="text-xs text-gray-500">{quiz.questions_count} questions</span></div>
               <h3 className="mt-3 text-lg font-bold">{quiz.title}</h3>
               {quiz.description && <p className="mt-2 line-clamp-3 text-sm text-gray-600">{quiz.description}</p>}
-              <div className="mt-4 flex items-center justify-between"><span className="inline-flex items-center gap-1 text-xs text-gray-500"><Clock3 size={14}/>{quiz.duration_seconds ? `${Math.ceil(quiz.duration_seconds / 60)} min` : "No time limit"}</span><button onClick={() => void startQuiz(quiz)} className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"><Play size={15}/> Start Quiz</button></div>
+              <div className="mt-4 flex items-center justify-between"><span className="text-xs text-gray-500">Practice at your own pace</span><button onClick={() => void startQuiz(quiz)} className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"><Play size={15}/> Start Quiz</button></div>
             </article>)}
           </div>}
         </section>
@@ -121,7 +105,7 @@ export default function QuizHubPage() {
 
       {activeQuiz && !result && (
         <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-violet-700">Standalone Quiz</p><h2 className="text-2xl font-bold">{activeQuiz.title}</h2></div>{secondsLeft !== null && <div className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 font-mono text-lg font-bold ${secondsLeft < 60 ? "bg-red-100 text-red-700" : "bg-violet-50 text-violet-800"}`}><Clock3 size={18}/>{formattedTime}</div>}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-violet-700">Standalone Quiz</p><h2 className="text-2xl font-bold">{activeQuiz.title}</h2></div><span className="rounded-full bg-violet-50 px-3 py-2 text-xs font-medium text-violet-700">Self-paced practice</span></div>
           {questions.map((question, index) => <article key={question.id} className="rounded-xl border bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Question {index + 1} · {question.points} point(s)</p>
             <h3 className="mt-2 whitespace-pre-wrap text-lg font-semibold">{question.question_text}</h3>
