@@ -17,7 +17,7 @@ const FOCUS_CATEGORY_LABELS = new Set([
 
 export function isFocusExamCategory(value: unknown): boolean {
   if (value == null || value === "") return false;
-  if (typeof value === "number") return Number.isInteger(value) && (value === 5 || value === 7);
+  if (typeof value === "number") return isFocusCategoryId(value);
 
   const raw = String(value).trim();
   if (/^\d+$/.test(raw)) return isFocusCategoryId(Number(raw));
