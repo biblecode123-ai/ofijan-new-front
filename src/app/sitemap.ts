@@ -5,6 +5,7 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
+import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -36,6 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/terms', priority: 0.3, changeFrequency: 'yearly' as const },
     { path: '/privacy', priority: 0.3, changeFrequency: 'yearly' as const },
   ];
+
+  const focusDepartmentIds = new Set<string>();
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
     url: `${baseUrl}${item.path}`,
@@ -71,12 +74,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const { departments } = await getHomepageDataServer();
       const exitIndex = buildExitExamDepartmentIndex(departments);
       for (const dept of exitIndex) {
+        focusDepartmentIds.add(dept.id);
         if (dept.examsCount <= 0) continue;
         sitemapEntries.push({ url: `${baseUrl}${dept.path}`, changeFrequency: 'weekly', priority: 0.8 });
       }
       for (const dept of departments) {
+        if (!dept?.id) continue;
         const cat = Number(dept.exam_category_id ?? dept.category_id);
-        if (!dept?.id || cat === EXIT_EXAM_CATEGORY_ID || !isFocusCategoryId(cat) || !(dept.exams_count > 0)) continue;
+        if (isFocusCategoryId(cat)) focusDepartmentIds.add(String(dept.id));
+        if (cat === EXIT_EXAM_CATEGORY_ID || !isFocusCategoryId(cat) || !(dept.exams_count > 0)) continue;
         sitemapEntries.push({ url: `${baseUrl}/exams/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.8 });
       }
     } catch {
@@ -102,11 +108,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
       if (Array.isArray(exams) && exams.length > 0) {
         for (const exam of exams) {
-          // Leave out exams of categories Ofijan no longer offers, when the
-          // API says which category an exam is in.
-          const cat = exam?.exam_category_id ?? exam?.category_id;
-          if (cat != null && cat !== '' && !isFocusCategoryId(Number(cat))) continue;
-          if (exam?.id) {
+          // Only include exams positively identified as Exit Exam or NGAT.
+          // Unknown/missing categories are included only when their department
+          // is present in the verified focus-department list above.
+          if (!exam?.id || !isIndexableFocusExam(exam, focusDepartmentIds)) continue;
+          {
             sitemapEntries.push({
               url: `${baseUrl}/exam/${exam.id}`,
               ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
@@ -147,8 +153,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // lists are skipped quietly when the past-papers API is not available.
     // The /past-papers index is listed only when there are past papers, since
     // the page is hidden (404) until the backend serves them.
-    const ppDepts = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers/departments`))?.data;
-    if (Array.isArray(ppDepts) && ppDepts.some((d) => Number(d?.questions) > 0)) {
+    const ppDeptsRaw = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers/departments`))?.data;
+    const ppDepts = Array.isArray(ppDeptsRaw)
+      ? ppDeptsRaw.filter((d) => d?.department_id != null && focusDepartmentIds.has(String(d.department_id)))
+      : [];
+    if (ppDepts.some((d) => Number(d?.questions) > 0)) {
       sitemapEntries.push({ url: `${baseUrl}/past-papers`, changeFrequency: 'weekly', priority: 0.9 });
       for (const d of ppDepts) {
         if (d?.department_id == null || !d?.department_slug) continue;
@@ -159,8 +168,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         });
       }
     }
-    const ppSets = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers`))?.data;
-    if (Array.isArray(ppSets)) {
+    const ppSetsRaw = (await safeFetch(`${BACKEND_URL}/api/v1/past-papers`))?.data;
+    const ppSets = Array.isArray(ppSetsRaw)
+      ? ppSetsRaw.filter((set) => {
+          const departmentId = set?.department_id ?? set?.department?.id;
+          return departmentId != null && focusDepartmentIds.has(String(departmentId));
+        })
+      : [];
+    if (ppSets.length > 0) {
       for (const set of ppSets) {
         if (!set?.slug) continue;
         sitemapEntries.push({
