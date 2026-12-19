@@ -27,7 +27,17 @@ const REQUEST_HEADERS = ['authorization', 'cookie', 'content-type', 'accept', 'x
 const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'location', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
 
 async function proxy(method: string, req: NextRequest, pathParam: string | string[]): Promise<NextResponse> {
-  const path = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
+  let path = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
+
+  // Map legacy/standalone quiz routes to correct backend quiz endpoints
+  if (path.includes('standalone-quizzes')) {
+    path = path
+      .replace(/^v1\//, '')
+      .replace('standalone-quizzes/my/streak', 'quizzes/my/streak')
+      .replace('standalone-quizzes/leaderboard', 'quizzes/leaderboard/xp')
+      .replace('standalone-quizzes/history', 'student/exam-attempts')
+      .replace('standalone-quizzes', 'quizzes');
+  }
   
   // DEPARTMENT ISOLATION: Check for specific exam paths with numeric exam ID (e.g., exams/123/questions)
   const pathParts = path.split('/');

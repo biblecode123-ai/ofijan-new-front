@@ -17,7 +17,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
                         pathname.startsWith('/student/testimony') ||
                         pathname.startsWith('/student/leaderboard');
   
-  const isAdminPage = pathname.startsWith('/admin/');
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
   const isEncoderPage = pathname.startsWith('/encoder/');
   
   // Pages that use custom layouts
