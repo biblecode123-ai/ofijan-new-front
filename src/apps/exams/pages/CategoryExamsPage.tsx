@@ -29,6 +29,7 @@ import { useAuth } from "@shared/contexts/AuthContext";
 import { examCategoryGradient, examCategoryIdForSlug } from "@shared/lib/examCategories";
 import { examCategoriesStore } from "@shared/hooks/useExamCategories";
 import { apiClient } from "@shared/lib/apiClient";
+import { filterCategoryExamsForStudent } from "@shared/lib/categoryExamVisibility";
 
 /* ─── Types ───────────────────────────────────────────────────────────── */
 
@@ -411,10 +412,11 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
       // (Exit Exam / COC). GAT/NGAT is a shared exam category: filtering it by
       // the signed-in student's university department hides valid GAT exams
       // whose department_id is null or belongs to a different institution.
-      const userDeptId = user?.department_id;
-      const filtered = isDeptCategory && userDeptId
-        ? mappedExams.filter(e => String(e.departmentId) === String(userDeptId))
-        : mappedExams;
+      const filtered = filterCategoryExamsForStudent(
+        mappedExams,
+        isDeptCategory,
+        user?.department_id,
+      );
 
       setExams(filtered);
       resolveMissingExamCounts(filtered).then((counts) => {
