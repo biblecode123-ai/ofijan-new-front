@@ -1,6 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { answeredCount, answerPayload, attemptSecondsLeft, finishedQuizIds, leaguesOf, quizImageUrl, restoreSaved, toggleSelection, xpLines, xpTotal } from "./quizHub.ts";
+import {
+  answeredCount,
+  answeredQuestionCount,
+  answerPayload,
+  attemptSecondsLeft,
+  difficultyLabel,
+  finishedQuizIds,
+  formatQuestionTimer,
+  isAnswered,
+  leaguesOf,
+  moveItem,
+  moveItemTo,
+  normalizeMatch,
+  orderFor,
+  pairsFor,
+  questionSecondsLeft,
+  quizAudioUrl,
+  quizImageUrl,
+  restoreSaved,
+  reviewOrder,
+  reviewPairs,
+  setPair,
+  toggleSelection,
+  videoEmbedSrc,
+  xpLines,
+  xpTotal,
+} from "./quizHub.ts";
 
 test("single choice keeps one answer, multiple choice toggles each", () => {
   assert.deepEqual(toggleSelection("single_choice", [], 3), [3]);
@@ -80,9 +106,9 @@ test("saved answers come back as picks and typed text", () => {
       { question_id: "1", selected_option_ids: [5] },
       { question_id: 2, selected_option_ids: [], answer_text: "42" },
     ]),
-    { selected: { 1: [5], 2: [] }, typed: { 2: "42" } }
+    { selected: { 1: [5], 2: [] }, typed: { 2: "42" }, pairs: {} }
   );
-  assert.deepEqual(restoreSaved(undefined), { selected: {}, typed: {} });
+  assert.deepEqual(restoreSaved(undefined), { selected: {}, typed: {}, pairs: {} });
 });
 
 test("quiz images always load from the configured backend", () => {
@@ -94,4 +120,137 @@ test("quiz images always load from the configured backend", () => {
   assert.equal(quizImageUrl("javascript:alert(1)", api), null);
   assert.equal(quizImageUrl("", api), null);
   assert.equal(quizImageUrl(null, api), null);
+});
+
+const ordering = { id: 7, question_type: "ordering" as const, options: [{ id: 30 }, { id: 10 }, { id: 20 }] };
+const matching = { id: 8, question_type: "matching" as const, options: [{ id: 1 }, { id: 2 }], matches: ["Addis Ababa", "Nairobi"] };
+
+test("an ordering question starts in the order it arrived and always sends every option", () => {
+  assert.deepEqual(orderFor(ordering, {}), [30, 10, 20]);
+  assert.deepEqual(orderFor(ordering, { 7: [10, 20, 30] }), [10, 20, 30]);
+  // A saved order that does not hold exactly these options is ignored.
+  assert.deepEqual(orderFor(ordering, { 7: [10, 20] }), [30, 10, 20]);
+  assert.deepEqual(orderFor(ordering, { 7: [10, 10, 20] }), [30, 10, 20]);
+  assert.deepEqual(orderFor(ordering, { 7: [10, 20, 99] }), [30, 10, 20]);
+  assert.deepEqual(answerPayload(ordering, {}, {}), { question_id: 7, selected_option_ids: [30, 10, 20] });
+  assert.deepEqual(answerPayload(ordering, { 7: [20, 30, 10] }, {}), { question_id: 7, selected_option_ids: [20, 30, 10] });
+  assert.equal(isAnswered(ordering, {}), true);
+  assert.equal(isAnswered({ ...ordering, options: [] }, {}), false);
+});
+
+test("items move up and down one place and stay inside the list", () => {
+  assert.deepEqual(moveItem([1, 2, 3], 1, -1), [2, 1, 3]);
+  assert.deepEqual(moveItem([1, 2, 3], 1, 1), [1, 3, 2]);
+  assert.deepEqual(moveItem([1, 2, 3], 0, -1), [1, 2, 3]);
+  assert.deepEqual(moveItem([1, 2, 3], 2, 1), [1, 2, 3]);
+  assert.deepEqual(moveItemTo([1, 2, 3, 4], 0, 2), [2, 3, 1, 4]);
+  assert.deepEqual(moveItemTo([1, 2, 3, 4], 3, 0), [4, 1, 2, 3]);
+  assert.deepEqual(moveItemTo([1, 2, 3], 5, 0), [1, 2, 3]);
+  const before = [1, 2, 3];
+  moveItem(before, 0, 1);
+  assert.deepEqual(before, [1, 2, 3]);
+});
+
+test("matching is answered when every left item has a match, and sends pairs", () => {
+  let pairs = setPair({}, 8, 1, "Addis Ababa");
+  assert.equal(isAnswered(matching, {}, {}, pairs), false);
+  assert.deepEqual(answerPayload(matching, {}, {}, pairs), { question_id: 8, pairs: [{ option_id: 1, match: "Addis Ababa" }] });
+  pairs = setPair(pairs, 8, 2, "Nairobi");
+  assert.equal(isAnswered(matching, {}, {}, pairs), true);
+  assert.deepEqual(answerPayload(matching, {}, {}, pairs), {
+    question_id: 8,
+    pairs: [
+      { option_id: 1, match: "Addis Ababa" },
+      { option_id: 2, match: "Nairobi" },
+    ],
+  });
+  // Clearing a choice removes the pair; a match the question does not offer is dropped.
+  assert.deepEqual(pairsFor(matching, setPair(pairs, 8, 2, "")), [{ option_id: 1, match: "Addis Ababa" }]);
+  assert.deepEqual(pairsFor(matching, { 8: { 1: "Cairo", 2: "Nairobi" } }), [{ option_id: 2, match: "Nairobi" }]);
+  assert.equal(answeredQuestionCount([ordering, matching, { id: 9, question_type: "fill_blank" }], {}, { 9: "x" }, pairs), 3);
+  assert.equal(answeredQuestionCount([matching, { id: 1, question_type: "single_choice" }], { 1: [] }, {}, {}), 0);
+});
+
+test("resume brings back a saved order and saved pairs", () => {
+  const restored = restoreSaved([
+    { question_id: 7, selected_option_ids: [20, 30, 10] },
+    { question_id: "8", selected_option_ids: [], answer_pairs: [{ option_id: "2", match: "Nairobi" }, { option_id: 1, match: "" }] },
+  ]);
+  assert.deepEqual(restored.selected[7], [20, 30, 10]);
+  assert.deepEqual(restored.pairs, { 8: { 2: "Nairobi" } });
+  assert.deepEqual(orderFor(ordering, restored.selected), [20, 30, 10]);
+});
+
+test("question timer counts down across visits and formats as m:ss", () => {
+  const t = 1_000_000;
+  assert.equal(questionSecondsLeft(null, 0, t, t), null);
+  assert.equal(questionSecondsLeft(30, 0, t, t), 30);
+  assert.equal(questionSecondsLeft(30, 0, t, t + 10_500), 20);
+  assert.equal(questionSecondsLeft(30, 12_000, t, t + 3_000), 15);
+  assert.equal(questionSecondsLeft(30, 40_000, t, t), 0);
+  // A clock read just before entering the question never adds time.
+  assert.equal(questionSecondsLeft(30, 0, t, t - 900), 30);
+  assert.equal(formatQuestionTimer(65), "1:05");
+  assert.equal(formatQuestionTimer(9), "0:09");
+  assert.equal(formatQuestionTimer(null), "");
+});
+
+test("difficulty chips read Easy, Medium or Hard", () => {
+  assert.equal(difficultyLabel("easy"), "Easy");
+  assert.equal(difficultyLabel("HARD"), "Hard");
+  assert.equal(difficultyLabel("medium"), "Medium");
+  assert.equal(difficultyLabel(null), null);
+  assert.equal(difficultyLabel("expert"), null);
+});
+
+test("video embeds are built from a checked id, never from the url", () => {
+  assert.equal(videoEmbedSrc({ provider: "youtube", id: "dQw4w9WgXcQ", url: "https://evil.example" }), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+  assert.equal(videoEmbedSrc({ provider: "vimeo", id: "76979871" }), "https://player.vimeo.com/video/76979871");
+  assert.equal(videoEmbedSrc({ provider: "youtube", id: "short" }), null);
+  assert.equal(videoEmbedSrc({ provider: "youtube", id: "dQw4w9WgXc\"" }), null);
+  assert.equal(videoEmbedSrc({ provider: "vimeo", id: "12ab45" }), null);
+  assert.equal(videoEmbedSrc({ provider: "other", id: "dQw4w9WgXcQ" }), null);
+  assert.equal(videoEmbedSrc(null), null);
+});
+
+test("question audio loads stored files from the backend and only http(s) or site paths otherwise", () => {
+  const api = "https://2019api.ofijan.com/";
+  assert.equal(quizAudioUrl("http://2019api.ofijan.com/storage/standalone-quizzes/a-1.mp3", api), "https://2019api.ofijan.com/storage/standalone-quizzes/a-1.mp3");
+  assert.equal(quizAudioUrl("standalone-quizzes/a-1.m4a", api), "https://2019api.ofijan.com/storage/standalone-quizzes/a-1.m4a");
+  assert.equal(quizAudioUrl("https://cdn.example.com/a.mp3", api), "https://cdn.example.com/a.mp3");
+  assert.equal(quizAudioUrl("/audio/a.mp3", api), "/audio/a.mp3");
+  assert.equal(quizAudioUrl("//evil.example/a.mp3", api), null);
+  assert.equal(quizAudioUrl("/\\evil.example/a.mp3", api), null);
+  assert.equal(quizAudioUrl("javascript:alert(1)", api), null);
+  assert.equal(quizAudioUrl("", api), null);
+});
+
+test("review shows the student's order against the right order", () => {
+  const options = [{ id: 20 }, { id: 10 }, { id: 30 }];
+  const r = reviewOrder(options, [10, 20, 30]);
+  assert.deepEqual(r.yours.map((row) => [row.option.id, row.position, row.inPlace]), [
+    [20, 1, false],
+    [10, 2, false],
+    [30, 3, true],
+  ]);
+  assert.deepEqual(r.correct?.map((o) => o.id), [10, 20, 30]);
+  const hidden = reviewOrder(options, undefined);
+  assert.equal(hidden.correct, null);
+  assert.deepEqual(hidden.yours.map((row) => row.inPlace), [null, null, null]);
+});
+
+test("review marks each pair right or wrong, ignoring case and a trailing full stop", () => {
+  const options = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const rows = reviewPairs(
+    options,
+    [{ option_id: 1, match: "addis ababa." }, { option_id: 2, match: "Cairo" }],
+    [{ option_id: 1, match: "Addis Ababa" }, { option_id: 2, match: "Nairobi" }, { option_id: 3, match: "Kampala" }]
+  );
+  assert.deepEqual(rows.map((r) => [r.option.id, r.given, r.correct, r.isRight]), [
+    [1, "addis ababa.", "Addis Ababa", true],
+    [2, "Cairo", "Nairobi", false],
+    [3, null, "Kampala", false],
+  ]);
+  assert.deepEqual(reviewPairs(options, [{ option_id: 1, match: "x" }], undefined).map((r) => r.isRight), [null, null, null]);
+  assert.equal(normalizeMatch("  Addis   Ababa. "), "addis ababa");
 });

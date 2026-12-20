@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Clock, Crown, Flame, Play, RefreshCw, Snowflake, Trophy, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Clock, Crown, Flame, GripVertical, Lightbulb, Play, RefreshCw, Snowflake, Timer, Trophy, X, Zap } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
 import { BACKEND_URL } from "@shared/lib/config";
 import { useAuth } from "@shared/contexts/AuthContext";
@@ -13,19 +13,34 @@ import QuizChart from "@shared/components/quiz/QuizChart";
 import QuizTable from "@shared/components/quiz/QuizTable";
 import type { QuizMedia } from "@shared/lib/quizChart";
 import {
-  answeredCount,
+  answeredQuestionCount,
   answerPayload,
   attemptSecondsLeft,
+  difficultyLabel,
   finishedQuizIds,
+  formatQuestionTimer,
+  isAnswered,
   leaguesOf,
+  moveItemTo,
+  orderFor,
+  questionSecondsLeft,
+  quizAudioUrl,
   quizImageUrl,
   restoreSaved,
+  reviewOrder,
+  reviewPairs,
+  setPair,
   toggleSelection,
+  videoEmbedSrc,
   xpLines,
   xpTotal,
+  type AnswerBody,
   type HubGamification,
   type HubLeague,
+  type MatchPair,
+  type PairMap,
   type QuestionType,
+  type QuizVideo,
 } from "@shared/lib/quizHub";
 
 type QuizCard = {
@@ -41,10 +56,24 @@ type QuizCard = {
   ends_at?: string | null;
 };
 type QuizOption = { id: number; text: string; image?: string | null };
-/** Image, passage, chart and table a question can carry (built in the CMS). */
-type RichContent = { question_image?: string | null; passage_title?: string | null; passage?: string | null; media?: QuizMedia | null };
-type QuizQuestion = RichContent & { id: number; question_text: string; question_type: QuestionType; points: number; options: QuizOption[] };
-type QuizAnswer = RichContent & {
+/** Chart, table, video and audio a question can carry. */
+type PlayerMedia = QuizMedia & { video?: QuizVideo | null; audio_url?: string | null };
+/** Image, passage and media a question can carry (built in the CMS). */
+type RichContent = { question_image?: string | null; passage_title?: string | null; passage?: string | null; media?: PlayerMedia | null };
+/** Difficulty, tags and hint from the pro quiz editor. */
+type ProFields = { difficulty?: string | null; tags?: string[] | null; hint?: string | null };
+type QuizQuestion = RichContent &
+  ProFields & {
+    id: number;
+    question_text: string;
+    question_type: QuestionType;
+    points: number;
+    options: QuizOption[];
+    /** Right-hand choices of a matching question, mixed up. */
+    matches?: string[];
+    time_limit_seconds?: number | null;
+  };
+type QuizAnswer = RichContent & ProFields & {
   question_id: number;
   question_text: string;
   question_type?: QuestionType;
@@ -55,6 +84,10 @@ type QuizAnswer = RichContent & {
   selected_option_ids?: number[];
   answer_text?: string | null;
   accepted_answers?: string[];
+  matches?: string[];
+  answer_pairs?: MatchPair[];
+  correct_order?: number[];
+  correct_pairs?: MatchPair[];
 };
 type QuizResult = {
   attempt_id: number;
@@ -91,7 +124,7 @@ const PERIODS: { key: Period; label: string }[] = [
 ];
 
 type HistoryRow = { id: number; quiz_id?: number | string; status?: string; started_at?: string | null; total_questions?: number; quiz?: { title?: string } | null };
-type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null };
+type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null; answer_pairs?: MatchPair[] | null };
 type AttemptResponse = {
   attempt?: { id: number; started_at?: string | null };
   quiz?: { duration_seconds?: number | null };
@@ -127,6 +160,12 @@ export default function QuizHubPage() {
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState<Record<number, number[]>>({});
   const [typed, setTyped] = useState<Record<number, string>>({});
+  const [pairs, setPairs] = useState<PairMap>({});
+  // Per-question time limits: time spent on each question before, when the
+  // current one was opened, and the questions whose time ran out.
+  const [usedMs, setUsedMs] = useState<Record<number, number>>({});
+  const [enteredAt, setEnteredAt] = useState<number | null>(null);
+  const [expired, setExpired] = useState<Record<number, boolean>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
   const [podium, setPodium] = useState<Podium | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -196,7 +235,11 @@ export default function QuizHubPage() {
         setQuestions(response.questions);
         setSelected(restored.selected);
         setTyped(restored.typed);
+        setPairs(restored.pairs);
         setCurrent(0);
+        setUsedMs({});
+        setExpired({});
+        setEnteredAt(Date.now());
       } catch {
         // Keep the Quiz Hub usable if history cannot be reached.
       }
@@ -208,12 +251,12 @@ export default function QuizHubPage() {
   }, [isLoggedIn, loading, activeQuiz, result, quizzes]);
 
   const secondsLeft = activeQuiz && !result ? attemptSecondsLeft(startedAt, activeQuiz.duration_seconds, now) : null;
-
-  useEffect(() => {
-    if (!activeQuiz?.duration_seconds || result) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [activeQuiz, result]);
+  const currentQuestion = activeQuiz && !result ? questions[Math.min(current, questions.length - 1)] : undefined;
+  const questionLeft =
+    currentQuestion && !expired[currentQuestion.id]
+      ? questionSecondsLeft(currentQuestion.time_limit_seconds, usedMs[currentQuestion.id] ?? 0, enteredAt, now)
+      : null;
+  const timed = Boolean(activeQuiz?.duration_seconds) || questions.some((q) => (q.time_limit_seconds ?? 0) > 0);
 
   const startQuiz = async (quiz: QuizCard) => {
     setError("");
@@ -227,7 +270,11 @@ export default function QuizHubPage() {
       setQuestions(response?.questions ?? []);
       setSelected(restored.selected);
       setTyped(restored.typed);
+      setPairs(restored.pairs);
       setCurrent(0);
+      setUsedMs({});
+      setExpired({});
+      setEnteredAt(Date.now());
       setNow(Date.now());
       setResult(null);
       setPodium(null);
@@ -236,27 +283,81 @@ export default function QuizHubPage() {
     }
   };
 
-  const pick = (question: QuizQuestion, optionId: number) => {
-    const next = toggleSelection(question.question_type, selected[question.id] ?? [], optionId);
-    setSelected((previous) => ({ ...previous, [question.id]: next }));
-    if (attemptId) {
-      void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
-        method: "POST",
-        body: JSON.stringify({ question_id: question.id, selected_option_ids: next }),
-      }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
-    }
-  };
-
-  const type = (question: QuizQuestion, text: string) => setTyped((previous) => ({ ...previous, [question.id]: text }));
-
-  /** Save a typed answer when the student leaves the box, so a reload keeps it. */
-  const saveTyped = (question: QuizQuestion) => {
+  /** Keep one answer on the server so a reload or another device picks it up. */
+  const saveAnswer = (body: AnswerBody) => {
     if (!attemptId) return;
     void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
       method: "POST",
-      body: JSON.stringify(answerPayload(question, selected, typed)),
+      body: JSON.stringify(body),
     }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
   };
+
+  const pick = (question: QuizQuestion, optionId: number) => {
+    if (expired[question.id]) return;
+    const next = toggleSelection(question.question_type, selected[question.id] ?? [], optionId);
+    setSelected((previous) => ({ ...previous, [question.id]: next }));
+    saveAnswer({ question_id: question.id, selected_option_ids: next });
+  };
+
+  const type = (question: QuizQuestion, text: string) => {
+    if (expired[question.id]) return;
+    setTyped((previous) => ({ ...previous, [question.id]: text }));
+  };
+
+  /** Save a typed answer when the student leaves the box, so a reload keeps it. */
+  const saveTyped = (question: QuizQuestion) => {
+    if (expired[question.id]) return;
+    saveAnswer(answerPayload(question, selected, typed, pairs));
+  };
+
+  /** Move an item of an ordering question and save the whole new order. */
+  const reorder = (question: QuizQuestion, from: number, to: number) => {
+    if (expired[question.id]) return;
+    const nextSelected = { ...selected, [question.id]: moveItemTo(orderFor(question, selected), from, to) };
+    setSelected(nextSelected);
+    saveAnswer(answerPayload(question, nextSelected, typed, pairs));
+  };
+
+  /** Match a left item to a right-hand choice ("" clears it) and save the pairs. */
+  const match = (question: QuizQuestion, optionId: number, value: string) => {
+    if (expired[question.id]) return;
+    const nextPairs = setPair(pairs, question.id, optionId, value);
+    setPairs(nextPairs);
+    saveAnswer(answerPayload(question, selected, typed, nextPairs));
+  };
+
+  /** Open another question, counting the time spent on the one being left. */
+  const goTo = (index: number) => {
+    const target = Math.max(0, Math.min(questions.length - 1, index));
+    if (target === current) return;
+    const t = Date.now();
+    const leaving = questions[current];
+    if (leaving && enteredAt !== null) {
+      const spent = Math.max(0, t - enteredAt);
+      setUsedMs((previous) => ({ ...previous, [leaving.id]: (previous[leaving.id] ?? 0) + spent }));
+    }
+    setEnteredAt(t);
+    setNow(t);
+    setCurrent(target);
+  };
+
+  // Once a second: move the clocks on, and when the open question's own time
+  // runs out, save what it holds, lock it and go on to the next question.
+  const onTick = useEffectEvent((t: number) => {
+    setNow(t);
+    const question = questions[current];
+    if (!question || result || submittedRef.current || expired[question.id]) return;
+    if (questionSecondsLeft(question.time_limit_seconds, usedMs[question.id] ?? 0, enteredAt, t) !== 0) return;
+    setExpired((previous) => ({ ...previous, [question.id]: true }));
+    if (isAnswered(question, selected, typed, pairs)) saveAnswer(answerPayload(question, selected, typed, pairs));
+    if (current < questions.length - 1) goTo(current + 1);
+  });
+
+  useEffect(() => {
+    if (!activeQuiz || result || !timed) return;
+    const t = setInterval(() => onTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [activeQuiz, result, timed]);
 
   const submitQuiz = useCallback(async () => {
     if (!attemptId || submittedRef.current) return;
@@ -264,7 +365,7 @@ export default function QuizHubPage() {
     setSubmitting(true);
     setError("");
     try {
-      const answers = questions.map((question) => answerPayload(question, selected, typed));
+      const answers = questions.map((question) => answerPayload(question, selected, typed, pairs));
       const response = await fetchAPI<{ result?: QuizResult }>(`/standalone-quizzes/attempts/${attemptId}/submit`, {
         method: "POST",
         body: JSON.stringify({ answers }),
@@ -284,7 +385,7 @@ export default function QuizHubPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [attemptId, questions, selected, typed, activeQuiz, loadBoard, period]);
+  }, [attemptId, questions, selected, typed, pairs, activeQuiz, loadBoard, period]);
 
   // Time's up: hand in what the student has.
   useEffect(() => {
@@ -439,12 +540,17 @@ export default function QuizHubPage() {
           quiz={activeQuiz}
           questions={questions}
           current={current}
-          setCurrent={setCurrent}
+          setCurrent={goTo}
           selected={selected}
           onPick={pick}
           typed={typed}
           onType={type}
           onTypedDone={saveTyped}
+          pairs={pairs}
+          onReorder={reorder}
+          onMatch={match}
+          expired={expired}
+          questionLeft={questionLeft}
           secondsLeft={secondsLeft}
           submitting={submitting}
           onSubmit={() => void submitQuiz()}
@@ -530,6 +636,11 @@ function PlayView({
   typed,
   onType,
   onTypedDone,
+  pairs,
+  onReorder,
+  onMatch,
+  expired,
+  questionLeft,
   secondsLeft,
   submitting,
   onSubmit,
@@ -543,14 +654,22 @@ function PlayView({
   typed: Record<number, string>;
   onType: (q: QuizQuestion, text: string) => void;
   onTypedDone: (q: QuizQuestion) => void;
+  pairs: PairMap;
+  onReorder: (q: QuizQuestion, from: number, to: number) => void;
+  onMatch: (q: QuizQuestion, optionId: number, match: string) => void;
+  expired: Record<number, boolean>;
+  questionLeft: number | null;
   secondsLeft: number | null;
   submitting: boolean;
   onSubmit: () => void;
 }) {
+  const [openHints, setOpenHints] = useState<Record<number, boolean>>({});
   const question = questions[Math.min(current, questions.length - 1)];
-  const answered = answeredCount(questions.map((q) => q.id), selected, typed);
+  const answered = answeredQuestionCount(questions, selected, typed, pairs);
   const last = current >= questions.length - 1;
   const lowTime = secondsLeft !== null && secondsLeft <= 30;
+  const locked = Boolean(expired[question.id]);
+  const hintOpen = Boolean(openHints[question.id]);
 
   return (
     <section className="mx-auto max-w-3xl space-y-5">
@@ -571,8 +690,9 @@ function PlayView({
 
       <div>
         <div className="flex justify-between text-xs text-gray-500">
-          <span>
+          <span className="inline-flex items-center gap-2">
             Question {current + 1} of {questions.length}
+            <DifficultyChip value={question.difficulty} />
           </span>
           <span>{answered} answered</span>
         </div>
@@ -582,12 +702,34 @@ function PlayView({
       </div>
 
       <article className="rounded-2xl border bg-white p-6 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
-          {question.points} {question.points === 1 ? "point" : "points"}
-          {question.question_type === "multiple_choice" ? " · pick every correct answer" : ""}
-          {question.question_type === "fill_blank" ? " · type your answer" : ""}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+            {question.points} {question.points === 1 ? "point" : "points"}
+            {question.question_type === "multiple_choice" ? " · pick every correct answer" : ""}
+            {question.question_type === "fill_blank" ? " · type your answer" : ""}
+            {question.question_type === "ordering" ? " · put these in the right order" : ""}
+            {question.question_type === "matching" ? " · match each item" : ""}
+          </p>
+          {locked ? (
+            <span data-testid="question-timer" className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+              <Timer size={14} /> Time&apos;s up
+            </span>
+          ) : questionLeft !== null ? (
+            <span
+              data-testid="question-timer"
+              aria-label={`Time left for this question: ${formatQuestionTimer(questionLeft)}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tabular-nums ${questionLeft <= 5 ? "bg-red-100 text-red-700" : "bg-violet-50 text-violet-700"}`}
+            >
+              <Timer size={14} /> {formatQuestionTimer(questionLeft)}
+            </span>
+          ) : null}
+        </div>
         <RichQuestion question={question} />
+        {locked && (
+          <p role="status" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            Time&apos;s up for this question. Your answer was kept and can&apos;t be changed now.
+          </p>
+        )}
         {question.question_type === "fill_blank" ? (
           <div className="mt-5">
             <label htmlFor={`answer-${question.id}`} className="text-sm font-medium text-gray-700">
@@ -599,6 +741,7 @@ function PlayView({
               value={typed[question.id] ?? ""}
               maxLength={500}
               autoComplete="off"
+              disabled={locked}
               onChange={(e) => onType(question, e.target.value)}
               onBlur={() => onTypedDone(question)}
               onKeyDown={(e) => {
@@ -607,10 +750,14 @@ function PlayView({
                   if (!last) setCurrent(current + 1);
                 }
               }}
-              className="mt-1 w-full rounded-xl border-2 border-gray-200 p-4 text-lg focus:border-violet-600 focus:outline-none"
+              className="mt-1 w-full rounded-xl border-2 border-gray-200 p-4 text-lg focus:border-violet-600 focus:outline-none disabled:bg-gray-50 disabled:text-gray-500"
               placeholder="Type it here"
             />
           </div>
+        ) : question.question_type === "ordering" ? (
+          <OrderingList question={question} order={orderFor(question, selected)} disabled={locked} onMove={(from, to) => onReorder(question, from, to)} />
+        ) : question.question_type === "matching" ? (
+          <MatchingList question={question} chosen={pairs[question.id] ?? {}} disabled={locked} onMatch={(optionId, value) => onMatch(question, optionId, value)} />
         ) : (
         <div className={`mt-5 grid gap-3 ${question.question_type === "true_false" ? "sm:grid-cols-2" : ""}`}>
           {question.options.map((option, optionIndex) => {
@@ -620,8 +767,9 @@ function PlayView({
                 key={option.id}
                 type="button"
                 aria-pressed={checked}
+                disabled={locked}
                 onClick={() => onPick(question, option.id)}
-                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left text-base transition ${checked ? "border-violet-600 bg-violet-50" : "border-gray-200 hover:border-violet-300"}`}
+                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left text-base transition disabled:cursor-not-allowed disabled:opacity-70 ${checked ? "border-violet-600 bg-violet-50" : "border-gray-200 hover:border-violet-300"}`}
               >
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${checked ? "bg-violet-600 text-white" : "border"}`}
@@ -634,17 +782,38 @@ function PlayView({
           })}
         </div>
         )}
+        {question.hint && (
+          <div className="mt-5">
+            <button
+              type="button"
+              aria-expanded={hintOpen}
+              aria-controls={`hint-${question.id}`}
+              onClick={() => setOpenHints((previous) => ({ ...previous, [question.id]: !hintOpen }))}
+              className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium text-amber-800 hover:border-amber-300"
+              data-testid="show-hint"
+            >
+              <Lightbulb size={15} /> {hintOpen ? "Hide hint" : "Show hint"}
+            </button>
+            {hintOpen && (
+              <div id={`hint-${question.id}`} className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="quiz-hint">
+                <MathText as="p" className="whitespace-pre-wrap">
+                  {question.hint}
+                </MathText>
+              </div>
+            )}
+          </div>
+        )}
       </article>
 
       <div className="flex flex-wrap gap-2" aria-label="Jump to a question">
         {questions.map((q, i) => {
-          const isAnswered = (selected[q.id] ?? []).length > 0 || (typed[q.id] ?? "").trim() !== "";
+          const isDone = isAnswered(q, selected, typed, pairs);
           return (
             <button
               key={q.id}
               onClick={() => setCurrent(i)}
-              aria-label={`Question ${i + 1}${isAnswered ? ", answered" : ""}`}
-              className={`h-9 w-9 rounded-lg text-sm font-semibold ${i === current ? "ring-2 ring-violet-600" : ""} ${isAnswered ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-700"}`}
+              aria-label={`Question ${i + 1}${isDone ? ", answered" : ""}${expired[q.id] ? ", time's up" : ""}`}
+              className={`h-9 w-9 rounded-lg text-sm font-semibold ${i === current ? "ring-2 ring-violet-600" : ""} ${isDone ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-700"}`}
             >
               {i + 1}
             </button>
@@ -679,6 +848,168 @@ function PlayView({
         )}
       </div>
     </section>
+  );
+}
+
+/** Easy, Medium or Hard; nothing for a question without a difficulty. */
+function DifficultyChip({ value }: { value: string | null | undefined }) {
+  const label = difficultyLabel(value);
+  if (!label) return null;
+  const tone = label === "Easy" ? "bg-emerald-50 text-emerald-700" : label === "Hard" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800";
+  return (
+    <span data-testid="difficulty-chip" className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>
+      {label}
+    </span>
+  );
+}
+
+/** A short name for an item, for screen readers. */
+function itemName(option: QuizOption | undefined, position: number): string {
+  const text = (option?.text ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return `Item ${position}`;
+  return text.length > 60 ? `${text.slice(0, 57)}…` : text;
+}
+
+/** Ordering question: up and down buttons on every item (drag also works with a mouse). */
+function OrderingList({ question, order, disabled, onMove }: { question: QuizQuestion; order: number[]; disabled: boolean; onMove: (from: number, to: number) => void }) {
+  const byId = new Map(question.options.map((o) => [o.id, o]));
+  const listRef = useRef<HTMLOListElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  // Drag events can fire before React re-renders, so the drop reads this ref.
+  const dragging = useRef<number | null>(null);
+
+  const move = (from: number, to: number, keepFocus?: "up" | "down") => {
+    if (disabled || to < 0 || to >= order.length || from === to) return;
+    const id = order[from];
+    onMove(from, to);
+    setAnnouncement(`${itemName(byId.get(id), from + 1)} moved to position ${to + 1} of ${order.length}.`);
+    if (keepFocus) {
+      // Keep focus on the moved item; at the top or bottom its other button.
+      requestAnimationFrame(() => {
+        const list = listRef.current;
+        const same = list?.querySelector<HTMLButtonElement>(`[data-move="${id}-${keepFocus}"]`);
+        const other = list?.querySelector<HTMLButtonElement>(`[data-move="${id}-${keepFocus === "up" ? "down" : "up"}"]`);
+        (same && !same.disabled ? same : other)?.focus();
+      });
+    }
+  };
+
+  return (
+    <div className="mt-5">
+      <p className="mb-2 text-sm text-gray-600">First item at the top. Use the arrows to move an item.</p>
+      <ol ref={listRef} className="space-y-2" data-testid="ordering-list">
+        {order.map((id, i) => {
+          const option = byId.get(id);
+          if (!option) return null;
+          const name = itemName(option, i + 1);
+          return (
+            <li
+              key={id}
+              draggable={!disabled}
+              onDragStart={(e) => {
+                dragging.current = i;
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(id));
+                // Restyle after the browser has taken its drag image.
+                window.setTimeout(() => setDragFrom(i), 0);
+              }}
+              onDragOver={(e) => {
+                if (dragging.current !== null) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragging.current !== null) move(dragging.current, i);
+                dragging.current = null;
+                setDragFrom(null);
+              }}
+              onDragEnd={() => {
+                dragging.current = null;
+                setDragFrom(null);
+              }}
+              className={`flex items-center gap-3 rounded-xl border-2 bg-white p-3 ${dragFrom === i ? "border-violet-600 opacity-60" : "border-gray-200"}`}
+            >
+              {!disabled && <GripVertical size={16} className="hidden shrink-0 cursor-grab text-gray-400 sm:block" aria-hidden="true" />}
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">{i + 1}</span>
+              <OptionContent option={option} />
+              <span className="flex shrink-0 flex-col gap-1">
+                <button
+                  type="button"
+                  data-move={`${id}-up`}
+                  aria-label={`Move ${name} up`}
+                  disabled={disabled || i === 0}
+                  onClick={() => move(i, i - 1, "up")}
+                  className="rounded-md border p-1.5 text-gray-700 hover:border-violet-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 disabled:opacity-30"
+                >
+                  <ChevronUp size={16} />
+                </button>
+                <button
+                  type="button"
+                  data-move={`${id}-down`}
+                  aria-label={`Move ${name} down`}
+                  disabled={disabled || i === order.length - 1}
+                  onClick={() => move(i, i + 1, "down")}
+                  className="rounded-md border p-1.5 text-gray-700 hover:border-violet-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 disabled:opacity-30"
+                >
+                  <ChevronDown size={16} />
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+    </div>
+  );
+}
+
+/** Matching question: a choice of right-hand matches for every left item. */
+function MatchingList({
+  question,
+  chosen,
+  disabled,
+  onMatch,
+}: {
+  question: QuizQuestion;
+  chosen: Record<number, string>;
+  disabled: boolean;
+  onMatch: (optionId: number, match: string) => void;
+}) {
+  const matches = question.matches ?? [];
+  return (
+    <div className="mt-5 space-y-3" data-testid="matching-list">
+      {question.options.map((option, i) => {
+        const value = chosen[option.id] ?? "";
+        const fieldId = `match-${question.id}-${option.id}`;
+        return (
+          <div
+            key={option.id}
+            className={`grid gap-3 rounded-xl border-2 p-3 sm:grid-cols-2 sm:items-center ${value ? "border-violet-600 bg-violet-50" : "border-gray-200"}`}
+          >
+            <label htmlFor={fieldId} className="flex min-w-0 items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold">{i + 1}</span>
+              <OptionContent option={option} />
+            </label>
+            <select
+              id={fieldId}
+              value={value}
+              disabled={disabled}
+              onChange={(e) => onMatch(option.id, e.target.value)}
+              className="w-full rounded-lg border-2 border-gray-200 bg-white p-3 text-base focus:border-violet-600 focus:outline-none disabled:bg-gray-50 disabled:text-gray-500"
+            >
+              <option value="">Choose a match…</option>
+              {matches.map((m, mi) => (
+                <option key={`${mi}-${m}`} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -801,7 +1132,10 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
                 {answer.is_correct ? <Check size={14} /> : <X size={14} />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-gray-500">Question {i + 1}</p>
+                <p className="flex items-center gap-2 text-xs font-semibold text-gray-500">
+                  Question {i + 1}
+                  <DifficultyChip value={answer.difficulty} />
+                </p>
                 <RichQuestion question={answer} compact />
                 <ReviewAnswer answer={answer} />
                 {answer.explanation && <MathText as="p" className="mt-2 whitespace-pre-wrap text-sm text-gray-600">{answer.explanation}</MathText>}
@@ -818,9 +1152,11 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
   );
 }
 
-/** Passage, question text with formulas, image, chart and table. */
+/** Passage, question text with formulas, image, video, audio, chart and table. */
 function RichQuestion({ question, compact = false }: { question: RichContent & { question_text: string }; compact?: boolean }) {
   const image = quizImageUrl(question.question_image, BACKEND_URL);
+  const video = videoEmbedSrc(question.media?.video);
+  const audio = quizAudioUrl(question.media?.audio_url, BACKEND_URL);
   return (
     <div className={compact ? "mt-1 space-y-3" : "mt-2 space-y-4"}>
       {question.passage && (
@@ -844,6 +1180,24 @@ function RichQuestion({ question, compact = false }: { question: RichContent & {
           data-testid="quiz-question-image"
         />
       )}
+      {video && (
+        <div className={`relative aspect-video w-full overflow-hidden rounded-xl border bg-black ${compact ? "max-w-xl" : ""}`} data-testid="quiz-video">
+          <iframe
+            src={video}
+            title="Question video"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        </div>
+      )}
+      {audio && (
+        <audio controls preload="none" src={audio} className="w-full max-w-xl" data-testid="quiz-audio">
+          Your browser cannot play this audio.
+        </audio>
+      )}
       {question.media?.chart && <QuizChart chart={question.media.chart} className="rounded-xl border bg-white p-3 text-gray-800" />}
       {question.media?.table && <QuizTable table={question.media.table} className="text-gray-800" />}
     </div>
@@ -865,6 +1219,8 @@ function OptionContent({ option }: { option: QuizOption }) {
 
 /** What the student answered next to the right answer, when the quiz shows it. */
 function ReviewAnswer({ answer }: { answer: QuizAnswer }) {
+  if (answer.question_type === "ordering") return <ReviewOrdering answer={answer} />;
+  if (answer.question_type === "matching") return <ReviewMatching answer={answer} />;
   if (answer.question_type === "fill_blank") {
     return (
       <div className="mt-2 space-y-1 text-sm">
@@ -896,6 +1252,80 @@ function ReviewAnswer({ answer }: { answer: QuizAnswer }) {
             <OptionContent option={option} />
             {isChosen && <span className="ml-auto shrink-0 text-xs font-semibold text-gray-600">Your pick</span>}
             {isRight && <Check size={16} className="shrink-0 text-emerald-700" aria-label="Correct answer" />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The student's order, each item marked in or out of place, beside the right order. */
+function ReviewOrdering({ answer }: { answer: QuizAnswer }) {
+  const options = answer.options ?? [];
+  if (options.length === 0) return null;
+  const { yours, correct } = reviewOrder(options, answer.correct_order);
+  return (
+    <div className={`mt-2 grid gap-3 text-sm ${correct ? "sm:grid-cols-2" : ""}`} data-testid="review-ordering">
+      <div>
+        <p className="text-xs font-semibold text-gray-500">Your order</p>
+        <ol className="mt-1 space-y-1.5">
+          {yours.map((row) => {
+            const tone = row.inPlace === true ? "border-emerald-300 bg-emerald-50" : row.inPlace === false ? "border-red-300 bg-red-50" : "border-gray-200";
+            return (
+              <li key={row.option.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${tone}`}>
+                <span className="font-semibold text-gray-500">{row.position}.</span>
+                <OptionContent option={row.option} />
+                {row.inPlace === true && <Check size={16} className="shrink-0 text-emerald-700" aria-label="In the right place" />}
+                {row.inPlace === false && <X size={16} className="shrink-0 text-red-700" aria-label="In the wrong place" />}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {correct && (
+        <div>
+          <p className="text-xs font-semibold text-gray-500">Correct order</p>
+          <ol className="mt-1 space-y-1.5">
+            {correct.map((option, i) => (
+              <li key={option.id} className="flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2">
+                <span className="font-semibold text-gray-500">{i + 1}.</span>
+                <OptionContent option={option} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Each pair the student made, marked right or wrong, with the right match when the quiz shows it. */
+function ReviewMatching({ answer }: { answer: QuizAnswer }) {
+  const options = answer.options ?? [];
+  if (options.length === 0) return null;
+  const rows = reviewPairs(options, answer.answer_pairs, answer.correct_pairs);
+  return (
+    <ul className="mt-2 space-y-1.5 text-sm" data-testid="review-matching">
+      {rows.map((row, i) => {
+        const tone = row.isRight === true ? "border-emerald-300 bg-emerald-50" : row.isRight === false ? "border-red-300 bg-red-50" : "border-gray-200";
+        return (
+          <li key={row.option.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${tone}`}>
+            <span className="font-semibold text-gray-500">{i + 1}.</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <OptionContent option={row.option} />
+              <span>
+                <span className="text-gray-500">Your match: </span>
+                <span className="font-semibold">{row.given ?? "No match"}</span>
+              </span>
+              {row.isRight === false && row.correct && (
+                <span>
+                  <span className="text-gray-500">Correct match: </span>
+                  <span className="font-semibold text-emerald-700">{row.correct}</span>
+                </span>
+              )}
+            </span>
+            {row.isRight === true && <Check size={16} className="shrink-0 text-emerald-700" aria-label="Right match" />}
+            {row.isRight === false && <X size={16} className="shrink-0 text-red-700" aria-label="Wrong match" />}
           </li>
         );
       })}
