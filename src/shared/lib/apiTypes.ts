@@ -1442,6 +1442,8 @@ export interface QuizEngineLeagueLive {
     players: number;
     top: QuizEngineQuizRankRow[];
   } | null;
+  /** A live quiz show running for this league now; the live page switches to it. */
+  live_show?: { code: string; status: string } | null;
   server_time: string;
   refresh_seconds: number;
 }

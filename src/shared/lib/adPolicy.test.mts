@@ -58,3 +58,11 @@ test("only one auto popup per session", () => {
   assert.equal(claimAutoPopup("reviews", s), false);
   assert.equal(autoPopupTaken("reviews", s), true);
 });
+
+test("live quiz screens and the league live board never show ads", () => {
+  assert.equal(isAdFreeRoute("/live/K7Q2XM"), true);
+  assert.equal(isAdFreeRoute("/play/K7Q2XM"), true);
+  assert.equal(isAdFreeRoute("/play"), true);
+  assert.equal(isAdFreeRoute("/leagues/3/live"), true);
+  assert.equal(isAdFreeRoute("/leagues/3"), false);
+});

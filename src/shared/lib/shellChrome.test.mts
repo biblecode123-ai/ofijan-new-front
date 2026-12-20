@@ -25,3 +25,9 @@ test("the league live board is full screen, the league page is not", () => {
   assert.equal(shellProvidesChrome("/leagues/3"), true);
   assert.equal(shellProvidesChrome("/leagues"), true);
 });
+
+test("the live quiz stage and phone game are full screen; the code page is not", () => {
+  assert.equal(shellProvidesChrome("/live/K7Q2XM"), false);
+  assert.equal(shellProvidesChrome("/play/K7Q2XM"), false);
+  assert.equal(shellProvidesChrome("/play"), true);
+});
