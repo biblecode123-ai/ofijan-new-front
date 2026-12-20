@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { climbShare, fromLeague, fromOverall, initials, ladder, medalFor, meIsListed } from "./standings.ts";
+import { climbShare, fromLeague, fromOverall, initials, ladder, medalFor, meIsListed, pageOfRank } from "./standings.ts";
 
 const overall = {
   data: [
@@ -59,4 +59,16 @@ test("small helpers", () => {
   assert.equal(initials("Abebe K."), "AK");
   assert.equal(initials("Hanna 🌸"), "H");
   assert.equal(initials(""), "?");
+});
+
+test("page info from both boards", () => {
+  const o = fromOverall({ ...overall, meta: { current_page: 2, last_page: 6 } });
+  assert.equal(o.page, 2);
+  assert.equal(o.lastPage, 6);
+  assert.equal(fromOverall(overall).lastPage, 1, "older payloads are one page");
+  const l = fromLeague({ leaderboard: { data: [], total: 45, current_page: 3, total_pages: 3 } });
+  assert.deepEqual([l.page, l.lastPage], [3, 3]);
+  assert.equal(pageOfRank(21, 20), 2);
+  assert.equal(pageOfRank(20, 20), 1);
+  assert.equal(pageOfRank(0, 20), 1);
 });

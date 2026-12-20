@@ -2787,8 +2787,8 @@ export const quizEngineApi = {
    * student, every quiz. The body carries `data` (rows), `me` (the viewer's
    * own standing, even below the rows) and `players`. Needs a signed-in student.
    */
-  overallBoard: (period: string, limit = 50) =>
-    fetchAPI(`/quizzes/leaderboard/xp?period=${encodeURIComponent(period)}&limit=${limit}`),
+  overallBoard: (period: string, perPage = 50, page = 1) =>
+    fetchAPI(`/quizzes/leaderboard/xp?period=${encodeURIComponent(period)}&page=${page}&per_page=${perPage}`),
   /**
    * Live league board for streaming (GET /leagues/{id}/live). Public, short
    * names only; poll every `refresh_seconds`.

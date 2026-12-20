@@ -308,3 +308,25 @@ test("the next quiz is the first one not finished yet", () => {
   assert.equal(nextQuizOf(quizzes, new Set([1, 2, 3])), null);
   assert.equal(nextQuizOf([], new Set()), null);
 });
+
+test("hubLeagues puts my leagues first and reads counts", async () => {
+  const { hubLeagues } = await import("./quizHub.ts");
+  const res = {
+    success: true,
+    data: {
+      leagues: [
+        { id: 1, name: "Bronze", icon: "🥉", tier_order: 1, members_count: 40, quizzes_count: 3 },
+        { id: 3, name: "Grade 12 Natural", icon: "", tier_order: 2, members_count: "12", quizzes_count: 5 },
+        { id: 4, name: "Old", tier_order: 3, is_active: false },
+      ],
+      my_memberships: [3],
+    },
+  };
+  const list = hubLeagues(res);
+  assert.deepEqual(list.map((l) => l.id), [3, 1]);
+  assert.equal(list[0].joined, true);
+  assert.equal(list[0].icon, null);
+  assert.equal(list[0].members, 12);
+  assert.equal(hubLeagues({ data: [{ id: 9, name: "X" }] }, [9])[0].joined, true);
+  assert.deepEqual(hubLeagues(null), []);
+});

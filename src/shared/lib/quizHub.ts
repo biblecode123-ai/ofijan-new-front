@@ -415,3 +415,50 @@ export function streakHeadline(streak: HubStreakState | null | undefined): strin
 export function nextQuizOf<T extends { id: number }>(quizzes: T[], finished: Set<number>): T | null {
   return quizzes.find((quiz) => !finished.has(quiz.id)) ?? null;
 }
+
+/** A league in the Quiz Hub list. */
+export interface HubLeagueItem {
+  id: number;
+  name: string;
+  icon: string | null;
+  members: number;
+  quizzes: number;
+  joined: boolean;
+}
+
+/**
+ * Leagues for the Quiz Hub list from GET /leagues (either `data.leagues` or a
+ * bare array): the student's leagues first, then by tier and name.
+ */
+export function hubLeagues(response: unknown, joinedIds: Iterable<number> = []): HubLeagueItem[] {
+  const body = (response ?? {}) as { data?: unknown; leagues?: unknown };
+  const data = body.data as { leagues?: unknown; my_memberships?: unknown } | unknown[] | undefined;
+  const raw = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { leagues?: unknown })?.leagues)
+      ? ((data as { leagues: unknown[] }).leagues)
+      : Array.isArray(body.leagues)
+        ? (body.leagues as unknown[])
+        : Array.isArray(response)
+          ? (response as unknown[])
+          : [];
+  const mine = new Set<number>([...joinedIds].map(Number));
+  const fromBody = (data as { my_memberships?: unknown })?.my_memberships;
+  if (Array.isArray(fromBody)) fromBody.forEach((id) => mine.add(Number(id)));
+
+  return (raw as Record<string, unknown>[])
+    .filter((l) => l && Number.isFinite(Number(l.id)) && l.is_active !== false)
+    .map((l, i) => ({
+      item: {
+        id: Number(l.id),
+        name: String(l.name ?? "League"),
+        icon: typeof l.icon === "string" && l.icon.trim() ? l.icon : null,
+        members: Number(l.members_count ?? 0) || 0,
+        quizzes: Number(l.quizzes_count ?? 0) || 0,
+        joined: mine.has(Number(l.id)),
+      },
+      tier: Number(l.tier_order ?? i),
+    }))
+    .sort((a, b) => Number(b.item.joined) - Number(a.item.joined) || a.tier - b.tier || a.item.name.localeCompare(b.item.name))
+    .map((x) => x.item);
+}
