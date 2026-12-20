@@ -126,10 +126,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
-    // Quizzes now live on the Quiz Hub, which needs a sign-in to play, so
-    // search engines would only reach a sign-in page there. The old /quizzes
-    // schedule is no longer promoted, so neither is listed.
-
     // 3. Fetch blog posts
     // Same endpoint the blog pages use (GET /v1/posts); the old unversioned
     // path is kept as a fallback.

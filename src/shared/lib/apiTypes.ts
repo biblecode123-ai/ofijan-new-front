@@ -1225,7 +1225,7 @@ export interface QuizEngineStreak {
 
 /** GET /quiz-engine/me — the student's gamification profile. */
 /**
- * Gamification aggregate for the /quizzes page header
+ * Gamification aggregate for the student's quiz header
  * (GET /api/v1/quizzes/my/profile — backend QuizController::myProfile).
  */
 export interface QuizEngineMeProfile {
@@ -1244,83 +1244,6 @@ export interface QuizEngineMeProfile {
     correct_answers: number;
     overall_accuracy: number;
   } | null;
-}
-
-/** A quiz (exam category 'quiz') as listed by GET /api/v1/quizzes (| /quizzes/public). */
-export interface QuizEngineQuiz {
-  id: string;
-  title: string;
-  description?: string | null;
-  /** Raw column — unit varies by category (legacy quiz categories store seconds); prefer duration_seconds. */
-  duration_minutes: number;
-  /** Authoritative attempt duration in seconds from the backend (Exam::getDurationSeconds). */
-  duration_seconds?: number | null;
-  /** ISO start of the availability window — null when always available. */
-  starts_at: string | null;
-  /** ISO end of the availability window — null when always available. */
-  expires_at: string | null;
-  /** Server clock at response time — the ONLY clock the availability countdown may use. */
-  server_time?: string;
-  /** Whole seconds left in the availability window at response time — null when always available. */
-  remaining_availability: number | null;
-  total_questions: number;
-  /** Backend availability status: 'upcoming' | 'active' | 'expired'. */
-  availability?: string | null;
-  /** The quiz's league, when one is attached. */
-  league?: { id: number; name: string } | null;
-  /** Whether the signed-in student is an active member of the quiz's league. */
-  is_member?: boolean;
-  /** This student's attempt state (id + status), null when none or when logged out. */
-  my_attempt?: { id: number | string; status: string; score?: number | null } | null;
-}
-
-export type QuizEngineAttemptStatus = 'in_progress' | 'submitted' | 'expired';
-
-export interface QuizEngineOption {
-  option_id: number;
-  option_text: string;
-}
-
-export interface QuizEngineQuestion {
-  question_id: number;
-  question_text: string;
-  question_type: string;
-  options: QuizEngineOption[];
-  position: number;
-}
-
-/** Full attempt view (GET /quiz-engine/attempts/{attempt}) — dual-timer contract. */
-export interface QuizEngineAttempt {
-  id: string;
-  quiz_id: string;
-  quiz_title: string | null;
-  status: QuizEngineAttemptStatus;
-  started_at: string | null;
-  /** ISO end of the personal attempt timer. */
-  expires_at: string | null;
-  /** Server clock at response time — the ONLY clock the attempt timer may use. */
-  server_time: string;
-  /** Authoritative whole seconds left in the attempt at response time. */
-  remaining_seconds: number;
-  total_questions: number;
-  questions: QuizEngineQuestion[];
-}
-
-/** Single-answer save response (POST /quiz-engine/attempts/{attempt}/answers). */
-export interface QuizEngineAnswerSave {
-  attempt_id: string;
-  question_id: number;
-  selected_option_id: number;
-  is_correct?: boolean;
-}
-
-/** One option in the per-question review block (only present on finalised attempts). */
-export interface QuizEngineReviewOption {
-  option_id: number;
-  option_text: string;
-  is_correct: boolean;
-  /** True when the student selected this option. */
-  selected: boolean;
 }
 
 /** Per-question entry in the result review block. */
@@ -1346,63 +1269,7 @@ export interface ReviewNote {
   match_level: "subtopic" | "topic" | "chapter" | "course";
 }
 
-export interface QuizEngineReviewQuestion {
-  question_id: number;
-  position: number;
-  question_text: string;
-  question_type: string;
-  answered: boolean;
-  is_correct: boolean;
-  /** correct / incorrect / unanswered, kept apart by the server. */
-  answer_status?: "correct" | "incorrect" | "unanswered";
-  selected_option_id: number | null;
-  explanation: string | null;
-  options: QuizEngineReviewOption[];
-  /** Set when the question was edited after this attempt; the text above is the version answered. */
-  version?: { revision_number: number; changed_since_answered: boolean } | null;
-  places?: ReviewPlace[];
-  related_notes?: ReviewNote[];
-}
-
-/** Final result payload (POST/GET .../submit + .../result). */
-export interface QuizEngineResult {
-  attempt_id: string;
-  status: QuizEngineAttemptStatus;
-  total_questions: number;
-  answered_questions: number;
-  correct_answers: number;
-  wrong_answers: number;
-  unanswered_questions: number;
-  score: number;
-  percentage: number;
-  started_at: string | null;
-  submitted_at: string | null;
-  time_used_seconds: number;
-  /** Per-question review block — present once the attempt is finalised. */
-  questions?: QuizEngineReviewQuestion[];
-  /** Quiz this attempt belongs to (links to its ranking). */
-  quiz_id?: number;
-  /** XP from correct answers. */
-  question_xp?: number;
-  /** Finish, answer-streak, speed and perfect-score XP, as paid. */
-  bonuses?: QuizEngineXpBonus[];
-  bonus_xp?: number;
-  total_xp_this_quiz?: number;
-  /** This student's place among everyone who took the quiz. */
-  quiz_rank?: number | null;
-  streak_reward_xp?: number;
-  awards_withheld?: boolean;
-  streak?: { current_streak: number; longest_streak: number; freezes_available?: number } | null;
-}
-
-/** One XP bonus line on a quiz result. */
-export interface QuizEngineXpBonus {
-  type: 'QUIZ_COMPLETED' | 'ANSWER_STREAK' | 'SPEED_BONUS' | 'PERFECT_SCORE' | string;
-  label: string;
-  xp: number;
-}
-
-/** One row of a quiz's own ranking (GET /quizzes/{id}/leaderboard). */
+/** One row of a quiz's own ranking (the standalone quiz podium on the live board). */
 export interface QuizEngineQuizRankRow {
   rank: number;
   user_id: number;
@@ -1413,14 +1280,6 @@ export interface QuizEngineQuizRankRow {
   time_used_seconds: number;
   xp: number;
   is_current_user?: boolean;
-}
-
-/** GET /quizzes/{id}/leaderboard — podium for one quiz. */
-export interface QuizEngineQuizLeaderboard {
-  quiz: { id: number; title: string; status: string; league: { id: number; name: string } | null };
-  total_players: number;
-  rows: QuizEngineQuizRankRow[];
-  me: (Partial<QuizEngineQuizRankRow> & { rank: number | null }) | null;
 }
 
 /** GET /leagues/{id}/live — everything the stream view shows, polled. */
@@ -1446,41 +1305,5 @@ export interface QuizEngineLeagueLive {
   live_show?: { code: string; status: string } | null;
   server_time: string;
   refresh_seconds: number;
-}
-
-/** One row in GET /quiz-engine/history. */
-export interface QuizEngineHistoryRow {
-  attempt_id: string;
-  quiz_id: string;
-  quiz_title: string | null;
-  status: QuizEngineAttemptStatus;
-  score: number;
-  percentage: number;
-  total_questions: number;
-  submitted_at: string | null;
-  time_used_seconds: number;
-}
-
-/** GET /quiz-engine/history — paginated own attempts. */
-export interface QuizEngineHistoryResponse {
-  history: QuizEngineHistoryRow[];
-  meta: {
-    current_page: number;
-    last_page: number;
-    total: number;
-    per_page: number;
-  };
-}
-
-/** GET /quiz-engine/stats — the student's own aggregate quiz statistics. */
-export interface QuizEngineStats {
-  quizzes_completed: number;
-  questions_answered: number;
-  correct_answers: number;
-  incorrect_answers: number;
-  overall_accuracy: number;
-  total_points_earned: number;
-  current_streak: number;
-  best_streak: number;
 }
 

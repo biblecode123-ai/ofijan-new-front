@@ -492,10 +492,10 @@ export function GameUnavailable() {
           Try again
         </button>
         <Link
-          href="/quizzes"
+          href="/student/exam"
           className={`rounded-xl border border-line bg-white px-5 py-3 font-bold text-ink hover:bg-mist ${FOCUS_RING}`}
         >
-          Back to quizzes
+          Back to exams
         </Link>
       </div>
     </div>

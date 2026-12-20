@@ -31,7 +31,6 @@ import type {
   ApiError,
   ApiResponse,
   PaginatedResponse,
-  QuizEngineQuiz,
 } from './apiTypes.ts';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 import { extractQuestionsArray } from './answerKey.ts';
@@ -305,9 +304,6 @@ interface AuthAPI {
     getExamPreferences: () => Promise<any>;
     getScholarshipPreferences: () => Promise<any>;
     getCategoryStats: (categories: string[]) => Promise<any>;
-    getDailyQuizzes: () => Promise<any>;
-    getDailyQuizAnswers: () => Promise<any>;
-    submitDailyQuizAnswer: (dailyQuizId: string | number, answerData: unknown) => Promise<any>;
     getExamModes: (id: string) => Promise<any>;
   };
 }
@@ -696,43 +692,6 @@ export const authAPI: AuthAPI = {
         return { data: ['study', 'test', 'gaming'] };
       }
     },
-    getDailyQuizzes: async () => {
-      try {
-        const res = await fetchAPI<any>('/quizzes?category=quiz');
-        return { data: res.data || res || [] };
-      } catch {
-        return { data: [] };
-      }
-    },
-    getDailyQuizAnswers: async () => {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      if (!token) return { data: [] };
-      try {
-        const res = await fetchAPI<any>('/student/exam-attempts');
-        return { data: res.data || res || [] };
-      } catch (err: any) {
-        if (err?.status === 403 || err?.status === 404) {
-          try {
-            const fallback = await fetchAPI<any>('/exam-attempts');
-            return { data: fallback.data || fallback || [] };
-          } catch {
-            return { data: [] };
-          }
-        }
-        return { data: [] };
-      }
-    },
-    submitDailyQuizAnswer: async (dailyQuizId: string | number, answerData: unknown) => {
-      try {
-        const res = await fetchAPI<any>(`/quizzes/${dailyQuizId}/submit`, {
-          method: 'POST',
-          body: JSON.stringify(answerData),
-        });
-        return { data: res };
-      } catch {
-        return { data: null };
-      }
-    }
   }
 };
 // ============================================================================
@@ -1172,7 +1131,6 @@ export const examAPI = {
       throw e;
     }
   },
-  getDailyQuizzes: async (): Promise<{ exams: Exam[] }> => { return { exams: [] }; }
 };
 // ============================================================================
 // EXAM ATTEMPT API (Authenticated)
@@ -2240,36 +2198,6 @@ export const apiClient = {
           const ongoing = err?.data?.attempt ?? err?.data?.data?.attempt ?? null;
           if (ongoing) return { attempt: ongoing, success: true, ongoing: true };
         }
-        // The student endpoint ANSWERED with a structured block (quiz
-        // already completed, time-limited quiz already attempted, etc.).
-        // Do NOT fall back to the public endpoint — it has no quiz guard
-        // and would silently start a fresh attempt, defeating the
-        // once-only semantics and duplicating rows.
-        const blockCode = String(err?.code || '');
-        const onceOnly = /only attempt this quiz once|already completed this quiz/i.test(String(err?.message || ''));
-        if (blockCode === 'QUIZ_ALREADY_COMPLETED' || blockCode === 'QUIZ_ATTEMPT_LIMIT_REACHED' || onceOnly) {
-          return {
-            attempt: null,
-            success: false,
-            error: err,
-            already_completed: true,
-            existing_attempt: err?.existing_attempt ?? null,
-          };
-        }
-        // The quiz is closed, not open yet, hidden or empty: the server
-        // checks the quiz's times on start. Falling back to the public start
-        // can't change that, so pass the reason on for the page to show.
-        if (['QUIZ_NOT_STARTED', 'QUIZ_EXPIRED', 'QUIZ_NOT_AVAILABLE', 'NO_QUESTIONS'].includes(blockCode)) {
-          return {
-            attempt: null,
-            success: false,
-            error: err,
-            quiz_unavailable: true,
-            message: String(err?.message || 'This quiz is not open right now.'),
-            code: blockCode,
-            status: err?.status,
-          };
-        }
         // The student has no department yet, or the content belongs to
         // another one. The public start has the same department gate, so
         // falling back only replaced this code with a generic error.
@@ -2751,145 +2679,8 @@ export const adminPaymentApi = {
 };
 
 // ============================================================================
-// QUIZ ENGINE API (migrated from api.ts — server-authoritative)
+// QUIZ GAMIFICATION + LIVE SHOW API (leagues, XP, streaks; quizzes are standalone)
 // ============================================================================
-
-/**
- * Quiz → exam routing.
- *
- * Every Quiz (exam category slug 'quiz') is attempted through the STANDARD
- * exam flow in gaming mode — the backend's quiz category allows only ['gaming']
- * — and its gamification (XP, streak, league) is awarded on the exam-flow
- * completion path. These helpers centralize that routing so /quizzes pages,
- * the detail page and the home page can never drift apart.
- */
-const quizExamIdMap = new Map<string, string>();
-
-/** The exam id a quiz id routes to (identity when they are the same row). */
-export function quizExamIdFor(quizId: string | number): string {
-  const key = String(quizId);
-  return quizExamIdMap.get(key) ?? key;
-}
-
-/** Normalize the /quizzes list payload's my_attempt into a client-friendly state. */
-export function quizAttemptStatusFrom(
-  myAttempt: unknown,
-): { id: string; status: 'started' | 'in_progress' | 'completed' } | null {
-  if (!myAttempt || typeof myAttempt !== 'object') return null;
-  const raw = myAttempt as { id?: unknown; status?: unknown };
-  if (raw.id == null) return null;
-  const status = String(raw.status ?? 'started');
-  return {
-    id: String(raw.id),
-    status: status === 'completed' ? 'completed' : status === 'in_progress' ? 'in_progress' : 'started',
-  };
-}
-
-/** Where an attempt's result lives (quiz result page renders exam-flow attempts too). */
-export function quizResultHref(attemptId: string | number): string {
-  return `/attempts/${attemptId}/result`;
-}
-
-/**
- * Start (or resume) a quiz in gaming mode via the standard exam flow — the
- * single sanctioned entry point for every Quiz. Returns the attempt row
- * (real attempt id) on success or a structured error.
- */
-export async function quizStartInGamingMode(
-  quizId: string | number,
-): Promise<{ ok: true; attemptId: number | string } | { ok: false; code: string; message: string }> {
-  const examId = quizExamIdFor(quizId);
-  try {
-    const res = (await apiClient.student.startExamAttempt(examId, {
-      exam_id: Number(examId),
-      mode: 'gaming',
-    })) as any;
-    const attempt = res?.attempt ?? res?.data?.attempt ?? (Number.isFinite(res?.data) ? { id: res.data } : null);
-    if (!attempt?.id) {
-      // startExamAttempt answers known refusals with an object instead of
-      // throwing; pass their codes on so the pages can react (redirect to
-      // the result, ask for a department, explain the quiz window).
-      if (res?.already_completed) {
-        return { ok: false, code: 'QUIZ_ALREADY_COMPLETED', message: 'You already completed this quiz.' };
-      }
-      if (res?.code === 'DEPARTMENT_REQUIRED') {
-        return { ok: false, code: 'DEPARTMENT_REQUIRED', message: 'Choose your department in your profile before starting quizzes.' };
-      }
-      if (res?.code === 'DEPARTMENT_MISMATCH') {
-        return { ok: false, code: 'DEPARTMENT_MISMATCH', message: 'This quiz is for another department.' };
-      }
-      if (res?.quiz_unavailable || res?.code) {
-        const unavailable: Record<string, string> = {
-          QUIZ_NOT_STARTED: "This quiz hasn't opened yet.",
-          QUIZ_EXPIRED: 'This quiz has ended.',
-          QUIZ_NOT_AVAILABLE: 'This quiz is not available right now.',
-          NO_QUESTIONS: 'This quiz has no questions yet.',
-        };
-        const code = String(res?.code || 'QUIZ_NOT_AVAILABLE');
-        return { ok: false, code, message: unavailable[code] ?? String(res?.message || 'This quiz is not open right now.') };
-      }
-      return { ok: false, code: 'START_FAILED', message: 'Failed to start this quiz. Please try again.' };
-    }
-    return { ok: true, attemptId: attempt.id };
-  } catch (e: any) {
-    const status = Number(e?.status ?? 0);
-    const message = String(e?.message ?? 'Failed to start this quiz.');
-    if (/already completed this quiz/i.test(message)) {
-      return { ok: false, code: 'QUIZ_ALREADY_COMPLETED', message: 'You already completed this quiz.' };
-    }
-    if (/subscription plan|INSUFFICIENT_ENTITLEMENT|premium/i.test(message)) {
-      return { ok: false, code: 'INSUFFICIENT_ENTITLEMENT', message };
-    }
-    if (/no questions yet/i.test(message)) {
-      return { ok: false, code: 'NO_QUESTIONS', message: 'This quiz has no questions yet.' };
-    }
-    if (/has ended|expired/i.test(message)) {
-      return { ok: false, code: 'QUIZ_EXPIRED', message: 'This quiz has expired.' };
-    }
-    if (status === 401) {
-      return { ok: false, code: 'UNAUTHENTICATED', message };
-    }
-    if (/select your department/i.test(message) || e?.code === 'DEPARTMENT_REQUIRED') {
-      return { ok: false, code: 'DEPARTMENT_REQUIRED', message: 'Choose your department in your profile before starting quizzes.' };
-    }
-    return { ok: false, code: 'START_FAILED', message };
-  }
-}
-
-/** Normalize one /quizzes payload item into the QuizEngineQuiz client shape. */
-function normalizeQuizItem(item: any, serverTime: string | null): QuizEngineQuiz {
-  const id = String(item.id);
-  const expiresAt: string | null = item.active_until ?? null;
-  const serverNow = serverTime ? new Date(serverTime).getTime() : null;
-  // Window countdown anchored to the SERVER clock snapshot. Null when the
-  // quiz has no window (always available) — never faked.
-  const remaining =
-    expiresAt && serverNow != null && !Number.isNaN(serverNow)
-      ? Math.max(0, Math.round((new Date(expiresAt).getTime() - serverNow) / 1000))
-      : null;
-
-  // Quiz attempts run through the standard exam flow in gaming mode —
-  // remember the real exam id behind each quiz id so the routing helpers
-  // resolve /quizzes/{id} without a second fetch.
-  quizExamIdMap.set(id, String(item.id));
-
-  return {
-    id,
-    title: item.exam_title || 'Quiz',
-    description: item.description || null,
-    duration_minutes: Number(item.total_time) || 0,
-    duration_seconds: item.duration_seconds ?? null,
-    starts_at: item.active_from ?? null,
-    expires_at: expiresAt,
-    server_time: serverTime ?? undefined,
-    remaining_availability: remaining,
-    total_questions: Number(item.questions_count) || 0,
-    availability: item.availability ?? 'active',
-    league: item.league ?? null,
-    is_member: !!item.is_member,
-    my_attempt: item.my_attempt ?? null,
-  };
-}
 
 /**
  * Live quiz show (TikTok Live). The state is public and cached for a second
@@ -2908,89 +2699,6 @@ export const liveShowApi = {
 };
 
 export const quizEngineApi = {
-  /**
-   * List quiz-category exams. ONE request per load: GET /quizzes for signed-in
-   * students (includes my_attempt), GET /quizzes/public for guests — never
-   * both. The backend scopes both to the quiz category, paginates, applies the
-   * audience filter and answers availability; this layer only normalizes the
-   * payload shape and derives the availability countdown from
-   * active_until − server_time (never the device clock).
-   */
-  list: async (params?: { page?: number; per_page?: number; status?: string; league_id?: number | string }) => {
-    const query = new URLSearchParams(
-      Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])
-    ).toString();
-    const authed = typeof window !== 'undefined' && !!localStorage.getItem('token');
-    const endpoint = `/quizzes${authed ? '' : '/public'}${query ? `?${query}` : ''}`;
-
-    try {
-      const res = (await fetchAPI<any>(endpoint)) as any;
-      const raw = res?.data;
-      const items = Array.isArray(raw?.data)
-        ? raw.data
-        : Array.isArray(raw) ? raw : [];
-      const serverTime = res?.server_time ?? raw?.server_time ?? null;
-
-      const examList = items.map((item: any) => normalizeQuizItem(item, serverTime));
-
-      // Backend paginator envelope (page/per_page/total/current_page/last_page).
-      const meta = Array.isArray(raw?.data) && raw?.current_page != null
-        ? {
-            current_page: Number(raw.current_page),
-            last_page: Number(raw.last_page),
-            per_page: Number(raw.per_page),
-            total: Number(raw.total),
-          }
-        : null;
-
-      return { data: examList, meta };
-    } catch (e: any) {
-      // A signed-in request that fails auth (expired token) falls back to the
-      // public list once, so a stale session degrades to guest view instead
-      // of an empty page.
-      if (authed && Number(e?.status) === 401) {
-        const res = (await fetchAPI<any>(`/quizzes/public${query ? `?${query}` : ''}`)) as any;
-        const raw = res?.data;
-        const items = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
-        const serverTime = res?.server_time ?? raw?.server_time ?? null;
-        return {
-          data: items.map((item: any) => normalizeQuizItem(item, serverTime)),
-          meta: null,
-        };
-      }
-      throw e;
-    }
-  },
-
-  /**
-   * One quiz by id: GET /quizzes/{id} when signed in, /quizzes/public/{id}
-   * for guests (or on auth failure) — one request instead of listing.
-   */
-  get: async (quizId: string | number) => {
-    const authed = typeof window !== 'undefined' && !!localStorage.getItem('token');
-    const base = authed ? `/quizzes/${quizId}` : `/quizzes/public/${quizId}`;
-    try {
-      const res = (await fetchAPI<any>(base)) as any;
-      return normalizeQuizItem(res?.data, res?.server_time ?? res?.data?.server_time ?? null);
-    } catch (e: any) {
-      if (authed && Number(e?.status) === 401) {
-        const res = (await fetchAPI<any>(`/quizzes/public/${quizId}`)) as any;
-        return normalizeQuizItem(res?.data, res?.server_time ?? res?.data?.server_time ?? null);
-      }
-      throw e;
-    }
-  },
-  start: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
-  resume: (quizId: string) => fetchAPI(`/quizzes/${quizId}/start`, { method: 'POST' }),
-  getAttempt: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}`),
-  /**
-   * Submit the attempt. The backend grades and finalizes in ONE call —
-   * answers are sent here, never progressively (progressive posting to
-   * /submit would finalize the attempt on the first answer).
-   */
-  submit: (attemptId: string, answers: { question_id: number; selected_option_id: number }[] = []) =>
-    fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
-  getResult: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/result`),
   /**
    * Leagues page data. The backend splits this across three endpoints
    * (GET /leagues, /leagues/me, /quizzes/my/profile); the pages expect one
@@ -3074,66 +2782,23 @@ export const quizEngineApi = {
       return res;
     });
   },
-  speedLeaderboard: (params?: { league_id?: number | string; period?: string; min_correct?: number; page?: number; per_page?: number }) => {
-    const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
-    return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
-  },
+  /**
+   * Overall XP board for a period (GET /quizzes/leaderboard/xp): every
+   * student, every quiz. The body carries `data` (rows), `me` (the viewer's
+   * own standing, even below the rows) and `players`. Needs a signed-in student.
+   */
+  overallBoard: (period: string, limit = 50) =>
+    fetchAPI(`/quizzes/leaderboard/xp?period=${encodeURIComponent(period)}&limit=${limit}`),
   /**
    * Live league board for streaming (GET /leagues/{id}/live). Public, short
    * names only; poll every `refresh_seconds`.
    */
   leagueLive: (leagueId: number | string, period: string = 'weekly') =>
     fetchAPI(`/leagues/${leagueId}/live?period=${encodeURIComponent(period)}`),
-  /** One quiz's own ranking (GET /quizzes/{id}/leaderboard). Public. */
-  quizLeaderboard: (quizId: number | string, limit = 50) =>
-    fetchAPI(`/quizzes/${quizId}/leaderboard?limit=${limit}`),
-  /** One-call gamification aggregate for the /quizzes page header (backend myProfile). */
+  /** One-call gamification aggregate: XP, ranks, streak and league (backend myProfile). */
   me: () => fetchAPI('/quizzes/my/profile'),
   xpHistory: (limit = 30) => fetchAPI(`/quizzes/my/xp-history?limit=${limit}`),
   myStreak: () => fetchAPI('/quizzes/my/streak'),
-  history: (params?: { page?: number; per_page?: number }) => {
-    const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
-    return fetchAPI(`/student/exam-attempts${query ? `?${query}` : ''}`).then((res: any) => {
-      // Backend returns Laravel paginator { data: AttemptResource[], meta }
-      // where each attempt embeds exam.exam_title. Normalize into the
-      // history/meta shape the /quizzes/history page renders, mapping only
-      // COMPLETED quiz attempts into review rows.
-      const raw = res?.data;
-      if (!Array.isArray(raw)) return res;
-      const meta = res?.meta ?? {
-        current_page: res?.current_page ?? 1,
-        last_page: res?.last_page ?? 1,
-        total: res?.total ?? raw.length,
-        per_page: res?.per_page ?? raw.length,
-      };
-      const history = raw
-        .filter((a: any) => a?.status === 'completed')
-        .map((a: any) => ({
-          attempt_id: String(a.id),
-          quiz_id: String(a.exam_id),
-          quiz_title: a.exam?.exam_title ?? a.exam_title ?? null,
-          status: 'completed' as const,
-          score: Number(a.correct_answers ?? 0),
-          percentage: Number(a.score ?? 0),
-          total_questions: Number(a.total_questions ?? 0),
-          submitted_at: a.end_time ?? null,
-          time_used_seconds: Number(a.time_taken ?? 0),
-        }));
-      return { data: { history, meta } };
-    });
-  },
-  stats: (params?: { category?: string }) => {
-    const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();
-    return fetchAPI(`/student/performance/overview${query ? `?${query}` : ''}`);
-  },
-  trends: (params?: { category?: string }) => {
-    const query = new URLSearchParams((params ?? {}).category ? { category: String(params!.category) } : {}).toString();
-    return fetchAPI(`/student/performance/trends${query ? `?${query}` : ''}`);
-  },
-  attemptsByMonth: (month: string, params?: { category?: string }) => {
-    const query = new URLSearchParams(Object.entries({ month, ...(params?.category ? { category: params.category } : {}) }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString();
-    return fetchAPI(`/student/performance/attempts-by-month${query ? `?${query}` : ''}`);
-  },
 };
 
 // ============================================================================

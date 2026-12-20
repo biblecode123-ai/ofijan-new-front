@@ -16,15 +16,13 @@ test("exam-taking, sign-in and student routes are ad-free", () => {
     "/login",
     "/register",
     "/onboarding/profile",
-    "/quizzes/4",
-    "/quizzes/4/result",
   ]) {
     assert.equal(isAdFreeRoute(p), true, p);
   }
 });
 
 test("browsing pages can show ads", () => {
-  for (const p of ["/", "/exams", "/exams/gat", "/exams/exit-exam/accounting", "/pricing", "/quizzes", "/quizzes/history", "/examples", "/blog/x"]) {
+  for (const p of ["/", "/exams", "/exams/gat", "/exams/exit-exam/accounting", "/pricing", "/quiz-hub", "/examples", "/blog/x"]) {
     assert.equal(isAdFreeRoute(p), false, p);
   }
   assert.equal(isAdFreeRoute(null), false);

@@ -30,16 +30,12 @@ export const AD_FREE_ROUTE_PREFIXES = [
   "/play",
 ] as const;
 
-/** `/quizzes/12` (taking a quiz) is ad-free; `/quizzes` (the list) is not. */
-const QUIZ_TAKING = /^\/quizzes\/\d+(\/|$)/;
-
 /** `/leagues/3/live`, shown on TikTok streams. */
 const LEAGUE_LIVE = /^\/leagues\/[^/]+\/live\/?$/;
 
 export function isAdFreeRoute(pathname: string | null | undefined): boolean {
   const path = (pathname ?? "").split(/[?#]/)[0];
   if (!path) return false;
-  if (QUIZ_TAKING.test(path)) return true;
   // The league live board is a stream overlay.
   if (LEAGUE_LIVE.test(path)) return true;
   return AD_FREE_ROUTE_PREFIXES.some(
