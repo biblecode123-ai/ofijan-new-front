@@ -556,7 +556,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
         triggerFallback();
       }
     }
-  }, [res, slug, loading, validating, swrError]);
+  }, [res, slug, loading, validating, swrError, isDeptCategory, user?.department_id]);
 
   // ── Derived ───────────────────────────────────────────────────────
 
