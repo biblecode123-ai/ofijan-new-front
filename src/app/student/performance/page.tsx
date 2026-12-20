@@ -230,7 +230,7 @@ const PerformancePage = () => {
         {strongest && (
           <section aria-label="Your strongest and weakest course" className="relative z-10 mx-auto -mt-14 max-w-6xl px-4 sm:px-6 lg:px-8">
             <div
-              className={`grid border border-line bg-white shadow-[0_18px_40px_-24px_rgba(33,28,70,0.45)] ${weakest ? 'sm:grid-cols-2' : ''}`}
+              className={`grid grid-cols-1 border border-line bg-white shadow-[0_18px_40px_-24px_rgba(33,28,70,0.45)] ${weakest ? 'sm:grid-cols-2' : ''}`}
               data-testid="course-extremes"
             >
               <CourseCallout title="Your strongest course" name={strongest.name} stats={strongest.stats} />
@@ -478,10 +478,10 @@ function CourseCallout({
   action?: { label: string; onClick: () => void };
 }) {
   return (
-    <div className={`flex items-end justify-between gap-4 p-5 sm:p-6 ${className}`}>
+    <div className={`flex min-w-0 items-end justify-between gap-4 p-5 sm:p-6 ${className}`}>
       <div className="min-w-0">
         <p className="text-sm text-ink-soft">{title}</p>
-        <p className="font-display mt-1 truncate text-2xl font-bold tracking-tight text-ink">{name}</p>
+        <p className="font-display mt-1 text-xl font-bold leading-tight tracking-tight text-ink [overflow-wrap:anywhere] sm:text-2xl">{name}</p>
         <p className="mt-1 text-sm text-ink-soft">
           <span className="tabular-nums font-semibold text-ink">{stats.correct}</span> of {stats.total} correct
           {action && (
@@ -495,7 +495,7 @@ function CourseCallout({
           )}
         </p>
       </div>
-      <p className={`font-display shrink-0 text-4xl font-bold leading-none tabular-nums ${accuracyText(stats.accuracy)}`}>{stats.accuracy}%</p>
+      <p className={`font-display shrink-0 text-3xl font-bold leading-none tabular-nums sm:text-4xl ${accuracyText(stats.accuracy)}`}>{stats.accuracy}%</p>
     </div>
   );
 }
