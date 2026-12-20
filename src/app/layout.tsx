@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Suspense } from "react";
-import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
+import { Plus_Jakarta_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
 import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
@@ -9,15 +9,15 @@ import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracke
 import JsonLd from "@/components/SEO/JsonLd";
 import { DEFAULT_OG_IMAGE, SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 
-const displayFont = Bricolage_Grotesque({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-sans",
   display: "swap",
 });
 
-const hankenGrotesk = Hanken_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-sans",
+const notoSansEthiopic = Noto_Sans_Ethiopic({
+  subsets: ["ethiopic"],
+  variable: "--font-ethiopic",
   display: "swap",
 });
 
@@ -132,7 +132,7 @@ export default function RootLayout({
         <JsonLd data={structuredData} />
       </head>
       <body
-        className={`${displayFont.variable} ${hankenGrotesk.variable} antialiased flex flex-col min-h-screen`}
+        className={`${plusJakartaSans.variable} ${notoSansEthiopic.variable} antialiased flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
         {googleAnalyticsId ? (
