@@ -95,6 +95,11 @@ export default function HomeQuizSection() {
       router.push(`/student/exam/${quizExamIdFor(quiz.id)}/gaming`);
       return;
     }
+    if (res.code === "DEPARTMENT_REQUIRED") {
+      // Same place the test and study pages send students to pick one.
+      router.push("/student/profile?focus=academic");
+      return;
+    }
     if (res.code === "QUIZ_ALREADY_COMPLETED") {
       if (attempt) {
         router.push(quizResultHref(attempt.id));
