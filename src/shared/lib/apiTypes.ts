@@ -1433,6 +1433,8 @@ export interface QuizEngineLeagueLive {
   rows: QuizEngineLeaderboardRow[];
   featured_quiz: {
     id: number;
+    /** 'standalone' for a quick quiz made on the CMS Standalone Quizzes page. */
+    kind?: 'exam' | 'standalone';
     title: string;
     status: 'active' | 'expired' | 'upcoming' | string;
     starts_at: string | null;

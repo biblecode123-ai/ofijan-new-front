@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { quizEngineApi } from "@shared/lib/apiClient";
+import { fetchAPI, quizEngineApi } from "@shared/lib/apiClient";
 import {
   Loader2, Crown, Zap, Check, Plus, AlertTriangle, ArrowUp, ArrowDown, Minus,
   Users, ListChecks, Radio, Clock, ChevronRight,
@@ -69,6 +69,9 @@ function Podium({ rows }: { rows: QuizEngineLeaderboardRow[] }) {
  * view used on stream. Every number comes from the server; an empty board
  * says so instead of showing made-up rows.
  */
+/** A standalone (quick) quiz linked to this league, from /standalone-quizzes/public. */
+type QuickQuiz = { id: number; title: string; questions_count?: number; xp_reward?: number };
+
 export default function LeagueDetailClient() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
@@ -78,6 +81,7 @@ export default function LeagueDetailClient() {
   const [period, setPeriod] = useState<QuizEngineLeaderboardPeriod>("weekly");
   const [board, setBoard] = useState<QuizEngineLeaderboardResponse | null>(null);
   const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>([]);
+  const [quickQuizzes, setQuickQuizzes] = useState<QuickQuiz[]>([]);
   const [loading, setLoading] = useState(true);
   const [boardLoading, setBoardLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,12 +99,17 @@ export default function LeagueDetailClient() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [, quizRes] = await Promise.allSettled([
+      const [, quizRes, quickRes] = await Promise.allSettled([
         loadLeagues(),
         quizEngineApi.list({ league_id: id, per_page: 6 }),
+        fetchAPI<{ data?: { data?: QuickQuiz[] } }>(`/standalone-quizzes/public?league_id=${encodeURIComponent(String(id))}&per_page=6`),
       ]);
       if (cancelled) return;
       if (quizRes.status === "fulfilled") setQuizzes(quizRes.value.data ?? []);
+      if (quickRes.status === "fulfilled") {
+        const rows = quickRes.value?.data?.data;
+        setQuickQuizzes(Array.isArray(rows) ? rows : []);
+      }
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -291,9 +300,25 @@ export default function LeagueDetailClient() {
         {/* Quizzes that count for this league */}
         <div className="mt-6 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
           <h2 className="text-xl font-bold mb-4">Quizzes in this league</h2>
-          {quizzes.length === 0 ? (
+          {quickQuizzes.length > 0 && (
+            <ul className="divide-y divide-gray-100 mb-2" data-testid="league-quick-quizzes">
+              {quickQuizzes.map((q) => (
+                <li key={`quick-${q.id}`}>
+                  <Link href="/quiz-hub" className="flex items-center gap-3 py-3 group">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-violet-50 text-violet-700">Quick quiz</span>
+                    <span className="font-semibold text-gray-900 group-hover:text-primary truncate">{q.title}</span>
+                    <span className="ml-auto text-xs text-gray-400 flex items-center gap-1 whitespace-nowrap">
+                      <Clock className="w-3.5 h-3.5" /> {q.questions_count ?? 0} questions
+                      <ChevronRight className="w-4 h-4" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {quizzes.length === 0 && quickQuizzes.length === 0 ? (
             <p className="text-gray-500 text-sm">No quizzes in this league yet.</p>
-          ) : (
+          ) : quizzes.length === 0 ? null : (
             <ul className="divide-y divide-gray-100">
               {quizzes.map((q) => (
                 <li key={q.id}>
