@@ -876,6 +876,8 @@ function OrderingList({ question, order, disabled, onMove }: { question: QuizQue
   const listRef = useRef<HTMLOListElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const [dragFrom, setDragFrom] = useState<number | null>(null);
+  // Drag events can fire before React re-renders, so the drop reads this ref.
+  const dragging = useRef<number | null>(null);
 
   const move = (from: number, to: number, keepFocus?: "up" | "down") => {
     if (disabled || to < 0 || to >= order.length || from === to) return;
@@ -906,18 +908,25 @@ function OrderingList({ question, order, disabled, onMove }: { question: QuizQue
               key={id}
               draggable={!disabled}
               onDragStart={(e) => {
-                setDragFrom(i);
+                dragging.current = i;
                 e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(id));
+                // Restyle after the browser has taken its drag image.
+                window.setTimeout(() => setDragFrom(i), 0);
               }}
               onDragOver={(e) => {
-                if (dragFrom !== null) e.preventDefault();
+                if (dragging.current !== null) e.preventDefault();
               }}
               onDrop={(e) => {
                 e.preventDefault();
-                if (dragFrom !== null) move(dragFrom, i);
+                if (dragging.current !== null) move(dragging.current, i);
+                dragging.current = null;
                 setDragFrom(null);
               }}
-              onDragEnd={() => setDragFrom(null)}
+              onDragEnd={() => {
+                dragging.current = null;
+                setDragFrom(null);
+              }}
               className={`flex items-center gap-3 rounded-xl border-2 bg-white p-3 ${dragFrom === i ? "border-violet-600 opacity-60" : "border-gray-200"}`}
             >
               {!disabled && <GripVertical size={16} className="hidden shrink-0 cursor-grab text-gray-400 sm:block" aria-hidden="true" />}
