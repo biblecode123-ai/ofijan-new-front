@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, AlertTriangle, CheckCircle2, XCircle, MinusCircle, Trophy, Clock, RotateCcw, ListChecks, History as HistoryIcon } from "lucide-react";
 import { quizEngineApi, apiClient } from "@shared/lib/apiClient";
-import type { QuizEngineMeProfile, QuizEngineResult } from "@shared/lib/apiTypes";
+import type { QuizEngineMeProfile, QuizEngineQuizLeaderboard, QuizEngineResult } from "@shared/lib/apiTypes";
+import { bonusIcon, formatDuration, ordinal } from "@shared/lib/quizLeague";
 import { passMarkLabel, resolvePassMark, resolvePassed } from "@shared/lib/passMark";
 
 /** Pass-mark fields the backend may send for an attempt (ExamAttemptResource). */
@@ -25,6 +26,8 @@ export default function AttemptResultPage() {
   const [recommendedNotes, setRecommendedNotes] = useState<any[]>([]);
   /** GET /exam-attempts/{id} `data` — carries the exam's pass mark and `passed`. */
   const [attemptInfo, setAttemptInfo] = useState<AttemptPassInfo | null>(null);
+  /** This quiz's own ranking (top 5 + my row); null when it can't be loaded. */
+  const [quizBoard, setQuizBoard] = useState<QuizEngineQuizLeaderboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +49,15 @@ export default function AttemptResultPage() {
           setResult(data);
           setRecommendedNotes((attemptRes as any).recommended_short_notes || []);
           setAttemptInfo((attemptRes as { data?: AttemptPassInfo })?.data ?? null);
+          if (data?.quiz_id) {
+            // Ranking is a nice-to-have: a failure leaves the rest of the page as is.
+            quizEngineApi
+              .quizLeaderboard(data.quiz_id, 5)
+              .then((r) => {
+                if (!cancelled) setQuizBoard(((r as { data?: unknown })?.data ?? r) as QuizEngineQuizLeaderboard);
+              })
+              .catch(() => {});
+          }
           if (meRes) {
             const meData = (meRes as { data?: QuizEngineMeProfile })?.data ?? (meRes as unknown as QuizEngineMeProfile);
             setProfile(meData);
@@ -198,6 +210,63 @@ export default function AttemptResultPage() {
           </div>
         </div>
 
+        {/* XP earned on this quiz: correct answers plus each bonus, as paid */}
+        {result.question_xp != null && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-6">
+            <div className="flex items-baseline justify-between mb-3">
+              <h3 className="font-bold text-gray-900 text-lg">XP earned</h3>
+              <span className="text-2xl font-black text-primary tabular-nums">+{result.total_xp_this_quiz ?? result.question_xp} XP</span>
+            </div>
+            {result.awards_withheld ? (
+              <p className="text-sm text-gray-500">This quiz already gave you XP earlier, so this attempt adds none.</p>
+            ) : (
+              <ul className="space-y-1.5 text-sm">
+                <li className="flex justify-between text-gray-700">
+                  <span>✔️ Correct answers ({result.correct_answers})</span>
+                  <span className="font-semibold tabular-nums">+{result.question_xp}</span>
+                </li>
+                {(result.bonuses ?? []).map((b) => (
+                  <li key={b.type} className="flex justify-between text-gray-700">
+                    <span>{bonusIcon(b.type)} {b.label}</span>
+                    <span className="font-semibold tabular-nums">+{b.xp}</span>
+                  </li>
+                ))}
+                {(result.streak_reward_xp ?? 0) > 0 && (
+                  <li className="flex justify-between text-gray-700">
+                    <span>🎯 Streak milestone</span>
+                    <span className="font-semibold tabular-nums">+{result.streak_reward_xp}</span>
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {/* This quiz's ranking */}
+        {quizBoard && quizBoard.rows.length > 0 && (
+          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-6">
+            <div className="flex items-baseline justify-between mb-3">
+              <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-500" /> Quiz ranking</h3>
+              {quizBoard.me?.rank != null && (
+                <span className="text-sm font-bold text-gray-700">
+                  You placed {ordinal(quizBoard.me.rank)} of {quizBoard.total_players}
+                </span>
+              )}
+            </div>
+            <ol className="divide-y divide-gray-100">
+              {quizBoard.rows.map((row) => (
+                <li key={row.user_id} className={`flex items-center gap-3 py-2 text-sm ${row.is_current_user ? "font-bold text-primary" : "text-gray-700"}`}>
+                  <span className="w-6 text-center font-black">{row.rank}</span>
+                  <span className="truncate">{row.name}</span>
+                  <span className="ml-auto tabular-nums">{row.correct_answers}/{row.total_questions}</span>
+                  <span className="w-16 text-right tabular-nums text-gray-400">{formatDuration(row.time_used_seconds)}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-gray-400 mt-2">Ranked by correct answers, then by less time. Only your first finished attempt counts.</p>
+          </div>
+        )}
+
         {/* Recommended Short Notes */}
         {recommendedNotes.length > 0 && (
           <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-8">
@@ -255,6 +324,9 @@ export default function AttemptResultPage() {
                   <div>
                     <div className="text-xs uppercase tracking-wide text-orange-600 font-bold mb-1">Current Streak</div>
                     <div className="font-bold text-orange-700">{profile.streak?.current_streak || 0} Days</div>
+                    {(profile.streak?.freezes_available ?? 0) > 0 && (
+                      <div className="text-xs text-sky-700 mt-0.5">🧊 {profile.streak?.freezes_available} streak freeze{profile.streak?.freezes_available === 1 ? "" : "s"} saved</div>
+                    )}
                   </div>
                   <div className="text-2xl">🔥</div>
                 </div>

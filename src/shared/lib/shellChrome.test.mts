@@ -18,3 +18,10 @@ test("missing pathname is treated as a public route", () => {
   assert.equal(shellProvidesChrome(null), true);
   assert.equal(shellProvidesChrome(undefined), true);
 });
+
+test("the league live board is full screen, the league page is not", () => {
+  assert.equal(shellProvidesChrome("/leagues/3/live"), false);
+  assert.equal(shellProvidesChrome("/leagues/3/live/"), false);
+  assert.equal(shellProvidesChrome("/leagues/3"), true);
+  assert.equal(shellProvidesChrome("/leagues"), true);
+});

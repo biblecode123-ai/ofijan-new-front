@@ -1,45 +1,147 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Play, RefreshCw, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, Crown, Flame, Play, RefreshCw, Snowflake, Trophy, X, Zap } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { formatCountdown, formatDuration, ordinal } from "@shared/lib/quizLeague";
+import {
+  answeredCount,
+  attemptSecondsLeft,
+  finishedQuizIds,
+  leaguesOf,
+  toggleSelection,
+  xpLines,
+  xpTotal,
+  type HubGamification,
+  type HubLeague,
+} from "@shared/lib/quizHub";
 
-type QuizCard = { id: number; title: string; description?: string | null; quiz_type: string; duration_seconds?: number | null; questions_count: number; xp_reward?: number };
+type QuizCard = {
+  id: number;
+  title: string;
+  description?: string | null;
+  quiz_type: string;
+  duration_seconds?: number | null;
+  questions_count: number;
+  xp_reward?: number;
+  league_id?: number | null;
+  league?: HubLeague | null;
+  ends_at?: string | null;
+};
 type QuizQuestion = { id: number; question_text: string; question_type: "single_choice" | "multiple_choice"; points: number; options: { id: number; text: string }[] };
-type QuizResult = { attempt_id: number; score: number; max_score: number; correct_count: number; total_questions: number; duration_seconds: number; gamification?: { xp_earned: number; daily_participation_current: number; consecutive_correct_current: number }; answers: { question_id: number; question_text: string; is_correct: boolean; explanation?: string | null; correct_option_ids?: number[] }[] };
+type QuizAnswer = { question_id: number; question_text: string; is_correct: boolean; explanation?: string | null; correct_option_ids?: number[]; selected_option_ids?: number[] };
+type QuizResult = {
+  attempt_id: number;
+  quiz_id?: number;
+  league_id?: number | null;
+  score: number;
+  max_score: number;
+  correct_count: number;
+  total_questions: number;
+  duration_seconds: number;
+  gamification?: HubGamification;
+  answers: QuizAnswer[];
+};
+type StreakInfo = {
+  daily_participation_current?: number;
+  daily_participation_best?: number;
+  consecutive_correct_current?: number;
+  consecutive_correct_best?: number;
+  played_today?: boolean;
+  is_at_risk?: boolean;
+  freezes_available?: number;
+  freezes_max?: number;
+  total_xp?: number;
+};
+type BoardRow = { rank: number; user_id: number; name: string; total_xp: number; is_current_user?: boolean };
+type PodiumRow = { rank: number; user_id: number; name: string; correct_answers: number; total_questions: number; time_used_seconds?: number; is_current_user?: boolean };
+type Podium = { total_players: number; rows: PodiumRow[]; me: PodiumRow | null };
+type Period = "daily" | "weekly" | "all_time";
+
+const PERIODS: { key: Period; label: string }[] = [
+  { key: "daily", label: "Today" },
+  { key: "weekly", label: "This week" },
+  { key: "all_time", label: "All time" },
+];
+
+type HistoryRow = { id: number; quiz_id?: number | string; status?: string; started_at?: string | null; total_questions?: number; quiz?: { title?: string } | null };
+type SavedAnswer = { question_id: number | string; selected_option_ids?: number[] };
+type AttemptResponse = {
+  attempt?: { id: number; started_at?: string | null };
+  quiz?: { duration_seconds?: number | null };
+  questions?: QuizQuestion[];
+  saved_answers?: SavedAnswer[];
+};
+type Envelope<T> = { data?: T | { data?: T } } | null | undefined;
+
+/** Rows from `{ data: [...] }` or a paginated `{ data: { data: [...] } }`. */
+function rowsOf<T>(response: Envelope<T[]>): T[] {
+  const outer = response?.data;
+  const rows = Array.isArray(outer) ? outer : (outer as { data?: T[] } | undefined)?.data;
+  return Array.isArray(rows) ? rows : [];
+}
+
+function restoreAnswers(saved: SavedAnswer[] | undefined): Record<number, number[]> {
+  const restored: Record<number, number[]> = {};
+  (saved ?? []).forEach((answer) => {
+    restored[Number(answer.question_id)] = answer.selected_option_ids ?? [];
+  });
+  return restored;
+}
 
 export default function QuizHubPage() {
   const router = useRouter();
   const { user, isLoggedIn, isLoading: authLoading } = useAuth();
   const [quizzes, setQuizzes] = useState<QuizCard[]>([]);
-  const [streak, setStreak] = useState<any>(null);
-  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [finished, setFinished] = useState<Set<number>>(new Set());
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
+  const [period, setPeriod] = useState<Period>("weekly");
+  const [board, setBoard] = useState<BoardRow[]>([]);
+  const [leagueFilter, setLeagueFilter] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [activeQuiz, setActiveQuiz] = useState<QuizCard | null>(null);
   const [attemptId, setAttemptId] = useState<number | null>(null);
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState<Record<number, number[]>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
+  const [podium, setPodium] = useState<Podium | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const submittedRef = useRef(false);
+
+  const loadBoard = useCallback(async (which: Period) => {
+    try {
+      const response = await fetchAPI<{ data?: BoardRow[] }>(`/standalone-quizzes/leaderboard?period=${which}`);
+      setBoard(Array.isArray(response?.data) ? response.data.slice(0, 10) : []);
+    } catch {
+      setBoard([]);
+    }
+  }, []);
 
   const loadQuizzes = useCallback(async () => {
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     try {
-      const [response, streakResponse, leaderboardResponse]: any[] = await Promise.all([
-        fetchAPI("/standalone-quizzes"),
-        fetchAPI("/standalone-quizzes/my/streak").catch(() => null),
-        fetchAPI("/standalone-quizzes/leaderboard").catch(() => null),
+      const [response, streakResponse, historyResponse] = await Promise.all([
+        fetchAPI<Envelope<QuizCard[]>>("/standalone-quizzes"),
+        fetchAPI<{ data?: StreakInfo }>("/standalone-quizzes/my/streak").catch(() => null),
+        fetchAPI<Envelope<HistoryRow[]>>("/standalone-quizzes/history").catch(() => null),
       ]);
-      const rows = response?.data?.data ?? response?.data ?? [];
-      setQuizzes(Array.isArray(rows) ? rows : []);
+      setQuizzes(rowsOf(response));
       setStreak(streakResponse?.data ?? null);
-      setLeaderboard(Array.isArray(leaderboardResponse?.data) ? leaderboardResponse.data.slice(0, 5) : []);
+      setFinished(finishedQuizIds(rowsOf(historyResponse)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Quizzes could not be loaded.");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -48,63 +150,77 @@ export default function QuizHubPage() {
   }, [authLoading, isLoggedIn, router, loadQuizzes]);
 
   useEffect(() => {
+    if (isLoggedIn) void loadBoard(period);
+  }, [isLoggedIn, period, loadBoard]);
+
+  // Pick up an attempt left in progress (page reload or another device).
+  useEffect(() => {
     if (!isLoggedIn || loading || activeQuiz || result) return;
     let cancelled = false;
     const resumeInProgress = async () => {
       try {
-        const historyResponse: any = await fetchAPI("/standalone-quizzes/history");
-        const rows = historyResponse?.data?.data ?? historyResponse?.data ?? [];
-        const current = Array.isArray(rows) ? rows.find((item: any) => item.status === "in_progress") : null;
-        if (!current) return;
-        const response: any = await fetchAPI(`/standalone-quizzes/attempts/${current.id}`);
+        const historyResponse = await fetchAPI<Envelope<HistoryRow[]>>("/standalone-quizzes/history");
+        const inProgress = rowsOf(historyResponse).find((item) => item.status === "in_progress");
+        if (!inProgress) return;
+        const response = await fetchAPI<AttemptResponse>(`/standalone-quizzes/attempts/${inProgress.id}`);
         if (cancelled || !response?.questions) return;
-        const quiz = quizzes.find((item) => item.id === Number(current.quiz_id)) ?? {
-          id: Number(current.quiz_id),
-          title: current.quiz?.title ?? "Continue your Quiz",
+        const quiz: QuizCard = quizzes.find((item) => item.id === Number(inProgress.quiz_id)) ?? {
+          id: Number(inProgress.quiz_id),
+          title: inProgress.quiz?.title ?? "Continue your quiz",
           quiz_type: "practice",
-          questions_count: Number(current.total_questions ?? response.questions.length),
+          questions_count: Number(inProgress.total_questions ?? response.questions.length),
+          duration_seconds: response?.quiz?.duration_seconds ?? null,
         };
-        const restored: Record<number, number[]> = {};
-        (response?.saved_answers ?? []).forEach((answer: any) => { restored[Number(answer.question_id)] = answer.selected_option_ids ?? []; });
+        const restored = restoreAnswers(response.saved_answers);
+        submittedRef.current = false;
         setActiveQuiz(quiz);
-        setAttemptId(Number(current.id));
+        setAttemptId(Number(inProgress.id));
+        setStartedAt(inProgress.started_at ?? response?.attempt?.started_at ?? null);
         setQuestions(response.questions);
         setSelected(restored);
+        setCurrent(0);
       } catch {
-        // Keep the Quiz Hub available if history cannot be reached.
+        // Keep the Quiz Hub usable if history cannot be reached.
       }
     };
     void resumeInProgress();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [isLoggedIn, loading, activeQuiz, result, quizzes]);
+
+  const secondsLeft = activeQuiz && !result ? attemptSecondsLeft(startedAt, activeQuiz.duration_seconds, now) : null;
+
+  useEffect(() => {
+    if (!activeQuiz?.duration_seconds || result) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [activeQuiz, result]);
 
   const startQuiz = async (quiz: QuizCard) => {
     setError("");
     try {
-      const response: any = await fetchAPI(`/standalone-quizzes/${quiz.id}/start`, { method: "POST" });
-      setActiveQuiz(quiz);
+      const response = await fetchAPI<AttemptResponse>(`/standalone-quizzes/${quiz.id}/start`, { method: "POST" });
+      const restored = restoreAnswers(response?.saved_answers);
+      submittedRef.current = false;
+      setActiveQuiz({ ...quiz, duration_seconds: response?.quiz?.duration_seconds ?? quiz.duration_seconds });
       setAttemptId(response?.attempt?.id ?? null);
+      setStartedAt(response?.attempt?.started_at ?? new Date().toISOString());
       setQuestions(response?.questions ?? []);
-      const restored: Record<number, number[]> = {};
-      (response?.saved_answers ?? []).forEach((answer: any) => { restored[Number(answer.question_id)] = answer.selected_option_ids ?? []; });
       setSelected(restored);
+      setCurrent(0);
+      setNow(Date.now());
       setResult(null);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not start this Quiz."); }
+      setPodium(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start this quiz.");
+    }
   };
 
-  const toggleOption = (question: QuizQuestion, optionId: number) => {
-    setSelected((previous) => {
-      const current = previous[question.id] ?? [];
-      const next = question.question_type === "single_choice"
-        ? (current.includes(optionId) ? [] : [optionId])
-        : (current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId]);
-      return { ...previous, [question.id]: next };
-    });
+  const pick = (question: QuizQuestion, optionId: number) => {
+    const next = toggleSelection(question.question_type, selected[question.id] ?? [], optionId);
+    setSelected((previous) => ({ ...previous, [question.id]: next }));
     if (attemptId) {
-      const current = selected[question.id] ?? [];
-      const next = question.question_type === "single_choice"
-        ? (current.includes(optionId) ? [] : [optionId])
-        : (current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId]);
       void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
         method: "POST",
         body: JSON.stringify({ question_id: question.id, selected_option_ids: next }),
@@ -112,79 +228,530 @@ export default function QuizHubPage() {
     }
   };
 
-  const submitQuiz = async () => {
-    if (!attemptId || submitting) return;
-    setSubmitting(true); setError("");
+  const submitQuiz = useCallback(async () => {
+    if (!attemptId || submittedRef.current) return;
+    submittedRef.current = true;
+    setSubmitting(true);
+    setError("");
     try {
       const answers = questions.map((question) => ({
         question_id: question.id,
         selected_option_ids: selected[question.id] ?? [],
       }));
-      const response: any = await fetchAPI(`/standalone-quizzes/attempts/${attemptId}/submit`, {
-        method: "POST", body: JSON.stringify({ answers }),
+      const response = await fetchAPI<{ result?: QuizResult }>(`/standalone-quizzes/attempts/${attemptId}/submit`, {
+        method: "POST",
+        body: JSON.stringify({ answers }),
       });
-      setResult(response?.result ?? null);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your answers."); }
-    finally { setSubmitting(false); }
+      const done: QuizResult | null = response?.result ?? null;
+      setResult(done);
+      const quizId = done?.quiz_id ?? activeQuiz?.id;
+      if (quizId) {
+        fetchAPI<{ data?: Podium }>(`/standalone-quizzes/${quizId}/leaderboard?limit=10`)
+          .then((r) => setPodium(r?.data ?? null))
+          .catch(() => setPodium(null));
+      }
+      void loadBoard(period);
+    } catch (e) {
+      submittedRef.current = false;
+      setError(e instanceof Error ? e.message : "Could not submit your answers.");
+    } finally {
+      setSubmitting(false);
+    }
+  }, [attemptId, questions, selected, activeQuiz, loadBoard, period]);
+
+  // Time's up: hand in what the student has.
+  useEffect(() => {
+    if (secondsLeft === 0 && attemptId && !result && !submittedRef.current) void submitQuiz();
+  }, [secondsLeft, attemptId, result, submitQuiz]);
+
+  const backToHub = () => {
+    setActiveQuiz(null);
+    setAttemptId(null);
+    setQuestions([]);
+    setResult(null);
+    setPodium(null);
+    void loadQuizzes();
   };
 
-  if (authLoading || (!isLoggedIn && !user)) return <main className="mx-auto max-w-5xl p-6">Loading your Quiz space…</main>;
+  const leagues = useMemo(() => leaguesOf(quizzes), [quizzes]);
+  const shown = leagueFilter ? quizzes.filter((q) => q.league?.id === leagueFilter) : quizzes;
+
+  if (authLoading || (!isLoggedIn && !user)) return <main className="mx-auto max-w-5xl p-6">Loading your quiz space…</main>;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-      <header className="rounded-2xl bg-gradient-to-br from-violet-900 to-violet-600 p-6 text-white sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-wider text-violet-200">OFIJAN · QUIZ HUB</p>
-        <h1 className="mt-2 text-3xl font-bold">Practice. Learn. Improve.</h1>
-        <p className="mt-2 max-w-xl text-sm text-violet-100">A new independent Quiz experience, separate from the regular Exam system.</p>
-      </header>
-
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-
-      {streak && <section className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">Daily participation streak</p><p className="mt-1 text-2xl font-bold text-violet-700">{streak.daily_participation_current ?? 0} days</p><p className="text-xs text-gray-500">Best: {streak.daily_participation_best ?? 0} days</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">Consecutive correct answers</p><p className="mt-1 text-2xl font-bold text-violet-700">{streak.consecutive_correct_current ?? 0}</p><p className="text-xs text-gray-500">Best: {streak.consecutive_correct_best ?? 0}</p></div>
-        <div className="rounded-xl border bg-white p-4"><p className="text-xs text-gray-500">Quiz XP leaderboard</p>{leaderboard.length ? leaderboard.map((entry) => <p key={entry.user_id} className="mt-1 flex justify-between gap-2 text-sm"><span>{entry.rank}. {entry.name}</span><strong>{entry.total_xp} XP</strong></p>) : <p className="mt-2 text-sm text-gray-500">No XP earned yet.</p>}</div>
-      </section>}
-\n      {!activeQuiz && !result && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Available quizzes</h2><button onClick={() => void loadQuizzes()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><RefreshCw size={15}/> Refresh</button></div>
-          {loading ? <p className="text-sm text-gray-500">Loading quizzes…</p> : quizzes.length === 0 ? <p className="rounded-xl border p-6 text-sm text-gray-500">No published standalone quizzes are available right now.</p> : <div className="grid gap-4 sm:grid-cols-2">
-            {quizzes.map((quiz) => <article key={quiz.id} className="rounded-xl border bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold capitalize text-violet-700">{quiz.quiz_type}</span><span className="text-xs text-gray-500">{quiz.questions_count} questions</span></div>
-              <h3 className="mt-3 text-lg font-bold">{quiz.title}</h3>
-              {quiz.description && <p className="mt-2 line-clamp-3 text-sm text-gray-600">{quiz.description}</p>}
-              <div className="mt-4 flex items-center justify-between"><span className="text-xs text-gray-500">{quiz.xp_reward ? `Earn ${quiz.xp_reward} XP` : "Practice at your own pace"}</span><button onClick={() => void startQuiz(quiz)} className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"><Play size={15}/> Start Quiz</button></div>
-            </article>)}
-          </div>}
-        </section>
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      {error && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
       )}
 
-      {activeQuiz && !result && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-violet-700">Standalone Quiz</p><h2 className="text-2xl font-bold">{activeQuiz.title}</h2></div><span className="rounded-full bg-violet-50 px-3 py-2 text-xs font-medium text-violet-700">Self-paced practice</span></div>
-          {questions.map((question, index) => <article key={question.id} className="rounded-xl border bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Question {index + 1} · {question.points} point(s)</p>
-            <h3 className="mt-2 whitespace-pre-wrap text-lg font-semibold">{question.question_text}</h3>
-            <div className="mt-4 grid gap-2">
-              {question.options.map((option, optionIndex) => {
-                const checked = (selected[question.id] ?? []).includes(option.id);
-                return <button key={option.id} type="button" aria-pressed={checked} onClick={() => toggleOption(question, option.id)} className={`flex items-center gap-3 rounded-lg border p-3 text-left text-sm transition ${checked ? "border-violet-600 bg-violet-50" : "hover:border-violet-300"}`}>
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold">{String.fromCharCode(65 + optionIndex)}</span><span>{option.text}</span>
-                </button>;
-              })}
+      {!activeQuiz && !result && (
+        <>
+          <header className="rounded-2xl bg-gradient-to-br from-violet-950 via-violet-800 to-fuchsia-700 p-6 text-white sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-wider text-violet-200">Ofijan · Quiz Hub</p>
+            <h1 className="mt-2 text-3xl font-bold">Play quizzes, earn XP, climb your league</h1>
+            <p className="mt-2 max-w-xl text-sm text-violet-100">
+              Every correct answer earns XP. Finish fast and get answers right in a row for bonuses. Quizzes in a league count toward
+              that league&apos;s board.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <StatPill icon={<Zap size={18} />} label="Total XP" value={`${streak?.total_xp ?? 0}`} />
+              <StatPill
+                icon={<Flame size={18} className={streak?.played_today ? "text-orange-300" : "text-violet-200"} />}
+                label={streak?.is_at_risk ? "Streak at risk: play today" : streak?.played_today ? "Streak, played today" : "Day streak"}
+                value={`${streak?.daily_participation_current ?? 0} ${(streak?.daily_participation_current ?? 0) === 1 ? "day" : "days"}`}
+              />
+              <StatPill
+                icon={<Snowflake size={18} />}
+                label="Streak freezes"
+                value={streak?.freezes_max ? `${streak?.freezes_available ?? 0} of ${streak.freezes_max}` : `${streak?.freezes_available ?? 0}`}
+              />
             </div>
-          </article>)}
-          <div className="flex justify-end"><button disabled={submitting || questions.length === 0} onClick={() => void submitQuiz()} className="rounded-lg bg-violet-700 px-6 py-3 font-semibold text-white disabled:opacity-50">{submitting ? "Submitting…" : "Submit answers"}</button></div>
-        </section>
+          </header>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            <section className="space-y-4 lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-bold">Quizzes</h2>
+                <button onClick={() => void loadQuizzes()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+                  <RefreshCw size={15} /> Refresh
+                </button>
+              </div>
+              {leagues.length > 0 && (
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by league">
+                  <FilterChip active={leagueFilter === null} onClick={() => setLeagueFilter(null)}>
+                    All
+                  </FilterChip>
+                  {leagues.map((l) => (
+                    <FilterChip key={l.id} active={leagueFilter === l.id} onClick={() => setLeagueFilter(l.id)}>
+                      {l.name}
+                    </FilterChip>
+                  ))}
+                </div>
+              )}
+              {loading ? (
+                <p className="text-sm text-gray-500">Loading quizzes…</p>
+              ) : shown.length === 0 ? (
+                <p className="rounded-xl border p-6 text-sm text-gray-500">No quizzes are open right now. Check back soon.</p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {shown.map((quiz) => {
+                    const done = finished.has(quiz.id);
+                    return (
+                      <article key={quiz.id} className="flex flex-col rounded-xl border bg-white p-5 shadow-sm" data-testid={`hub-quiz-${quiz.id}`}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {quiz.league ? (
+                            <Link
+                              href={`/leagues/${quiz.league.id}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700"
+                            >
+                              <Crown size={12} /> {quiz.league.name}
+                            </Link>
+                          ) : (
+                            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">Practice</span>
+                          )}
+                          {done && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              <Check size={12} /> Done
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-3 text-lg font-bold">{quiz.title}</h3>
+                        {quiz.description && <p className="mt-1 line-clamp-2 text-sm text-gray-600">{quiz.description}</p>}
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                          <span>{quiz.questions_count} questions</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={12} />
+                            {quiz.duration_seconds ? formatDuration(quiz.duration_seconds) : "No time limit"}
+                          </span>
+                          {quiz.xp_reward ? <span>+{quiz.xp_reward} XP for finishing</span> : null}
+                        </div>
+                        <div className="mt-4 flex items-center justify-between gap-2 pt-1">
+                          <span className="text-xs text-gray-500">{done ? "Replays keep your streak but earn no XP." : "XP for every correct answer"}</span>
+                          <button
+                            onClick={() => void startQuiz(quiz)}
+                            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"
+                          >
+                            <Play size={15} /> {done ? "Play again" : "Start"}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            <aside className="space-y-3">
+              <BoardCard rows={board} period={period} onPeriod={setPeriod} />
+              {streak && (
+                <div className="rounded-xl border bg-white p-4 text-sm">
+                  <p className="font-semibold">Your records</p>
+                  <p className="mt-2 flex justify-between text-gray-600">
+                    <span>Best day streak</span>
+                    <strong>{streak.daily_participation_best ?? 0}</strong>
+                  </p>
+                  <p className="mt-1 flex justify-between text-gray-600">
+                    <span>Correct in a row now</span>
+                    <strong>{streak.consecutive_correct_current ?? 0}</strong>
+                  </p>
+                  <p className="mt-1 flex justify-between text-gray-600">
+                    <span>Best run of correct answers</span>
+                    <strong>{streak.consecutive_correct_best ?? 0}</strong>
+                  </p>
+                </div>
+              )}
+            </aside>
+          </div>
+        </>
       )}
 
-      {result && (
-        <section className="space-y-5">
-          <div className="rounded-2xl border bg-white p-6 text-center shadow-sm"><Trophy className="mx-auto text-amber-500" size={36}/><h2 className="mt-2 text-2xl font-bold">Quiz completed</h2><p className="mt-3 text-4xl font-extrabold text-violet-700">{result.score} / {result.max_score}</p><p className="mt-2 text-sm text-gray-600">{result.correct_count} correct out of {result.total_questions} questions · {result.duration_seconds}s</p>{result.gamification && <p className="mt-2 text-sm font-semibold text-violet-700">+{result.gamification.xp_earned} XP · {result.gamification.daily_participation_current}-day participation streak · {result.gamification.consecutive_correct_current} consecutive correct</p>}</div>
-          {result.answers.map((answer) => <article key={answer.question_id} className="rounded-xl border p-4"><h3 className="font-semibold">{answer.question_text}</h3><p className={`mt-2 text-sm font-medium ${answer.is_correct ? "text-emerald-700" : "text-red-700"}`}>{answer.is_correct ? "Correct" : "Review this question"}</p>{answer.explanation && <p className="mt-2 text-sm text-gray-600">{answer.explanation}</p>}</article>)}
-          <button onClick={() => { setActiveQuiz(null); setAttemptId(null); setQuestions([]); setResult(null); void loadQuizzes(); }} className="rounded-lg bg-violet-700 px-5 py-3 font-semibold text-white">Back to Quiz Hub</button>
-        </section>
+      {activeQuiz && !result && questions.length > 0 && (
+        <PlayView
+          quiz={activeQuiz}
+          questions={questions}
+          current={current}
+          setCurrent={setCurrent}
+          selected={selected}
+          onPick={pick}
+          secondsLeft={secondsLeft}
+          submitting={submitting}
+          onSubmit={() => void submitQuiz()}
+        />
       )}
+
+      {result && <ResultView result={result} quiz={activeQuiz} podium={podium} onBack={backToHub} />}
     </main>
+  );
+}
+
+function StatPill({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-white/10 p-4 backdrop-blur">
+      <div className="flex items-center gap-2 text-xs text-violet-100">
+        {icon}
+        {label}
+      </div>
+      <div className="mt-1 text-2xl font-extrabold">{value}</div>
+    </div>
+  );
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1.5 text-sm font-medium ${active ? "border-violet-700 bg-violet-700 text-white" : "bg-white hover:border-violet-300"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function BoardCard({ rows, period, onPeriod }: { rows: BoardRow[]; period: Period; onPeriod: (p: Period) => void }) {
+  return (
+    <div className="rounded-xl border bg-white p-4">
+      <div className="flex items-center gap-2 font-semibold">
+        <Trophy size={16} className="text-amber-500" /> XP leaderboard
+      </div>
+      <div className="mt-3 flex gap-1 rounded-lg bg-gray-100 p-1 text-xs">
+        {PERIODS.map((p) => (
+          <button
+            key={p.key}
+            onClick={() => onPeriod(p.key)}
+            className={`flex-1 rounded-md px-2 py-1 font-medium ${period === p.key ? "bg-white shadow-sm" : "text-gray-600"}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-sm text-gray-500">No XP earned in this period yet. Play a quiz to take first place.</p>
+      ) : (
+        <ol className="mt-3 space-y-1">
+          {rows.map((row) => (
+            <li
+              key={row.user_id}
+              className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm ${row.is_current_user ? "bg-violet-50 font-semibold text-violet-800" : ""}`}
+            >
+              <span className="flex items-center gap-2">
+                <span className="w-6 text-center text-xs font-bold text-gray-500">{row.rank <= 3 ? ["🥇", "🥈", "🥉"][row.rank - 1] : row.rank}</span>
+                {row.is_current_user ? "You" : row.name}
+              </span>
+              <strong>{row.total_xp} XP</strong>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function PlayView({
+  quiz,
+  questions,
+  current,
+  setCurrent,
+  selected,
+  onPick,
+  secondsLeft,
+  submitting,
+  onSubmit,
+}: {
+  quiz: QuizCard;
+  questions: QuizQuestion[];
+  current: number;
+  setCurrent: (n: number) => void;
+  selected: Record<number, number[]>;
+  onPick: (q: QuizQuestion, optionId: number) => void;
+  secondsLeft: number | null;
+  submitting: boolean;
+  onSubmit: () => void;
+}) {
+  const question = questions[Math.min(current, questions.length - 1)];
+  const answered = answeredCount(questions.map((q) => q.id), selected);
+  const last = current >= questions.length - 1;
+  const lowTime = secondsLeft !== null && secondsLeft <= 30;
+
+  return (
+    <section className="mx-auto max-w-3xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm text-violet-700">{quiz.league ? quiz.league.name : "Practice quiz"}</p>
+          <h2 className="text-2xl font-bold">{quiz.title}</h2>
+        </div>
+        {secondsLeft !== null && (
+          <span
+            data-testid="quiz-timer"
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold tabular-nums ${lowTime ? "bg-red-100 text-red-700" : "bg-violet-50 text-violet-700"}`}
+          >
+            <Clock size={16} /> {formatCountdown(secondsLeft)}
+          </span>
+        )}
+      </div>
+
+      <div>
+        <div className="flex justify-between text-xs text-gray-500">
+          <span>
+            Question {current + 1} of {questions.length}
+          </span>
+          <span>{answered} answered</span>
+        </div>
+        <div className="mt-1 h-2 overflow-hidden rounded-full bg-gray-100">
+          <div className="h-full bg-violet-600 transition-all" style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
+        </div>
+      </div>
+
+      <article className="rounded-2xl border bg-white p-6 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+          {question.points} {question.points === 1 ? "point" : "points"}
+          {question.question_type === "multiple_choice" ? " · pick every correct answer" : ""}
+        </p>
+        <h3 className="mt-2 whitespace-pre-wrap text-xl font-semibold">{question.question_text}</h3>
+        <div className="mt-5 grid gap-3">
+          {question.options.map((option, optionIndex) => {
+            const checked = (selected[question.id] ?? []).includes(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={checked}
+                onClick={() => onPick(question, option.id)}
+                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left text-base transition ${checked ? "border-violet-600 bg-violet-50" : "border-gray-200 hover:border-violet-300"}`}
+              >
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${checked ? "bg-violet-600 text-white" : "border"}`}
+                >
+                  {String.fromCharCode(65 + optionIndex)}
+                </span>
+                <span>{option.text}</span>
+              </button>
+            );
+          })}
+        </div>
+      </article>
+
+      <div className="flex flex-wrap gap-2" aria-label="Jump to a question">
+        {questions.map((q, i) => {
+          const isAnswered = (selected[q.id] ?? []).length > 0;
+          return (
+            <button
+              key={q.id}
+              onClick={() => setCurrent(i)}
+              aria-label={`Question ${i + 1}${isAnswered ? ", answered" : ""}`}
+              className={`h-9 w-9 rounded-lg text-sm font-semibold ${i === current ? "ring-2 ring-violet-600" : ""} ${isAnswered ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-700"}`}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <button
+          onClick={() => setCurrent(Math.max(0, current - 1))}
+          disabled={current === 0}
+          className="inline-flex items-center gap-2 rounded-lg border px-4 py-3 font-semibold disabled:opacity-40"
+        >
+          <ArrowLeft size={16} /> Back
+        </button>
+        {last ? (
+          <button
+            disabled={submitting}
+            onClick={onSubmit}
+            data-testid="submit-quiz"
+            className="rounded-lg bg-violet-700 px-6 py-3 font-semibold text-white disabled:opacity-50"
+          >
+            {submitting ? "Submitting…" : answered < questions.length ? `Submit (${questions.length - answered} unanswered)` : "Submit answers"}
+          </button>
+        ) : (
+          <button
+            onClick={() => setCurrent(current + 1)}
+            className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-6 py-3 font-semibold text-white"
+          >
+            Next <ArrowRight size={16} />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz: QuizCard | null; podium: Podium | null; onBack: () => void }) {
+  const g = result.gamification;
+  const lines = xpLines(g);
+  const total = xpTotal(g);
+  const pct = result.max_score > 0 ? Math.round((result.score / result.max_score) * 100) : 0;
+  const leagueId = g?.league?.id ?? result.league_id ?? quiz?.league?.id ?? null;
+  const leagueName = g?.league?.name ?? quiz?.league?.name ?? null;
+  const streakDays = g?.streak?.current_streak ?? g?.daily_participation_current ?? 0;
+
+  return (
+    <section className="mx-auto max-w-3xl space-y-5" data-testid="quiz-result">
+      <div className="rounded-2xl bg-gradient-to-br from-violet-950 via-violet-800 to-fuchsia-700 p-6 text-center text-white shadow-sm">
+        <Trophy className="mx-auto text-amber-300" size={40} />
+        <h2 className="mt-2 text-2xl font-bold">{pct === 100 ? "Perfect score!" : pct >= 70 ? "Great work!" : "Quiz finished"}</h2>
+        <p className="mt-2 text-5xl font-extrabold">{pct}%</p>
+        <p className="mt-2 text-sm text-violet-100">
+          {result.correct_count} of {result.total_questions} correct · {formatDuration(result.duration_seconds)}
+        </p>
+        <div className="mt-5 grid grid-cols-3 gap-2 text-left">
+          <div className="rounded-xl bg-white/10 p-3">
+            <p className="text-xs text-violet-200">XP won</p>
+            <p className="text-2xl font-extrabold">+{total}</p>
+          </div>
+          <div className="rounded-xl bg-white/10 p-3">
+            <p className="text-xs text-violet-200">Day streak</p>
+            <p className="text-2xl font-extrabold">
+              {streakDays} <Flame size={18} className="inline text-orange-300" />
+            </p>
+          </div>
+          <div className="rounded-xl bg-white/10 p-3">
+            <p className="text-xs text-violet-200">Quiz rank</p>
+            <p className="text-2xl font-extrabold">{g?.quiz_rank ? ordinal(g.quiz_rank) : "–"}</p>
+          </div>
+        </div>
+      </div>
+
+      {g?.awards_withheld && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          You already earned XP on this quiz, so this replay earns none. It still counts for your day streak.
+        </div>
+      )}
+
+      {lines.length > 0 && (
+        <div className="rounded-xl border bg-white p-5">
+          <p className="font-semibold">Where your XP came from</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {lines.map((line) => (
+              <li key={line.key} className="flex justify-between gap-3">
+                <span className="text-gray-700">{line.label}</span>
+                <strong className="text-violet-700">+{line.xp} XP</strong>
+              </li>
+            ))}
+            <li className="flex justify-between gap-3 border-t pt-2">
+              <span className="font-semibold">Total</span>
+              <strong>+{total} XP</strong>
+            </li>
+          </ul>
+          {(g?.streak_freeze_awarded ?? 0) > 0 && (
+            <p className="mt-3 inline-flex items-center gap-1 text-sm text-sky-700">
+              <Snowflake size={14} /> You won {g?.streak_freeze_awarded} streak {g?.streak_freeze_awarded === 1 ? "freeze" : "freezes"}.
+            </p>
+          )}
+          {(g?.streak?.freezes_used_now ?? 0) > 0 && (
+            <p className="mt-2 text-sm text-sky-700">A streak freeze covered the day you missed, so your streak carried on.</p>
+          )}
+        </div>
+      )}
+
+      {leagueId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-5">
+          <div>
+            <p className="inline-flex items-center gap-1 font-semibold">
+              <Crown size={16} className="text-violet-600" /> {leagueName}
+            </p>
+            <p className="mt-1 text-sm text-gray-600">
+              {g?.league_member
+                ? `+${g?.league_points ?? 0} league points${g?.league_rank ? `. You're ${ordinal(g.league_rank)} this week.` : "."}`
+                : "Join this league to have your XP count on its leaderboard."}
+            </p>
+          </div>
+          <Link href={`/leagues/${leagueId}`} className="rounded-lg border px-4 py-2 text-sm font-semibold">
+            {g?.league_member ? "See league board" : "Open league"}
+          </Link>
+        </div>
+      )}
+
+      {podium && podium.rows.length > 0 && (
+        <div className="rounded-xl border bg-white p-5">
+          <p className="font-semibold">Top players on this quiz</p>
+          <p className="text-xs text-gray-500">{podium.total_players} played. Ranked by correct answers, then time.</p>
+          <ol className="mt-3 space-y-1">
+            {podium.rows.slice(0, 5).map((row) => (
+              <li
+                key={row.user_id}
+                className={`flex justify-between gap-2 rounded-md px-2 py-1.5 text-sm ${row.is_current_user ? "bg-violet-50 font-semibold text-violet-800" : ""}`}
+              >
+                <span>
+                  {row.rank <= 3 ? ["🥇", "🥈", "🥉"][row.rank - 1] : `${row.rank}.`} {row.is_current_user ? "You" : row.name}
+                </span>
+                <span className="text-gray-600">
+                  {row.correct_answers}/{row.total_questions} · {formatDuration(row.time_used_seconds)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <p className="font-semibold">Review your answers</p>
+        {result.answers.map((answer, i) => (
+          <article key={answer.question_id} className="rounded-xl border bg-white p-4">
+            <div className="flex items-start gap-3">
+              <span
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${answer.is_correct ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
+              >
+                {answer.is_correct ? <Check size={14} /> : <X size={14} />}
+              </span>
+              <div>
+                <h3 className="font-semibold">
+                  {i + 1}. {answer.question_text}
+                </h3>
+                {answer.explanation && <p className="mt-1 text-sm text-gray-600">{answer.explanation}</p>}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <button onClick={onBack} className="rounded-lg bg-violet-700 px-5 py-3 font-semibold text-white">
+        Back to Quiz Hub
+      </button>
+    </section>
   );
 }

@@ -11,14 +11,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!league) {
     return buildPageMetadata({
       title: "League Leaderboard",
-      description: "See the XP and fastest-correct-answer leaderboards for this Ofijan quiz league, and join to compete.",
+      description: "See this Ofijan quiz league's weekly, monthly and all-time leaderboards, its quizzes, and join to compete.",
       path: `/leagues/${id}`,
     });
   }
   const entry = league.minXp != null ? ` Entry: ${league.minXp.toLocaleString("en-US")} XP.` : "";
   return buildPageMetadata({
     title: `${league.name} League Leaderboard`,
-    description: `XP and fastest-correct-answer leaderboards for the ${league.name} league on Ofijan quizzes.${entry} Join to compete.`,
+    description: `Weekly, monthly and all-time XP leaderboards for the ${league.name} league on Ofijan quizzes.${entry} Join to compete.`,
     path: `/leagues/${id}`,
   });
 }

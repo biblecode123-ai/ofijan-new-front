@@ -2899,7 +2899,7 @@ export const quizEngineApi = {
    * payload shape and derives the availability countdown from
    * active_until − server_time (never the device clock).
    */
-  list: async (params?: { page?: number; per_page?: number; status?: string }) => {
+  list: async (params?: { page?: number; per_page?: number; status?: string; league_id?: number | string }) => {
     const query = new URLSearchParams(
       Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])
     ).toString();
@@ -3008,6 +3008,19 @@ export const quizEngineApi = {
   /** Student leaves a league (backend: LeagueController::leave, membership kept inactive). */
   leaveLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/leave`, { method: 'POST' }),
   leaderboard: (params?: { league_id?: number | string; period?: string; page?: number; per_page?: number }) => {
+    // One league's own board (GET /leagues/{id}/leaderboard): rows carry
+    // previous_rank / movement; `me` is the signed-in student's row.
+    if (params?.league_id != null && params.league_id !== '' && Number(params.league_id) > 0) {
+      const { league_id, ...rest } = params;
+      const q = new URLSearchParams(Object.entries(rest).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
+      return fetchAPI(`/leagues/${league_id}/leaderboard${q ? `?${q}` : ''}`).then((res: any) => {
+        const data = res?.data ?? res;
+        if (data?.me && data.me.rank_delta === undefined) {
+          data.me = { ...data.me, rank_delta: data.me.movement ?? null };
+        }
+        return { data };
+      });
+    }
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
     return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`).then((res: any) => {
       // Backend returns { data: [{ rank, user_id, total_xp, awards, name }] } —
@@ -3048,6 +3061,15 @@ export const quizEngineApi = {
     const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
     return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
   },
+  /**
+   * Live league board for streaming (GET /leagues/{id}/live). Public, short
+   * names only; poll every `refresh_seconds`.
+   */
+  leagueLive: (leagueId: number | string, period: string = 'weekly') =>
+    fetchAPI(`/leagues/${leagueId}/live?period=${encodeURIComponent(period)}`),
+  /** One quiz's own ranking (GET /quizzes/{id}/leaderboard). Public. */
+  quizLeaderboard: (quizId: number | string, limit = 50) =>
+    fetchAPI(`/quizzes/${quizId}/leaderboard?limit=${limit}`),
   /** One-call gamification aggregate for the /quizzes page header (backend myProfile). */
   me: () => fetchAPI('/quizzes/my/profile'),
   xpHistory: (limit = 30) => fetchAPI(`/quizzes/my/xp-history?limit=${limit}`),
