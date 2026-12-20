@@ -391,3 +391,27 @@ export function quizTimeLabel(seconds: number | null | undefined): string | null
   const rest = s % 60;
   return rest ? `${m} min ${rest} s` : `${m} min`;
 }
+
+/** What the Quiz Hub knows about a student's day streak. */
+export interface HubStreakState {
+  daily_participation_current?: number | null;
+  played_today?: boolean | null;
+}
+
+/**
+ * The Quiz Hub's opening line: where the student's day streak stands today,
+ * worded from the streak itself and nothing else.
+ */
+export function streakHeadline(streak: HubStreakState | null | undefined): string {
+  if (!streak) return "Play quizzes, earn XP and climb your league.";
+  const days = Math.max(0, Math.floor(Number(streak.daily_participation_current) || 0));
+  if (streak.played_today) {
+    return days > 1 ? `You've kept your streak going for ${days} days.` : "Your streak starts today.";
+  }
+  return days > 0 ? `Play a quiz today to keep your ${days}-day streak.` : "Play a quiz today to start a streak.";
+}
+
+/** The first quiz in the list that the student hasn't finished yet, or null. */
+export function nextQuizOf<T extends { id: number }>(quizzes: T[], finished: Set<number>): T | null {
+  return quizzes.find((quiz) => !finished.has(quiz.id)) ?? null;
+}

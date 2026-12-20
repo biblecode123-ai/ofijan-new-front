@@ -12,6 +12,7 @@ import {
   leaguesOf,
   moveItem,
   moveItemTo,
+  nextQuizOf,
   normalizeMatch,
   orderFor,
   pairsFor,
@@ -24,6 +25,7 @@ import {
   reviewOrder,
   reviewPairs,
   setPair,
+  streakHeadline,
   toggleSelection,
   videoEmbedSrc,
   xpLines,
@@ -290,4 +292,19 @@ test("quizTimeLabel formats a quiz time limit", () => {
   assert.equal(quizTimeLabel(45), "45 s");
   assert.equal(quizTimeLabel(0), null);
   assert.equal(quizTimeLabel(null), null);
+});
+
+test("the Quiz Hub's opening line follows the day streak", () => {
+  assert.equal(streakHeadline(null), "Play quizzes, earn XP and climb your league.");
+  assert.equal(streakHeadline({ daily_participation_current: 0, played_today: false }), "Play a quiz today to start a streak.");
+  assert.equal(streakHeadline({ daily_participation_current: 3, played_today: false }), "Play a quiz today to keep your 3-day streak.");
+  assert.equal(streakHeadline({ daily_participation_current: 1, played_today: true }), "Your streak starts today.");
+  assert.equal(streakHeadline({ daily_participation_current: 5, played_today: true }), "You've kept your streak going for 5 days.");
+});
+
+test("the next quiz is the first one not finished yet", () => {
+  const quizzes = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  assert.deepEqual(nextQuizOf(quizzes, new Set([1])), { id: 2 });
+  assert.equal(nextQuizOf(quizzes, new Set([1, 2, 3])), null);
+  assert.equal(nextQuizOf([], new Set()), null);
 });
