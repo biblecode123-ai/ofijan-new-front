@@ -3,7 +3,21 @@
  * they run under `node --test`.
  */
 
-export type QuestionType = "single_choice" | "multiple_choice" | "true_false" | "fill_blank";
+export type QuestionType = "single_choice" | "multiple_choice" | "true_false" | "fill_blank" | "ordering" | "matching";
+
+/** One left item matched to a right-hand choice (matching questions). */
+export interface MatchPair { option_id: number; match: string }
+
+/** Matching answers per question: left option id to the chosen right-hand text. */
+export type PairMap = Record<number, Record<number, string>>;
+
+/** The parts of a question the answer helpers need. */
+export interface AnswerableQuestion {
+  id: number;
+  question_type: QuestionType;
+  options?: Array<{ id: number }>;
+  matches?: string[];
+}
 
 /** The answer set after a student taps an option. */
 export function toggleSelection(type: QuestionType, current: number[], optionId: number): number[] {
@@ -67,37 +81,224 @@ export function attemptSecondsLeft(startedAtIso: string | null | undefined, dura
   return Math.max(0, Math.ceil((started + durationSeconds * 1000 - nowMs) / 1000));
 }
 
-/** How many questions have an answer picked or typed. */
+/** How many questions have an answer picked or typed (choice and fill in the blank only). */
 export function answeredCount(questionIds: number[], selected: Record<number, number[]>, typed: Record<number, string> = {}): number {
   return questionIds.filter((id) => (selected[id] ?? []).length > 0 || (typed[id] ?? "").trim() !== "").length;
 }
 
-/** What the API wants for one question: picked options, or the typed answer for fill in the blank. */
-export function answerPayload(
-  question: { id: number; question_type: QuestionType },
-  selected: Record<number, number[]>,
-  typed: Record<number, string>
-): { question_id: number; selected_option_ids: number[]; answer_text?: string | null } {
-  if (question.question_type === "fill_blank") {
-    const text = (typed[question.id] ?? "").trim();
-    return { question_id: question.id, selected_option_ids: [], answer_text: text || null };
-  }
-  return { question_id: question.id, selected_option_ids: selected[question.id] ?? [] };
+/**
+ * The student's order for an ordering question: the saved or arranged order
+ * when it holds exactly this question's options, else the order they arrived in.
+ */
+export function orderFor(question: AnswerableQuestion, selected: Record<number, number[]>): number[] {
+  const ids = (question.options ?? []).map((o) => o.id);
+  const saved = selected[question.id] ?? [];
+  const same = saved.length === ids.length && new Set(saved).size === ids.length && saved.every((id) => ids.includes(id));
+  return same ? [...saved] : ids;
 }
 
-/** Answers the server kept for an attempt in progress, split into picks and typed text. */
-export function restoreSaved(saved: Array<{ question_id: number | string; selected_option_ids?: number[] | null; answer_text?: string | null }> | undefined): {
+/** A copy of the order with the item at `from` moved to `to` (clamped to the list). */
+export function moveItemTo(order: number[], from: number, to: number): number[] {
+  if (from < 0 || from >= order.length) return [...order];
+  const target = Math.max(0, Math.min(order.length - 1, to));
+  const next = [...order];
+  const [item] = next.splice(from, 1);
+  next.splice(target, 0, item);
+  return next;
+}
+
+/** A copy of the order with the item at `index` moved one place up (-1) or down (+1). */
+export function moveItem(order: number[], index: number, delta: -1 | 1): number[] {
+  return moveItemTo(order, index, index + delta);
+}
+
+/** The matching answers with one left item set (or cleared, for an empty match). */
+export function setPair(pairs: PairMap, questionId: number, optionId: number, match: string): PairMap {
+  const forQuestion = { ...(pairs[questionId] ?? {}) };
+  if (match === "") delete forQuestion[optionId];
+  else forQuestion[optionId] = match;
+  return { ...pairs, [questionId]: forQuestion };
+}
+
+/** The pairs the student made for a matching question, in left-item order. */
+export function pairsFor(question: AnswerableQuestion, pairs: PairMap): MatchPair[] {
+  const chosen = pairs[question.id] ?? {};
+  const allowed = question.matches ? new Set(question.matches) : null;
+  return (question.options ?? [])
+    .filter((o) => typeof chosen[o.id] === "string" && chosen[o.id] !== "" && (!allowed || allowed.has(chosen[o.id])))
+    .map((o) => ({ option_id: o.id, match: chosen[o.id] }));
+}
+
+/**
+ * Has the student answered this question? An ordering question always holds a
+ * full order (the one it arrived in until moved), so it counts as answered.
+ * A matching question needs a match for every left item.
+ */
+export function isAnswered(question: AnswerableQuestion, selected: Record<number, number[]>, typed: Record<number, string> = {}, pairs: PairMap = {}): boolean {
+  switch (question.question_type) {
+    case "fill_blank":
+      return (typed[question.id] ?? "").trim() !== "";
+    case "ordering":
+      return (question.options ?? []).length > 0;
+    case "matching": {
+      const options = question.options ?? [];
+      return options.length > 0 && pairsFor(question, pairs).length === options.length;
+    }
+    default:
+      return (selected[question.id] ?? []).length > 0;
+  }
+}
+
+/** How many of these questions are answered. */
+export function answeredQuestionCount(questions: AnswerableQuestion[], selected: Record<number, number[]>, typed: Record<number, string> = {}, pairs: PairMap = {}): number {
+  return questions.filter((q) => isAnswered(q, selected, typed, pairs)).length;
+}
+
+export interface AnswerBody {
+  question_id: number;
+  selected_option_ids?: number[];
+  answer_text?: string | null;
+  pairs?: MatchPair[];
+}
+
+/** What the API wants for one question, for both saving one answer and submitting. */
+export function answerPayload(question: AnswerableQuestion, selected: Record<number, number[]>, typed: Record<number, string>, pairs: PairMap = {}): AnswerBody {
+  switch (question.question_type) {
+    case "fill_blank": {
+      const text = (typed[question.id] ?? "").trim();
+      return { question_id: question.id, selected_option_ids: [], answer_text: text || null };
+    }
+    case "ordering":
+      return { question_id: question.id, selected_option_ids: orderFor(question, selected) };
+    case "matching":
+      return { question_id: question.id, pairs: pairsFor(question, pairs) };
+    default:
+      return { question_id: question.id, selected_option_ids: selected[question.id] ?? [] };
+  }
+}
+
+type SavedRow = {
+  question_id: number | string;
+  selected_option_ids?: number[] | null;
+  answer_text?: string | null;
+  answer_pairs?: Array<{ option_id?: number | string; match?: string | null }> | null;
+};
+
+/** Answers the server kept for an attempt in progress: picks (or the saved order), typed text and matching pairs. */
+export function restoreSaved(saved: SavedRow[] | undefined): {
   selected: Record<number, number[]>;
   typed: Record<number, string>;
+  pairs: PairMap;
 } {
   const selected: Record<number, number[]> = {};
   const typed: Record<number, string> = {};
+  const pairs: PairMap = {};
   (saved ?? []).forEach((answer) => {
     const id = Number(answer.question_id);
-    selected[id] = answer.selected_option_ids ?? [];
+    selected[id] = (answer.selected_option_ids ?? []).map(Number);
     if (answer.answer_text) typed[id] = answer.answer_text;
+    if (Array.isArray(answer.answer_pairs) && answer.answer_pairs.length > 0) {
+      const map: Record<number, string> = {};
+      for (const pair of answer.answer_pairs) {
+        const optionId = Number(pair?.option_id);
+        if (Number.isFinite(optionId) && typeof pair?.match === "string" && pair.match !== "") map[optionId] = pair.match;
+      }
+      pairs[id] = map;
+    }
   });
-  return { selected, typed };
+  return { selected, typed, pairs };
+}
+
+/** Seconds left on a question's own time limit; null when it has none. */
+export function questionSecondsLeft(limitSeconds: number | null | undefined, usedMs: number, enteredAtMs: number | null, nowMs: number): number | null {
+  if (!limitSeconds || limitSeconds <= 0) return null;
+  const running = enteredAtMs === null ? 0 : Math.max(0, nowMs - enteredAtMs);
+  return Math.max(0, Math.ceil((limitSeconds * 1000 - usedMs - running) / 1000));
+}
+
+/** "0:45" style countdown for a question timer. */
+export function formatQuestionTimer(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds)) return "";
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+export type Difficulty = "easy" | "medium" | "hard";
+
+/** "Easy", "Medium" or "Hard"; null for anything else. */
+export function difficultyLabel(value: string | null | undefined): string | null {
+  const v = (value ?? "").toLowerCase();
+  return v === "easy" ? "Easy" : v === "medium" ? "Medium" : v === "hard" ? "Hard" : null;
+}
+
+export interface QuizVideo { provider?: string | null; id?: string | null; url?: string | null }
+
+/**
+ * The iframe address for a question video, built only from the provider and a
+ * checked id (never from the stored url). Null when either is not valid.
+ */
+export function videoEmbedSrc(video: QuizVideo | null | undefined): string | null {
+  const id = typeof video?.id === "string" ? video.id.trim() : "";
+  if (video?.provider === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`;
+  if (video?.provider === "vimeo" && /^\d{5,12}$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+  return null;
+}
+
+const QUIZ_AUDIO_PATH = /(?:^|\/storage\/)(standalone-quizzes\/[A-Za-z0-9_-]+\.(?:mp3|ogg|wav|m4a|webm))$/i;
+
+/**
+ * Where to load question audio from. Stored quiz audio always loads from the
+ * configured backend (the API can send an http URL behind a proxy); any other
+ * value must be an http(s) URL or a site path.
+ */
+export function quizAudioUrl(src: string | null | undefined, backendOrigin: string): string | null {
+  const value = (src ?? "").trim();
+  if (!value) return null;
+  const stored = value.match(QUIZ_AUDIO_PATH);
+  if (stored) return `${backendOrigin.replace(/\/+$/, "")}/storage/${stored[1]}`;
+  if (/^https?:\/\//i.test(value)) return value;
+  // A site path only: "//host" and "/\\host" would load from another host.
+  return /^\/(?![/\\])/.test(value) ? value : null;
+}
+
+/** Matching text as the server compares it: case, extra spaces and a trailing full stop ignored. */
+export function normalizeMatch(text: string | null | undefined): string {
+  return (text ?? "").replace(/\s+/g, " ").trim().toLowerCase().replace(/[. ]+$/, "");
+}
+
+export interface OrderReviewRow<T> { option: T; position: number; inPlace: boolean | null }
+
+/**
+ * The student's order next to the right one. `options` arrive in the student's
+ * order; `correctOrder` (option ids) is sent only when the quiz shows answers.
+ */
+export function reviewOrder<T extends { id: number }>(options: T[], correctOrder: number[] | null | undefined): { yours: OrderReviewRow<T>[]; correct: T[] | null } {
+  const byId = new Map(options.map((o) => [o.id, o]));
+  const correct = Array.isArray(correctOrder) && correctOrder.length > 0 ? correctOrder.map((id) => byId.get(Number(id))).filter((o): o is T => !!o) : null;
+  return {
+    yours: options.map((option, i) => ({ option, position: i + 1, inPlace: correct ? correct[i]?.id === option.id : null })),
+    correct,
+  };
+}
+
+export interface PairReviewRow<T> { option: T; given: string | null; correct: string | null; isRight: boolean | null }
+
+/** Each left item with the match the student chose and, when shown, the right one. */
+export function reviewPairs<T extends { id: number }>(
+  options: T[],
+  answerPairs: Array<{ option_id: number | string; match?: string | null }> | null | undefined,
+  correctPairs: Array<{ option_id: number | string; match?: string | null }> | null | undefined
+): PairReviewRow<T>[] {
+  const given = new Map((answerPairs ?? []).map((p) => [Number(p.option_id), p.match ?? null]));
+  const showCorrect = Array.isArray(correctPairs);
+  const right = new Map((correctPairs ?? []).map((p) => [Number(p.option_id), p.match ?? null]));
+  return options.map((option) => {
+    const mine = given.get(option.id) || null;
+    const expected = right.get(option.id) || null;
+    let isRight: boolean | null = null;
+    if (showCorrect) isRight = expected === null ? null : mine !== null && normalizeMatch(mine) === normalizeMatch(expected);
+    return { option, given: mine, correct: expected, isRight };
+  });
 }
 
 export interface HubLeague { id: number; name: string }
