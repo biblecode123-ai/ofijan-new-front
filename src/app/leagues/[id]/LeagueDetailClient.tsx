@@ -14,7 +14,6 @@ import type {
   QuizEngineLeaderboardResponse,
   QuizEngineLeaderboardRow,
   QuizEngineLeaguesResponse,
-  QuizEngineQuiz,
 } from "@shared/lib/apiTypes";
 
 const PERIODS: { id: QuizEngineLeaderboardPeriod; label: string }[] = [
@@ -80,7 +79,6 @@ export default function LeagueDetailClient() {
   const [memberships, setMemberships] = useState<number[]>([]);
   const [period, setPeriod] = useState<QuizEngineLeaderboardPeriod>("weekly");
   const [board, setBoard] = useState<QuizEngineLeaderboardResponse | null>(null);
-  const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>([]);
   const [quickQuizzes, setQuickQuizzes] = useState<QuickQuiz[]>([]);
   const [loading, setLoading] = useState(true);
   const [boardLoading, setBoardLoading] = useState(false);
@@ -99,13 +97,11 @@ export default function LeagueDetailClient() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [, quizRes, quickRes] = await Promise.allSettled([
+      const [, quickRes] = await Promise.allSettled([
         loadLeagues(),
-        quizEngineApi.list({ league_id: id, per_page: 6 }),
         fetchAPI<{ data?: { data?: QuickQuiz[] } }>(`/standalone-quizzes/public?league_id=${encodeURIComponent(String(id))}&per_page=6`),
       ]);
       if (cancelled) return;
-      if (quizRes.status === "fulfilled") setQuizzes(quizRes.value.data ?? []);
       if (quickRes.status === "fulfilled") {
         const rows = quickRes.value?.data?.data;
         setQuickQuizzes(Array.isArray(rows) ? rows : []);
@@ -305,7 +301,7 @@ export default function LeagueDetailClient() {
               {quickQuizzes.map((q) => (
                 <li key={`quick-${q.id}`}>
                   <Link href="/quiz-hub" className="flex items-center gap-3 py-3 group">
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-violet-50 text-violet-700">Quick quiz</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-violet-50 text-violet-700">Quiz</span>
                     <span className="font-semibold text-gray-900 group-hover:text-primary truncate">{q.title}</span>
                     <span className="ml-auto text-xs text-gray-400 flex items-center gap-1 whitespace-nowrap">
                       <Clock className="w-3.5 h-3.5" /> {q.questions_count ?? 0} questions
@@ -316,29 +312,8 @@ export default function LeagueDetailClient() {
               ))}
             </ul>
           )}
-          {quizzes.length === 0 && quickQuizzes.length === 0 ? (
+          {quickQuizzes.length === 0 && (
             <p className="text-gray-500 text-sm">No quizzes in this league yet.</p>
-          ) : quizzes.length === 0 ? null : (
-            <ul className="divide-y divide-gray-100">
-              {quizzes.map((q) => (
-                <li key={q.id}>
-                  <Link href={`/quizzes/${q.id}`} className="flex items-center gap-3 py-3 group">
-                    <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                        q.availability === "active" ? "bg-emerald-50 text-emerald-700" : q.availability === "upcoming" ? "bg-sky-50 text-sky-700" : "bg-gray-100 text-gray-500"
-                      }`}
-                    >
-                      {q.availability === "active" ? "Live" : q.availability === "upcoming" ? "Soon" : "Ended"}
-                    </span>
-                    <span className="font-semibold text-gray-900 group-hover:text-primary truncate">{q.title}</span>
-                    <span className="ml-auto text-xs text-gray-400 flex items-center gap-1 whitespace-nowrap">
-                      <Clock className="w-3.5 h-3.5" /> {q.total_questions} questions
-                      <ChevronRight className="w-4 h-4" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
           )}
         </div>
       </div>

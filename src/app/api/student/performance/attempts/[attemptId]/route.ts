@@ -57,23 +57,10 @@ export async function GET(
         const json = await realAttemptRes.json();
         rawAttempt = json.data || json;
       } else if (realAttemptRes.status === 404) {
-        // Try quiz engine endpoint for quiz attempts
-        const quizRes = await fetch(`${BACKEND_URL}/api/quizzes/attempts/${attemptId}/result`, {
-          headers: {
-            Authorization: authHeader,
-            Accept: 'application/json',
-          },
-          cache: 'no-store',
-        });
-        if (quizRes.ok) {
-          const json = await quizRes.json();
-          rawAttempt = json.data || json;
-        } else if (quizRes.status === 404) {
-          return NextResponse.json(
-            { success: false, message: 'Attempt not found.' },
-            { status: 404 }
-          );
-        }
+        return NextResponse.json(
+          { success: false, message: 'Attempt not found.' },
+          { status: 404 }
+        );
       }
     }
 

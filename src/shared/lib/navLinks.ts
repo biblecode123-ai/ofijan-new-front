@@ -27,7 +27,7 @@ export const PREMIUM_PRIMARY_LINKS: NavLink[] = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
   { label: 'GAT', path: '/exams/gat', icon: 'gat' },
-  { label: 'Quizzes', path: '/quizzes', icon: 'quizzes' },
+  { label: 'Quizzes', path: '/quiz-hub', icon: 'quizzes' },
 ];
 
 /** Personal study tools shown as independent top-level links for Premium students. */
@@ -45,7 +45,7 @@ export const PUBLIC_PRIMARY_LINKS: NavLink[] = [
   { label: 'Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
   { label: 'GAT', path: '/exams/gat', icon: 'gat' },
   { label: 'Universities', path: '/student/universities', icon: 'universities' },
-  { label: 'Quizzes', path: '/quizzes', icon: 'quizzes' },
+  { label: 'Quizzes', path: '/quiz-hub', icon: 'quizzes' },
 ];
 
 /**

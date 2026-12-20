@@ -8,7 +8,6 @@ const PRIVATE_PATHS = [
   "/student/",
   "/admin/",
   "/auth/",
-  "/attempts/",
   "/practice/",
   "/onboarding/",
   "/verify-email",

@@ -9,7 +9,6 @@ import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatDepartmentName } from "@shared/lib/departmentName";
-import HomeQuizSection from "./HomeQuizSection";
 
 const PAGE_SIZE = 8;
 
@@ -114,12 +113,6 @@ export default function HomeDepartmentsGrid({
   ).filter(isAllowedCategoryTab);
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
-  // The Quiz tab never filters departments — the quiz category holds quiz
-  // exams, not departments. It renders the dedicated quiz section instead:
-  // category-scoped quiz exams, each opened directly in gaming mode (the
-  // only mode the backend allows for quizzes).
-  const quizTab = tabs.find((t) => String(t.name).toLowerCase() === 'quiz');
-  const isQuizTab = quizTab != null && activeCategoryId === quizTab.id;
 
   // Filter by the selected exam category tab, then by search query.
   const filtered = useMemo(() => {
@@ -172,13 +165,6 @@ export default function HomeDepartmentsGrid({
   }, [totalPages, safePage]);
 
   if (ranked.length === 0) return null;
-
-  // QUIZ TAB: the quiz category is exam-scoped, not department-scoped. Render
-  // the dedicated quiz section (quiz exams, gaming-mode entry) instead of the
-  // department grid.
-  if (isQuizTab) {
-    return <HomeQuizSection />;
-  }
 
   const renderDepartmentRows = () => {
   return (

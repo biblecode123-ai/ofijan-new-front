@@ -15,7 +15,7 @@ This document covers `ofijan-new-front`.
 ```
 src/
 ├── app/                          # Next.js App Router
-│   ├── page.tsx, exams/, ...     # Public routes (home, exams, quizzes, short-notes)
+│   ├── page.tsx, exams/, ...     # Public routes (home, exams, quiz-hub, leagues, live, play, short-notes)
 │   ├── student/                  # Student routes — gated by StudentProtectedLayout
 │   │   ├── layout.tsx            # Auth gate; PUBLIC_SEGMENTS allowlist
 │   │   ├── exam/                 # page.tsx mounts the StudentDashboard (exam hub)
@@ -47,7 +47,6 @@ src/
 │   │   ├── runtimeListStore.ts   # Shared-list store factory (see below)
 │   │   └── examCategories.ts     # Category metadata + visibility policy
 │   ├── hooks/
-│   │   ├── useQuizEngine.ts      # Quiz lifecycle state machine
 │   │   ├── useAIExplanation.ts   # AI explanation fetching
 │   │   ├── useExamCategories.ts / useDepartments.ts / useUniversities.ts
 │   │   └── usePaymentUploadGate.ts / useOptimizedApi.ts / ...
@@ -73,7 +72,7 @@ Backend (Laravel)
     ↓ REST API  (Bearer token on every request)
 apiClient.ts  (single fetch wrapper: fetchAPI → domain APIs)
     ↓
-examCategories/departments/universities stores   |   component state   |   useQuizEngine
+examCategories/departments/universities stores   |   component state   
     ↓ shared-list fan-out                        |   page-scoped       |   quiz pages
 UI components
     ↓ user actions
@@ -122,7 +121,7 @@ All backend communication goes through this file. Domain exports include:
 | `examAPI` / `attemptAPI` | Exam listing, attempts lifecycle |
 | `studentAPI` | Student dashboard, performance overview (`getPerformanceOverview(category?)` supports `?category=` scoping) |
 | `paymentAPI` / `paymentApi` / `adminPaymentApi` | Plans, payment initiation, proof submission, admin approval |
-| `quizEngineApi` / `dailyQuizAPI` | Quiz lifecycle |
+| `quizEngineApi` / `liveShowApi` | Leagues, XP, streaks; live quiz show |
 | `studyPlanAPI` / `blueprintAPI` | Study plans CRUD, blueprint data |
 | `studyMaterialAPI` / `shortNoteAPI` | Study materials, protected short notes |
 | `leaderboardAPI` / `searchAPI` / `aiAPI` | Leaderboards, search, AI explanations |
