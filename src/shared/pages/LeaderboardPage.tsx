@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Flame, Minus } from "lucide-react";
 import { quizEngineApi } from "../lib/apiClient";
+import BoardPager from "../components/BoardPager";
 import type { QuizEngineLeaguesResponse, QuizEngineMeProfile } from "../lib/apiTypes";
 import {
   PERIOD_LABEL,
@@ -14,6 +15,7 @@ import {
   ladder,
   medalFor,
   meIsListed,
+  pageOfRank,
   type StandingRow,
   type Standings,
   type StandingsPeriod,
@@ -26,6 +28,7 @@ interface LeaderboardPageProps {
 type Scope = "overall" | number;
 
 const PERIODS: StandingsPeriod[] = ["daily", "weekly", "monthly", "all_time"];
+const PAGE_SIZE = 20;
 
 const MEDAL_EDGE: Record<"gold" | "silver" | "bronze", string> = {
   gold: "bg-[#F0B429]",
@@ -45,7 +48,11 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
   const [scope, setScope] = useState<Scope>("overall");
   const [period, setPeriod] = useState<StandingsPeriod>("weekly");
+  const [page, setPage] = useState(1);
+  /** The table: the page being looked at. */
   const [standings, setStandings] = useState<Standings | null>(null);
+  /** The standing panel: the page that holds the student's own row. */
+  const [panel, setPanel] = useState<Standings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const runRef = useRef(0);
@@ -61,22 +68,46 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
       .catch(() => setProfile(null));
   }, []);
 
+  const fetchBoard = useCallback(
+    async (p: number): Promise<Standings> =>
+      scope === "overall"
+        ? fromOverall(await quizEngineApi.overallBoard(period, PAGE_SIZE, p))
+        : fromLeague(
+            ((await quizEngineApi.leaderboard({ league_id: scope, period, page: p, per_page: PAGE_SIZE })) as { data?: unknown })?.data,
+          ),
+    [scope, period],
+  );
+
   const load = useCallback(async () => {
     const run = ++runRef.current;
     setLoading(true);
     setError(null);
     try {
-      const next =
-        scope === "overall"
-          ? fromOverall(await quizEngineApi.overallBoard(period))
-          : fromLeague(((await quizEngineApi.leaderboard({ league_id: scope, period, per_page: 50 })) as { data?: unknown })?.data);
-      if (run === runRef.current) setStandings(next);
+      const next = await fetchBoard(page);
+      if (run !== runRef.current) return;
+      setStandings(next);
+      // Page 1 (a new board or period) also decides the standing panel: if
+      // the student's row is further down, load the page that holds it so
+      // "who to pass next" uses the right neighbours.
+      if (page === 1) {
+        const mine = next.me && !meIsListed(next) ? await fetchBoard(pageOfRank(next.me.rank, PAGE_SIZE)) : next;
+        if (run === runRef.current) setPanel(mine);
+      }
     } catch (e) {
       if (run === runRef.current) setError(e instanceof Error ? e.message : "The standings didn't load.");
     } finally {
       if (run === runRef.current) setLoading(false);
     }
-  }, [scope, period]);
+  }, [fetchBoard, page]);
+
+  const pickScope = (s: Scope) => {
+    setScope(s);
+    setPage(1);
+  };
+  const pickPeriod = (p: StandingsPeriod) => {
+    setPeriod(p);
+    setPage(1);
+  };
 
   useEffect(() => {
     void load();
@@ -105,16 +136,16 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
               XP from every quiz you finish. Today, week and month boards start fresh each period; all-time never does.
             </p>
           </div>
-          <PeriodSwitch value={period} onChange={setPeriod} />
+          <PeriodSwitch value={period} onChange={pickPeriod} />
         </header>
 
         <nav aria-label="Board" className="mt-6 -mx-4 px-4 overflow-x-auto">
           <div className="flex w-max gap-2 pb-1">
-            <ScopeChip active={scope === "overall"} onClick={() => setScope("overall")}>
+            <ScopeChip active={scope === "overall"} onClick={() => pickScope("overall")}>
               Overall
             </ScopeChip>
             {scopes.map((s) => (
-              <ScopeChip key={s.id} active={scope === s.id} onClick={() => setScope(s.id)} joined={s.joined}>
+              <ScopeChip key={s.id} active={scope === s.id} onClick={() => pickScope(s.id)} joined={s.joined}>
                 {s.icon && <span aria-hidden>{s.icon}</span>}
                 {s.name}
               </ScopeChip>
@@ -123,8 +154,8 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
         </nav>
 
         <StandingPanel
-          standings={standings}
-          loading={loading && !standings}
+          standings={panel}
+          loading={loading && !panel}
           period={period}
           scopeName={scopeName}
           profile={profile}
@@ -153,10 +184,13 @@ export default function LeaderboardPage({ useStudentLayout = false }: Leaderboar
                 Try again
               </button>
             </div>
-          ) : loading ? (
+          ) : loading && !standings ? (
             <TableSkeleton />
           ) : standings && standings.rows.length > 0 ? (
-            <StandingsTable standings={standings} showMovement={scope !== "overall"} />
+            <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
+              <StandingsTable standings={standings} showMovement={scope !== "overall"} />
+              <BoardPager page={standings.page} lastPage={standings.lastPage} onPage={setPage} busy={loading} />
+            </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center">
               <p className="font-display text-lg font-bold text-ink">No one has XP here yet.</p>
@@ -304,6 +338,8 @@ function StandingPanel({
                 <>
                   <span className="text-gold tabular-nums">{fmt(l.gapToPass!)} XP</span> to pass {l.above.name}
                 </>
+              ) : me.rank > 1 ? (
+                `${fmt(me.rank - 1)} ${me.rank - 1 === 1 ? "student is" : "students are"} ahead of you.`
               ) : (
                 "Nobody above you. Keep the lead."
               )}

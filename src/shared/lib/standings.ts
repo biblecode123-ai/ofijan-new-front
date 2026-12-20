@@ -30,6 +30,9 @@ export interface Standings {
   me: StandingMe | null;
   /** Students with XP on this board for the period. */
   players: number;
+  /** Page shown (1-based) and how many pages the board has. */
+  page: number;
+  lastPage: number;
 }
 
 const num = (v: unknown, fallback = 0): number => {
@@ -41,7 +44,12 @@ const movementOf = (v: unknown): number | null => (v == null || v === "" || !Num
 
 /** GET /quizzes/leaderboard/xp → Standings. */
 export function fromOverall(res: unknown): Standings {
-  const body = (res ?? {}) as { data?: unknown; me?: Record<string, unknown> | null; players?: unknown };
+  const body = (res ?? {}) as {
+    data?: unknown;
+    me?: Record<string, unknown> | null;
+    players?: unknown;
+    meta?: { current_page?: unknown; last_page?: unknown };
+  };
   const raw = Array.isArray(body.data) ? (body.data as Record<string, unknown>[]) : [];
   const rows: StandingRow[] = raw.map((r) => ({
     rank: num(r.rank),
@@ -55,13 +63,19 @@ export function fromOverall(res: unknown): Standings {
   const m = body.me;
   const me = m && num(m.rank) > 0 ? { rank: num(m.rank), xp: num(m.total_xp), quizzes: num(m.quizzes), movement: null } : null;
 
-  return { rows, me, players: num(body.players, rows.length) };
+  return {
+    rows,
+    me,
+    players: num(body.players, rows.length),
+    page: Math.max(1, num(body.meta?.current_page, 1)),
+    lastPage: Math.max(1, num(body.meta?.last_page, 1)),
+  };
 }
 
 /** GET /leagues/{id}/leaderboard (unwrapped `data`) → Standings. */
 export function fromLeague(data: unknown): Standings {
   const d = (data ?? {}) as {
-    leaderboard?: { data?: Record<string, unknown>[]; total?: unknown };
+    leaderboard?: { data?: Record<string, unknown>[]; total?: unknown; current_page?: unknown; total_pages?: unknown };
     me?: Record<string, unknown> | null;
   };
   const raw = Array.isArray(d.leaderboard?.data) ? d.leaderboard!.data! : [];
@@ -80,7 +94,18 @@ export function fromLeague(data: unknown): Standings {
       ? { rank: num(m.rank), xp: num(m.total_xp), quizzes: num(m.quizzes_completed), movement: movementOf(m.movement ?? m.rank_delta) }
       : null;
 
-  return { rows, me, players: num(d.leaderboard?.total, rows.length) };
+  return {
+    rows,
+    me,
+    players: num(d.leaderboard?.total, rows.length),
+    page: Math.max(1, num(d.leaderboard?.current_page, 1)),
+    lastPage: Math.max(1, num(d.leaderboard?.total_pages, 1)),
+  };
+}
+
+/** The page of a board that holds a given rank. */
+export function pageOfRank(rank: number, perPage: number): number {
+  return rank > 0 && perPage > 0 ? Math.ceil(rank / perPage) : 1;
 }
 
 export interface Ladder {

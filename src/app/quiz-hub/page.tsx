@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Clock, Crown, Flame, GripVertical, Lightbulb, Play, RefreshCw, Snowflake, Timer, Trophy, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Clock, Crown, Flame, GripVertical, Lightbulb, Play, RefreshCw, Snowflake, Timer, Trophy, X, Zap } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
+import BoardPager from "@shared/components/BoardPager";
 import { BACKEND_URL } from "@shared/lib/config";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatCountdown, formatDuration, ordinal } from "@shared/lib/quizLeague";
@@ -18,6 +19,7 @@ import {
   attemptSecondsLeft,
   difficultyLabel,
   finishedQuizIds,
+  hubLeagues,
   formatQuestionTimer,
   isAnswered,
   leaguesOf,
@@ -38,6 +40,7 @@ import {
   xpLines,
   xpTotal,
   type AnswerBody,
+  type HubLeagueItem,
   type HubGamification,
   type HubLeague,
   type MatchPair,
@@ -120,6 +123,8 @@ type PodiumRow = { rank: number; user_id: number; name: string; correct_answers:
 type Podium = { total_players: number; rows: PodiumRow[]; me: PodiumRow | null };
 type Period = "daily" | "weekly" | "all_time";
 
+const BOARD_PAGE_SIZE = 10;
+
 const PERIODS: { key: Period; label: string }[] = [
   { key: "daily", label: "Today" },
   { key: "weekly", label: "This week" },
@@ -152,6 +157,10 @@ export default function QuizHubPage() {
   const [streak, setStreak] = useState<StreakInfo | null>(null);
   const [period, setPeriod] = useState<Period>("weekly");
   const [board, setBoard] = useState<BoardRow[]>([]);
+  const [boardPage, setBoardPage] = useState(1);
+  const [boardLastPage, setBoardLastPage] = useState(1);
+  const [boardBusy, setBoardBusy] = useState(false);
+  const [leagueList, setLeagueList] = useState<HubLeagueItem[] | null>(null);
   const [leagueFilter, setLeagueFilter] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -175,12 +184,26 @@ export default function QuizHubPage() {
   const [now, setNow] = useState(() => Date.now());
   const submittedRef = useRef(false);
 
-  const loadBoard = useCallback(async (which: Period) => {
+  const loadBoard = useCallback(async (which: Period, page: number) => {
+    setBoardBusy(true);
     try {
-      const response = await fetchAPI<{ data?: BoardRow[] }>(`/standalone-quizzes/leaderboard?period=${which}`);
-      setBoard(Array.isArray(response?.data) ? response.data.slice(0, 10) : []);
+      const response = await fetchAPI<{ data?: BoardRow[]; meta?: { current_page?: number; last_page?: number } }>(
+        `/standalone-quizzes/leaderboard?period=${which}&page=${page}&per_page=${BOARD_PAGE_SIZE}`,
+      );
+      // An older backend ignores paging and sends up to 50 rows: page them here.
+      const rows = Array.isArray(response?.data) ? response.data : [];
+      if (response?.meta) {
+        setBoard(rows);
+        setBoardLastPage(Math.max(1, Number(response.meta.last_page) || 1));
+      } else {
+        setBoard(rows.slice((page - 1) * BOARD_PAGE_SIZE, page * BOARD_PAGE_SIZE));
+        setBoardLastPage(Math.max(1, Math.ceil(rows.length / BOARD_PAGE_SIZE)));
+      }
     } catch {
       setBoard([]);
+      setBoardLastPage(1);
+    } finally {
+      setBoardBusy(false);
     }
   }, []);
 
@@ -209,8 +232,20 @@ export default function QuizHubPage() {
   }, [authLoading, isLoggedIn, router, loadQuizzes]);
 
   useEffect(() => {
-    if (isLoggedIn) void loadBoard(period);
-  }, [isLoggedIn, period, loadBoard]);
+    if (isLoggedIn) void loadBoard(period, boardPage);
+  }, [isLoggedIn, period, boardPage, loadBoard]);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    fetchAPI("/leagues")
+      .then((res) => setLeagueList(hubLeagues(res)))
+      .catch(() => setLeagueList([]));
+  }, [isLoggedIn]);
+
+  const changePeriod = (p: Period) => {
+    setPeriod(p);
+    setBoardPage(1);
+  };
 
   // Pick up an attempt left in progress (page reload or another device).
   useEffect(() => {
@@ -381,14 +416,14 @@ export default function QuizHubPage() {
           .then((r) => setPodium(r?.data ?? null))
           .catch(() => setPodium(null));
       }
-      void loadBoard(period);
+      void loadBoard(period, boardPage);
     } catch (e) {
       submittedRef.current = false;
       setError(e instanceof Error ? e.message : "Could not submit your answers.");
     } finally {
       setSubmitting(false);
     }
-  }, [attemptId, questions, selected, typed, pairs, activeQuiz, loadBoard, period]);
+  }, [attemptId, questions, selected, typed, pairs, activeQuiz, loadBoard, period, boardPage]);
 
   // Time's up: hand in what the student has.
   useEffect(() => {
@@ -572,7 +607,16 @@ export default function QuizHubPage() {
           </section>
 
           <aside className="space-y-10">
-            <BoardCard rows={board} period={period} onPeriod={setPeriod} />
+            <LeaguesList leagues={leagueList} />
+            <BoardCard
+              rows={board}
+              period={period}
+              onPeriod={changePeriod}
+              page={boardPage}
+              lastPage={boardLastPage}
+              busy={boardBusy}
+              onPage={setBoardPage}
+            />
             {streak && <RecordsList streak={streak} />}
           </aside>
         </div>
@@ -682,7 +726,73 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
   );
 }
 
-function BoardCard({ rows, period, onPeriod }: { rows: BoardRow[]; period: Period; onPeriod: (p: Period) => void }) {
+/** Every active league, the student's own first, each linking to its page and board. */
+function LeaguesList({ leagues }: { leagues: HubLeagueItem[] | null }) {
+  return (
+    <section aria-labelledby="hub-leagues">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="hub-leagues" className="font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-ink">
+          <Crown className="h-5 w-5 text-primary" aria-hidden="true" /> Leagues
+        </h2>
+        <Link href="/leagues" className="text-sm font-semibold text-primary hover:text-ink hover:underline">
+          See all
+        </Link>
+      </div>
+      {leagues === null ? (
+        <p className="mt-4 text-sm text-ink-soft">Loading leagues…</p>
+      ) : leagues.length === 0 ? (
+        <p className="mt-4 text-sm leading-relaxed text-ink-soft">No leagues are open yet.</p>
+      ) : (
+        <ul className="mt-3 border-y border-line bg-white sm:border-x">
+          {leagues.map((l) => (
+            <li key={l.id} className="border-b border-line last:border-b-0">
+              <Link
+                href={`/leagues/${l.id}`}
+                className="flex items-center gap-3 px-3 py-3 hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`grid h-9 w-9 shrink-0 place-items-center text-base ${l.joined ? "bg-primary text-white" : "bg-mist text-ink-soft"}`}
+                >
+                  {l.icon ?? <Crown className="h-4 w-4" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink">{l.name}</span>
+                  <span className="block text-xs text-ink-soft tabular-nums">
+                    {l.members} {l.members === 1 ? "member" : "members"}, {l.quizzes} {l.quizzes === 1 ? "quiz" : "quizzes"}
+                  </span>
+                </span>
+                {l.joined ? (
+                  <span className="shrink-0 text-xs font-semibold text-primary">Joined</span>
+                ) : (
+                  <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function BoardCard({
+  rows,
+  period,
+  onPeriod,
+  page,
+  lastPage,
+  busy,
+  onPage,
+}: {
+  rows: BoardRow[];
+  period: Period;
+  onPeriod: (p: Period) => void;
+  page: number;
+  lastPage: number;
+  busy: boolean;
+  onPage: (page: number) => void;
+}) {
   return (
     <section aria-labelledby="hub-board">
       <h2 id="hub-board" className="font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-ink">
@@ -707,7 +817,7 @@ function BoardCard({ rows, period, onPeriod }: { rows: BoardRow[]; period: Perio
       {rows.length === 0 ? (
         <p className="mt-4 text-sm leading-relaxed text-ink-soft">No XP earned in this period yet. Play a quiz to take first place.</p>
       ) : (
-        <ol className="mt-2" data-testid="hub-board">
+        <ol className={`mt-2 transition-opacity ${busy ? "opacity-60" : ""}`} data-testid="hub-board" aria-busy={busy}>
           {rows.map((row) => (
             <li
               key={row.user_id}
@@ -728,6 +838,7 @@ function BoardCard({ rows, period, onPeriod }: { rows: BoardRow[]; period: Perio
           ))}
         </ol>
       )}
+      <BoardPager page={page} lastPage={lastPage} onPage={onPage} busy={busy} tone="plain" />
     </section>
   );
 }
