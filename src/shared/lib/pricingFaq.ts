@@ -1,36 +1,40 @@
 /**
- * Pricing page FAQs. A plain module (not a client component file) so the
- * server page can emit FAQ structured data from the same text the page shows.
+ * Pricing page FAQs. Shared by the visible page and its structured data.
  */
 export const PRICING_FAQ_ITEMS = [
   {
     question: "What do I get before upgrading?",
     answer:
-      "Every new account starts on the free tier with access to a limited number of exams per day across all categories, study mode, and basic progress tracking. Gaming mode, detailed explanations, and unlimited access are reserved for Premium users.",
+      "Every new account starts on the free tier. Free access and daily limits may vary by exam category. Premium unlocks the features and content described on the plan and in the app.",
   },
   {
     question: "What payment methods do you accept?",
     answer:
-      "We accept payment through Telebirr, CBE Birr, and bank transfers. After selecting the Premium plan, you'll be guided through the payment process with your preferred method.",
+      "Available payment methods are shown during the payment process. Follow the instructions displayed for the method you select, and keep your payment reference until your access is confirmed.",
   },
   {
-    question: "Can I cancel my subscription?",
+    question: "How long does my Premium access last?",
     answer:
-      "Yes! Your Premium subscription is billed yearly. You can cancel at any time, and you'll continue to have access until your current billing period ends.",
+      "Your Premium access lasts for the duration shown on the plan you purchase. Check your Premium status in your student account for the active subscription and expiry date.",
+  },
+  {
+    question: "Do I need to renew my Premium plan?",
+    answer:
+      "Premium plans are purchased for a stated period. When your access expires, you can choose whether to purchase another plan. Check the payment screen for the terms that apply to your selected method.",
   },
   {
     question: "Can I get a refund?",
     answer:
-      "No. Premium payments are not refundable, so please check the plan before you pay.",
+      "Premium payments are non-refundable. Please confirm the plan, price, duration, and payment details before completing your purchase.",
   },
   {
     question: "How much does Premium cost?",
     answer:
-      "The Premium price is shown on the plan card above, in Ethiopian birr, together with how long the plan lasts.",
+      "The current prices and durations are displayed on the plan cards above in Ethiopian birr. The selected plan and amount should be checked again before you confirm payment.",
   },
   {
     question: "What happens when my subscription expires?",
     answer:
-      "When your Premium subscription expires, your account will revert to the Free plan. All your progress, scores, and history will be preserved — you just won't have access to Premium-only features until you renew.",
+      "When your Premium access expires, your account returns to the Free plan. Your progress, scores, and history remain associated with your account, while Premium-only access ends until you renew.",
   },
 ] as const;
