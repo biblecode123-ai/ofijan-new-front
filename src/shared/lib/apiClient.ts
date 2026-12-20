@@ -35,6 +35,7 @@ import type {
 } from './apiTypes.ts';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 import { extractQuestionsArray } from './answerKey.ts';
+import type { LiveShowMe, LiveShowState } from './liveShow.ts';
 // Define missing types inline for now
 interface DashboardStats {
   total_exams_taken: number;
@@ -2889,6 +2890,22 @@ function normalizeQuizItem(item: any, serverTime: string | null): QuizEngineQuiz
     my_attempt: item.my_attempt ?? null,
   };
 }
+
+/**
+ * Live quiz show (TikTok Live). The state is public and cached for a second
+ * on the server; join/answer/me need a signed-in student.
+ */
+export const liveShowApi = {
+  state: (code: string) => fetchAPI<{ data: LiveShowState }>(`/live-quiz/${encodeURIComponent(code)}/state`),
+  me: (code: string) => fetchAPI<{ data: LiveShowMe }>(`/live-quiz/${encodeURIComponent(code)}/me`),
+  join: (code: string) =>
+    fetchAPI<{ data: LiveShowMe }>(`/live-quiz/${encodeURIComponent(code)}/join`, { method: 'POST' }),
+  answer: (code: string, questionId: number, optionId: number) =>
+    fetchAPI<{ success: boolean; reason: string | null; data: LiveShowMe }>(
+      `/live-quiz/${encodeURIComponent(code)}/answer`,
+      { method: 'POST', body: JSON.stringify({ question_id: questionId, option_id: optionId }) },
+    ),
+};
 
 export const quizEngineApi = {
   /**

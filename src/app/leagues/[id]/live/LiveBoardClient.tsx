@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Users, Zap, Timer, Trophy, Loader2 } from "lucide-react";
 import { quizEngineApi } from "@shared/lib/apiClient";
 import type { QuizEngineLeagueLive, QuizEngineLeaderboardPeriod } from "@shared/lib/apiTypes";
 import { formatCountdown, formatDuration, secondsLeft } from "@shared/lib/quizLeague";
+import LiveStage from "@shared/components/live/LiveStage";
 
 const PERIOD_LABEL: Record<QuizEngineLeaderboardPeriod, string> = {
   daily: "Today",
@@ -20,6 +21,8 @@ const MEDAL = ["from-yellow-300 to-amber-500 text-amber-950", "from-gray-100 to-
  * public live endpoint, pauses while the tab is hidden, keeps the last good
  * data on a failed poll, and highlights rows that moved since the last poll.
  * Names are the server's short public names; nothing here is invented.
+ * While a live quiz show runs for the league, the page shows the show's
+ * stage instead, so the stream URL never has to change.
  */
 export default function LiveBoardClient({ leagueId, period }: { leagueId: string; period: QuizEngineLeaderboardPeriod }) {
   const [data, setData] = useState<QuizEngineLeagueLive | null>(null);
@@ -28,6 +31,9 @@ export default function LiveBoardClient({ leagueId, period }: { leagueId: string
   const [notFound, setNotFound] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [flash, setFlash] = useState<Record<number, "up" | "down">>({});
+  // The live quiz show on screen. It stays until it is over, even after the
+  // board stops listing it.
+  const [showCode, setShowCode] = useState<string | null>(null);
   const lastRanks = useRef<Map<number, number>>(new Map());
 
   // Poll loop.
@@ -54,6 +60,7 @@ export default function LiveBoardClient({ leagueId, period }: { leagueId: string
         lastRanks.current = new Map((next.rows ?? []).map((r) => [r.user_id, r.rank]));
         setFlash(moved);
         setData(next);
+        if (next.live_show?.code) setShowCode(next.live_show.code);
         setFetchedAt(Date.now());
         setFailed(false);
         delay = Math.max(5, Number(next.refresh_seconds) || 15);
@@ -88,8 +95,15 @@ export default function LiveBoardClient({ leagueId, period }: { leagueId: string
     return () => clearTimeout(t);
   }, [flash]);
 
+  const liveCode = data?.live_show?.code ?? null;
+  const clearShow = useCallback(() => setShowCode(null), []);
+
   const quiz = data?.featured_quiz ?? null;
   const left = quiz?.status === "active" ? secondsLeft(quiz.ends_at, data?.server_time, fetchedAt, now) : null;
+
+  if (showCode) {
+    return <LiveStageUntilEnded code={showCode} onDone={clearShow} stillLive={liveCode === showCode} />;
+  }
 
   return (
     <div className="fixed inset-0 z-[60] bg-[#0f0b24] flex items-center justify-center overflow-hidden">
@@ -204,4 +218,17 @@ export default function LiveBoardClient({ leagueId, period }: { leagueId: string
       </div>
     </div>
   );
+}
+
+/**
+ * The show's stage. Once the show is over and no longer listed for the
+ * league, the podium stays up for a minute before the board comes back.
+ */
+function LiveStageUntilEnded({ code, stillLive, onDone }: { code: string; stillLive: boolean; onDone: () => void }) {
+  useEffect(() => {
+    if (stillLive) return;
+    const t = setTimeout(onDone, 60_000);
+    return () => clearTimeout(t);
+  }, [stillLive, onDone]);
+  return <LiveStage code={code} />;
 }

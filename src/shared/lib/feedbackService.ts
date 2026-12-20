@@ -43,10 +43,15 @@ export const EXCLUDED_ROUTE_PREFIXES = [
   '/reset-password',
   '/verify-email',
   '/onboarding',
+  // Live quiz show: stream stage screen and phone game.
+  '/live',
+  '/play',
 ];
 
 export function isRouteExcluded(pathname: string): boolean {
   if (!pathname) return false;
+  // The league live board runs on TikTok streams.
+  if (/^\/leagues\/[^/]+\/live\/?$/.test(pathname)) return true;
   return EXCLUDED_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );

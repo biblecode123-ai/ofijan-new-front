@@ -10,5 +10,8 @@ export function shellProvidesChrome(pathname: string | null | undefined): boolea
   const path = pathname ?? "";
   // The league live board is a full-screen stream view: no navbar, footer or ads.
   if (/^\/leagues\/[^/]+\/live\/?$/.test(path)) return false;
+  // The live quiz show's stage screen and the phone game are full screen too
+  // (the /play code-entry page keeps the site chrome).
+  if (/^\/(live|play)\/[^/]+\/?$/.test(path)) return false;
   return !path.startsWith("/student");
 }
