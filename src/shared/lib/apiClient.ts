@@ -2782,10 +2782,13 @@ export const quizEngineApi = {
       return res;
     });
   },
-  speedLeaderboard: (params?: { league_id?: number | string; period?: string; min_correct?: number; page?: number; per_page?: number }) => {
-    const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)])).toString();
-    return fetchAPI(`/quizzes/leaderboard/xp${query ? `?${query}` : ''}`);
-  },
+  /**
+   * Overall XP board for a period (GET /quizzes/leaderboard/xp): every
+   * student, every quiz. The body carries `data` (rows), `me` (the viewer's
+   * own standing, even below the rows) and `players`. Needs a signed-in student.
+   */
+  overallBoard: (period: string, limit = 50) =>
+    fetchAPI(`/quizzes/leaderboard/xp?period=${encodeURIComponent(period)}&limit=${limit}`),
   /**
    * Live league board for streaming (GET /leagues/{id}/live). Public, short
    * names only; poll every `refresh_seconds`.

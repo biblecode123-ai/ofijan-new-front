@@ -1,599 +1,483 @@
 "use client";
 
-import { Trophy, Medal, Award, TrendingUp, TrendingDown, Crown, Flame, Zap, Timer, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
-import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
-import { quizEngineApi, leaderboardAPI } from "../lib/apiClient";
-import type {
-  QuizEngineLeaderboardPeriod,
-  QuizEngineLeaderboardResponse,
-  QuizEngineLeaguesResponse,
-  QuizEngineMeProfile,
-  QuizEngineSpeedResponse,
-} from "../lib/apiTypes";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Flame, Minus } from "lucide-react";
+import { quizEngineApi } from "../lib/apiClient";
+import type { QuizEngineLeaguesResponse, QuizEngineMeProfile } from "../lib/apiTypes";
+import {
+  PERIOD_LABEL,
+  climbShare,
+  fromLeague,
+  fromOverall,
+  initials,
+  ladder,
+  medalFor,
+  meIsListed,
+  type StandingRow,
+  type Standings,
+  type StandingsPeriod,
+} from "../lib/standings";
 
 interface LeaderboardPageProps {
   useStudentLayout?: boolean;
 }
 
-/** Compact human formatting for response times (seconds). */
-function formatSeconds(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "—";
-  if (seconds < 60) return `${seconds.toFixed(1)}s`;
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
-  return `${m}m ${s.toString().padStart(2, "0")}s`;
-}
+type Scope = "overall" | number;
 
-/** Shared top-3 podium — used by both the XP and speed boards. */
-function Podium<T extends { rank: number; user_id: number; name: string | null }>({
-  rows,
-  formatValue,
-  suffix,
-}: {
-  rows: T[];
-  formatValue: (row: T) => string;
-  suffix: string;
-}) {
-  const first = rows[0];
-  const second = rows[1];
-  const third = rows[2];
+const PERIODS: StandingsPeriod[] = ["daily", "weekly", "monthly", "all_time"];
 
-  return (
-    <div className="grid grid-cols-3 gap-4 mb-8 max-w-3xl mx-auto">
-      {rows.length >= 3 ? (
-        <>
-          {/* 2nd place */}
-          <div className="pt-8">
-            <div className="bg-white border border-line rounded-xl p-6 text-center">
-              <div className="w-16 h-16 bg-mist rounded-full flex items-center justify-center mx-auto mb-3">
-                <Medal className="w-8 h-8 text-ink-soft" />
-              </div>
-              <div className="text-3xl mb-2">🥈</div>
-              <h3 className="font-bold text-ink mb-1 truncate">{second?.name?.split(" ")[0] ?? "—"}</h3>
-              <p className="text-2xl font-bold text-ink-soft mb-1 tabular-nums">{second ? formatValue(second) : "—"}</p>
-              <p className="text-xs text-ink-soft">{suffix}</p>
-            </div>
-          </div>
-          {/* 1st place */}
-          <div className="col-start-2">
-            <div className="bg-gold border border-gold-deep rounded-xl p-6 text-center">
-              <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-3">
-                <Trophy className="w-10 h-10 text-gold-deep" />
-              </div>
-              <div className="text-4xl mb-2">👑</div>
-              <h3 className="font-bold text-ink mb-1 truncate">{first?.name?.split(" ")[0] ?? "—"}</h3>
-              <p className="text-3xl font-bold text-ink mb-1 tabular-nums">{first ? formatValue(first) : "—"}</p>
-              <p className="text-xs text-ink/70">{suffix}</p>
-            </div>
-          </div>
-          {/* 3rd place */}
-          <div className="pt-12">
-            <div className="bg-white border border-gold-deep/40 rounded-xl p-6 text-center">
-              <div className="w-16 h-16 bg-gold/15 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Award className="w-8 h-8 text-gold-deep" />
-              </div>
-              <div className="text-3xl mb-2">🥉</div>
-              <h3 className="font-bold text-ink mb-1 truncate">{third?.name?.split(" ")[0] ?? "—"}</h3>
-              <p className="text-2xl font-bold text-gold-deep mb-1 tabular-nums">{third ? formatValue(third) : "—"}</p>
-              <p className="text-xs text-ink-soft">{suffix}</p>
-            </div>
-          </div>
-        </>
-      ) : (
-        rows.map((row, i) => (
-          <div key={row.user_id} className={`${i === 0 ? "col-start-2" : ""}`}>
-            <div className="bg-white border border-line rounded-xl p-6 text-center">
-              <div className="text-4xl mb-2">{i === 0 ? "👑" : "🏅"}</div>
-              <h3 className="font-bold text-ink mb-1 truncate">{row.name ?? "—"}</h3>
-              <p className="text-2xl font-bold text-gold-deep tabular-nums">{formatValue(row)}</p>
-              <p className="text-xs text-ink-soft">{suffix}</p>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
+const MEDAL_EDGE: Record<"gold" | "silver" | "bronze", string> = {
+  gold: "bg-[#F0B429]",
+  silver: "bg-[#A7A3C2]",
+  bronze: "bg-[#C07A3A]",
+};
 
-/** Empty-board state shared by both views. */
-function EmptyBoard({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
-  return (
-    <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-line">
-      {icon}
-      <p className="text-ink font-medium">{title}</p>
-      <p className="text-sm text-ink-soft mt-1">{hint}</p>
-    </div>
-  );
-}
+const fmt = (n: number) => n.toLocaleString();
 
+/**
+ * Standings: where the student stands on the overall XP board or one of
+ * their leagues, who they can pass next, and the full table. Every number
+ * comes from the server; an empty board says so.
+ */
 export default function LeaderboardPage({ useStudentLayout = false }: LeaderboardPageProps) {
-  const [leaguesData, setLeaguesData] = useState<QuizEngineLeaguesResponse | null>(null);
+  const [leagues, setLeagues] = useState<QuizEngineLeaguesResponse | null>(null);
   const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
-  const [board, setBoard] = useState<QuizEngineLeaderboardResponse | null>(null);
-  const [speedBoard, setSpeedBoard] = useState<QuizEngineSpeedResponse | null>(null);
-  const [leagueId, setLeagueId] = useState<number | null>(null);
-  const [period, setPeriod] = useState<QuizEngineLeaderboardPeriod>("all_time");
-  const [view, setView] = useState<"xp" | "speed">("xp");
+  const [scope, setScope] = useState<Scope>("overall");
+  const [period, setPeriod] = useState<StandingsPeriod>("weekly");
+  const [standings, setStandings] = useState<Standings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // Monotonic token: only the LATEST loadBoard invocation may commit state.
-  // Without this, a stale first run (leagueId still null → legacy fallback →
-  // empty rows) resolves after the real fetch and clobbers the good data.
-  const loadRunRef = useRef(0);
+  const runRef = useRef(0);
 
-  const periods: { key: QuizEngineLeaderboardPeriod; label: string }[] = [
-    { key: "daily", label: "Daily" },
-    { key: "weekly", label: "Weekly" },
-    { key: "monthly", label: "Monthly" },
-    { key: "all_time", label: "All Time" },
-  ];
-
-  const loadLeagues = useCallback(async () => {
-    try {
-      const res = (await quizEngineApi.leagues()) as { data?: unknown };
-      // Backend GET /leagues returns { data: League[] } — a BARE ARRAY. The
-      // page expects { leagues, my_league, my_memberships }; normalize both
-      // shapes here (my_league/my_memberships simply start empty — the
-      // /quizzes/my/profile aggregate supplies my_league separately).
-      const raw = res?.data ?? res;
-      const data: QuizEngineLeaguesResponse = Array.isArray(raw)
-        ? { leagues: raw as never, my_league: null, my_memberships: [], lifetime_xp: 0, next_league: null, xp_to_next_league: null }
-        : {
-            leagues: (raw as any)?.leagues ?? [],
-            my_league: (raw as any)?.my_league ?? null,
-            my_memberships: (raw as any)?.my_memberships ?? [],
-            lifetime_xp: Number((raw as any)?.lifetime_xp ?? 0),
-            next_league: (raw as any)?.next_league ?? null,
-            xp_to_next_league: (raw as any)?.xp_to_next_league ?? null,
-          };
-      setLeaguesData(data);
-      if (leagueId === null) {
-        const fallbackId = data.my_league?.id ?? data.leagues?.[0]?.id ?? null;
-        if (fallbackId != null) setLeagueId(fallbackId);
-      }
-    } catch {
-      // Leagues are optional
-    }
-  }, [leagueId]);
-
-  const loadProfile = useCallback(async () => {
-    try {
-      const res = (await quizEngineApi.me()) as { data?: QuizEngineMeProfile };
-      setProfile(res?.data ?? (res as unknown as QuizEngineMeProfile));
-    } catch {
-      // Profile is optional
-    }
+  useEffect(() => {
+    quizEngineApi
+      .leagues()
+      .then((d) => setLeagues(d as QuizEngineLeaguesResponse))
+      .catch(() => setLeagues(null));
+    quizEngineApi
+      .me()
+      .then((res) => setProfile(((res as { data?: QuizEngineMeProfile })?.data ?? res) as QuizEngineMeProfile))
+      .catch(() => setProfile(null));
   }, []);
 
-  const loadBoard = useCallback(async () => {
-    const runId = ++loadRunRef.current;
-    const isStale = () => runId !== loadRunRef.current;
+  const load = useCallback(async () => {
+    const run = ++runRef.current;
     setLoading(true);
     setError(null);
     try {
-      if (view === "speed") {
-        if (!leagueId) {
-          setLoading(false);
-          return;
-        }
-        const params = { league_id: leagueId, period, per_page: 50 };
-        const res = (await quizEngineApi.speedLeaderboard(params)) as { data?: QuizEngineSpeedResponse };
-        setSpeedBoard(res?.data ?? (res as unknown as QuizEngineSpeedResponse));
-      } else {
-        // Try QuizEngine API first if leagueId is available
-        if (leagueId) {
-          try {
-            const params = { league_id: leagueId, period, per_page: 50 };
-            const res = (await quizEngineApi.leaderboard(params)) as { data?: QuizEngineLeaderboardResponse };
-            if (isStale()) return;
-            const data = res?.data ?? (res as unknown as QuizEngineLeaderboardResponse);
-            if (data?.leaderboard?.data?.length) {
-              setBoard(data);
-              return;
-            }
-          } catch {
-            // Fall through to core leaderboard API
-          }
-        }
-
-        // Fallback to core leaderboard API (/api/leaderboard/...)
-        try {
-          let fetchFallback: Promise<any>;
-          if (period === 'daily') fetchFallback = leaderboardAPI.getDaily();
-          else if (period === 'weekly') fetchFallback = leaderboardAPI.getWeekly();
-          else if (period === 'monthly') fetchFallback = leaderboardAPI.getMonthly();
-          else fetchFallback = leaderboardAPI.getAllTime();
-
-          const fbRes = (await fetchFallback) as any;
-          if (isStale()) return;
-          const envelope = fbRes && typeof fbRes === 'object' ? fbRes : {};
-          const payload =
-            envelope?.data && typeof envelope.data === 'object' && envelope.data !== null
-              ? envelope.data
-              : envelope;
-
-          // Leaderboard entries may be nested under .leaderboard / .entries / .data,
-          // or be a bare array.
-          const rawItems = payload?.leaderboard ?? payload?.entries ?? payload?.data ?? payload;
-          const items = Array.isArray(rawItems) ? rawItems : [];
-
-          // "Me" may live under the period key of the payload (or the envelope's
-          // user_details / me) — accept several shapes so the highlight degrades gracefully.
-          const perPeriod = payload?.user_details?.[period] ?? payload?.[period] ?? payload?.me ?? envelope?.me;
-          const meRank = perPeriod?.position ?? perPeriod?.rank ?? null;
-          const meXp = Number(
-            perPeriod?.entry?.total_points ?? perPeriod?.total_xp ?? perPeriod?.total_points ?? perPeriod?.points ?? 0,
-          );
-
-          setBoard({
-            league_id: Number(leagueId ?? 0),
-            period,
-            period_start: "",
-            period_end: "",
-            leaderboard: {
-              data: items.map((item: any, idx: number) => ({
-                rank: item.rank ?? idx + 1,
-                user_id: item.user_id ?? item.id ?? idx,
-                name: item.name ?? item.user_name ?? item.user?.name ?? "Student",
-                league_id: Number(item.league_id ?? 0),
-                total_xp: Number(item.total_points ?? item.total_xp ?? item.points ?? 0),
-                quizzes_completed: Number(item.quizzes_attempted ?? item.quizzes_completed ?? 0),
-                is_current_user: Boolean(item.is_current_user),
-              })),
-              current_page: 1,
-              per_page: items.length || 50,
-              total: items.length,
-              total_pages: 1,
-            },
-            me: {
-              user_id: Number(perPeriod?.user_id ?? perPeriod?.entry?.user_id ?? 0),
-              rank: perPeriod && meRank != null ? meRank : null,
-              total_xp: perPeriod && meRank != null ? meXp : 0,
-              rank_delta: null,
-              is_current_user: true,
-            },
-          });
-        } catch (fbErr) {
-          if (!isStale()) setError(fbErr instanceof Error ? fbErr.message : "Failed to load leaderboard");
-        }
-      }
+      const next =
+        scope === "overall"
+          ? fromOverall(await quizEngineApi.overallBoard(period))
+          : fromLeague(((await quizEngineApi.leaderboard({ league_id: scope, period, per_page: 50 })) as { data?: unknown })?.data);
+      if (run === runRef.current) setStandings(next);
     } catch (e) {
-      if (!isStale()) setError(e instanceof Error ? e.message : "Failed to load leaderboard");
+      if (run === runRef.current) setError(e instanceof Error ? e.message : "The standings didn't load.");
     } finally {
-      if (!isStale()) setLoading(false);
+      if (run === runRef.current) setLoading(false);
     }
-  }, [leagueId, period, view]);
+  }, [scope, period]);
 
   useEffect(() => {
-    void loadLeagues();
-    void loadProfile();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void load();
+  }, [load]);
 
-  useEffect(() => {
-    void loadBoard();
-  }, [loadBoard]);
+  // Joined leagues first, then the rest by tier.
+  const scopes = useMemo(() => {
+    const joined = new Set(leagues?.my_memberships ?? []);
+    const list = [...(leagues?.leagues ?? [])].sort(
+      (a, b) => Number(joined.has(b.id)) - Number(joined.has(a.id)) || (a.tier_order ?? 0) - (b.tier_order ?? 0),
+    );
+    return list.map((l) => ({ id: l.id, name: l.name, icon: l.icon, joined: joined.has(l.id) }));
+  }, [leagues]);
 
-  const rows = board?.leaderboard?.data ?? [];
-  const me = board?.me;
-  const speedRows = speedBoard?.leaderboard?.data ?? [];
-  const speedMe = speedBoard?.me;
-  const myLeague = leaguesData?.my_league;
-  const streak = profile?.streak;
-  const joinedIds = new Set(leaguesData?.my_memberships ?? []);
+  const scopeName = scope === "overall" ? "Overall" : scopes.find((s) => s.id === scope)?.name ?? "League";
 
   const content = (
-    <main className={useStudentLayout ? "py-4" : "flex-1 py-8 min-h-screen bg-mist"}>
+    <main className={useStudentLayout ? "py-6" : "flex-1 py-10 min-h-screen bg-mist"}>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gold rounded-full mb-4">
-            <Trophy className="w-8 h-8 text-ink" />
+        <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="font-display text-[2.25rem] sm:text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">
+              Standings
+            </h1>
+            <p className="mt-3 max-w-[52ch] text-[0.95rem] leading-relaxed text-ink-soft">
+              XP from every quiz you finish. Today, week and month boards start fresh each period; all-time never does.
+            </p>
           </div>
-          <h1 className="font-display text-3xl font-bold text-ink mb-2">Leaderboard</h1>
-          <p className="text-ink-soft">
-            {view === "speed"
-              ? "Speed is measured per correct answer — only answers that are right count. Be fast, be right."
-              : "Earn XP from competitive quizzes and climb your league"}
-          </p>
-        </div>
+          <PeriodSwitch value={period} onChange={setPeriod} />
+        </header>
 
-        {/* Board type toggle */}
-        <div className="flex gap-1.5 bg-white border border-line rounded-xl p-1 mb-6 max-w-lg mx-auto">
-          <button
-            onClick={() => setView("xp")}
-            className={`flex-1 px-3 py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
-              view === "xp" ? "bg-primary text-white shadow-sm" : "text-ink-soft hover:text-primary"
-            }`}
-          >
-            <Trophy className="w-4 h-4" /> XP Leaderboard
-          </button>
-          <button
-            onClick={() => setView("speed")}
-            className={`flex-1 px-3 py-2 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
-              view === "speed" ? "bg-primary text-white shadow-sm" : "text-ink-soft hover:text-primary"
-            }`}
-          >
-            <Timer className="w-4 h-4" /> Fastest Correct
-          </button>
-        </div>
-
-        {/* Gamification profile strip (from /quiz-engine/me) */}
-        {profile && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-            <div className="bg-primary rounded-2xl p-5 text-white">
-              <div className="flex items-center gap-2 text-xs text-white/75 font-semibold mb-1">
-                <Zap className="w-4 h-4 text-gold" /> Lifetime XP
-              </div>
-              <div className="text-3xl font-black tabular-nums">{profile.lifetime_xp.toLocaleString()}</div>
-              <div className="text-xs text-white/60 mt-1">+{profile.xp_earned_today.toLocaleString()} today</div>
-            </div>
-            <div className="bg-white rounded-2xl p-5 border border-line">
-              <div className="flex items-center gap-2 text-xs text-ink-soft font-semibold mb-1">
-                <Crown className="w-4 h-4 text-gold-deep" /> My League
-              </div>
-              <div className="text-2xl font-black text-ink flex items-center gap-2">
-                {myLeague?.icon ?? <Crown className="w-5 h-5 text-gold-deep" />}
-                {myLeague?.name ?? "Unranked"}
-              </div>
-              {profile.next_league && profile.xp_to_next_league !== null && (
-                <div className="text-xs text-ink-soft mt-1">
-                  {profile.xp_to_next_league.toLocaleString()} XP to {profile.next_league.name}
-                </div>
-              )}
-            </div>
-            <div className="bg-white rounded-2xl p-5 border border-line">
-              <div className="flex items-center gap-2 text-xs text-ink-soft font-semibold mb-1">
-                <Flame className="w-4 h-4 text-gold-deep" /> Streak
-              </div>
-              <div className="text-2xl font-black text-ink tabular-nums">
-                {streak?.current_streak ?? 0} <span className="text-sm font-semibold text-ink-soft">days</span>
-              </div>
-              {streak?.is_at_risk && (
-                <div className="text-xs font-semibold text-gold-deep mt-1">🔥 Play today to keep your streak!</div>
-              )}
-              {streak?.next_milestone && (
-                <div className="text-xs text-ink-soft mt-1">
-                  Next milestone: day {streak.next_milestone.day} (+{streak.next_milestone.bonus_xp} XP)
-                </div>
-              )}
-              {!streak?.is_at_risk && !streak?.next_milestone && (
-                <div className="text-xs text-ink-soft mt-1">Longest: {streak?.longest_streak ?? 0} days</div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* League + period controls */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
-          {leaguesData && leaguesData.leagues.length > 1 && (
-            <div className="flex flex-wrap gap-2">
-              {leaguesData.leagues.map((league) => (
-                <button
-                  key={league.id}
-                  onClick={() => setLeagueId(league.id)}
-                  className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${
-                    leagueId === league.id
-                      ? "bg-primary text-white shadow-sm"
-                      : "bg-white border border-line text-ink-soft hover:border-primary/40 hover:text-primary"
-                  }`}
-                >
-                  {league.icon && <span>{league.icon}</span>}
-                  {league.name}
-                  {joinedIds.has(league.id) && (
-                    <span className="text-[10px] font-black bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">✓</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-1.5 bg-white border border-line rounded-xl p-1 self-start md:self-auto">
-            {periods.map((p) => (
-              <button
-                key={p.key}
-                onClick={() => setPeriod(p.key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  period === p.key ? "bg-primary text-white" : "text-ink-soft hover:text-primary"
-                }`}
-              >
-                {p.label}
-              </button>
+        <nav aria-label="Board" className="mt-6 -mx-4 px-4 overflow-x-auto">
+          <div className="flex w-max gap-2 pb-1">
+            <ScopeChip active={scope === "overall"} onClick={() => setScope("overall")}>
+              Overall
+            </ScopeChip>
+            {scopes.map((s) => (
+              <ScopeChip key={s.id} active={scope === s.id} onClick={() => setScope(s.id)} joined={s.joined}>
+                {s.icon && <span aria-hidden>{s.icon}</span>}
+                {s.name}
+              </ScopeChip>
             ))}
           </div>
-        </div>
+        </nav>
 
-        {/* My rank card */}
-        {view === "speed"
-          ? speedMe && speedMe.rank !== null && (
-              <div className="bg-white border border-gold rounded-2xl p-4 mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 bg-gold text-ink rounded-xl flex items-center justify-center font-black text-lg">
-                    #{speedMe.rank}
-                  </div>
-                  <div>
-                    <div className="font-bold text-ink text-sm">Your Rank</div>
-                    <div className="text-xs text-ink-soft">
-                      {formatSeconds(speedMe.avg_response_seconds ?? 0)} avg · {speedMe.correct_answers} correct answers
-                    </div>
-                  </div>
-                </div>
-                {speedMe.rank_delta !== null && speedMe.rank_delta !== 0 && (
-                  <div                  className={`flex items-center gap-1 text-sm font-bold ${speedMe.rank_delta > 0 ? "text-primary" : "text-destructive"}`}>
-                    {speedMe.rank_delta > 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                    {Math.abs(speedMe.rank_delta)} {speedMe.rank_delta > 0 ? "up" : "down"}
-                  </div>
-                )}
-              </div>
-            )
-          : me && me.rank !== null && (
-              <div className="bg-white border border-gold rounded-2xl p-4 mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 bg-gold text-ink rounded-xl flex items-center justify-center font-black text-lg">
-                    #{me.rank}
-                  </div>
-                  <div>
-                    <div className="font-bold text-ink text-sm">Your Rank</div>
-                    <div className="text-xs text-ink-soft">{me.total_xp.toLocaleString()} XP</div>
-                  </div>
-                </div>
-                {me.rank_delta !== null && me.rank_delta !== 0 && (
-                  <div                  className={`flex items-center gap-1 text-sm font-bold ${me.rank_delta > 0 ? "text-primary" : "text-destructive"}`}>
-                    {me.rank_delta > 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                    {Math.abs(me.rank_delta)} {me.rank_delta > 0 ? "up" : "down"}
-                  </div>
-                )}
-              </div>
+        <StandingPanel
+          standings={standings}
+          loading={loading && !standings}
+          period={period}
+          scopeName={scopeName}
+          profile={profile}
+        />
+
+        <section className="mt-10" aria-labelledby="table-title">
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2 id="table-title" className="font-display text-xl font-bold tracking-[-0.01em] text-ink">
+              {scopeName}, {PERIOD_LABEL[period].toLowerCase()}
+            </h2>
+            {standings && standings.players > 0 && (
+              <span className="text-sm tabular-nums text-ink-soft">
+                {fmt(standings.players)} {standings.players === 1 ? "player" : "players"}
+              </span>
             )}
-
-        {error && (
-          <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3 mb-4">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {error}
           </div>
-        )}
 
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : view === "speed" ? (
-          speedRows.length === 0 ? (
-            <EmptyBoard
-              icon={<Timer className="w-10 h-10 text-line mx-auto mb-3" />}
-              title="No speed scores yet for this period."
-              hint="Answer fast — and correctly! — to appear here."
-            />
-          ) : (
-            <>
-              <Podium rows={speedRows} formatValue={(r) => formatSeconds(r.avg_response_seconds)} suffix="avg / correct" />
-
-              {/* Full Speed Leaderboard */}
-              <div className="bg-white border border-line rounded-xl overflow-hidden">
-                <div className="p-6 border-b border-line">
-                  <h2 className="font-display text-xl font-bold text-ink">Fastest Correct Answers</h2>
-                  <p className="text-sm text-ink-soft mt-1">Average seconds per correct answer — lower is faster.</p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-mist">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-ink-soft">Rank</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-ink-soft">Player</th>
-                        <th className="px-6 py-3 text-right text-xs font-semibold text-ink-soft">Avg time</th>
-                        <th className="px-6 py-3 text-right text-xs font-semibold text-ink-soft">Best</th>
-                        <th className="px-6 py-3 text-center text-xs font-semibold text-ink-soft">Correct</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {speedRows.map((row) => (
-                        <tr
-                          key={row.user_id}
-                          className={`${row.is_current_user ? "bg-primary/5 border-l-4 border-primary" : "hover:bg-mist"} transition`}
-                        >
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <span className={`text-lg font-bold ${row.rank === 1 ? "text-gold-deep" : row.rank === 2 ? "text-ink-soft" : row.rank === 3 ? "text-gold-deep" : "text-ink"}`}>
-                                #{row.rank}
-                              </span>
-                              {row.is_current_user && (
-                                <span className="text-xs bg-primary text-white px-2 py-1 rounded-full">You</span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-mist rounded-full flex items-center justify-center">
-                                <span className="text-lg font-semibold text-ink-soft">{(row.name ?? "?").charAt(0)}</span>
-                              </div>
-                              <p className="font-semibold text-ink">{row.name ?? "Student"}</p>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Timer className="w-4 h-4 text-primary" />
-                              <span className="text-lg font-bold text-ink tabular-nums">{formatSeconds(row.avg_response_seconds)}</span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-ink-soft tabular-nums">{formatSeconds(row.best_time_seconds)}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-center text-ink-soft tabular-nums">{row.correct_answers}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </>
-          )
-        ) : rows.length === 0 ? (
-          <EmptyBoard
-            icon={<RefreshCw className="w-10 h-10 text-line mx-auto mb-3" />}
-            title="No scores yet for this period."
-            hint="Complete a competitive quiz to appear here."
-          />
-        ) : (
-          <>
-            <Podium rows={rows} formatValue={(r) => r.total_xp.toLocaleString()} suffix="XP" />
-
-            {/* Full Leaderboard */}
-            <div className="bg-white border border-line rounded-xl overflow-hidden">
-              <div className="p-6 border-b border-line">
-                <h2 className="font-display text-xl font-bold text-ink">Top Players</h2>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-mist">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-ink-soft">Rank</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-ink-soft">Player</th>
-                      <th className="px-6 py-3 text-right text-xs font-semibold text-ink-soft">XP</th>
-                      <th className="px-6 py-3 text-center text-xs font-semibold text-ink-soft">Quizzes</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {rows.map((row) => (
-                    <tr
-                      key={row.user_id}
-                      className={`${row.is_current_user ? "bg-primary/5 border-l-4 border-primary" : "hover:bg-mist"} transition`}
-                    >
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className={`text-lg font-bold ${row.rank === 1 ? "text-gold-deep" : row.rank === 2 ? "text-ink-soft" : row.rank === 3 ? "text-gold-deep" : "text-ink"}`}>
-                            #{row.rank}
-                          </span>
-                          {row.is_current_user && (
-                            <span className="text-xs bg-primary text-white px-2 py-1 rounded-full">You</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-mist rounded-full flex items-center justify-center">
-                            <span className="text-lg font-semibold text-ink-soft">{(row.name ?? "?").charAt(0)}</span>
-                          </div>
-                          <p className="font-semibold text-ink">{row.name ?? "Student"}</p>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Zap className="w-4 h-4 text-gold-deep" />
-                          <span className="text-lg font-bold text-ink tabular-nums">{row.total_xp.toLocaleString()}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center text-ink-soft tabular-nums">{row.quizzes_completed}</td>
-                    </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          {error ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 text-sm">
+              <span className="text-ink">The standings didn&apos;t load. Check your connection.</span>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="rounded-lg bg-primary px-4 py-2 font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Try again
+              </button>
             </div>
-          </>
-        )}
+          ) : loading ? (
+            <TableSkeleton />
+          ) : standings && standings.rows.length > 0 ? (
+            <StandingsTable standings={standings} showMovement={scope !== "overall"} />
+          ) : (
+            <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center">
+              <p className="font-display text-lg font-bold text-ink">No one has XP here yet.</p>
+              <p className="mt-1 text-sm text-ink-soft">Finish a quiz and you&apos;ll start this board in first place.</p>
+              <Link
+                href="/quiz-hub"
+                className="mt-5 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Find a quiz
+              </Link>
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );
 
-  if (useStudentLayout) {
-    return content;
-  }
+  return useStudentLayout ? content : <div className="min-h-screen flex flex-col bg-mist">{content}</div>;
+}
 
-  return <div className="min-h-screen flex flex-col bg-mist">{content}</div>;
+function PeriodSwitch({ value, onChange }: { value: StandingsPeriod; onChange: (p: StandingsPeriod) => void }) {
+  return (
+    <div role="group" aria-label="Period" className="inline-flex self-start rounded-xl border border-line bg-white p-1 md:self-auto">
+      {PERIODS.map((p) => (
+        <button
+          key={p}
+          type="button"
+          aria-pressed={value === p}
+          onClick={() => onChange(p)}
+          className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+            value === p ? "bg-ink text-white" : "text-ink-soft hover:text-ink"
+          }`}
+        >
+          {PERIOD_LABEL[p]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ScopeChip({
+  active,
+  joined,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  joined?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+        active ? "border-primary bg-primary text-white" : "border-line bg-white text-ink hover:border-primary/50"
+      }`}
+    >
+      {children}
+      {joined && (
+        <span
+          className={`ml-0.5 h-1.5 w-1.5 rounded-full ${active ? "bg-white" : "bg-primary"}`}
+          aria-label="You're a member"
+          title="You're a member"
+        />
+      )}
+    </button>
+  );
+}
+
+/** The signature element: your place, who you can pass next, and your streak. */
+function StandingPanel({
+  standings,
+  loading,
+  period,
+  scopeName,
+  profile,
+}: {
+  standings: Standings | null;
+  loading: boolean;
+  period: StandingsPeriod;
+  scopeName: string;
+  profile: QuizEngineMeProfile | null;
+}) {
+  const me = standings?.me ?? null;
+  const l = standings ? ladder(standings) : null;
+  const share = me && l ? climbShare(l, me.xp) : 0;
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setFilled(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
+
+  return (
+    <section
+      aria-label="Your standing"
+      className="mt-6 grid gap-8 rounded-[22px] bg-arena p-6 text-white sm:p-8 md:grid-cols-[minmax(0,auto)_minmax(0,1fr)] lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,15rem)]"
+    >
+      {/* Rank */}
+      <div className="min-w-[11rem]">
+        <p className="text-sm text-arena-soft">
+          Your place, {scopeName.toLowerCase() === "overall" ? "overall" : scopeName}, {PERIOD_LABEL[period].toLowerCase()}
+        </p>
+        {loading ? (
+          <div className="mt-3 h-[4.5rem] w-32 animate-pulse rounded-lg bg-arena-raised motion-reduce:animate-none" />
+        ) : me ? (
+          <>
+            <p className="mt-1 font-display font-extrabold leading-none tracking-[-0.04em] tabular-nums">
+              <span className="text-[4.75rem] sm:text-[5.5rem]">{fmt(me.rank)}</span>
+              <span className="ml-2 text-xl font-semibold tracking-normal text-arena-soft">of {fmt(standings!.players)}</span>
+            </p>
+            <p className="mt-2 text-[0.95rem] text-arena-soft">
+              <span className="font-semibold text-white tabular-nums">{fmt(me.xp)} XP</span> from {fmt(me.quizzes)}{" "}
+              {me.quizzes === 1 ? "quiz" : "quizzes"}
+            </p>
+            {me.movement != null && me.movement !== 0 && (
+              <p className={`mt-2 inline-flex items-center gap-1 text-sm font-semibold ${me.movement > 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                {me.movement > 0 ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+                {me.movement > 0 ? "Up" : "Down"} {Math.abs(me.movement)} {Math.abs(me.movement) === 1 ? "place" : "places"}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="mt-2 font-display text-3xl font-extrabold leading-tight tracking-[-0.02em]">Not on this board yet</p>
+            <p className="mt-2 max-w-[28ch] text-[0.95rem] text-arena-soft">Finish a quiz to get a place here.</p>
+            <Link
+              href="/quiz-hub"
+              className="mt-4 inline-flex rounded-xl bg-gold px-4 py-2.5 text-sm font-bold text-ink hover:bg-[#F5C451] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              Find a quiz
+            </Link>
+          </>
+        )}
+      </div>
+
+      {/* Ladder: who to pass next */}
+      <div className="min-w-0 md:border-l md:border-arena-raised md:pl-8">
+        {me && l ? (
+          <>
+            <p className="font-display text-lg font-bold leading-snug">
+              {l.above ? (
+                <>
+                  <span className="text-gold tabular-nums">{fmt(l.gapToPass!)} XP</span> to pass {l.above.name}
+                </>
+              ) : (
+                "Nobody above you. Keep the lead."
+              )}
+            </p>
+            <ol className="mt-4 space-y-1.5" aria-label="Around you">
+              {l.above && <LadderRow rank={l.above.rank} name={l.above.name} xp={l.above.xp} />}
+              <li className="relative overflow-hidden rounded-xl bg-arena-raised px-3 py-2.5">
+                <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-arena-deep" />
+                <span
+                  aria-hidden
+                  className="absolute bottom-0 left-0 h-[3px] bg-gold transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                  style={{ width: `${filled ? share : 0}%` }}
+                />
+                <span className="relative flex items-center gap-3 text-sm">
+                  <span className="w-8 text-right font-bold tabular-nums">{me.rank}</span>
+                  <span className="font-bold">You</span>
+                  <span className="ml-auto font-bold tabular-nums">{fmt(me.xp)}</span>
+                </span>
+              </li>
+              {l.below && <LadderRow rank={l.below.rank} name={l.below.name} xp={l.below.xp} />}
+            </ol>
+            {l.below && l.lead != null && (
+              <p className="mt-3 text-sm text-arena-soft">
+                {l.below.name} is {fmt(l.lead)} XP behind you.
+              </p>
+            )}
+          </>
+        ) : (
+          !loading && (
+            <p className="max-w-[40ch] text-[0.95rem] leading-relaxed text-arena-soft">
+              Once you&apos;re on the board, this shows who is just above you and how much XP it takes to pass them.
+            </p>
+          )
+        )}
+      </div>
+
+      {/* Streak and league */}
+      <div className="grid content-start gap-5 md:col-span-2 md:grid-cols-2 lg:col-span-1 lg:grid-cols-1 lg:border-l lg:border-arena-raised lg:pl-8">
+        <div>
+          <p className="flex items-center gap-1.5 text-sm text-arena-soft">
+            <Flame className="h-4 w-4 text-gold" aria-hidden /> Streak
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold tabular-nums">
+            {profile?.streak?.current_streak ?? 0} {profile?.streak?.current_streak === 1 ? "day" : "days"}
+          </p>
+          <p className="mt-0.5 text-sm text-arena-soft">
+            {profile?.streak?.is_at_risk
+              ? "Play a quiz today to keep it."
+              : `Best: ${profile?.streak?.longest_streak ?? 0} days`}
+          </p>
+        </div>
+        <div>
+          <p className="text-sm text-arena-soft">League</p>
+          <p className="mt-1 truncate font-display text-2xl font-bold">
+            {profile?.my_league?.name ?? "None yet"}
+          </p>
+          <p className="mt-0.5 text-sm text-arena-soft">
+            {profile?.next_league && profile.xp_to_next_league != null
+              ? `${fmt(profile.xp_to_next_league)} XP to ${profile.next_league.name}`
+              : `${fmt(profile?.lifetime_xp ?? 0)} XP in total`}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LadderRow({ rank, name, xp }: { rank: number; name: string; xp: number }) {
+  return (
+    <li className="flex items-center gap-3 px-3 py-1.5 text-sm text-arena-soft">
+      <span className="w-8 text-right tabular-nums">{rank}</span>
+      <span className="truncate">{name}</span>
+      <span className="ml-auto tabular-nums">{fmt(xp)}</span>
+    </li>
+  );
+}
+
+function Movement({ value }: { value: number | null }) {
+  if (value == null) return <span className="text-xs text-ink-soft">New</span>;
+  if (value === 0) return <Minus className="ml-auto h-4 w-4 text-line" aria-label="No change" />;
+  const up = value > 0;
+  return (
+    <span className={`inline-flex items-center justify-end gap-0.5 text-sm font-semibold tabular-nums ${up ? "text-emerald-700" : "text-rose-700"}`}>
+      {up ? <ArrowUp className="h-3.5 w-3.5" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden />}
+      <span className="sr-only">{up ? "Up" : "Down"}</span>
+      {Math.abs(value)}
+    </span>
+  );
+}
+
+function Row({ row, showMovement }: { row: StandingRow; showMovement: boolean }) {
+  const medal = medalFor(row.rank);
+  return (
+    <tr className={row.isMe ? "bg-primary/[0.06]" : "hover:bg-mist/70"}>
+      <td className="relative w-16 py-3 pl-5 pr-2">
+        {(medal || row.isMe) && (
+          <span aria-hidden className={`absolute inset-y-2 left-0 w-1 rounded-r ${row.isMe ? "bg-primary" : MEDAL_EDGE[medal!]}`} />
+        )}
+        <span className={`font-display text-base tabular-nums ${medal ? "font-extrabold text-ink" : "font-semibold text-ink-soft"}`}>
+          {row.rank}
+        </span>
+      </td>
+      <td className="max-w-0 py-3 pr-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${
+              row.isMe ? "bg-primary text-white" : "bg-mist text-ink-soft"
+            }`}
+          >
+            {initials(row.name)}
+          </span>
+          <span className="truncate font-semibold text-ink">{row.name}</span>
+          {row.isMe && <span className="shrink-0 rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">You</span>}
+        </div>
+      </td>
+      <td className="hidden py-3 pr-4 text-right tabular-nums text-ink-soft sm:table-cell">{fmt(row.quizzes)}</td>
+      <td className="py-3 pr-5 text-right font-display text-base font-bold tabular-nums text-ink">{fmt(row.xp)}</td>
+      {showMovement && (
+        <td className="w-16 py-3 pr-5 text-right">
+          <Movement value={row.movement} />
+        </td>
+      )}
+    </tr>
+  );
+}
+
+function StandingsTable({ standings, showMovement }: { standings: Standings; showMovement: boolean }) {
+  const pinned = standings.me && !meIsListed(standings) ? standings.me : null;
+  return (
+    <div className="overflow-hidden rounded-[22px] border border-line bg-white">
+      <table className="w-full table-fixed text-sm">
+        <caption className="sr-only">Standings, ranked by XP</caption>
+        <thead>
+          <tr className="border-b border-line text-left text-xs font-semibold text-ink-soft">
+            <th scope="col" className="w-16 py-3 pl-5 pr-2 font-semibold">Pos</th>
+            <th scope="col" className="py-3 pr-3 font-semibold">Player</th>
+            <th scope="col" className="hidden w-24 py-3 pr-4 text-right font-semibold sm:table-cell">Quizzes</th>
+            <th scope="col" className="w-24 py-3 pr-5 text-right font-semibold">XP</th>
+            {showMovement && <th scope="col" className="w-16 py-3 pr-5 text-right font-semibold">Move</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {standings.rows.map((row) => (
+            <Row key={row.userId} row={row} showMovement={showMovement} />
+          ))}
+          {pinned && (
+            <>
+              <tr aria-hidden>
+                <td colSpan={showMovement ? 5 : 4} className="py-1 text-center text-ink-soft/60">⋯</td>
+              </tr>
+              <Row
+                row={{ rank: pinned.rank, userId: -1, name: "You", xp: pinned.xp, quizzes: pinned.quizzes, movement: pinned.movement, isMe: true }}
+                showMovement={showMovement}
+              />
+            </>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-[22px] border border-line bg-white" aria-busy="true" aria-label="Loading standings">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 border-b border-line px-5 py-3.5 last:border-0">
+          <span className="h-4 w-6 rounded bg-mist" />
+          <span className="h-9 w-9 rounded-full bg-mist" />
+          <span className="h-4 rounded bg-mist" style={{ width: `${30 + ((i * 17) % 35)}%` }} />
+          <span className="ml-auto h-4 w-14 rounded bg-mist" />
+        </div>
+      ))}
+    </div>
+  );
 }
