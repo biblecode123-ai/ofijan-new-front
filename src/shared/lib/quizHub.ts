@@ -120,3 +120,19 @@ export function finishedQuizIds(history: Array<{ quiz_id?: number | string; stat
       .filter((id) => Number.isFinite(id) && id > 0)
   );
 }
+
+const QUIZ_IMAGE_PATH = /(?:^|\/storage\/)(standalone-quizzes\/[A-Za-z0-9_-]+\.(?:png|jpe?g|gif|webp))$/i;
+
+/**
+ * Where to load a quiz image from. The API may send a stored path or a full
+ * URL built from the server's own host (which can come back as http behind a
+ * proxy), so stored quiz images are always loaded from the configured backend.
+ */
+export function quizImageUrl(src: string | null | undefined, backendOrigin: string): string | null {
+  const value = (src ?? "").trim();
+  if (!value) return null;
+  if (value.startsWith("data:image/")) return value;
+  const stored = value.match(QUIZ_IMAGE_PATH);
+  if (stored) return `${backendOrigin.replace(/\/+$/, "")}/storage/${stored[1]}`;
+  return /^https?:\/\//i.test(value) ? value : null;
+}

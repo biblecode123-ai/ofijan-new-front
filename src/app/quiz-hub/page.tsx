@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Clock, Crown, Flame, Play, RefreshCw, Snowflake, Trophy, X, Zap } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
+import { BACKEND_URL } from "@shared/lib/config";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatCountdown, formatDuration, ordinal } from "@shared/lib/quizLeague";
 import MathText from "@shared/components/MathText";
@@ -17,6 +18,7 @@ import {
   attemptSecondsLeft,
   finishedQuizIds,
   leaguesOf,
+  quizImageUrl,
   restoreSaved,
   toggleSelection,
   xpLines,
@@ -818,6 +820,7 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
 
 /** Passage, question text with formulas, image, chart and table. */
 function RichQuestion({ question, compact = false }: { question: RichContent & { question_text: string }; compact?: boolean }) {
+  const image = quizImageUrl(question.question_image, BACKEND_URL);
   return (
     <div className={compact ? "mt-1 space-y-3" : "mt-2 space-y-4"}>
       {question.passage && (
@@ -831,10 +834,10 @@ function RichQuestion({ question, compact = false }: { question: RichContent & {
       <MathText as="h3" className={`whitespace-pre-wrap font-semibold ${compact ? "text-base" : "text-xl"}`}>
         {question.question_text}
       </MathText>
-      {question.question_image && (
+      {image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={question.question_image}
+          src={image}
           alt="Question image"
           loading="lazy"
           className={`rounded-lg border bg-white object-contain ${compact ? "max-h-48" : "max-h-96"} max-w-full`}
@@ -848,11 +851,12 @@ function RichQuestion({ question, compact = false }: { question: RichContent & {
 }
 
 function OptionContent({ option }: { option: QuizOption }) {
+  const image = quizImageUrl(option.image, BACKEND_URL);
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-2">
-      {option.image && (
+      {image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={option.image} alt={option.text || "Answer image"} loading="lazy" className="max-h-40 max-w-full rounded-md border bg-white object-contain" />
+        <img src={image} alt={option.text || "Answer image"} loading="lazy" className="max-h-40 max-w-full self-start rounded-md border bg-white object-contain" />
       )}
       {option.text && <MathText>{option.text}</MathText>}
     </span>

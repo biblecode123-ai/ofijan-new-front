@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { answeredCount, answerPayload, attemptSecondsLeft, finishedQuizIds, leaguesOf, restoreSaved, toggleSelection, xpLines, xpTotal } from "./quizHub.ts";
+import { answeredCount, answerPayload, attemptSecondsLeft, finishedQuizIds, leaguesOf, quizImageUrl, restoreSaved, toggleSelection, xpLines, xpTotal } from "./quizHub.ts";
 
 test("single choice keeps one answer, multiple choice toggles each", () => {
   assert.deepEqual(toggleSelection("single_choice", [], 3), [3]);
@@ -83,4 +83,15 @@ test("saved answers come back as picks and typed text", () => {
     { selected: { 1: [5], 2: [] }, typed: { 2: "42" } }
   );
   assert.deepEqual(restoreSaved(undefined), { selected: {}, typed: {} });
+});
+
+test("quiz images always load from the configured backend", () => {
+  const api = "https://2019api.ofijan.com";
+  assert.equal(quizImageUrl("standalone-quizzes/ab-12.png", api), "https://2019api.ofijan.com/storage/standalone-quizzes/ab-12.png");
+  assert.equal(quizImageUrl("http://2019api.ofijan.com/storage/standalone-quizzes/ab-12.webp", api + "/"), "https://2019api.ofijan.com/storage/standalone-quizzes/ab-12.webp");
+  assert.equal(quizImageUrl("data:image/png;base64,AAAA", api), "data:image/png;base64,AAAA");
+  assert.equal(quizImageUrl("https://cdn.example.com/x.png", api), "https://cdn.example.com/x.png");
+  assert.equal(quizImageUrl("javascript:alert(1)", api), null);
+  assert.equal(quizImageUrl("", api), null);
+  assert.equal(quizImageUrl(null, api), null);
 });
