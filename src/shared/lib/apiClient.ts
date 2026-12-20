@@ -2269,6 +2269,20 @@ export const apiClient = {
             status: err?.status,
           };
         }
+        // The student has no department yet, or the content belongs to
+        // another one. The public start has the same department gate, so
+        // falling back only replaced this code with a generic error.
+        const deptCode = String(err?.code || err?.data?.error_code || '');
+        if (['DEPARTMENT_REQUIRED', 'DEPARTMENT_MISMATCH', 'WRONG_DEPARTMENT'].includes(deptCode)) {
+          return {
+            attempt: null,
+            success: false,
+            error: err,
+            message: String(err?.message || 'Select your department first.'),
+            code: deptCode === 'WRONG_DEPARTMENT' ? 'DEPARTMENT_MISMATCH' : deptCode,
+            status: err?.status,
+          };
+        }
         // The student endpoint REJECTED this mode for this exam (per-exam
         // allowed-modes config). The public start endpoint does not enforce
         // that config — falling back would start a mode the exam forbids,
@@ -2791,6 +2805,28 @@ export async function quizStartInGamingMode(
     })) as any;
     const attempt = res?.attempt ?? res?.data?.attempt ?? (Number.isFinite(res?.data) ? { id: res.data } : null);
     if (!attempt?.id) {
+      // startExamAttempt answers known refusals with an object instead of
+      // throwing; pass their codes on so the pages can react (redirect to
+      // the result, ask for a department, explain the quiz window).
+      if (res?.already_completed) {
+        return { ok: false, code: 'QUIZ_ALREADY_COMPLETED', message: 'You already completed this quiz.' };
+      }
+      if (res?.code === 'DEPARTMENT_REQUIRED') {
+        return { ok: false, code: 'DEPARTMENT_REQUIRED', message: 'Choose your department in your profile before starting quizzes.' };
+      }
+      if (res?.code === 'DEPARTMENT_MISMATCH') {
+        return { ok: false, code: 'DEPARTMENT_MISMATCH', message: 'This quiz is for another department.' };
+      }
+      if (res?.quiz_unavailable || res?.code) {
+        const unavailable: Record<string, string> = {
+          QUIZ_NOT_STARTED: "This quiz hasn't opened yet.",
+          QUIZ_EXPIRED: 'This quiz has ended.',
+          QUIZ_NOT_AVAILABLE: 'This quiz is not available right now.',
+          NO_QUESTIONS: 'This quiz has no questions yet.',
+        };
+        const code = String(res?.code || 'QUIZ_NOT_AVAILABLE');
+        return { ok: false, code, message: unavailable[code] ?? String(res?.message || 'This quiz is not open right now.') };
+      }
       return { ok: false, code: 'START_FAILED', message: 'Failed to start this quiz. Please try again.' };
     }
     return { ok: true, attemptId: attempt.id };
@@ -2811,6 +2847,9 @@ export async function quizStartInGamingMode(
     }
     if (status === 401) {
       return { ok: false, code: 'UNAUTHENTICATED', message };
+    }
+    if (/select your department/i.test(message) || e?.code === 'DEPARTMENT_REQUIRED') {
+      return { ok: false, code: 'DEPARTMENT_REQUIRED', message: 'Choose your department in your profile before starting quizzes.' };
     }
     return { ok: false, code: 'START_FAILED', message };
   }
@@ -2935,7 +2974,35 @@ export const quizEngineApi = {
   submit: (attemptId: string, answers: { question_id: number; selected_option_id: number }[] = []) =>
     fetchAPI(`/quizzes/attempts/${attemptId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
   getResult: (attemptId: string) => fetchAPI(`/quizzes/attempts/${attemptId}/result`),
-  leagues: () => fetchAPI('/leagues'),
+  /**
+   * Leagues page data. The backend splits this across three endpoints
+   * (GET /leagues, /leagues/me, /quizzes/my/profile); the pages expect one
+   * QuizEngineLeaguesResponse, so compose it here. Guests get the list only.
+   */
+  leagues: async () => {
+    const list: any = await fetchAPI('/leagues');
+    const rows: any[] = Array.isArray(list?.data) ? list.data : Array.isArray(list) ? list : (list?.data?.leagues ?? list?.leagues ?? []);
+    const leagues = rows.map((l: any, i: number) => ({
+      ...l,
+      tier_order: Number(l?.tier_order ?? i),
+      min_xp: Number(l?.min_xp ?? 0),
+    }));
+    const [mine, profile] = await Promise.all([
+      fetchAPI('/leagues/me').catch(() => null),
+      fetchAPI('/quizzes/my/profile').catch(() => null),
+    ]);
+    const mineRows: any[] = Array.isArray(mine) ? mine : Array.isArray((mine as any)?.data) ? (mine as any).data : [];
+    const prof: any = (profile as any)?.data ?? profile ?? {};
+    const byId = (x: any) => (x?.id != null ? leagues.find((l) => Number(l.id) === Number(x.id)) ?? x : null);
+    return {
+      leagues,
+      my_memberships: mineRows.map((m: any) => Number(m?.league?.id ?? m?.league_id)).filter((n) => Number.isFinite(n)),
+      lifetime_xp: Number(prof?.lifetime_xp ?? 0),
+      my_league: byId(prof?.my_league),
+      next_league: byId(prof?.next_league),
+      xp_to_next_league: prof?.xp_to_next_league ?? null,
+    };
+  },
   /** Student joins a league (backend: LeagueController::join). */
   joinLeague: (leagueId: number | string) => fetchAPI(`/leagues/${leagueId}/join`, { method: 'POST' }),
   /** Student leaves a league (backend: LeagueController::leave, membership kept inactive). */

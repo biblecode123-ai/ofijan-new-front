@@ -135,14 +135,14 @@ export default function AttemptResultPage() {
             <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wide">
               {modeLabel} mode
             </span>
-            {result.status === "expired" && (
+            {["expired", "time_expired", "auto_submitted"].includes(String(result.status)) && (
               <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold uppercase tracking-wide">
                 Auto-submitted
               </span>
             )}
           </div>
           <p className="text-sm text-gray-500">
-            {result.status === "expired" ? "Submitted automatically when time ran out." : "Your attempt was submitted successfully."}
+            {["expired", "time_expired", "auto_submitted"].includes(String(result.status)) ? "Submitted automatically when time ran out." : "Your attempt was submitted successfully."}
           </p>
           <p className="text-sm text-gray-600 mt-1">
             Pass mark: <span className="font-semibold">{passMarkLabel(passMark)}</span>

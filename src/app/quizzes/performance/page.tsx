@@ -303,7 +303,7 @@ export default function QuizPerformancePage() {
 
         {/* Stats strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          {stat("Total XP", String(rank?.total_xp ?? 0), "lifetime", <Zap className="w-4 h-4 text-gold-deep" />, "text-gold-deep")}
+          {stat("Total XP", String((rank as any)?.total_xp ?? (rank as any)?.lifetime_xp ?? 0), "lifetime", <Zap className="w-4 h-4 text-gold-deep" />, "text-gold-deep")}
           {stat("All-Time Rank", rank?.rank_all_time ? `#${rank.rank_all_time}` : "—", "by XP", <Trophy className="w-4 h-4 text-primary" />, "text-primary")}
           {stat("Daily Rank", rank?.rank_daily ? `#${rank.rank_daily}` : "—", "today", <Target className="w-4 h-4 text-primary" />, "text-primary")}
           {stat("Current Streak", `${streak?.current_streak ?? 0}d`, streak?.longest_streak ? `${streak.longest_streak}d best` : undefined, <Flame className="w-4 h-4 text-gold-deep" />, "text-gold-deep")}
