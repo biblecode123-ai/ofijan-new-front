@@ -7,16 +7,23 @@ import { ArrowLeft, ArrowRight, Check, Clock, Crown, Flame, Play, RefreshCw, Sno
 import { fetchAPI } from "@shared/lib/apiClient";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatCountdown, formatDuration, ordinal } from "@shared/lib/quizLeague";
+import MathText from "@shared/components/MathText";
+import QuizChart from "@shared/components/quiz/QuizChart";
+import QuizTable from "@shared/components/quiz/QuizTable";
+import type { QuizMedia } from "@shared/lib/quizChart";
 import {
   answeredCount,
+  answerPayload,
   attemptSecondsLeft,
   finishedQuizIds,
   leaguesOf,
+  restoreSaved,
   toggleSelection,
   xpLines,
   xpTotal,
   type HubGamification,
   type HubLeague,
+  type QuestionType,
 } from "@shared/lib/quizHub";
 
 type QuizCard = {
@@ -31,8 +38,22 @@ type QuizCard = {
   league?: HubLeague | null;
   ends_at?: string | null;
 };
-type QuizQuestion = { id: number; question_text: string; question_type: "single_choice" | "multiple_choice"; points: number; options: { id: number; text: string }[] };
-type QuizAnswer = { question_id: number; question_text: string; is_correct: boolean; explanation?: string | null; correct_option_ids?: number[]; selected_option_ids?: number[] };
+type QuizOption = { id: number; text: string; image?: string | null };
+/** Image, passage, chart and table a question can carry (built in the CMS). */
+type RichContent = { question_image?: string | null; passage_title?: string | null; passage?: string | null; media?: QuizMedia | null };
+type QuizQuestion = RichContent & { id: number; question_text: string; question_type: QuestionType; points: number; options: QuizOption[] };
+type QuizAnswer = RichContent & {
+  question_id: number;
+  question_text: string;
+  question_type?: QuestionType;
+  is_correct: boolean;
+  explanation?: string | null;
+  options?: QuizOption[];
+  correct_option_ids?: number[];
+  selected_option_ids?: number[];
+  answer_text?: string | null;
+  accepted_answers?: string[];
+};
 type QuizResult = {
   attempt_id: number;
   quiz_id?: number;
@@ -68,7 +89,7 @@ const PERIODS: { key: Period; label: string }[] = [
 ];
 
 type HistoryRow = { id: number; quiz_id?: number | string; status?: string; started_at?: string | null; total_questions?: number; quiz?: { title?: string } | null };
-type SavedAnswer = { question_id: number | string; selected_option_ids?: number[] };
+type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null };
 type AttemptResponse = {
   attempt?: { id: number; started_at?: string | null };
   quiz?: { duration_seconds?: number | null };
@@ -84,13 +105,6 @@ function rowsOf<T>(response: Envelope<T[]>): T[] {
   return Array.isArray(rows) ? rows : [];
 }
 
-function restoreAnswers(saved: SavedAnswer[] | undefined): Record<number, number[]> {
-  const restored: Record<number, number[]> = {};
-  (saved ?? []).forEach((answer) => {
-    restored[Number(answer.question_id)] = answer.selected_option_ids ?? [];
-  });
-  return restored;
-}
 
 export default function QuizHubPage() {
   const router = useRouter();
@@ -110,6 +124,7 @@ export default function QuizHubPage() {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState<Record<number, number[]>>({});
+  const [typed, setTyped] = useState<Record<number, string>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
   const [podium, setPodium] = useState<Podium | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -171,13 +186,14 @@ export default function QuizHubPage() {
           questions_count: Number(inProgress.total_questions ?? response.questions.length),
           duration_seconds: response?.quiz?.duration_seconds ?? null,
         };
-        const restored = restoreAnswers(response.saved_answers);
+        const restored = restoreSaved(response.saved_answers);
         submittedRef.current = false;
         setActiveQuiz(quiz);
         setAttemptId(Number(inProgress.id));
         setStartedAt(inProgress.started_at ?? response?.attempt?.started_at ?? null);
         setQuestions(response.questions);
-        setSelected(restored);
+        setSelected(restored.selected);
+        setTyped(restored.typed);
         setCurrent(0);
       } catch {
         // Keep the Quiz Hub usable if history cannot be reached.
@@ -201,13 +217,14 @@ export default function QuizHubPage() {
     setError("");
     try {
       const response = await fetchAPI<AttemptResponse>(`/standalone-quizzes/${quiz.id}/start`, { method: "POST" });
-      const restored = restoreAnswers(response?.saved_answers);
+      const restored = restoreSaved(response?.saved_answers);
       submittedRef.current = false;
       setActiveQuiz({ ...quiz, duration_seconds: response?.quiz?.duration_seconds ?? quiz.duration_seconds });
       setAttemptId(response?.attempt?.id ?? null);
       setStartedAt(response?.attempt?.started_at ?? new Date().toISOString());
       setQuestions(response?.questions ?? []);
-      setSelected(restored);
+      setSelected(restored.selected);
+      setTyped(restored.typed);
       setCurrent(0);
       setNow(Date.now());
       setResult(null);
@@ -228,16 +245,24 @@ export default function QuizHubPage() {
     }
   };
 
+  const type = (question: QuizQuestion, text: string) => setTyped((previous) => ({ ...previous, [question.id]: text }));
+
+  /** Save a typed answer when the student leaves the box, so a reload keeps it. */
+  const saveTyped = (question: QuizQuestion) => {
+    if (!attemptId) return;
+    void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
+      method: "POST",
+      body: JSON.stringify(answerPayload(question, selected, typed)),
+    }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
+  };
+
   const submitQuiz = useCallback(async () => {
     if (!attemptId || submittedRef.current) return;
     submittedRef.current = true;
     setSubmitting(true);
     setError("");
     try {
-      const answers = questions.map((question) => ({
-        question_id: question.id,
-        selected_option_ids: selected[question.id] ?? [],
-      }));
+      const answers = questions.map((question) => answerPayload(question, selected, typed));
       const response = await fetchAPI<{ result?: QuizResult }>(`/standalone-quizzes/attempts/${attemptId}/submit`, {
         method: "POST",
         body: JSON.stringify({ answers }),
@@ -257,7 +282,7 @@ export default function QuizHubPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [attemptId, questions, selected, activeQuiz, loadBoard, period]);
+  }, [attemptId, questions, selected, typed, activeQuiz, loadBoard, period]);
 
   // Time's up: hand in what the student has.
   useEffect(() => {
@@ -415,6 +440,9 @@ export default function QuizHubPage() {
           setCurrent={setCurrent}
           selected={selected}
           onPick={pick}
+          typed={typed}
+          onType={type}
+          onTypedDone={saveTyped}
           secondsLeft={secondsLeft}
           submitting={submitting}
           onSubmit={() => void submitQuiz()}
@@ -497,6 +525,9 @@ function PlayView({
   setCurrent,
   selected,
   onPick,
+  typed,
+  onType,
+  onTypedDone,
   secondsLeft,
   submitting,
   onSubmit,
@@ -507,12 +538,15 @@ function PlayView({
   setCurrent: (n: number) => void;
   selected: Record<number, number[]>;
   onPick: (q: QuizQuestion, optionId: number) => void;
+  typed: Record<number, string>;
+  onType: (q: QuizQuestion, text: string) => void;
+  onTypedDone: (q: QuizQuestion) => void;
   secondsLeft: number | null;
   submitting: boolean;
   onSubmit: () => void;
 }) {
   const question = questions[Math.min(current, questions.length - 1)];
-  const answered = answeredCount(questions.map((q) => q.id), selected);
+  const answered = answeredCount(questions.map((q) => q.id), selected, typed);
   const last = current >= questions.length - 1;
   const lowTime = secondsLeft !== null && secondsLeft <= 30;
 
@@ -549,9 +583,34 @@ function PlayView({
         <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
           {question.points} {question.points === 1 ? "point" : "points"}
           {question.question_type === "multiple_choice" ? " · pick every correct answer" : ""}
+          {question.question_type === "fill_blank" ? " · type your answer" : ""}
         </p>
-        <h3 className="mt-2 whitespace-pre-wrap text-xl font-semibold">{question.question_text}</h3>
-        <div className="mt-5 grid gap-3">
+        <RichQuestion question={question} />
+        {question.question_type === "fill_blank" ? (
+          <div className="mt-5">
+            <label htmlFor={`answer-${question.id}`} className="text-sm font-medium text-gray-700">
+              Your answer
+            </label>
+            <input
+              id={`answer-${question.id}`}
+              data-testid="fill-blank-input"
+              value={typed[question.id] ?? ""}
+              maxLength={500}
+              autoComplete="off"
+              onChange={(e) => onType(question, e.target.value)}
+              onBlur={() => onTypedDone(question)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  onTypedDone(question);
+                  if (!last) setCurrent(current + 1);
+                }
+              }}
+              className="mt-1 w-full rounded-xl border-2 border-gray-200 p-4 text-lg focus:border-violet-600 focus:outline-none"
+              placeholder="Type it here"
+            />
+          </div>
+        ) : (
+        <div className={`mt-5 grid gap-3 ${question.question_type === "true_false" ? "sm:grid-cols-2" : ""}`}>
           {question.options.map((option, optionIndex) => {
             const checked = (selected[question.id] ?? []).includes(option.id);
             return (
@@ -567,16 +626,17 @@ function PlayView({
                 >
                   {String.fromCharCode(65 + optionIndex)}
                 </span>
-                <span>{option.text}</span>
+                <OptionContent option={option} />
               </button>
             );
           })}
         </div>
+        )}
       </article>
 
       <div className="flex flex-wrap gap-2" aria-label="Jump to a question">
         {questions.map((q, i) => {
-          const isAnswered = (selected[q.id] ?? []).length > 0;
+          const isAnswered = (selected[q.id] ?? []).length > 0 || (typed[q.id] ?? "").trim() !== "";
           return (
             <button
               key={q.id}
@@ -738,11 +798,11 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
               >
                 {answer.is_correct ? <Check size={14} /> : <X size={14} />}
               </span>
-              <div>
-                <h3 className="font-semibold">
-                  {i + 1}. {answer.question_text}
-                </h3>
-                {answer.explanation && <p className="mt-1 text-sm text-gray-600">{answer.explanation}</p>}
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-gray-500">Question {i + 1}</p>
+                <RichQuestion question={answer} compact />
+                <ReviewAnswer answer={answer} />
+                {answer.explanation && <MathText as="p" className="mt-2 whitespace-pre-wrap text-sm text-gray-600">{answer.explanation}</MathText>}
               </div>
             </div>
           </article>
@@ -753,5 +813,88 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
         Back to Quiz Hub
       </button>
     </section>
+  );
+}
+
+/** Passage, question text with formulas, image, chart and table. */
+function RichQuestion({ question, compact = false }: { question: RichContent & { question_text: string }; compact?: boolean }) {
+  return (
+    <div className={compact ? "mt-1 space-y-3" : "mt-2 space-y-4"}>
+      {question.passage && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 text-sm leading-relaxed text-gray-800" data-testid="quiz-passage">
+          {question.passage_title && <p className="mb-1 font-semibold">{question.passage_title}</p>}
+          <MathText as="div" className="whitespace-pre-wrap">
+            {question.passage}
+          </MathText>
+        </section>
+      )}
+      <MathText as="h3" className={`whitespace-pre-wrap font-semibold ${compact ? "text-base" : "text-xl"}`}>
+        {question.question_text}
+      </MathText>
+      {question.question_image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={question.question_image}
+          alt="Question image"
+          loading="lazy"
+          className={`rounded-lg border bg-white object-contain ${compact ? "max-h-48" : "max-h-96"} max-w-full`}
+          data-testid="quiz-question-image"
+        />
+      )}
+      {question.media?.chart && <QuizChart chart={question.media.chart} className="rounded-xl border bg-white p-3 text-gray-800" />}
+      {question.media?.table && <QuizTable table={question.media.table} className="text-gray-800" />}
+    </div>
+  );
+}
+
+function OptionContent({ option }: { option: QuizOption }) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col gap-2">
+      {option.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={option.image} alt={option.text || "Answer image"} loading="lazy" className="max-h-40 max-w-full rounded-md border bg-white object-contain" />
+      )}
+      {option.text && <MathText>{option.text}</MathText>}
+    </span>
+  );
+}
+
+/** What the student answered next to the right answer, when the quiz shows it. */
+function ReviewAnswer({ answer }: { answer: QuizAnswer }) {
+  if (answer.question_type === "fill_blank") {
+    return (
+      <div className="mt-2 space-y-1 text-sm">
+        <p>
+          <span className="text-gray-500">Your answer: </span>
+          <span className={answer.is_correct ? "font-semibold text-emerald-700" : "font-semibold text-red-700"}>{answer.answer_text || "No answer"}</span>
+        </p>
+        {!answer.is_correct && answer.accepted_answers && answer.accepted_answers.length > 0 && (
+          <p>
+            <span className="text-gray-500">Correct answer: </span>
+            <span className="font-semibold text-emerald-700">{answer.accepted_answers.join(" or ")}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
+  if (!answer.options || answer.options.length === 0) return null;
+  const chosen = new Set(answer.selected_option_ids ?? []);
+  const correct = answer.correct_option_ids ? new Set(answer.correct_option_ids) : null;
+  return (
+    <ul className="mt-2 space-y-1.5 text-sm">
+      {answer.options.map((option, oi) => {
+        const isRight = correct?.has(option.id) ?? false;
+        const isChosen = chosen.has(option.id);
+        const tone = isRight ? "border-emerald-300 bg-emerald-50" : isChosen ? "border-red-300 bg-red-50" : "border-gray-200";
+        return (
+          <li key={option.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${tone}`}>
+            <span className="font-semibold text-gray-500">{String.fromCharCode(65 + oi)}</span>
+            <OptionContent option={option} />
+            {isChosen && <span className="ml-auto shrink-0 text-xs font-semibold text-gray-600">Your pick</span>}
+            {isRight && <Check size={16} className="shrink-0 text-emerald-700" aria-label="Correct answer" />}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
