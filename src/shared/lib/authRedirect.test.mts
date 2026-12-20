@@ -76,3 +76,10 @@ test("registerPasswordProblems lists exactly what is missing", () => {
     assert.equal(registerPasswordProblems(pw).length === 0, isValidRegisterPassword(pw), pw);
   }
 });
+
+test("loginRedirectHref sends visitors to login and back", async () => {
+  const { loginRedirectHref } = await import("./authRedirect.ts");
+  assert.equal(loginRedirectHref("/exams/exit-exam/test/42"), "/login?redirect=%2Fexams%2Fexit-exam%2Ftest%2F42");
+  assert.equal(loginRedirectHref("/login"), "/login", "never loops back to login");
+  assert.equal(loginRedirectHref(null), "/login");
+});
