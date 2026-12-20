@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { quizEngineApi } from "@shared/lib/apiClient";
-import { Loader2, Crown, Zap, Check, Plus, AlertTriangle } from "lucide-react";
+import { Loader2, Crown, Zap, Check, Plus, AlertTriangle, Users, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@shared/contexts/AuthContext";
@@ -112,8 +112,8 @@ export default function LeagueDiscoveryPage() {
         {memberships.length > 0 && (
           <div className="mb-6 flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
             <Check className="w-4 h-4 flex-shrink-0" />
-            Competing in <span className="font-bold">{memberships.length}</span> of {leagues.length} leagues — your XP and
-            speed count on every one you joined.
+            Competing in <span className="font-bold">{memberships.length}</span> of {leagues.length} leagues. Quizzes in a
+            league you joined count on that league&apos;s board.
           </div>
         )}
 
@@ -157,9 +157,13 @@ export default function LeagueDiscoveryPage() {
                         <p className="text-xs text-gray-400">Tier {league.tier_order}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-sm text-gray-500">
-                      <Zap className="w-4 h-4 text-amber-500" />
-                      {league.min_xp.toLocaleString()} XP to enter
+                    {league.description && <p className="text-sm text-gray-600 mb-2 line-clamp-2">{league.description}</p>}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500">
+                      <span className="inline-flex items-center gap-1"><Users className="w-4 h-4" /> {(league.members_count ?? 0).toLocaleString()} competing</span>
+                      <span className="inline-flex items-center gap-1"><ListChecks className="w-4 h-4" /> {(league.quizzes_count ?? 0).toLocaleString()} quizzes</span>
+                      {league.min_xp > 0 && (
+                        <span className="inline-flex items-center gap-1"><Zap className="w-4 h-4 text-amber-500" /> {league.min_xp.toLocaleString()} XP tier</span>
+                      )}
                     </div>
                   </Link>
 

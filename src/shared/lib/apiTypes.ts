@@ -1112,6 +1112,11 @@ export interface QuizEngineLeague {
   tier_order: number;
   min_xp: number;
   icon?: string | null;
+  description?: string | null;
+  /** Students competing in this league now. */
+  members_count?: number;
+  /** Quizzes that belong to this league. */
+  quizzes_count?: number;
 }
 
 /** GET /quiz-engine/leagues — tiers + requester progression. */
@@ -1137,6 +1142,10 @@ export interface QuizEngineLeaderboardRow {
   total_xp: number;
   quizzes_completed: number;
   is_current_user: boolean;
+  /** Rank before the latest change, null when new on the board. */
+  previous_rank?: number | null;
+  /** Places moved since then: positive = up, negative = down, null = new. */
+  movement?: number | null;
 }
 
 /** GET /quiz-engine/leaderboard — per-league, per-period XP board + my rank. */
@@ -1207,7 +1216,11 @@ export interface QuizEngineStreak {
   longest_streak: number;
   last_active_date: string | null;
   is_at_risk: boolean;
-  next_milestone: { day: number; bonus_xp: number } | null;
+  next_milestone: { day: number; bonus_xp: number; bonus_freezes?: number } | null;
+  /** Streak freezes held: each covers one missed day. */
+  freezes_available?: number;
+  freezes_max?: number;
+  played_today?: boolean;
 }
 
 /** GET /quiz-engine/me — the student's gamification profile. */
@@ -1367,6 +1380,68 @@ export interface QuizEngineResult {
   time_used_seconds: number;
   /** Per-question review block — present once the attempt is finalised. */
   questions?: QuizEngineReviewQuestion[];
+  /** Quiz this attempt belongs to (links to its ranking). */
+  quiz_id?: number;
+  /** XP from correct answers. */
+  question_xp?: number;
+  /** Finish, answer-streak, speed and perfect-score XP, as paid. */
+  bonuses?: QuizEngineXpBonus[];
+  bonus_xp?: number;
+  total_xp_this_quiz?: number;
+  /** This student's place among everyone who took the quiz. */
+  quiz_rank?: number | null;
+  streak_reward_xp?: number;
+  awards_withheld?: boolean;
+  streak?: { current_streak: number; longest_streak: number; freezes_available?: number } | null;
+}
+
+/** One XP bonus line on a quiz result. */
+export interface QuizEngineXpBonus {
+  type: 'QUIZ_COMPLETED' | 'ANSWER_STREAK' | 'SPEED_BONUS' | 'PERFECT_SCORE' | string;
+  label: string;
+  xp: number;
+}
+
+/** One row of a quiz's own ranking (GET /quizzes/{id}/leaderboard). */
+export interface QuizEngineQuizRankRow {
+  rank: number;
+  user_id: number;
+  name: string;
+  correct_answers: number;
+  total_questions: number;
+  score: number;
+  time_used_seconds: number;
+  xp: number;
+  is_current_user?: boolean;
+}
+
+/** GET /quizzes/{id}/leaderboard — podium for one quiz. */
+export interface QuizEngineQuizLeaderboard {
+  quiz: { id: number; title: string; status: string; league: { id: number; name: string } | null };
+  total_players: number;
+  rows: QuizEngineQuizRankRow[];
+  me: (Partial<QuizEngineQuizRankRow> & { rank: number | null }) | null;
+}
+
+/** GET /leagues/{id}/live — everything the stream view shows, polled. */
+export interface QuizEngineLeagueLive {
+  league: { id: number; name: string; description?: string | null; icon?: string | null; members_count: number };
+  period: QuizEngineLeaderboardPeriod;
+  period_start: string | null;
+  period_end: string | null;
+  players: number;
+  rows: QuizEngineLeaderboardRow[];
+  featured_quiz: {
+    id: number;
+    title: string;
+    status: 'active' | 'expired' | 'upcoming' | string;
+    starts_at: string | null;
+    ends_at: string | null;
+    players: number;
+    top: QuizEngineQuizRankRow[];
+  } | null;
+  server_time: string;
+  refresh_seconds: number;
 }
 
 /** One row in GET /quiz-engine/history. */

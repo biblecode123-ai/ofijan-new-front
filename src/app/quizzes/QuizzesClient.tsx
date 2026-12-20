@@ -636,6 +636,11 @@ function ProgressPanel({ profile }: { profile: QuizEngineMeProfile | null }) {
                 Day {streak.next_milestone.day} adds <span className="font-semibold text-gold-deep">+{streak.next_milestone.bonus_xp} XP</span>.
               </p>
             )}
+            {(streak.freezes_available ?? 0) > 0 && (
+              <p className="mt-1 text-sm text-ink-soft">
+                🧊 {streak.freezes_available} streak freeze{streak.freezes_available === 1 ? "" : "s"} saved: each one covers a day you miss.
+              </p>
+            )}
           </div>
         </div>
       )}

@@ -7,5 +7,8 @@
  * page gets two navbars, two footers and a double top offset.
  */
 export function shellProvidesChrome(pathname: string | null | undefined): boolean {
-  return !(pathname ?? "").startsWith("/student");
+  const path = pathname ?? "";
+  // The league live board is a full-screen stream view: no navbar, footer or ads.
+  if (/^\/leagues\/[^/]+\/live\/?$/.test(path)) return false;
+  return !path.startsWith("/student");
 }
