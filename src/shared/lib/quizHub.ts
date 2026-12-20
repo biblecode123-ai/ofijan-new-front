@@ -337,3 +337,57 @@ export function quizImageUrl(src: string | null | undefined, backendOrigin: stri
   if (stored) return `${backendOrigin.replace(/\/+$/, "")}/storage/${stored[1]}`;
   return /^https?:\/\//i.test(value) ? value : null;
 }
+
+/** One open quiz as the homepage shows it (from GET /standalone-quizzes/public). */
+export interface HubQuizCard {
+  id: number;
+  title: string;
+  description: string | null;
+  questions: number;
+  durationSeconds: number | null;
+  xpReward: number;
+  league: HubLeague | null;
+  endsAt: string | null;
+}
+
+/**
+ * The open quizzes in a public list response, which is a paginator
+ * (`{ data: { data: [...] } }`) or a bare list (`{ data: [...] }`). Rows
+ * without an id or title are skipped; at most `limit` are kept.
+ */
+export function publicQuizCards(response: unknown, limit = 6): HubQuizCard[] {
+  const outer = (response as { data?: unknown } | null | undefined)?.data;
+  const rows = Array.isArray(outer) ? outer : (outer as { data?: unknown } | null | undefined)?.data;
+  if (!Array.isArray(rows)) return [];
+  const cards: HubQuizCard[] = [];
+  for (const row of rows) {
+    const quiz = row as Record<string, unknown> | null;
+    const id = Number(quiz?.id);
+    const title = typeof quiz?.title === "string" ? quiz.title.trim() : "";
+    if (!Number.isFinite(id) || id <= 0 || !title) continue;
+    const league = quiz?.league as { id?: unknown; name?: unknown } | null | undefined;
+    const duration = Number(quiz?.duration_seconds);
+    cards.push({
+      id,
+      title,
+      description: typeof quiz?.description === "string" && quiz.description.trim() ? quiz.description.trim() : null,
+      questions: Math.max(0, Number(quiz?.questions_count) || 0),
+      durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : null,
+      xpReward: Math.max(0, Number(quiz?.xp_reward) || 0),
+      league: league && Number(league.id) > 0 && typeof league.name === "string" ? { id: Number(league.id), name: league.name } : null,
+      endsAt: typeof quiz?.ends_at === "string" ? quiz.ends_at : null,
+    });
+    if (cards.length >= limit) break;
+  }
+  return cards;
+}
+
+/** "10 min", "1 min 30 s" or "45 s" for a quiz's time limit; null when untimed. */
+export function quizTimeLabel(seconds: number | null | undefined): string | null {
+  const s = Math.floor(Number(seconds) || 0);
+  if (s <= 0) return null;
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  const rest = s % 60;
+  return rest ? `${m} min ${rest} s` : `${m} min`;
+}

@@ -15,9 +15,11 @@ import {
   normalizeMatch,
   orderFor,
   pairsFor,
+  publicQuizCards,
   questionSecondsLeft,
   quizAudioUrl,
   quizImageUrl,
+  quizTimeLabel,
   restoreSaved,
   reviewOrder,
   reviewPairs,
@@ -253,4 +255,39 @@ test("review marks each pair right or wrong, ignoring case and a trailing full s
   ]);
   assert.deepEqual(reviewPairs(options, [{ option_id: 1, match: "x" }], undefined).map((r) => r.isRight), [null, null, null]);
   assert.equal(normalizeMatch("  Addis   Ababa. "), "addis ababa");
+});
+
+test("publicQuizCards reads the paginated public list and skips bad rows", () => {
+  const response = {
+    success: true,
+    data: {
+      current_page: 1,
+      data: [
+        { id: 7, title: " Biology sprint ", description: "", questions_count: 10, duration_seconds: 600, xp_reward: 50, league: { id: 3, name: "Gold" }, ends_at: "2026-12-21T10:00:00Z" },
+        { id: 0, title: "No id" },
+        { id: 8, title: "" },
+        { id: 9, title: "Untimed", questions_count: "4", league: null },
+      ],
+    },
+  };
+  assert.deepEqual(publicQuizCards(response), [
+    { id: 7, title: "Biology sprint", description: null, questions: 10, durationSeconds: 600, xpReward: 50, league: { id: 3, name: "Gold" }, endsAt: "2026-12-21T10:00:00Z" },
+    { id: 9, title: "Untimed", description: null, questions: 4, durationSeconds: null, xpReward: 0, league: null, endsAt: null },
+  ]);
+});
+
+test("publicQuizCards accepts a bare list, keeps the limit and survives junk", () => {
+  const rows = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, title: `Quiz ${i + 1}` }));
+  assert.equal(publicQuizCards({ data: rows }).length, 6);
+  assert.equal(publicQuizCards({ data: rows }, 2).length, 2);
+  assert.deepEqual(publicQuizCards(null), []);
+  assert.deepEqual(publicQuizCards({ data: "nope" }), []);
+});
+
+test("quizTimeLabel formats a quiz time limit", () => {
+  assert.equal(quizTimeLabel(600), "10 min");
+  assert.equal(quizTimeLabel(90), "1 min 30 s");
+  assert.equal(quizTimeLabel(45), "45 s");
+  assert.equal(quizTimeLabel(0), null);
+  assert.equal(quizTimeLabel(null), null);
 });

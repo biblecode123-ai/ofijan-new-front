@@ -39,7 +39,7 @@ export const EXAM_CATEGORY_LIST: ExamCategoryMeta[] = [
   { id: 6, name: "Job Exam", slug: "job-exam" },
   { id: 7, name: "NGAT", slug: "gat" },
   { id: 8, name: "Real Exam", slug: "real-exam", path: "/real-exam" },
-  { id: 9, name: "Quiz", slug: "quiz", path: "/quizzes" },
+  { id: 9, name: "Quiz", slug: "quiz", path: "/quiz-hub" },
   { id: 10, name: "Grade 12-social", slug: "grade-12-social" },
   { id: 11, name: "Freshman Exam", slug: "freshman-exam" },
 ];
@@ -99,7 +99,7 @@ export function examCategoryName(
 
 /**
  * Link target for a category: uses the explicit `path` override when the
- * category lives outside /exams/{slug} (Quiz → /quizzes, Real Exam →
+ * category lives outside /exams/{slug} (Quiz → /quiz-hub, Real Exam →
  * /real-exam), otherwise /exams/{slug}. Unknown slugs still get the
  * conventional route so new backend categories link sensibly by default.
  */

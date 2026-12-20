@@ -1,116 +1,69 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  Trophy,
-  Gamepad2,
-  Clock,
-  Play,
-  Loader2,
-  Lock,
-  LogIn,
-  AlertTriangle,
-  RotateCcw,
-  CheckCircle2,
-  ChevronRight,
-  Zap,
-  Flame,
-  Medal,
-} from "lucide-react";
+import { Trophy, Clock, Play, LogIn, ChevronRight, Zap, Flame, ListChecks } from "lucide-react";
 import { useAuth } from "@shared/contexts/AuthContext";
-import {
-  quizEngineApi,
-  quizAttemptStatusFrom,
-  quizStartInGamingMode,
-  quizExamIdFor,
-  quizResultHref,
-} from "@shared/lib/apiClient";
-import type { QuizEngineQuiz, QuizEngineMeProfile } from "@shared/lib/apiTypes";
+import { fetchAPI } from "@shared/lib/apiClient";
+import { publicQuizCards, quizTimeLabel, type HubQuizCard } from "@shared/lib/quizHub";
+
+const HUB_PATH = "/quiz-hub";
+const LOGIN_TO_HUB = `/login?redirect=${encodeURIComponent(HUB_PATH)}`;
+
+type StreakInfo = { daily_participation_current?: number; daily_participation_best?: number; played_today?: boolean };
 
 /**
- * Home page "Quiz" tab.
+ * Home page "Quiz" tab: the quizzes open right now on the Quiz Hub.
  *
- * The quiz exam category is exam-scoped, not department-scoped, so this tab
- * lists the category's quiz exams directly (instead of the departments grid).
- * Every card opens the quiz in GAMING mode via the standard exam flow — the
- * only mode the backend allows for the quiz category — and completed quizzes
- * link to the quiz result page.
+ * The list comes from the public endpoint, so guests see it too; every card
+ * leads to the Quiz Hub, where quizzes are played and earn XP, streak days
+ * and league points. Signed-in students also see their daily quiz streak.
  */
 export default function HomeQuizSection() {
-  const router = useRouter();
   const { isLoggedIn, isLoading: authLoading } = useAuth();
-  const [quizzes, setQuizzes] = useState<QuizEngineQuiz[]>([]);
-  const [profile, setProfile] = useState<QuizEngineMeProfile | null>(null);
+  const [quizzes, setQuizzes] = useState<HubQuizCard[]>([]);
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [startingId, setStartingId] = useState<string | null>(null);
-  const [startError, setStartError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = (await quizEngineApi.list()) as { data?: unknown };
-      const data = Array.isArray(res?.data) ? (res.data as QuizEngineQuiz[]) : [];
-      setQuizzes(data);
-      if (data.length === 0) setError("No quizzes are available right now. Check back soon!");
+      const response = await fetchAPI<unknown>("/standalone-quizzes/public?per_page=6");
+      setQuizzes(publicQuizCards(response));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load quizzes");
+      setQuizzes([]);
+      setError(e instanceof Error ? e.message : "Quizzes could not be loaded.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Optional gamification strip — never blocks the page when it fails.
-  const loadProfile = useCallback(async () => {
-    if (!isLoggedIn) return;
+  // Optional streak strip; never blocks the section when it fails.
+  const loadStreak = useCallback(async () => {
+    if (!isLoggedIn) {
+      setStreak(null);
+      return;
+    }
     try {
-      const res = (await quizEngineApi.me()) as { data?: QuizEngineMeProfile };
-      setProfile(res?.data ?? null);
+      const response = await fetchAPI<{ data?: StreakInfo }>("/standalone-quizzes/my/streak");
+      setStreak(response?.data ?? null);
     } catch {
-      setProfile(null);
+      setStreak(null);
     }
   }, [isLoggedIn]);
 
   useEffect(() => {
     void load();
-    void loadProfile();
-  }, [load, loadProfile]);
+  }, [load]);
 
-  const start = async (quiz: QuizEngineQuiz) => {
-    setStartError(null);
-    if (!isLoggedIn) {
-      router.push(`/login?redirect=${encodeURIComponent("/quizzes")}`);
-      return;
-    }
-    setStartingId(String(quiz.id));
-    const attempt = quizAttemptStatusFrom((quiz as unknown as { my_attempt?: unknown }).my_attempt);
-    const res = await quizStartInGamingMode(quiz.id);
-    if (res.ok) {
-      // The attempt is live — gaming mode resumes it (start endpoint returns
-      // the existing attempt), so this is safe for both fresh starts and
-      // double-clicks.
-      router.push(`/student/exam/${quizExamIdFor(quiz.id)}/gaming`);
-      return;
-    }
-    if (res.code === "DEPARTMENT_REQUIRED") {
-      // Same place the test and study pages send students to pick one.
-      router.push("/student/profile?focus=academic");
-      return;
-    }
-    if (res.code === "QUIZ_ALREADY_COMPLETED") {
-      if (attempt) {
-        router.push(quizResultHref(attempt.id));
-        return;
-      }
-      setStartError("You already completed this quiz.");
-    } else if (res.code !== "UNAUTHENTICATED") {
-      setStartError(res.message);
-    }
-    setStartingId(null);
-  };
+  useEffect(() => {
+    if (!authLoading) void loadStreak();
+  }, [authLoading, loadStreak]);
+
+  // Guests go through sign-in; the hub itself also sends guests there.
+  const playHref = !authLoading && !isLoggedIn ? LOGIN_TO_HUB : HUB_PATH;
 
   return (
     <div className="mb-16">
@@ -125,56 +78,30 @@ export default function HomeQuizSection() {
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Quiz Challenges</h2>
           <p className="text-sm text-gray-500 mt-1">
-            Quiz category · {quizzes.length} quiz{quizzes.length !== 1 ? "zes" : ""} available · played in gaming mode
+            {loading
+              ? "Loading quizzes…"
+              : `${quizzes.length} quiz${quizzes.length !== 1 ? "zes" : ""} open now · earn XP, keep your streak and climb your league`}
           </p>
         </div>
         <Link
-          href="/quizzes"
+          href={HUB_PATH}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-[#594fb6] hover:border-[#594fb6] transition shrink-0"
         >
-          <Gamepad2 className="w-4 h-4" /> Open quizzes hub <ChevronRight className="w-4 h-4" />
+          <ListChecks className="w-4 h-4" /> Open Quiz Hub <ChevronRight className="w-4 h-4" />
         </Link>
       </div>
 
-      {/* Compact gamification strip for signed-in students */}
-      {isLoggedIn && profile && (
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="bg-white rounded-2xl p-4 border border-gray-100">
-            <div className="flex items-center gap-2 mb-1">
-              <Zap className="w-4 h-4 text-[#594fb6]" />
-              <div className="text-xs text-gray-500 font-semibold">XP Today</div>
+      {isLoggedIn && streak && (
+        <div className="mb-6 inline-flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border border-gray-100">
+          <Flame className="w-5 h-5 text-orange-500" />
+          <div>
+            <div className="font-black text-gray-900 leading-tight">
+              {streak.daily_participation_current ?? 0} day{(streak.daily_participation_current ?? 0) === 1 ? "" : "s"} streak
             </div>
-            <div className="font-black text-gray-900 text-lg leading-tight">+{profile.xp_earned_today ?? 0}</div>
-            <div className="text-[11px] text-gray-400 mt-0.5">{profile.lifetime_xp ?? 0} lifetime</div>
-          </div>
-          <div className="bg-white rounded-2xl p-4 border border-gray-100">
-            <div className="flex items-center gap-2 mb-1">
-              <Medal className="w-4 h-4 text-[#594fb6]" />
-              <div className="text-xs text-gray-500 font-semibold">League</div>
-            </div>
-            <div className="font-black text-gray-900 text-lg leading-tight truncate">
-              {profile.my_league?.name ?? "Unranked"}
-            </div>
-            <div className="text-[11px] text-gray-400 mt-0.5">
-              {profile.xp_to_next_league != null ? `${profile.xp_to_next_league} XP to next` : "—"}
+            <div className="text-[11px] text-gray-500">
+              {streak.played_today ? "You played today" : "Play a quiz today to keep it going"} · best {streak.daily_participation_best ?? 0}
             </div>
           </div>
-          <div className="bg-white rounded-2xl p-4 border border-gray-100">
-            <div className="flex items-center gap-2 mb-1">
-              <Flame className="w-4 h-4 text-orange-500" />
-              <div className="text-xs text-gray-500 font-semibold">Streak</div>
-            </div>
-            <div className="font-black text-gray-900 text-lg leading-tight">
-              {profile.streak?.current_streak ?? 0} Days
-            </div>
-            <div className="text-[11px] text-gray-400 mt-0.5">{profile.streak?.longest_streak ?? 0} best</div>
-          </div>
-        </div>
-      )}
-
-      {startError && (
-        <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {startError}
         </div>
       )}
 
@@ -189,122 +116,73 @@ export default function HomeQuizSection() {
             </div>
           ))}
         </div>
-      ) : error && quizzes.length === 0 ? (
+      ) : quizzes.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-200">
           <Trophy className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">{error}</p>
-          <button
-            onClick={() => void load()}
-            className="mt-3 px-4 py-2 bg-[#594fb6]/10 text-[#594fb6] text-sm font-semibold rounded-xl hover:bg-[#594fb6]/20 transition"
-          >
-            Retry
-          </button>
+          <p className="text-gray-500 font-medium">{error ?? "No quizzes are open right now. Check back soon!"}</p>
+          {error ? (
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="mt-3 px-4 py-2 bg-[#594fb6]/10 text-[#594fb6] text-sm font-semibold rounded-xl hover:bg-[#594fb6]/20 transition"
+            >
+              Retry
+            </button>
+          ) : (
+            <Link href={HUB_PATH} className="mt-3 inline-block text-sm font-semibold text-[#594fb6] hover:underline">
+              See your Quiz Hub
+            </Link>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {quizzes.map((quiz) => {
-            const attempt = quizAttemptStatusFrom((quiz as unknown as { my_attempt?: unknown }).my_attempt);
-            const completed = attempt?.status === "completed";
-            const inProgress = attempt?.status === "started" || attempt?.status === "in_progress";
-            const closed = quiz.availability === "expired";
-            const upcoming = quiz.availability === "upcoming";
-            const starting = startingId === String(quiz.id);
-            const examId = quizExamIdFor(quiz.id);
-
+            const time = quizTimeLabel(quiz.durationSeconds);
             return (
               <div
-                key={String(quiz.id)}
+                key={quiz.id}
+                data-testid="home-quiz-card"
                 className="bg-white rounded-2xl p-6 border border-gray-100 hover:border-[#594fb6]/40 transition-all flex flex-col"
               >
-                <div className="flex items-start justify-between mb-1">
+                <div className="flex items-start justify-between gap-2 mb-1">
                   <h3 className="font-bold text-gray-900 text-lg leading-snug">{quiz.title}</h3>
-                  <span className="shrink-0 ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#594fb6]/10 text-[#594fb6] text-[11px] font-bold">
-                    <Gamepad2 className="w-3 h-3" /> Gaming
-                  </span>
+                  {quiz.league && (
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#594fb6]/10 text-[#594fb6] text-[11px] font-bold">
+                      <Trophy className="w-3 h-3" /> {quiz.league.name}
+                    </span>
+                  )}
                 </div>
-                {quiz.description && (
-                  <p className="text-sm text-gray-500 mb-4 line-clamp-2">{quiz.description}</p>
-                )}
+                {quiz.description && <p className="text-sm text-gray-500 mb-4 line-clamp-2">{quiz.description}</p>}
 
-                <div className="grid grid-cols-2 gap-2 mb-4">
+                <div className="grid grid-cols-3 gap-2 mb-5 mt-auto">
                   <div className="bg-gray-50 rounded-xl px-3 py-2.5">
                     <div className="text-xs text-gray-500 font-semibold">Questions</div>
-                    <div className="font-bold text-gray-900">{quiz.total_questions}</div>
+                    <div className="font-bold text-gray-900">{quiz.questions}</div>
                   </div>
                   <div className="bg-gray-50 rounded-xl px-3 py-2.5">
-                    <div className="text-xs text-gray-500 font-semibold">Duration</div>
-                    <div className="font-bold text-gray-900">
-                      {quiz.duration_minutes} {quiz.duration_minutes === 1 ? "Minute" : "Minutes"}
+                    <div className="text-xs text-gray-500 font-semibold flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> Time
                     </div>
+                    <div className="font-bold text-gray-900">{time ?? "No limit"}</div>
+                  </div>
+                  <div className="bg-gray-50 rounded-xl px-3 py-2.5">
+                    <div className="text-xs text-gray-500 font-semibold flex items-center gap-1">
+                      <Zap className="w-3 h-3" /> XP
+                    </div>
+                    <div className="font-bold text-gray-900">{quiz.xpReward > 0 ? `+${quiz.xpReward}` : "Earn"}</div>
                   </div>
                 </div>
 
-                <div
-                  className={`mb-5 px-3 py-2.5 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
-                    closed
-                      ? "bg-red-50 border-red-200 text-red-600"
-                      : upcoming
-                        ? "bg-amber-50 border-amber-200 text-amber-600"
-                        : "bg-[#594fb6]/5 border-[#594fb6]/20 text-[#594fb6]"
-                  }`}
+                <Link
+                  href={playHref}
+                  className="w-full py-3 rounded-xl bg-[#594fb6] text-white text-sm font-bold hover:bg-[#4a41a0] transition flex items-center justify-center gap-2"
                 >
-                  <Clock className="w-4 h-4 flex-shrink-0" />
-                  <span>{closed ? "Quiz ended" : upcoming ? "Coming soon" : "Open now"}</span>
-                </div>
-
-                <div className="mt-auto space-y-2">
-                  {!authLoading && !isLoggedIn && (
-                    <Link
-                      href={`/login?redirect=${encodeURIComponent("/quizzes")}`}
-                      className="w-full py-3 rounded-xl bg-[#594fb6] text-white text-sm font-bold hover:bg-[#4a41a0] transition flex items-center justify-center gap-2"
-                    >
-                      <LogIn className="w-4 h-4" /> Log in to play
-                    </Link>
+                  {isLoggedIn || authLoading ? (
+                    <><Play className="w-4 h-4" /> Play in Quiz Hub</>
+                  ) : (
+                    <><LogIn className="w-4 h-4" /> Log in to play</>
                   )}
-                  {isLoggedIn && completed && attempt && (
-                    <Link
-                      href={quizResultHref(attempt.id)}
-                      className="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition flex items-center justify-center gap-2"
-                    >
-                      <CheckCircle2 className="w-4 h-4" /> View Result
-                    </Link>
-                  )}
-                  {isLoggedIn && !completed && inProgress && (
-                    <Link
-                      href={`/student/exam/${examId}/gaming`}
-                      className="w-full py-3 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600 transition flex items-center justify-center gap-2"
-                    >
-                      <RotateCcw className="w-4 h-4" /> Resume in Gaming Mode
-                    </Link>
-                  )}
-                  {isLoggedIn && !completed && !inProgress && (
-                    <button
-                      onClick={() => void start(quiz)}
-                      disabled={closed || upcoming || starting}
-                      className={`w-full py-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 ${
-                        closed || upcoming
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                          : "bg-[#594fb6] text-white hover:bg-[#4a41a0] disabled:opacity-60"
-                      }`}
-                    >
-                      {starting ? (
-                        <><Loader2 className="w-4 h-4 animate-spin" /> Starting...</>
-                      ) : closed ? (
-                        <><Lock className="w-4 h-4" /> Quiz ended</>
-                      ) : upcoming ? (
-                        <><Lock className="w-4 h-4" /> Coming soon</>
-                      ) : (
-                        <><Play className="w-4 h-4" /> Start in Gaming Mode</>
-                      )}
-                    </button>
-                  )}
-                  <Link
-                    href={`/quizzes/${quiz.id}`}
-                    className="w-full py-2.5 rounded-xl border border-gray-200 text-gray-500 text-sm font-semibold hover:border-[#594fb6]/40 hover:text-[#594fb6] transition flex items-center justify-center gap-1"
-                  >
-                    View details <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                </Link>
               </div>
             );
           })}
