@@ -153,11 +153,12 @@
 
   body {
     @apply bg-background text-foreground font-sans;
+    font-family: var(--font-sans), var(--font-ethiopic), sans-serif;
   }
 
   /** Display face for page and section headings; body stays in the sans. */
   .font-display {
-    font-family: var(--font-display), var(--font-sans), sans-serif;
+    font-family: var(--font-display, var(--font-sans)), var(--font-ethiopic), sans-serif;
     letter-spacing: -0.015em;
   }
 
