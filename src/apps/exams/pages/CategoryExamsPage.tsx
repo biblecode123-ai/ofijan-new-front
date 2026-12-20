@@ -407,9 +407,12 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
         yearFromTitle: false,
       });
 
-      // DEPARTMENT ISOLATION: Only show exams belonging to user's department
+      // Department isolation applies only to department-first categories
+      // (Exit Exam / COC). GAT/NGAT is a shared exam category: filtering it by
+      // the signed-in student's university department hides valid GAT exams
+      // whose department_id is null or belongs to a different institution.
       const userDeptId = user?.department_id;
-      const filtered = userDeptId
+      const filtered = isDeptCategory && userDeptId
         ? mappedExams.filter(e => String(e.departmentId) === String(userDeptId))
         : mappedExams;
 
