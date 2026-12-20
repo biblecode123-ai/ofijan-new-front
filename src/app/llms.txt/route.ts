@@ -62,7 +62,7 @@ ${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${pastPape
 - [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
 - [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
 - [Short notes](${SITE_URL}/short-notes): Revision notes organised by course, chapter and topic.
-- [Quizzes](${SITE_URL}/quizzes): Short timed quizzes.
+- [Quiz Hub](${SITE_URL}/quiz-hub): Timed quizzes with XP, streaks and league leaderboards for signed-in students.
 
 ## About
 

@@ -6,8 +6,6 @@ import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
 import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
-import { getPublicQuizzesServer } from '@shared/lib/quizServer';
-import { groupQuizzes } from '@shared/lib/quizSchedule';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -128,20 +126,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
-    // Timed quizzes are an Exit Exam/NGAT support feature. Include the hub
-    // only while the public schedule has open or upcoming quizzes; its page
-    // deliberately returns noindex when the schedule is empty or unavailable.
-    try {
-      const quizPage = await getPublicQuizzesServer();
-      if (quizPage) {
-        const quizGroups = groupQuizzes(quizPage.quizzes);
-        if (quizGroups.open.length > 0 || quizGroups.upcoming.length > 0) {
-          sitemapEntries.push({ url: `${baseUrl}/quizzes`, changeFrequency: 'daily', priority: 0.7 });
-        }
-      }
-    } catch {
-      // Do not list an empty or unavailable quiz schedule.
-    }
+    // Quizzes now live on the Quiz Hub, which needs a sign-in to play, so
+    // search engines would only reach a sign-in page there. The old /quizzes
+    // schedule is no longer promoted, so neither is listed.
 
     // 3. Fetch blog posts
     // Same endpoint the blog pages use (GET /v1/posts); the old unversioned

@@ -27,7 +27,7 @@ test("Premium bar shows few enough links to fit one row", () => {
 test("public links are unchanged", () => {
   assert.deepEqual(
     PUBLIC_PRIMARY_LINKS.map((l) => l.path),
-    ["/", "/blueprint", "/exams/exit-exam", "/exams/gat", "/student/universities", "/quizzes"],
+    ["/", "/blueprint", "/exams/exit-exam", "/exams/gat", "/student/universities", "/quiz-hub"],
   );
 });
 
