@@ -44,7 +44,6 @@ jobs:
           npx eslint
           "src/app/exam/[id]/page.tsx"
           "src/app/exams/department/[id]/page.tsx"
-          "src/app/quizzes/page.tsx"
           "src/app/real-exam/page.tsx"
           "src/app/sitemap.ts"
           "src/app/study-plan/page.tsx"
