@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Clock, Crown, Flame, Play, RefreshCw, Snowflake, Trophy, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Clock, Crown, Flame, GripVertical, Lightbulb, Play, RefreshCw, Snowflake, Timer, Trophy, X, Zap } from "lucide-react";
 import { fetchAPI } from "@shared/lib/apiClient";
 import { BACKEND_URL } from "@shared/lib/config";
 import { useAuth } from "@shared/contexts/AuthContext";
@@ -13,19 +13,37 @@ import QuizChart from "@shared/components/quiz/QuizChart";
 import QuizTable from "@shared/components/quiz/QuizTable";
 import type { QuizMedia } from "@shared/lib/quizChart";
 import {
-  answeredCount,
+  answeredQuestionCount,
   answerPayload,
   attemptSecondsLeft,
+  difficultyLabel,
   finishedQuizIds,
+  formatQuestionTimer,
+  isAnswered,
   leaguesOf,
+  moveItemTo,
+  nextQuizOf,
+  orderFor,
+  questionSecondsLeft,
+  quizAudioUrl,
   quizImageUrl,
   restoreSaved,
+  reviewOrder,
+  reviewPairs,
+  setPair,
+  streakHeadline,
+  quizTimeLabel,
   toggleSelection,
+  videoEmbedSrc,
   xpLines,
   xpTotal,
+  type AnswerBody,
   type HubGamification,
   type HubLeague,
+  type MatchPair,
+  type PairMap,
   type QuestionType,
+  type QuizVideo,
 } from "@shared/lib/quizHub";
 
 type QuizCard = {
@@ -41,10 +59,24 @@ type QuizCard = {
   ends_at?: string | null;
 };
 type QuizOption = { id: number; text: string; image?: string | null };
-/** Image, passage, chart and table a question can carry (built in the CMS). */
-type RichContent = { question_image?: string | null; passage_title?: string | null; passage?: string | null; media?: QuizMedia | null };
-type QuizQuestion = RichContent & { id: number; question_text: string; question_type: QuestionType; points: number; options: QuizOption[] };
-type QuizAnswer = RichContent & {
+/** Chart, table, video and audio a question can carry. */
+type PlayerMedia = QuizMedia & { video?: QuizVideo | null; audio_url?: string | null };
+/** Image, passage and media a question can carry (built in the CMS). */
+type RichContent = { question_image?: string | null; passage_title?: string | null; passage?: string | null; media?: PlayerMedia | null };
+/** Difficulty, tags and hint from the pro quiz editor. */
+type ProFields = { difficulty?: string | null; tags?: string[] | null; hint?: string | null };
+type QuizQuestion = RichContent &
+  ProFields & {
+    id: number;
+    question_text: string;
+    question_type: QuestionType;
+    points: number;
+    options: QuizOption[];
+    /** Right-hand choices of a matching question, mixed up. */
+    matches?: string[];
+    time_limit_seconds?: number | null;
+  };
+type QuizAnswer = RichContent & ProFields & {
   question_id: number;
   question_text: string;
   question_type?: QuestionType;
@@ -55,6 +87,10 @@ type QuizAnswer = RichContent & {
   selected_option_ids?: number[];
   answer_text?: string | null;
   accepted_answers?: string[];
+  matches?: string[];
+  answer_pairs?: MatchPair[];
+  correct_order?: number[];
+  correct_pairs?: MatchPair[];
 };
 type QuizResult = {
   attempt_id: number;
@@ -91,7 +127,7 @@ const PERIODS: { key: Period; label: string }[] = [
 ];
 
 type HistoryRow = { id: number; quiz_id?: number | string; status?: string; started_at?: string | null; total_questions?: number; quiz?: { title?: string } | null };
-type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null };
+type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null; answer_pairs?: MatchPair[] | null };
 type AttemptResponse = {
   attempt?: { id: number; started_at?: string | null };
   quiz?: { duration_seconds?: number | null };
@@ -127,6 +163,12 @@ export default function QuizHubPage() {
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState<Record<number, number[]>>({});
   const [typed, setTyped] = useState<Record<number, string>>({});
+  const [pairs, setPairs] = useState<PairMap>({});
+  // Per-question time limits: time spent on each question before, when the
+  // current one was opened, and the questions whose time ran out.
+  const [usedMs, setUsedMs] = useState<Record<number, number>>({});
+  const [enteredAt, setEnteredAt] = useState<number | null>(null);
+  const [expired, setExpired] = useState<Record<number, boolean>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
   const [podium, setPodium] = useState<Podium | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -196,7 +238,11 @@ export default function QuizHubPage() {
         setQuestions(response.questions);
         setSelected(restored.selected);
         setTyped(restored.typed);
+        setPairs(restored.pairs);
         setCurrent(0);
+        setUsedMs({});
+        setExpired({});
+        setEnteredAt(Date.now());
       } catch {
         // Keep the Quiz Hub usable if history cannot be reached.
       }
@@ -208,12 +254,12 @@ export default function QuizHubPage() {
   }, [isLoggedIn, loading, activeQuiz, result, quizzes]);
 
   const secondsLeft = activeQuiz && !result ? attemptSecondsLeft(startedAt, activeQuiz.duration_seconds, now) : null;
-
-  useEffect(() => {
-    if (!activeQuiz?.duration_seconds || result) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [activeQuiz, result]);
+  const currentQuestion = activeQuiz && !result ? questions[Math.min(current, questions.length - 1)] : undefined;
+  const questionLeft =
+    currentQuestion && !expired[currentQuestion.id]
+      ? questionSecondsLeft(currentQuestion.time_limit_seconds, usedMs[currentQuestion.id] ?? 0, enteredAt, now)
+      : null;
+  const timed = Boolean(activeQuiz?.duration_seconds) || questions.some((q) => (q.time_limit_seconds ?? 0) > 0);
 
   const startQuiz = async (quiz: QuizCard) => {
     setError("");
@@ -227,7 +273,11 @@ export default function QuizHubPage() {
       setQuestions(response?.questions ?? []);
       setSelected(restored.selected);
       setTyped(restored.typed);
+      setPairs(restored.pairs);
       setCurrent(0);
+      setUsedMs({});
+      setExpired({});
+      setEnteredAt(Date.now());
       setNow(Date.now());
       setResult(null);
       setPodium(null);
@@ -236,27 +286,81 @@ export default function QuizHubPage() {
     }
   };
 
-  const pick = (question: QuizQuestion, optionId: number) => {
-    const next = toggleSelection(question.question_type, selected[question.id] ?? [], optionId);
-    setSelected((previous) => ({ ...previous, [question.id]: next }));
-    if (attemptId) {
-      void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
-        method: "POST",
-        body: JSON.stringify({ question_id: question.id, selected_option_ids: next }),
-      }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
-    }
-  };
-
-  const type = (question: QuizQuestion, text: string) => setTyped((previous) => ({ ...previous, [question.id]: text }));
-
-  /** Save a typed answer when the student leaves the box, so a reload keeps it. */
-  const saveTyped = (question: QuizQuestion) => {
+  /** Keep one answer on the server so a reload or another device picks it up. */
+  const saveAnswer = (body: AnswerBody) => {
     if (!attemptId) return;
     void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
       method: "POST",
-      body: JSON.stringify(answerPayload(question, selected, typed)),
+      body: JSON.stringify(body),
     }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
   };
+
+  const pick = (question: QuizQuestion, optionId: number) => {
+    if (expired[question.id]) return;
+    const next = toggleSelection(question.question_type, selected[question.id] ?? [], optionId);
+    setSelected((previous) => ({ ...previous, [question.id]: next }));
+    saveAnswer({ question_id: question.id, selected_option_ids: next });
+  };
+
+  const type = (question: QuizQuestion, text: string) => {
+    if (expired[question.id]) return;
+    setTyped((previous) => ({ ...previous, [question.id]: text }));
+  };
+
+  /** Save a typed answer when the student leaves the box, so a reload keeps it. */
+  const saveTyped = (question: QuizQuestion) => {
+    if (expired[question.id]) return;
+    saveAnswer(answerPayload(question, selected, typed, pairs));
+  };
+
+  /** Move an item of an ordering question and save the whole new order. */
+  const reorder = (question: QuizQuestion, from: number, to: number) => {
+    if (expired[question.id]) return;
+    const nextSelected = { ...selected, [question.id]: moveItemTo(orderFor(question, selected), from, to) };
+    setSelected(nextSelected);
+    saveAnswer(answerPayload(question, nextSelected, typed, pairs));
+  };
+
+  /** Match a left item to a right-hand choice ("" clears it) and save the pairs. */
+  const match = (question: QuizQuestion, optionId: number, value: string) => {
+    if (expired[question.id]) return;
+    const nextPairs = setPair(pairs, question.id, optionId, value);
+    setPairs(nextPairs);
+    saveAnswer(answerPayload(question, selected, typed, nextPairs));
+  };
+
+  /** Open another question, counting the time spent on the one being left. */
+  const goTo = (index: number) => {
+    const target = Math.max(0, Math.min(questions.length - 1, index));
+    if (target === current) return;
+    const t = Date.now();
+    const leaving = questions[current];
+    if (leaving && enteredAt !== null) {
+      const spent = Math.max(0, t - enteredAt);
+      setUsedMs((previous) => ({ ...previous, [leaving.id]: (previous[leaving.id] ?? 0) + spent }));
+    }
+    setEnteredAt(t);
+    setNow(t);
+    setCurrent(target);
+  };
+
+  // Once a second: move the clocks on, and when the open question's own time
+  // runs out, save what it holds, lock it and go on to the next question.
+  const onTick = useEffectEvent((t: number) => {
+    setNow(t);
+    const question = questions[current];
+    if (!question || result || submittedRef.current || expired[question.id]) return;
+    if (questionSecondsLeft(question.time_limit_seconds, usedMs[question.id] ?? 0, enteredAt, t) !== 0) return;
+    setExpired((previous) => ({ ...previous, [question.id]: true }));
+    if (isAnswered(question, selected, typed, pairs)) saveAnswer(answerPayload(question, selected, typed, pairs));
+    if (current < questions.length - 1) goTo(current + 1);
+  });
+
+  useEffect(() => {
+    if (!activeQuiz || result || !timed) return;
+    const t = setInterval(() => onTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [activeQuiz, result, timed]);
 
   const submitQuiz = useCallback(async () => {
     if (!attemptId || submittedRef.current) return;
@@ -264,7 +368,7 @@ export default function QuizHubPage() {
     setSubmitting(true);
     setError("");
     try {
-      const answers = questions.map((question) => answerPayload(question, selected, typed));
+      const answers = questions.map((question) => answerPayload(question, selected, typed, pairs));
       const response = await fetchAPI<{ result?: QuizResult }>(`/standalone-quizzes/attempts/${attemptId}/submit`, {
         method: "POST",
         body: JSON.stringify({ answers }),
@@ -284,7 +388,7 @@ export default function QuizHubPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [attemptId, questions, selected, typed, activeQuiz, loadBoard, period]);
+  }, [attemptId, questions, selected, typed, pairs, activeQuiz, loadBoard, period]);
 
   // Time's up: hand in what the student has.
   useEffect(() => {
@@ -303,178 +407,275 @@ export default function QuizHubPage() {
   const leagues = useMemo(() => leaguesOf(quizzes), [quizzes]);
   const shown = leagueFilter ? quizzes.filter((q) => q.league?.id === leagueFilter) : quizzes;
 
-  if (authLoading || (!isLoggedIn && !user)) return <main className="mx-auto max-w-5xl p-6">Loading your quiz space…</main>;
+  const nextQuiz = useMemo(() => nextQuizOf(quizzes, finished), [quizzes, finished]);
+  const inHub = !activeQuiz && !result;
+
+  if (authLoading || (!isLoggedIn && !user)) {
+    return (
+      <main className="min-h-screen bg-mist">
+        <p className="mx-auto max-w-6xl px-4 py-16 text-ink-soft sm:px-6 lg:px-8">Loading your quiz space…</p>
+      </main>
+    );
+  }
+
+  const errorBox = error ? (
+    <div role="alert" className="border-l-4 border-destructive bg-white px-4 py-3 text-sm text-red-800 shadow-[0_1px_0_var(--line)]">
+      {error}
+    </div>
+  ) : null;
+
+  if (!inHub) {
+    return (
+      <main className="min-h-screen bg-mist">
+        <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 sm:py-10">
+          {errorBox}
+          {activeQuiz && !result && questions.length > 0 && (
+            <PlayView
+              quiz={activeQuiz}
+              questions={questions}
+              current={current}
+              setCurrent={goTo}
+              selected={selected}
+              onPick={pick}
+              typed={typed}
+              onType={type}
+              onTypedDone={saveTyped}
+              pairs={pairs}
+              onReorder={reorder}
+              onMatch={match}
+              expired={expired}
+              questionLeft={questionLeft}
+              secondsLeft={secondsLeft}
+              submitting={submitting}
+              onSubmit={() => void submitQuiz()}
+            />
+          )}
+          {result && <ResultView result={result} quiz={activeQuiz} podium={podium} onBack={backToHub} />}
+        </div>
+      </main>
+    );
+  }
+
+  const days = streak?.daily_participation_current ?? 0;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {!activeQuiz && !result && (
-        <>
-          <header className="rounded-2xl bg-gradient-to-br from-violet-950 via-violet-800 to-fuchsia-700 p-6 text-white sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-wider text-violet-200">Ofijan · Quiz Hub</p>
-            <h1 className="mt-2 text-3xl font-bold">Play quizzes, earn XP, climb your league</h1>
-            <p className="mt-2 max-w-xl text-sm text-violet-100">
-              Every correct answer earns XP. Finish fast and get answers right in a row for bonuses. Quizzes in a league count toward
-              that league&apos;s board.
-            </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <StatPill icon={<Zap size={18} />} label="Total XP" value={`${streak?.total_xp ?? 0}`} />
-              <StatPill
-                icon={<Flame size={18} className={streak?.played_today ? "text-orange-300" : "text-violet-200"} />}
-                label={streak?.is_at_risk ? "Streak at risk: play today" : streak?.played_today ? "Streak, played today" : "Day streak"}
-                value={`${streak?.daily_participation_current ?? 0} ${(streak?.daily_participation_current ?? 0) === 1 ? "day" : "days"}`}
-              />
-              <StatPill
-                icon={<Snowflake size={18} />}
-                label="Streak freezes"
-                value={streak?.freezes_max ? `${streak?.freezes_available ?? 0} of ${streak.freezes_max}` : `${streak?.freezes_available ?? 0}`}
-              />
-            </div>
-          </header>
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            <section className="space-y-4 lg:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-bold">Quizzes</h2>
-                <button onClick={() => void loadQuizzes()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-                  <RefreshCw size={15} /> Refresh
-                </button>
-              </div>
-              {leagues.length > 0 && (
-                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by league">
-                  <FilterChip active={leagueFilter === null} onClick={() => setLeagueFilter(null)}>
-                    All
-                  </FilterChip>
-                  {leagues.map((l) => (
-                    <FilterChip key={l.id} active={leagueFilter === l.id} onClick={() => setLeagueFilter(l.id)}>
-                      {l.name}
-                    </FilterChip>
-                  ))}
-                </div>
-              )}
-              {loading ? (
-                <p className="text-sm text-gray-500">Loading quizzes…</p>
-              ) : shown.length === 0 ? (
-                <p className="rounded-xl border p-6 text-sm text-gray-500">No quizzes are open right now. Check back soon.</p>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {shown.map((quiz) => {
-                    const done = finished.has(quiz.id);
-                    return (
-                      <article key={quiz.id} className="flex flex-col rounded-xl border bg-white p-5 shadow-sm" data-testid={`hub-quiz-${quiz.id}`}>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {quiz.league ? (
-                            <Link
-                              href={`/leagues/${quiz.league.id}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700"
-                            >
-                              <Crown size={12} /> {quiz.league.name}
-                            </Link>
-                          ) : (
-                            <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">Practice</span>
-                          )}
-                          {done && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                              <Check size={12} /> Done
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="mt-3 text-lg font-bold">{quiz.title}</h3>
-                        {quiz.description && <p className="mt-1 line-clamp-2 text-sm text-gray-600">{quiz.description}</p>}
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                          <span>{quiz.questions_count} questions</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={12} />
-                            {quiz.duration_seconds ? formatDuration(quiz.duration_seconds) : "No time limit"}
-                          </span>
-                          {quiz.xp_reward ? <span>+{quiz.xp_reward} XP for finishing</span> : null}
-                        </div>
-                        <div className="mt-4 flex items-center justify-between gap-2 pt-1">
-                          <span className="text-xs text-gray-500">{done ? "Replays keep your streak but earn no XP." : "XP for every correct answer"}</span>
-                          <button
-                            onClick={() => void startQuiz(quiz)}
-                            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white"
-                          >
-                            <Play size={15} /> {done ? "Play again" : "Start"}
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-
-            <aside className="space-y-3">
-              <BoardCard rows={board} period={period} onPeriod={setPeriod} />
-              {streak && (
-                <div className="rounded-xl border bg-white p-4 text-sm">
-                  <p className="font-semibold">Your records</p>
-                  <p className="mt-2 flex justify-between text-gray-600">
-                    <span>Best day streak</span>
-                    <strong>{streak.daily_participation_best ?? 0}</strong>
-                  </p>
-                  <p className="mt-1 flex justify-between text-gray-600">
-                    <span>Correct in a row now</span>
-                    <strong>{streak.consecutive_correct_current ?? 0}</strong>
-                  </p>
-                  <p className="mt-1 flex justify-between text-gray-600">
-                    <span>Best run of correct answers</span>
-                    <strong>{streak.consecutive_correct_best ?? 0}</strong>
-                  </p>
-                </div>
-              )}
-            </aside>
-          </div>
-        </>
-      )}
-
-      {activeQuiz && !result && questions.length > 0 && (
-        <PlayView
-          quiz={activeQuiz}
-          questions={questions}
-          current={current}
-          setCurrent={setCurrent}
-          selected={selected}
-          onPick={pick}
-          typed={typed}
-          onType={type}
-          onTypedDone={saveTyped}
-          secondsLeft={secondsLeft}
-          submitting={submitting}
-          onSubmit={() => void submitQuiz()}
+    <main className="min-h-screen bg-mist pb-16">
+      <section className="relative overflow-hidden bg-ink text-white">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
         />
+        <div aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-1 bg-gold" />
+        <div className={`relative mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8 lg:pt-14 ${nextQuiz ? "pb-24 lg:pb-28" : "pb-12 lg:pb-16"}`}>
+          <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr] lg:items-end">
+            <div>
+              <p className="text-sm font-medium text-white/60">Quiz Hub</p>
+              <h1 className="font-display mt-3 max-w-2xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl" data-testid="hub-headline">
+                {streakHeadline(streak)}
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-white/75">
+                Every correct answer earns XP. Finish fast and get answers right in a row for bonus XP. Quizzes in a league also count
+                toward that league&apos;s board.
+              </p>
+            </div>
+            <dl className="grid grid-cols-3 border-t border-white/15 lg:grid-cols-1 lg:border-l lg:border-t-0" data-testid="hub-stats">
+              <HeroFigure label="Total XP" icon={<Zap className="h-4 w-4 text-gold" aria-hidden="true" />}>
+                {streak?.total_xp ?? 0}
+              </HeroFigure>
+              <HeroFigure
+                label={streak?.is_at_risk ? "Day streak, at risk" : streak?.played_today ? "Day streak, played today" : "Day streak"}
+                icon={<Flame className={`h-4 w-4 ${streak?.played_today ? "text-gold" : "text-white/50"}`} aria-hidden="true" />}
+              >
+                {days} <span className="text-lg font-semibold text-white/60">{days === 1 ? "day" : "days"}</span>
+              </HeroFigure>
+              <HeroFigure label="Streak freezes" icon={<Snowflake className="h-4 w-4 text-sky-200" aria-hidden="true" />}>
+                <FreezePips available={streak?.freezes_available ?? 0} max={streak?.freezes_max ?? 0} />
+              </HeroFigure>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {nextQuiz && (
+        <section aria-label="Next quiz" className="relative z-10 mx-auto -mt-14 max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div
+            className="flex flex-col gap-4 border border-line bg-white p-5 shadow-[0_18px_40px_-24px_rgba(33,28,70,0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-6"
+            data-testid="next-quiz"
+          >
+            <div className="min-w-0">
+              <p className="text-sm text-ink-soft">
+                Up next{nextQuiz.league ? ` in ${nextQuiz.league.name}` : ""}
+              </p>
+              <p className="font-display mt-1 truncate text-2xl font-bold tracking-tight text-ink">{nextQuiz.title}</p>
+              <QuizFacts quiz={nextQuiz} className="mt-1.5" />
+            </div>
+            <button
+              type="button"
+              onClick={() => void startQuiz(nextQuiz)}
+              className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary px-6 py-3.5 text-base font-semibold text-white hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" /> Start quiz
+            </button>
+          </div>
+        </section>
       )}
 
-      {result && <ResultView result={result} quiz={activeQuiz} podium={podium} onBack={backToHub} />}
+      <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6 lg:mt-10 lg:px-8">
+        {errorBox && <div className="mb-6">{errorBox}</div>}
+        <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
+          <section aria-labelledby="hub-quizzes">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 id="hub-quizzes" className="font-display text-3xl font-bold tracking-tight text-ink">
+                Quizzes
+              </h2>
+              <button
+                type="button"
+                onClick={() => void loadQuizzes()}
+                className="inline-flex items-center gap-2 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" /> Refresh
+              </button>
+            </div>
+            {leagues.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Filter by league">
+                <FilterChip active={leagueFilter === null} onClick={() => setLeagueFilter(null)}>
+                  All
+                </FilterChip>
+                {leagues.map((l) => (
+                  <FilterChip key={l.id} active={leagueFilter === l.id} onClick={() => setLeagueFilter(l.id)}>
+                    {l.name}
+                  </FilterChip>
+                ))}
+              </div>
+            )}
+            {loading && quizzes.length === 0 ? (
+              <p className="mt-6 text-sm text-ink-soft">Loading quizzes…</p>
+            ) : shown.length === 0 ? (
+              <div className="mt-6 border border-dashed border-line bg-white p-8">
+                <p className="font-display text-xl font-bold text-ink">No quizzes are open right now.</p>
+                <p className="mt-1 text-sm text-ink-soft">New quizzes open every week. Refresh later, or look at your league&apos;s board.</p>
+              </div>
+            ) : (
+              <ul className="mt-6 border-y border-line bg-white sm:border-x">
+                {shown.map((quiz) => (
+                  <li key={quiz.id} className="border-b border-line last:border-b-0">
+                    <QuizRow quiz={quiz} done={finished.has(quiz.id)} onStart={() => void startQuiz(quiz)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <aside className="space-y-10">
+            <BoardCard rows={board} period={period} onPeriod={setPeriod} />
+            {streak && <RecordsList streak={streak} />}
+          </aside>
+        </div>
+      </div>
     </main>
   );
 }
 
-function StatPill({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+/** One figure in the hero's column: a short label over a large number. */
+function HeroFigure({ label, icon, children }: { label: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="rounded-xl bg-white/10 p-4 backdrop-blur">
-      <div className="flex items-center gap-2 text-xs text-violet-100">
+    <div className="border-r border-white/15 px-3 py-4 last:border-r-0 sm:px-5 lg:border-b lg:border-r-0 lg:px-6 lg:last:border-b-0">
+      <dt className="flex items-center gap-1.5 text-xs leading-snug text-white/60">
         {icon}
         {label}
-      </div>
-      <div className="mt-1 text-2xl font-extrabold">{value}</div>
+      </dt>
+      <dd className="font-display mt-1 text-3xl font-bold tabular-nums sm:text-4xl">{children}</dd>
     </div>
+  );
+}
+
+/** Streak freezes as filled and empty marks, with the count for screen readers. */
+function FreezePips({ available, max }: { available: number; max: number }) {
+  if (!max) return <>{available}</>;
+  return (
+    <span className="inline-flex items-center gap-1.5" aria-label={`${available} of ${max}`}>
+      {Array.from({ length: max }, (_, i) => (
+        <Snowflake key={i} aria-hidden="true" className={`h-6 w-6 sm:h-7 sm:w-7 ${i < available ? "text-sky-200" : "text-white/20"}`} />
+      ))}
+      <span aria-hidden="true" className="ml-1 text-lg font-semibold text-white/60">
+        {available} of {max}
+      </span>
+    </span>
+  );
+}
+
+/** Questions, time limit and finishing XP, as one quiet line. */
+function QuizFacts({ quiz, className = "" }: { quiz: QuizCard; className?: string }) {
+  const time = quizTimeLabel(quiz.duration_seconds);
+  return (
+    <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft ${className}`}>
+      <span>
+        {quiz.questions_count} {quiz.questions_count === 1 ? "question" : "questions"}
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        {time ?? "No time limit"}
+      </span>
+      {quiz.xp_reward ? (
+        <span className="inline-flex items-center gap-1">
+          <Zap className="h-3.5 w-3.5 text-gold-deep" aria-hidden="true" />+{quiz.xp_reward} XP for finishing
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+function QuizRow({ quiz, done, onStart }: { quiz: QuizCard; done: boolean; onStart: () => void }) {
+  return (
+    <article className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" data-testid={`hub-quiz-${quiz.id}`}>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          {quiz.league ? (
+            <Link href={`/leagues/${quiz.league.id}`} className="inline-flex items-center gap-1.5 font-medium text-primary hover:text-ink hover:underline">
+              <Crown className="h-3.5 w-3.5" aria-hidden="true" /> {quiz.league.name}
+            </Link>
+          ) : (
+            <span className="text-ink-soft">Practice quiz</span>
+          )}
+          {done && (
+            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" /> Played
+            </span>
+          )}
+        </div>
+        <h3 className="font-display mt-1.5 text-xl font-bold tracking-tight text-ink">{quiz.title}</h3>
+        {quiz.description && <p className="mt-1 line-clamp-2 max-w-prose text-sm leading-relaxed text-ink-soft">{quiz.description}</p>}
+        <QuizFacts quiz={quiz} className="mt-2" />
+        {done && <p className="mt-1.5 text-xs text-ink-soft">Replays keep your streak but earn no XP.</p>}
+      </div>
+      <button
+        type="button"
+        onClick={onStart}
+        className={`inline-flex shrink-0 items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+          done ? "border border-line bg-white text-ink hover:border-primary hover:text-primary" : "bg-primary text-white hover:bg-primary-dark"
+        }`}
+      >
+        <Play className="h-4 w-4" aria-hidden="true" /> {done ? "Play again" : "Start"}
+      </button>
+    </article>
   );
 }
 
 function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
+      type="button"
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`rounded-full border px-3 py-1.5 text-sm font-medium ${active ? "border-violet-700 bg-violet-700 text-white" : "bg-white hover:border-violet-300"}`}
+      className={`border px-3.5 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+        active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink-soft"
+      }`}
     >
       {children}
     </button>
@@ -483,40 +684,74 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
 
 function BoardCard({ rows, period, onPeriod }: { rows: BoardRow[]; period: Period; onPeriod: (p: Period) => void }) {
   return (
-    <div className="rounded-xl border bg-white p-4">
-      <div className="flex items-center gap-2 font-semibold">
-        <Trophy size={16} className="text-amber-500" /> XP leaderboard
-      </div>
-      <div className="mt-3 flex gap-1 rounded-lg bg-gray-100 p-1 text-xs">
+    <section aria-labelledby="hub-board">
+      <h2 id="hub-board" className="font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-ink">
+        <Trophy className="h-5 w-5 text-gold-deep" aria-hidden="true" /> XP leaderboard
+      </h2>
+      <div className="mt-4 flex gap-5 border-b border-line text-sm" role="tablist" aria-label="Leaderboard period">
         {PERIODS.map((p) => (
           <button
             key={p.key}
+            type="button"
+            role="tab"
+            aria-selected={period === p.key}
             onClick={() => onPeriod(p.key)}
-            className={`flex-1 rounded-md px-2 py-1 font-medium ${period === p.key ? "bg-white shadow-sm" : "text-gray-600"}`}
+            className={`-mb-px border-b-2 pb-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              period === p.key ? "border-gold text-ink" : "border-transparent text-ink-soft hover:text-ink"
+            }`}
           >
             {p.label}
           </button>
         ))}
       </div>
       {rows.length === 0 ? (
-        <p className="mt-3 text-sm text-gray-500">No XP earned in this period yet. Play a quiz to take first place.</p>
+        <p className="mt-4 text-sm leading-relaxed text-ink-soft">No XP earned in this period yet. Play a quiz to take first place.</p>
       ) : (
-        <ol className="mt-3 space-y-1">
+        <ol className="mt-2" data-testid="hub-board">
           {rows.map((row) => (
             <li
               key={row.user_id}
-              className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm ${row.is_current_user ? "bg-violet-50 font-semibold text-violet-800" : ""}`}
+              className={`flex items-center gap-3 border-b border-line px-2 py-2.5 text-sm last:border-b-0 ${
+                row.is_current_user ? "-mx-px border-l-2 border-l-primary bg-white font-semibold" : ""
+              }`}
             >
-              <span className="flex items-center gap-2">
-                <span className="w-6 text-center text-xs font-bold text-gray-500">{row.rank <= 3 ? ["🥇", "🥈", "🥉"][row.rank - 1] : row.rank}</span>
-                {row.is_current_user ? "You" : row.name}
+              <span
+                className={`font-display w-7 text-center text-lg font-bold tabular-nums ${row.rank === 1 ? "text-gold-deep" : "text-ink-soft/70"}`}
+              >
+                {row.rank}
               </span>
-              <strong>{row.total_xp} XP</strong>
+              <span className="min-w-0 flex-1 truncate text-ink">{row.is_current_user ? "You" : row.name}</span>
+              <span className="tabular-nums text-ink">
+                {row.total_xp} <span className="text-xs font-normal text-ink-soft">XP</span>
+              </span>
             </li>
           ))}
         </ol>
       )}
-    </div>
+    </section>
+  );
+}
+
+function RecordsList({ streak }: { streak: StreakInfo }) {
+  const records: [string, number][] = [
+    ["Best day streak", streak.daily_participation_best ?? 0],
+    ["Correct answers in a row now", streak.consecutive_correct_current ?? 0],
+    ["Best run of correct answers", streak.consecutive_correct_best ?? 0],
+  ];
+  return (
+    <section aria-labelledby="hub-records">
+      <h2 id="hub-records" className="font-display text-2xl font-bold tracking-tight text-ink">
+        Your records
+      </h2>
+      <dl className="mt-3 border-t border-line text-sm">
+        {records.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line py-2.5">
+            <dt className="text-ink-soft">{label}</dt>
+            <dd className="font-display text-lg font-bold tabular-nums text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -530,6 +765,11 @@ function PlayView({
   typed,
   onType,
   onTypedDone,
+  pairs,
+  onReorder,
+  onMatch,
+  expired,
+  questionLeft,
   secondsLeft,
   submitting,
   onSubmit,
@@ -543,54 +783,88 @@ function PlayView({
   typed: Record<number, string>;
   onType: (q: QuizQuestion, text: string) => void;
   onTypedDone: (q: QuizQuestion) => void;
+  pairs: PairMap;
+  onReorder: (q: QuizQuestion, from: number, to: number) => void;
+  onMatch: (q: QuizQuestion, optionId: number, match: string) => void;
+  expired: Record<number, boolean>;
+  questionLeft: number | null;
   secondsLeft: number | null;
   submitting: boolean;
   onSubmit: () => void;
 }) {
+  const [openHints, setOpenHints] = useState<Record<number, boolean>>({});
   const question = questions[Math.min(current, questions.length - 1)];
-  const answered = answeredCount(questions.map((q) => q.id), selected, typed);
+  const answered = answeredQuestionCount(questions, selected, typed, pairs);
   const last = current >= questions.length - 1;
   const lowTime = secondsLeft !== null && secondsLeft <= 30;
+  const locked = Boolean(expired[question.id]);
+  const hintOpen = Boolean(openHints[question.id]);
 
   return (
-    <section className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-violet-700">{quiz.league ? quiz.league.name : "Practice quiz"}</p>
-          <h2 className="text-2xl font-bold">{quiz.title}</h2>
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-primary">{quiz.league ? quiz.league.name : "Practice quiz"}</p>
+          <h2 className="font-display mt-0.5 text-3xl font-bold tracking-tight text-ink">{quiz.title}</h2>
         </div>
         {secondsLeft !== null && (
           <span
             data-testid="quiz-timer"
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold tabular-nums ${lowTime ? "bg-red-100 text-red-700" : "bg-violet-50 text-violet-700"}`}
+            aria-label={`Time left for the quiz: ${formatCountdown(secondsLeft)}`}
+            className={`font-display inline-flex items-center gap-2 px-4 py-2 text-lg font-bold tabular-nums ${lowTime ? "bg-red-600 text-white" : "bg-ink text-white"}`}
           >
-            <Clock size={16} /> {formatCountdown(secondsLeft)}
+            <Clock className={`h-4 w-4 ${lowTime ? "text-white" : "text-gold"}`} aria-hidden="true" /> {formatCountdown(secondsLeft)}
           </span>
         )}
       </div>
 
       <div>
-        <div className="flex justify-between text-xs text-gray-500">
-          <span>
-            Question {current + 1} of {questions.length}
+        <div className="flex justify-between text-sm text-ink-soft">
+          <span className="inline-flex items-center gap-2">
+            <span>
+              Question <strong className="font-semibold text-ink">{current + 1}</strong> of {questions.length}
+            </span>
+            <DifficultyChip value={question.difficulty} />
           </span>
           <span>{answered} answered</span>
         </div>
-        <div className="mt-1 h-2 overflow-hidden rounded-full bg-gray-100">
-          <div className="h-full bg-violet-600 transition-all" style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
+        <div className="mt-2 h-1 overflow-hidden bg-line">
+          <div className="h-full bg-primary motion-safe:transition-[width]" style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
         </div>
       </div>
 
-      <article className="rounded-2xl border bg-white p-6 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
-          {question.points} {question.points === 1 ? "point" : "points"}
-          {question.question_type === "multiple_choice" ? " · pick every correct answer" : ""}
-          {question.question_type === "fill_blank" ? " · type your answer" : ""}
-        </p>
+      <article className="rounded-2xl border border-line bg-white p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-ink-soft">
+            {question.points} {question.points === 1 ? "point" : "points"}
+            {question.question_type === "multiple_choice" ? ". Pick every correct answer." : ""}
+            {question.question_type === "fill_blank" ? ". Type your answer." : ""}
+            {question.question_type === "ordering" ? ". Put these in the right order." : ""}
+            {question.question_type === "matching" ? ". Match each item." : ""}
+          </p>
+          {locked ? (
+            <span data-testid="question-timer" className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+              <Timer size={14} /> Time&apos;s up
+            </span>
+          ) : questionLeft !== null ? (
+            <span
+              data-testid="question-timer"
+              aria-label={`Time left for this question: ${formatQuestionTimer(questionLeft)}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tabular-nums ${questionLeft <= 5 ? "bg-red-100 text-red-700" : "bg-accent text-primary"}`}
+            >
+              <Timer size={14} /> {formatQuestionTimer(questionLeft)}
+            </span>
+          ) : null}
+        </div>
         <RichQuestion question={question} />
+        {locked && (
+          <p role="status" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            Time&apos;s up for this question. Your answer was kept and can&apos;t be changed now.
+          </p>
+        )}
         {question.question_type === "fill_blank" ? (
           <div className="mt-5">
-            <label htmlFor={`answer-${question.id}`} className="text-sm font-medium text-gray-700">
+            <label htmlFor={`answer-${question.id}`} className="text-sm font-medium text-ink-soft">
               Your answer
             </label>
             <input
@@ -599,6 +873,7 @@ function PlayView({
               value={typed[question.id] ?? ""}
               maxLength={500}
               autoComplete="off"
+              disabled={locked}
               onChange={(e) => onType(question, e.target.value)}
               onBlur={() => onTypedDone(question)}
               onKeyDown={(e) => {
@@ -607,10 +882,14 @@ function PlayView({
                   if (!last) setCurrent(current + 1);
                 }
               }}
-              className="mt-1 w-full rounded-xl border-2 border-gray-200 p-4 text-lg focus:border-violet-600 focus:outline-none"
+              className="mt-1 w-full rounded-xl border-2 border-line p-4 text-lg focus:border-primary focus:outline-none disabled:bg-mist disabled:text-ink-soft"
               placeholder="Type it here"
             />
           </div>
+        ) : question.question_type === "ordering" ? (
+          <OrderingList question={question} order={orderFor(question, selected)} disabled={locked} onMove={(from, to) => onReorder(question, from, to)} />
+        ) : question.question_type === "matching" ? (
+          <MatchingList question={question} chosen={pairs[question.id] ?? {}} disabled={locked} onMatch={(optionId, value) => onMatch(question, optionId, value)} />
         ) : (
         <div className={`mt-5 grid gap-3 ${question.question_type === "true_false" ? "sm:grid-cols-2" : ""}`}>
           {question.options.map((option, optionIndex) => {
@@ -620,11 +899,12 @@ function PlayView({
                 key={option.id}
                 type="button"
                 aria-pressed={checked}
+                disabled={locked}
                 onClick={() => onPick(question, option.id)}
-                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left text-base transition ${checked ? "border-violet-600 bg-violet-50" : "border-gray-200 hover:border-violet-300"}`}
+                className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 ${checked ? "border-primary bg-accent" : "border-line bg-white hover:border-primary/50"}`}
               >
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${checked ? "bg-violet-600 text-white" : "border"}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${checked ? "bg-primary text-white" : "border border-line text-ink-soft"}`}
                 >
                   {String.fromCharCode(65 + optionIndex)}
                 </span>
@@ -634,17 +914,38 @@ function PlayView({
           })}
         </div>
         )}
+        {question.hint && (
+          <div className="mt-5">
+            <button
+              type="button"
+              aria-expanded={hintOpen}
+              aria-controls={`hint-${question.id}`}
+              onClick={() => setOpenHints((previous) => ({ ...previous, [question.id]: !hintOpen }))}
+              className="inline-flex items-center gap-2 border border-line px-3 py-2 text-sm font-medium text-gold-deep hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              data-testid="show-hint"
+            >
+              <Lightbulb size={15} /> {hintOpen ? "Hide hint" : "Show hint"}
+            </button>
+            {hintOpen && (
+              <div id={`hint-${question.id}`} className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="quiz-hint">
+                <MathText as="p" className="whitespace-pre-wrap">
+                  {question.hint}
+                </MathText>
+              </div>
+            )}
+          </div>
+        )}
       </article>
 
       <div className="flex flex-wrap gap-2" aria-label="Jump to a question">
         {questions.map((q, i) => {
-          const isAnswered = (selected[q.id] ?? []).length > 0 || (typed[q.id] ?? "").trim() !== "";
+          const isDone = isAnswered(q, selected, typed, pairs);
           return (
             <button
               key={q.id}
               onClick={() => setCurrent(i)}
-              aria-label={`Question ${i + 1}${isAnswered ? ", answered" : ""}`}
-              className={`h-9 w-9 rounded-lg text-sm font-semibold ${i === current ? "ring-2 ring-violet-600" : ""} ${isAnswered ? "bg-violet-600 text-white" : "bg-gray-100 text-gray-700"}`}
+              aria-label={`Question ${i + 1}${isDone ? ", answered" : ""}${expired[q.id] ? ", time's up" : ""}`}
+              className={`h-9 w-9 text-sm font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${i === current ? "ring-2 ring-ink ring-offset-2 ring-offset-mist" : ""} ${isDone ? "bg-primary text-white" : "border border-line bg-white text-ink-soft"}`}
             >
               {i + 1}
             </button>
@@ -656,7 +957,7 @@ function PlayView({
         <button
           onClick={() => setCurrent(Math.max(0, current - 1))}
           disabled={current === 0}
-          className="inline-flex items-center gap-2 rounded-lg border px-4 py-3 font-semibold disabled:opacity-40"
+          className="inline-flex items-center gap-2 border border-line bg-white px-4 py-3 font-semibold text-ink hover:border-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
         >
           <ArrowLeft size={16} /> Back
         </button>
@@ -665,20 +966,182 @@ function PlayView({
             disabled={submitting}
             onClick={onSubmit}
             data-testid="submit-quiz"
-            className="rounded-lg bg-violet-700 px-6 py-3 font-semibold text-white disabled:opacity-50"
+            className="bg-primary px-6 py-3 font-semibold text-white hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50"
           >
             {submitting ? "Submitting…" : answered < questions.length ? `Submit (${questions.length - answered} unanswered)` : "Submit answers"}
           </button>
         ) : (
           <button
             onClick={() => setCurrent(current + 1)}
-            className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-6 py-3 font-semibold text-white"
+            className="inline-flex items-center gap-2 bg-primary px-6 py-3 font-semibold text-white hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Next <ArrowRight size={16} />
           </button>
         )}
       </div>
     </section>
+  );
+}
+
+/** Easy, Medium or Hard; nothing for a question without a difficulty. */
+function DifficultyChip({ value }: { value: string | null | undefined }) {
+  const label = difficultyLabel(value);
+  if (!label) return null;
+  const tone = label === "Easy" ? "bg-emerald-50 text-emerald-700" : label === "Hard" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800";
+  return (
+    <span data-testid="difficulty-chip" className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>
+      {label}
+    </span>
+  );
+}
+
+/** A short name for an item, for screen readers. */
+function itemName(option: QuizOption | undefined, position: number): string {
+  const text = (option?.text ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return `Item ${position}`;
+  return text.length > 60 ? `${text.slice(0, 57)}…` : text;
+}
+
+/** Ordering question: up and down buttons on every item (drag also works with a mouse). */
+function OrderingList({ question, order, disabled, onMove }: { question: QuizQuestion; order: number[]; disabled: boolean; onMove: (from: number, to: number) => void }) {
+  const byId = new Map(question.options.map((o) => [o.id, o]));
+  const listRef = useRef<HTMLOListElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  // Drag events can fire before React re-renders, so the drop reads this ref.
+  const dragging = useRef<number | null>(null);
+
+  const move = (from: number, to: number, keepFocus?: "up" | "down") => {
+    if (disabled || to < 0 || to >= order.length || from === to) return;
+    const id = order[from];
+    onMove(from, to);
+    setAnnouncement(`${itemName(byId.get(id), from + 1)} moved to position ${to + 1} of ${order.length}.`);
+    if (keepFocus) {
+      // Keep focus on the moved item; at the top or bottom its other button.
+      requestAnimationFrame(() => {
+        const list = listRef.current;
+        const same = list?.querySelector<HTMLButtonElement>(`[data-move="${id}-${keepFocus}"]`);
+        const other = list?.querySelector<HTMLButtonElement>(`[data-move="${id}-${keepFocus === "up" ? "down" : "up"}"]`);
+        (same && !same.disabled ? same : other)?.focus();
+      });
+    }
+  };
+
+  return (
+    <div className="mt-5">
+      <p className="mb-2 text-sm text-ink-soft">First item at the top. Use the arrows to move an item.</p>
+      <ol ref={listRef} className="space-y-2" data-testid="ordering-list">
+        {order.map((id, i) => {
+          const option = byId.get(id);
+          if (!option) return null;
+          const name = itemName(option, i + 1);
+          return (
+            <li
+              key={id}
+              draggable={!disabled}
+              onDragStart={(e) => {
+                dragging.current = i;
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(id));
+                // Restyle after the browser has taken its drag image.
+                window.setTimeout(() => setDragFrom(i), 0);
+              }}
+              onDragOver={(e) => {
+                if (dragging.current !== null) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragging.current !== null) move(dragging.current, i);
+                dragging.current = null;
+                setDragFrom(null);
+              }}
+              onDragEnd={() => {
+                dragging.current = null;
+                setDragFrom(null);
+              }}
+              className={`flex items-center gap-3 rounded-xl border-2 bg-white p-3 ${dragFrom === i ? "border-primary opacity-60" : "border-line"}`}
+            >
+              {!disabled && <GripVertical size={16} className="hidden shrink-0 cursor-grab text-ink-soft/50 sm:block" aria-hidden="true" />}
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{i + 1}</span>
+              <OptionContent option={option} />
+              <span className="flex shrink-0 flex-col gap-1">
+                <button
+                  type="button"
+                  data-move={`${id}-up`}
+                  aria-label={`Move ${name} up`}
+                  disabled={disabled || i === 0}
+                  onClick={() => move(i, i - 1, "up")}
+                  className="rounded-md border p-1.5 text-ink-soft hover:border-primary/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-30"
+                >
+                  <ChevronUp size={16} />
+                </button>
+                <button
+                  type="button"
+                  data-move={`${id}-down`}
+                  aria-label={`Move ${name} down`}
+                  disabled={disabled || i === order.length - 1}
+                  onClick={() => move(i, i + 1, "down")}
+                  className="rounded-md border p-1.5 text-ink-soft hover:border-primary/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-30"
+                >
+                  <ChevronDown size={16} />
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+    </div>
+  );
+}
+
+/** Matching question: a choice of right-hand matches for every left item. */
+function MatchingList({
+  question,
+  chosen,
+  disabled,
+  onMatch,
+}: {
+  question: QuizQuestion;
+  chosen: Record<number, string>;
+  disabled: boolean;
+  onMatch: (optionId: number, match: string) => void;
+}) {
+  const matches = question.matches ?? [];
+  return (
+    <div className="mt-5 space-y-3" data-testid="matching-list">
+      {question.options.map((option, i) => {
+        const value = chosen[option.id] ?? "";
+        const fieldId = `match-${question.id}-${option.id}`;
+        return (
+          <div
+            key={option.id}
+            className={`grid gap-3 rounded-xl border-2 p-3 sm:grid-cols-2 sm:items-center ${value ? "border-primary bg-accent" : "border-line"}`}
+          >
+            <label htmlFor={fieldId} className="flex min-w-0 items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold">{i + 1}</span>
+              <OptionContent option={option} />
+            </label>
+            <select
+              id={fieldId}
+              value={value}
+              disabled={disabled}
+              onChange={(e) => onMatch(option.id, e.target.value)}
+              className="w-full rounded-lg border-2 border-line bg-white p-3 text-base focus:border-primary focus:outline-none disabled:bg-mist disabled:text-ink-soft"
+            >
+              <option value="">Choose a match…</option>
+              {matches.map((m, mi) => (
+                <option key={`${mi}-${m}`} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -692,51 +1155,65 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
   const streakDays = g?.streak?.current_streak ?? g?.daily_participation_current ?? 0;
 
   return (
-    <section className="mx-auto max-w-3xl space-y-5" data-testid="quiz-result">
-      <div className="rounded-2xl bg-gradient-to-br from-violet-950 via-violet-800 to-fuchsia-700 p-6 text-center text-white shadow-sm">
-        <Trophy className="mx-auto text-amber-300" size={40} />
-        <h2 className="mt-2 text-2xl font-bold">{pct === 100 ? "Perfect score!" : pct >= 70 ? "Great work!" : "Quiz finished"}</h2>
-        <p className="mt-2 text-5xl font-extrabold">{pct}%</p>
-        <p className="mt-2 text-sm text-violet-100">
-          {result.correct_count} of {result.total_questions} correct · {formatDuration(result.duration_seconds)}
-        </p>
-        <div className="mt-5 grid grid-cols-3 gap-2 text-left">
-          <div className="rounded-xl bg-white/10 p-3">
-            <p className="text-xs text-violet-200">XP won</p>
-            <p className="text-2xl font-extrabold">+{total}</p>
-          </div>
-          <div className="rounded-xl bg-white/10 p-3">
-            <p className="text-xs text-violet-200">Day streak</p>
-            <p className="text-2xl font-extrabold">
-              {streakDays} <Flame size={18} className="inline text-orange-300" />
+    <section className="space-y-5" data-testid="quiz-result">
+      <div className="relative overflow-hidden bg-ink p-6 text-white sm:p-8">
+        <div aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-1 bg-gold" />
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-sm text-white/60">{quiz?.title ?? "Quiz finished"}</p>
+            <h2 className="font-display mt-1 text-3xl font-bold tracking-tight">
+              {pct === 100 ? "Perfect score." : pct >= 70 ? "Great work." : "Quiz finished."}
+            </h2>
+            <p className="mt-2 text-sm text-white/75">
+              {result.correct_count} of {result.total_questions} correct in {formatDuration(result.duration_seconds)}
             </p>
           </div>
-          <div className="rounded-xl bg-white/10 p-3">
-            <p className="text-xs text-violet-200">Quiz rank</p>
-            <p className="text-2xl font-extrabold">{g?.quiz_rank ? ordinal(g.quiz_rank) : "–"}</p>
-          </div>
+          <p className="font-display text-7xl font-bold leading-none tabular-nums" aria-label={`Score ${pct} percent`}>
+            {pct}
+            <span className="text-3xl text-white/60">%</span>
+          </p>
         </div>
+        <dl className="mt-6 grid grid-cols-3 border-t border-white/15">
+          <div className="border-r border-white/15 py-3 pr-3">
+            <dt className="flex items-center gap-1.5 text-xs text-white/60">
+              <Zap className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> XP won
+            </dt>
+            <dd className="font-display mt-1 text-2xl font-bold tabular-nums">+{total}</dd>
+          </div>
+          <div className="border-r border-white/15 px-3 py-3 sm:px-5">
+            <dt className="flex items-center gap-1.5 text-xs text-white/60">
+              <Flame className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Day streak
+            </dt>
+            <dd className="font-display mt-1 text-2xl font-bold tabular-nums">{streakDays}</dd>
+          </div>
+          <div className="px-3 py-3 sm:px-5">
+            <dt className="flex items-center gap-1.5 text-xs text-white/60">
+              <Trophy className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Quiz rank
+            </dt>
+            <dd className="font-display mt-1 text-2xl font-bold tabular-nums">{g?.quiz_rank ? ordinal(g.quiz_rank) : "–"}</dd>
+          </div>
+        </dl>
       </div>
 
       {g?.awards_withheld && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="border-l-4 border-gold bg-white p-4 text-sm text-ink">
           You already earned XP on this quiz, so this replay earns none. It still counts for your day streak.
         </div>
       )}
 
       {lines.length > 0 && (
-        <div className="rounded-xl border bg-white p-5">
-          <p className="font-semibold">Where your XP came from</p>
-          <ul className="mt-3 space-y-2 text-sm">
+        <div className="border border-line bg-white p-5 sm:p-6">
+          <h3 className="font-display text-xl font-bold tracking-tight text-ink">Where your XP came from</h3>
+          <ul className="mt-3 text-sm">
             {lines.map((line) => (
-              <li key={line.key} className="flex justify-between gap-3">
-                <span className="text-gray-700">{line.label}</span>
-                <strong className="text-violet-700">+{line.xp} XP</strong>
+              <li key={line.key} className="flex justify-between gap-3 border-b border-line py-2">
+                <span className="text-ink-soft">{line.label}</span>
+                <strong className="tabular-nums text-ink">+{line.xp} XP</strong>
               </li>
             ))}
-            <li className="flex justify-between gap-3 border-t pt-2">
-              <span className="font-semibold">Total</span>
-              <strong>+{total} XP</strong>
+            <li className="flex justify-between gap-3 pt-2.5">
+              <span className="font-semibold text-ink">Total</span>
+              <strong className="font-display text-lg tabular-nums text-ink">+{total} XP</strong>
             </li>
           </ul>
           {(g?.streak_freeze_awarded ?? 0) > 0 && (
@@ -751,38 +1228,42 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
       )}
 
       {leagueId && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-white p-5 sm:p-6">
           <div>
-            <p className="inline-flex items-center gap-1 font-semibold">
-              <Crown size={16} className="text-violet-600" /> {leagueName}
+            <p className="inline-flex items-center gap-1.5 font-semibold text-ink">
+              <Crown size={16} className="text-primary" /> {leagueName}
             </p>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-1 text-sm text-ink-soft">
               {g?.league_member
                 ? `+${g?.league_points ?? 0} league points${g?.league_rank ? `. You're ${ordinal(g.league_rank)} this week.` : "."}`
                 : "Join this league to have your XP count on its leaderboard."}
             </p>
           </div>
-          <Link href={`/leagues/${leagueId}`} className="rounded-lg border px-4 py-2 text-sm font-semibold">
+          <Link
+            href={`/leagues/${leagueId}`}
+            className="border border-line px-4 py-2 text-sm font-semibold text-ink hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             {g?.league_member ? "See league board" : "Open league"}
           </Link>
         </div>
       )}
 
       {podium && podium.rows.length > 0 && (
-        <div className="rounded-xl border bg-white p-5">
-          <p className="font-semibold">Top players on this quiz</p>
-          <p className="text-xs text-gray-500">{podium.total_players} played. Ranked by correct answers, then time.</p>
-          <ol className="mt-3 space-y-1">
+        <div className="border border-line bg-white p-5 sm:p-6">
+          <h3 className="font-display text-xl font-bold tracking-tight text-ink">Top players on this quiz</h3>
+          <p className="mt-0.5 text-sm text-ink-soft">{podium.total_players} played. Ranked by correct answers, then time.</p>
+          <ol className="mt-3">
             {podium.rows.slice(0, 5).map((row) => (
               <li
                 key={row.user_id}
-                className={`flex justify-between gap-2 rounded-md px-2 py-1.5 text-sm ${row.is_current_user ? "bg-violet-50 font-semibold text-violet-800" : ""}`}
+                className={`flex items-center gap-3 border-b border-line px-2 py-2.5 text-sm last:border-b-0 ${row.is_current_user ? "border-l-2 border-l-primary font-semibold" : ""}`}
               >
-                <span>
-                  {row.rank <= 3 ? ["🥇", "🥈", "🥉"][row.rank - 1] : `${row.rank}.`} {row.is_current_user ? "You" : row.name}
+                <span className={`font-display w-7 text-center text-lg font-bold tabular-nums ${row.rank === 1 ? "text-gold-deep" : "text-ink-soft/70"}`}>
+                  {row.rank}
                 </span>
-                <span className="text-gray-600">
-                  {row.correct_answers}/{row.total_questions} · {formatDuration(row.time_used_seconds)}
+                <span className="min-w-0 flex-1 truncate text-ink">{row.is_current_user ? "You" : row.name}</span>
+                <span className="tabular-nums text-ink-soft">
+                  {row.correct_answers} of {row.total_questions}, {formatDuration(row.time_used_seconds)}
                 </span>
               </li>
             ))}
@@ -791,9 +1272,9 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
       )}
 
       <div className="space-y-3">
-        <p className="font-semibold">Review your answers</p>
+        <h3 className="font-display pt-2 text-2xl font-bold tracking-tight text-ink">Review your answers</h3>
         {result.answers.map((answer, i) => (
-          <article key={answer.question_id} className="rounded-xl border bg-white p-4">
+          <article key={answer.question_id} className="border border-line bg-white p-4 sm:p-5">
             <div className="flex items-start gap-3">
               <span
                 className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${answer.is_correct ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
@@ -801,30 +1282,40 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
                 {answer.is_correct ? <Check size={14} /> : <X size={14} />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-gray-500">Question {i + 1}</p>
+                <p className="flex items-center gap-2 text-sm font-medium text-ink-soft">
+                  Question {i + 1}
+                  <DifficultyChip value={answer.difficulty} />
+                </p>
                 <RichQuestion question={answer} compact />
                 <ReviewAnswer answer={answer} />
-                {answer.explanation && <MathText as="p" className="mt-2 whitespace-pre-wrap text-sm text-gray-600">{answer.explanation}</MathText>}
+                {answer.explanation && <MathText as="p" className="mt-2 whitespace-pre-wrap text-sm text-ink-soft">{answer.explanation}</MathText>}
               </div>
             </div>
           </article>
         ))}
       </div>
 
-      <button onClick={onBack} className="rounded-lg bg-violet-700 px-5 py-3 font-semibold text-white">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-2 bg-primary px-5 py-3 font-semibold text-white hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Quiz Hub
       </button>
     </section>
   );
 }
 
-/** Passage, question text with formulas, image, chart and table. */
+/** Passage, question text with formulas, image, video, audio, chart and table. */
 function RichQuestion({ question, compact = false }: { question: RichContent & { question_text: string }; compact?: boolean }) {
   const image = quizImageUrl(question.question_image, BACKEND_URL);
+  const video = videoEmbedSrc(question.media?.video);
+  const audio = quizAudioUrl(question.media?.audio_url, BACKEND_URL);
   return (
     <div className={compact ? "mt-1 space-y-3" : "mt-2 space-y-4"}>
       {question.passage && (
-        <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 text-sm leading-relaxed text-gray-800" data-testid="quiz-passage">
+        <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 text-sm leading-relaxed text-ink" data-testid="quiz-passage">
           {question.passage_title && <p className="mb-1 font-semibold">{question.passage_title}</p>}
           <MathText as="div" className="whitespace-pre-wrap">
             {question.passage}
@@ -844,8 +1335,26 @@ function RichQuestion({ question, compact = false }: { question: RichContent & {
           data-testid="quiz-question-image"
         />
       )}
-      {question.media?.chart && <QuizChart chart={question.media.chart} className="rounded-xl border bg-white p-3 text-gray-800" />}
-      {question.media?.table && <QuizTable table={question.media.table} className="text-gray-800" />}
+      {video && (
+        <div className={`relative aspect-video w-full overflow-hidden rounded-xl border bg-black ${compact ? "max-w-xl" : ""}`} data-testid="quiz-video">
+          <iframe
+            src={video}
+            title="Question video"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="absolute inset-0 h-full w-full border-0"
+          />
+        </div>
+      )}
+      {audio && (
+        <audio controls preload="none" src={audio} className="w-full max-w-xl" data-testid="quiz-audio">
+          Your browser cannot play this audio.
+        </audio>
+      )}
+      {question.media?.chart && <QuizChart chart={question.media.chart} className="rounded-xl border bg-white p-3 text-ink" />}
+      {question.media?.table && <QuizTable table={question.media.table} className="text-ink" />}
     </div>
   );
 }
@@ -865,16 +1374,18 @@ function OptionContent({ option }: { option: QuizOption }) {
 
 /** What the student answered next to the right answer, when the quiz shows it. */
 function ReviewAnswer({ answer }: { answer: QuizAnswer }) {
+  if (answer.question_type === "ordering") return <ReviewOrdering answer={answer} />;
+  if (answer.question_type === "matching") return <ReviewMatching answer={answer} />;
   if (answer.question_type === "fill_blank") {
     return (
       <div className="mt-2 space-y-1 text-sm">
         <p>
-          <span className="text-gray-500">Your answer: </span>
+          <span className="text-ink-soft">Your answer: </span>
           <span className={answer.is_correct ? "font-semibold text-emerald-700" : "font-semibold text-red-700"}>{answer.answer_text || "No answer"}</span>
         </p>
         {!answer.is_correct && answer.accepted_answers && answer.accepted_answers.length > 0 && (
           <p>
-            <span className="text-gray-500">Correct answer: </span>
+            <span className="text-ink-soft">Correct answer: </span>
             <span className="font-semibold text-emerald-700">{answer.accepted_answers.join(" or ")}</span>
           </p>
         )}
@@ -889,13 +1400,87 @@ function ReviewAnswer({ answer }: { answer: QuizAnswer }) {
       {answer.options.map((option, oi) => {
         const isRight = correct?.has(option.id) ?? false;
         const isChosen = chosen.has(option.id);
-        const tone = isRight ? "border-emerald-300 bg-emerald-50" : isChosen ? "border-red-300 bg-red-50" : "border-gray-200";
+        const tone = isRight ? "border-emerald-300 bg-emerald-50" : isChosen ? "border-red-300 bg-red-50" : "border-line";
         return (
           <li key={option.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${tone}`}>
-            <span className="font-semibold text-gray-500">{String.fromCharCode(65 + oi)}</span>
+            <span className="font-semibold text-ink-soft">{String.fromCharCode(65 + oi)}</span>
             <OptionContent option={option} />
-            {isChosen && <span className="ml-auto shrink-0 text-xs font-semibold text-gray-600">Your pick</span>}
+            {isChosen && <span className="ml-auto shrink-0 text-xs font-semibold text-ink-soft">Your pick</span>}
             {isRight && <Check size={16} className="shrink-0 text-emerald-700" aria-label="Correct answer" />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The student's order, each item marked in or out of place, beside the right order. */
+function ReviewOrdering({ answer }: { answer: QuizAnswer }) {
+  const options = answer.options ?? [];
+  if (options.length === 0) return null;
+  const { yours, correct } = reviewOrder(options, answer.correct_order);
+  return (
+    <div className={`mt-2 grid gap-3 text-sm ${correct ? "sm:grid-cols-2" : ""}`} data-testid="review-ordering">
+      <div>
+        <p className="text-xs font-semibold text-ink-soft">Your order</p>
+        <ol className="mt-1 space-y-1.5">
+          {yours.map((row) => {
+            const tone = row.inPlace === true ? "border-emerald-300 bg-emerald-50" : row.inPlace === false ? "border-red-300 bg-red-50" : "border-line";
+            return (
+              <li key={row.option.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${tone}`}>
+                <span className="font-semibold text-ink-soft">{row.position}.</span>
+                <OptionContent option={row.option} />
+                {row.inPlace === true && <Check size={16} className="shrink-0 text-emerald-700" aria-label="In the right place" />}
+                {row.inPlace === false && <X size={16} className="shrink-0 text-red-700" aria-label="In the wrong place" />}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {correct && (
+        <div>
+          <p className="text-xs font-semibold text-ink-soft">Correct order</p>
+          <ol className="mt-1 space-y-1.5">
+            {correct.map((option, i) => (
+              <li key={option.id} className="flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2">
+                <span className="font-semibold text-ink-soft">{i + 1}.</span>
+                <OptionContent option={option} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Each pair the student made, marked right or wrong, with the right match when the quiz shows it. */
+function ReviewMatching({ answer }: { answer: QuizAnswer }) {
+  const options = answer.options ?? [];
+  if (options.length === 0) return null;
+  const rows = reviewPairs(options, answer.answer_pairs, answer.correct_pairs);
+  return (
+    <ul className="mt-2 space-y-1.5 text-sm" data-testid="review-matching">
+      {rows.map((row, i) => {
+        const tone = row.isRight === true ? "border-emerald-300 bg-emerald-50" : row.isRight === false ? "border-red-300 bg-red-50" : "border-line";
+        return (
+          <li key={row.option.id} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${tone}`}>
+            <span className="font-semibold text-ink-soft">{i + 1}.</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <OptionContent option={row.option} />
+              <span>
+                <span className="text-ink-soft">Your match: </span>
+                <span className="font-semibold">{row.given ?? "No match"}</span>
+              </span>
+              {row.isRight === false && row.correct && (
+                <span>
+                  <span className="text-ink-soft">Correct match: </span>
+                  <span className="font-semibold text-emerald-700">{row.correct}</span>
+                </span>
+              )}
+            </span>
+            {row.isRight === true && <Check size={16} className="shrink-0 text-emerald-700" aria-label="Right match" />}
+            {row.isRight === false && <X size={16} className="shrink-0 text-red-700" aria-label="Wrong match" />}
           </li>
         );
       })}

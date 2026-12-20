@@ -1,11 +1,9 @@
 "use client";
 
 import React from 'react';
-import { BookOpen, Brain, Clock, Activity } from 'lucide-react';
-import Loader from '@shared/components/Loader';
 import { StudyTimeSparkline, StudyHeatmap, formatDayLabel, type HeatmapDay, type StudyDay } from './performanceCharts';
 import {
-  STUDY_PERIODS, STUDY_PERIOD_LABELS, PanelHeading, EmptyNote, formatTime, type StudyPeriod
+  STUDY_PERIODS, STUDY_PERIOD_LABELS, LEDGER, PanelHeading, PanelLoading, EmptyNote, formatTime, formatCount, type StudyPeriod
 } from './performanceParts';
 
 interface StudyPanelProps {
@@ -20,47 +18,33 @@ export default function StudyPanel({
   studyAnalytics, studyPeriod, setStudyPeriod, studyAnalyticsLoading, heatmapData,
 }: StudyPanelProps) {
   if (!studyAnalytics) {
-    return (
-      <div className="text-center py-10">
-        <Loader />
-        <p className="mt-4 text-ink-soft">Loading study analytics...</p>
-      </div>
-    );
+    return <PanelLoading>Loading your study time…</PanelLoading>;
   }
 
   const daily: StudyDay[] = studyAnalytics.daily ?? [];
   const maxSeconds = Math.max(1, ...daily.map((d) => d.active_seconds ?? 0));
-  const summaryTiles = [
-    { label: 'Total Active Time', value: formatTime(studyAnalytics.summary.total_active_seconds), Icon: Clock, tone: 'text-primary' },
-    { label: 'Reading Sessions', value: studyAnalytics.summary.total_sessions, Icon: BookOpen, tone: 'text-primary' },
-    { label: 'Notes Completed', value: studyAnalytics.summary.total_notes_completed, Icon: Brain, tone: 'text-gold-deep' },
-    { label: 'Avg. Session', value: formatTime(Math.round(studyAnalytics.summary.average_session_duration)), Icon: Activity, tone: 'text-gold-deep' },
+  const summary = studyAnalytics.summary ?? {};
+  const figures = [
+    { label: 'Time spent reading', value: formatTime(summary.total_active_seconds ?? 0) },
+    { label: 'Reading sessions', value: formatCount(summary.total_sessions ?? 0) },
+    { label: 'Notes finished', value: formatCount(summary.total_notes_completed ?? 0) },
+    { label: 'Average session', value: formatTime(Math.round(summary.average_session_duration ?? 0)) },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {summaryTiles.map(({ label, value, Icon, tone }) => (
-          <div key={label} className="rounded-2xl border border-line bg-mist/60 p-5">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-              <Icon className={`h-3.5 w-3.5 ${tone}`} aria-hidden="true" />
-              {label}
-            </div>
-            <div className="mt-2 font-display text-2xl font-bold text-ink">{value}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-bold text-ink">Daily Trend — {STUDY_PERIOD_LABELS[studyPeriod]}</h3>
-          <div className="inline-flex rounded-xl border border-line bg-mist p-1">
+    <div className="space-y-12">
+      <section aria-labelledby="study-trend">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
+          <h3 id="study-trend" className="font-display text-2xl font-bold tracking-tight text-ink">Study time, {STUDY_PERIOD_LABELS[studyPeriod].toLowerCase()}</h3>
+          <div className="flex gap-5 border-b border-line text-sm" role="group" aria-label="Study time period">
             {STUDY_PERIODS.map((p) => (
               <button
                 key={p.value}
+                type="button"
+                aria-pressed={studyPeriod === p.value}
                 onClick={() => setStudyPeriod(p.value)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  studyPeriod === p.value ? 'bg-primary text-white shadow-sm' : 'text-ink-soft hover:text-ink'
+                className={`-mb-px border-b-2 pb-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  studyPeriod === p.value ? 'border-gold text-ink' : 'border-transparent text-ink-soft hover:text-ink'
                 }`}
               >
                 {p.label}
@@ -68,44 +52,52 @@ export default function StudyPanel({
             ))}
           </div>
         </div>
-        {studyAnalyticsLoading ? (
-          <div className="h-28 flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : daily.length > 0 ? (
-          <StudyTimeSparkline days={daily} formatValue={formatTime} />
-        ) : (
-          <div className="h-28 flex items-center justify-center text-sm text-ink-soft">No study-time data for this period</div>
-        )}
-        {daily.length > 0 && !studyAnalyticsLoading && (
-          <div className="mt-6 max-h-56 overflow-y-auto space-y-2.5 pr-1">
-            {daily.map((day: StudyDay, idx: number) => (
-              <div key={idx} className="flex items-center gap-4">
-                <div className="w-20 shrink-0 text-sm text-ink-soft">{formatDayLabel(day.date)}</div>
-                <div className="flex-1 flex items-center gap-3">
-                  <div className="flex-1 bg-mist rounded-full h-2 border border-line/60">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(((day.active_seconds ?? 0) / maxSeconds) * 100, 100)}%` }} />
-                  </div>
-                  <div className="w-20 shrink-0 text-right text-sm font-semibold text-ink">{formatTime(day.active_seconds ?? 0)}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
 
-      <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-        <PanelHeading title="Study Activity (Last 12 Weeks)" />
+        <dl className="grid grid-cols-2 border-y border-line bg-white sm:border-x lg:grid-cols-4">
+          {figures.map(({ label, value }, i) => (
+            <div key={label} className={`px-4 py-4 sm:px-6 ${i % 2 === 1 ? 'border-l border-line' : ''} ${i >= 2 ? 'border-t border-line lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''}`}>
+              <dt className="text-xs text-ink-soft">{label}</dt>
+              <dd className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="mt-6 border border-line bg-white p-5 sm:p-6">
+          {studyAnalyticsLoading ? (
+            <PanelLoading>Loading this period…</PanelLoading>
+          ) : daily.length > 0 ? (
+            <StudyTimeSparkline days={daily} formatValue={formatTime} />
+          ) : (
+            <p className="py-10 text-sm text-ink-soft">No study time recorded in this period.</p>
+          )}
+          {daily.length > 0 && !studyAnalyticsLoading && (
+            <ul className="mt-6 max-h-56 space-y-2.5 overflow-y-auto border-t border-line pr-1 pt-5">
+              {daily.map((day: StudyDay, idx: number) => (
+                <li key={idx} className="flex items-center gap-4 text-sm">
+                  <span className="w-16 shrink-0 text-ink-soft">{formatDayLabel(day.date)}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                    <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(((day.active_seconds ?? 0) / maxSeconds) * 100, 100)}%` }} />
+                  </span>
+                  <span className="w-16 shrink-0 text-right font-semibold tabular-nums text-ink">{formatTime(day.active_seconds ?? 0)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section>
+        <PanelHeading title="The last 12 weeks" hint="Each square is one day" />
         {heatmapData === null ? (
-          <div className="h-28 flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          </div>
+          <PanelLoading>Loading your activity…</PanelLoading>
         ) : heatmapData.length > 0 ? (
-          <StudyHeatmap days={heatmapData} formatValue={formatTime} />
+          <div className={`${LEDGER} p-5 sm:p-6`}>
+            <StudyHeatmap days={heatmapData} formatValue={formatTime} />
+          </div>
         ) : (
           <EmptyNote>No study activity recorded in the last 12 weeks.</EmptyNote>
         )}
-      </div>
+      </section>
     </div>
   );
 }

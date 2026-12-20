@@ -1,111 +1,99 @@
 "use client";
 
 import React from 'react';
-import { BookOpen, ChevronRight, Lightbulb, TrendingUp } from 'lucide-react';
-import Loader from '@shared/components/Loader';
 import {
-  PanelHeading, EmptyNote, accuracyText, accuracyBar, type PerformanceData, type PerformanceTabId
+  LEDGER, LEDGER_ROW, PanelHeading, PanelLoading, EmptyNote, ProgressBar, accuracyText, accuracyBar,
+  type PerformanceData, type PerformanceTabId
 } from './performanceParts';
 
 export function TrendsPanel({ trendsData }: { trendsData: any }) {
   if (!trendsData) {
-    return (
-      <div className="text-center py-10">
-        <Loader />
-        <p className="mt-4 text-ink-soft">Loading trends data...</p>
-      </div>
-    );
+    return <PanelLoading>Loading your trends…</PanelLoading>;
   }
 
-  const summaryTiles = [
-    { v: trendsData.summary?.total_months || 0, l: 'Months Active' },
-    { v: trendsData.summary?.current_streak || 0, l: 'Month Streak' },
-    { v: trendsData.weekly_trends?.length || 0, l: 'Weeks Tracked' },
+  const change = Number(trendsData.summary?.overall_change) || 0;
+  const figures = [
+    { value: trendsData.summary?.total_months || 0, label: 'Months with practice' },
+    { value: trendsData.summary?.current_streak || 0, label: 'Months in a row' },
+    { value: trendsData.weekly_trends?.length || 0, label: 'Weeks tracked' },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-2xl bg-ink p-6 text-white sm:p-7">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary/50 blur-3xl" />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-gold via-gold/40 to-transparent" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h3 className="font-display text-xl font-bold mb-1.5">Performance Trend</h3>
-            <p className="text-white/70 text-sm">
-              {trendsData.summary?.improving ? "You're improving — keep the momentum." : 'Keep practicing to improve your score.'}
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="font-display text-3xl font-bold text-gold">
-              {trendsData.summary?.overall_change > 0 ? '+' : ''}{trendsData.summary?.overall_change}%
-            </div>
-            <div className="text-white/60 text-xs uppercase tracking-wide">Overall Change</div>
-          </div>
+    <div className="space-y-12">
+      <section className="grid border border-line bg-white md:grid-cols-[1.2fr_2fr]" aria-label="Overall change in accuracy">
+        <div className="border-b border-line p-5 sm:p-6 md:border-b-0 md:border-r">
+          <p className="text-sm text-ink-soft">Change in accuracy</p>
+          <p className={`font-display mt-1 text-5xl font-bold leading-none tabular-nums ${change > 0 ? 'text-emerald-700' : change < 0 ? 'text-rose-600' : 'text-ink'}`}>
+            {change > 0 ? '+' : ''}{change}%
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+            {trendsData.summary?.improving ? "You're getting more answers right than when you started." : 'Keep practising to raise your accuracy.'}
+          </p>
         </div>
-        <div className="relative mt-5 grid grid-cols-3 gap-3">
-          {summaryTiles.map((s) => (
-            <div key={s.l} className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-              <div className="font-display text-2xl font-bold">{s.v}</div>
-              <div className="text-white/65 text-xs sm:text-sm">{s.l}</div>
+        <dl className="grid grid-cols-3">
+          {figures.map((f) => (
+            <div key={f.label} className="border-l border-line p-5 first:border-l-0 sm:p-6">
+              <dt className="text-xs leading-snug text-ink-soft">{f.label}</dt>
+              <dd className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{f.value}</dd>
             </div>
           ))}
-        </div>
-      </div>
+        </dl>
+      </section>
 
-      <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-        <PanelHeading title="Monthly Accuracy" />
+      <section>
+        <PanelHeading title="Accuracy by month" />
         {trendsData.trends?.length > 0 ? (
-          <div className="space-y-3">
+          <ul className={LEDGER}>
             {trendsData.trends.map((trend: any, idx: number) => (
-              <div key={idx} className="flex items-center gap-3 sm:gap-4">
-                <div className="w-20 shrink-0 text-sm text-ink-soft">{trend.month_label}</div>
-                <div className="flex-1 bg-mist border border-line/60 rounded-full h-3.5">
-                  <div className={`h-full rounded-full transition-all duration-500 ${accuracyBar(trend.accuracy)}`} style={{ width: `${Math.min(trend.accuracy, 100)}%` }} />
-                </div>
-                <div className="w-12 shrink-0 text-right font-semibold text-ink">{trend.accuracy}%</div>
-                <div className="hidden w-20 shrink-0 text-right text-sm text-ink-soft sm:block">{trend.total_attempts} exams</div>
-              </div>
+              <li key={idx} className={`${LEDGER_ROW} flex items-center gap-4 px-4 py-3.5 sm:px-6`}>
+                <span className="w-20 shrink-0 text-sm text-ink-soft">{trend.month_label}</span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-line">
+                  <span className={`block h-full rounded-full ${accuracyBar(trend.accuracy)}`} style={{ width: `${Math.min(trend.accuracy, 100)}%` }} />
+                </span>
+                <span className={`font-display w-14 shrink-0 text-right text-lg font-bold tabular-nums ${accuracyText(trend.accuracy)}`}>{trend.accuracy}%</span>
+                <span className="hidden w-20 shrink-0 text-right text-sm text-ink-soft sm:block">
+                  {trend.total_attempts} {trend.total_attempts === 1 ? 'exam' : 'exams'}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
-          <EmptyNote>No monthly trend data yet.</EmptyNote>
+          <EmptyNote>No monthly results yet.</EmptyNote>
         )}
-      </div>
+      </section>
 
       {trendsData.weekly_trends && trendsData.weekly_trends.length > 0 && (
-        <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-          <PanelHeading title="Weekly Activity" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+        <section>
+          <PanelHeading title="Accuracy by week" />
+          <ul className="grid grid-cols-2 border-l border-t border-line bg-white sm:grid-cols-3 lg:grid-cols-4">
             {trendsData.weekly_trends.map((week: any, idx: number) => (
-              <div key={idx} className="rounded-xl border border-line bg-mist/50 p-4 text-center">
-                <div className="text-xs font-medium text-ink-soft mb-1">{week.week}</div>
-                <div className={`font-display text-2xl font-bold ${accuracyText(week.accuracy)}`}>{week.accuracy}%</div>
-                <div className="text-xs text-ink-soft mt-0.5">{week.total_attempts} exams</div>
-              </div>
+              <li key={idx} className="border-b border-r border-line p-4 sm:p-5">
+                <p className="text-xs text-ink-soft">{week.week}</p>
+                <p className={`font-display mt-1 text-2xl font-bold tabular-nums ${accuracyText(week.accuracy)}`}>{week.accuracy}%</p>
+                <p className="mt-0.5 text-xs text-ink-soft">{week.total_attempts} {week.total_attempts === 1 ? 'exam' : 'exams'}</p>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
       {trendsData.subject_trends && Object.keys(trendsData.subject_trends).length > 0 && (
-        <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-          <PanelHeading title="Subject Trends (Last 3 Months)" hint="Sorted by accuracy" />
-          <div className="space-y-2.5">
+        <section>
+          <PanelHeading title="Subjects, last 3 months" hint="Highest first" />
+          <ul className={LEDGER}>
             {Object.entries(trendsData.subject_trends)
               .sort(([, a]: [string, any], [, b]: [string, any]) => b.accuracy - a.accuracy)
               .map(([subject, subjectData]: [string, any]) => (
-                <div key={subject} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white p-3.5">
-                  <div className="font-semibold text-ink">{subject}</div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-32 bg-mist border border-line/60 rounded-full h-2">
-                      <div className={`h-full rounded-full ${accuracyBar(subjectData.accuracy)}`} style={{ width: `${subjectData.accuracy}%` }} />
-                    </div>
-                    <span className="w-12 text-right text-sm font-semibold text-ink">{subjectData.accuracy}%</span>
-                  </div>
-                </div>
+                <li key={subject} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center sm:gap-6 sm:px-6`}>
+                  <span className="font-semibold text-ink">{subject}</span>
+                  <span className="flex items-center gap-3">
+                    <ProgressBar value={subjectData.accuracy} />
+                    <span className={`w-12 shrink-0 text-right text-sm font-bold tabular-nums ${accuracyText(subjectData.accuracy)}`}>{subjectData.accuracy}%</span>
+                  </span>
+                </li>
               ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
     </div>
   );
@@ -118,93 +106,70 @@ export function InsightsPanel({
   setActiveTab: (tab: PerformanceTabId) => void;
 }) {
   return (
-    <div className="space-y-7">
+    <div className="space-y-12">
       {perfData.recommendations.length > 0 && (
-        <div>
-          <PanelHeading title="Study Recommendations" />
-          <div className="space-y-3">
-            {perfData.recommendations.map((rec, idx) => {
-              const high = rec.priority === 'high';
-              const medium = rec.priority === 'medium';
-              return (
-                <div
-                  key={idx}
-                  className={`rounded-xl border border-l-4 p-4 ${
-                    high ? 'border-rose-200 border-l-rose-500 bg-rose-50/60'
-                      : medium ? 'border-gold/30 border-l-gold bg-gold/8'
-                        : 'border-primary/20 border-l-primary bg-primary/5'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                      high ? 'bg-rose-100 text-rose-600' : medium ? 'bg-gold/20 text-gold-deep' : 'bg-primary/10 text-primary'
-                    }`}>
-                      <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-ink">{rec.message}</p>
-                      <p className="mt-1 text-sm text-ink-soft">
-                        Current: <span className="font-semibold text-ink">{rec.metric}%</span>
-                        <span className="mx-1.5 text-line">•</span>
-                        Target: <span className="font-semibold text-ink">70%</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <section>
+          <PanelHeading title="What to study next" hint="Most urgent first" />
+          <ul className={LEDGER}>
+            {[...perfData.recommendations]
+              .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
+              .map((rec, idx) => (
+                <li key={idx} className={`${LEDGER_ROW} border-l-4 px-4 py-4 sm:px-6 ${priorityBorder(rec.priority)}`}>
+                  <p className="leading-relaxed text-ink">{rec.message}</p>
+                  <p className="mt-1.5 text-sm text-ink-soft">
+                    You&apos;re at <span className="font-semibold tabular-nums text-ink">{rec.metric}%</span>, and the goal is{' '}
+                    <span className="font-semibold tabular-nums text-ink">70%</span>.
+                  </p>
+                </li>
+              ))}
+          </ul>
+        </section>
       )}
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <div>
-          <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-emerald-700">
-            <TrendingUp className="h-5 w-5" aria-hidden="true" />
-            Strong Areas
-          </h3>
+      <div className="grid gap-10 md:grid-cols-2">
+        <section>
+          <PanelHeading title="Strong courses" />
           {perfData.insights.strong_courses.length > 0 ? (
-            <div className="space-y-2">
+            <ul className={LEDGER}>
               {perfData.insights.strong_courses.map((course, idx) => (
-                <div key={idx} className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-                  <div className="font-semibold text-emerald-900">{course.course_name || 'Course'}</div>
-                  <div className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-emerald-700">{course.accuracy}%</div>
-                </div>
+                <li key={idx} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                  <span className="font-semibold text-ink">{course.course_name || 'Course'}</span>
+                  <span className="font-display shrink-0 text-lg font-bold tabular-nums text-emerald-700">{course.accuracy}%</span>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <EmptyNote>Keep practicing to build strong areas!</EmptyNote>
+            <EmptyNote>Courses where you score well will show here.</EmptyNote>
           )}
-        </div>
-        <div>
-          <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-gold-deep">
-            <BookOpen className="h-5 w-5" aria-hidden="true" />
-            Areas to Improve
-          </h3>
+        </section>
+        <section>
+          <PanelHeading title="Courses to improve" />
           {perfData.insights.weak_courses.length > 0 ? (
-            <div className="space-y-2">
+            <ul className={LEDGER}>
               {perfData.insights.weak_courses.map((course, idx) => (
-                <div key={idx} className="flex items-center justify-between gap-3 rounded-xl border border-gold/30 bg-gold/10 p-3.5">
-                  <div className="font-semibold text-ink">{course.course_name || 'Course'}</div>
-                  <div className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gold-deep">{course.accuracy}%</div>
-                </div>
+                <li key={idx} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                  <span className="font-semibold text-ink">{course.course_name || 'Course'}</span>
+                  <span className={`font-display shrink-0 text-lg font-bold tabular-nums ${accuracyText(Number(course.accuracy) || 0)}`}>{course.accuracy}%</span>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <EmptyNote>Great job! No weak areas detected.</EmptyNote>
+            <EmptyNote>No weak courses right now.</EmptyNote>
           )}
-        </div>
+        </section>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          onClick={() => setActiveTab('complete_history')}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-primary px-5 py-2 text-sm font-semibold text-primary transition hover:bg-primary/5"
-        >
-          Complete History
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => setActiveTab('complete_history')}
+        className="inline-flex items-center gap-2 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        See your complete history
+      </button>
     </div>
   );
 }
+
+const priorityRank = (priority: string) => (priority === 'high' ? 0 : priority === 'medium' ? 1 : 2);
+const priorityBorder = (priority: string) =>
+  priority === 'high' ? 'border-l-rose-500' : priority === 'medium' ? 'border-l-gold' : 'border-l-primary';

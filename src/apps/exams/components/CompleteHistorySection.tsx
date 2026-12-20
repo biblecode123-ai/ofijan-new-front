@@ -30,7 +30,7 @@ import {
 } from '@shared/lib/realExamReportService';
 
 const ATTEMPT_TYPE_LABELS: Record<string, { label: string; color: string; bg: string; icon: React.ElementType }> = {
-  real_exam: { label: 'Real Exam', color: 'text-[#594fb6]', bg: 'bg-[#594fb6]/10', icon: Award },
+  real_exam: { label: 'Real Exam', color: 'text-primary', bg: 'bg-primary/10', icon: Award },
   quiz: { label: 'Quiz', color: 'text-blue-600', bg: 'bg-blue-50', icon: Target },
   practice: { label: 'Practice', color: 'text-green-600', bg: 'bg-green-50', icon: BarChart3 },
 };
@@ -168,24 +168,24 @@ export default function CompleteHistorySection() {
       {/* ── 1. OVERVIEW CARDS ─────────────────────────────────────────────── */}
       <div>
         <div className="flex items-center gap-2 mb-4">
-          <BarChart3 className="w-5 h-5 text-[#594fb6]" />
-          <h2 className="text-xl font-bold text-gray-900">Complete Attempt History</h2>
+          <BarChart3 className="w-5 h-5 text-primary" />
+          <h2 className="text-xl font-bold text-ink">Complete Attempt History</h2>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">
+          <div className="bg-white p-5 border border-line">
+            <span className="text-xs font-semibold text-ink-soft uppercase tracking-wider block">
               Total Attempts
             </span>
-            <div className="text-2xl font-bold text-gray-900 mt-1">
+            <div className="text-2xl font-bold text-ink mt-1">
               {overview.total_attempted}
             </div>
-            <span className="text-xs text-gray-400 mt-0.5 block">
+            <span className="text-xs text-ink-soft/70 mt-0.5 block">
               {overview.total_completed} Completed
             </span>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-green-100 shadow-sm bg-green-50/20">
+          <div className="bg-white p-5 border border-line">
             <span className="text-xs font-semibold text-green-700 uppercase tracking-wider block">
               Passed
             </span>
@@ -197,36 +197,36 @@ export default function CompleteHistorySection() {
             </span>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-purple-100 shadow-sm bg-purple-50/20">
-            <span className="text-xs font-semibold text-[#594fb6] uppercase tracking-wider block">
+          <div className="bg-white p-5 border border-line">
+            <span className="text-xs font-semibold text-primary uppercase tracking-wider block">
               Average Score
             </span>
-            <div className="text-2xl font-bold text-[#594fb6] mt-1">
+            <div className="text-2xl font-bold text-primary mt-1">
               {overview.average_score}%
             </div>
-            <span className="text-xs text-purple-600 mt-0.5 block">
+            <span className="text-xs text-primary mt-0.5 block">
               Across completed
             </span>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">
+          <div className="bg-white p-5 border border-line">
+            <span className="text-xs font-semibold text-ink-soft uppercase tracking-wider block">
               Questions Breakdown
             </span>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-sm font-bold text-green-600" title="Correct">
                 {overview.total_correct} ✓
               </span>
-              <span className="text-gray-300">•</span>
+              <span className="text-ink-soft/40">•</span>
               <span className="text-sm font-bold text-red-500" title="Incorrect">
                 {overview.total_incorrect} ✗
               </span>
-              <span className="text-gray-300">•</span>
+              <span className="text-ink-soft/40">•</span>
               <span className="text-sm font-bold text-amber-500" title="Unanswered">
                 {overview.total_unanswered} —
               </span>
             </div>
-            <span className="text-xs text-gray-400 mt-0.5 block">
+            <span className="text-xs text-ink-soft/70 mt-0.5 block">
               Correct / Wrong / Missed
             </span>
           </div>
@@ -239,7 +239,7 @@ export default function CompleteHistorySection() {
               const cfg = ATTEMPT_TYPE_LABELS[typeKey] || ATTEMPT_TYPE_LABELS.practice;
               const Icon = cfg.icon;
               return (
-                <div key={typeKey} className={`p-4 rounded-xl border ${cfg.bg}`}>
+                <div key={typeKey} className={`p-4 border ${cfg.bg}`}>
                   <div className="flex items-center gap-2 mb-2">
                     <Icon className="w-4 h-4" />
                     <span className={`text-xs font-semibold ${cfg.color}`}>
@@ -249,7 +249,7 @@ export default function CompleteHistorySection() {
                   <div className={`text-xl font-bold ${cfg.color}`}>
                     {stats.total_attempted}
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-ink-soft">
                     {stats.total_passed} passed • Avg {stats.average_score}%
                   </div>
                 </div>
@@ -260,18 +260,18 @@ export default function CompleteHistorySection() {
       </div>
 
       {/* ── 2. HISTORY & FILTERS ──────────────────────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-gray-100 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+      <div className="bg-white border border-line overflow-hidden">
+        <div className="p-5 border-b border-line flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
           <div>
-            <h3 className="text-lg font-bold text-gray-900">All Attempts</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h3 className="text-lg font-bold text-ink">All Attempts</h3>
+            <p className="text-xs text-ink-soft mt-0.5">
               Practice exams, Real Exams, and quizzes in one place.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-[200px] flex-1 sm:flex-none">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-soft/70 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search exam title..."
@@ -280,19 +280,19 @@ export default function CompleteHistorySection() {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
+                className="w-full pl-9 pr-3 py-2 border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-gray-400 shrink-0" />
+              <Filter className="w-4 h-4 text-ink-soft/70 shrink-0" />
               <select
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-3 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
+                className="px-3 py-2 border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 {TYPE_FILTERS.map((f) => (
                   <option key={f.value} value={f.value}>{f.label}</option>
@@ -307,7 +307,7 @@ export default function CompleteHistorySection() {
                   setStatusFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-3 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#594fb6]"
+                className="px-3 py-2 border border-line text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 {STATUS_FILTERS.map((f) => (
                   <option key={f.value} value={f.value}>{f.label}</option>
@@ -320,35 +320,35 @@ export default function CompleteHistorySection() {
         {loading ? (
           <div className="py-16 text-center">
             <Loader />
-            <p className="text-xs text-gray-500 mt-3">Loading attempt history...</p>
+            <p className="text-xs text-ink-soft mt-3">Loading attempt history...</p>
           </div>
         ) : error ? (
           <div className="p-8 text-center">
             <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-2" />
-            <p className="text-sm font-semibold text-gray-800">{error}</p>
+            <p className="text-sm font-semibold text-ink">{error}</p>
             <button
               onClick={fetchData}
-              className="mt-3 px-4 py-2 bg-[#594fb6] text-white text-xs font-semibold rounded-xl"
+              className="mt-3 px-4 py-2 bg-primary text-white text-xs font-semibold"
             >
               Try Again
             </button>
           </div>
         ) : history.length === 0 ? (
           <div className="py-16 px-4 text-center">
-            <div className="w-12 h-12 bg-[#594fb6]/10 text-[#594fb6] rounded-2xl flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
               <BarChart3 className="w-6 h-6" />
             </div>
-            <h4 className="text-base font-bold text-gray-900 mb-1">
+            <h4 className="text-base font-bold text-ink mb-1">
               No Attempts Found
             </h4>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto mb-4">
+            <p className="text-xs text-ink-soft max-w-sm mx-auto mb-4">
               No exam attempts match your search criteria. Try adjusting your filters.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-gray-50/70 border-b border-gray-100 text-gray-500 uppercase tracking-wider text-[11px] font-semibold">
+              <thead className="bg-mist/70 border-b border-line text-ink-soft uppercase tracking-wider text-[11px] font-semibold">
                 <tr>
                   <th className="py-3 px-4">Exam Name</th>
                   <th className="py-3 px-3">Type</th>
@@ -359,17 +359,17 @@ export default function CompleteHistorySection() {
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-line">
                 {history.map((row) => {
                   const cfg = ATTEMPT_TYPE_LABELS[row.attempt_type] || ATTEMPT_TYPE_LABELS.practice;
                   const Icon = cfg.icon;
                   return (
-                    <tr key={row.id} className="hover:bg-gray-50/50 transition">
+                    <tr key={row.id} className="hover:bg-mist/50 transition">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-gray-900 leading-tight">
+                        <div className="font-bold text-ink leading-tight">
                           {row.exam_title}
                         </div>
-                        <div className="text-[11px] text-gray-500 mt-0.5">
+                        <div className="text-[11px] text-ink-soft mt-0.5">
                           {formatDuration(row.duration_seconds)}
                         </div>
                       </td>
@@ -384,22 +384,22 @@ export default function CompleteHistorySection() {
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <div className="font-bold text-gray-900">
+                        <div className="font-bold text-ink">
                           {row.percentage}%{' '}
-                          <span className="text-xs font-normal text-gray-500">
+                          <span className="text-xs font-normal text-ink-soft">
                             ({row.score}/{row.max_score})
                           </span>
                         </div>
-                        <div className="text-[11px] text-gray-500">
+                        <div className="text-[11px] text-ink-soft">
                           Pass mark: {row.pass_mark}%
                         </div>
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-ink">
                           {row.answered_questions} / {row.total_questions}
                         </div>
-                        <div className="text-[11px] text-gray-500">
+                        <div className="text-[11px] text-ink-soft">
                           <span className="text-green-600 font-medium">{row.correct_answers}✓</span>{' '}
                           <span className="text-red-500 font-medium">{row.incorrect_answers}✗</span>{' '}
                           <span className="text-amber-500 font-medium">
@@ -427,7 +427,7 @@ export default function CompleteHistorySection() {
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span className="capitalize text-xs text-gray-600 font-medium bg-gray-100 px-2 py-0.5 rounded-md">
+                        <span className="capitalize text-xs text-ink-soft font-medium bg-mist px-2 py-0.5 rounded-md">
                           {row.status === 'completed' ? 'Submitted' : row.status}
                         </span>
                       </td>
@@ -435,7 +435,7 @@ export default function CompleteHistorySection() {
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => handleOpenReport(row.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#594fb6] hover:bg-[#4a409d] text-white text-xs font-semibold rounded-xl transition shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-semibold transition"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           Details
@@ -448,7 +448,7 @@ export default function CompleteHistorySection() {
             </table>
 
             {pagination.total_pages > 1 && (
-              <div className="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+              <div className="p-4 border-t border-line flex items-center justify-between text-xs text-ink-soft">
                 <span>
                   Showing page {pagination.current_page} of {pagination.total_pages} (
                   {pagination.total} records)
@@ -457,14 +457,14 @@ export default function CompleteHistorySection() {
                   <button
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 transition"
+                    className="p-1.5 rounded-lg border border-line disabled:opacity-40 hover:bg-mist transition"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     disabled={currentPage >= pagination.total_pages}
                     onClick={() => setCurrentPage((p) => Math.min(pagination.total_pages, p + 1))}
-                    className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50 transition"
+                    className="p-1.5 rounded-lg border border-line disabled:opacity-40 hover:bg-mist transition"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -482,11 +482,11 @@ export default function CompleteHistorySection() {
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto"
         >
-          <div className="relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-gray-100 overflow-hidden my-8 max-h-[90vh] flex flex-col">
+          <div className="relative w-full max-w-4xl bg-white shadow-2xl border border-line overflow-hidden my-8 max-h-[90vh] flex flex-col">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-[#594fb6] to-[#43399e] px-6 py-5 text-white flex items-center justify-between shrink-0">
+            <div className="bg-ink border-b-4 border-gold px-6 py-5 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                <div className="w-9 h-9 bg-white/20 flex items-center justify-center">
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
@@ -504,7 +504,7 @@ export default function CompleteHistorySection() {
                   <button
                     onClick={handleDownloadPdf}
                     disabled={isDownloading}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold rounded-xl transition disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition disabled:opacity-50"
                     title="Download PDF report"
                   >
                     <Download className={`w-3.5 h-3.5 ${isDownloading ? 'animate-spin' : ''}`} />
@@ -526,7 +526,7 @@ export default function CompleteHistorySection() {
               {reportLoading ? (
                 <div className="py-20 text-center">
                   <Loader />
-                  <p className="text-xs text-gray-500 mt-3">Compiling detailed report...</p>
+                  <p className="text-xs text-ink-soft mt-3">Compiling detailed report...</p>
                 </div>
               ) : reportError ? (
                 <div className="p-8 text-center text-red-600 space-y-3">
@@ -536,61 +536,61 @@ export default function CompleteHistorySection() {
               ) : detailedReport ? (
                 <>
                   {/* SECTION A: EXAM INFORMATION */}
-                  <div className="bg-gray-50/80 rounded-2xl p-5 border border-gray-200">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-1.5">
+                  <div className="bg-mist p-5 border border-line">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft mb-3 flex items-center gap-1.5">
                       <FileText className="w-3.5 h-3.5" /> Exam Information
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                       <div>
-                        <span className="text-gray-400 block">Attempt Type</span>
-                        <span className="font-semibold text-gray-800">
+                        <span className="text-ink-soft/70 block">Attempt Type</span>
+                        <span className="font-semibold text-ink">
                           {typeLabel(detailedReport.attempt_type)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block">Exam ID</span>
-                        <span className="font-semibold text-gray-800">
+                        <span className="text-ink-soft/70 block">Exam ID</span>
+                        <span className="font-semibold text-ink">
                           {detailedReport.exam_id || '—'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block">Attempt Date</span>
-                        <span className="font-semibold text-gray-800">
+                        <span className="text-ink-soft/70 block">Attempt Date</span>
+                        <span className="font-semibold text-ink">
                           {new Date(detailedReport.attempt_date || Date.now()).toLocaleDateString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block">Duration</span>
-                        <span className="font-semibold text-gray-800">
+                        <span className="text-ink-soft/70 block">Duration</span>
+                        <span className="font-semibold text-ink">
                           {formatDuration(detailedReport.actual_duration_seconds)} /{' '}
                           {detailedReport.allowed_duration_minutes}m
                         </span>
                       </div>
                       {detailedReport.department && (
                         <div>
-                          <span className="text-gray-400 block">Department</span>
-                          <span className="font-semibold text-gray-800">
+                          <span className="text-ink-soft/70 block">Department</span>
+                          <span className="font-semibold text-ink">
                             {detailedReport.department}
                           </span>
                         </div>
                       )}
                       {detailedReport.university && (
                         <div>
-                          <span className="text-gray-400 block">University</span>
-                          <span className="font-semibold text-gray-800">
+                          <span className="text-ink-soft/70 block">University</span>
+                          <span className="font-semibold text-ink">
                             {detailedReport.university}
                           </span>
                         </div>
                       )}
                       <div>
-                        <span className="text-gray-400 block">Status</span>
-                        <span className="font-bold text-gray-800 uppercase">
+                        <span className="text-ink-soft/70 block">Status</span>
+                        <span className="font-bold text-ink uppercase">
                           {detailedReport.status}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block">Pass Mark</span>
-                        <span className="font-bold text-[#594fb6]">
+                        <span className="text-ink-soft/70 block">Pass Mark</span>
+                        <span className="font-bold text-primary">
                           {detailedReport.pass_mark}%
                         </span>
                       </div>
@@ -598,30 +598,30 @@ export default function CompleteHistorySection() {
                   </div>
 
                   {/* SECTION B: PERFORMANCE SUMMARY */}
-                  <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-1.5">
+                  <div className="bg-white p-5 border border-line">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft mb-3 flex items-center gap-1.5">
                       <Activity className="w-3.5 h-3.5" /> Performance Summary
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                      <div className="p-3 bg-gray-50 rounded-xl">
-                        <span className="text-[11px] text-gray-500 block">Total Questions</span>
-                        <span className="text-xl font-bold text-gray-900">
+                      <div className="p-3 bg-mist">
+                        <span className="text-[11px] text-ink-soft block">Total Questions</span>
+                        <span className="text-xl font-bold text-ink">
                           {detailedReport.summary.total_questions}
                         </span>
                       </div>
-                      <div className="p-3 bg-green-50 rounded-xl text-green-700">
+                      <div className="p-3 bg-green-50 text-green-700">
                         <span className="text-[11px] block">Correct Answers</span>
                         <span className="text-xl font-bold">
                           {detailedReport.summary.correct}
                         </span>
                       </div>
-                      <div className="p-3 bg-red-50 rounded-xl text-red-700">
+                      <div className="p-3 bg-red-50 text-red-700">
                         <span className="text-[11px] block">Incorrect Answers</span>
                         <span className="text-xl font-bold">
                           {detailedReport.summary.incorrect}
                         </span>
                       </div>
-                      <div className="p-3 bg-amber-50 rounded-xl text-amber-700">
+                      <div className="p-3 bg-amber-50 text-amber-700">
                         <span className="text-[11px] block">Unanswered</span>
                         <span className="text-xl font-bold">
                           {detailedReport.summary.unanswered}
@@ -630,15 +630,15 @@ export default function CompleteHistorySection() {
                     </div>
 
                     <div className="mt-4">
-                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                      <div className="flex justify-between text-xs text-ink-soft mb-1">
                         <span>
                           Score: {detailedReport.score} / {detailedReport.max_score}
                         </span>
-                        <span className="font-bold text-gray-900">
+                        <span className="font-bold text-ink">
                           {detailedReport.percentage}%
                         </span>
                       </div>
-                      <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden flex">
+                      <div className="h-3 w-full bg-mist rounded-full overflow-hidden flex">
                         <div
                           style={{
                             width: `${(detailedReport.summary.correct / (detailedReport.summary.total_questions || 1)) * 100}%`,
@@ -666,11 +666,11 @@ export default function CompleteHistorySection() {
 
                   {/* SECTION C: QUESTION-BY-QUESTION REVIEW */}
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-1.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft mb-3 flex items-center gap-1.5">
                       <Award className="w-3.5 h-3.5" /> Question-by-Question Review
                     </h4>
                     {detailedReport.questions.length === 0 ? (
-                      <p className="text-xs text-gray-400 italic">
+                      <p className="text-xs text-ink-soft/70 italic">
                         No questions stored for this attempt.
                       </p>
                     ) : (
@@ -678,22 +678,22 @@ export default function CompleteHistorySection() {
                         {detailedReport.questions.map((q) => (
                           <div
                             key={q.id}
-                            className={`p-4 rounded-2xl border transition ${
+                            className={`p-4 border transition ${
                               q.status === 'correct'
                                 ? 'border-green-200 bg-green-50/10'
                                 : q.status === 'incorrect'
                                 ? 'border-red-200 bg-red-50/10'
                                 : q.status === 'unanswered'
                                 ? 'border-amber-200 bg-amber-50/10'
-                                : 'border-gray-200 bg-gray-50/10'
+                                : 'border-line bg-mist/10'
                             }`}
                           >
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-bold text-gray-700">
+                              <span className="text-xs font-bold text-ink">
                                 Question {q.question_number}
                               </span>
                               <div className="flex items-center gap-2">
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-ink-soft">
                                   {q.marks_awarded} / {q.max_marks} marks
                                 </span>
                                 {q.status === 'correct' && (
@@ -714,7 +714,7 @@ export default function CompleteHistorySection() {
                               </div>
                             </div>
 
-                            <p className="text-sm font-semibold text-gray-900 leading-relaxed mb-3">
+                            <p className="text-sm font-semibold text-ink leading-relaxed mb-3">
                               {q.question_text}
                             </p>
 
@@ -723,7 +723,7 @@ export default function CompleteHistorySection() {
                                 <img
                                   src={q.media_url}
                                   alt={`Question ${q.question_number} media`}
-                                  className="max-h-60 rounded-xl border border-gray-200"
+                                  className="max-h-60 border border-line"
                                 />
                               </div>
                             )}
@@ -735,18 +735,18 @@ export default function CompleteHistorySection() {
                                 return (
                                   <div
                                     key={optIdx}
-                                    className={`p-2.5 rounded-xl border flex items-center justify-between ${
+                                    className={`p-2.5 border flex items-center justify-between ${
                                       isCorrect
                                         ? 'bg-green-50 border-green-300 text-green-900 font-medium'
                                         : isSelected
                                         ? 'bg-red-50 border-red-300 text-red-900'
-                                        : 'bg-white border-gray-100 text-gray-700'
+                                        : 'bg-white border-line text-ink'
                                     }`}
                                   >
                                     <span className="leading-snug">{opt.text}</span>
                                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
                                       {isSelected && (
-                                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-gray-200 text-gray-700">
+                                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-line text-ink">
                                           Your Choice
                                         </span>
                                       )}
@@ -768,16 +768,16 @@ export default function CompleteHistorySection() {
                             )}
 
                             {q.explanation && (
-                              <div className="mt-3 p-3 bg-purple-50/50 rounded-xl border border-purple-100 text-xs">
-                                <span className="font-bold text-[#594fb6] block mb-0.5">
+                              <div className="mt-3 p-3 bg-accent border border-line text-xs">
+                                <span className="font-bold text-primary block mb-0.5">
                                   Explanation:
                                 </span>
-                                <p className="text-gray-700 leading-relaxed">{q.explanation}</p>
+                                <p className="text-ink leading-relaxed">{q.explanation}</p>
                               </div>
                             )}
 
                             {(q.topic || q.course) && (
-                              <div className="mt-2 text-[11px] text-gray-400 flex items-center gap-2">
+                              <div className="mt-2 text-[11px] text-ink-soft/70 flex items-center gap-2">
                                 {q.course && <span>Course: {q.course}</span>}
                                 {q.topic && <span>• Topic: {q.topic}</span>}
                               </div>
@@ -791,10 +791,10 @@ export default function CompleteHistorySection() {
               ) : null}
             </div>
 
-            <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end shrink-0">
+            <div className="p-4 bg-mist border-t border-line flex justify-end shrink-0">
               <button
                 onClick={handleCloseReport}
-                className="px-5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold rounded-xl transition"
+                className="px-5 py-2 bg-line hover:bg-ink-soft/20 text-ink text-xs font-semibold transition"
               >
                 Close Report
               </button>
