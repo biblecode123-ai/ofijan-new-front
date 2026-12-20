@@ -3,11 +3,11 @@
  * they run under `node --test`.
  */
 
-export type QuestionType = "single_choice" | "multiple_choice";
+export type QuestionType = "single_choice" | "multiple_choice" | "true_false" | "fill_blank";
 
 /** The answer set after a student taps an option. */
 export function toggleSelection(type: QuestionType, current: number[], optionId: number): number[] {
-  if (type === "single_choice") return current.includes(optionId) ? [] : [optionId];
+  if (type !== "multiple_choice") return current.includes(optionId) ? [] : [optionId];
   return current.includes(optionId) ? current.filter((id) => id !== optionId) : [...current, optionId];
 }
 
@@ -67,9 +67,37 @@ export function attemptSecondsLeft(startedAtIso: string | null | undefined, dura
   return Math.max(0, Math.ceil((started + durationSeconds * 1000 - nowMs) / 1000));
 }
 
-/** How many questions have at least one answer picked. */
-export function answeredCount(questionIds: number[], selected: Record<number, number[]>): number {
-  return questionIds.filter((id) => (selected[id] ?? []).length > 0).length;
+/** How many questions have an answer picked or typed. */
+export function answeredCount(questionIds: number[], selected: Record<number, number[]>, typed: Record<number, string> = {}): number {
+  return questionIds.filter((id) => (selected[id] ?? []).length > 0 || (typed[id] ?? "").trim() !== "").length;
+}
+
+/** What the API wants for one question: picked options, or the typed answer for fill in the blank. */
+export function answerPayload(
+  question: { id: number; question_type: QuestionType },
+  selected: Record<number, number[]>,
+  typed: Record<number, string>
+): { question_id: number; selected_option_ids: number[]; answer_text?: string | null } {
+  if (question.question_type === "fill_blank") {
+    const text = (typed[question.id] ?? "").trim();
+    return { question_id: question.id, selected_option_ids: [], answer_text: text || null };
+  }
+  return { question_id: question.id, selected_option_ids: selected[question.id] ?? [] };
+}
+
+/** Answers the server kept for an attempt in progress, split into picks and typed text. */
+export function restoreSaved(saved: Array<{ question_id: number | string; selected_option_ids?: number[] | null; answer_text?: string | null }> | undefined): {
+  selected: Record<number, number[]>;
+  typed: Record<number, string>;
+} {
+  const selected: Record<number, number[]> = {};
+  const typed: Record<number, string> = {};
+  (saved ?? []).forEach((answer) => {
+    const id = Number(answer.question_id);
+    selected[id] = answer.selected_option_ids ?? [];
+    if (answer.answer_text) typed[id] = answer.answer_text;
+  });
+  return { selected, typed };
 }
 
 export interface HubLeague { id: number; name: string }
@@ -91,4 +119,20 @@ export function finishedQuizIds(history: Array<{ quiz_id?: number | string; stat
       .map((h) => Number(h.quiz_id))
       .filter((id) => Number.isFinite(id) && id > 0)
   );
+}
+
+const QUIZ_IMAGE_PATH = /(?:^|\/storage\/)(standalone-quizzes\/[A-Za-z0-9_-]+\.(?:png|jpe?g|gif|webp))$/i;
+
+/**
+ * Where to load a quiz image from. The API may send a stored path or a full
+ * URL built from the server's own host (which can come back as http behind a
+ * proxy), so stored quiz images are always loaded from the configured backend.
+ */
+export function quizImageUrl(src: string | null | undefined, backendOrigin: string): string | null {
+  const value = (src ?? "").trim();
+  if (!value) return null;
+  if (value.startsWith("data:image/")) return value;
+  const stored = value.match(QUIZ_IMAGE_PATH);
+  if (stored) return `${backendOrigin.replace(/\/+$/, "")}/storage/${stored[1]}`;
+  return /^https?:\/\//i.test(value) ? value : null;
 }
