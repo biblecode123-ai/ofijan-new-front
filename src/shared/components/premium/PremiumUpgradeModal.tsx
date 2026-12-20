@@ -22,6 +22,9 @@ import { premiumUnavailableMessage } from "@shared/lib/accessRules";
 import { usePremiumAvailability } from "@shared/hooks/usePremiumAvailability";
 import { isPaidPlan } from "@shared/lib/plans";
 import { usePaymentUploadGate } from "@shared/hooks/usePaymentUploadGate";
+import { useAuth } from "@shared/contexts/AuthContext";
+import { usePathname, useRouter } from "next/navigation";
+import { loginRedirectHref } from "@shared/lib/authRedirect";
 
 export interface PremiumUpgradeModalProps {
   isOpen: boolean;
@@ -58,8 +61,18 @@ export default function PremiumUpgradeModal({
   const { availability, ineligible } = usePremiumAvailability();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Payment accounts are only for signed-in students: a visitor who opens a
+  // premium exam goes to the login page (and comes back here afterwards).
+  const { isLoggedIn, isLoading: authLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const sendToLogin = isOpen && !authLoading && !isLoggedIn;
   useEffect(() => {
-    if (!isOpen) return;
+    if (sendToLogin) router.replace(loginRedirectHref(pathname));
+  }, [sendToLogin, router, pathname]);
+
+  useEffect(() => {
+    if (!isOpen || !isLoggedIn) return;
     if (paymentAccounts.length === 0 || plans.length === 0) {
       setAccountsLoading(true);
       Promise.all([
@@ -84,7 +97,7 @@ export default function PremiumUpgradeModal({
         })
         .finally(() => setAccountsLoading(false));
     }
-  }, [isOpen, paymentAccounts.length, plans.length, selectedPlanId]);
+  }, [isOpen, isLoggedIn, paymentAccounts.length, plans.length, selectedPlanId]);
 
   const activePlan =
     plans.find((p: any) => p.id === selectedPlanId) ||
@@ -172,6 +185,15 @@ export default function PremiumUpgradeModal({
   };
 
   if (!isOpen) return null;
+
+  if (authLoading || !isLoggedIn) {
+    return (
+      <div className="flex min-h-[240px] items-center justify-center gap-2 text-sm text-gray-500" role="status">
+        <Loader2 className="h-5 w-5 animate-spin text-[#594fb6]" aria-hidden />
+        {authLoading ? "Loading…" : "Taking you to sign in…"}
+      </div>
+    );
+  }
 
   return (
     <div

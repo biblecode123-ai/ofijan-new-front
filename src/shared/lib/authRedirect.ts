@@ -38,6 +38,11 @@ export function withReturnParam(href: string, returnPath: string | null): string
   return `${href}${sep}${RETURN_PARAM}=${encodeURIComponent(returnPath)}`;
 }
 
+/** Login page link that brings the visitor back to `currentPath` after sign-in. */
+export function loginRedirectHref(currentPath: string | null | undefined): string {
+  return withReturnParam("/login", safeReturnPath(currentPath ?? null));
+}
+
 /**
  * Registration password rule, copied from the backend's RegisterRequest
  * (min:8 plus regex /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$/).
