@@ -2,7 +2,6 @@ import "server-only";
 
 import { cache } from "react";
 import { API_BASE_URL } from "./config";
-import { getHomepageDataServer } from "./serverApi";
 import { buildExitExamDepartmentIndex, type ExitExamDepartment } from "./exitExamDepartments";
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -15,11 +14,26 @@ const REVALIDATE_SECONDS = 3600;
  * backend is unreachable.
  */
 export const getExitExamIndex = cache(async (): Promise<ExitExamDepartment[]> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const data = await getHomepageDataServer();
-    return buildExitExamDepartmentIndex(data.departments);
+    // This page only needs departments. Avoid calling the homepage aggregator,
+    // which fans out to exam, category, testimonial and other unrelated APIs.
+    // The existing public /dept-list endpoint already supplies this dataset.
+    const res = await fetch(`${API_BASE_URL}/dept-list`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as Record<string, unknown>;
+    const rawDepartments = json?.data ?? (Array.isArray(json) ? json : []);
+    if (!Array.isArray(rawDepartments)) return [];
+    return buildExitExamDepartmentIndex(rawDepartments as Parameters<typeof buildExitExamDepartmentIndex>[0]);
   } catch {
     return [];
+  } finally {
+    clearTimeout(timeout);
   }
 });
 
