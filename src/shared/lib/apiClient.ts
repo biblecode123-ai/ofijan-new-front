@@ -1561,6 +1561,28 @@ async function sendAdEvent<T>(item: Pick<AdItem, 'id' | 'tracking_token'>, type:
   }
 }
 
+/**
+ * Exclusive title sponsor events. Fire and forget: tracking must never block
+ * or break the page, and the link opens on its own.
+ */
+export const titleSponsorAPI = {
+  track: async (
+    type: 'impression' | 'click',
+    body: { tracking_token: string; page_key: string; idempotency_key: string },
+  ): Promise<void> => {
+    try {
+      await fetchAPI(`/title-sponsor/${type}`, {
+        method: 'POST',
+        headers: adViewerHeaders(),
+        body: JSON.stringify(body),
+        keepalive: true,
+      });
+    } catch {
+      /* not counted */
+    }
+  },
+};
+
 export const adsAPI = {
   /**
    * Sponsored items for one placement (contract v1). Sends the anonymous

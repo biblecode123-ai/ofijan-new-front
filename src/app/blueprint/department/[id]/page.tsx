@@ -6,6 +6,7 @@ import { cache } from "react";
 import { ArrowLeft, BookOpenCheck, ChevronRight, Lock, LogIn } from "lucide-react";
 import JsonLd from "@/components/SEO/JsonLd";
 import DepartmentBlueprint, { type DepartmentBlueprintStats } from "@shared/components/blueprint/DepartmentBlueprint";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import {
   getBlueprintDepartmentInfo,
   getBlueprintTreeServer,
@@ -332,6 +333,7 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
       </section>
 
       <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <TitleSponsor page="blueprint_department" innerClassName="" />
         {state.kind === "published" && (
           <>
             <DepartmentBlueprint

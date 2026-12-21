@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd from "@/components/SEO/JsonLd";
 import BlueprintPage from "@shared/pages/BlueprintPage";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { getBlueprintDirectoryServer, type BlueprintDirectoryEntry } from "@shared/lib/blueprintServer";
 import { EXIT_EXAM_HUB_PATH, EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 import { breadcrumbJsonLd, buildPageMetadata, itemListJsonLd } from "@shared/lib/seo";
@@ -88,7 +89,10 @@ export default async function Blueprint() {
   return (
     <>
       <JsonLd data={structuredData} />
-      <BlueprintPage departments={directory ? directory.map(toDirectoryDepartment) : null}>
+      <BlueprintPage
+        departments={directory ? directory.map(toDirectoryDepartment) : null}
+        sponsor={<TitleSponsor page="blueprint" className="mx-auto mt-6 max-w-6xl px-4 sm:px-6 lg:px-8" innerClassName="" />}
+      >
         <BlueprintGuide />
       </BlueprintPage>
     </>
