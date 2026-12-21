@@ -97,7 +97,14 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         {/* The site's own banner sits after the page content, above the
             footer: when it loads it no longer pushes the page down (it was
             the main cause of layout shift on exam pages). */}
-        {showMarketingChrome && !adFree && <AdBanner position="top" />}
+        {showMarketingChrome && !adFree && (
+          <div
+            aria-label="Advertisement"
+            className="min-h-[80px] sm:min-h-[96px] md:min-h-[112px] lg:min-h-[128px]"
+          >
+            <AdBanner position="top" />
+          </div>
+        )}
         {showMarketingChrome && <Footer />}
       </div>
       <AdSenseLoader />
