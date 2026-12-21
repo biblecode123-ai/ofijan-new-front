@@ -172,13 +172,15 @@ export function useDepartmentExams(
         )
       : [],
   );
-  const [loading, setLoading] = useState(!initialData);
+  const hasInitialData = Boolean(initialData);
+  const initialDepartmentName = initialData?.departmentName;
+  const [loading, setLoading] = useState(!hasInitialData);
 
   // ── Refresh from the API without replacing the server-rendered first view ──
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
-      if (!initialData) setLoading(true);
+      if (!hasInitialData) setLoading(true);
       try {
         const res = await apiClient.index.getDepartmentExams(id);
         if (cancelled) return;
@@ -188,7 +190,7 @@ export function useDepartmentExams(
           const mapped = mapRawExams(
             Array.isArray(res.exams) ? res.exams : [],
             {
-              fallbackCategory: dept?.name || initialData?.departmentName || "General",
+              fallbackCategory: dept?.name || initialDepartmentName || "General",
               yearFromTitle: true,
             },
           );
@@ -210,7 +212,7 @@ export function useDepartmentExams(
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, hasInitialData, initialDepartmentName]);
 
   // ── Derived: visibility gate ────────────────────────────────────────
   const visibleExams = useMemo(() => exams, [exams]);
