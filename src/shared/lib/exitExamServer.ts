@@ -263,6 +263,30 @@ export type ExamSampleLookup =
 /** Message the backend's sample endpoint sends with its 404, so a missing route is not read as "no sample". */
 const NO_SAMPLE_MESSAGE = "No public sample for this exam.";
 
+/** Usable questions from a sample payload (exam or department endpoint), or null when there are none. */
+function parseSamplePayload(data: Record<string, unknown> | null): ExamSample | null {
+  const rawQuestions = Array.isArray(data?.questions) ? (data!.questions as Record<string, unknown>[]) : [];
+  const questions: SampleQuestion[] = rawQuestions
+    .map((q, i) => {
+      const options = (Array.isArray(q.options) ? (q.options as Record<string, unknown>[]) : [])
+        .map((o, j) => ({
+          label: String(o.label ?? "").trim() || String.fromCharCode(65 + j),
+          text: String(o.text ?? "").trim(),
+          isCorrect: o.is_correct === true,
+        }))
+        .filter((o) => o.text);
+      return {
+        number: Number(q.number) || i + 1,
+        question: String(q.question ?? "").trim(),
+        options,
+        explanation: typeof q.explanation === "string" && q.explanation.trim() ? q.explanation.trim() : null,
+      };
+    })
+    .filter((q) => q.question && q.options.length >= 2 && q.options.filter((o) => o.isCorrect).length === 1);
+  if (questions.length === 0) return null;
+  return { totalQuestions: Number(data?.total_questions) || questions.length, questions };
+}
+
 /**
  * First questions of a free exam, with answers and explanations, from
  * GET /v1/exams/{id}/sample-questions. "none" only when that endpoint itself
@@ -285,30 +309,8 @@ export const getExamSampleServer = cache(async (id: string): Promise<ExamSampleL
       return json?.message === NO_SAMPLE_MESSAGE ? { status: "none" } : { status: "error" };
     }
     if (!res.ok) return { status: "error" };
-    const data = (json?.data ?? null) as Record<string, unknown> | null;
-    const rawQuestions = Array.isArray(data?.questions) ? (data!.questions as Record<string, unknown>[]) : [];
-    const questions: SampleQuestion[] = rawQuestions
-      .map((q, i) => {
-        const options = (Array.isArray(q.options) ? (q.options as Record<string, unknown>[]) : [])
-          .map((o, j) => ({
-            label: String(o.label ?? "").trim() || String.fromCharCode(65 + j),
-            text: String(o.text ?? "").trim(),
-            isCorrect: o.is_correct === true,
-          }))
-          .filter((o) => o.text);
-        return {
-          number: Number(q.number) || i + 1,
-          question: String(q.question ?? "").trim(),
-          options,
-          explanation: typeof q.explanation === "string" && q.explanation.trim() ? q.explanation.trim() : null,
-        };
-      })
-      .filter((q) => q.question && q.options.length >= 2 && q.options.filter((o) => o.isCorrect).length === 1);
-    if (questions.length === 0) return { status: "none" };
-    return {
-      status: "ok",
-      sample: { totalQuestions: Number(data?.total_questions) || questions.length, questions },
-    };
+    const sample = parseSamplePayload((json?.data ?? null) as Record<string, unknown> | null);
+    return sample ? { status: "ok", sample } : { status: "none" };
   } catch {
     return { status: "error" };
   } finally {
@@ -319,6 +321,8 @@ export const getExamSampleServer = cache(async (id: string): Promise<ExamSampleL
 export interface DepartmentSampleGroup {
   exam: ServerExam;
   sample: ExamSample;
+  /** True when the questions are a preview of a premium exam. */
+  premium?: boolean;
 }
 
 /**
@@ -350,3 +354,42 @@ export async function getDepartmentSamplesServer(
 export function isFreeServerExam(exam: Pick<ServerExam, "isPremium" | "audience">): boolean {
   return !exam.isPremium && (exam.audience === "" || exam.audience === "public");
 }
+
+/**
+ * For a department with no free exam sample: up to 10 answered questions
+ * from one premium exam, from GET /v1/departments/{id}/sample-questions.
+ * The backend decides eligibility and answers 404 when the department has a
+ * free sample or no premium exam to preview. Null on any failure, so the
+ * page simply shows no sample section.
+ */
+export const getDepartmentPremiumSampleServer = cache(
+  async (departmentId: string, exams: ServerExam[]): Promise<DepartmentSampleGroup | null> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/v1/departments/${encodeURIComponent(departmentId)}/sample-questions`,
+        {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+          next: { revalidate: 300 },
+        },
+      );
+      if (!res.ok) return null;
+      const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      const data = (json?.data ?? null) as Record<string, unknown> | null;
+      const sample = parseSamplePayload(data);
+      if (!sample || data?.exam_id == null) return null;
+      const examId = String(data.exam_id);
+      const exam =
+        exams.find((e) => e.id === examId) ??
+        toServerExam({ id: examId, exam_title: data.exam_title, is_premium: true, audience: "premium" });
+      if (!exam) return null;
+      return { exam, sample: { ...sample, questions: sample.questions.slice(0, 10) }, premium: true };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  },
+);

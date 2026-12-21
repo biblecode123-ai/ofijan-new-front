@@ -6,10 +6,10 @@ import type { DepartmentSampleGroup } from "@shared/lib/exitExamServer";
 /**
  * Free answered questions on a department page, rendered on the server so
  * searchers and AI crawlers see real questions for "[department] exit exam
- * questions and answers". The questions come only from exams that are
- * already free (the same sample each exam's own page shows), grouped by
- * exam with a link to practise the rest. Answers sit in a closed "Show
- * answer", as on the exam pages.
+ * questions and answers". The questions come from exams that are already
+ * free (the same sample each exam's own page shows) or, for a department
+ * with no free sample, from one premium exam, grouped by exam with a link to
+ * the rest. Answers sit in a closed "Show answer", as on the exam pages.
  */
 export default function DepartmentSampleQuestions({
   departmentName,
@@ -66,7 +66,7 @@ export default function DepartmentSampleQuestions({
           exams. Try each one, then open the answer and explanation.
         </p>
 
-        {groups.map(({ exam, sample }, groupIndex) => (
+        {groups.map(({ exam, sample, premium }, groupIndex) => (
           <div key={exam.id} className="mt-10">
             <h3 className="text-lg font-semibold text-gray-900">
               <Link href={`/exam/${exam.id}`} className="hover:text-primary">
@@ -115,7 +115,9 @@ export default function DepartmentSampleQuestions({
             {sample.totalQuestions > sample.questions.length && (
               <p className="mt-4 text-sm text-gray-600">
                 <Link href={`/exam/${exam.id}`} className="font-semibold text-primary hover:underline">
-                  Practise all {sample.totalQuestions.toLocaleString("en-US")} questions in this exam
+                  {premium
+                    ? `Get all ${sample.totalQuestions.toLocaleString("en-US")} questions in this premium exam`
+                    : `Practise all ${sample.totalQuestions.toLocaleString("en-US")} questions in this exam`}
                 </Link>
               </p>
             )}
