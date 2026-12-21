@@ -214,7 +214,7 @@ export default function HomeDepartmentsGrid({
               ? `${filtered.length} NGAT/GAT exam provider${filtered.length === 1 ? "" : "s"}`
               : activeCategoryId === 5
                 ? `${filtered.length} Exit Exam department${filtered.length === 1 ? "" : "s"}`
-                : `${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 5).length} Exit Exam departments · ${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length} NGAT/GAT providers`}
+                : `${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 5).length} Exit Exam departments · ${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length} NGAT/GAT provider${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length === 1 ? "" : "s"}`}
           </p>
         </div>
         <div className="relative w-full sm:w-72">
