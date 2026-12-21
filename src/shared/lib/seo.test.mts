@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { absoluteUrl, buildPageMetadata, serializeJsonLd, breadcrumbJsonLd } from "./seo.ts";
+import { absoluteUrl, buildPageMetadata, fitMetaDescription, serializeJsonLd, breadcrumbJsonLd } from "./seo.ts";
 
 test("absoluteUrl builds clean canonical URLs", () => {
   assert.equal(absoluteUrl("/"), "https://ofijan.com");
@@ -31,4 +31,31 @@ test("breadcrumbs use absolute URLs in order", () => {
   const b = breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Exams", path: "/exams" }]);
   assert.equal(b.itemListElement[1].item, "https://ofijan.com/exams");
   assert.equal(b.itemListElement[1].position, 2);
+});
+
+test("meta descriptions are normalized and capped at 160 characters", () => {
+  const short = "  A concise   description for students.  ";
+  assert.equal(fitMetaDescription(short), "A concise description for students.");
+
+  const long = "Prepare for Ethiopian university exit exams with department-based questions, verified answers, detailed explanations, timed mock examinations, study resources and performance tracking for every student on Ofijan.";
+  const result = fitMetaDescription(long);
+  assert.ok(result.length <= 160, `Expected <=160 characters, received ${result.length}`);
+  assert.ok(result.endsWith("…"));
+  assert.ok(!result.includes("  "));
+});
+
+test("meta descriptions retain complete words when truncating", () => {
+  const result = fitMetaDescription("one two three four five six seven eight nine ten", 20);
+  assert.equal(result, "one two three four…");
+});
+
+test("absolute page titles and metadata use the supplied title consistently", () => {
+  const meta = buildPageMetadata({
+    title: "Ethiopia NGAT (GAT) Practice Questions",
+    description: "Prepare for Ethiopia's NGAT with reasoning practice.",
+    path: "/exams/gat",
+  });
+  assert.equal(meta.title, "Ethiopia NGAT (GAT) Practice Questions");
+  assert.equal((meta.openGraph as { title: string }).title, "Ethiopia NGAT (GAT) Practice Questions | Ofijan");
+  assert.equal(meta.description, "Prepare for Ethiopia's NGAT with reasoning practice.");
 });
