@@ -103,13 +103,11 @@ export default function HomeDepartmentsGrid({
   // Reuse the categories already fetched and serialized by the homepage
   // server loader. A second no-store /exam-categories request here duplicated
   // the same data on every homepage visit; ISR refreshes this prop regularly.
-  const tabs: { id: number; name: string; slug?: string }[] = (
-    categories.length > 0
-      ? categories
-          .map((c) => ({ id: Number(c.id), name: c.name, slug: c.slug }))
-          .filter((c) => Number.isFinite(c.id))
-      : CATEGORY_TABS
-  ).filter(isAllowedCategoryTab);
+  const serverTabs = categories
+    .map((c) => ({ id: Number(c.id), name: c.name, slug: c.slug }))
+    .filter((c) => Number.isFinite(c.id) && isAllowedCategoryTab(c));
+  const tabs: { id: number; name: string; slug?: string }[] =
+    serverTabs.length > 0 ? serverTabs : CATEGORY_TABS.filter(isAllowedCategoryTab);
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
 
 
