@@ -17,6 +17,8 @@ export type Generation = 1 | 2 | 3 | 4;
 export interface DirectoryUniversity {
   id: string;
   name: string;
+  /** Amharic name; empty when not recorded or the same as `name`. */
+  nameAm: string;
   slug: string;
   path: string;
   type: "public" | "private";
@@ -25,6 +27,10 @@ export interface DirectoryUniversity {
   region: string;
   description: string;
   campuses: number;
+  /** Road distance from Addis Ababa in km, as recorded; null when unknown. */
+  distanceKm: number | null;
+  /** Students on Ofijan who chose this university. */
+  ofijanStudents: number;
   reviews: number;
   averageRating: number | null;
   website: string;
@@ -73,10 +79,14 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
   const type = text(r.institution_type).toLowerCase() === "private" ? "private" : "public";
   const rating = Number(r.average_rating ?? r.reviews_avg_rating);
   const reviews = count(r.total_reviews ?? r.reviews_count);
+  const stats = (r.statistics && typeof r.statistics === "object" ? r.statistics : {}) as Record<string, unknown>;
+  const nameAm = text(r.name_am);
+  const distance = count(r.distance_from_aa_km ?? r.distance_from_addis ?? stats.distance_from_addis);
 
   return {
     id,
     name,
+    nameAm: nameAm && nameAm !== name ? nameAm : "",
     slug,
     path: universityPath(slug),
     type,
@@ -85,6 +95,8 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     region: text(r.region),
     description: text(r.description),
     campuses: count(r.campuses_count ?? (Array.isArray(r.campuses) ? r.campuses.length : 0)),
+    distanceKm: distance > 0 ? distance : null,
+    ofijanStudents: count(r.students_on_ofijan ?? stats.students_on_ofijan),
     reviews,
     averageRating: reviews > 0 && Number.isFinite(rating) && rating > 0 ? Math.round(rating * 10) / 10 : null,
     website: text(r.official_website ?? r.website),
@@ -191,13 +203,67 @@ export function latestUpdate(list: DirectoryUniversity[]): Date | null {
   return latest > 0 ? new Date(latest) : null;
 }
 
+/** Words left out of a monogram: "University of Gondar" -> "UG", not "UOG". */
+const MONOGRAM_SKIP = new Set(["of", "and", "the", "&", "for", "in"]);
+
+/**
+ * Initials used where a university has no logo: "Bahir Dar University" ->
+ * "BDU", "Addis Ababa Science and Technology University" -> "AASTU". Names
+ * that would give more than five letters use the first three.
+ */
+export function universityMonogram(name: string): string {
+  const letters = String(name ?? "")
+    .replace(/[^\p{L}\p{N}\s&]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w && !MONOGRAM_SKIP.has(w.toLowerCase()))
+    .map((w) => w.charAt(0).toUpperCase());
+  if (letters.length === 0) return "?";
+  return (letters.length > 5 ? letters.slice(0, 3) : letters).join("");
+}
+
+export interface DistanceFacts {
+  /** Universities with a recorded distance. */
+  counted: number;
+  nearest: DirectoryUniversity | null;
+  farthest: DirectoryUniversity | null;
+  /** Median recorded distance, km. */
+  median: number | null;
+  /** Recorded distances above 500 km. */
+  over500: number;
+}
+
+/** Facts about distance from Addis Ababa, from recorded distances only. */
+export function distanceFacts(list: DirectoryUniversity[]): DistanceFacts {
+  const withDistance = list
+    .filter((u) => u.distanceKm != null)
+    .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0) || a.name.localeCompare(b.name));
+  const n = withDistance.length;
+  if (n === 0) return { counted: 0, nearest: null, farthest: null, median: null, over500: 0 };
+  const mid = Math.floor(n / 2);
+  const median =
+    n % 2 === 1
+      ? withDistance[mid].distanceKm!
+      : Math.round((withDistance[mid - 1].distanceKm! + withDistance[mid].distanceKm!) / 2);
+  return {
+    counted: n,
+    nearest: withDistance[0],
+    farthest: withDistance[n - 1],
+    median,
+    over500: withDistance.filter((u) => (u.distanceKm ?? 0) > 500).length,
+  };
+}
+
 export interface DirectoryFaq {
   question: string;
   answer: string;
 }
 
 /** Visible FAQ text; the FAQPage structured data uses exactly these strings. */
-export function directoryFaqs(stats: DirectoryStats, firstGeneration: string[]): DirectoryFaq[] {
+export function directoryFaqs(
+  stats: DirectoryStats,
+  firstGeneration: string[],
+  distance?: DistanceFacts,
+): DirectoryFaq[] {
   const faqs: DirectoryFaq[] = [];
   if (stats.total > 0) {
     faqs.push({
@@ -212,6 +278,17 @@ export function directoryFaqs(stats: DirectoryStats, firstGeneration: string[]):
       (firstGeneration.length > 0 ? `, such as ${firstGeneration.slice(0, 4).join(", ")}` : "") +
       ". Later generations were opened afterwards. Ofijan shows the generation recorded for each public university.",
   });
+  if (distance && distance.counted > 0 && distance.nearest && distance.farthest) {
+    const publicFar = distance.farthest;
+    faqs.push({
+      question: "How far are Ethiopian universities from Addis Ababa?",
+      answer:
+        `Of the ${distance.counted} institutions with a recorded distance on Ofijan, the median is about ${distance.median} km from Addis Ababa. ` +
+        `${publicFar.name} is the farthest (${publicFar.distanceKm} km)` +
+        (distance.over500 > 0 ? `, and ${distance.over500} are more than 500 km away` : "") +
+        `. Each university's page shows its own recorded distance.`,
+    });
+  }
   faqs.push({
     question: "Is the exit exam different at each university?",
     answer:
@@ -238,6 +315,7 @@ export function toExplorerRecord(uni: DirectoryUniversity) {
   return {
     id: uni.id,
     name_en: uni.name,
+    name_am: uni.nameAm || null,
     slug: uni.slug,
     institution_type: uni.type === "private" ? "Private" : "Public",
     generation: uni.generation == null ? null : String(uni.generation),
@@ -245,6 +323,8 @@ export function toExplorerRecord(uni: DirectoryUniversity) {
     region: uni.region || null,
     logo: uni.logo || null,
     campuses_count: uni.campuses,
+    distance_from_aa_km: uni.distanceKm,
+    students_on_ofijan: uni.ofijanStudents,
     total_reviews: uni.reviews,
     average_rating: uni.averageRating,
   };

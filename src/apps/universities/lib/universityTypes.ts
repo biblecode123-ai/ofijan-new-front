@@ -1,6 +1,8 @@
 export interface University {
   id: number;
   name: string;
+  /** Amharic name, as recorded by the backend. */
+  name_am?: string;
   slug: string;
   short_name?: string;
   description?: string;

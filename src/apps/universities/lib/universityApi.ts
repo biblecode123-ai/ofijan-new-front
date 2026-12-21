@@ -39,6 +39,12 @@ export function extractList(res: any): any[] {
   return [];
 }
 
+/** A positive finite number, else undefined (0 and blanks mean "not recorded"). */
+function positiveNumber(value: unknown): number | undefined {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 export function normalizeUniversity(raw: any): University {
   if (!raw || typeof raw !== 'object') return null as any;
   const uniName = raw.name_en || raw.name_am || raw.name || raw.title || 'Unknown University';
@@ -52,6 +58,7 @@ export function normalizeUniversity(raw: any): University {
   return {
     id: raw.id,
     name: uniName,
+    name_am: typeof raw.name_am === 'string' && raw.name_am.trim() && raw.name_am !== uniName ? raw.name_am.trim() : undefined,
     slug,
     short_name: raw.short_name,
     description: raw.description || raw.about || '',
@@ -71,7 +78,7 @@ export function normalizeUniversity(raw: any): University {
     website: raw.website || '',
     email: raw.email || '',
     phone: raw.phone || raw.phone_number || '',
-    distance_from_addis: raw.distance_from_addis,
+    distance_from_addis: positiveNumber(raw.distance_from_aa_km ?? raw.distance_from_addis ?? raw.statistics?.distance_from_addis),
     travel_time: raw.travel_time || '',
     average_rating: Number(raw.average_rating || raw.rating || 0),
     total_reviews: Number(raw.total_reviews || raw.reviews_count || 0),
@@ -81,7 +88,7 @@ export function normalizeUniversity(raw: any): University {
     rating_2_count: raw.rating_2_count,
     rating_1_count: raw.rating_1_count,
     campuses_count: raw.campuses_count || raw.campuses?.length || 0,
-    students_on_ofijan: raw.students_on_ofijan || 0,
+    students_on_ofijan: Number(raw.students_on_ofijan ?? raw.statistics?.students_on_ofijan) || 0,
     study_plans_count: raw.study_plans_count || 0,
     exam_attempts_count: raw.exam_attempts_count || 0,
     is_active: raw.is_active,

@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { MapPin, Star, Building2, ChevronRight } from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { University } from '../lib/universityTypes';
+import { universityMonogram } from '../lib/universityDirectory';
 import { cn } from '@shared/components/ui/utils';
 
 interface UniversityCardProps {
@@ -22,9 +23,11 @@ function hasImage(value: unknown): value is string {
 }
 
 /**
- * Compact directory card. The whole card is one link to the university's
- * readable /student/universities/{slug} page. Ratings show only when students
- * have reviewed the university, so an empty profile never reads as "0 stars".
+ * Directory card. The whole card is one link to the university's
+ * /student/universities/{slug} page. It shows only what is recorded: the
+ * Amharic name, type and generation, road distance from Addis Ababa,
+ * campuses, students on Ofijan, and a rating only when students have
+ * reviewed it (an empty profile never reads as "0 stars").
  */
 export default function UniversityCard({ university }: UniversityCardProps) {
   const rating = Number(university.average_rating || 0);
@@ -32,90 +35,81 @@ export default function UniversityCard({ university }: UniversityCardProps) {
   const uniName = university.name || 'University';
   const key = university.slug || (university.id != null ? String(university.id) : '');
   const detailUrl = key ? `/student/universities/${encodeURIComponent(key)}` : '/student/universities';
-  const generation = university.institution_type === 'public'
+  const isPrivate = university.institution_type === 'private';
+  const generation = !isPrivate
     ? GENERATION_SHORT[String(university.generation ?? '').replace(/[^0-9]/g, '')]
     : undefined;
-  const place = [university.city, university.region].filter(Boolean).join(', ');
+  const distance = Number(university.distance_from_addis || 0);
   const campuses = Number(university.campuses_count || 0);
+  const students = Number(university.students_on_ofijan || 0);
+
+  const facts = [
+    distance > 0 ? { label: 'From Addis Ababa', value: `${Math.round(distance)} km` } : null,
+    campuses > 0 ? { label: campuses === 1 ? 'Campus' : 'Campuses', value: String(campuses) } : null,
+    students > 0 ? { label: 'On Ofijan', value: `${students} student${students === 1 ? '' : 's'}` } : null,
+  ].filter((f): f is { label: string; value: string } => f !== null);
 
   return (
     <Link
       href={detailUrl}
-      className="group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-4 transition-all duration-200 hover:border-[#594fb6]/40 hover:shadow-lg hover:shadow-[#594fb6]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#594fb6] focus-visible:ring-offset-2 motion-safe:hover:-translate-y-0.5"
+      className="group flex h-full flex-col rounded-2xl border border-line bg-white p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#594fb6]/15 bg-[#594fb6]/5">
+      <div className="flex items-start gap-3.5">
+        <div
+          className={cn(
+            'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl',
+            isPrivate ? 'bg-gold/15 text-gold-deep' : 'bg-accent text-primary-dark'
+          )}
+        >
           {hasImage(university.logo) ? (
-            <Image
-              src={university.logo}
-              alt=""
-              width={48}
-              height={48}
-              className="h-full w-full object-contain p-1"
-            />
+            <Image src={university.logo} alt="" width={48} height={48} className="h-full w-full object-contain p-1" />
           ) : (
-            <span className="text-lg font-bold text-[#594fb6]" aria-hidden="true">
-              {uniName.charAt(0).toUpperCase()}
+            <span aria-hidden="true" className="font-display text-sm font-extrabold tracking-tight">
+              {universityMonogram(uniName)}
             </span>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-snug text-gray-900 transition-colors group-hover:text-[#594fb6]">
-            {uniName}
-          </h3>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 text-xs font-medium',
-                university.institution_type === 'private'
-                  ? 'bg-amber-50 text-amber-800'
-                  : 'bg-[#594fb6]/10 text-[#463d9a]'
-              )}
-            >
-              {university.institution_type === 'private' ? 'Private' : 'Public'}
-            </span>
-            {generation && (
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-                {generation}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-1 flex-col justify-end gap-2 text-sm text-gray-600">
-        {place && (
-          <p className="flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-            <span className="truncate">{place}</span>
-          </p>
-        )}
-        <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
-          <span className="flex items-center gap-1.5">
-            {reviewCount > 0 && rating > 0 ? (
-              <>
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" aria-hidden="true" />
-                <span className="font-semibold text-gray-800">{rating.toFixed(1)}</span>
-                <span className="text-xs text-gray-500">
-                  ({reviewCount} review{reviewCount === 1 ? '' : 's'})
-                </span>
-              </>
-            ) : (
-              <span className="text-xs text-gray-500">No reviews yet</span>
-            )}
-          </span>
-          {campuses > 0 && (
-            <span className="flex items-center gap-1 text-xs text-gray-500">
-              <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {campuses} campus{campuses === 1 ? '' : 'es'}
-            </span>
+          <h3 className="font-semibold leading-snug text-ink group-hover:text-primary-dark">{uniName}</h3>
+          {university.name_am && (
+            <p lang="am" className="mt-0.5 text-sm leading-snug text-ink-soft">
+              {university.name_am}
+            </p>
           )}
         </div>
       </div>
-      <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[#594fb6]">
-        View profile
-        <ChevronRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
-      </span>
+
+      <p className="mt-3 text-sm text-ink-soft">
+        <span className={cn('font-medium', isPrivate ? 'text-gold-deep' : 'text-primary')}>
+          {isPrivate ? 'Private' : 'Public'}
+        </span>
+        {generation && <>, {generation}</>}
+      </p>
+
+      {facts.length > 0 && (
+        <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
+          {facts.map((f) => (
+            <div key={f.label} className="min-w-0">
+              <dt className="truncate text-xs text-ink-soft">{f.label}</dt>
+              <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-ink">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <p className="mt-auto pt-4 text-sm">
+        {reviewCount > 0 && rating > 0 ? (
+          <span className="inline-flex items-center gap-1.5">
+            <Star className="h-4 w-4 fill-gold text-gold" aria-hidden="true" />
+            <span className="font-semibold text-ink">{rating.toFixed(1)}</span>
+            <span className="text-ink-soft">
+              from {reviewCount} student review{reviewCount === 1 ? '' : 's'}
+            </span>
+          </span>
+        ) : (
+          <span className="text-ink-soft">No student reviews yet</span>
+        )}
+      </p>
     </Link>
   );
 }
