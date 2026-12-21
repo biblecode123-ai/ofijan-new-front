@@ -72,7 +72,16 @@ export function ExitExamAtAGlance({ counts }: { counts: GlanceCounts }) {
       ? [
           {
             term: "Practice on Ofijan",
-            detail: `${counts.exams.toLocaleString("en-US")} past and model exams with answers, across ${counts.departments} departments. Each one can be taken in study mode or as a timed test.`,
+            detail: (
+              <>
+                {counts.exams.toLocaleString("en-US")} past and model exams with answers, across {counts.departments}{" "}
+                departments. See which{" "}
+                <Link href="/insights/exit-exam" className="font-medium text-primary underline-offset-2 hover:underline">
+                  courses students get wrong most
+                </Link>
+                .
+              </>
+            ),
           },
         ]
       : []),

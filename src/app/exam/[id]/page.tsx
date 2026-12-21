@@ -3,10 +3,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ExamContent } from './ExamClient';
 import ExamSummary from './ExamSummary';
+import ExamSampleQuestions from './ExamSampleQuestions';
 import Loader from '@shared/components/Loader';
 import { buildPageMetadata } from '@shared/lib/seo';
 import { findById } from '@shared/lib/exitExamDepartments';
-import { getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
+import { getExamSampleServer, getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
 import { isFocusExamCategory } from '@shared/lib/seoExamVisibility';
 
 interface ExamPageProps {
@@ -37,11 +38,19 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
     : belongsToExitExam;
   const dept = exam.departmentName ? ` - ${exam.departmentName}` : '';
   const count = exam.questions ? `${exam.questions} questions, ` : '';
+  // A page with no question content (premium or locked exams) is thin, so it
+  // stays out of the index; links on it are still followed. Only a definite
+  // "no sample" counts: an outage or an older backend leaves pages indexable.
+  const sample = await getExamSampleServer(id);
+  const description =
+    sample.status === 'ok'
+      ? `${exam.title}: ${sample.sample.questions.length} sample questions with answers and explanations, then all ${sample.sample.totalQuestions} as a timed test or in study mode.`
+      : `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`;
   return buildPageMetadata({
     title: `${exam.title}${dept}`,
-    description: `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`,
+    description,
     path: `/exam/${id}`,
-    noIndex: !isInFocus,
+    noIndex: !isInFocus || sample.status === 'none',
   });
 }
 
@@ -52,15 +61,29 @@ export default async function PublicExamPage({ params }: ExamPageProps) {
   if (found.status === 'missing') notFound();
 
   let summary: React.ReactNode = null;
+  let samples: React.ReactNode = null;
   if (found.status === 'ok') {
-    const index = await getExitExamIndex();
+    const [index, sample] = await Promise.all([getExitExamIndex(), getExamSampleServer(id)]);
     const department = found.exam.departmentId ? findById(index, found.exam.departmentId) : undefined;
     summary = <ExamSummary exam={found.exam} department={department} />;
+    if (sample.status === 'ok') {
+      // Outside the player, so it stays on the page after the player loads.
+      samples = (
+        <ExamSampleQuestions
+          exam={found.exam}
+          sample={sample.sample}
+          departmentName={department?.name ?? found.exam.departmentName}
+        />
+      );
+    }
   }
 
   return (
-    <Suspense fallback={summary ?? <Loader />}>
-      <ExamContent id={id} summary={summary} />
-    </Suspense>
+    <>
+      <Suspense fallback={summary ?? <Loader />}>
+        <ExamContent id={id} summary={summary} />
+      </Suspense>
+      {samples}
+    </>
   );
 }

@@ -168,3 +168,87 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
     clearTimeout(timeout);
   }
 });
+
+export interface SampleOption {
+  label: string;
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface SampleQuestion {
+  number: number;
+  question: string;
+  options: SampleOption[];
+  explanation: string | null;
+}
+
+export interface ExamSample {
+  totalQuestions: number;
+  questions: SampleQuestion[];
+}
+
+export type ExamSampleLookup =
+  | { status: "ok"; sample: ExamSample }
+  /** The backend said this exam has no public sample (premium, locked, or no usable questions). */
+  | { status: "none" }
+  /** Unknown: backend unreachable, an error, or an older backend without the endpoint. */
+  | { status: "error" };
+
+/** Message the backend's sample endpoint sends with its 404, so a missing route is not read as "no sample". */
+const NO_SAMPLE_MESSAGE = "No public sample for this exam.";
+
+/**
+ * First questions of a free exam, with answers and explanations, from
+ * GET /v1/exams/{id}/sample-questions. "none" only when that endpoint itself
+ * says so; anything else is "error", so a backend that hasn't deployed the
+ * endpoint yet never makes exam pages look empty.
+ */
+export const getExamSampleServer = cache(async (id: string): Promise<ExamSampleLookup> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/exams/${encodeURIComponent(id)}/sample-questions`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (res.status === 404) {
+      return json?.message === NO_SAMPLE_MESSAGE ? { status: "none" } : { status: "error" };
+    }
+    if (!res.ok) return { status: "error" };
+    const data = (json?.data ?? null) as Record<string, unknown> | null;
+    const rawQuestions = Array.isArray(data?.questions) ? (data!.questions as Record<string, unknown>[]) : [];
+    const questions: SampleQuestion[] = rawQuestions
+      .map((q, i) => {
+        const options = (Array.isArray(q.options) ? (q.options as Record<string, unknown>[]) : [])
+          .map((o, j) => ({
+            label: String(o.label ?? "").trim() || String.fromCharCode(65 + j),
+            text: String(o.text ?? "").trim(),
+            isCorrect: o.is_correct === true,
+          }))
+          .filter((o) => o.text);
+        return {
+          number: Number(q.number) || i + 1,
+          question: String(q.question ?? "").trim(),
+          options,
+          explanation: typeof q.explanation === "string" && q.explanation.trim() ? q.explanation.trim() : null,
+        };
+      })
+      .filter((q) => q.question && q.options.length >= 2 && q.options.filter((o) => o.isCorrect).length === 1);
+    if (questions.length === 0) return { status: "none" };
+    return {
+      status: "ok",
+      sample: { totalQuestions: Number(data?.total_questions) || questions.length, questions },
+    };
+  } catch {
+    return { status: "error" };
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
+/** Exams a guest can open for free (the ones the backend may offer a sample for). */
+export function isFreeServerExam(exam: Pick<ServerExam, "isPremium" | "audience">): boolean {
+  return !exam.isPremium && (exam.audience === "" || exam.audience === "public");
+}
