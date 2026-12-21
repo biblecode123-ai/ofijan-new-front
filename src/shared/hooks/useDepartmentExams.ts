@@ -134,43 +134,77 @@ export function mapRawExams(
 
 /* ─── Hook ────────────────────────────────────────────────────────────── */
 
+export interface InitialDepartmentExam {
+  id: string;
+  title: string;
+  year: string | null;
+  questions: number | null;
+  isPremium: boolean;
+}
+
+export interface InitialDepartmentExamData {
+  departmentName: string;
+  exams: InitialDepartmentExam[];
+}
+
 export function useDepartmentExams(
   id: string,
   isPlanHolder: boolean,
   yearTab: string,
   setYearTab: (v: string) => void,
   searchQuery: string,
+  initialData?: InitialDepartmentExamData,
 ) {
-  const [department, setDepartment] = useState<any>(null);
-  const [exams, setExams] = useState<ExamItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [department, setDepartment] = useState<any>(() =>
+    initialData ? { id, name: initialData.departmentName } : null,
+  );
+  const [exams, setExams] = useState<ExamItem[]>(() =>
+    initialData
+      ? mapRawExams(
+          initialData.exams.map((exam) => ({
+            id: exam.id,
+            name: exam.title,
+            academic_year: exam.year,
+            questions_count: exam.questions,
+            is_premium: exam.isPremium,
+          })),
+          { fallbackCategory: initialData.departmentName, yearFromTitle: true },
+        )
+      : [],
+  );
+  const [loading, setLoading] = useState(!initialData);
 
-  // ── Fetch department + exams ────────────────────────────────────────
+  // ── Refresh from the API without replacing the server-rendered first view ──
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
-      setLoading(true);
-      const res = await apiClient.index.getDepartmentExams(id);
-      if (cancelled) return;
-      const dept = res.department;
-      if (dept) {
-        setDepartment(dept);
-        const mapped = mapRawExams(
-          Array.isArray(res.exams) ? res.exams : [],
-          {
-            fallbackCategory: dept?.name || "General",
-            yearFromTitle: true,
-          },
-        );
-        setExams(mapped);
+      if (!initialData) setLoading(true);
+      try {
+        const res = await apiClient.index.getDepartmentExams(id);
+        if (cancelled) return;
+        const dept = res.department;
+        if (dept) {
+          setDepartment(dept);
+          const mapped = mapRawExams(
+            Array.isArray(res.exams) ? res.exams : [],
+            {
+              fallbackCategory: dept?.name || initialData?.departmentName || "General",
+              yearFromTitle: true,
+            },
+          );
+          setExams(mapped);
 
-        // Resolve true counts for exams whose metadata omitted them.
-        resolveMissingExamCounts(mapped).then((counts) => {
-          if (cancelled) return;
-          setExams((prev) => applyResolvedCounts(prev, counts));
-        });
+          // Resolve true counts for exams whose metadata omitted them.
+          resolveMissingExamCounts(mapped).then((counts) => {
+            if (cancelled) return;
+            setExams((prev) => applyResolvedCounts(prev, counts));
+          });
+        }
+      } catch {
+        // Keep the server-rendered list when the browser refresh request fails.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     }
     fetchData();
     return () => {
