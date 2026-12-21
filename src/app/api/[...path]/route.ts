@@ -21,10 +21,31 @@ export const dynamic = 'force-dynamic';
 
 const FORWARD_TIMEOUT_MS = 60_000;
 
-/** Request headers worth forwarding — auth, cookies (guest identity) + negotiation. */
-const REQUEST_HEADERS = ['authorization', 'cookie', 'content-type', 'accept', 'x-requested-with'];
+/**
+ * Request headers worth forwarding — auth, cookies (guest identity),
+ * negotiation, and the anonymous ad viewer id (sponsorship ads frequency caps).
+ */
+const REQUEST_HEADERS = ['authorization', 'cookie', 'content-type', 'accept', 'x-requested-with', 'x-ad-viewer'];
 /** Response headers worth passing back — downloads and caching hints. */
 const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'location', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
+
+/**
+ * The visitor's IP as the edge reported it: the first x-forwarded-for hop,
+ * else x-real-ip, else cf-connecting-ip. Only a syntactically plausible IP is
+ * passed on.
+ */
+function clientIp(h: Headers): string | null {
+  const candidates = [
+    h.get('x-forwarded-for')?.split(',')[0],
+    h.get('x-real-ip'),
+    h.get('cf-connecting-ip'),
+  ];
+  for (const raw of candidates) {
+    const ip = raw?.trim();
+    if (ip && ip.length <= 45 && /^[0-9a-fA-F:.]+$/.test(ip)) return ip;
+  }
+  return null;
+}
 
 async function proxy(method: string, req: NextRequest, pathParam: string | string[]): Promise<NextResponse> {
   const path = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
@@ -73,6 +94,10 @@ async function proxy(method: string, req: NextRequest, pathParam: string | strin
     const value = req.headers.get(name);
     if (value) headers[name] = value;
   }
+  // Without this every visitor reaches the backend from this server's IP, so
+  // per-visitor rate limits (ad events, sign-in throttles) would be shared.
+  const visitorIp = clientIp(req.headers);
+  if (visitorIp) headers['x-forwarded-for'] = visitorIp;
 
   // GET/HEAD have no body. Buffer payload for reliable multipart/form-data delivery
   let body: BodyInit | null | undefined;
