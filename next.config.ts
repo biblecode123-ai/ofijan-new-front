@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
     { source: "/easyexam", destination: "/exams", permanent: true },
     { source: "/ofijan_model_exams", destination: "/exams/exit-exam", permanent: true },
 
-    // SEO Preservation - Blogs and Dashboard
+    // SEO Preservation - Dashboard
     { source: "/dashboard", destination: "/student/dashboard", permanent: true },
     // Intentionally omitted: "/Login" -> "/login" caused a self-redirect loop
     // because redirects are effectively case-insensitive for the same route.
