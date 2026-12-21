@@ -19,6 +19,9 @@ const notoSansEthiopic = Noto_Sans_Ethiopic({
   subsets: ["ethiopic"],
   variable: "--font-ethiopic",
   display: "swap",
+  // Ethiopic glyphs are needed only on a subset of pages. Keep the font
+  // available, but do not preload it on every English-first route.
+  preload: false,
 });
 
 const siteUrl = SITE_URL;
