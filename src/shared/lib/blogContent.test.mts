@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  blogListingState,
   extractPost,
   extractPostList,
   htmlToPlainText,
@@ -111,4 +112,14 @@ test("toPostListItem drops the article body but keeps what a card shows", async 
   const noExcerpt = toPostListItem({ ...post, content: `<h2>Hi</h2><p>${"a ".repeat(400)}</p>` }, 20);
   assert.equal(noExcerpt.content, "Hi a a a a a a a a a");
   assert.equal(noExcerpt.title, post.title);
+});
+
+test("blog listing state: posts, empty and unreachable", () => {
+  assert.equal(blogListingState({ status: 200, json: {} }, 3), "has-posts");
+  assert.equal(blogListingState({ status: 200, json: {} }, 0), "empty");
+  // The API has no posts endpoint today: a 404 means there is nothing to show.
+  assert.equal(blogListingState({ status: 404, json: null }, 0), "empty");
+  // An outage must not take a real blog out of search.
+  assert.equal(blogListingState(null, 0), "unreachable");
+  assert.equal(blogListingState({ status: 503, json: null }, 0), "unreachable");
 });

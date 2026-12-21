@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
     // University directory hub and useful public/private collection pages.
     { path: '/student/universities', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
+    // /blog is added below only when it has posts (an empty blog is noindex).
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
@@ -235,6 +235,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const blogData =
       (await safeFetch(`${BACKEND_URL}/api/v1/posts`)) ?? (await safeFetch(`${BACKEND_URL}/api/posts`));
     const posts = blogData?.data?.data || blogData?.data || (Array.isArray(blogData) ? blogData : []);
+    if (Array.isArray(posts) && posts.some((post) => post?.slug || post?.id)) {
+      sitemapEntries.push({ url: `${baseUrl}/blog`, changeFrequency: 'daily', priority: 0.8 });
+    }
     if (Array.isArray(posts)) {
       for (const post of posts) {
         const identifier = post?.slug || post?.id;
