@@ -45,6 +45,7 @@ jobs:
           "src/app/blueprint/page.tsx"
           "src/app/blog/page.tsx"
           "src/app/exam/[id]/page.tsx"
+          "src/apps/exams/pages/DepartmentExamsPage.tsx"
           "src/app/exams/department/[id]/page.tsx"
           "src/app/exams/exit-exam/[slug]/page.tsx"
           "src/app/exams/exit-exam/page.tsx"
@@ -62,6 +63,7 @@ jobs:
           "src/shared/lib/seo.test.mts"
           "src/shared/lib/seoExamVisibility.ts"
           "src/shared/lib/seoExamVisibility.test.mts"
+          "src/shared/hooks/useDepartmentExams.ts"
 
       - name: Build production application
         run: npm run build
