@@ -115,7 +115,7 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=12&free_only=1`;
+    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=12`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
@@ -126,8 +126,8 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
     const raw = Array.isArray(json?.data) ? json.data : Array.isArray(json?.exams) ? json.exams : [];
     const exams = (raw as Record<string, unknown>[]).filter((exam) => {
       const audience = String(exam.audience ?? "public").toLowerCase();
-      return exam.is_active !== false && exam.is_premium !== true &&
-        (audience === "" || audience === "public");
+      return exam.is_active !== false &&
+        (audience === "" || audience === "public" || audience === "premium");
     });
     // PublicExamController returns pagination at the top level (not Laravel's
     // default meta object), so read that contract first and keep safe fallbacks.
