@@ -35,8 +35,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
     // University directory hub and useful public/private collection pages.
     { path: '/student/universities', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/student/universities/public', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/student/universities/private', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
@@ -58,6 +56,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // This keeps thin profiles out of the index while allowing useful institution pages to be discovered.
   try {
     const universities = await getUniversityDirectoryServer();
+    if (universities.some((university) => university.type === 'public')) {
+      sitemapEntries.push({ url: `${baseUrl}/student/universities/public`, changeFrequency: 'weekly', priority: 0.7 });
+    }
+    if (universities.some((university) => university.type === 'private')) {
+      sitemapEntries.push({ url: `${baseUrl}/student/universities/private`, changeFrequency: 'weekly', priority: 0.7 });
+    }
     for (const university of universities) {
       if (!isIndexableProfile(university)) continue;
       sitemapEntries.push({
