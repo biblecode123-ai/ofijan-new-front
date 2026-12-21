@@ -124,7 +124,22 @@ function applyAttemptCounts(
  */
 async function fetchMostAttemptedCounts(): Promise<Map<string, number>> {
   const attempts = new Map<string, number>();
-  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_MOST_ATTEMPTED_PATH, PUBLIC_INDEX_REVALIDATE_SECONDS);
+
+  // Prefer the small endpoint. If the backend has not been deployed yet (or
+  // is rolling back), fall back to the original cached homepage bundle so
+  // featured-exam ranking remains unchanged during the rollout.
+  let raw = await serverFetch<HomepageApiResponse>(
+    HOMEPAGE_MOST_ATTEMPTED_PATH,
+    PUBLIC_INDEX_REVALIDATE_SECONDS,
+  );
+
+  if (!raw) {
+    raw = await serverFetch<HomepageApiResponse>(
+      "/v1/homepage",
+      PUBLIC_INDEX_REVALIDATE_SECONDS,
+    );
+  }
+
   const payload = (raw?.data ?? raw) as JsonRecord | null;
   const list = payload?.most_attempted_exams;
   if (!Array.isArray(list)) return attempts;
