@@ -156,6 +156,9 @@ function CourseRow({ course, themeName }: { course: BlueprintCourse; themeName: 
                     {course.course.code}
                   </span>
                 )}
+                {/* Whitespace between flex items takes no room, but keeps the
+                    code and name apart in the page text that crawlers read. */}
+                {" "}
                 <span className="text-xs font-bold text-gray-900 group-hover:text-[#594fb6] transition-colors truncate max-w-[200px]">
                   {course.course?.name || "Untitled"}
                 </span>

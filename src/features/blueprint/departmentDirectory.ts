@@ -16,6 +16,7 @@ import {
   cleanDepartmentName,
   departmentField,
 } from "../../shared/lib/exitExamDepartments.ts";
+import { formatDepartmentName } from "../../shared/lib/departmentName.ts";
 
 export interface DirectoryDepartment {
   id: number;
@@ -42,9 +43,12 @@ export function departmentExamCount(d: DirectoryDepartment): number {
   return Number.isFinite(num) && num > 0 ? num : 0;
 }
 
-/** Display name with known misspellings and stray spaces fixed. */
+/**
+ * Display name with known misspellings and stray spaces fixed, and backend
+ * "A || B" names shown as "A / B" (as on the Exit Exam pages).
+ */
 export function departmentDisplayName(d: Pick<DirectoryDepartment, "name">): string {
-  return cleanDepartmentName(d.name);
+  return formatDepartmentName(cleanDepartmentName(d.name));
 }
 
 /** Short tile label: the abbreviation when short enough, else the name's initials. */

@@ -44,6 +44,8 @@ export interface ServerExam {
   questions: number | null;
   isPremium: boolean;
   audience: string;
+  /** Last change the backend reports (ISO string), for sitemap lastmod. */
+  updatedAt: string | null;
 }
 
 function toServerExam(raw: Record<string, unknown>): ServerExam | null {
@@ -59,7 +61,14 @@ function toServerExam(raw: Record<string, unknown>): ServerExam | null {
     questions: Number.isFinite(count) && count > 0 ? count : null,
     isPremium: Boolean(raw.is_premium ?? raw.isPremium),
     audience: String(raw.audience ?? ""),
+    updatedAt: validDateString(raw.updated_at ?? raw.updatedAt),
   };
+}
+
+/** An ISO date string the backend sent, or null when missing or unparseable. */
+function validDateString(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return Number.isNaN(Date.parse(value)) ? null : value;
 }
 
 /**
@@ -295,6 +304,36 @@ export const getExamSampleServer = cache(async (id: string): Promise<ExamSampleL
     clearTimeout(timeout);
   }
 });
+
+export interface DepartmentSampleGroup {
+  exam: ServerExam;
+  sample: ExamSample;
+}
+
+/**
+ * Answered sample questions for a department page, taken only from exams that
+ * are already free to everyone: the same questions each free exam's own page
+ * shows. Nothing premium or locked is ever included (the backend refuses a
+ * sample for those). Stops once `maxQuestions` are collected.
+ */
+export async function getDepartmentSamplesServer(
+  exams: ServerExam[],
+  { maxQuestions = 10, maxExams = 4 }: { maxQuestions?: number; maxExams?: number } = {},
+): Promise<DepartmentSampleGroup[]> {
+  const candidates = exams.filter(isFreeServerExam).slice(0, maxExams * 2);
+  const lookups = await Promise.all(candidates.map((exam) => getExamSampleServer(exam.id)));
+  const groups: DepartmentSampleGroup[] = [];
+  let collected = 0;
+  for (let i = 0; i < candidates.length && collected < maxQuestions && groups.length < maxExams; i++) {
+    const lookup = lookups[i];
+    if (lookup.status !== "ok") continue;
+    const questions = lookup.sample.questions.slice(0, maxQuestions - collected);
+    if (questions.length === 0) continue;
+    groups.push({ exam: candidates[i], sample: { ...lookup.sample, questions } });
+    collected += questions.length;
+  }
+  return groups;
+}
 
 /** Exams a guest can open for free (the ones the backend may offer a sample for). */
 export function isFreeServerExam(exam: Pick<ServerExam, "isPremium" | "audience">): boolean {

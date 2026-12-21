@@ -71,11 +71,15 @@ export default async function PublicExamPage({ params }: ExamPageProps) {
   if (found.status === 'missing') notFound();
 
   let summary: React.ReactNode = null;
+  let placeholder: React.ReactNode = null;
   let samples: React.ReactNode = null;
   if (found.status === 'ok') {
     const [index, sample] = await Promise.all([getExitExamIndex(), getExamSampleServer(id)]);
     const department = found.exam.departmentId ? findById(index, found.exam.departmentId) : undefined;
     summary = <ExamSummary exam={found.exam} department={department} />;
+    // The placeholder and the streamed player are both in the server HTML;
+    // only the player's summary carries the h1.
+    placeholder = <ExamSummary exam={found.exam} department={department} headingAs="p" />;
     if (sample.status === 'ok') {
       // Outside the player, so it stays on the page after the player loads.
       samples = (
@@ -90,7 +94,7 @@ export default async function PublicExamPage({ params }: ExamPageProps) {
 
   return (
     <>
-      <Suspense fallback={summary ?? <Loader />}>
+      <Suspense fallback={placeholder ?? <Loader />}>
         <ExamContent id={id} summary={summary} />
       </Suspense>
       {samples}
