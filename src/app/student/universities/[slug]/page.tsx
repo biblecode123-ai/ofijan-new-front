@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import JsonLd from "@/components/SEO/JsonLd";
 import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
 import UniversityDetailPage from "@apps/universities/pages/UniversityDetailPage";
@@ -99,6 +99,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
   const lookup = await getUniversityServer(slug);
   if (lookup.status === "missing") notFound();
   const uni = lookup.status === "found" ? lookup.university : null;
+  if (uni && slug !== uni.slug) redirect(uni.path);
 
   return (
     <StudentLayout>
@@ -115,6 +116,22 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         />
       )}
       <UniversityDetailPage universityId={slug} />
+      {uni?.description && (
+        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="university-about">
+          <div className="max-w-4xl rounded-2xl border border-line bg-white p-5 sm:p-7">
+            <h2 id="university-about" className="font-display text-xl font-bold text-ink">About {uni.name}</h2>
+            {uni.nameAm && <p lang="am" className="mt-1 text-sm text-ink-soft">{uni.nameAm}</p>}
+            <p className="mt-3 leading-7 text-ink-soft">{uni.description}</p>
+            <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
+              <div><dt className="text-ink-soft">Institution type</dt><dd className="mt-1 font-semibold capitalize text-ink">{uni.type}</dd></div>
+              {uni.city && <div><dt className="text-ink-soft">City</dt><dd className="mt-1 font-semibold text-ink">{uni.city}</dd></div>}
+              {uni.region && <div><dt className="text-ink-soft">Region</dt><dd className="mt-1 font-semibold text-ink">{uni.region}</dd></div>}
+              {uni.generation && <div><dt className="text-ink-soft">University generation</dt><dd className="mt-1 font-semibold text-ink">{generationLabel(uni.generation)}</dd></div>}
+              {uni.campuses > 0 && <div><dt className="text-ink-soft">Recorded campuses</dt><dd className="mt-1 font-semibold text-ink">{uni.campuses}</dd></div>}
+            </dl>
+          </div>
+        </section>
+      )}
       <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="university-exam-prep">
         <div className="rounded-2xl border border-[#594fb6]/15 bg-[#594fb6]/5 p-5 sm:p-6">
           <h2 id="university-exam-prep" className="text-lg font-bold text-gray-900">
