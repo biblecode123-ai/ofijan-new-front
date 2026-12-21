@@ -651,6 +651,11 @@ function DepartmentExamsPageContent({
                 </div>
               )}
 
+              {/* Give exam-card H3 headings a clear H2 parent in the document outline. */}
+              {filteredExams.length > 0 && (
+                <h2 className="sr-only">{department.name} exit exam practice exams</h2>
+              )}
+
               {/* Exam Grid / List */}
               {filteredExams.length === 0 ? (
                 <EmptyState
@@ -772,6 +777,9 @@ function DepartmentExamsPageContent({
           {/* ── Notes Tab ─────────────────────────────────────────── */}
           {sectionTab === "notes" && (
             <div className="mt-6">
+              {notes.length > 0 && (
+                <h2 className="sr-only">{department.name} short notes</h2>
+              )}
               {notesLoading ? (
                 <NotesSkeleton />
               ) : notes.length === 0 ? (
