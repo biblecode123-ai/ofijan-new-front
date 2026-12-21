@@ -165,9 +165,9 @@ export default function HomeDepartmentsGrid({
 
   const renderDepartmentRows = () => {
   return (
-    <div className="mb-16">
+    <section aria-label="Exam discovery" className="mb-16 overflow-hidden rounded-[2rem] border border-[#e8e5f5] bg-gradient-to-br from-white via-white to-[#f7f5ff] p-4 shadow-[0_18px_55px_rgba(45,35,105,0.07)] sm:p-7 lg:p-8">
       {/* Exam category tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-6 -mx-1 px-1 scrollbar-thin">
+      <div className="mb-7 flex flex-wrap gap-2 rounded-2xl border border-[#eeecf7] bg-white/80 p-2 shadow-sm">
         <button
           onClick={() => handleTabChange(null)}
           aria-pressed={activeCategoryId === null}
@@ -197,16 +197,17 @@ export default function HomeDepartmentsGrid({
         })}
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+      <div className="mb-7 flex flex-col gap-5 border-b border-[#eeecf7] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#594fb6]/[0.08] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#594fb6]">Exam discovery</div>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {activeCategoryId === 7
               ? "NGAT/GAT exam providers"
               : activeCategoryId === 5
                 ? "Exit Exam departments"
                 : "Exit Exam departments and NGAT/GAT providers"}
           </h2>
-          <p className="text-sm text-gray-700 mt-1">
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {activeCategoryId === 7
               ? `${filtered.length} NGAT/GAT exam provider${filtered.length === 1 ? "" : "s"}`
               : activeCategoryId === 5
@@ -214,15 +215,15 @@ export default function HomeDepartmentsGrid({
                 : `${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 5).length} Exit Exam departments · ${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length} NGAT/GAT provider${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length === 1 ? "" : "s"}`}
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-80">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 w-5 h-5" />
           <input
             type="search"
             value={query}
             onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search departments…"
-            aria-label="Search departments"
-            className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent"
+            placeholder="Search departments or providers…"
+            aria-label="Search departments or NGAT/GAT providers"
+            className="w-full rounded-2xl border border-[#e7e4f1] bg-white py-3.5 pl-12 pr-4 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-4 focus:ring-[#594fb6]/10"
           />
         </div>
       </div>
@@ -251,7 +252,7 @@ export default function HomeDepartmentsGrid({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {/* Every department link stays in the HTML so crawlers and
                 no-JS visitors can reach all of them; pagination only hides
                 the cards outside the current page. */}
@@ -262,14 +263,14 @@ export default function HomeDepartmentsGrid({
                   key={String(dept.id)}
                   href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
                   hidden={!onPage}
-                  className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all border border-gray-100 hover:border-[#594fb6] relative overflow-hidden"
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_5px_20px_rgba(30,25,70,0.035)] transition-all duration-200 hover:-translate-y-1 hover:border-[#b8b0e7] hover:shadow-[0_16px_36px_rgba(45,35,105,0.12)]"
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   <div className="relative z-10">
-                    <div className="w-14 h-14 bg-gradient-to-br from-[#594fb6]/10 to-[#594fb6]/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform mb-4">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#594fb6]/15 to-[#594fb6]/[0.04] ring-1 ring-[#594fb6]/10 transition-transform group-hover:scale-105">
                       <Building2 className="w-7 h-7 text-[#594fb6]" />
                     </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-[#594fb6] transition-colors">
+                    <h3 className="mb-2 text-base font-bold leading-snug text-slate-900 transition-colors group-hover:text-[#594fb6]">
                       {formatDepartmentName(dept.name)}
                     </h3>
                     {categoryName && (
@@ -277,9 +278,9 @@ export default function HomeDepartmentsGrid({
                         {categoryName}
                       </span>
                     )}
-                    <div className="flex items-center justify-end pt-4 border-t border-gray-100 mt-2">
-                      <span className="text-[#594fb6] text-sm font-bold flex items-center gap-1 group-hover:gap-2 transition-all">
-                        Browse <ChevronRight className="w-4 h-4" />
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <span className="text-xs font-bold text-[#594fb6]">
+                        Discover <ChevronRight className="w-4 h-4" />
                       </span>
                     </div>
                   </div>
@@ -336,7 +337,7 @@ export default function HomeDepartmentsGrid({
           )}
         </>
       )}
-    </div>
+    </section>
   );
   };
 
