@@ -1,11 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import { useAuth } from "@shared/contexts/AuthContext";
 
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.eluzay.ofijanexams";
 
 export default function AppDownloadPromo() {
+  const { isLoggedIn, isLoading } = useAuth();
+
+  // Only promote the Android app to visitors who are not signed in.
+  // Wait for session hydration to avoid briefly showing the promo to students.
+  if (isLoading || isLoggedIn) return null;
+
   return (
     <section
       aria-labelledby="ofijan-app-heading"
