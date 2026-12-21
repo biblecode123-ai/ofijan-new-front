@@ -24,7 +24,7 @@ import ExamCard from "@shared/components/ExamCard";
 import BackToTop from "@shared/components/BackToTop";
 import { ShellAwareNavbar, ShellAwareFooter } from "@shared/components/ShellAwareChrome";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { useDepartmentExams } from "@shared/hooks/useDepartmentExams";
+import { useDepartmentExams, type InitialDepartmentExam } from "@shared/hooks/useDepartmentExams";
 import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
 
 /* ─── Error Boundary ──────────────────────────────────────────────────── */
@@ -302,10 +302,12 @@ function DepartmentExamsPageContent({
   id,
   heading,
   departmentName,
+  initialExams,
 }: {
   id: string;
   heading?: string;
   departmentName?: string;
+  initialExams?: InitialDepartmentExam[];
 }) {
   const { user } = useAuth();
   const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
@@ -358,7 +360,14 @@ function DepartmentExamsPageContent({
     hasYearData,
     unclassifiedCount,
     totalQuestions,
-  } = useDepartmentExams(id, isPlanHolder, yearTab, setYearTab, searchQuery);
+  } = useDepartmentExams(
+    id,
+    isPlanHolder,
+    yearTab,
+    setYearTab,
+    searchQuery,
+    initialExams && departmentName ? { departmentName, exams: initialExams } : undefined,
+  );
 
   // Notes with race-condition-safe department switching.
   const { notes, notesLoading } = useDepartmentNotes(id, sectionTab);
@@ -869,11 +878,14 @@ export default function DepartmentExamsPage({
   id,
   heading,
   departmentName,
+  initialExams,
 }: {
   id: string;
   heading?: string;
   /** Known on the server for the readable exit exam pages; lets the hero render before the data. */
   departmentName?: string;
+  /** Published exams already fetched for the server-rendered department page. */
+  initialExams?: InitialDepartmentExam[];
 }) {
   return (
     <ErrorBoundary>
@@ -881,7 +893,13 @@ export default function DepartmentExamsPage({
           content component — every state (search, tabs, year filter, notes)
           resets and the loading skeleton shows immediately, with no flash
           of the previous department's data. */}
-      <DepartmentExamsPageContent key={id} id={id} heading={heading} departmentName={departmentName} />
+      <DepartmentExamsPageContent
+        key={id}
+        id={id}
+        heading={heading}
+        departmentName={departmentName}
+        initialExams={initialExams}
+      />
     </ErrorBoundary>
   );
 }
