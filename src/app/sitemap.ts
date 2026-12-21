@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // wastes crawl budget and shows up as errors in Search Console. Ofijan is
   // now only for the exit exam and NGAT, so the other category pages (Grade
   // 12, job exam, freshman) are noindexed and left out too. Pages outside
-  // that focus (scholarships, opportunities, university profile pages,
+  // that focus (scholarships, opportunities, thin university profile pages,
   // leaderboard, leagues), the hidden real-exam category and the sign-in-only tutorial are
   // left out as well; they stay reachable from the site's own links.
   const staticPaths = [
