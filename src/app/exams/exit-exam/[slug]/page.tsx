@@ -5,6 +5,7 @@ import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
 import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestions";
+import ExitExamYearHub, { yearHubMetadata } from "@/components/SEO/ExitExamYearHub";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
 import {
   getDepartmentExamsServer,
@@ -14,6 +15,7 @@ import {
 } from "@shared/lib/exitExamServer";
 import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
 import { buildPageMetadata } from "@shared/lib/seo";
+import { groupExamsByExitYear, isExitExamYear, yearRangeLabel } from "@shared/lib/exitExamYears";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -51,21 +53,25 @@ async function resolve(slug: string) {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
+  // "/exams/exit-exam/2016": every department's exams from that year. No
+  // department slug is a bare year, so the two never clash.
+  if (isExitExamYear(slug)) return yearHubMetadata(slug);
   const found = await resolve(slug);
   if (!found) notFound();
 
   const { department } = found;
-  // The index already contains the published exam count. Avoid an additional
-  // department API request during metadata generation; the page body fetches
-  // the actual exam list once below.
-  const count = department.examsCount;
+  // Same cached request the page body makes below, so this adds no extra call.
+  const exams = await getDepartmentExamsServer(String(department.id));
+  const count = exams.length || department.examsCount;
+  const years = groupExamsByExitYear(exams).map((g) => g.year);
+  const range = yearRangeLabel(years);
   return buildPageMetadata({
     // Keep the department name and core search intent; remove the redundant
     // "Questions and Answers" phrase so most department titles fit SERP limits.
     title: departmentSeoTitle(department.name),
     description:
       count > 0
-        ? `Practise ${count} ${department.name} exit exam questions with answers and explanations on Ofijan.`
+        ? `Practise ${count} ${department.name} exit exam${count === 1 ? "" : "s"}${range ? `, including exams from ${range},` : ""} with answers and explanations on Ofijan.`
         : `${department.name} exit exam preparation, practice questions and answers for Ethiopian university students.`,
     path: department.path,
     keywords: [
@@ -74,6 +80,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       `${department.name} exit exam pdf`,
       `${department.name} model exit exam`,
       `${department.name} exit exam past papers`,
+      ...years.slice(0, 3).map((y) => `${department.name} exit exam ${y}`),
     ],
     noIndex: count === 0,
   });
@@ -143,6 +150,7 @@ function DepartmentPageFallback({ heading }: { heading: string }) {
 
 export default async function Page({ params }: Params) {
   const { slug } = await params;
+  if (isExitExamYear(slug)) return <ExitExamYearHub year={slug} />;
   const found = await resolve(slug);
   if (!found) notFound();
 

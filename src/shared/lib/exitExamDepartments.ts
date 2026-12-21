@@ -58,6 +58,13 @@ const SPELLING_FIXES: [RegExp, string][] = [
 
 const SMALL_WORDS = new Set(["and", "of", "in", "for", "the", "&"]);
 
+/** Casing fixed after re-casing (display only: slugs are lower case anyway). */
+const CASE_FIXES: [RegExp, string][] = [
+  [/\bmis\b/gi, "MIS"],
+  [/\bgis\b/gi, "GIS"],
+  [/\bpublic health officer\b/gi, "Public Health Officer"],
+];
+
 /** Fix known misspellings, tidy spacing and casing: "civil egineering" -> "Civil Engineering". */
 export function cleanDepartmentName(name: string): string {
   let out = String(name ?? "").replace(/\s+/g, " ").trim();
@@ -70,6 +77,7 @@ export function cleanDepartmentName(name: string): string {
       .map((word, i) => (i > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
       .join(" ");
   }
+  for (const [pattern, fix] of CASE_FIXES) out = out.replace(pattern, fix);
   return out;
 }
 

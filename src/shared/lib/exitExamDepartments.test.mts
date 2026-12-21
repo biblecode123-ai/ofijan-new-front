@@ -20,6 +20,15 @@ test("fixes common spelling mistakes in department names", () => {
   assert.equal(cleanDepartmentName("  Accounting   and Finance "), "Accounting and Finance");
 });
 
+test("fixes the casing of short names and acronyms", () => {
+  assert.equal(cleanDepartmentName("Mis"), "MIS");
+  assert.equal(cleanDepartmentName("MIS"), "MIS");
+  assert.equal(cleanDepartmentName("Public Health officer"), "Public Health Officer");
+  assert.equal(cleanDepartmentName("GIS (Geographic Information Systems)"), "GIS (Geographic Information Systems)");
+  assert.equal(departmentSlug("Mis"), "mis");
+  assert.equal(departmentSlug("Public Health officer"), "public-health-officer");
+});
+
 test("re-cases names typed all in lower or upper case", () => {
   assert.equal(cleanDepartmentName("computer science"), "Computer Science");
   assert.equal(cleanDepartmentName("NURSING"), "Nursing");

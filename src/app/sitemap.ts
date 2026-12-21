@@ -6,6 +6,7 @@ import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
 import { getDepartmentExamsServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
+import { departmentYearPath, groupExamsByExitYear, yearHubPath } from '@shared/lib/exitExamYears';
 import { INSIGHTS_PATH, hasPublishableInsights } from '@shared/lib/exitExamInsights';
 import { getExitExamInsightsServer } from '@shared/lib/exitExamInsightsServer';
 import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
@@ -185,6 +186,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     try {
       const { departments } = await getHomepageDataServer();
       const withExams = buildExitExamDepartmentIndex(departments).filter((d) => d.examsCount > 0);
+      const examYears = new Set<string>();
       for (let i = 0; i < withExams.length; i += 8) {
         const batch = withExams.slice(i, i + 8);
         const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
@@ -200,7 +202,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             if (!isFreeServerExam(exam)) continue;
             addExamCandidate(exam.id, exam.updatedAt);
           }
+          // One page per year the department has exams from
+          // (/exams/exit-exam/{department}/2016), and the all-departments
+          // page for that year (/exams/exit-exam/2016).
+          for (const group of groupExamsByExitYear(exams)) {
+            const yearNewest = group.exams.reduce<string | null>(
+              (max, exam) => (exam.updatedAt && (!max || exam.updatedAt > max) ? exam.updatedAt : max),
+              null,
+            );
+            sitemapEntries.push({
+              url: `${baseUrl}${departmentYearPath(batch[j].path, group.year)}`,
+              ...(yearNewest ? { lastModified: new Date(yearNewest) } : {}),
+              changeFrequency: 'weekly',
+              priority: 0.7,
+            });
+            examYears.add(group.year);
+          }
         });
+      }
+      for (const year of [...examYears].sort((a, b) => Number(b) - Number(a))) {
+        sitemapEntries.push({ url: `${baseUrl}${yearHubPath(year)}`, changeFrequency: 'weekly', priority: 0.8 });
       }
     } catch {
       // Department exam lists are skipped while the backend is unreachable.

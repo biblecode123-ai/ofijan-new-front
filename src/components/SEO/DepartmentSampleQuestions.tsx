@@ -15,10 +15,13 @@ export default function DepartmentSampleQuestions({
   departmentName,
   departmentPath,
   groups,
+  heading,
 }: {
   departmentName: string;
   departmentPath: string;
   groups: DepartmentSampleGroup[];
+  /** Section heading; the department page's default when not given. */
+  heading?: string;
 }) {
   if (groups.length === 0) return null;
   const total = groups.reduce((n, g) => n + g.sample.questions.length, 0);
@@ -27,7 +30,7 @@ export default function DepartmentSampleQuestions({
     "@context": "https://schema.org",
     "@type": "Quiz",
     "@id": `${absoluteUrl(departmentPath)}#sample-questions`,
-    name: `${departmentName} exit exam: free sample questions with answers`,
+    name: heading ? `${heading}: free sample questions` : `${departmentName} exit exam: free sample questions with answers`,
     url: absoluteUrl(departmentPath),
     inLanguage: "en",
     educationalLevel: "Undergraduate",
@@ -59,7 +62,7 @@ export default function DepartmentSampleQuestions({
       <JsonLd data={structuredData} />
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <h2 id="department-sample-questions" className="text-2xl font-bold text-gray-900 sm:text-3xl">
-          {departmentName} exit exam questions and answers
+          {heading ?? `${departmentName} exit exam questions and answers`}
         </h2>
         <p className="mt-2 text-gray-600">
           {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} practice
