@@ -186,9 +186,9 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   "exit-exam": {
     slug: "exit-exam",
     name: "Exit Exam",
-    title: "Ethiopian Exit Exam Questions and Answers by Department",
+    title: "Ethiopian Exit Exam by Department",
     description:
-      "Ethiopian university exit exam preparation for every department: past papers and model exit exams with answers and explanations, timed mock tests and department exam blueprints where published.",
+      "Practise Ethiopian university exit exam questions by department with answers, explanations and timed mock tests on Ofijan.",
     categoryIds: [5],
     intro: [
       "The national exit exam is taken by undergraduate students in Ethiopia before they graduate, and you need 50% or more to pass. Ofijan collects past and model exit exam questions for each department, so you can practise the exact courses your exam covers.",
@@ -227,9 +227,9 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   gat: {
     slug: "gat",
     name: "NGAT",
-    title: "NGAT Ethiopia: National Graduate Admission Test Practice Questions",
+    title: "Ethiopia NGAT (GAT) Practice Questions",
     description:
-      "Prepare for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning practice questions, answers and timed mock tests on Ofijan.",
+      "Prepare for Ethiopia's NGAT (GAT) with verbal, quantitative and analytical reasoning questions, answers and timed mock tests.",
     categoryIds: [7],
     intro: [
       "The National Graduate Admission Test (NGAT, also called GAT) is the Ministry of Education's entrance test for master's and PhD programmes at Ethiopian public universities. It tests general reasoning rather than one subject, so practising its question types and timing makes a real difference.",
