@@ -69,6 +69,7 @@ export default async function Page({ params }: Params) {
         id={String(department.id)}
         heading={`${department.name} Exit Exam`}
         departmentName={department.name}
+        initialExams={exams}
       />
       <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
