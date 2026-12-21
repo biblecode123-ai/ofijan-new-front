@@ -9,11 +9,12 @@ import {
   isNavLinkActive,
 } from "./navLinks.ts";
 
-test("Premium navigation exposes study tools as independent links", () => {
+test("Premium navigation exposes the available study tools as independent links", () => {
   assert.deepEqual(
     PREMIUM_STUDY_LINKS.map((link) => link.path),
-    ["/student/study-plan", "/short-notes", "/student/blueprint", "/student/performance"],
+    ["/student/study-plan", "/student/blueprint", "/student/performance"],
   );
+  assert.equal(PREMIUM_STUDY_LINKS.some((link) => link.path === "/short-notes"), false);
 });
 
 test("Premium navigation does not include the removed My Learning route", () => {
