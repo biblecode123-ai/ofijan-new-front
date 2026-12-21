@@ -9,6 +9,26 @@ import { buildPageMetadata } from "@shared/lib/seo";
 
 type Params = { params: Promise<{ slug: string }> };
 
+/**
+ * Compact redundant or long department labels for the search title only.
+ * The visible H1 and department name remain unchanged on the page.
+ */
+function departmentSeoTitle(name: string): string {
+  const compactName = name
+    .replace(/\\s*\\/\\s*Business Management$/i, "")
+    .replace(/^Life Long Learning/i, "Lifelong Learning")
+    .replace(/\\s*\\/\\s*/g, " & ")
+    .replace(/\\s+and\\s+/gi, " & ")
+    .replace(/\\s+/g, " ")
+    .trim();
+  const withExam = `${compactName} Exit Exam`;
+  if (withExam.length <= 51) return withExam;
+  if (compactName.length <= 51) return compactName;
+  const candidate = compactName.slice(0, 50);
+  const lastSpace = candidate.lastIndexOf(" ");
+  return `${(lastSpace > 30 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
+}
+
 /** Department exam lists change when encoders publish; refresh hourly. */
 export const revalidate = 3600;
 
@@ -34,7 +54,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return buildPageMetadata({
     // Keep the department name and core search intent; remove the redundant
     // "Questions and Answers" phrase so most department titles fit SERP limits.
-    title: `${department.name} Exit Exam`,
+    title: departmentSeoTitle(department.name),
     description:
       count > 0
         ? `Practise ${count} ${department.name} exit exam questions with answers and explanations on Ofijan.`
