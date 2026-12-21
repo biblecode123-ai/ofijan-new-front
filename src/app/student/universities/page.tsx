@@ -5,7 +5,6 @@ import UniversityListPage from "@apps/universities/pages/UniversityListPage";
 import UniversityDirectoryHeroRedesigned from "@apps/universities/components/UniversityDirectoryHeroRedesigned";
 import StudentLayout from "@shared/components/StudentLayout";
 import {
-  UniversityDirectoryHero,
   UniversityExamPrepLinks,
   UniversityFaqSection,
   UniversityGenerationIndex,
