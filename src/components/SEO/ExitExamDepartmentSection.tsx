@@ -10,6 +10,7 @@ import {
 import type { ServerExam } from "@shared/lib/exitExamServer";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 import { departmentYearPath, examYearKey, yearLabel } from "@shared/lib/exitExamYears";
+import { AMHARIC_TEXT_CLASS, amharicDepartmentHeading } from "@shared/lib/amharicExitExam";
 import JsonLd from "./JsonLd";
 
 const MAX_EXAMS = 80;
@@ -88,6 +89,9 @@ export default function ExitExamDepartmentSection({
         <h2 id="exit-dept-heading" className="font-display text-2xl font-bold text-ink sm:text-3xl">
           {name} exit exam questions and answers
         </h2>
+        <p lang="am" className={`mt-2 text-lg text-ink-soft ${AMHARIC_TEXT_CLASS}`}>
+          {amharicDepartmentHeading(name)}
+        </p>
         <div className="mt-4 max-w-3xl space-y-4 text-base leading-relaxed text-ink-soft">
           <p>
             The {name} exit exam is the national exam that {name} students in Ethiopia sit before they graduate.

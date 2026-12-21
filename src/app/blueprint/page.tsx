@@ -8,6 +8,7 @@ import { EXIT_EXAM_HUB_PATH, EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDep
 import { breadcrumbJsonLd, buildPageMetadata, itemListJsonLd } from "@shared/lib/seo";
 import { formatAcademicYear } from "@features/blueprint/publicBlueprint";
 import type { DirectoryDepartment } from "@features/blueprint/departmentDirectory";
+import { AMHARIC_TEXT_CLASS, BLUEPRINT_HUB_AM, amharicBlueprintKeywords } from "@shared/lib/amharicExitExam";
 
 /**
  * Regenerated at most hourly (blueprints change a few times a year). The data
@@ -48,6 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "Ethiopian exit exam blueprint",
       "exit exam blueprint by department",
       "university exit exam course weights",
+      ...amharicBlueprintKeywords(),
     ],
   });
 }
@@ -107,6 +109,9 @@ function BlueprintGuide() {
         <h2 id="blueprint-guide" className="font-display text-2xl font-bold text-ink">
           Exit exam blueprints explained
         </h2>
+        <p lang="am" className={`mt-1 text-base text-ink-soft ${AMHARIC_TEXT_CLASS}`}>
+          {BLUEPRINT_HUB_AM}
+        </p>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
           <div>

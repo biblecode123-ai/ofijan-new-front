@@ -9,6 +9,7 @@ import {
   yearHubPath,
   yearLabel,
 } from "@shared/lib/exitExamYears";
+import { AMHARIC_TEXT_CLASS } from "@shared/lib/amharicExitExam";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 
 /**
@@ -42,10 +43,13 @@ function Breadcrumb({ items }: { items: { name: string; path?: string }[] }) {
 export function YearHero({
   crumbs,
   heading,
+  headingAm,
   children,
 }: {
   crumbs: { name: string; path?: string }[];
   heading: string;
+  /** The same heading in Amharic, for searches typed in Amharic. */
+  headingAm?: string;
   children: ReactNode;
 }) {
   return (
@@ -53,6 +57,11 @@ export function YearHero({
       <div className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-6 sm:pb-14 sm:pt-8 lg:px-8">
         <Breadcrumb items={crumbs} />
         <h1 className="mt-8 max-w-3xl font-display text-[2rem] font-extrabold leading-[1.1] sm:text-5xl">{heading}</h1>
+        {headingAm && (
+          <p lang="am" className={`mt-3 max-w-3xl text-lg text-white/85 sm:text-xl ${AMHARIC_TEXT_CLASS}`}>
+            {headingAm}
+          </p>
+        )}
         <div className="mt-5 max-w-2xl space-y-3 text-base leading-relaxed text-white/85 sm:text-lg">{children}</div>
       </div>
     </section>
@@ -86,10 +95,13 @@ export function OtherYearLinks({
   department,
   year,
   years,
+  hasBlueprint = false,
 }: {
   department: ExitExamDepartment;
   year: string;
   years: string[];
+  /** True only when the department has a published blueprint on Ofijan. */
+  hasBlueprint?: boolean;
 }) {
   const others = years.filter((y) => y !== year);
   return (
@@ -122,6 +134,16 @@ export function OtherYearLinks({
             Every department&apos;s {yearLabel(year)} exams
           </Link>
         </li>
+        {hasBlueprint && (
+          <li>
+            <Link
+              href={`/blueprint/department/${department.id}`}
+              className="inline-block rounded-full border border-primary/30 px-4 py-2 text-sm font-semibold text-primary hover:bg-mist"
+            >
+              {department.name} exit exam blueprint
+            </Link>
+          </li>
+        )}
       </ul>
     </div>
   );

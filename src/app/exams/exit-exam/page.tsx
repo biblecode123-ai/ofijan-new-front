@@ -12,6 +12,7 @@ import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 import { getExitExamDepartmentListsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
 import { groupExamsByExitYear, yearHubPath, yearLabel } from "@shared/lib/exitExamYears";
 import { SITE_NAME, absoluteUrl, buildPageMetadata } from "@shared/lib/seo";
+import { AMHARIC_TEXT_CLASS, EXIT_EXAM_AM, QUESTIONS_AND_ANSWERS_AM, amharicYearLabel } from "@shared/lib/amharicExitExam";
 
 const seo = getCategorySeo("exit-exam");
 
@@ -38,6 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
       "model exit exam",
       "exit exam past papers",
       "የመውጫ ፈተና",
+      `${EXIT_EXAM_AM} ${QUESTIONS_AND_ANSWERS_AM}`,
+      "ሞዴል የመውጫ ፈተና",
     ],
   });
 }
@@ -165,6 +168,9 @@ export default async function ExamsExitExamPage() {
             <h2 id="exit-exam-years" className="font-display text-2xl font-bold text-ink">
               Exit exam questions and answers by year
             </h2>
+            <p lang="am" className={`mt-1 text-base text-ink-soft ${AMHARIC_TEXT_CLASS}`}>
+              {EXIT_EXAM_AM} {QUESTIONS_AND_ANSWERS_AM} በዓመት
+            </p>
             <p className="mt-2 max-w-3xl text-sm text-ink-soft">
               Looking for a particular year&apos;s exam? Each year lists every department that has exams from it.
             </p>
@@ -177,6 +183,9 @@ export default async function ExamsExitExamPage() {
                   >
                     Exit exam {yearLabel(year)}{" "}
                     <span className="text-ink-soft">({count.toLocaleString("en-US")})</span>
+                    <span lang="am" className={`ml-2 text-ink-soft ${AMHARIC_TEXT_CLASS}`}>
+                      {amharicYearLabel(year)}
+                    </span>
                   </Link>
                 </li>
               ))}
