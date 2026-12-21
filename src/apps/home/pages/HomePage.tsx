@@ -1,4 +1,5 @@
 import HomeInteractive from "../components/HomeInteractive";
+import AppDownloadPromo from "../components/AppDownloadPromo";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
 import HomeYearGrid from "../components/home-server/HomeYearGrid";
 import HomeTestimonials from "../components/home-server/HomeTestimonials";
@@ -45,6 +46,7 @@ export default async function HomePage({ data: initial }: HomePageProps) {
           </>
         }
       />
+      <AppDownloadPromo />
       {/* These crawlable links and explanations are rendered on the server,
           independently of the interactive department directory above. */}
       <HomeSeoSection departments={homepage.departments} />
