@@ -9,6 +9,8 @@ import { getDepartmentExamsServer, isFreeServerExam } from '@shared/lib/exitExam
 import { INSIGHTS_PATH, hasPublishableInsights } from '@shared/lib/exitExamInsights';
 import { getExitExamInsightsServer } from '@shared/lib/exitExamInsightsServer';
 import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
+import { getUniversityDirectoryServer } from '@apps/universities/lib/universityServer';
+import { isIndexableProfile } from '@apps/universities/lib/universityDirectory';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -31,8 +33,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
-    // The universities directory hub (not the thin per-university pages).
-    { path: '/student/universities', priority: 0.6, changeFrequency: 'weekly' as const },
+    // University directory hub and useful public/private collection pages.
+    { path: '/student/universities', priority: 0.8, changeFrequency: 'weekly' as const },
+    { path: '/student/universities/public', priority: 0.7, changeFrequency: 'weekly' as const },
+    { path: '/student/universities/private', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
@@ -49,6 +53,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: item.changeFrequency,
     priority: item.priority,
   }));
+
+  // Include individual university profiles only when they contain a real description.
+  // This keeps thin profiles out of the index while allowing useful institution pages to be discovered.
+  try {
+    const universities = await getUniversityDirectoryServer();
+    for (const university of universities) {
+      if (!isIndexableProfile(university)) continue;
+      sitemapEntries.push({
+        url: `${baseUrl}${university.path}`,
+        ...(university.updatedAt ? { lastModified: new Date(university.updatedAt) } : {}),
+        changeFrequency: 'monthly',
+        priority: 0.55,
+      });
+    }
+  } catch {
+    // University entries are skipped while the directory API is unavailable.
+  }
 
   // Bounded timeout prevents an unavailable API from blocking sitemap generation.
   const safeFetch = async (url: string) => {
