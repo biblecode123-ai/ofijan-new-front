@@ -115,7 +115,7 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=12`;
+    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=12&free_only=1`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
