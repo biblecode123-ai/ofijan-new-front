@@ -203,13 +203,13 @@ export default function HomeDepartmentsGrid({
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Top Departments</h2>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-gray-700 mt-1">
             {activeTab ? `${activeTab.name} · ` : "Ranked by exam activity · "}
             {filtered.length} departments
           </p>
         </div>
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 w-5 h-5" />
           <input
             type="search"
             value={query}
@@ -224,7 +224,7 @@ export default function HomeDepartmentsGrid({
       {filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-200">
           <Building2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">
+          <p className="text-gray-700 font-medium">
             {query
               ? `No departments match “${query}”`
               : activeTab
@@ -284,7 +284,7 @@ export default function HomeDepartmentsGrid({
 
           {totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-8">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-700">
                 Showing {start + 1}–{Math.min(end, filtered.length)} of{" "}
                 {filtered.length} departments
               </p>
@@ -293,13 +293,13 @@ export default function HomeDepartmentsGrid({
                   onClick={() => goToPage(safePage - 1)}
                   disabled={safePage <= 1}
                   aria-label="Previous page"
-                  className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-500 hover:border-[#594fb6] hover:text-[#594fb6] disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-gray-500 transition"
+                  className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-700 hover:border-[#594fb6] hover:text-[#594fb6] disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-gray-700 transition"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 {pageNumbers.map((p, idx) =>
                   p === "..." ? (
-                    <span key={`ellipsis-${idx}`} className="px-1 text-gray-400 text-sm">
+                    <span key={`ellipsis-${idx}`} className="px-1 text-gray-600 text-sm">
                       …
                     </span>
                   ) : (
@@ -321,7 +321,7 @@ export default function HomeDepartmentsGrid({
                   onClick={() => goToPage(safePage + 1)}
                   disabled={safePage >= totalPages}
                   aria-label="Next page"
-                  className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-500 hover:border-[#594fb6] hover:text-[#594fb6] disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-gray-500 transition"
+                  className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-700 hover:border-[#594fb6] hover:text-[#594fb6] disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-gray-700 transition"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
