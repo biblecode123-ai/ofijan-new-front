@@ -75,7 +75,7 @@ export default function Footer() {
           {/* Link columns */}
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-10">
             <div>
-              <h4 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Quick Links</h4>
+              <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Quick Links</h2>
               <ul className="space-y-2.5">
                 <li><Link href="/" className="text-sm text-white/85 transition-colors hover:text-gold">Home</Link></li>
                 <li><Link href="/about" className="text-sm text-white/85 transition-colors hover:text-gold">About</Link></li>
@@ -89,7 +89,7 @@ export default function Footer() {
             </div>
 
             <div>
-              <h4 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Exam Categories</h4>
+              <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Exam Categories</h2>
               <ul className="space-y-2.5">
                 {EXAM_CATEGORY_LIST.filter((cat) => isStudentFacingCategory(cat.slug)).map((cat) => (
                   <li key={cat.slug}>
@@ -102,7 +102,7 @@ export default function Footer() {
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <h4 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Connect With Us</h4>
+              <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Connect With Us</h2>
               <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-1">
                 <li>
                   <a href="https://t.me/ofijanexams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white/85 transition-colors hover:text-gold">
@@ -138,7 +138,7 @@ export default function Footer() {
                 </li>
               </ul>
               <div className="mt-8">
-                <h4 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Support</h4>
+                <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Support</h2>
                 <Link href="/privacy" className="block py-1 text-sm text-white/85 transition-colors hover:text-gold">Privacy Policy</Link>
                 <Link href="/terms" className="block py-1 text-sm text-white/85 transition-colors hover:text-gold">Terms of Service</Link>
               </div>
