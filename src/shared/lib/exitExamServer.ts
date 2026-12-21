@@ -99,6 +99,52 @@ export const getDepartmentExamsServer = cache(async (id: string): Promise<Server
   return [];
 });
 
+/**
+ * Public NGAT/GAT category exams for the server-rendered category page.
+ * Uses the same public category endpoint as the browser client, but fetches
+ * the first 100 records on the server so search crawlers receive real links
+ * in the initial HTML instead of an empty client-only list.
+ */
+export interface PublicCategoryExams {
+  exams: Record<string, unknown>[];
+  total: number;
+  lastPage: number;
+}
+
+export const getPublicCategoryExamsServer = cache(async (categoryId: number): Promise<PublicCategoryExams> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=12&free_only=1`;
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return { exams: [], total: 0, lastPage: 1 };
+    const json = (await res.json()) as Record<string, unknown>;
+    const raw = Array.isArray(json?.data) ? json.data : Array.isArray(json?.exams) ? json.exams : [];
+    const exams = (raw as Record<string, unknown>[]).filter((exam) => {
+      const audience = String(exam.audience ?? "public").toLowerCase();
+      return exam.is_active !== false && exam.is_premium !== true &&
+        (audience === "" || audience === "public");
+    });
+    // PublicExamController returns pagination at the top level (not Laravel's
+    // default meta object), so read that contract first and keep safe fallbacks.
+    const pagination = (json.pagination ?? json.meta ?? {}) as Record<string, unknown>;
+    const total = Number(pagination.total ?? json.total ?? exams.length) || exams.length;
+    const lastPage = Math.max(
+      1,
+      Number(pagination.last_page ?? json.last_page ?? Math.ceil(total / 12)) || 1,
+    );
+    return { exams, total, lastPage };
+  } catch {
+    return { exams: [], total: 0, lastPage: 1 };
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 export interface PublicExamSummary {
   id: string;
   title: string;

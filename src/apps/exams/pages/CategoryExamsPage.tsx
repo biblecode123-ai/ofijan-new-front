@@ -66,6 +66,10 @@ interface CategoryExamsPageProps {
   title?: string;
   /** One-line lead under the heading. */
   intro?: string;
+  /** Public category records fetched on the server for crawler-visible initial HTML. */
+  initialExams?: Record<string, unknown>[];
+  initialTotal?: number;
+  initialLastPage?: number;
 }
 
 /* ─── Helpers ─────────────────────────────────────────────────────────── */
@@ -226,7 +230,14 @@ function Pagination({
 
 /* ─── Main Component ──────────────────────────────────────────────────── */
 
-const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, title, intro }) => {
+const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
+  slug: slugProp,
+  title,
+  intro,
+  initialExams,
+  initialTotal,
+  initialLastPage,
+}) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
   const { user, isLoggedIn } = useAuth();
@@ -246,14 +257,18 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
     validating,
     mutate,
   } = useExamsByCategory(slug as string, page);
-  const [exams, setExams] = useState<ExamCardData[]>([]);
+  const [exams, setExams] = useState<ExamCardData[]>(() =>
+    initialExams?.length
+      ? mapRawExams(initialExams, { fallbackCategory: String(slug), yearFromTitle: false })
+      : [],
+  );
   const [allPublicExams, setAllPublicExams] = useState<any[] | null>(null);
   const [isFallbackLoading, setIsFallbackLoading] = useState(false);
   const [fallbackError, setFallbackError] = useState(false);
   const [pagination, setPagination] = useState({
     current_page: 1,
-    last_page: 1,
-    total: 0,
+    last_page: initialLastPage ?? 1,
+    total: initialTotal ?? initialExams?.length ?? 0,
     per_page: 12,
   });
   const [searchQuery, setSearchQuery] = useState("");
@@ -539,8 +554,12 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
             : [];
 
       if (rawData.length > 0) {
-        processData(rawData);
-        if ((res as any).pagination) {
+        // Keep the richer server-fetched first page when the browser's initial
+        // request returns a smaller default page. Later pages still use SWR.
+        const keepServerPage =
+          page === 1 && (initialExams?.length ?? 0) > 0 && rawData.length < (initialExams?.length ?? 0);
+        if (!keepServerPage) processData(rawData);
+        if ((res as any).pagination && !keepServerPage) {
           const pag = (res as any).pagination;
           setPagination({
             current_page: Number(pag.current_page || 1),
@@ -553,12 +572,13 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({ slug: slugProp, t
         !loading &&
         !validating &&
         !allPublicExams &&
-        !isFallbackLoading
+        !isFallbackLoading &&
+        exams.length === 0
       ) {
         triggerFallback();
       }
     }
-  }, [res, slug, loading, validating, swrError, isDeptCategory, user?.department_id]);
+  }, [res, slug, loading, validating, swrError, isDeptCategory, user?.department_id, page, initialExams, initialTotal, initialLastPage, exams.length]);
 
   // ── Derived ───────────────────────────────────────────────────────
 
