@@ -12,7 +12,8 @@ export const metadata: Metadata = buildPageMetadata({
   absoluteTitle: true,
 });
 
-export const revalidate = 60;
+// Keep the public landing page cached longer than its API refresh window.
+export const revalidate = 300;
 
 function HomePageFallback() {
   return (
