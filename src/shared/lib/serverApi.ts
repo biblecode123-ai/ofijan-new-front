@@ -34,11 +34,15 @@ const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
+// Public marketing/index data changes less often than signed-in dashboard data.
+// A five-minute cache prevents every short ISR refresh from stampeding the Laravel API.
+const PUBLIC_INDEX_REVALIDATE_SECONDS = 300;
 
 type JsonRecord = Record<string, unknown>;
 
 async function serverFetch<T = JsonRecord>(
   endpoint: string,
+  revalidateSeconds = REVALIDATE_SECONDS,
 ): Promise<T | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -47,7 +51,7 @@ async function serverFetch<T = JsonRecord>(
     const res = await fetch(`${BASE_URL}${endpoint}`, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
-      next: { revalidate: REVALIDATE_SECONDS },
+      next: { revalidate: revalidateSeconds },
     });
 
     if (!res.ok) return null;
@@ -62,7 +66,7 @@ async function serverFetch<T = JsonRecord>(
 
 async function fetchCategories(): Promise<unknown[]> {
   // Always fetch from /exam-categories to get all categories
-  const all = await serverFetch<{ data?: unknown[] }>("/exam-categories");
+  const all = await serverFetch<{ data?: unknown[] }>("/exam-categories", PUBLIC_INDEX_REVALIDATE_SECONDS);
   return all?.data ?? [];
 }
 
@@ -74,7 +78,7 @@ async function fetchPopularExamAttempts(): Promise<Map<string, number>> {
   if (!POPULAR_EXAMS_PATH) return attempts;
 
   const raw = await serverFetch<{ data?: unknown[]; exams?: unknown[] }>(
-    `/${POPULAR_EXAMS_PATH}`,
+    `/${POPULAR_EXAMS_PATH}`, PUBLIC_INDEX_REVALIDATE_SECONDS,
   );
   const list = raw?.data ?? raw?.exams ?? (Array.isArray(raw) ? raw : []);
   if (!Array.isArray(list)) return attempts;
@@ -121,7 +125,7 @@ function applyAttemptCounts(
  */
 async function fetchMostAttemptedCounts(): Promise<Map<string, number>> {
   const attempts = new Map<string, number>();
-  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_MOST_ATTEMPTED_PATH);
+  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_MOST_ATTEMPTED_PATH, PUBLIC_INDEX_REVALIDATE_SECONDS);
   const payload = (raw?.data ?? raw) as JsonRecord | null;
   const list = payload?.most_attempted_exams;
   if (!Array.isArray(list)) return attempts;
@@ -140,7 +144,7 @@ async function fetchMostAttemptedCounts(): Promise<Map<string, number>> {
 const TESTIMONIALS_PATH = "/v1/testimonials/published?per_page=20&featured_first=1";
 
 async function fetchHomepageBundle(): Promise<IndexData | null> {
-  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH);
+  const raw = await serverFetch<HomepageApiResponse>(HOMEPAGE_BUNDLE_PATH, PUBLIC_INDEX_REVALIDATE_SECONDS);
   if (!raw) return null;
 
   const payload = raw.data ?? raw;
@@ -177,7 +181,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
     // none. A wider list lets toPublicTestimonials pick the right ones.
     const [bundled, reviewsRes] = await Promise.all([
       fetchHomepageBundle(),
-      serverFetch<{ data?: unknown[] }>(TESTIMONIALS_PATH),
+      serverFetch<{ data?: unknown[] }>(TESTIMONIALS_PATH, PUBLIC_INDEX_REVALIDATE_SECONDS),
     ]);
     const reviews = Array.isArray(reviewsRes?.data) ? reviewsRes.data : null;
     if (bundled) {
@@ -191,11 +195,11 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
     const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
       await Promise.all([
         fetchCategories(),
-        serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/v1/allexams"),
-        serverFetch<{ data?: unknown[] }>("/posts?featured=true&per_page=6"),
-        serverFetch<{ data?: unknown[] }>("/scholarships?status=active&per_page=6"),
+        serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/v1/allexams", PUBLIC_INDEX_REVALIDATE_SECONDS),
+        serverFetch<{ data?: unknown[] }>("/posts?featured=true&per_page=6", PUBLIC_INDEX_REVALIDATE_SECONDS),
+        serverFetch<{ data?: unknown[] }>("/scholarships?status=active&per_page=6", PUBLIC_INDEX_REVALIDATE_SECONDS),
         Promise.resolve(reviewsRes),
-        serverFetch<JsonRecord>("/dept-list"),
+        serverFetch<JsonRecord>("/dept-list", PUBLIC_INDEX_REVALIDATE_SECONDS),
       ]);
 
     const examsRaw =
