@@ -53,6 +53,11 @@ export interface AuthUser {
   google_linked?: boolean;
   /** Linked Telegram identity, when present (Phase D) */
   telegram?: import('../lib/apiTypes').TelegramIdentity | null;
+  /** Contact details from GET /profile. `undefined` = the payload didn't
+   *  carry the key (unknown); `null` = known to be empty. Used by the
+   *  complete-your-profile reminder. */
+  phone_number?: string | null;
+  telegram_username?: string | null;
 }
 
 interface AuthContextValue {
@@ -105,7 +110,18 @@ function normalizeUser(raw: RawApiUser): AuthUser {
     has_password: (raw as any).has_password,
     google_linked: (raw as any).google_linked,
     telegram: (raw as any).telegram ?? null,
+    phone_number: optionalText(raw, "phone_number"),
+    telegram_username: optionalText(raw, "telegram_username"),
   };
+}
+
+/** Keep "absent" (undefined) apart from "empty" (null) for optional text fields. */
+function optionalText(raw: RawApiUser, key: string): string | null | undefined {
+  if (!(key in raw)) return undefined;
+  const value = raw[key];
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  return text.length > 0 ? text : null;
 }
 
 // ─── Provider ───────────────────────────────────────────────────────────────

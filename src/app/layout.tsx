@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Suspense } from "react";
-import { Plus_Jakarta_Sans, Noto_Sans_Ethiopic } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Lexend, Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@shared/components/SiteShell";
 import { BACKEND_URL, googleAnalyticsId, adsenseClientId } from "@shared/lib/config";
@@ -9,9 +9,27 @@ import AnalyticsPageViewTracker from "@shared/components/AnalyticsPageViewTracke
 import JsonLd from "@/components/SEO/JsonLd";
 import { DEFAULT_OG_IMAGE, SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+/**
+ * Site typography.
+ *
+ * Body and UI text: Atkinson Hyperlegible Next. It was designed for maximum
+ * legibility, so letters and figures that look alike in most fonts
+ * (I l 1, O 0, rn m) stay distinct. That matters on an exam site, where
+ * students read questions, options and numbers on small phone screens.
+ *
+ * Headings: Lexend, a family drawn for reading ease, with clear, open shapes
+ * that hold up at bold weights. Both are variable fonts, so one file each
+ * covers every weight the site uses.
+ */
+const bodyFont = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const displayFont = Lexend({
+  subsets: ["latin"],
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -135,7 +153,7 @@ export default function RootLayout({
         <JsonLd data={structuredData} />
       </head>
       <body
-        className={`${plusJakartaSans.variable} ${notoSansEthiopic.variable} antialiased flex flex-col min-h-screen`}
+        className={`${bodyFont.variable} ${displayFont.variable} ${notoSansEthiopic.variable} antialiased flex flex-col min-h-screen`}
         suppressHydrationWarning
       >
         {googleAnalyticsId ? (
