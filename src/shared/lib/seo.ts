@@ -24,6 +24,23 @@ export function absoluteUrl(path = "/"): string {
   return clean === "/" ? SITE_URL : `${SITE_URL}${clean.replace(/\/+$/, "")}`;
 }
 
+/**
+ * Keep search and social descriptions concise without changing the visible
+ * page copy. Prefer a complete word and leave room for a final ellipsis.
+ */
+export function fitMetaDescription(description: string, maxLength = 160): string {
+  const normalized = description.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+
+  const candidate = normalized.slice(0, maxLength - 1);
+  const lastSpace = candidate.lastIndexOf(" ");
+  const completeWords = lastSpace >= Math.floor(maxLength * 0.7)
+    ? candidate.slice(0, lastSpace)
+    : candidate;
+
+  return `${completeWords.replace(/[,:;—-]+$/, "").trim()}…`;
+}
+
 export interface PageSeo {
   title: string;
   description: string;
@@ -47,10 +64,11 @@ export function buildPageMetadata({
 }: PageSeo): Metadata {
   const url = absoluteUrl(path);
   const socialTitle = absoluteTitle ? title : `${title} | ${SITE_NAME}`;
+  const metaDescription = fitMetaDescription(description);
 
   return {
     title: absoluteTitle ? { absolute: title } : title,
-    description,
+    description: metaDescription,
     ...(keywords?.length ? { keywords } : {}),
     // A canonical on a noindex page sends Google mixed signals.
     ...(noIndex ? {} : { alternates: { canonical: url } }),
@@ -61,7 +79,7 @@ export function buildPageMetadata({
       type,
       url,
       title: socialTitle,
-      description,
+      description: metaDescription,
       siteName: SITE_NAME,
       locale: "en_ET",
       images: [{ url: image, width: 1200, height: 630, alt: socialTitle }],
@@ -69,7 +87,7 @@ export function buildPageMetadata({
     twitter: {
       card: "summary_large_image",
       title: socialTitle,
-      description,
+      description: metaDescription,
       images: [image],
     },
   };
