@@ -13,28 +13,39 @@ const REVALIDATE_SECONDS = 3600;
  * department list the homepage uses (no extra backend call). Empty when the
  * backend is unreachable.
  */
-export const getExitExamIndex = cache(async (): Promise<ExitExamDepartment[]> => {
+async function fetchExitExamDirectory(endpoint: string): Promise<ExitExamDepartment[] | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    // This page only needs departments. Avoid calling the homepage aggregator,
-    // which fans out to exam, category, testimonial and other unrelated APIs.
-    // The existing public /dept-list endpoint already supplies this dataset.
-    const res = await fetch(`${API_BASE_URL}/dept-list`, {
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
       next: { revalidate: REVALIDATE_SECONDS },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const json = (await res.json()) as Record<string, unknown>;
     const rawDepartments = json?.data ?? (Array.isArray(json) ? json : []);
-    if (!Array.isArray(rawDepartments)) return [];
+    if (!Array.isArray(rawDepartments)) return null;
     return buildExitExamDepartmentIndex(rawDepartments as Parameters<typeof buildExitExamDepartmentIndex>[0]);
   } catch {
-    return [];
+    return null;
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Prefer the compact, cached homepage directory. Fall back to the legacy
+ * endpoint during backend rollout or if the lightweight endpoint is unavailable.
+ * This keeps the exit-exam hub and its metadata from downloading full nested
+ * exam records when they only need department names, IDs and exam counts.
+ */
+export const getExitExamIndex = cache(async (): Promise<ExitExamDepartment[]> => {
+  const compact = await fetchExitExamDirectory("/v1/homepage/departments");
+  if (compact && compact.length > 0) return compact;
+
+  const legacy = await fetchExitExamDirectory("/dept-list");
+  return legacy ?? compact ?? [];
 });
 
 export interface ServerExam {
