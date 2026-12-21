@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Building2, BookOpen, ChevronRight, Search, ChevronLeft } from "lucide-react";
+import { Building2, BookOpen, ChevronRight, Search, ChevronLeft, X, SlidersHorizontal } from "lucide-react";
 import { useDepartments } from "@features/blueprint/hooks";
 import { hasDepartmentBlueprint } from "@features/blueprint/constants";
 import { examCategoryName, EXAM_CATEGORY_NAMES } from "@shared/lib/examCategories";
 import { useExamCategories } from "@shared/hooks/useExamCategories";
 import { formatDepartmentName } from "@shared/lib/departmentName";
 
-const DEPTS_PER_PAGE = 20;
+const DEPTS_PER_PAGE = 18;
 
 interface DepartmentSelectorProps {
   selectedId: number | string | null;
@@ -20,28 +20,21 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<number | "all">("all");
   const [page, setPage] = useState(1);
-
-  // Runtime category names (API-backed) with the static module as fallback.
   const { categories: examCategories } = useExamCategories();
+
   const categoryName = useCallback(
     (id: number) => examCategories.find((c) => c.id === id)?.name ?? examCategoryName(id, "Other"),
     [examCategories],
   );
 
-  // Guarantee strictly departments that have official blueprints
-  const blueprintDepts = useMemo(() => {
-    return departments.filter(
-      (d: any) => (d.blueprints_count != null && Number(d.blueprints_count) > 0) || hasDepartmentBlueprint(d.id),
-    );
-  }, [departments]);
+  const blueprintDepts = useMemo(() => departments.filter(
+    (d: any) => (d.blueprints_count != null && Number(d.blueprints_count) > 0) || hasDepartmentBlueprint(d.id),
+  ), [departments]);
 
   const availableCats = useMemo(() => {
-    const set = new Set<number>();
-    blueprintDepts.forEach((d: any) => {
-      if (d.exam_category_id != null) set.add(d.exam_category_id);
-    });
-    return Array.from(set)
-      // COC is not an Exit Exam blueprint category, so keep it out of this page's filters.
+    const ids = new Set<number>();
+    blueprintDepts.forEach((d: any) => { if (d.exam_category_id != null) ids.add(d.exam_category_id); });
+    return Array.from(ids)
       .filter((id) => categoryName(id).trim().toLowerCase() !== "coc")
       .sort((a, b) => categoryName(a).localeCompare(categoryName(b)));
   }, [blueprintDepts, categoryName]);
@@ -49,9 +42,7 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
   const categoryCounts = useMemo(() => {
     const counts = new Map<number, number>();
     blueprintDepts.forEach((d: any) => {
-      if (d.exam_category_id != null) {
-        counts.set(d.exam_category_id, (counts.get(d.exam_category_id) || 0) + 1);
-      }
+      if (d.exam_category_id != null) counts.set(d.exam_category_id, (counts.get(d.exam_category_id) || 0) + 1);
     });
     return counts;
   }, [blueprintDepts]);
@@ -60,215 +51,65 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
     const q = query.trim().toLowerCase();
     return blueprintDepts
       .filter((d: any) => catFilter === "all" || d.exam_category_id === catFilter)
-      .filter((d: any) => {
-        if (!q) return true;
-        return [d.name, d.department_name, d.college?.name, EXAM_CATEGORY_NAMES[d.exam_category_id]]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(q);
-      })
-      .sort((a: any, b: any) => (a.name || "").localeCompare(b.name || ""));
+      .filter((d: any) => !q || [d.name, d.department_name, d.college?.name, EXAM_CATEGORY_NAMES[d.exam_category_id]].filter(Boolean).join(" ").toLowerCase().includes(q))
+      .sort((a: any, b: any) => (a.name || a.department_name || "").localeCompare(b.name || b.department_name || ""));
   }, [blueprintDepts, query, catFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / DEPTS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * DEPTS_PER_PAGE, safePage * DEPTS_PER_PAGE);
 
-  // Preserved historical fallback: unknown ids render as "Other".
+  if (error && departments.length === 0) return (
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center"><p className="font-semibold text-red-800">Departments could not be loaded</p><p className="mt-1 text-sm text-red-600">Refresh the page and try again.</p></div>
+  );
 
-  // Error before loading: a failed first fetch leaves isLoading true (the
-  // store keeps no cache on failure), so the failure message must win or the
-  // skeleton would spin forever. With cached data a failed refresh keeps
-  // serving it — only an empty list escalates to the error box.
-  if (error && departments.length === 0) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
-        <p className="text-sm text-red-700">Failed to load departments.</p>
-      </div>
-    );
-  }
+  if (isLoading) return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="mb-5 h-11 max-w-xl animate-pulse rounded-xl bg-slate-100" />
+      <div className="mb-6 flex gap-2">{[1,2,3,4].map((n) => <div key={n} className="h-9 w-24 animate-pulse rounded-full bg-slate-100" />)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({length:9}, (_,i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+    </div>
+  );
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="flex gap-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-8 w-20 bg-gray-100 rounded-lg animate-pulse" />
-          ))}
-        </div>
-        <div className="h-10 bg-gray-100 rounded-xl animate-pulse" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="bg-white border border-gray-200 rounded-xl p-4 animate-pulse">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-gray-100 shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-3/4 bg-gray-100 rounded" />
-                  <div className="h-3 w-1/2 bg-gray-100 rounded" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (departments.length === 0) {
-    return (
-      <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
-        <Building2 className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-        <p className="text-gray-600 font-medium">No departments available.</p>
-      </div>
-    );
-  }
+  if (departments.length === 0) return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center"><Building2 className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-3 font-semibold text-slate-700">No departments available.</p></div>
+  );
 
   return (
-    <div className="space-y-4">
-      {/* Category tabs */}
-      {availableCats.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => { setCatFilter("all"); setPage(1); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
-              catFilter === "all"
-                ? "bg-[#594fb6] text-white border-[#594fb6]"
-                : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
-            }`}
-          >
-            All
-            <span className="ml-1 text-[10px] opacity-70">{departments.length}</span>
-          </button>
-          {availableCats.map((id) => {
-            const tabName = categoryName(id);
-            return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => { setCatFilter(catFilter === id ? "all" : id); setPage(1); }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
-                catFilter === id
-                  ? "bg-[#594fb6] text-white border-[#594fb6]"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6]/40"
-              }`}
-            >
-              {tabName}
-              <span className="ml-1 text-[10px] opacity-70">{categoryCounts.get(id) || 0}</span>
-            </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-          placeholder="Search departments..."
-          className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#594fb6] focus:border-transparent"
-        />
-      </div>
-
-      {/* Grid */}
-      {paginated.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
-          <Search className="w-8 h-8 text-gray-300 mx-auto mb-3" />
-          <p className="text-sm text-gray-600">No departments match your filters.</p>
-          <button onClick={() => { setQuery(""); setCatFilter("all"); }} className="mt-2 text-xs text-[#594fb6] font-semibold hover:underline">
-            Clear filters
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {paginated.map((dept: any) => {
-            const isSelected = selectedId != null && String(dept.id) === String(selectedId);
-            return (
-              <button
-                key={dept.id}
-                onClick={() => onSelect({ id: dept.id, name: dept.name || dept.department_name, college: dept.college?.name || null })}
-                className={`group bg-white border rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 ${
-                  isSelected
-                    ? "border-[#594fb6] shadow-md ring-1 ring-[#594fb6]/20"
-                    : "border-gray-200 hover:border-[#594fb6]/40 hover:shadow-lg"
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 ${
-                    isSelected ? "bg-[#594fb6] text-white" : "bg-gradient-to-br from-[#594fb6]/10 to-[#7b6fd8]/20 text-[#594fb6]"
-                  }`}>
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#594fb6] transition-colors line-clamp-2">
-                      {formatDepartmentName(dept.name || dept.department_name)}
-                    </h3>
-                    {dept.college?.name && (
-                      <p className="text-[10px] font-semibold text-gray-400 mt-0.5 truncate">
-                        {dept.college.name}
-                      </p>
-                    )}
-                  </div>
-                  <ChevronRight className={`w-4 h-4 shrink-0 transition-colors ${isSelected ? "text-[#594fb6]" : "text-gray-300 group-hover:text-[#594fb6]"}`} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <p className="text-xs text-gray-500">
-            Page {safePage} of {totalPages} &middot; {filtered.length} departments
-          </p>
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={safePage === 1}
-              className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-xs"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 2)
-              .reduce<(number | "ellipsis")[]>((acc, p, i, arr) => {
-                if (i > 0 && p - (arr[i - 1] as number) > 1) acc.push("ellipsis");
-                acc.push(p);
-                return acc;
-              }, [])
-              .map((p, i) =>
-                p === "ellipsis" ? (
-                  <span key={`e${i}`} className="text-xs text-gray-400 px-1">...</span>
-                ) : (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p as number)}
-                    className={`w-8 h-8 rounded-lg font-bold text-xs transition-all ${
-                      p === safePage
-                        ? "bg-[#594fb6] text-white shadow"
-                        : "border border-gray-200 text-gray-600 hover:bg-gray-100"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ),
-              )}
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={safePage === totalPages}
-              className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-[#594fb6] hover:text-white hover:border-[#594fb6] disabled:opacity-40 disabled:cursor-not-allowed transition-all text-xs"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+    <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_45px_-30px_rgba(15,23,42,0.35)]">
+      <div className="border-b border-slate-100 p-5 sm:p-7">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div><div className="flex items-center gap-2 text-sm font-bold text-slate-900"><SlidersHorizontal className="h-4 w-4 text-indigo-600" /> Browse departments</div><p className="mt-1 text-xs text-slate-500">Filter by exam type or search by programme name.</p></div>
+          <div className="relative w-full lg:max-w-md">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input type="search" value={query} onChange={(e) => {setQuery(e.target.value);setPage(1);}} placeholder="Search departments..." aria-label="Search departments" className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-10 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100" />
+            {query && <button type="button" onClick={() => {setQuery("");setPage(1);}} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"><X className="h-4 w-4" /></button>}
           </div>
         </div>
-      )}
+        {availableCats.length > 0 && <div className="mt-6 flex flex-wrap gap-2">
+          <button type="button" onClick={() => {setCatFilter("all");setPage(1);}} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${catFilter === "all" ? "border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-600/20" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"}`}>All <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${catFilter === "all" ? "bg-white/20" : "bg-slate-100"}`}>{blueprintDepts.length}</span></button>
+          {availableCats.map((id) => <button key={id} type="button" onClick={() => {setCatFilter(catFilter === id ? "all" : id);setPage(1);}} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${catFilter === id ? "border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-600/20" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"}`}>{categoryName(id)} <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${catFilter === id ? "bg-white/20" : "bg-slate-100"}`}>{categoryCounts.get(id) || 0}</span></button>)}
+        </div>}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50/80 px-5 py-3 text-xs sm:px-7"><p className="font-medium text-slate-500">Showing <strong className="text-slate-800">{filtered.length === 0 ? 0 : (safePage - 1) * DEPTS_PER_PAGE + 1}–{Math.min(safePage * DEPTS_PER_PAGE, filtered.length)}</strong> of <strong className="text-slate-800">{filtered.length}</strong> departments</p>{(query || catFilter !== "all") && <button type="button" onClick={() => {setQuery("");setCatFilter("all");setPage(1);}} className="font-bold text-indigo-700 hover:text-indigo-900">Clear all filters</button>}</div>
+
+      <div className="p-5 sm:p-7">
+        {paginated.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-200 px-5 py-14 text-center"><Search className="mx-auto h-8 w-8 text-slate-300" /><h3 className="mt-3 font-bold text-slate-800">No matching departments</h3><p className="mt-1 text-sm text-slate-500">Try another search term or remove a filter.</p><button type="button" onClick={() => {setQuery("");setCatFilter("all");setPage(1);}} className="mt-4 rounded-xl bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100">Reset filters</button></div> : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {paginated.map((dept: any) => {
+              const isSelected = selectedId != null && String(dept.id) === String(selectedId);
+              const name = formatDepartmentName(dept.name || dept.department_name);
+              return <button key={dept.id} type="button" aria-pressed={isSelected} onClick={() => onSelect({id:dept.id,name:dept.name || dept.department_name,college:dept.college?.name || null})} className={`group relative flex min-h-32 items-start gap-4 rounded-2xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-100 sm:p-5 ${isSelected ? "border-indigo-500 bg-indigo-50/70 shadow-md ring-1 ring-indigo-200" : "border-slate-200 bg-white hover:border-indigo-300"}`}>
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${isSelected ? "bg-indigo-600 text-white" : "bg-slate-100 text-indigo-700 group-hover:bg-indigo-100"}`}><BookOpen className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block pr-2 text-sm font-extrabold leading-5 text-slate-900 transition group-hover:text-indigo-700">{name}</span>{dept.college?.name && <span className="mt-2 block text-xs leading-5 text-slate-500">{dept.college.name}</span>}<span className={`mt-3 inline-flex items-center gap-1 text-xs font-bold ${isSelected ? "text-indigo-700" : "text-slate-400 group-hover:text-indigo-600"}`}>{isSelected ? "Selected" : "View blueprint"} <ChevronRight className="h-3.5 w-3.5" /></span></span>
+                {isSelected && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-indigo-600" />}
+              </button>;
+            })}
+          </div>
+        )}
+        {totalPages > 1 && <div className="mt-7 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-slate-500">Page <strong className="text-slate-800">{safePage}</strong> of <strong className="text-slate-800">{totalPages}</strong></p><div className="flex items-center gap-2"><button type="button" onClick={() => setPage((p) => Math.max(1,p-1))} disabled={safePage === 1} aria-label="Previous page" className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /> Previous</button><button type="button" onClick={() => setPage((p) => Math.min(totalPages,p+1))} disabled={safePage === totalPages} aria-label="Next page" className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-40">Next <ChevronRight className="h-4 w-4" /></button></div></div>}
+      </div>
     </div>
   );
 }
