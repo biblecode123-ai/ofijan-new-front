@@ -25,6 +25,21 @@ import BackToTop from "@shared/components/BackToTop";
 import { ShellAwareNavbar, ShellAwareFooter } from "@shared/components/ShellAwareChrome";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useDepartmentExams, type InitialDepartmentExam } from "@shared/hooks/useDepartmentExams";
+
+interface DepartmentNoteCard {
+  id: string | number;
+  title?: string | null;
+  course?: { name?: string | null } | null;
+  description?: string | null;
+  material_type?: string | null;
+  audience?: string | null;
+}
+
+function isDepartmentNoteCard(value: unknown): value is DepartmentNoteCard {
+  if (!value || typeof value !== "object") return false;
+  const note = value as Record<string, unknown>;
+  return typeof note.id === "string" || typeof note.id === "number";
+}
 import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
 
 /* ─── Error Boundary ──────────────────────────────────────────────────── */
@@ -345,10 +360,8 @@ function DepartmentExamsPageContent({
     };
   }, [yearMenuOpen]);
 
-  // Close the dropdown when the department changes.
-  useEffect(() => {
-    setYearMenuOpen(false);
-  }, [id]);
+  // This component is keyed by department id, so its local dropdown state
+  // resets naturally when navigating to another department.
 
   // All exam logic lives in the hook — fetching, gating, filtering, year groups.
   const {
@@ -370,7 +383,8 @@ function DepartmentExamsPageContent({
   );
 
   // Notes with race-condition-safe department switching.
-  const { notes, notesLoading } = useDepartmentNotes(id, sectionTab);
+  const { notes: rawNotes, notesLoading } = useDepartmentNotes(id, sectionTab);
+  const notes = rawNotes.filter(isDepartmentNoteCard);
 
   // Unified year options — one source for desktop pills and the mobile dropdown.
   const yearOptions = useMemo(() => {
@@ -809,7 +823,7 @@ function DepartmentExamsPageContent({
                     }
                   `}</style>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {notes.map((note: any, i: number) => (
+                    {notes.map((note, i) => (
                       <div
                         key={note.id}
                         className="dept-card-stagger"
