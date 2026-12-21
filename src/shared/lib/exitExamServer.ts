@@ -105,7 +105,13 @@ export const getDepartmentExamsServer = cache(async (id: string): Promise<Server
  * the first 100 records on the server so search crawlers receive real links
  * in the initial HTML instead of an empty client-only list.
  */
-export const getPublicCategoryExamsServer = cache(async (categoryId: number): Promise<Record<string, unknown>[]> => {
+export interface PublicCategoryExams {
+  exams: Record<string, unknown>[];
+  total: number;
+  lastPage: number;
+}
+
+export const getPublicCategoryExamsServer = cache(async (categoryId: number): Promise<PublicCategoryExams> => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -115,16 +121,20 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
       headers: { Accept: "application/json" },
       next: { revalidate: 300 },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { exams: [], total: 0, lastPage: 1 };
     const json = (await res.json()) as Record<string, unknown>;
     const raw = Array.isArray(json?.data) ? json.data : Array.isArray(json?.exams) ? json.exams : [];
-    return (raw as Record<string, unknown>[]).filter((exam) => {
+    const exams = (raw as Record<string, unknown>[]).filter((exam) => {
       const audience = String(exam.audience ?? "public").toLowerCase();
       return exam.is_active !== false && exam.is_premium !== true &&
         (audience === "" || audience === "public");
     });
+    const meta = (json.meta ?? {}) as Record<string, unknown>;
+    const total = Number(meta.total ?? json.total ?? exams.length) || exams.length;
+    const lastPage = Math.max(1, Number(meta.last_page ?? json.last_page ?? Math.ceil(total / 100)) || 1);
+    return { exams, total, lastPage };
   } catch {
-    return [];
+    return { exams: [], total: 0, lastPage: 1 };
   } finally {
     clearTimeout(timeout);
   }
