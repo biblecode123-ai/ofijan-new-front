@@ -25,12 +25,11 @@ const POPULAR_EXAMS_PATH =
     .trim() || "";
 
 /**
- * The Laravel homepage bundle (GET /v1/homepage) ships `most_attempted_exams`:
- * the top exams ranked by real completed-attempt counts. We only need that one
- * block for ranking — the rest of the bundle is ignored here so the existing
- * per-section fetches (posts, scholarships, full exam list) stay untouched.
+ * Lightweight Laravel endpoint returning only the top exams ranked by real
+ * completed-attempt counts. Avoid downloading the full homepage bundle just
+ * to extract this small ranking summary.
  */
-const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage";
+const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage/most-attempted";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
