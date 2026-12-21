@@ -140,6 +140,7 @@ export interface InitialDepartmentExam {
   year: string | null;
   questions: number | null;
   isPremium: boolean;
+  audience: string;
 }
 
 export interface InitialDepartmentExamData {
@@ -167,6 +168,7 @@ export function useDepartmentExams(
             academic_year: exam.year,
             questions_count: exam.questions,
             is_premium: exam.isPremium,
+            audience: exam.audience,
           })),
           { fallbackCategory: initialData.departmentName, yearFromTitle: true },
         )
