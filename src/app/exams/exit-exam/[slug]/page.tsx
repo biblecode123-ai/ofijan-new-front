@@ -6,7 +6,12 @@ import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
 import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestions";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
-import { getDepartmentExamsServer, getDepartmentSamplesServer, getExitExamIndex } from "@shared/lib/exitExamServer";
+import {
+  getDepartmentExamsServer,
+  getDepartmentPremiumSampleServer,
+  getDepartmentSamplesServer,
+  getExitExamIndex,
+} from "@shared/lib/exitExamServer";
 import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
 import { buildPageMetadata } from "@shared/lib/seo";
 
@@ -84,9 +89,13 @@ async function DepartmentPageContent({
   hasBlueprint: boolean;
 }) {
   const exams = await getDepartmentExamsServer(String(department.id));
-  // Answered questions from this department's free exams only; nothing
-  // premium or locked is shown. Empty when the department has no free exam.
-  const samples = await getDepartmentSamplesServer(exams);
+  // Answered questions from this department's free exams. A department with
+  // no free sample gets up to 10 questions from one premium exam instead
+  // (owner-approved, Dec 2026); the backend enforces which exam and how many.
+  const freeSamples = await getDepartmentSamplesServer(exams);
+  const premiumSample =
+    freeSamples.length === 0 ? await getDepartmentPremiumSampleServer(String(department.id), exams) : null;
+  const samples = premiumSample ? [premiumSample] : freeSamples;
   const related = index.filter((d) => d.field === department.field && d.id !== department.id);
 
   return (
