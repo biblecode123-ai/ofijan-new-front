@@ -33,11 +33,6 @@ interface ExamItem {
   academicYear: string | null;
 }
 
-interface YearGroup {
-  key: string;
-  label: string;
-}
-
 /* ─── Shared raw-exam mapper (used here AND by CategoryExamsPage) ─────── */
 
 /** Extract a 4-digit year from an exam title when metadata carries none. */
@@ -134,6 +129,11 @@ export function mapRawExams(
 
 /* ─── Hook ────────────────────────────────────────────────────────────── */
 
+interface DepartmentSummary {
+  id: string;
+  name: string;
+}
+
 export interface InitialDepartmentExam {
   id: string;
   title: string;
@@ -156,7 +156,7 @@ export function useDepartmentExams(
   searchQuery: string,
   initialData?: InitialDepartmentExamData,
 ) {
-  const [department, setDepartment] = useState<any>(() =>
+  const [department, setDepartment] = useState<DepartmentSummary | null>(() =>
     initialData ? { id, name: initialData.departmentName } : null,
   );
   const [exams, setExams] = useState<ExamItem[]>(() =>
@@ -188,7 +188,10 @@ export function useDepartmentExams(
         if (cancelled) return;
         const dept = res.department;
         if (dept) {
-          setDepartment(dept);
+          setDepartment({
+            id: String(dept.id ?? id),
+            name: String(dept.name ?? initialDepartmentName ?? "General"),
+          });
           const mapped = mapRawExams(
             Array.isArray(res.exams) ? res.exams : [],
             {
