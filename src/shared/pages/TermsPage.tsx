@@ -1,4 +1,4 @@
-import { FileText, ShieldCheck } from "lucide-react";
+import { FileText } from "lucide-react";
 import LegalDocumentLayout, { type LegalSection } from "@shared/components/legal/LegalDocumentLayout";
 
 const sections: LegalSection[] = [
