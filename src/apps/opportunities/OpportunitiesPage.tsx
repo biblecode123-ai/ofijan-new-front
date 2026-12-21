@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   Search, Filter, GraduationCap, Briefcase, Calendar, BookOpen, Award,
@@ -14,7 +14,7 @@ import { useAdTracking } from '@shared/hooks/useAdTracking';
 import { safeHttpsUrl, slidesOf } from '@shared/lib/ads/adDelivery';
 import { AdFillImage, AdLink, adLinkLabel, sponsoredText } from '@shared/components/ads/AdCreative';
 import { ViewableAd } from '@shared/components/ads/SponsoredCard';
-import { isPremiumUser, type PremiumLike } from '@shared/lib/adPolicy';
+import { isPremiumUser, readStoredUser, type PremiumLike } from '@shared/lib/adPolicy';
 import type { Ad } from '@shared/lib/apiTypes';
 
 /**
@@ -23,6 +23,8 @@ import type { Ad } from '@shared/lib/apiTypes';
  * popup cooldown on the backend.
  */
 const LISTING_PLACEMENTS = ['site_footer_banner', 'blog_sidebar', 'site_floating', 'site_sticky_footer'];
+
+const noopSubscribe = () => () => {};
 
 function mediaUrlOf(ad: Ad): string | null {
   return slidesOf(ad).find((s) => s.mediaType === 'image')?.url ?? ad.thumbnail_url ?? null;
@@ -60,7 +62,11 @@ export default function OpportunitiesPage() {
   const adFree = useAdFree();
   // Each item is tracked under the placement it was served for.
   const tracking = useAdTracking('');
-  const premium = isPremiumUser(user as PremiumLike | null);
+  // Read after hydration only, so server and first client render agree.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const premium =
+    mounted &&
+    (isPremiumUser(user as PremiumLike | null) || isPremiumUser(readStoredUser(window.localStorage)));
   const [ads, setAds] = useState<Ad[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
