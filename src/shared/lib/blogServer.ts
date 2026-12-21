@@ -2,7 +2,14 @@ import "server-only";
 
 import { cache } from "react";
 import { API_BASE_URL_WITH_VERSION } from "./config";
-import { extractPost, extractPostList, type BlogPostLike, type PostListPage } from "./blogContent";
+import {
+  blogListingState,
+  extractPost,
+  extractPostList,
+  type BlogListingState,
+  type BlogPostLike,
+  type PostListPage,
+} from "./blogContent";
 
 const FETCH_TIMEOUT_MS = 8_000;
 /** Posts change when the team publishes; ten minutes is fresh enough. */
@@ -36,6 +43,12 @@ export const getBlogPostsServer = cache(async (): Promise<PostListPage | null> =
   const res = await getJson("/posts?page=1");
   if (!res || res.json == null) return null;
   return extractPostList(res.json);
+});
+
+export const getBlogListingState = cache(async (): Promise<BlogListingState> => {
+  const res = await getJson("/posts?page=1");
+  const count = res?.json != null ? extractPostList(res.json).posts.length : 0;
+  return blogListingState(res, count);
 });
 
 export type BlogPostLookup =

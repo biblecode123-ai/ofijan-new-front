@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
+import { HTML_LIMITED_BOTS } from "./src/shared/lib/htmlLimitedBots";
 
 const bundleAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -12,6 +13,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["localhost", "127.0.0.1", "169.254.28.219"],
   // Hide the X-Powered-By: Next.js header (fingerprinting reduction).
   poweredByHeader: false,
+  // Crawlers, AI crawlers included, get the title, description and canonical
+  // in <head> on pages rendered per request (see htmlLimitedBots.ts).
+  htmlLimitedBots: HTML_LIMITED_BOTS,
   // Permanent redirects: the plural category routes duplicate the canonical
   // singular pages (same component, same content) — consolidate for SEO and
   // fix the stale top-level links from the home/landing pages while at it.
