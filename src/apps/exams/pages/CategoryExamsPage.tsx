@@ -70,6 +70,8 @@ interface CategoryExamsPageProps {
   initialExams?: Record<string, unknown>[];
   initialTotal?: number;
   initialLastPage?: number;
+  /** Server-rendered title sponsor block, shown above the exam list. */
+  sponsor?: React.ReactNode;
 }
 
 /* ─── Helpers ─────────────────────────────────────────────────────────── */
@@ -237,6 +239,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
   initialExams,
   initialTotal,
   initialLastPage,
+  sponsor,
 }) => {
   const params = useParams<any>();
   const slug = slugProp || params?.slug || params?.category;
@@ -752,6 +755,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
 
         {/* ── Content Area ─────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {sponsor}
           {isInitialLoading ? (
             <CategoryContentSkeleton />
           ) : (

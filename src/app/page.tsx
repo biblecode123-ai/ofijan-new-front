@@ -1,5 +1,6 @@
 import HomePage from "@apps/home/pages/HomePage";
 import HeroBanner from "@apps/home/components/HeroBanner";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
 
@@ -18,6 +19,9 @@ export default function Home() {
   return (
     <main>
       <HeroBanner />
+      {/* Exclusive title sponsor: renders nothing unless one is published
+          and turned on for this page in the CMS. */}
+      <TitleSponsor page="home" className="bg-mist pt-6" />
       {/* Rendered in order, not streamed: crawlers that don't run JavaScript
           (most AI crawlers) read the sections where they are instead of a
           loading placeholder with the content after the footer. The page is

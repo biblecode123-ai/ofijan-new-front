@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BrainCircuit, ChevronRight, GraduationCap } from "lucide-react";
 import ExitExamHub from "@apps/exams/components/ExitExamHub";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import JsonLd from "@/components/SEO/JsonLd";
 import { getCategorySeo, categoryPath } from "@shared/lib/categorySeo";
 import { getExitExamIndex } from "@shared/lib/exitExamServer";
@@ -123,6 +124,8 @@ export default async function Exams() {
           </ul>
         </div>
       </section>
+
+      <TitleSponsor page="exams" className="pt-6" />
 
       <ExitExamHub initialDepartments={departments} />
     </>

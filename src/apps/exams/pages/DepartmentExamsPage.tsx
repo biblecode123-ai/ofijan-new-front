@@ -318,11 +318,13 @@ function DepartmentExamsPageContent({
   heading,
   departmentName,
   initialExams,
+  sponsor,
 }: {
   id: string;
   heading?: string;
   departmentName?: string;
   initialExams?: InitialDepartmentExam[];
+  sponsor?: ReactNode;
 }) {
   const { user } = useAuth();
   const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
@@ -507,6 +509,7 @@ function DepartmentExamsPageContent({
 
         {/* ── Content Area ─────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {sponsor}
           {/* ── Sticky Filter Bar ─────────────────────────────────────
               Sticks below the fixed navbar (top-16 = 64px). Desktop shows
               inline year pills; mobile collapses them into a dropdown. */}
@@ -901,6 +904,7 @@ export default function DepartmentExamsPage({
   heading,
   departmentName,
   initialExams,
+  sponsor,
 }: {
   id: string;
   heading?: string;
@@ -908,6 +912,8 @@ export default function DepartmentExamsPage({
   departmentName?: string;
   /** Published exams already fetched for the server-rendered department page. */
   initialExams?: InitialDepartmentExam[];
+  /** Server-rendered title sponsor block, shown above the exam filters. */
+  sponsor?: ReactNode;
 }) {
   return (
     <ErrorBoundary>
@@ -921,6 +927,7 @@ export default function DepartmentExamsPage({
         heading={heading}
         departmentName={departmentName}
         initialExams={initialExams}
+        sponsor={sponsor}
       />
     </ErrorBoundary>
   );

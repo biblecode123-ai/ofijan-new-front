@@ -6,6 +6,7 @@ import { ExitExamAtAGlance, PassMarkGrid } from "@apps/exams/components/ExitExam
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
 import JsonLd from "@/components/SEO/JsonLd";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 import { getExitExamIndex } from "@shared/lib/exitExamServer";
@@ -139,6 +140,8 @@ export default async function ExamsExitExamPage() {
           </div>
         </div>
       </section>
+
+      <TitleSponsor page="exit_exam" className="pt-6" />
 
       <ExitExamAtAGlance counts={{ departments: departments.length, exams: totalExams }} />
 

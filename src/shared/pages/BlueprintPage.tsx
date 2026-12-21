@@ -48,9 +48,11 @@ interface BlueprintPageProps {
   departments: DirectoryDepartment[] | null;
   /** Server-rendered explanatory content, shown under the directory. */
   children?: ReactNode;
+  /** Server-rendered title sponsor block, shown under the search. */
+  sponsor?: ReactNode;
 }
 
-export default function BlueprintPage({ departments: initial, children }: BlueprintPageProps) {
+export default function BlueprintPage({ departments: initial, children, sponsor }: BlueprintPageProps) {
   const departments = useMemo(() => (initial ?? []).filter((d) => d && d.name), [initial]);
   const error = initial === null ? "The department list could not be loaded just now." : null;
   const [query, setQuery] = useState("");
@@ -161,6 +163,8 @@ export default function BlueprintPage({ departments: initial, children }: Bluepr
           </div>
         </div>
       </section>
+
+      {sponsor}
 
       {/* ============================ STEPS ============================ */}
       <section aria-labelledby="blueprint-steps" className="mx-auto mt-6 max-w-6xl px-4 sm:px-6 lg:px-8">

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { getPublicCategoryExamsServer } from "@shared/lib/exitExamServer";
@@ -41,6 +42,7 @@ export default async function ExamsGatPage() {
             initialExams={initial.exams}
             initialTotal={initial.total}
             initialLastPage={initial.lastPage}
+            sponsor={<TitleSponsor page="gat" className="mb-6" innerClassName="" />}
           />
         </Suspense>
       </div>

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
 import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestions";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
@@ -105,6 +106,7 @@ async function DepartmentPageContent({
         heading={`${department.name} Exit Exam`}
         departmentName={department.name}
         initialExams={exams.length > 0 ? exams : undefined}
+        sponsor={<TitleSponsor page="exit_exam_department" className="mb-6" innerClassName="" />}
       />
       <DepartmentSampleQuestions departmentName={department.name} departmentPath={department.path} groups={samples} />
       <SponsorSlot placement="exit_exam_banner" category="exit-exam" departmentId={department.id} className="py-6" />
