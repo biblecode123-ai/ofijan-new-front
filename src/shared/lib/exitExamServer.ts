@@ -129,9 +129,14 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
       return exam.is_active !== false && exam.is_premium !== true &&
         (audience === "" || audience === "public");
     });
-    const meta = (json.meta ?? {}) as Record<string, unknown>;
-    const total = Number(meta.total ?? json.total ?? exams.length) || exams.length;
-    const lastPage = Math.max(1, Number(meta.last_page ?? json.last_page ?? Math.ceil(total / 100)) || 1);
+    // PublicExamController returns pagination at the top level (not Laravel's
+    // default meta object), so read that contract first and keep safe fallbacks.
+    const pagination = (json.pagination ?? json.meta ?? {}) as Record<string, unknown>;
+    const total = Number(pagination.total ?? json.total ?? exams.length) || exams.length;
+    const lastPage = Math.max(
+      1,
+      Number(pagination.last_page ?? json.last_page ?? Math.ceil(total / 100)) || 1,
+    );
     return { exams, total, lastPage };
   } catch {
     return { exams: [], total: 0, lastPage: 1 };
