@@ -33,7 +33,6 @@ export const PREMIUM_PRIMARY_LINKS: NavLink[] = [
 /** Personal study tools shown as independent top-level links for Premium students. */
 export const PREMIUM_STUDY_LINKS: NavLink[] = [
   { label: 'Study Plan', path: '/student/study-plan', icon: 'studyPlan' },
-  { label: 'Notes', path: '/short-notes', icon: 'notes' },
   { label: 'Blueprint', path: '/student/blueprint', icon: 'blueprint' },
   { label: 'My Performance', path: '/student/performance', icon: 'performance' },
 ];
