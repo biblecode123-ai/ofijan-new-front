@@ -30,6 +30,7 @@ const POPULAR_EXAMS_PATH =
  * to extract this small ranking summary.
  */
 const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage/most-attempted";
+const HOMEPAGE_DEPARTMENTS_PATH = "/v1/homepage/departments";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
@@ -179,6 +180,17 @@ async function fetchHomepageBundle(): Promise<IndexData | null> {
   });
 }
 
+/** Fetch compact homepage departments, falling back to the legacy full directory during rollout. */
+async function fetchHomepageDepartments(): Promise<JsonRecord | null> {
+  const compact = await serverFetch<JsonRecord>(
+    HOMEPAGE_DEPARTMENTS_PATH,
+    PUBLIC_INDEX_REVALIDATE_SECONDS,
+  );
+  if (compact) return compact;
+
+  return serverFetch<JsonRecord>("/dept-list", PUBLIC_INDEX_REVALIDATE_SECONDS);
+}
+
 /** Cached server-side index payload — avoids broken /popular endpoint and long 404 waits. */
 export const getIndexDataServer = cache(async (): Promise<IndexData> => {
   try {
@@ -213,7 +225,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
         serverFetch<{ data?: unknown[] }>("/posts?featured=true&per_page=6", PUBLIC_INDEX_REVALIDATE_SECONDS),
         serverFetch<{ data?: unknown[] }>("/scholarships?status=active&per_page=6", PUBLIC_INDEX_REVALIDATE_SECONDS),
         Promise.resolve(reviewsRes),
-        serverFetch<JsonRecord>("/dept-list", PUBLIC_INDEX_REVALIDATE_SECONDS),
+        fetchHomepageDepartments(),
       ]);
 
     const examsRaw =
