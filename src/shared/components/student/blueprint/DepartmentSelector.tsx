@@ -40,8 +40,11 @@ export default function DepartmentSelector({ selectedId, onSelect }: DepartmentS
     blueprintDepts.forEach((d: any) => {
       if (d.exam_category_id != null) set.add(d.exam_category_id);
     });
-    return Array.from(set).sort((a, b) => (EXAM_CATEGORY_NAMES[a] || "").localeCompare(EXAM_CATEGORY_NAMES[b] || ""));
-  }, [blueprintDepts]);
+    return Array.from(set)
+      // COC is not an Exit Exam blueprint category, so keep it out of this page's filters.
+      .filter((id) => categoryName(id).trim().toLowerCase() !== "coc")
+      .sort((a, b) => categoryName(a).localeCompare(categoryName(b)));
+  }, [blueprintDepts, categoryName]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<number, number>();
