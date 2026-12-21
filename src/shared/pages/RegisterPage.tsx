@@ -1,11 +1,12 @@
 "use client";
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import TelegramLoginButton from '../components/auth/TelegramLoginButton';
 import type { TelegramAuthPayload } from '../hooks/useTelegramLogin';
-import { Mail, Lock, User, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, BookOpen, Award, Target, Sparkles, RefreshCw } from 'lucide-react';
+import { Mail, Lock, User, Check, CheckCircle, Eye, EyeOff, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
+import AuthShell from '../components/auth/AuthShell';
+import AuthField, { AuthDivider, AuthSubmit, PasswordToggle } from '../components/auth/AuthField';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { markProfileSetupPending } from '../lib/profileNudge';
@@ -13,6 +14,7 @@ import { authAPI } from '../lib/apiClient';
 import {
   RETURN_PARAM,
   REGISTER_PASSWORD_HINT,
+  REGISTER_PASSWORD_SPECIALS,
   registerPasswordProblems,
   safeReturnPath,
   withReturnParam,
@@ -162,320 +164,237 @@ export default function RegisterPage() {
     }
   };
 
+  const confirmMismatch = confirmPassword.length > 0 && confirmPassword !== password;
+
   return (
-    // Main container: quiet violet-tinted canvas, content does the talking
-    <div className="min-h-screen bg-mist text-ink flex items-start md:items-center justify-center overflow-hidden relative pt-0 md:pt-0 px-2 pb-0 md:px-4 md:pb-4 lg:px-8 lg:pb-8">
-
-      {/* Quiet violet-tinted background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-      </div>
-
-      {/* Exam-paper grid — the motif carried through the app */}
-      <div
-        className="absolute inset-0 opacity-[0.05] pointer-events-none"
-        style={{
-          backgroundImage:
-            "linear-gradient(var(--primary) 1px, transparent 1px), linear-gradient(90deg, var(--primary) 1px, transparent 1px)",
-          backgroundSize: "44px 44px",
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Content Grid: Responsive sizing - optimized for 14-inch screens */}
-      <div className="w-full max-w-6xl lg:max-w-7xl mx-auto z-10 grid grid-cols-1 md:grid-cols-[40%_60%] lg:grid-cols-[45%_55%] gap-6 md:gap-8 lg:gap-16 items-center">
-        
-        {/* --- LEFT PANEL: Branding with enhanced design - visible on 14-inch screens --- */}
-        <div className="hidden md:flex flex-col items-center md:items-start text-center md:text-left gap-6 p-6 md:p-8">
-          <Link href="/" className="inline-flex items-center gap-3 md:gap-4 group">
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center bg-white border border-line">
-              <Image src="/images/olml.png" alt="Ofijan Logo" width={56} height={56} priority className="object-contain" />
-            </div>
-            <div>
-              <span className="font-display text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-ink">Ofijan</span>
-              <p className="text-xs md:text-sm text-ink-soft mt-1">Exam preparation for Ethiopia</p>
-            </div>
+    <AuthShell
+      eyebrow="Free to start · Exit Exam and NGAT (GAT)"
+      asideTitle="Start preparing for the exam that decides your next step."
+      asideBody="Create a free account to practise the Exit Exam and NGAT (GAT) with timed practice, answer explanations and progress tracking."
+      points={[
+        'Free to start, upgrade only if you need more',
+        'Progress tracked across every category',
+        'Short notes and study plans for your department',
+      ]}
+      title={justRegistered ? 'Check your email' : 'Create your account'}
+      subtitle={justRegistered ? 'One more step to secure your account.' : 'It takes less than a minute.'}
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link href={withReturnParam('/login', returnPath)} className="font-semibold text-primary hover:text-primary-dark">
+            Sign in
           </Link>
-          
-          <div className="space-y-4 max-w-lg">
-            <h2 className="font-display text-2xl md:text-3xl lg:text-3xl font-bold leading-tight text-ink">
-              Start preparing for the exam that decides your next step
-            </h2>
-            <p className="text-base md:text-lg text-ink-soft leading-relaxed">
-              Create a free account to practise the exit exam and NGAT (GAT), with timed practice, answer explanations and progress tracking.
+        </>
+      }
+    >
+      {justRegistered ? (
+        <div className="space-y-5 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+            <Mail className="h-7 w-7 text-primary" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="font-display text-xl font-bold text-ink">Account created!</h2>
+            <p className="mt-2 text-sm text-ink-soft">
+              We&apos;ve sent a verification link to
+              <span className="block break-all font-semibold text-ink">{email}</span>
             </p>
-            <ul className="space-y-2.5 pt-2 text-sm text-ink-soft">
-              <li className="flex items-center gap-2.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
-                Free to start — upgrade only if you need more
-              </li>
-              <li className="flex items-center gap-2.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
-                Progress tracked across every category
-              </li>
-              <li className="flex items-center gap-2.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />
-                Short notes and study plans for your department
-              </li>
-            </ul>
+            <p className="mt-2 text-sm text-ink-soft">Please check your inbox and verify your email address.</p>
+          </div>
+
+          {resendNote && (
+            <p
+              role={resendNote.kind === 'ok' ? 'status' : 'alert'}
+              className={`text-sm ${resendNote.kind === 'ok' ? 'text-emerald-700' : 'text-destructive'}`}
+            >
+              {resendNote.text}
+            </p>
+          )}
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => router.replace(afterRegisterPath)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[0.95rem] font-semibold text-white transition-colors hover:bg-primary-dark"
+            >
+              Complete your profile
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resendIn > 0}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 text-[0.95rem] font-semibold text-ink transition-colors hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${resendIn > 0 ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {resendIn > 0 ? `Resend available in ${resendIn}s` : 'Resend verification email'}
+            </button>
           </div>
         </div>
-
-        {/* --- RIGHT PANEL: The Register Card with enhanced design - optimized for 14-inch screens --- */}
-        <div className="bg-white md:rounded-2xl lg:rounded-2xl pl-4 pr-4 md:pl-6 md:pr-8 lg:pl-10 lg:pr-10 pt-2 md:pt-4 lg:pt-6 pb-3 border border-line w-full max-w-md md:max-w-lg lg:max-w-none mx-auto">
-
-          <div className="text-center mb-3 md:mb-4">
-            {/* Mobile: Show logo and welcome text */}
-            <div className="md:hidden flex flex-col items-center gap-3 mb-4">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-white border border-line">
-                <Image src="/images/olml.png" alt="Ofijan Logo" width={40} height={40} priority className="object-contain" />
-              </div>
-              <div className="text-center">
-                <h1 className="font-display text-xl lg:text-2xl font-bold text-ink mb-1">Create your account</h1>
-                <p className="text-xs text-ink-soft">Start with free practice exams today</p>
-              </div>
-            </div>
-
-            {/* Desktop/Tablet: Show create account heading */}
-            <h1 className="hidden md:block font-display text-lg md:text-xl lg:text-2xl font-bold text-ink mb-1">Create your account</h1>
-            <p className="hidden md:block text-xs text-ink-soft">Enter your details to get started</p>
-          </div>
-
-          {justRegistered ? (
-            <div className="text-center py-4 space-y-4">
-              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                <Mail className="w-7 h-7 text-primary" />
-              </div>
-              <div>
-                <h2 className="font-display text-xl font-bold text-ink">Account created!</h2>
-                <p className="text-sm text-ink-soft mt-2">
-                  We&apos;ve sent a verification link to
-                  <span className="block font-semibold text-ink">{email}</span>
-                </p>
-                <p className="text-xs text-ink-soft mt-2">Please check your inbox and verify your email address.</p>
-              </div>
-
-              {resendNote && (
-                <p
-                  role={resendNote.kind === 'ok' ? 'status' : 'alert'}
-                  className={`text-xs ${resendNote.kind === 'ok' ? 'text-emerald-600' : 'text-destructive'}`}
-                >
-                  {resendNote.text}
-                </p>
-              )}
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={handleResendVerification}
-                  disabled={resendIn > 0}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white border border-line hover:border-primary/40 text-ink rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                >
-                  <RefreshCw className={`w-4 h-4 ${resendIn > 0 ? 'animate-spin' : ''}`} />
-                  {resendIn > 0 ? `Resend available in ${resendIn}s` : 'Resend verification email'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.replace(afterRegisterPath)}
-                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm transition-all"
-                >
-                  Complete Your Profile
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5">
           {error && (
-            <div role="alert" className="rounded-xl bg-destructive/5 border border-destructive/20 p-2 md:p-3 text-xs text-destructive flex items-center gap-2">
-              <AlertCircle className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" aria-hidden="true" />
+            <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="font-medium">{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-2">
+          <AuthField
+            id="name"
+            name="name"
+            label="Full name"
+            icon={User}
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Abebe Kebede"
+            required
+          />
 
-            <div className="space-y-1.5">
-              <label htmlFor="name" className="text-xs font-semibold text-ink">
-                Full name
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
-                  placeholder="Abebe Kebede"
-                  required
-                />
-              </div>
-            </div>
+          <AuthField
+            id="email"
+            name="email"
+            label="Email address"
+            icon={Mail}
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@example.com"
+            required
+          />
 
-            <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-semibold text-ink">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2.5 bg-mist border border-line rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary text-ink placeholder-ink-soft transition-all text-sm"
-                  placeholder="name@example.com"
-                  required
-                />
-              </div>
-            </div>
+          <AuthField
+            id="password"
+            name="new-password"
+            label="Password"
+            icon={Lock}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Create a password"
+            required
+            minLength={8}
+            invalid={passwordInvalid && passwordProblems.some((p) => p.startsWith('only'))}
+            hintId="password-hint"
+            hint={<PasswordChecklist password={password} problems={passwordProblems} />}
+            trailing={
+              <PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)}>
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </PasswordToggle>
+            }
+          />
 
-            <div className="space-y-1.5">
-              <label htmlFor="password" className="text-xs font-semibold text-ink">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
-                <input
-                  id="password"
-                  name="new-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-describedby="password-hint"
-                  aria-invalid={passwordInvalid || undefined}
-                  className={`w-full pl-10 pr-10 py-2.5 bg-mist border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-ink placeholder-ink-soft transition-all text-sm ${
-                    passwordInvalid ? 'border-destructive/40 focus:border-destructive' : 'border-line focus:border-primary'
-                  }`}
-                  placeholder="Enter your password"
-                  required
-                  minLength={8}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-ink-soft hover:text-ink transition-colors"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-              <p id="password-hint" className={`text-[11px] ${passwordInvalid ? 'text-destructive' : 'text-ink-soft'}`}>
-                {passwordInvalid ? `Still needed: ${passwordProblems.join(', ')}.` : REGISTER_PASSWORD_HINT}
-              </p>
-            </div>
+          <AuthField
+            id="confirmPassword"
+            name="confirm-password"
+            label="Confirm password"
+            icon={Lock}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Type it again"
+            required
+            invalid={confirmMismatch}
+            hintId="confirm-password-error"
+            hint={confirmMismatch ? 'Passwords do not match.' : undefined}
+            trailing={
+              confirmPassword ? (
+                <span className="flex h-9 w-9 items-center justify-center" aria-hidden="true">
+                  {confirmMismatch ? (
+                    <AlertCircle className="h-[18px] w-[18px] text-destructive" />
+                  ) : (
+                    <CheckCircle className="h-[18px] w-[18px] text-emerald-600" />
+                  )}
+                </span>
+              ) : undefined
+            }
+          />
 
-            <div className="space-y-1.5">
-              <label htmlFor="confirmPassword" className="text-xs font-semibold text-ink">
-                Confirm password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
-                <input
-                  id="confirmPassword"
-                  name="confirm-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  aria-describedby={confirmPassword && confirmPassword !== password ? 'confirm-password-error' : undefined}
-                  aria-invalid={(confirmPassword && confirmPassword !== password) || undefined}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={`w-full pl-10 pr-10 py-2.5 bg-mist border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-ink placeholder-ink-soft transition-all text-sm ${
-                    confirmPassword && confirmPassword !== password
-                      ? 'border-destructive/40 focus:border-destructive'
-                      : 'border-line focus:border-primary'
-                  }`}
-                  placeholder="Re-enter your password"
-                  required
-                />
-                {confirmPassword && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2">
-                    {confirmPassword === password ? (
-                      <CheckCircle className="w-4 h-4 text-primary" />
-                    ) : (
-                      <AlertCircle className="w-4 h-4 text-destructive" />
-                    )}
-                  </span>
-                )}
-              </div>
-              {confirmPassword && confirmPassword !== password && (
-                <p id="confirm-password-error" className="text-[11px] text-destructive">Passwords do not match.</p>
-              )}
-            </div>
+          <label htmlFor="agreeTerms" className="flex cursor-pointer items-start gap-2.5 select-none">
+            <input
+              id="agreeTerms"
+              name="agree-terms"
+              type="checkbox"
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded-[5px] border-line accent-primary"
+              required
+            />
+            <span className="text-sm leading-snug text-ink-soft">
+              I agree to the{' '}
+              <Link href="/terms" className="font-semibold text-primary hover:text-primary-dark hover:underline">Terms</Link>{' '}
+              and{' '}
+              <Link href="/privacy" className="font-semibold text-primary hover:text-primary-dark hover:underline">Privacy Policy</Link>
+            </span>
+          </label>
 
-            <label htmlFor="agreeTerms" className="flex items-center gap-2 cursor-pointer">
-              <div className="relative flex items-center">
-                <input
-                  id="agreeTerms"
-                  name="agree-terms"
-                  type="checkbox"
-                  checked={agreedToTerms}
-                  onChange={(e) => setAgreedToTerms(e.target.checked)}
-                  className="peer sr-only"
-                  required
-                />
-                <div className="w-4 h-4 border-2 border-line rounded-md bg-white peer-checked:bg-primary peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 transition-all" aria-hidden="true" />
-                <CheckCircle className="absolute inset-0 w-4 h-4 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" strokeWidth={3} />
-              </div>
-              <span className="text-xs text-ink-soft">
-                I agree to the <Link href="/terms" className="text-primary font-semibold hover:text-primary-dark hover:underline">Terms</Link> and <Link href="/privacy" className="text-primary font-semibold hover:text-primary-dark hover:underline">Privacy Policy</Link>
-              </span>
-            </label>
+          <AuthSubmit
+            busy={isLoading}
+            disabled={isLoading || !name || !email || !password || !confirmPassword || !agreedToTerms}
+          >
+            <span>Create free account</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </AuthSubmit>
 
-            <button
-              type="submit"
-              disabled={isLoading || !name || !email || !password || !confirmPassword || !agreedToTerms}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {isLoading ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  <span>Create account</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
+          <AuthDivider />
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-line" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white text-ink-soft">Or continue with</span>
-              </div>
-            </div>
-
-            {telegramError && (
-              <p className="text-sm text-red-600 flex items-start gap-1.5" role="alert">
-                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                {telegramError}
-              </p>
-            )}
-            <TelegramLoginButton onAuth={handleTelegramRegister} className="mt-1" />
-          </form>
-            </>
-          )}
-
-          <div className="mt-3 pt-3 border-t border-line">
-            <p className="text-center text-xs text-ink-soft">
-              Already have an account?{' '}
-              <Link href={withReturnParam('/login', returnPath)} className="text-primary font-semibold hover:text-primary-dark transition-colors">
-                Sign in
-              </Link>
+          {telegramError && (
+            <p className="flex items-start gap-1.5 text-sm text-destructive" role="alert">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {telegramError}
             </p>
-          </div>
-        </div>
-      </div>
+          )}
+          <TelegramLoginButton onAuth={handleTelegramRegister} />
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+/**
+ * The backend's password rule as a live checklist. Built from
+ * registerPasswordProblems so it can never drift from the real check.
+ */
+const PASSWORD_RULES: { label: string; problemPrefix: string }[] = [
+  { label: '8+ characters', problemPrefix: 'at least 8' },
+  { label: 'Uppercase letter', problemPrefix: 'an uppercase' },
+  { label: 'Lowercase letter', problemPrefix: 'a lowercase' },
+  { label: 'Number', problemPrefix: 'a number' },
+  { label: `Symbol (${REGISTER_PASSWORD_SPECIALS.split('').join(' ')})`, problemPrefix: 'one of' },
+];
+
+function PasswordChecklist({ password, problems }: { password: string; problems: string[] }) {
+  if (!password) {
+    return <span>{REGISTER_PASSWORD_HINT}</span>;
+  }
+  const badChars = problems.find((p) => p.startsWith('only'));
+  return (
+    <div className="space-y-1.5">
+      <ul className="flex flex-wrap gap-1.5" aria-label="Password requirements">
+        {PASSWORD_RULES.map((rule) => {
+          const met = !problems.some((p) => p.startsWith(rule.problemPrefix));
+          return (
+            <li
+              key={rule.label}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                met ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-line bg-mist text-ink-soft'
+              }`}
+            >
+              {met ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /> : <span className="h-1 w-1 rounded-full bg-ink-soft/50" aria-hidden="true" />}
+              {rule.label}
+              <span className="sr-only">{met ? ' (done)' : ' (still needed)'}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {badChars && <p className="text-destructive">Use {badChars}.</p>}
     </div>
   );
 }

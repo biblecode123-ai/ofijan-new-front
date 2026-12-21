@@ -9,6 +9,7 @@ import { AccessGateProvider } from "./AccessGate";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 import ProfileSetupBanner from "./ProfileSetupBanner";
+import ProfileCompletionBanner from "./ProfileCompletionBanner";
 import PasswordNudgeBanner from "./auth/PasswordNudgeBanner";
 import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
@@ -87,10 +88,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       {showMarketingChrome && (
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
-      {showMarketingChrome && <ProfileSetupBanner />}
-      {isLoggedIn && <PasswordNudgeBanner />}
       {isLoggedIn && <RealExamPopup />}
       <div className={showMarketingChrome ? "pt-16" : ""}>
+        {/* Account banners sit inside the padded wrapper so the fixed navbar
+            never covers them. */}
+        {showMarketingChrome && <ProfileSetupBanner />}
+        {isLoggedIn && <PasswordNudgeBanner />}
+        {isLoggedIn && <ProfileCompletionBanner />}
         <div id="main-content" tabIndex={-1} className="grow focus:outline-none">
           {children}
         </div>

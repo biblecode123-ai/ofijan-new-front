@@ -140,6 +140,40 @@ export default function StudentProfile() {
     };
   }, [searchParams, isLoading, router]);
 
+  // Deep link: /student/profile?focus=contact (from the complete-your-profile
+  // reminder) opens edit mode and focuses the first empty contact field
+  // (phone number, then Telegram username).
+  useEffect(() => {
+    if (searchParams.get('focus') !== 'contact') return;
+    if (isLoading) return; // wait for form data so we know which field is empty
+
+    let cancelled = false;
+    (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      openEditor();
+
+      requestAnimationFrame(() => {
+        const targetId = !formData.phone.trim()
+          ? 'profile-phone'
+          : !formData.telegramId.trim()
+            ? 'profile-telegramId'
+            : 'profile-name';
+        const el = document.getElementById(targetId) as HTMLInputElement | null;
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.focus({ preventScroll: true });
+      });
+    })();
+
+    router.replace('/student/profile', { scroll: false });
+
+    return () => {
+      cancelled = true;
+    };
+    // formData is read once when the deep link fires.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, isLoading, router]);
+
   const isPremiumUser = user?.is_premium === true;
 
   // Fetch the current user's leaderboard rank + score (GET /leaderboard/user/{id}).

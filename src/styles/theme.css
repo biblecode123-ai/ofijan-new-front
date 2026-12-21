@@ -156,10 +156,17 @@
     font-family: var(--font-sans), var(--font-ethiopic), sans-serif;
   }
 
-  /** Display face for page and section headings; body stays in the sans. */
+  /** Display face (Lexend) for page and section headings; body stays in the
+      sans (Atkinson Hyperlegible Next). Ethiopic text falls through to Noto
+      Sans Ethiopic in both. Plain h1–h3 get the display face too, so headings
+      look the same whether or not a component remembers the utility; a
+      font-* utility on the element still wins. */
+  h1,
+  h2,
+  h3,
   .font-display {
     font-family: var(--font-display, var(--font-sans)), var(--font-ethiopic), sans-serif;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
   }
 
   html {
