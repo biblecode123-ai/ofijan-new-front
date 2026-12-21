@@ -13,6 +13,7 @@ import {
   type DirectoryUniversity,
 } from "@apps/universities/lib/universityDirectory";
 import { getUniversityServer } from "@apps/universities/lib/universityServer";
+import type { University } from "@apps/universities/lib/universityTypes";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -99,7 +100,30 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
   const lookup = await getUniversityServer(slug);
   if (lookup.status === "missing") notFound();
   const uni = lookup.status === "found" ? lookup.university : null;
-  if (uni && slug !== uni.slug) redirect(uni.path);
+  if (uni && slug !== uni.slug) redirect(universityPath(uni.slug));
+
+  // Keep essential profile fields server-rendered. The client component still
+  // fetches the full record for interactive tabs, without an empty first render.
+  const initialUniversity: University | null = uni
+    ? {
+        id: Number(uni.id),
+        name: uni.name,
+        name_am: uni.nameAm || undefined,
+        slug: uni.slug,
+        institution_type: uni.type,
+        generation: uni.generation ? String(uni.generation) : undefined,
+        description: uni.description || undefined,
+        logo: uni.logo || undefined,
+        city: uni.city || undefined,
+        region: uni.region || undefined,
+        distance_from_addis: uni.distanceKm ?? undefined,
+        campuses_count: uni.campuses,
+        students_on_ofijan: uni.ofijanStudents,
+        average_rating: uni.averageRating ?? undefined,
+        total_reviews: uni.reviews,
+        is_active: true,
+      }
+    : null;
 
   return (
     <StudentLayout>
@@ -115,7 +139,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
           ]}
         />
       )}
-      <UniversityDetailPage universityId={slug} />
+      <UniversityDetailPage universityId={slug} initialUniversity={initialUniversity} />
       {uni?.description && (
         <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="university-about">
           <div className="max-w-4xl rounded-2xl border border-line bg-white p-5 sm:p-7">
