@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import JsonLd from "@/components/SEO/JsonLd";
 import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, buildPageMetadata, faqJsonLd } from "@shared/lib/seo";
 import UniversityListPage from "@apps/universities/pages/UniversityListPage";
+import UniversityDirectoryHeroRedesigned from "@apps/universities/components/UniversityDirectoryHeroRedesigned";
 import StudentLayout from "@shared/components/StudentLayout";
 import {
   UniversityDirectoryHero,
@@ -23,29 +24,35 @@ import { getUniversityDirectoryServer } from "@apps/universities/lib/universityS
 /** University records change rarely; refresh the rendered list hourly. */
 export const revalidate = 3600;
 
-const TITLE = "Universities in Ethiopia: Public and Private List";
+const TITLE = "Universities in Ethiopia: Public & Private Directory";
 
 export async function generateMetadata(): Promise<Metadata> {
   const list = await getUniversityDirectoryServer();
   const stats = directoryStats(list);
   const description =
     stats.total > 0
-      ? `List of ${stats.total} universities and colleges in Ethiopia: ${stats.public} public by generation and ${stats.private} private, with Amharic names, campuses, reviews and distance from Addis.`
-      : "List of universities in Ethiopia: public universities by generation (first to fourth) and private universities and colleges, with campuses and student reviews.";
+      ? `Explore ${stats.total} universities and colleges in Ethiopia, including ${stats.public} public and ${stats.private} private institutions. Search by name, type and generation.`
+      : "Explore a directory of public and private universities in Ethiopia. Search institutions by name, type and public-university generation.";
   return buildPageMetadata({
     title: TITLE,
     description,
     path: UNIVERSITIES_PATH,
     keywords: [
+      "universities in Ethiopia",
       "list of universities in Ethiopia",
-      "universities in Ethiopia distance from Addis Ababa",
-      "በኢትዮጵያ ያሉ ዩኒቨርሲቲዎች",
-      "Ethiopian universities",
-      "Ethiopian universities generation list",
+      "Ethiopian university directory",
       "public universities in Ethiopia",
       "private universities in Ethiopia",
+      "universities and colleges in Ethiopia",
+      "Ethiopian universities by generation",
       "first generation universities in Ethiopia",
+      "second generation universities in Ethiopia",
+      "third generation universities in Ethiopia",
+      "fourth generation universities in Ethiopia",
+      "በኢትዮጵያ ያሉ ዩኒቨርሲቲዎች",
+      "የኢትዮጵያ ዩኒቨርሲቲዎች ዝርዝር",
     ],
+
   });
 }
 
@@ -70,9 +77,15 @@ export default async function UniversitiesRoute() {
           "@type": "CollectionPage",
           "@id": `${absoluteUrl(UNIVERSITIES_PATH)}#page`,
           name: TITLE,
+          description: "A searchable directory of public and private universities and colleges in Ethiopia, including public-university generation and recorded institution details.",
           url: absoluteUrl(UNIVERSITIES_PATH),
-          inLanguage: "en",
+          inLanguage: ["en", "am"],
           isPartOf: { "@type": "WebSite", name: SITE_NAME, url: absoluteUrl("/") },
+          about: {
+            "@type": "Thing",
+            name: "Higher education institutions in Ethiopia",
+            description: "Public and private universities and colleges in Ethiopia.",
+          },
           ...(updated ? { dateModified: updated.toISOString() } : {}),
           mainEntity: {
             "@type": "ItemList",
@@ -105,7 +118,7 @@ export default async function UniversitiesRoute() {
     <StudentLayout>
       <JsonLd data={structuredData} />
       <div className="min-h-screen bg-white">
-        <UniversityDirectoryHero stats={stats} groups={groups} list={list} distance={distance} />
+        <UniversityDirectoryHeroRedesigned stats={stats} groups={groups} distance={distance} updatedAt={updated} />
         <div className="mx-auto max-w-7xl space-y-16 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
           <UniversityListPage initialRecords={list.map(toExplorerRecord)} />
           <UniversityGenerationIndex groups={groups} />
