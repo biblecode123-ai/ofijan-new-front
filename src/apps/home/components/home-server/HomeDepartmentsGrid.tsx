@@ -6,7 +6,6 @@ import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
 import { EXAM_CATEGORY_LIST, isFocusCategoryId } from "@shared/lib/examCategories";
 import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
-import { useExamCategories } from "@shared/hooks/useExamCategories";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatDepartmentName } from "@shared/lib/departmentName";
 
@@ -61,11 +60,6 @@ export default function HomeDepartmentsGrid({
   // Exit exam departments link straight to their readable /exams/exit-exam/{slug} page.
   const exitExamPaths = useMemo(() => exitExamHrefMap(departments), [departments]);
 
-  // Tabs come from the runtime /exam-categories API (new backend categories
-  // appear without a code change), falling back to the bundled list. Only
-  // the allowlisted categories (Exit Exam, GAT/NGAT) may appear as tabs.
-  const { categories: runtimeCategories } = useExamCategories();
-
   // Departments arrive pre-filtered to exam-bearing ones; rank by exam count
   // (the backend exposes no per-department attempt counts publicly). Empty
   // departments (0 exams) would be dead links, so they never render.
@@ -106,9 +100,14 @@ export default function HomeDepartmentsGrid({
       }));
   }, [departments, categories, user?.department_id]);
 
+  // Reuse the categories already fetched and serialized by the homepage
+  // server loader. A second no-store /exam-categories request here duplicated
+  // the same data on every homepage visit; ISR refreshes this prop regularly.
   const tabs: { id: number; name: string; slug?: string }[] = (
-    runtimeCategories.length > 0
-      ? runtimeCategories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))
+    categories.length > 0
+      ? categories
+          .map((c) => ({ id: Number(c.id), name: c.name, slug: c.slug }))
+          .filter((c) => Number.isFinite(c.id))
       : CATEGORY_TABS
   ).filter(isAllowedCategoryTab);
   const activeTab = tabs.find((t) => t.id === activeCategoryId) || null;
