@@ -115,7 +115,7 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=100`;
+    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=12`;
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
@@ -135,7 +135,7 @@ export const getPublicCategoryExamsServer = cache(async (categoryId: number): Pr
     const total = Number(pagination.total ?? json.total ?? exams.length) || exams.length;
     const lastPage = Math.max(
       1,
-      Number(pagination.last_page ?? json.last_page ?? Math.ceil(total / 100)) || 1,
+      Number(pagination.last_page ?? json.last_page ?? Math.ceil(total / 12)) || 1,
     );
     return { exams, total, lastPage };
   } catch {
