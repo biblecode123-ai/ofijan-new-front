@@ -4,6 +4,7 @@ import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { buildPageMetadata } from "@shared/lib/seo";
+import { getPublicCategoryExamsServer } from "@shared/lib/exitExamServer";
 
 const seo = getCategorySeo("gat");
 
@@ -24,7 +25,8 @@ export const metadata: Metadata = buildPageMetadata({
   ],
 });
 
-export default function ExamsGatPage() {
+export default async function ExamsGatPage() {
+  const initial = await getPublicCategoryExamsServer(7);
   return (
     <>
       {/* No spinner fallback: the page renders its heading and intro on the
@@ -35,6 +37,9 @@ export default function ExamsGatPage() {
             slug="gat"
             title="NGAT practice questions and answers"
             intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
+            initialExams={initial.exams}
+            initialTotal={initial.total}
+            initialLastPage={initial.lastPage}
           />
         </Suspense>
       </div>
