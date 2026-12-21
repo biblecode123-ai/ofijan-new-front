@@ -5,6 +5,9 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
+import { getDepartmentExamsServer, isFreeServerExam } from '@shared/lib/exitExamServer';
+import { INSIGHTS_PATH, hasPublishableInsights } from '@shared/lib/exitExamInsights';
+import { getExitExamInsightsServer } from '@shared/lib/exitExamInsightsServer';
 import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
@@ -113,6 +116,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           // Unknown/missing categories are included only when their department
           // is present in the verified focus-department list above.
           if (!exam?.id || !isIndexableFocusExam(exam, focusDepartmentIds)) continue;
+          // Premium and locked exams show no questions to guests, so their
+          // pages are noindex; listing them would only waste crawl budget.
+          if (exam.is_premium || (exam.audience && exam.audience !== 'public')) continue;
           sitemapEntries.push({
             url: `${baseUrl}/exam/${exam.id}`,
             ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
@@ -126,6 +132,40 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       } else {
         hasMoreExams = false;
       }
+    }
+
+    // Original practice data page, only once it has something to show.
+    try {
+      const insights = await getExitExamInsightsServer();
+      if (hasPublishableInsights(insights)) {
+        sitemapEntries.push({
+          url: `${baseUrl}${INSIGHTS_PATH}`,
+          ...(insights.generatedAt ? { lastModified: new Date(insights.generatedAt) } : {}),
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        });
+      }
+    } catch {
+      // Skipped while the backend is unreachable.
+    }
+
+    // 2b. Free exit exam exams from each department's own list. /allexams
+    // returns only a small subset, so most exam pages were never listed.
+    try {
+      const { departments } = await getHomepageDataServer();
+      const withExams = buildExitExamDepartmentIndex(departments).filter((d) => d.examsCount > 0);
+      for (let i = 0; i < withExams.length; i += 8) {
+        const batch = withExams.slice(i, i + 8);
+        const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
+        for (const exams of lists) {
+          for (const exam of exams) {
+            if (!isFreeServerExam(exam)) continue;
+            sitemapEntries.push({ url: `${baseUrl}/exam/${exam.id}`, changeFrequency: 'weekly', priority: 0.7 });
+          }
+        }
+      }
+    } catch {
+      // Department exam lists are skipped while the backend is unreachable.
     }
 
     // 3. Fetch blog posts

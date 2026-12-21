@@ -3,6 +3,8 @@ import { getExitExamIndex } from "@shared/lib/exitExamServer";
 import { EXIT_EXAM_PASS_MARK, groupByField } from "@shared/lib/exitExamDepartments";
 import { getUniversityDirectoryServer } from "@apps/universities/lib/universityServer";
 import { UNIVERSITIES_PATH, directoryStats, distanceFacts } from "@apps/universities/lib/universityDirectory";
+import { INSIGHTS_PATH, formatRate, hardestCourses, hasPublishableInsights } from "@shared/lib/exitExamInsights";
+import { getExitExamInsightsServer } from "@shared/lib/exitExamInsightsServer";
 import { departmentPath, fetchPastPaperDepartments, fetchPastPaperSets } from "@apps/past-papers/api";
 
 /** Rebuilt hourly so new exit exam departments appear without a deploy. */
@@ -19,6 +21,19 @@ export async function GET() {
   const universities = await getUniversityDirectoryServer();
   const uniStats = directoryStats(universities);
   const uniDistance = distanceFacts(universities);
+  const insights = await getExitExamInsightsServer();
+  const insightsSection = hasPublishableInsights(insights)
+    ? [
+        "## Exit exam practice data (original to Ofijan)",
+        "",
+        `- [Hardest exit exam courses by department](${SITE_URL}${INSIGHTS_PATH}): share of answers correct by department and course, from ${insights.totals.answers} graded practice answers by ${insights.totals.students} students on Ofijan. Aggregate practice results, not national exam results.`,
+        ...hardestCourses(insights, 5).map(
+          (c) => `- ${c.courseName} (${c.departmentName}): ${formatRate(c.correctRate)} of ${c.answers} practice answers correct.`,
+        ),
+        "",
+        "",
+      ].join("\n")
+    : "";
   const departments = groupByField(index)
     .map((g) => `### ${g.field}\n\n${g.departments.map((d) => `- [${d.name} exit exam](${SITE_URL}${d.path})`).join("\n")}`)
     .join("\n\n");
@@ -69,7 +84,7 @@ Ofijan provides study and timed-test experiences where supported by the selected
 - Set by the Ministry of Education, one exam per department; students in the same department sit the same exam at every university.
 - Pass mark: ${EXIT_EXAM_PASS_MARK}% (${EXIT_EXAM_PASS_MARK} out of 100).
 
-${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${pastPapers}## Study tools
+${insightsSection}${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${pastPapers}## Study tools
 
 - [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
 - [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
