@@ -28,7 +28,7 @@ export default function Footer() {
               </span>
               <span className="font-display text-3xl font-bold tracking-tight text-white">Ofijan</span>
             </Link>
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/85">
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white">
               Ofijan Exams is your study companion for Ethiopia&apos;s university Exit Exam and GAT, with
               department-based practice, model exams and detailed explanations.
             </p>
@@ -77,14 +77,14 @@ export default function Footer() {
             <div>
               <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Quick Links</h2>
               <ul className="space-y-2.5">
-                <li><Link href="/" className="text-sm text-white/85 transition-colors hover:text-gold">Home</Link></li>
-                <li><Link href="/about" className="text-sm text-white/85 transition-colors hover:text-gold">About</Link></li>
-                <li><Link href="/exams/exit-exam" className="text-sm text-white/85 transition-colors hover:text-gold">Exit Exam Preparation</Link></li>
-                <li><Link href="/exams/gat" className="text-sm text-white/85 transition-colors hover:text-gold">GAT Preparation</Link></li>
-                <li><Link href="/exams" className="text-sm text-white/85 transition-colors hover:text-gold">All Exams</Link></li>
-                <li><Link href="/blueprint" className="text-sm text-white/85 transition-colors hover:text-gold">Blueprint</Link></li>
-                <li><Link href="/leaderboard" className="text-sm text-white/85 transition-colors hover:text-gold">Leaderboard</Link></li>
-                <li><Link href="/pricing" className="text-sm text-white/85 transition-colors hover:text-gold">Pricing</Link></li>
+                <li><Link href="/" className="text-sm text-white transition-colors hover:text-gold">Home</Link></li>
+                <li><Link href="/about" className="text-sm text-white transition-colors hover:text-gold">About</Link></li>
+                <li><Link href="/exams/exit-exam" className="text-sm text-white transition-colors hover:text-gold">Exit Exam Preparation</Link></li>
+                <li><Link href="/exams/gat" className="text-sm text-white transition-colors hover:text-gold">GAT Preparation</Link></li>
+                <li><Link href="/exams" className="text-sm text-white transition-colors hover:text-gold">All Exams</Link></li>
+                <li><Link href="/blueprint" className="text-sm text-white transition-colors hover:text-gold">Blueprint</Link></li>
+                <li><Link href="/leaderboard" className="text-sm text-white transition-colors hover:text-gold">Leaderboard</Link></li>
+                <li><Link href="/pricing" className="text-sm text-white transition-colors hover:text-gold">Pricing</Link></li>
               </ul>
             </div>
 
@@ -93,7 +93,7 @@ export default function Footer() {
               <ul className="space-y-2.5">
                 {EXAM_CATEGORY_LIST.filter((cat) => isStudentFacingCategory(cat.slug)).map((cat) => (
                   <li key={cat.slug}>
-                    <Link href={examCategoryHref(cat.slug)} className="text-sm text-white/85 transition-colors hover:text-gold">
+                    <Link href={examCategoryHref(cat.slug)} className="text-sm text-white transition-colors hover:text-gold">
                       {cat.name}
                     </Link>
                   </li>
@@ -105,7 +105,7 @@ export default function Footer() {
               <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Connect With Us</h2>
               <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-1">
                 <li>
-                  <a href="https://t.me/ofijanexams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white/85 transition-colors hover:text-gold">
+                  <a href="https://t.me/ofijanexams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white transition-colors hover:text-gold">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 transition-colors group-hover:bg-gold group-hover:text-[#211c46]">
                       <Send className="h-4 w-4" />
                     </span>
@@ -113,7 +113,7 @@ export default function Footer() {
                   </a>
                 </li>
                 <li>
-                  <a href="https://web.facebook.com/ofijanexitexams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white/85 transition-colors hover:text-gold">
+                  <a href="https://web.facebook.com/ofijanexitexams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white transition-colors hover:text-gold">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 transition-colors group-hover:bg-gold group-hover:text-[#211c46]">
                       <Facebook className="h-4 w-4" />
                     </span>
@@ -121,7 +121,7 @@ export default function Footer() {
                   </a>
                 </li>
                 <li>
-                  <a href="https://youtube.com/@OfijanExams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white/85 transition-colors hover:text-gold">
+                  <a href="https://youtube.com/@OfijanExams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white transition-colors hover:text-gold">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 transition-colors group-hover:bg-gold group-hover:text-[#211c46]">
                       <Youtube className="h-4 w-4" />
                     </span>
@@ -129,7 +129,7 @@ export default function Footer() {
                   </a>
                 </li>
                 <li>
-                  <a href="https://www.tiktok.com/@ofijan_exams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white/85 transition-colors hover:text-gold">
+                  <a href="https://www.tiktok.com/@ofijan_exams" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-sm text-white transition-colors hover:text-gold">
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 transition-colors group-hover:bg-gold group-hover:text-[#211c46]">
                       <Music className="h-4 w-4" />
                     </span>
@@ -139,18 +139,18 @@ export default function Footer() {
               </ul>
               <div className="mt-8">
                 <h2 className="mb-4 border-b border-white/20 pb-3 text-sm font-bold text-white">Support</h2>
-                <Link href="/privacy" className="block py-1 text-sm text-white/85 transition-colors hover:text-gold">Privacy Policy</Link>
-                <Link href="/terms" className="block py-1 text-sm text-white/85 transition-colors hover:text-gold">Terms of Service</Link>
+                <Link href="/privacy" className="block py-1 text-sm text-white transition-colors hover:text-gold">Privacy Policy</Link>
+                <Link href="/terms" className="block py-1 text-sm text-white transition-colors hover:text-gold">Terms of Service</Link>
               </div>
             </div>
           </div>
         </div>
 
         <div className="flex flex-col items-start justify-between gap-3 border-t border-white/15 py-6 sm:flex-row sm:items-center">
-          <p className="text-sm text-white/80">
+          <p className="text-sm text-white">
             &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> Ofijan. All rights reserved.
           </p>
-          <p className="text-xs text-white/70">Empowering Ethiopian students through quality exam preparation.</p>
+          <p className="text-xs text-white">Empowering Ethiopian students through quality exam preparation.</p>
         </div>
       </div>
     </footer>
