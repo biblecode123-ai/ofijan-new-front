@@ -557,7 +557,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
         // Keep the richer server-fetched first page when the browser's initial
         // request returns a smaller default page. Later pages still use SWR.
         const keepServerPage =
-          page === 1 && Boolean(initialExams?.length) && rawData.length < initialExams.length;
+          page === 1 && (initialExams?.length ?? 0) > 0 && rawData.length < (initialExams?.length ?? 0);
         if (!keepServerPage) processData(rawData);
         if ((res as any).pagination && !keepServerPage) {
           const pag = (res as any).pagination;
