@@ -143,7 +143,7 @@ export default function LegalDocumentLayout({
         </article>
       </div>
 
-      <style jsx global>{`
+      <style>{`
         .legal-document-copy p { margin: 0 0 0.85rem; }
         .legal-document-copy ul { list-style: disc; margin: 0.35rem 0 0.9rem 1.2rem; padding: 0; }
         .legal-document-copy ol { list-style: decimal; margin: 0.35rem 0 0.9rem 1.2rem; padding: 0; }
