@@ -304,3 +304,20 @@ export function toPostListItem<T extends BlogPostLike>(post: T, maxChars = 300):
   if (post.excerpt && String(post.excerpt).trim()) return { ...post, content: "" };
   return { ...post, content: htmlToPlainText(post.content).slice(0, maxChars) };
 }
+
+/**
+ * Whether /blog has anything to show search engines. "empty" when the backend
+ * answered and there are no posts (including a 404: the API has no posts
+ * endpoint today), "unreachable" on a timeout or network error, so an outage
+ * never takes a real blog out of search.
+ */
+export type BlogListingState = "has-posts" | "empty" | "unreachable";
+
+export function blogListingState(
+  res: { status: number; json: unknown } | null,
+  postCount: number,
+): BlogListingState {
+  if (!res) return "unreachable";
+  if (res.status >= 500) return "unreachable";
+  return postCount > 0 ? "has-posts" : "empty";
+}

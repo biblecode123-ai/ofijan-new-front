@@ -3,14 +3,23 @@ import Link from "next/link";
 import { buildPageMetadata } from "@shared/lib/seo";
 import BlogListingPage from "@apps/blog/pages/BlogListingPage";
 import { toPostListItem } from "@shared/lib/blogContent";
-import { getBlogPostsServer } from "@shared/lib/blogServer";
+import { getBlogListingState, getBlogPostsServer } from "@shared/lib/blogServer";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Ethiopian Exit Exam and NGAT News and Study Tips",
-  description:
-    "Read Ofijan updates, Ethiopian Exit Exam and NGAT preparation tips, study guidance and education news for university students.",
-  path: "/blog",
-});
+/**
+ * While the blog has no posts the page is only a heading and an empty list,
+ * which search engines count as a thin page, so it stays out of search until
+ * the first post is published (and is left out of the sitemap the same way).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const state = await getBlogListingState();
+  return buildPageMetadata({
+    title: "Ethiopian Exit Exam and NGAT News and Study Tips",
+    description:
+      "Read Ofijan updates, Ethiopian Exit Exam and NGAT preparation tips, study guidance and education news for university students.",
+    path: "/blog",
+    noIndex: state === "empty",
+  });
+}
 
 /** Posts change when the team publishes; refresh every 10 minutes. */
 export const revalidate = 600;
