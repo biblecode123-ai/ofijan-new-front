@@ -10,6 +10,7 @@ import Navbar from '@shared/components/Navbar';
 import { shellProvidesChrome } from '@shared/lib/shellChrome';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
+import AppDownloadPromo from '@apps/home/components/AppDownloadPromo';
 
 interface StudentLayoutProps {
   children: ReactNode;
@@ -41,6 +42,16 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const ownChrome = !shellProvidesChrome(pathname);
   const showNavbar = ownChrome && !hideNavbar;
   const isPremium = user?.is_premium || false;
+  // Promote the Android app on high-value student destinations without
+  // repeating the large homepage banner across every student screen.
+  const showAppDownloadPromo =
+    isLoggedIn &&
+    (pathname === '/student/exam' ||
+      pathname === '/student/premium' ||
+      pathname?.startsWith('/student/premium/status') ||
+      pathname === '/student/performance' ||
+      pathname?.startsWith('/student/study-plan') ||
+      pathname?.startsWith('/student/blueprint'));
   // Hide the site-wide upgrade promo while the student's department has not
   // reached the Premium question threshold (backend-enforced anyway).
   const { ineligible: premiumIneligible } = usePremiumAvailability();
@@ -97,6 +108,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
       <main className={showNavbar ? 'flex-1 pt-16' : 'flex-1'}>
         {children}
+        {showAppDownloadPromo && (
+          <AppDownloadPromo variant="compact" audience="all" />
+        )}
       </main>
 
       {/* Premium CTA Banner - shown on all pages for non-premium students
