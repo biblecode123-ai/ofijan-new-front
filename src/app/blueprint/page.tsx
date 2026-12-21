@@ -18,18 +18,38 @@ export const revalidate = 3600;
 
 const PAGE_TITLE = "Ethiopian University Exit Exam Blueprints by Department";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Exit Exam Blueprints by Department (Ethiopia)",
-  description:
-    "Find your department's Ethiopian university exit exam blueprint: the themes, courses, chapters and learning outcomes it covers, and the question weights where the blueprint states them.",
-  path: "/blueprint",
-  keywords: [
-    "exit exam blueprint",
-    "Ethiopian exit exam blueprint",
-    "exit exam blueprint by department",
-    "university exit exam course weights",
-  ],
-});
+export async function generateMetadata(): Promise<Metadata> {
+  // The newest academic year any listed blueprint has, e.g. "2018 E.C.",
+  // because searchers ask for "blueprint for exit exam 2018 pdf".
+  let latestYear: string | null = null;
+  let departments = 0;
+  try {
+    const directory = await getBlueprintDirectoryServer();
+    departments = directory.length;
+    const years = directory
+      .map((d) => d.academicYear)
+      .filter((y): y is string => !!y && /\d{4}/.test(y))
+      .sort((a, b) => Number(b.match(/\d{4}/)![0]) - Number(a.match(/\d{4}/)![0]));
+    latestYear = years[0] ? formatAcademicYear(years[0]) : null;
+  } catch {
+    // Fall back to the general title.
+  }
+  return buildPageMetadata({
+    title: latestYear
+      ? `Exit Exam Blueprint ${latestYear} by Department (PDF)`
+      : "Exit Exam Blueprints by Department (PDF)",
+    description: `${departments > 0 ? `${departments} departments' ` : "Every department's "}Ethiopian university exit exam blueprint${latestYear ? ` for ${latestYear}` : ""}: themes, courses, chapters and question weights. Read online or save each one as a PDF.`,
+    path: "/blueprint",
+    keywords: [
+      "exit exam blueprint",
+      "blueprint for exit exam pdf",
+      ...(latestYear ? [`blueprint for exit exam ${latestYear.match(/\d{4}/)![0]} pdf`] : []),
+      "Ethiopian exit exam blueprint",
+      "exit exam blueprint by department",
+      "university exit exam course weights",
+    ],
+  });
+}
 
 function toDirectoryDepartment(d: BlueprintDirectoryEntry): DirectoryDepartment {
   return {

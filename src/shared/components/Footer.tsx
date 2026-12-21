@@ -10,7 +10,7 @@ export default function Footer() {
   // overrides via examCategoryHref.
 
   return (
-    <footer className="border-t-4 border-gold bg-[#594fb6] text-white">
+    <footer className="border-t-4 border-gold bg-[#594fb6] text-white print:hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 py-14 lg:grid-cols-[1.1fr_2fr] lg:gap-16 lg:py-16">
           {/* Brand */}

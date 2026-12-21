@@ -1,2 +1,14 @@
 @import '../styles/tailwind.css';
 @import '../styles/theme.css';
+
+/* Printing (e.g. "Save as PDF" on a blueprint): only the page content, no
+   ads, embedded frames or floating widgets. */
+@media print {
+  iframe,
+  ins,
+  .adsbygoogle,
+  [id^="google_ads"],
+  [data-print-hide] {
+    display: none !important;
+  }
+}

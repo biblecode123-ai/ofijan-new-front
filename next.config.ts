@@ -16,6 +16,14 @@ const nextConfig: NextConfig = {
   // singular pages (same component, same content) — consolidate for SEO and
   // fix the stale top-level links from the home/landing pages while at it.
   redirects: async () => [
+    // Other hostnames serving this same app (Search Console shows ~70 pages
+    // indexed on mail.ofijan.com): send them to the main site, path kept.
+    ...["mail.ofijan.com", "www.ofijan.com"].map((host) => ({
+      source: "/:path*",
+      has: [{ type: "host" as const, value: host }],
+      destination: "https://ofijan.com/:path*",
+      permanent: true,
+    })),
     { source: "/exams/exit-exams", destination: "/exams/exit-exam", permanent: true },
     { source: "/exams/job-exams", destination: "/exams/job-exam", permanent: true },
     { source: "/exit-exams", destination: "/exams/exit-exam", permanent: true },
@@ -34,12 +42,12 @@ const nextConfig: NextConfig = {
     { source: "/Grade6", destination: "/exams", permanent: true },
     { source: "/ngat", destination: "/exams/gat", permanent: true },
     { source: "/ExitExam", destination: "/exams/exit-exam", permanent: true },
-    { source: "/Exit_Exam", destination: "/", permanent: true },
-    { source: "/2015_exit_pdfs", destination: "/", permanent: true },
+    { source: "/Exit_Exam", destination: "/exams/exit-exam", permanent: true },
+    { source: "/2015_exit_pdfs", destination: "/exams/exit-exam", permanent: true },
     { source: "/model-exam", destination: "/exams/exit-exam", permanent: true },
     { source: "/2015MosheExitExam", destination: "/exams/exit-exam", permanent: true },
     { source: "/easyexam", destination: "/exams", permanent: true },
-    { source: "/ofijan_model_exams", destination: "/", permanent: true },
+    { source: "/ofijan_model_exams", destination: "/exams/exit-exam", permanent: true },
 
     // SEO Preservation - Blogs and Dashboard
     { source: "/ofijan_blogs", destination: "/blog", permanent: true },
@@ -54,6 +62,14 @@ const nextConfig: NextConfig = {
     { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
     // Old-site exam player URLs that Google still lists (e.g. /ofijan_exam_plate/testmode/151).
     { source: "/ofijan_exam_plate/:mode/:id", destination: "/exam/:id", permanent: true },
+    // More old-site URLs Search Console still shows (they returned 404).
+    { source: "/ofijan_question_plate/:id", destination: "/exams", permanent: true },
+    { source: "/quizzes", destination: "/quiz-hub", permanent: true },
+    { source: "/exit-", destination: "/exams/exit-exam", permanent: true },
+    // Old exam player links like /exit-exam/2018-Marketing-Managment-Mock/0.
+    { source: "/exit-exam/:slug/:rest+", destination: "/exams/exit-exam", permanent: true },
+    // Old blog links like /blog/Exam/<title>/full.
+    { source: "/blog/:category/:title/full", destination: "/blog", permanent: true },
 
     // Short exit exam and NGAT URLs people type or share.
     { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
