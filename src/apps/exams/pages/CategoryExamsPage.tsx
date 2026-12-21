@@ -269,7 +269,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
     current_page: 1,
     last_page: initialLastPage ?? 1,
     total: initialTotal ?? initialExams?.length ?? 0,
-    per_page: 100,
+    per_page: 12,
   });
   const [searchQuery, setSearchQuery] = useState("");
 
