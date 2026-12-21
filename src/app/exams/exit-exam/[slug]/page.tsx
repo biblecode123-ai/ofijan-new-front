@@ -30,11 +30,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const exams = await getDepartmentExamsServer(String(department.id));
   const count = exams.length || department.examsCount;
   return buildPageMetadata({
-    title: `${department.name} Exit Exam Questions and Answers`,
+    // Keep the department name and core search intent; remove the redundant
+    // "Questions and Answers" phrase so most department titles fit SERP limits.
+    title: `${department.name} Exit Exam`,
     description:
       count > 0
-        ? `Practise ${count} ${department.name} exit exam past papers and model exams with answers and explanations. Free questions and timed mock tests for Ethiopian university students.`
-        : `${department.name} exit exam preparation for Ethiopian university students: what the exam covers, how to prepare and practice questions with answers on Ofijan.`,
+        ? `Practise ${count} ${department.name} exit exam questions with answers and explanations on Ofijan.`
+        : `${department.name} exit exam preparation, practice questions and answers for Ethiopian university students.`,
     path: department.path,
     keywords: [
       `${department.name} exit exam`,
