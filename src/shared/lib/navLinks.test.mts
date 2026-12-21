@@ -9,6 +9,10 @@ import {
   isNavLinkActive,
 } from "./navLinks.ts";
 
+test("Premium navigation keeps the public universities directory available", () => {
+  assert.ok(PREMIUM_PRIMARY_LINKS.some((link) => link.path === "/student/universities"));
+});
+
 test("Premium navigation exposes the available study tools as independent links", () => {
   assert.deepEqual(
     PREMIUM_STUDY_LINKS.map((link) => link.path),
