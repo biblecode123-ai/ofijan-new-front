@@ -106,13 +106,6 @@ export default function LegalDocumentLayout({
         </aside>
 
         <article className="min-w-0 rounded-xl border border-[#e5e7ef] bg-white px-5 py-7 shadow-[0_2px_12px_rgba(26,30,60,0.035)] sm:px-8 sm:py-9 lg:px-10">
-          <div className="mb-8 border-b border-[#ececf2] pb-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-[#594fb6]">Please read carefully</p>
-            <p className="mt-3 text-[13px] leading-[1.9] text-[#53596b] sm:text-sm">
-              {description}
-            </p>
-          </div>
-
           <div className="space-y-9">
             {sections.map((section, index) => (
               <section key={section.id} id={section.id} className="scroll-mt-28">
@@ -159,7 +152,6 @@ export default function LegalDocumentLayout({
         .legal-document-copy strong { color: #34364a; font-weight: 700; }
         .legal-document-copy a { color: #594fb6; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
         .legal-document-copy a:hover { color: #40368f; }
-        html { scroll-behavior: smooth; }
       `}</style>
     </main>
   );
