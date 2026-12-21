@@ -11,8 +11,8 @@ import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 /** 100 squares, the first {passMark} filled: what 50 out of 100 looks like. */
 export function PassMarkGrid({ passMark = EXIT_EXAM_PASS_MARK }: { passMark?: number }) {
   return (
-    <figure className="w-full max-w-[18rem] rounded-2xl bg-white/[0.08] p-5 ring-1 ring-white/15 sm:p-6">
-      <div aria-hidden="true" className="grid grid-cols-10 gap-[5px]">
+    <figure className="flex w-full max-w-[18rem] items-center gap-5 rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 sm:block sm:p-6">
+      <div aria-hidden="true" className="grid w-28 shrink-0 grid-cols-10 gap-[3px] sm:w-auto sm:gap-[5px]">
         {Array.from({ length: 100 }, (_, i) => (
           <span
             key={i}
@@ -24,8 +24,8 @@ export function PassMarkGrid({ passMark = EXIT_EXAM_PASS_MARK }: { passMark?: nu
           />
         ))}
       </div>
-      <figcaption className="mt-4">
-        <span className="block font-display text-3xl font-extrabold leading-none text-white">
+      <figcaption className="sm:mt-4">
+        <span className="block font-display text-2xl font-extrabold leading-none text-white sm:text-3xl">
           {passMark} of 100
         </span>
         <span className="mt-1.5 block text-sm leading-snug text-white/75">

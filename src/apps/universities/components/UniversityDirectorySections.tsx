@@ -60,16 +60,7 @@ function DistanceStrip({ list, facts }: { list: DirectoryUniversity[]; facts: Di
     <figure className="mt-10 rounded-2xl border border-line bg-white px-4 pb-4 pt-5 sm:px-6 sm:pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="font-display text-lg font-bold text-ink">How far from Addis Ababa?</h2>
-        <p className="flex items-center gap-4 text-sm text-ink-soft">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-primary" />
-            Public
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-gold" />
-            Private
-          </span>
-        </p>
+        <p className="text-sm text-ink-soft">Public universities, by road distance</p>
       </div>
 
       <div aria-hidden="true" className="relative mt-5 mr-2" style={{ height: rows * ROW + 8 }}>
@@ -85,10 +76,12 @@ function DistanceStrip({ list, facts }: { list: DirectoryUniversity[]; facts: Di
         ))}
       </div>
       <div aria-hidden="true" className="relative mr-2 border-t border-ink/20">
-        {ticks.map((km) => (
+        {ticks.map((km, i) => (
           <span
             key={km}
-            className="absolute top-0 flex -translate-x-1/2 flex-col items-center text-xs tabular-nums text-ink-soft"
+            className={`absolute top-0 flex-col text-xs tabular-nums text-ink-soft ${
+              i === 0 ? "items-start" : i === ticks.length - 1 ? "-translate-x-full items-end" : "-translate-x-1/2 items-center"
+            } ${i % 2 === 1 && i !== ticks.length - 1 ? "hidden sm:flex" : "flex"}`}
             style={{ left: `${(km / scale) * 100}%` }}
           >
             <span className="h-1.5 w-px bg-ink/30" />
@@ -99,7 +92,7 @@ function DistanceStrip({ list, facts }: { list: DirectoryUniversity[]; facts: Di
       </div>
 
       <figcaption className="mt-3 text-sm leading-relaxed text-ink-soft">
-        Each dot is one of the {facts.counted} institutions with a recorded distance. Half are within{" "}
+        Each dot is one of the {facts.counted} public universities with a recorded distance. Half are within{" "}
         {facts.median} km of Addis Ababa; the farthest is {facts.farthest.name}, {facts.farthest.distanceKm} km
         away.
       </figcaption>
@@ -149,7 +142,8 @@ export function UniversityDirectoryHero({
             ) : (
               <>Ethiopian public universities, grouped by generation, and private universities and colleges.</>
             )}{" "}
-            Open any of them to see its campuses, its distance from Addis Ababa and what students say about it.
+            Open any of them to see its campuses and what students say about it. Public universities also show their
+            road distance from Addis Ababa.
           </p>
         </div>
 
@@ -182,7 +176,7 @@ export function UniversityGenerationIndex({ groups }: { groups: DirectoryGroup[]
         Every university, by generation and type
       </h2>
       <p className="mt-1.5 max-w-2xl text-ink-soft">
-        Public universities are grouped by the generation they opened in. Distances are road distances from Addis
+        Public universities are grouped by the generation they opened in, with their road distance from Addis
         Ababa as recorded on Ofijan.
       </p>
       <div className="mt-8 space-y-10">

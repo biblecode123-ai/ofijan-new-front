@@ -137,3 +137,8 @@ test("distance facts use recorded distances only", () => {
   assert.ok(faqs.some((q) => /median is about 300 km/.test(q.answer) && /Far is the farthest \(900 km\)/.test(q.answer)));
   assert.equal(distanceFacts([]).median, null);
 });
+
+test("private colleges show no distance (their recorded values are placeholders)", () => {
+  const priv = toDirectoryUniversity({ id: 9, name_en: "Lucy College", institution_type: "Private", distance_from_aa_km: 250 })!;
+  assert.equal(priv.distanceKm, null);
+});

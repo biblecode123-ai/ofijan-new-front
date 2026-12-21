@@ -43,8 +43,9 @@ export default function UniversityCard({ university }: UniversityCardProps) {
   const campuses = Number(university.campuses_count || 0);
   const students = Number(university.students_on_ofijan || 0);
 
+  const monogram = universityMonogram(uniName);
   const facts = [
-    distance > 0 ? { label: 'From Addis Ababa', value: `${Math.round(distance)} km` } : null,
+    distance > 0 ? { label: 'From Addis', value: `${Math.round(distance)} km` } : null,
     campuses > 0 ? { label: campuses === 1 ? 'Campus' : 'Campuses', value: String(campuses) } : null,
     students > 0 ? { label: 'On Ofijan', value: `${students} student${students === 1 ? '' : 's'}` } : null,
   ].filter((f): f is { label: string; value: string } => f !== null);
@@ -64,8 +65,14 @@ export default function UniversityCard({ university }: UniversityCardProps) {
           {hasImage(university.logo) ? (
             <Image src={university.logo} alt="" width={48} height={48} className="h-full w-full object-contain p-1" />
           ) : (
-            <span aria-hidden="true" className="font-display text-sm font-extrabold tracking-tight">
-              {universityMonogram(uniName)}
+            <span
+              aria-hidden="true"
+              className={cn(
+                'font-display font-extrabold tracking-tight',
+                monogram.length <= 3 ? 'text-sm' : monogram.length === 4 ? 'text-xs' : 'text-[0.625rem]'
+              )}
+            >
+              {monogram}
             </span>
           )}
         </div>
@@ -87,11 +94,11 @@ export default function UniversityCard({ university }: UniversityCardProps) {
       </p>
 
       {facts.length > 0 && (
-        <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3">
+        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-3">
           {facts.map((f) => (
-            <div key={f.label} className="min-w-0">
-              <dt className="truncate text-xs text-ink-soft">{f.label}</dt>
-              <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums text-ink">{f.value}</dd>
+            <div key={f.label}>
+              <dt className="text-xs text-ink-soft">{f.label}</dt>
+              <dd className="mt-0.5 whitespace-nowrap text-sm font-semibold tabular-nums text-ink">{f.value}</dd>
             </div>
           ))}
         </dl>

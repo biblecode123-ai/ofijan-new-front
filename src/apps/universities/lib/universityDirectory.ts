@@ -27,7 +27,7 @@ export interface DirectoryUniversity {
   region: string;
   description: string;
   campuses: number;
-  /** Road distance from Addis Ababa in km, as recorded; null when unknown. */
+  /** Road distance from Addis Ababa in km, as recorded; public universities only, else null. */
   distanceKm: number | null;
   /** Students on Ofijan who chose this university. */
   ofijanStudents: number;
@@ -95,7 +95,9 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     region: text(r.region),
     description: text(r.description),
     campuses: count(r.campuses_count ?? (Array.isArray(r.campuses) ? r.campuses.length : 0)),
-    distanceKm: distance > 0 ? distance : null,
+    // Private records currently hold bucket values (5 or 250 km) rather than
+    // measured distances, so only public universities show one.
+    distanceKm: type === "public" && distance > 0 ? distance : null,
     ofijanStudents: count(r.students_on_ofijan ?? stats.students_on_ofijan),
     reviews,
     averageRating: reviews > 0 && Number.isFinite(rating) && rating > 0 ? Math.round(rating * 10) / 10 : null,
@@ -281,9 +283,9 @@ export function directoryFaqs(
   if (distance && distance.counted > 0 && distance.nearest && distance.farthest) {
     const publicFar = distance.farthest;
     faqs.push({
-      question: "How far are Ethiopian universities from Addis Ababa?",
+      question: "How far are Ethiopian public universities from Addis Ababa?",
       answer:
-        `Of the ${distance.counted} institutions with a recorded distance on Ofijan, the median is about ${distance.median} km from Addis Ababa. ` +
+        `Of the ${distance.counted} public universities with a recorded distance on Ofijan, the median is about ${distance.median} km from Addis Ababa by road. ` +
         `${publicFar.name} is the farthest (${publicFar.distanceKm} km)` +
         (distance.over500 > 0 ? `, and ${distance.over500} are more than 500 km away` : "") +
         `. Each university's page shows its own recorded distance.`,

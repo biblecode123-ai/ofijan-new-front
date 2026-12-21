@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const stats = directoryStats(list);
   const description =
     stats.total > 0
-      ? `List of ${stats.total} universities and colleges in Ethiopia: ${stats.public} public ${stats.public === 1 ? 'university' : 'universities'} by generation (first to fourth) and ${stats.private} private ${stats.private === 1 ? 'institution' : 'institutions'}, with Amharic names, distance from Addis Ababa, campuses and student reviews.`
+      ? `List of ${stats.total} universities and colleges in Ethiopia: ${stats.public} public by generation and ${stats.private} private, with Amharic names, campuses, reviews and distance from Addis.`
       : "List of universities in Ethiopia: public universities by generation (first to fourth) and private universities and colleges, with campuses and student reviews.";
   return buildPageMetadata({
     title: TITLE,
@@ -58,9 +58,11 @@ export default async function UniversitiesRoute() {
   const faqs = directoryFaqs(stats, firstGeneration, distance);
   const updated = latestUpdate(list);
 
-  // The directory as a list of university entities: name, Amharic name, the
-  // Ofijan page and the official website. Kept lean (no descriptions or
-  // addresses, which the backend mostly leaves empty) so the page stays light.
+  // The directory as a list of university entities: name, Amharic name and
+  // the Ofijan page. Kept lean (no descriptions or addresses, which the
+  // backend mostly leaves empty). Websites are left out until they are
+  // checked: many recorded ones are guessed from the name, not the real domain.
+
   const collection =
     list.length > 0
       ? {
@@ -84,7 +86,6 @@ export default async function UniversitiesRoute() {
                 name: u.name,
                 ...(u.nameAm ? { alternateName: u.nameAm } : {}),
                 url: absoluteUrl(u.path),
-                ...(u.website ? { sameAs: u.website } : {}),
               },
             })),
           },

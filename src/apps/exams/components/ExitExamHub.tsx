@@ -82,17 +82,17 @@ function FeaturedDepartment({ department }: { department: ExitExamDepartment }) 
     <li>
       <Link
         href={department.path}
-        className="group flex h-full flex-col justify-between gap-5 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:gap-5 sm:p-5"
       >
         <span className="flex items-start justify-between gap-3">
-          <span className="font-display text-lg font-bold leading-snug text-ink group-hover:text-primary-dark">
+          <span className="font-display text-[0.95rem] font-bold leading-snug text-ink group-hover:text-primary-dark sm:text-lg">
             {department.name}
           </span>
-          <Icon aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-primary/70" />
+          <Icon aria-hidden="true" className="mt-1 hidden h-5 w-5 shrink-0 text-primary/70 sm:block" />
         </span>
         <span className="flex items-baseline gap-1.5">
-          <span className="font-display text-3xl font-extrabold tabular-nums text-primary">{department.examsCount}</span>
-          <span className="text-sm text-ink-soft">practice exams</span>
+          <span className="font-display text-2xl font-extrabold tabular-nums text-primary sm:text-3xl">{department.examsCount}</span>
+          <span className="text-xs text-ink-soft sm:text-sm">practice exams</span>
         </span>
       </Link>
     </li>
@@ -292,7 +292,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
               {featured.length >= 3 && (
                 <div>
                   <h3 className="font-display text-lg font-bold text-ink">Most practice available</h3>
-                  <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
                     {featured.map((d) => (
                       <FeaturedDepartment key={d.id} department={d} />
                     ))}
