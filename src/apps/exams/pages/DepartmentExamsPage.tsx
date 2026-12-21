@@ -24,7 +24,22 @@ import ExamCard from "@shared/components/ExamCard";
 import BackToTop from "@shared/components/BackToTop";
 import { ShellAwareNavbar, ShellAwareFooter } from "@shared/components/ShellAwareChrome";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { useDepartmentExams } from "@shared/hooks/useDepartmentExams";
+import { useDepartmentExams, type InitialDepartmentExam } from "@shared/hooks/useDepartmentExams";
+
+interface DepartmentNoteCard {
+  id: string | number;
+  title?: string | null;
+  course?: { name?: string | null } | null;
+  description?: string | null;
+  material_type?: string | null;
+  audience?: string | null;
+}
+
+function isDepartmentNoteCard(value: unknown): value is DepartmentNoteCard {
+  if (!value || typeof value !== "object") return false;
+  const note = value as Record<string, unknown>;
+  return typeof note.id === "string" || typeof note.id === "number";
+}
 import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
 
 /* ─── Error Boundary ──────────────────────────────────────────────────── */
@@ -302,10 +317,12 @@ function DepartmentExamsPageContent({
   id,
   heading,
   departmentName,
+  initialExams,
 }: {
   id: string;
   heading?: string;
   departmentName?: string;
+  initialExams?: InitialDepartmentExam[];
 }) {
   const { user } = useAuth();
   const isPlanHolder = Boolean(user?.is_premium || user?.is_tutorial);
@@ -343,10 +360,8 @@ function DepartmentExamsPageContent({
     };
   }, [yearMenuOpen]);
 
-  // Close the dropdown when the department changes.
-  useEffect(() => {
-    setYearMenuOpen(false);
-  }, [id]);
+  // This component is keyed by department id, so its local dropdown state
+  // resets naturally when navigating to another department.
 
   // All exam logic lives in the hook — fetching, gating, filtering, year groups.
   const {
@@ -358,10 +373,18 @@ function DepartmentExamsPageContent({
     hasYearData,
     unclassifiedCount,
     totalQuestions,
-  } = useDepartmentExams(id, isPlanHolder, yearTab, setYearTab, searchQuery);
+  } = useDepartmentExams(
+    id,
+    isPlanHolder,
+    yearTab,
+    setYearTab,
+    searchQuery,
+    initialExams && departmentName ? { departmentName, exams: initialExams } : undefined,
+  );
 
   // Notes with race-condition-safe department switching.
-  const { notes, notesLoading } = useDepartmentNotes(id, sectionTab);
+  const { notes: rawNotes, notesLoading } = useDepartmentNotes(id, sectionTab);
+  const notes = rawNotes.filter(isDepartmentNoteCard);
 
   // Unified year options — one source for desktop pills and the mobile dropdown.
   const yearOptions = useMemo(() => {
@@ -642,6 +665,11 @@ function DepartmentExamsPageContent({
                 </div>
               )}
 
+              {/* Give exam-card H3 headings a clear H2 parent in the document outline. */}
+              {filteredExams.length > 0 && (
+                <h2 className="sr-only">{department.name} exit exam practice exams</h2>
+              )}
+
               {/* Exam Grid / List */}
               {filteredExams.length === 0 ? (
                 <EmptyState
@@ -763,6 +791,9 @@ function DepartmentExamsPageContent({
           {/* ── Notes Tab ─────────────────────────────────────────── */}
           {sectionTab === "notes" && (
             <div className="mt-6">
+              {notes.length > 0 && (
+                <h2 className="sr-only">{department.name} short notes</h2>
+              )}
               {notesLoading ? (
                 <NotesSkeleton />
               ) : notes.length === 0 ? (
@@ -792,7 +823,7 @@ function DepartmentExamsPageContent({
                     }
                   `}</style>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {notes.map((note: any, i: number) => (
+                    {notes.map((note, i) => (
                       <div
                         key={note.id}
                         className="dept-card-stagger"
@@ -869,11 +900,14 @@ export default function DepartmentExamsPage({
   id,
   heading,
   departmentName,
+  initialExams,
 }: {
   id: string;
   heading?: string;
   /** Known on the server for the readable exit exam pages; lets the hero render before the data. */
   departmentName?: string;
+  /** Published exams already fetched for the server-rendered department page. */
+  initialExams?: InitialDepartmentExam[];
 }) {
   return (
     <ErrorBoundary>
@@ -881,7 +915,13 @@ export default function DepartmentExamsPage({
           content component — every state (search, tabs, year filter, notes)
           resets and the loading skeleton shows immediately, with no flash
           of the previous department's data. */}
-      <DepartmentExamsPageContent key={id} id={id} heading={heading} departmentName={departmentName} />
+      <DepartmentExamsPageContent
+        key={id}
+        id={id}
+        heading={heading}
+        departmentName={departmentName}
+        initialExams={initialExams}
+      />
     </ErrorBoundary>
   );
 }

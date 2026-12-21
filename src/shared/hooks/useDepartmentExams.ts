@@ -33,11 +33,6 @@ interface ExamItem {
   academicYear: string | null;
 }
 
-interface YearGroup {
-  key: string;
-  label: string;
-}
-
 /* ─── Shared raw-exam mapper (used here AND by CategoryExamsPage) ─────── */
 
 /** Extract a 4-digit year from an exam title when metadata carries none. */
@@ -134,49 +129,95 @@ export function mapRawExams(
 
 /* ─── Hook ────────────────────────────────────────────────────────────── */
 
+interface DepartmentSummary {
+  id: string;
+  name: string;
+}
+
+export interface InitialDepartmentExam {
+  id: string;
+  title: string;
+  year: string | null;
+  questions: number | null;
+  isPremium: boolean;
+  audience: string;
+}
+
+export interface InitialDepartmentExamData {
+  departmentName: string;
+  exams: InitialDepartmentExam[];
+}
+
 export function useDepartmentExams(
   id: string,
   isPlanHolder: boolean,
   yearTab: string,
   setYearTab: (v: string) => void,
   searchQuery: string,
+  initialData?: InitialDepartmentExamData,
 ) {
-  const [department, setDepartment] = useState<any>(null);
-  const [exams, setExams] = useState<ExamItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [department, setDepartment] = useState<DepartmentSummary | null>(() =>
+    initialData ? { id, name: initialData.departmentName } : null,
+  );
+  const [exams, setExams] = useState<ExamItem[]>(() =>
+    initialData
+      ? mapRawExams(
+          initialData.exams.map((exam) => ({
+            id: exam.id,
+            name: exam.title,
+            academic_year: exam.year,
+            questions_count: exam.questions,
+            is_premium: exam.isPremium,
+            audience: exam.audience,
+          })),
+          { fallbackCategory: initialData.departmentName, yearFromTitle: true },
+        )
+      : [],
+  );
+  const hasInitialData = Boolean(initialData);
+  const initialDepartmentName = initialData?.departmentName;
+  const [loading, setLoading] = useState(!hasInitialData);
 
-  // ── Fetch department + exams ────────────────────────────────────────
+  // ── Refresh from the API without replacing the server-rendered first view ──
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
-      setLoading(true);
-      const res = await apiClient.index.getDepartmentExams(id);
-      if (cancelled) return;
-      const dept = res.department;
-      if (dept) {
-        setDepartment(dept);
-        const mapped = mapRawExams(
-          Array.isArray(res.exams) ? res.exams : [],
-          {
-            fallbackCategory: dept?.name || "General",
-            yearFromTitle: true,
-          },
-        );
-        setExams(mapped);
+      if (!hasInitialData) setLoading(true);
+      try {
+        const res = await apiClient.index.getDepartmentExams(id);
+        if (cancelled) return;
+        const dept = res.department;
+        if (dept) {
+          setDepartment({
+            id: String(dept.id ?? id),
+            name: String(dept.name ?? initialDepartmentName ?? "General"),
+          });
+          const mapped = mapRawExams(
+            Array.isArray(res.exams) ? res.exams : [],
+            {
+              fallbackCategory: dept?.name || initialDepartmentName || "General",
+              yearFromTitle: true,
+            },
+          );
+          setExams(mapped);
 
-        // Resolve true counts for exams whose metadata omitted them.
-        resolveMissingExamCounts(mapped).then((counts) => {
-          if (cancelled) return;
-          setExams((prev) => applyResolvedCounts(prev, counts));
-        });
+          // Resolve true counts for exams whose metadata omitted them.
+          resolveMissingExamCounts(mapped).then((counts) => {
+            if (cancelled) return;
+            setExams((prev) => applyResolvedCounts(prev, counts));
+          });
+        }
+      } catch {
+        // Keep the server-rendered list when the browser refresh request fails.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     }
     fetchData();
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, hasInitialData, initialDepartmentName]);
 
   // ── Derived: visibility gate ────────────────────────────────────────
   const visibleExams = useMemo(() => exams, [exams]);

@@ -29,6 +29,7 @@ export interface ServerExam {
   year: string | null;
   questions: number | null;
   isPremium: boolean;
+  audience: string;
 }
 
 function toServerExam(raw: Record<string, unknown>): ServerExam | null {
@@ -43,6 +44,7 @@ function toServerExam(raw: Record<string, unknown>): ServerExam | null {
     year: year == null || year === "" ? null : String(year),
     questions: Number.isFinite(count) && count > 0 ? count : null,
     isPremium: Boolean(raw.is_premium ?? raw.isPremium),
+    audience: String(raw.audience ?? ""),
   };
 }
 
