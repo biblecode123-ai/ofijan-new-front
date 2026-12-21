@@ -68,8 +68,6 @@ const nextConfig: NextConfig = {
     { source: "/exit-", destination: "/exams/exit-exam", permanent: true },
     // Old exam player links like /exit-exam/2018-Marketing-Managment-Mock/0.
     { source: "/exit-exam/:slug/:rest+", destination: "/exams/exit-exam", permanent: true },
-    // Old blog links like /blog/Exam/<title>/full.
-    { source: "/blog/:category/:title/full", destination: "/blog", permanent: true },
 
     // Short exit exam and NGAT URLs people type or share.
     { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
