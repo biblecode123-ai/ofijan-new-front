@@ -6,12 +6,60 @@ import { useAuth } from "@shared/contexts/AuthContext";
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.eluzay.ofijanexams";
 
-export default function AppDownloadPromo() {
+interface AppDownloadPromoProps {
+  variant?: "full" | "compact";
+  audience?: "guests" | "all";
+}
+
+export default function AppDownloadPromo({
+  variant = "full",
+  audience = "guests",
+}: AppDownloadPromoProps) {
   const { isLoggedIn, isLoading } = useAuth();
 
-  // Only promote the Android app to visitors who are not signed in.
-  // Wait for session hydration to avoid briefly showing the promo to students.
-  if (isLoading || isLoggedIn) return null;
+  // The homepage version is guest-only. Student pages can explicitly request
+  // the compact version for both free and Premium users.
+  if (isLoading || (audience === "guests" && isLoggedIn)) return null;
+
+  if (variant === "compact") {
+    return (
+      <section
+        aria-labelledby="ofijan-app-promo-compact"
+        className="mx-auto my-8 max-w-7xl px-4 sm:px-6 lg:px-8"
+      >
+        <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-2xl border border-[#e5e0ff] bg-gradient-to-r from-[#f6f4ff] via-white to-[#fffaf0] p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-[#a99ff0]/20 blur-2xl" />
+          <div className="relative flex items-start gap-4">
+            <Image
+              src="/images/ofijan_icon.png"
+              alt=""
+              width={56}
+              height={56}
+              className="h-14 w-14 shrink-0 rounded-2xl shadow-sm"
+            />
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#766bbd]">Ofijan for Android</p>
+              <h2 id="ofijan-app-promo-compact" className="mt-1 text-lg font-bold tracking-tight text-[#211c46] sm:text-xl">
+                Take your exam preparation with you.
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Practise Exit Exam and GAT questions from your Android phone, wherever you are.
+              </p>
+            </div>
+          </div>
+          <a
+            href={PLAY_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Download Ofijan Exams for Android from Google Play (opens in a new tab)"
+            className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#211c46] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#594fb6] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#594fb6]/25"
+          >
+            Get the Android app <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
