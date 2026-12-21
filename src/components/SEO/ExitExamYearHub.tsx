@@ -13,6 +13,7 @@ import {
   yearLabel,
 } from "@shared/lib/exitExamYears";
 import { breadcrumbJsonLd, buildPageMetadata, itemListJsonLd } from "@shared/lib/seo";
+import { amharicYearHeading, amharicYearKeywords } from "@shared/lib/amharicExitExam";
 
 /**
  * "/exams/exit-exam/2016": every department that has exams from that
@@ -43,7 +44,7 @@ export async function yearHubMetadata(year: string): Promise<Metadata> {
         ? `${total} exit exams from ${label} (${gregorianSpan(year)} G.C.) for ${departments.length} departments, with answers and explanations. Pick your department to practise.`
         : `Exit exam questions and answers from ${label} (${gregorianSpan(year)} G.C.) by department on Ofijan.`,
     path: yearHubPath(year),
-    keywords: [`exit exam ${year}`, `exit exam ${label}`, `exit exam ${year} questions and answers`, `${year} exit exam pdf`],
+    keywords: [`exit exam ${year}`, `exit exam ${label}`, `exit exam ${year} questions and answers`, `${year} exit exam pdf`, ...amharicYearKeywords(year)],
     // No department has exams for the year yet (or the backend is down and
     // there is nothing to list): keep the empty page out of search.
     noIndex: total === 0 || lists.length === 0,
@@ -77,6 +78,7 @@ export default async function ExitExamYearHub({ year }: { year: string }) {
       />
       <YearHero
         heading={`Exit Exam ${label} Questions and Answers`}
+        headingAm={amharicYearHeading(year)}
         crumbs={[{ name: "Home", path: "/" }, { name: "Exit Exam", path: EXIT_EXAM_HUB_PATH }, { name: label }]}
       >
         {total > 0 ? (

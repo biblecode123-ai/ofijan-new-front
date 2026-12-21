@@ -27,6 +27,8 @@ import {
   yearLabel,
 } from "@shared/lib/exitExamYears";
 import { buildPageMetadata } from "@shared/lib/seo";
+import { getBlueprintDirectoryServer } from "@shared/lib/blueprintServer";
+import { amharicDepartmentYearHeading, amharicDepartmentYearKeywords } from "@shared/lib/amharicExitExam";
 
 type Params = { params: Promise<{ slug: string; year: string }> };
 
@@ -73,6 +75,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       `${department.name} exit exam ${year} questions and answers`,
       `exit exam ${year} ${department.name}`,
       `${department.name} exit exam ${Number(year) + 8}`,
+      ...amharicDepartmentYearKeywords(department.name, year),
     ],
   });
 }
@@ -88,6 +91,10 @@ export default async function DepartmentYearPage({ params }: Params) {
   const totalQuestions = exams.reduce((sum, e) => sum + (e.questions ?? 0), 0);
   // Free answered questions from this year's free exams only (never premium).
   const samples = await getDepartmentSamplesServer(exams, { maxQuestions: 10, maxExams: 3 });
+  // Link the blueprint only when one is published; a failed lookup just drops the link.
+  const hasBlueprint = await getBlueprintDirectoryServer()
+    .then((list) => list.some((d) => String(d.id) === String(department.id)))
+    .catch(() => false);
   const faqs = departmentYearFaqs({
     name: department.name,
     year,
@@ -102,6 +109,7 @@ export default async function DepartmentYearPage({ params }: Params) {
       <JsonLd data={departmentYearJsonLd({ department, year, path, exams, faqs })} />
       <YearHero
         heading={`${department.name} Exit Exam ${label} Questions and Answers`}
+        headingAm={amharicDepartmentYearHeading(department.name, year)}
         crumbs={[
           { name: "Home", path: "/" },
           { name: "Exit Exam", path: EXIT_EXAM_HUB_PATH },
@@ -144,7 +152,7 @@ export default async function DepartmentYearPage({ params }: Params) {
 
       <section className="border-t border-line bg-white">
         <div className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
-          <OtherYearLinks department={department} year={year} years={years} />
+          <OtherYearLinks department={department} year={year} years={years} hasBlueprint={hasBlueprint} />
           <FaqList faqs={faqs} heading={`${department.name} exit exam ${year}: common questions`} />
         </div>
       </section>

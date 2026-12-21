@@ -15,6 +15,7 @@ import {
   getExitExamIndex,
 } from "@shared/lib/exitExamServer";
 import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
+import { amharicDepartmentKeywords } from "@shared/lib/amharicExitExam";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { groupExamsByExitYear, isExitExamYear, yearRangeLabel } from "@shared/lib/exitExamYears";
 
@@ -82,6 +83,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       `${department.name} model exit exam`,
       `${department.name} exit exam past papers`,
       ...years.slice(0, 3).map((y) => `${department.name} exit exam ${y}`),
+      ...amharicDepartmentKeywords(department.name),
     ],
     noIndex: count === 0,
   });

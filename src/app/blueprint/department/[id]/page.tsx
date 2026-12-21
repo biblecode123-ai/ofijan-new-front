@@ -27,6 +27,9 @@ import {
   type OutlineTheme,
   type RawBlueprint,
 } from "@features/blueprint/publicBlueprint";
+import { AMHARIC_TEXT_CLASS, amharicBlueprintHeading, amharicBlueprintKeywords } from "@shared/lib/amharicExitExam";
+import { getDepartmentExamsServer } from "@shared/lib/exitExamServer";
+import { departmentYearPath, groupExamsByExitYear, yearLabel } from "@shared/lib/exitExamYears";
 
 /**
  * Regenerated at most hourly (blueprints change a few times a year). The data
@@ -109,7 +112,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       title: pageTitle(state),
       description: blueprintDescription(state.dept.name, state.summary, state.facts),
       path: pagePath(id),
-      keywords: [`${state.dept.name} exit exam blueprint`, `${state.dept.name} exit exam`, "exit exam blueprint"],
+      keywords: [
+        `${state.dept.name} exit exam blueprint`,
+        `${state.dept.name} exit exam`,
+        "exit exam blueprint",
+        ...amharicBlueprintKeywords(state.dept.name),
+      ],
     });
   }
 
@@ -196,6 +204,7 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
   const practiceLabel = dept.practicePath
     ? `Practise ${dept.name} exit exam questions`
     : "Browse exit exam practice by department";
+  const practiceYears = state.kind === "published" ? await loadPracticeYears(dept) : [];
 
   const structuredData: unknown[] = [breadcrumbJsonLd(crumbs)];
   if (state.kind === "published") {
@@ -270,6 +279,9 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
               Exit Exam Blueprint
             </span>
           </h1>
+          <p lang="am" className={`mb-3 text-lg text-white/85 print:text-gray-700 ${AMHARIC_TEXT_CLASS}`}>
+            {amharicBlueprintHeading(dept.name)}
+          </p>
 
           {state.kind === "published" ? (
             <p className="max-w-3xl text-base leading-relaxed text-white/85 print:text-gray-700">{introText(state)}</p>
@@ -343,6 +355,9 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
             />
             <CourseOutline department={dept.name} outline={state.outline} />
             <AboutBlueprint facts={state.facts} practiceHref={practiceHref} practiceLabel={practiceLabel} />
+            {practiceYears.length > 0 && dept.practicePath && (
+              <PracticeByYear department={dept.name} practicePath={dept.practicePath} years={practiceYears} />
+            )}
           </>
         )}
 
@@ -375,7 +390,52 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
   );
 }
 
+/**
+ * Exit exam years this department has practice exams from (newest first),
+ * for links to its year pages. Empty when the department has no practice
+ * page or its exams can't be loaded, so the blueprint page never fails on it.
+ */
+async function loadPracticeYears(dept: BlueprintDepartmentInfo): Promise<{ year: string; count: number }[]> {
+  if (!dept.practicePath) return [];
+  try {
+    const exams = await getDepartmentExamsServer(String(dept.id));
+    return groupExamsByExitYear(exams).map((g) => ({ year: g.year, count: g.exams.length }));
+  } catch {
+    return [];
+  }
+}
+
 /* ─── Sections ──────────────────────────────────────────────────────────── */
+
+function PracticeByYear({
+  department,
+  practicePath,
+  years,
+}: {
+  department: string;
+  practicePath: string;
+  years: { year: string; count: number }[];
+}) {
+  return (
+    <section aria-labelledby="practice-years-heading" className="rounded-2xl border border-gray-200 bg-white p-6 print:hidden">
+      <h2 id="practice-years-heading" className="text-lg font-bold text-gray-900">
+        Practise {department} exit exam questions by year
+      </h2>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {years.map(({ year, count }) => (
+          <li key={year}>
+            <Link
+              href={departmentYearPath(practicePath, year)}
+              className="inline-block rounded-full border border-gray-200 px-4 py-2 text-sm text-gray-800 hover:border-[#594fb6]/40 hover:bg-[#594fb6]/5"
+            >
+              {department} exit exam {yearLabel(year)} <span className="text-gray-500">({count})</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function Unavailable({ path }: { path: string }) {
   return (
