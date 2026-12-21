@@ -27,8 +27,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!found) notFound();
 
   const { department } = found;
-  const exams = await getDepartmentExamsServer(String(department.id));
-  const count = exams.length || department.examsCount;
+  // The index already contains the published exam count. Avoid an additional
+  // department API request during metadata generation; the page body fetches
+  // the actual exam list once below.
+  const count = department.examsCount;
   return buildPageMetadata({
     // Keep the department name and core search intent; remove the redundant
     // "Questions and Answers" phrase so most department titles fit SERP limits.
