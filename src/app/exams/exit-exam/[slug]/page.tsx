@@ -15,11 +15,11 @@ type Params = { params: Promise<{ slug: string }> };
  */
 function departmentSeoTitle(name: string): string {
   const compactName = name
-    .replace(/\\s*\\/\\s*Business Management$/i, "")
+    .replace(/\s*\/\s*Business Management$/i, "")
     .replace(/^Life Long Learning/i, "Lifelong Learning")
-    .replace(/\\s*\\/\\s*/g, " & ")
-    .replace(/\\s+and\\s+/gi, " & ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s*\/\s*/g, " & ")
+    .replace(/\s+and\s+/gi, " & ")
+    .replace(/\s+/g, " ")
     .trim();
   const withExam = `${compactName} Exit Exam`;
   if (withExam.length <= 51) return withExam;
