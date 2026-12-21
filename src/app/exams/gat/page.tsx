@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
+import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { getPublicCategoryExamsServer } from "@shared/lib/exitExamServer";
@@ -43,6 +44,7 @@ export default async function ExamsGatPage() {
           />
         </Suspense>
       </div>
+      <SponsorSlot placement="gat_banner" category="gat" className="py-6" />
       <CategorySeoSection seo={seo} />
     </>
   );
