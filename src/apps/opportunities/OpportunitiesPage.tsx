@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   Search, Filter, GraduationCap, Briefcase, Calendar, BookOpen, Award,
@@ -10,7 +9,30 @@ import {
 } from 'lucide-react';
 import { adsAPI } from '@shared/lib/apiClient';
 import { useAuth } from '@shared/contexts/AuthContext';
-import type { Ad, AdCategory } from '@shared/lib/apiTypes';
+import { useAdFree } from '@shared/hooks/useAdFree';
+import { useAdTracking } from '@shared/hooks/useAdTracking';
+import { safeHttpsUrl, slidesOf } from '@shared/lib/ads/adDelivery';
+import { AdFillImage, AdLink, adLinkLabel, sponsoredText } from '@shared/components/ads/AdCreative';
+import { ViewableAd } from '@shared/components/ads/SponsoredCard';
+import { isPremiumUser, type PremiumLike } from '@shared/lib/adPolicy';
+import type { Ad } from '@shared/lib/apiTypes';
+
+/**
+ * Placements whose sponsored items this page lists. The popup placement is
+ * left out on purpose: serving it here would use up the visitor's daily
+ * popup cooldown on the backend.
+ */
+const LISTING_PLACEMENTS = ['site_footer_banner', 'blog_sidebar', 'site_floating', 'site_sticky_footer'];
+
+function mediaUrlOf(ad: Ad): string | null {
+  return slidesOf(ad).find((s) => s.mediaType === 'image')?.url ?? ad.thumbnail_url ?? null;
+}
+
+function endsLabel(ad: Ad, month: 'short' | 'long' = 'short'): string | null {
+  if (!ad.expiration_date) return null;
+  const d = new Date(ad.expiration_date);
+  return Number.isNaN(d.getTime()) ? null : `Ends ${d.toLocaleDateString('en-US', { month, day: 'numeric' })}`;
+}
 
 const CATEGORY_CONFIG: Record<string, { icon: any; color: string; label: string }> = {
   scholarship: { icon: GraduationCap, color: 'from-blue-500 to-indigo-500', label: 'Scholarship' },
@@ -35,49 +57,58 @@ const SORT_OPTIONS = [
 
 export default function OpportunitiesPage() {
   const { user } = useAuth();
+  const adFree = useAdFree();
+  // Each item is tracked under the placement it was served for.
+  const tracking = useAdTracking('');
+  const premium = isPremiumUser(user as PremiumLike | null);
   const [ads, setAds] = useState<Ad[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState('newest');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
+  const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
+    // Ad-free (Premium) visitors get no sponsored items; the backend agrees.
+    if (adFree) return;
+    let cancelled = false;
     const fetchAds = async () => {
       setLoading(true);
-      try {
-        const placements = ['header', 'sidebar', 'content', 'footer'];
-        const results = await Promise.allSettled(
-          placements.map(p => adsAPI.getActiveAds(p))
-        );
-        const allAds: Ad[] = [];
-        results.forEach(r => {
-          if (r.status === 'fulfilled' && r.value.data) {
-            allAds.push(...(r.value.data as Ad[]));
-          }
-        });
-        const unique = Array.from(new Map(allAds.map(a => [a.id, a])).values());
+      const results = await Promise.allSettled(
+        LISTING_PLACEMENTS.map((p) => adsAPI.getActiveAds(p, { limit: 10, path: '/opportunities' }))
+      );
+      const allAds: Ad[] = [];
+      results.forEach((r) => {
+        if (r.status === 'fulfilled') allAds.push(...(r.value.data as Ad[]));
+      });
+      // Which items are eligible (dates, targeting) is the backend's call.
+      const unique = Array.from(new Map(allAds.map((a) => [String(a.id), a])).values());
+      if (!cancelled) {
         setAds(unique);
-      } catch (e) {
-        // Opportunities fetch failed - UI will show empty state
-      } finally {
         setLoading(false);
       }
     };
-    fetchAds();
-  }, []);
+    void fetchAds();
+    return () => {
+      cancelled = true;
+    };
+  }, [adFree]);
 
   // Load bookmarks
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('opportunity_bookmarks');
-      if (saved) setBookmarks(new Set(JSON.parse(saved)));
-    } catch { /* ignore */ }
+    // After mount: localStorage is browser-only.
+    const id = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem('opportunity_bookmarks');
+        if (saved) setBookmarks(new Set((JSON.parse(saved) as unknown[]).map(String)));
+      } catch { /* ignore */ }
+    }, 0);
+    return () => clearTimeout(id);
   }, []);
 
-  const toggleBookmark = useCallback((id: number) => {
+  const toggleBookmark = useCallback((id: string) => {
     setBookmarks(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -88,23 +119,18 @@ export default function OpportunitiesPage() {
   }, []);
 
   const handleShare = useCallback((ad: Ad) => {
-    const url = ad.click_url || window.location.href;
+    const url = safeHttpsUrl(ad.click_url) || window.location.href;
     if (navigator.share) {
-      navigator.share({ title: ad.title, text: ad.description, url });
+      navigator.share({ title: ad.title, text: ad.description ?? undefined, url }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(url);
+      navigator.clipboard?.writeText(url).catch(() => {});
     }
   }, []);
 
   const filtered = useMemo(() => {
-    let result = ads.filter(a => {
-      const now = new Date();
-      try {
-        const exp = new Date(a.expiration_date);
-        if (exp < now) return false;
-      } catch { /* include if invalid date */ }
-
-      if (selectedCategory !== 'all' && a.category !== selectedCategory) return false;
+    // Only the visitor's own search and category choice filter here.
+    const result = ads.filter(a => {
+      if (selectedCategory !== 'all' && (a.category || 'general') !== selectedCategory) return false;
 
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
@@ -121,13 +147,13 @@ export default function OpportunitiesPage() {
         result.sort((a, b) => (b.click_count || 0) - (a.click_count || 0));
         break;
       case 'expiring':
-        result.sort((a, b) => new Date(a.expiration_date).getTime() - new Date(b.expiration_date).getTime());
+        result.sort((a, b) => (a.expiration_date ? Date.parse(a.expiration_date) : Infinity) - (b.expiration_date ? Date.parse(b.expiration_date) : Infinity));
         break;
       case 'featured':
         result.sort((a, b) => (b.priority || 0) - (a.priority || 0));
         break;
       default:
-        result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        result.sort((a, b) => (b.created_at ? Date.parse(b.created_at) : 0) - (a.created_at ? Date.parse(a.created_at) : 0));
     }
 
     return result;
@@ -144,7 +170,23 @@ export default function OpportunitiesPage() {
 
   const featured = useMemo(() => ads.filter(a => (a.priority || 0) > 0).slice(0, 3), [ads]);
 
-  if (loading) {
+  if (adFree && premium) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Education Opportunities</h1>
+          <p className="text-gray-500 text-lg">
+            Opportunities here come from sponsors, and your account is ad-free, so none are shown.
+          </p>
+          <Link href="/exams" className="mt-6 inline-flex items-center gap-1 text-primary font-semibold hover:underline">
+            Back to practice <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading || adFree) {
     return (
       <div className="min-h-screen bg-gray-50 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -180,26 +222,22 @@ export default function OpportunitiesPage() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {featured.map(ad => {
-                const cat = CATEGORY_CONFIG[ad.category || 'general'] || CATEGORY_CONFIG.general;
-                const Icon = cat.icon;
-                const mediaUrl = ad.media?.[0]?.url || ad.media_url;
+                const mediaUrl = mediaUrlOf(ad);
                 return (
-                  <div key={ad.id} className="relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-gray-100 group cursor-pointer" onClick={() => {
-                    if (ad.click_url) {
-                      adsAPI.trackClick(ad.id);
-                      window.open(ad.click_url, '_blank', 'noopener,noreferrer');
-                    }
-                  }}>
-                    {mediaUrl && (
-                      <>
-                        <div className="h-40 overflow-hidden bg-gray-100">
-                          <Image src={mediaUrl} alt={ad.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
+                  <ViewableAd key={String(ad.id)} item={ad} tracking={tracking} className="relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-gray-100 group">
+                    <AdLink item={ad} onAdClick={tracking.click} className="block">
+                      {mediaUrl && (
+                        <div className="relative h-40 overflow-hidden bg-gray-100">
+                          <AdFillImage src={mediaUrl} alt={ad.alt_text || ad.title} className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
                         </div>
+                      )}
+                      <div className="p-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">{sponsoredText(ad)}</p>
                         <h3 className="font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">{ad.title}</h3>
                         {ad.description && <p className="text-sm text-gray-500 line-clamp-2">{ad.description}</p>}
-                      </>
-                    )}
-                  </div>
+                      </div>
+                    </AdLink>
+                  </ViewableAd>
                 );
               })}
             </div>
@@ -278,24 +316,25 @@ export default function OpportunitiesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(ad => {
               const cat = CATEGORY_CONFIG[ad.category || 'general'] || CATEGORY_CONFIG.general;
-              const Icon = cat.icon;
-              const mediaUrl = ad.media?.[0]?.url || ad.media_url;
-              const isBookmarked = bookmarks.has(ad.id);
+              const mediaUrl = mediaUrlOf(ad);
+              const isBookmarked = bookmarks.has(String(ad.id));
+              const ends = endsLabel(ad);
+              const hasLink = !!safeHttpsUrl(ad.click_url);
               return (
-                <div key={ad.id} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-gray-100 group">
+                <ViewableAd key={String(ad.id)} item={ad} tracking={tracking} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-gray-100 group">
                   {mediaUrl && (
                     <div className="h-40 overflow-hidden bg-gray-100 relative">
-                      <Image src={mediaUrl} alt={ad.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
+                      <AdFillImage src={mediaUrl} alt={ad.alt_text || ad.title} className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
                       <div className="absolute top-2 left-2">
                         <span className={`px-2.5 py-1 bg-gradient-to-r ${cat.color} text-white text-[10px] font-bold rounded-lg uppercase`}>
                           {cat.label}
                         </span>
                       </div>
                       <div className="absolute top-2 right-2 flex gap-1.5">
-                        <button onClick={(e) => { e.stopPropagation(); toggleBookmark(ad.id); }} className="w-7 h-7 bg-black/40 hover:bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center transition">
+                        <button type="button" aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark'} onClick={(e) => { e.stopPropagation(); toggleBookmark(String(ad.id)); }} className="w-7 h-7 bg-black/40 hover:bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center transition">
                           <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-white text-white' : 'text-white'}`} />
                         </button>
-                        <button onClick={(e) => { e.stopPropagation(); handleShare(ad); }} className="w-7 h-7 bg-black/40 hover:bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center transition">
+                        <button type="button" aria-label="Share" onClick={(e) => { e.stopPropagation(); handleShare(ad); }} className="w-7 h-7 bg-black/40 hover:bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center transition">
                           <Share2 className="w-3.5 h-3.5 text-white" />
                         </button>
                       </div>
@@ -309,21 +348,21 @@ export default function OpportunitiesPage() {
                         </span>
                       </div>
                     )}
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">{sponsoredText(ad)}</p>
                     <h3 className="font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors line-clamp-2">{ad.title}</h3>
                     {ad.description && <p className="text-sm text-gray-500 line-clamp-2 mb-3">{ad.description}</p>}
                     <div className="flex items-center justify-between pt-3 border-t border-gray-50">
                       <span className="text-xs text-gray-400 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        Ends {new Date(ad.expiration_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        {ends && <><Clock className="w-3 h-3" />{ends}</>}
                       </span>
-                      {ad.click_url && (
-                        <a href={ad.click_url} target="_blank" rel="noopener noreferrer" onClick={() => adsAPI.trackClick(ad.id)} className="text-xs font-semibold text-primary flex items-center gap-1 hover:gap-2 transition-all">
-                          Learn More <ExternalLink className="w-3 h-3" />
-                        </a>
+                      {hasLink && (
+                        <AdLink item={ad} onAdClick={tracking.click} label={adLinkLabel(ad, ad.cta_text || 'Learn more')} className="text-xs font-semibold text-primary flex items-center gap-1 hover:gap-2 transition-all">
+                          {ad.cta_text || 'Learn more'} <ExternalLink className="w-3 h-3" />
+                        </AdLink>
                       )}
                     </div>
                   </div>
-                </div>
+                </ViewableAd>
               );
             })}
           </div>
@@ -331,13 +370,15 @@ export default function OpportunitiesPage() {
           <div className="flex flex-col gap-3">
             {filtered.map(ad => {
               const cat = CATEGORY_CONFIG[ad.category || 'general'] || CATEGORY_CONFIG.general;
-              const mediaUrl = ad.media?.[0]?.url || ad.media_url;
-              const isBookmarked = bookmarks.has(ad.id);
+              const mediaUrl = mediaUrlOf(ad);
+              const isBookmarked = bookmarks.has(String(ad.id));
+              const ends = endsLabel(ad);
+              const hasLink = !!safeHttpsUrl(ad.click_url);
               return (
-                <div key={ad.id} className="bg-white rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all border border-gray-100 group flex items-center gap-4">
+                <ViewableAd key={String(ad.id)} item={ad} tracking={tracking} className="bg-white rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all border border-gray-100 group flex items-center gap-4">
                   {mediaUrl && (
-                    <div className="w-20 h-16 sm:w-24 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
-                      <Image src={mediaUrl} alt={ad.title} width={96} height={80} className="w-full h-full object-cover" />
+                    <div className="relative w-20 h-16 sm:w-24 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+                      <AdFillImage src={mediaUrl} alt={ad.alt_text || ad.title} className="object-cover" sizes="96px" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
@@ -345,27 +386,25 @@ export default function OpportunitiesPage() {
                       <span className={`px-2 py-0.5 bg-gradient-to-r ${cat.color} text-white text-[9px] font-bold rounded uppercase`}>
                         {cat.label}
                       </span>
-                      <span className="text-[10px] text-gray-400">
-                        Ends {new Date(ad.expiration_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </span>
+                      <span className="text-[10px] text-gray-400">{sponsoredText(ad)}{ends ? ` · ${ends}` : ''}</span>
                     </div>
                     <h3 className="font-bold text-gray-900 text-sm group-hover:text-primary transition-colors line-clamp-1">{ad.title}</h3>
                     {ad.description && <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">{ad.description}</p>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <button onClick={() => toggleBookmark(ad.id)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition">
+                    <button type="button" aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark'} onClick={() => toggleBookmark(String(ad.id))} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition">
                       <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-primary text-primary' : 'text-gray-400'}`} />
                     </button>
-                    <button onClick={() => handleShare(ad)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition">
+                    <button type="button" aria-label="Share" onClick={() => handleShare(ad)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition">
                       <Share2 className="w-4 h-4 text-gray-400" />
                     </button>
-                    {ad.click_url && (
-                      <a href={ad.click_url} target="_blank" rel="noopener noreferrer" onClick={() => adsAPI.trackClick(ad.id)} className="px-3 py-1.5 bg-primary/10 text-primary text-xs font-semibold rounded-lg hover:bg-primary/20 transition">
-                        View
-                      </a>
+                    {hasLink && (
+                      <AdLink item={ad} onAdClick={tracking.click} label={adLinkLabel(ad, ad.cta_text || 'View')} className="px-3 py-1.5 bg-primary/10 text-primary text-xs font-semibold rounded-lg hover:bg-primary/20 transition">
+                        {ad.cta_text || 'View'}
+                      </AdLink>
                     )}
                   </div>
-                </div>
+                </ViewableAd>
               );
             })}
           </div>
