@@ -60,6 +60,9 @@ export default function BlueprintCourseCard({ course, defaultOpen = false }: Blu
                 {course.course.code}
               </span>
             )}
+            {/* Whitespace between flex items takes no room, but keeps the
+                code and name apart in the page text that crawlers read. */}
+            {" "}
             <h4 className="text-sm font-bold text-gray-900 truncate">
               {course.course?.name || "Untitled course"}
             </h4>

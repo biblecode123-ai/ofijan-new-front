@@ -11,9 +11,12 @@ import type { ExitExamDepartment } from "@shared/lib/exitExamDepartments";
 export default function ExamSummary({
   exam,
   department,
+  headingAs: Heading = "h1",
 }: {
   exam: PublicExamSummary;
   department?: ExitExamDepartment;
+  /** "p" for the Suspense placeholder, so the server HTML has one h1. */
+  headingAs?: "h1" | "p";
 }) {
   const departmentName = department?.name ?? exam.departmentName;
   const facts = [
@@ -41,9 +44,9 @@ export default function ExamSummary({
           </ol>
         </nav>
 
-        <h1 className="mt-6 font-display text-3xl font-extrabold leading-tight text-gray-900 sm:text-4xl">
+        <Heading className="mt-6 font-display text-3xl font-extrabold leading-tight text-gray-900 sm:text-4xl">
           {exam.title}
-        </h1>
+        </Heading>
         {departmentName ? (
           <p className="mt-2 text-base text-gray-600">{departmentName}</p>
         ) : null}

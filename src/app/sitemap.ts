@@ -5,7 +5,7 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
-import { getDepartmentExamsServer, isFreeServerExam } from '@shared/lib/exitExamServer';
+import { getDepartmentExamsServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
 import { INSIGHTS_PATH, hasPublishableInsights } from '@shared/lib/exitExamInsights';
 import { getExitExamInsightsServer } from '@shared/lib/exitExamInsightsServer';
 import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
@@ -45,6 +45,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const focusDepartmentIds = new Set<string>();
+  // Exam pages to list, with their last change when the backend gives one.
+  // Each is checked against its sample before listing: an exam page with no
+  // public sample is noindex, and a sitemap should list only indexable pages.
+  const examCandidates = new Map<string, string | null>();
+  const addExamCandidate = (id: string, updatedAt: string | null) => {
+    const known = examCandidates.get(id);
+    if (!examCandidates.has(id) || (updatedAt && (!known || updatedAt > known))) examCandidates.set(id, updatedAt);
+  };
 
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
     url: `${baseUrl}${item.path}`,
@@ -144,12 +152,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           // Premium and locked exams show no questions to guests, so their
           // pages are noindex; listing them would only waste crawl budget.
           if (exam.is_premium || (exam.audience && exam.audience !== 'public')) continue;
-          sitemapEntries.push({
-            url: `${baseUrl}/exam/${exam.id}`,
-            ...(exam.updated_at ? { lastModified: new Date(exam.updated_at) } : {}),
-            changeFrequency: 'weekly',
-            priority: 0.7,
-          });
+          addExamCandidate(
+            String(exam.id),
+            typeof exam.updated_at === 'string' && !Number.isNaN(Date.parse(exam.updated_at)) ? exam.updated_at : null,
+          );
         }
         const lastPage = Number(examsData?.meta?.last_page ?? examsData?.last_page ?? 0);
         examPage++;
@@ -182,15 +188,45 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (let i = 0; i < withExams.length; i += 8) {
         const batch = withExams.slice(i, i + 8);
         const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
-        for (const exams of lists) {
+        lists.forEach((exams, j) => {
+          // A department page changes when one of its exams does.
+          const newest = exams.reduce<string | null>(
+            (max, exam) => (exam.updatedAt && (!max || exam.updatedAt > max) ? exam.updatedAt : max),
+            null,
+          );
+          const entry = newest ? sitemapEntries.find((e) => e.url === `${baseUrl}${batch[j].path}`) : undefined;
+          if (entry && newest) entry.lastModified = new Date(newest);
           for (const exam of exams) {
             if (!isFreeServerExam(exam)) continue;
-            sitemapEntries.push({ url: `${baseUrl}/exam/${exam.id}`, changeFrequency: 'weekly', priority: 0.7 });
+            addExamCandidate(exam.id, exam.updatedAt);
           }
-        }
+        });
       }
     } catch {
       // Department exam lists are skipped while the backend is unreachable.
+    }
+
+    // List an exam page only when it is indexable: the backend must not have
+    // said "no public sample" (that page is noindex). An outage or an older
+    // backend keeps the page listed, matching the page's own robots rule.
+    try {
+      const ids = [...examCandidates.keys()];
+      for (let i = 0; i < ids.length; i += 8) {
+        const batch = ids.slice(i, i + 8);
+        const lookups = await Promise.all(batch.map((id) => getExamSampleServer(id)));
+        lookups.forEach((lookup, j) => {
+          if (lookup.status === 'none') return;
+          const updatedAt = examCandidates.get(batch[j]);
+          sitemapEntries.push({
+            url: `${baseUrl}/exam/${batch[j]}`,
+            ...(updatedAt ? { lastModified: new Date(updatedAt) } : {}),
+            changeFrequency: 'weekly',
+            priority: 0.7,
+          });
+        });
+      }
+    } catch {
+      // Exam pages are skipped if the sample checks fail unexpectedly.
     }
 
     // 3. Fetch blog posts

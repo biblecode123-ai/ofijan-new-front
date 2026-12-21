@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
+import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestions";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
-import { getDepartmentExamsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
+import { getDepartmentExamsServer, getDepartmentSamplesServer, getExitExamIndex } from "@shared/lib/exitExamServer";
 import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
 import { buildPageMetadata } from "@shared/lib/seo";
 
@@ -83,6 +84,9 @@ async function DepartmentPageContent({
   hasBlueprint: boolean;
 }) {
   const exams = await getDepartmentExamsServer(String(department.id));
+  // Answered questions from this department's free exams only; nothing
+  // premium or locked is shown. Empty when the department has no free exam.
+  const samples = await getDepartmentSamplesServer(exams);
   const related = index.filter((d) => d.field === department.field && d.id !== department.id);
 
   return (
@@ -93,6 +97,7 @@ async function DepartmentPageContent({
         departmentName={department.name}
         initialExams={exams.length > 0 ? exams : undefined}
       />
+      <DepartmentSampleQuestions departmentName={department.name} departmentPath={department.path} groups={samples} />
       <SponsorSlot placement="exit_exam_banner" category="exit-exam" departmentId={department.id} className="py-6" />
       <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
@@ -109,7 +114,9 @@ function DepartmentPageFallback({ heading }: { heading: string }) {
       <span className="sr-only">Loading department exams and study information…</span>
       <div className="bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-700 px-4 py-12 text-white sm:py-16">
         <div className="mx-auto max-w-7xl">
-          <h1 className="text-3xl font-extrabold sm:text-4xl">{heading}</h1>
+          {/* Not an h1: this placeholder and the streamed page are both in the
+              server HTML, and the page's own heading is the h1. */}
+          <p className="text-3xl font-extrabold sm:text-4xl">{heading}</p>
           <p className="mt-2 text-white">Browse exams and study materials for this department.</p>
         </div>
       </div>
