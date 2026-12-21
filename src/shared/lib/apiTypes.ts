@@ -750,8 +750,24 @@ export type ApiErrorCode =
   | 'EXAM_ALREADY_COMPLETED';
 
 export type AdType = 'banner' | 'popup' | 'video' | 'text';
+/** Legacy placement names, still returned on every item for old clients. */
 export type AdPlacement = 'header' | 'sidebar' | 'footer' | 'content';
 export type AdCategory = 'scholarship' | 'internship' | 'job' | 'event' | 'training' | 'workshop' | 'course' | 'book' | 'announcement' | 'promotion' | 'general';
+export type AdChannel = 'website' | 'android';
+
+/** Website placement keys (backend `ads:seed-placements`). */
+export type AdPlacementKey =
+  | 'site_footer_banner'
+  | 'site_sticky_footer'
+  | 'site_popup'
+  | 'site_floating'
+  | 'homepage_top'
+  | 'homepage_middle'
+  | 'homepage_bottom'
+  | 'exit_exam_banner'
+  | 'gat_banner'
+  | 'department_banner'
+  | 'blog_sidebar';
 
 export interface AdMediaItem {
   id: number;
@@ -762,39 +778,62 @@ export interface AdMediaItem {
   sort_order: number;
 }
 
-export interface Ad {
-  id: number;
-  title: string;
-  description: string;
-  ad_type: AdType;
-  media_url: string | null;
+/**
+ * One served ad from `GET /ads/active/{placement}` (API contract v1).
+ * Campaign items have a string id (`c<creative_id>`) and a tracking token;
+ * legacy ads keep their numeric id.
+ */
+export interface AdItem {
+  id: string | number;
+  source: 'campaign' | 'legacy';
+  campaign_id: number | null;
+  creative_id: number | null;
+  legacy_ad_id: number | null;
   placement: AdPlacement;
-  start_date: string;
-  expiration_date: string;
+  placement_key: string;
+  title: string;
+  description: string | null;
+  ad_type: AdType;
+  media_type: 'image' | 'video' | 'text';
+  media_url: string | null;
+  thumbnail_url: string | null;
+  alt_text: string | null;
+  /** https only; null when the ad has no destination. */
+  click_url: string | null;
+  cta_text: string | null;
+  /** Advertiser company name ("Sponsored by …"). */
+  sponsor_name: string | null;
+  start_date: string | null;
+  expiration_date: string | null;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  slideshow_timer: number;
   is_slideshow: boolean;
-  click_url?: string | null;
-  is_external_link?: boolean;
-  cta_text?: string | null;
+  slideshow_timer: number;
+  slideshow_enabled: boolean;
+  slideshow_duration_seconds: number;
+  media: AdMediaItem[];
+  has_multiple_media: boolean;
+  media_count: number;
+  /** Required for campaign events. */
+  tracking_token: string | null;
+  display: { aspect_ratio: string; width: number | null; height: number | null };
+}
+
+/**
+ * Older listing pages (opportunities) still read a few fields the v1
+ * delivery API no longer promises. They are optional and may be absent.
+ */
+export interface Ad extends AdItem {
   category?: AdCategory;
-  department_id?: number | string | null;
-  target_audience?: string | null;
-  impression_count?: number;
-  click_count?: number;
+  created_at?: string;
   priority?: number;
-  creator?: {
-    id: number;
-    name: string;
-    email: string;
-  };
-  media?: AdMediaItem[];
-  has_multiple_media?: boolean;
-  media_count?: number;
-  slideshow_enabled?: boolean;
-  slideshow_duration_seconds?: number;
+  click_count?: number;
+}
+
+export interface AdTrackBody {
+  tracking_token?: string;
+  placement?: string;
+  channel?: AdChannel;
+  idempotency_key?: string;
 }
 
 export interface ApiError {

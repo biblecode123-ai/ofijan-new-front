@@ -8,6 +8,7 @@ import { fetchAPI } from "@shared/lib/apiClient";
 import BoardPager from "@shared/components/BoardPager";
 import { BACKEND_URL } from "@shared/lib/config";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { useFocusMode } from "@shared/hooks/useAdFree";
 import { formatCountdown, formatDuration, ordinal } from "@shared/lib/quizLeague";
 import MathText from "@shared/components/MathText";
 import QuizChart from "@shared/components/quiz/QuizChart";
@@ -288,6 +289,8 @@ export default function QuizHubPage() {
     };
   }, [isLoggedIn, loading, activeQuiz, result, quizzes]);
 
+  // While a timed quiz runs on this page, no ads or ad popups (useAdFree).
+  useFocusMode("quiz-hub", Boolean(activeQuiz && !result));
   const secondsLeft = activeQuiz && !result ? attemptSecondsLeft(startedAt, activeQuiz.duration_seconds, now) : null;
   const currentQuestion = activeQuiz && !result ? questions[Math.min(current, questions.length - 1)] : undefined;
   const questionLeft =

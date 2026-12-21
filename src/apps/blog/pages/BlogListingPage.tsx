@@ -12,6 +12,9 @@ import { apiClient } from '@shared/lib/apiClient';
 import type { Post, Comment } from '@shared/lib/apiTypes';
 import { useTrafficTracker } from '@shared/hooks/useTraffic';
 import { htmlToPlainText, type BlogPostLike } from '@shared/lib/blogContent';
+import { useAdSlot } from '@shared/hooks/useAdSlot';
+import { useAdTracking } from '@shared/hooks/useAdTracking';
+import SponsoredCard from '@shared/components/ads/SponsoredCard';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -320,7 +323,9 @@ const BlogListingPage: React.FC<BlogListingPageProps> = ({ initialPosts, initial
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'latest' | 'trending' | 'featured'>('latest');
-  const [ads, setAds] = useState<any[]>([]);
+  // Sponsored items for the "Promoted" column; no request for ad-free visitors.
+  const sidebarAds = useAdSlot('blog_sidebar', { limit: 3 });
+  const sidebarTracking = useAdTracking('blog_sidebar');
 
   useTrafficTracker('blog');
 
@@ -394,20 +399,9 @@ const BlogListingPage: React.FC<BlogListingPageProps> = ({ initialPosts, initial
     }
   }, [selectedCategory]);
 
-  const fetchAds = useCallback(async () => {
-    try {
-      // Fetch active ads from the backend
-      const res = await apiClient.ads.getActiveAds();
-      if (res?.data) setAds(res.data);
-    } catch (e) {
-      // Ads API fetch failed - silently ignore
-    }
-  }, []);
-
-  useEffect(() => { 
+  useEffect(() => {
     fetchCategories();
-    fetchAds();
-  }, [fetchCategories, fetchAds]);
+  }, [fetchCategories]);
 
   useEffect(() => {
     if (skipFirstFetch.current && selectedCategory === null) {
@@ -609,8 +603,8 @@ const BlogListingPage: React.FC<BlogListingPageProps> = ({ initialPosts, initial
               {filtered.map((post: Post, i: number) => (
                 <React.Fragment key={post.id}>
                   <PostCard post={post} index={i} />
-                  {/* Inline Ad Slot every 3 posts */}
-                  {i % 3 === 2 && (
+                  {/* Premium promo every 3 posts (not for ad-free/Premium visitors) */}
+                  {i % 3 === 2 && !sidebarAds.adFree && (
                     <div className="fb-post-card" style={{ ...styles.card, padding: 16 }}>
                       <div className="ad-title">Sponsored</div>
                       <div className="ad-content">
@@ -640,28 +634,28 @@ const BlogListingPage: React.FC<BlogListingPageProps> = ({ initialPosts, initial
 
         {/* Right Sidebar (Ads) */}
         <aside className="blog-ads-column">
-          <div className="ad-container">
-            <div className="ad-title">Promoted</div>
-            <div className="ad-content">
-              {ads.length > 0 ? (
-                ads.map((ad: any) => (
-                  <div key={ad.id} style={{ marginBottom: 12 }}>
-                    <Image src={ad.image_url} alt={ad.title} width={320} height={180} style={{ width: '100%', borderRadius: 8 }} />
-                    <p style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>{ad.title}</p>
-                    <a href={ad.link} style={{ fontSize: 12, color: '#594fb6' }}>Learn More</a>
+          {!sidebarAds.adFree && (
+            <div className="ad-container">
+              <div className="ad-title">Promoted</div>
+              <div className="ad-content">
+                {sidebarAds.status === 'ready' ? (
+                  sidebarAds.items.map((ad) => (
+                    <SponsoredCard key={String(ad.id)} item={ad} tracking={sidebarTracking} className="mb-3" />
+                  ))
+                ) : sidebarAds.status === 'empty' ? (
+                  <div className="ad-placeholder" style={{ minHeight: 200 }}>
+                    <Sparkles size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
+                    <p>Your Custom Ad Here</p>
+                    <p style={{ fontSize: 11, opacity: 0.7 }}>Advertise with Ofijan to reach thousands of students.</p>
+                    <Link href="/contact" style={{ display: 'inline-block', marginTop: 12, border: '1px solid #594fb6', color: '#594fb6', background: 'transparent', padding: '6px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600 }}>Contact Us</Link>
                   </div>
-                ))
-              ) : (
-                <div className="ad-placeholder" style={{ minHeight: 200 }}>
-                  <Sparkles size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
-                  <p>Your Custom Ad Here</p>
-                  <p style={{ fontSize: 11, opacity: 0.7 }}>Advertise with Ofijan to reach thousands of students.</p>
-                  <button style={{ marginTop: 12, border: '1px solid #594fb6', color: '#594fb6', background: 'transparent', padding: '6px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600 }}>Contact Us</button>
-                </div>
-              )}
+                ) : (
+                  <div aria-hidden="true" style={{ minHeight: 200 }} />
+                )}
+              </div>
             </div>
-          </div>
-          
+          )}
+
           <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', marginTop: 16 }}>
             <h4 style={{ fontSize: 14, fontWeight: 700, color: '#65676b', marginBottom: 12 }}>Trending Categories</h4>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

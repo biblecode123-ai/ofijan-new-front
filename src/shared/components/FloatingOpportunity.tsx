@@ -1,216 +1,150 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import Image from 'next/image';
-import { X, Minus, Sparkles, GraduationCap, Briefcase, Calendar, BookOpen } from 'lucide-react';
-import { adsAPI } from '@shared/lib/apiClient';
-import type { Ad, AdCategory } from '@shared/lib/apiTypes';
+import { Minus, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-const categoryIcons: Record<string, any> = {
-  scholarship: GraduationCap,
-  internship: Briefcase,
-  job: Briefcase,
-  event: Calendar,
-  training: BookOpen,
-  workshop: BookOpen,
-  course: BookOpen,
-  book: BookOpen,
-  announcement: Sparkles,
-  promotion: Sparkles,
-  general: Sparkles,
-};
+import { useAdSlot } from "@shared/hooks/useAdSlot";
+import { useAdTracking } from "@shared/hooks/useAdTracking";
+import { useViewableImpression } from "@shared/hooks/useViewableImpression";
+import { aspectRatioOf, ctaLabel, safeHttpsUrl, servedKey, slidesOf } from "@shared/lib/ads/adDelivery";
 
-const categoryColors: Record<string, string> = {
-  scholarship: 'from-blue-500 to-indigo-500',
-  internship: 'from-green-500 to-emerald-500',
-  job: 'from-amber-500 to-orange-500',
-  event: 'from-purple-500 to-violet-500',
-  training: 'from-teal-500 to-cyan-500',
-  workshop: 'from-pink-500 to-rose-500',
-  course: 'from-indigo-500 to-blue-500',
-  book: 'from-emerald-500 to-green-500',
-  announcement: 'from-red-500 to-pink-500',
-  promotion: 'from-amber-500 to-yellow-500',
-  general: 'from-primary to-primary-dark',
-};
+import { AdLink, AdMedia, adLinkLabel, sponsoredText } from "./ads/AdCreative";
 
+const PLACEMENT = "site_floating";
+const STORAGE_KEY = "floating_opportunity_dismissed";
+const DISMISS_MS = 60 * 60 * 1000;
+const DELAY_MS = 15_000;
+
+function dismissedRecently(): boolean {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const { until } = JSON.parse(raw) as { until?: number };
+    return typeof until === "number" && Date.now() < until;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The floating sponsored card for signed-in visitors (bottom right). Which
+ * item shows is the backend's decision; the card only renders it, can be
+ * minimised, and once closed stays away for an hour.
+ */
 export default function FloatingOpportunity() {
-  const [ad, setAd] = useState<Ad | null>(null);
-  const [isMinimized, setIsMinimized] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isPremium, setIsPremium] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [minimized, setMinimized] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  const checkPremium = useCallback(() => {
-    try {
-      if (typeof window === 'undefined') return;
-      const userStr = localStorage.getItem('user');
-      if (!userStr) return;
-      const u = JSON.parse(userStr);
-      if (u.is_premium || u.isPremium || u.premium_expires_at) setIsPremium(true);
-    } catch { /* ignore */ }
+  useEffect(() => {
+    const id = setTimeout(() => setAllowed(!dismissedRecently()), 0);
+    return () => clearTimeout(id);
   }, []);
 
-  useEffect(() => {
-    checkPremium();
-    window.addEventListener('profile-updated', checkPremium);
-    return () => window.removeEventListener('profile-updated', checkPremium);
-  }, [checkPremium]);
+  const { items, status } = useAdSlot(PLACEMENT, { limit: 1, delayMs: DELAY_MS, enabled: allowed === true });
+  const tracking = useAdTracking(PLACEMENT);
+  const item = status === "ready" && !closed ? items[0] ?? null : null;
 
-  useEffect(() => {
-    if (isPremium) return;
+  useViewableImpression(cardRef, item && !minimized ? servedKey(item) : null, () => {
+    if (item) tracking.impression(item);
+  });
 
-    const STORAGE_KEY = 'floating_opportunity_dismissed';
-    const dismissedData = localStorage.getItem(STORAGE_KEY);
-    if (dismissedData) {
-      try {
-        const { adId, until } = JSON.parse(dismissedData);
-        if (Date.now() < until) {
-          setIsDismissed(true);
-          return;
-        }
-      } catch { /* ignore */ }
-    }
+  if (!item) return null;
 
-    timerRef.current = setTimeout(() => {
-      adsAPI.getActiveAds('content').then((res) => {
-        if (!res.data || res.data.length === 0) return;
-        const opportunities = (res.data as Ad[]).filter((a) =>
-          ['scholarship', 'internship', 'job', 'event', 'training', 'workshop', 'course', 'book', 'announcement'].includes(a.category || '') ||
-          a.ad_type === 'popup'
-        );
-        if (opportunities.length > 0) {
-          setAd(opportunities[0]);
-          setIsVisible(true);
-        }
-      });
-    }, 15000);
+  const slides = slidesOf(item);
+  const hasLink = !!safeHttpsUrl(item.click_url);
 
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [isPremium]);
-
-  const handleDismiss = () => {
-    setIsVisible(false);
-    setIsDismissed(true);
-    if (ad) {
-      localStorage.setItem('floating_opportunity_dismissed', JSON.stringify({
-        adId: ad.id,
-        until: Date.now() + 3600000,
-      }));
+  const close = () => {
+    tracking.dismiss(item);
+    setClosed(true);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ adId: item.id, until: Date.now() + DISMISS_MS }));
+    } catch {
+      /* ignore */
     }
   };
 
-  const handleMinimize = () => {
-    setIsMinimized(true);
-  };
-
-  const handleExpand = () => {
-    setIsMinimized(false);
-  };
-
-  const handleClick = () => {
-    if (!ad) return;
-    adsAPI.trackClick(ad.id).catch(() => {});
-    if (ad.click_url) {
-      if (ad.is_external_link) {
-        window.open(ad.click_url, '_blank', 'noopener,noreferrer');
-      } else {
-        window.location.href = ad.click_url;
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (ad && isVisible) {
-      adsAPI.trackImpression(ad.id).catch(() => {});
-    }
-  }, [ad, isVisible]);
-
-  if (isPremium || isDismissed || !isVisible || !ad) return null;
-
-  const category = (ad.category || 'general') as AdCategory;
-  const Icon = categoryIcons[category] || Sparkles;
-  const gradient = categoryColors[category] || categoryColors.general;
-
-  if (isMinimized) {
+  if (minimized) {
     return (
-      <div className="fixed bottom-20 right-4 sm:right-6 z-40 animate-[bounceIn_0.4s_ease-out]">
+      <div className="fixed bottom-20 right-4 z-40 sm:right-6">
         <button
-          onClick={handleExpand}
-          className={`w-14 h-14 bg-gradient-to-br ${gradient} rounded-full shadow-lg flex items-center justify-center text-white hover:scale-110 transition-transform`}
-          title={ad.title}
+          type="button"
+          onClick={() => setMinimized(false)}
+          className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          aria-label={`Show sponsored message: ${item.title}`}
         >
-          <Icon className="w-6 h-6" />
+          <Sparkles className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>
     );
   }
 
   return (
-    <div className="fixed bottom-20 right-4 sm:right-6 z-40 w-80 max-w-[calc(100vw-2rem)] animate-[slideIn_0.4s_ease-out]">
-      <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
-        {/* Header gradient */}
-        <div className={`bg-gradient-to-r ${gradient} px-4 py-3 flex items-center justify-between`}>
-          <div className="flex items-center gap-2">
-            <Icon className="w-4 h-4 text-white" />
-            <span className="text-[10px] font-bold text-white/80 uppercase tracking-wider">
-              {category}
-            </span>
-          </div>
+    <aside
+      ref={cardRef}
+      aria-label="Sponsored"
+      className="fixed bottom-20 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] animate-[ofjSlideIn_0.4s_ease-out] sm:right-6"
+    >
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl">
+        <div className="flex items-center justify-between bg-gradient-to-r from-primary to-primary-dark px-4 py-2.5">
+          <span className="flex min-w-0 items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-white/90">
+            <Sparkles className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+            <span className="truncate">{sponsoredText(item)}</span>
+          </span>
           <div className="flex items-center gap-1">
             <button
-              onClick={handleMinimize}
-              className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/20 text-white/80 hover:text-white transition-colors"
-              aria-label="Minimize"
+              type="button"
+              onClick={() => setMinimized(true)}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Minimise sponsored message"
             >
-              <Minus className="w-3.5 h-3.5" />
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
             <button
-              onClick={handleDismiss}
-              className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/20 text-white/80 hover:text-white transition-colors"
-              aria-label="Close"
+              type="button"
+              onClick={close}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Close sponsored message"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Content */}
         <div className="p-4">
-          {ad.media_url && (
-            <div className="w-full h-32 rounded-xl overflow-hidden mb-3 bg-gray-100 cursor-pointer" onClick={handleClick}>
-              <Image src={ad.media_url} alt={ad.title} width={320} height={128} className="w-full h-full object-cover" />
-            </div>
+          {slides.length > 0 && (
+            <AdLink item={item} onAdClick={tracking.click} className="mb-3 block overflow-hidden rounded-xl" decorative={hasLink}>
+              <AdMedia
+                item={item}
+                slide={slides[0]}
+                aspect={aspectRatioOf(item, 1)}
+                sizes="320px"
+                intrinsic={{ width: 300, height: 300 }}
+              />
+            </AdLink>
           )}
-          <h4 className="font-bold text-gray-900 text-sm leading-snug mb-1">{ad.title}</h4>
-          {ad.description && (
-            <p className="text-xs text-gray-500 line-clamp-2 mb-3">{ad.description}</p>
-          )}
-          {ad.click_url && (
-            <button
-              onClick={handleClick}
-              className="w-full py-2 bg-gray-900 hover:bg-primary text-white text-xs font-semibold rounded-xl transition-colors"
+          <h4 className="mb-1 text-sm font-bold leading-snug text-gray-900">{item.title}</h4>
+          {item.description && <p className="mb-3 line-clamp-2 text-xs text-gray-500">{item.description}</p>}
+          {hasLink && (
+            <AdLink
+              item={item}
+              onAdClick={tracking.click}
+              label={adLinkLabel(item, ctaLabel(item))}
+              className="block w-full rounded-xl bg-gray-900 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
-              {ad.cta_text || 'Learn More'}
-            </button>
+              {ctaLabel(item)}
+            </AdLink>
           )}
         </div>
       </div>
 
       <style>{`
-        @keyframes slideIn {
+        @keyframes ofjSlideIn {
           from { transform: translateX(100%) scale(0.9); opacity: 0; }
           to { transform: translateX(0) scale(1); opacity: 1; }
         }
-        @keyframes bounceIn {
-          from { transform: scale(0); opacity: 0; }
-          50% { transform: scale(1.1); }
-          to { transform: scale(1); opacity: 1; }
-        }
       `}</style>
-    </div>
+    </aside>
   );
 }

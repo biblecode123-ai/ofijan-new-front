@@ -22,7 +22,7 @@ test("exam-taking, sign-in and student routes are ad-free", () => {
 });
 
 test("browsing pages can show ads", () => {
-  for (const p of ["/", "/exams", "/exams/gat", "/exams/exit-exam/accounting", "/pricing", "/quiz-hub", "/examples", "/blog/x"]) {
+  for (const p of ["/", "/exams", "/exams/gat", "/exams/exit-exam/accounting", "/exams/department/12", "/quiz-hub", "/examples", "/blog/x", "/past-papers", "/past-papers/department/accounting", "/opportunities"]) {
     assert.equal(isAdFreeRoute(p), false, p);
   }
   assert.equal(isAdFreeRoute(null), false);
@@ -63,4 +63,25 @@ test("live quiz screens and the league live board never show ads", () => {
   assert.equal(isAdFreeRoute("/play"), true);
   assert.equal(isAdFreeRoute("/leagues/3/live"), true);
   assert.equal(isAdFreeRoute("/leagues/3"), false);
+});
+
+test("study, planning, pricing and payment pages are ad-free", () => {
+  for (const p of [
+    "/past-papers/accounting-2017",
+    "/past-papers/accounting-2017/",
+    "/short-notes",
+    "/short-notes/12",
+    "/short-notes/course/3/chapter/4/topic/5",
+    "/study-plan",
+    "/pricing",
+    "/payment/result",
+  ]) {
+    assert.equal(isAdFreeRoute(p), true, p);
+  }
+  // Listing and department pages of past papers stay browsable.
+  assert.equal(isAdFreeRoute("/past-papers"), false);
+  assert.equal(isAdFreeRoute("/past-papers/department/accounting"), false);
+  assert.equal(isAdFreeRoute("/past-papers/department"), false);
+  // Prefixes match whole segments only.
+  assert.equal(isAdFreeRoute("/pricing-faq"), false);
 });

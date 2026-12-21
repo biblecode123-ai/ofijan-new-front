@@ -28,16 +28,30 @@ export const AD_FREE_ROUTE_PREFIXES = [
   // Live quiz show: the stream's stage screen and the phone game.
   "/live",
   "/play",
+  // Study material and planning: reading a paper or notes, planning study.
+  "/short-notes",
+  "/study-plan",
+  // Choosing and paying for a plan.
+  "/pricing",
+  "/payment",
 ] as const;
 
 /** `/leagues/3/live`, shown on TikTok streams. */
 const LEAGUE_LIVE = /^\/leagues\/[^/]+\/live\/?$/;
+
+/**
+ * One past paper being read (`/past-papers/{slug}`). The listing
+ * (`/past-papers`) and department lists (`/past-papers/department/{dept}`)
+ * are browsing pages and may show ads.
+ */
+const PAST_PAPER_DETAIL = /^\/past-papers\/(?!department(?:\/|$))[^/]+\/?$/;
 
 export function isAdFreeRoute(pathname: string | null | undefined): boolean {
   const path = (pathname ?? "").split(/[?#]/)[0];
   if (!path) return false;
   // The league live board is a stream overlay.
   if (LEAGUE_LIVE.test(path)) return true;
+  if (PAST_PAPER_DETAIL.test(path)) return true;
   return AD_FREE_ROUTE_PREFIXES.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`)
   );

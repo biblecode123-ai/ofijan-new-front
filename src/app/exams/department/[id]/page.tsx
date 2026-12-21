@@ -3,6 +3,7 @@ import { cache } from "react";
 import { permanentRedirect } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
+import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 import { defaultSeoData, getDepartmentSeo } from "@shared/lib/departmentSeo";
 import { EXAM_CATEGORY_NAMES, isFocusCategoryId } from "@shared/lib/examCategories";
@@ -95,6 +96,7 @@ export default async function Page({ params, searchParams }: Params) {
   return (
     <>
       <DepartmentExamsPage id={id} />
+      <SponsorSlot placement="department_banner" departmentId={id} className="py-6" />
       {found && (
         <DepartmentSeoSection
           department={found.department}

@@ -34,6 +34,17 @@ import type {
 } from './apiTypes.ts';
 import { API_BASE_URL, API_BASE_URL_WITH_VERSION } from './config.ts';
 import { extractQuestionsArray } from './answerKey.ts';
+import {
+  buildActiveAdsPath,
+  buildTrackBody,
+  buildTrackPath,
+  getAdViewerId,
+  itemsFromResponse,
+  randomId,
+  type AdEventType,
+  type AdRequestContext,
+} from './ads/adDelivery.ts';
+import type { AdItem } from './apiTypes.ts';
 import type { LiveShowMe, LiveShowState } from './liveShow.ts';
 // Define missing types inline for now
 interface DashboardStats {
@@ -1521,13 +1532,49 @@ export const readingSessionAPI = {
 // ============================================================================
 // ADS API
 // ============================================================================
+function adViewerHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  let storage: Storage | null = null;
+  try { storage = window.localStorage; } catch { storage = null; }
+  return { 'X-Ad-Viewer': getAdViewerId(storage) };
+}
+
+export interface ActiveAdsResult {
+  data: AdItem[];
+  /** Resolved placement key the backend answered for. */
+  placement: string | null;
+  /** True when the backend decided this viewer sees no ads (e.g. Premium). */
+  adFree: boolean;
+}
+
+async function sendAdEvent<T>(item: Pick<AdItem, 'id' | 'tracking_token'>, type: AdEventType, placementKey: string, keepalive = false): Promise<T | null> {
+  try {
+    const res = await fetchAPI<{ data?: T }>(buildTrackPath(item, type), {
+      method: 'POST',
+      headers: adViewerHeaders(),
+      body: JSON.stringify(buildTrackBody(item, placementKey, randomId())),
+      keepalive,
+    });
+    return (res?.data ?? null) as T | null;
+  } catch {
+    return null;
+  }
+}
+
 export const adsAPI = {
-  getActiveAds: async (placement: string = 'sidebar'): Promise<{ data: any[] }> => {
+  /**
+   * Sponsored items for one placement (contract v1). Sends the anonymous
+   * viewer id and the sign-in token; never throws (errors read as no ads).
+   */
+  getActiveAds: async (placementKey: string = 'site_footer_banner', ctx: AdRequestContext = {}): Promise<ActiveAdsResult> => {
     try {
-      const res = await fetchAPI<any>(`/ads/active/${placement}`);
-      return { data: res.data || [] };
+      const res = await fetchAPI<{ data?: unknown; meta?: { placement?: string; ad_free?: boolean } }>(
+        buildActiveAdsPath(placementKey, { channel: 'website', ...ctx }),
+        { headers: adViewerHeaders() },
+      );
+      return { data: itemsFromResponse(res), placement: res?.meta?.placement ?? null, adFree: Boolean(res?.meta?.ad_free) };
     } catch {
-      return { data: [] };
+      return { data: [], placement: null, adFree: false };
     }
   },
   getAll: async (page = 1): Promise<any> => {
@@ -1540,15 +1587,17 @@ export const adsAPI = {
   getById: async (id: number | string): Promise<any> => {
     return await fetchAPI<any>(`/ads/${id}`);
   },
-  trackImpression: async (adId: number | string): Promise<void> => {
-    try {
-      await fetchAPI(`/ads/${adId}/impression`, { method: 'POST' });
-    } catch { /* silent */ }
+  /** Call only once the item has been >=50% visible for >=1s, once per served item. */
+  trackImpression: async (item: Pick<AdItem, 'id' | 'tracking_token'>, placementKey: string): Promise<void> => {
+    await sendAdEvent(item, 'impression', placementKey, true);
   },
-  trackClick: async (adId: number | string): Promise<void> => {
-    try {
-      await fetchAPI(`/ads/${adId}/click`, { method: 'POST' });
-    } catch { /* silent */ }
+  /** Records a click; resolves to the backend's destination (or null). */
+  trackClick: async (item: Pick<AdItem, 'id' | 'tracking_token'>, placementKey: string): Promise<{ answered: boolean; destination: string | null }> => {
+    const data = await sendAdEvent<{ click_recorded?: boolean; destination?: string | null }>(item, 'click', placementKey, true);
+    return { answered: data !== null, destination: data?.destination ?? null };
+  },
+  trackDismiss: async (item: Pick<AdItem, 'id' | 'tracking_token'>, placementKey: string): Promise<void> => {
+    await sendAdEvent(item, 'dismiss', placementKey, true);
   },
   getAnalytics: async (params?: { start_date?: string; end_date?: string }): Promise<any> => {
     try {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
+import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
 import { getDepartmentExamsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
@@ -92,6 +93,7 @@ async function DepartmentPageContent({
         departmentName={department.name}
         initialExams={exams.length > 0 ? exams : undefined}
       />
+      <SponsorSlot placement="exit_exam_banner" category="exit-exam" departmentId={department.id} className="py-6" />
       <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
   );

@@ -5,6 +5,7 @@ import ExitExamHub from "@apps/exams/components/ExitExamHub";
 import { ExitExamAtAGlance, PassMarkGrid } from "@apps/exams/components/ExitExamGlance";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
 import JsonLd from "@/components/SEO/JsonLd";
+import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 import { getExitExamIndex } from "@shared/lib/exitExamServer";
@@ -140,6 +141,8 @@ export default async function ExamsExitExamPage() {
       </section>
 
       <ExitExamAtAGlance counts={{ departments: departments.length, exams: totalExams }} />
+
+      <SponsorSlot placement="exit_exam_banner" category="exit-exam" className="py-6" />
 
       <ExitExamHub initialDepartments={departments} />
 
