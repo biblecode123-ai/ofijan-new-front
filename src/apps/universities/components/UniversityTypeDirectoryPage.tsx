@@ -12,7 +12,10 @@ export default function UniversityTypeDirectoryPage({
   institutions: DirectoryUniversity[];
   kind: "public" | "private";
 }) {
-  const label = kind === "public" ? "public universities" : "private universities and colleges";
+  const count = institutions.length;
+  const label = kind === "public"
+    ? count === 1 ? "public university" : "public universities"
+    : count === 1 ? "private university or college" : "private universities and colleges";
   return (
     <main className="min-h-screen bg-white">
       <section className="border-b border-line bg-mist">
@@ -29,7 +32,7 @@ export default function UniversityTypeDirectoryPage({
           <h1 className="mt-7 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">{title}</h1>
           <p className="mt-4 max-w-3xl text-base leading-7 text-ink-soft sm:text-lg">{intro}</p>
           <p className="mt-4 text-sm font-semibold text-ink">
-            {institutions.length} {label} currently listed on Ofijan
+            {count} {label} currently listed on Ofijan
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/student/universities" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark">
