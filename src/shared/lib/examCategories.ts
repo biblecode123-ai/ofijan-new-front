@@ -244,7 +244,7 @@ export function examCategorySlugForName(name: string | null | undefined): string
  */
 export const FOCUS_CATEGORY_IDS: readonly number[] = [5, 7];
 
-const FOCUS_CATEGORY_SLUGS = new Set(["exit-exam", "exit-exams", "gat", "ngat", "ngat-gat", "gat-ngat"]);
+const FOCUS_CATEGORY_SLUGS = new Set(["exit-exam", "exit-exams", "gat", "ngat", "ngat-gat", "gat-ngat", "ngatgat"]);
 
 export function isStudentFacingCategory(slugOrName: string | null | undefined): boolean {
   const key = String(slugOrName ?? "").toLowerCase().trim();
