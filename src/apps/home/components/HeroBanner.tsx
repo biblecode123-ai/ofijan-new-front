@@ -127,8 +127,13 @@ export default function HeroBanner() {
               onClick={() => setCurrentSlide(index)}
               aria-label={`Show banner ${index + 1}`}
               aria-current={index === currentSlide ? "true" : undefined}
-              className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${index === currentSlide ? "w-6 bg-[#f0b429]" : "w-1.5 bg-white/50 hover:bg-white/80"}`}
-            />
+              className="flex h-6 w-6 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-1.5 rounded-full transition-all motion-reduce:transition-none ${index === currentSlide ? "w-5 bg-[#f0b429]" : "w-1.5 bg-white/70"}`}
+              />
+            </button>
           ))}
         </div>
 

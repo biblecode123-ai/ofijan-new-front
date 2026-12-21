@@ -575,10 +575,10 @@ function DepartmentExamsPageContent({
                           : "border-gray-200 text-gray-700 hover:border-primary/30"
                       }`}
                     >
-                      <CalendarDays className="w-4 h-4 text-gray-400" />
+                      <CalendarDays className="w-4 h-4 text-gray-600" />
                       {activeYearLabel}
                       <ChevronDown
-                        className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
+                        className={`w-4 h-4 text-gray-600 transition-transform duration-200 ${
                           yearMenuOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -620,7 +620,7 @@ function DepartmentExamsPageContent({
               {gatedExams.length > 0 && (
                 <div className="mt-6 flex items-center gap-3 mb-8">
                   <div className="relative flex-1 max-w-xl">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-600" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -631,7 +631,7 @@ function DepartmentExamsPageContent({
                     {searchQuery && (
                       <button
                         onClick={clearSearch}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-600 transition-colors"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -643,7 +643,7 @@ function DepartmentExamsPageContent({
                       className={`p-2.5 transition-all duration-200 ${
                         viewMode === "grid"
                           ? "bg-primary text-white"
-                          : "text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+                          : "text-gray-600 hover:text-gray-600 hover:bg-gray-50"
                       }`}
                       title="Grid view"
                     >
@@ -655,7 +655,7 @@ function DepartmentExamsPageContent({
                       className={`p-2.5 transition-all duration-200 ${
                         viewMode === "list"
                           ? "bg-primary text-white"
-                          : "text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+                          : "text-gray-600 hover:text-gray-600 hover:bg-gray-50"
                       }`}
                       title="List view"
                     >
@@ -772,7 +772,7 @@ function DepartmentExamsPageContent({
               {/* Results count */}
               {filteredExams.length > 0 && (
                 <div className="mt-8 text-center">
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-gray-600">
                     Showing{" "}
                     <span className="font-semibold text-gray-600">
                       {filteredExams.length}
@@ -859,7 +859,7 @@ function DepartmentExamsPageContent({
                       )}
 
                       <div className="flex items-center justify-between pt-3.5 border-t border-gray-100">
-                        <div className="flex items-center gap-3 text-[11px] text-gray-400">
+                        <div className="flex items-center gap-3 text-[11px] text-gray-600">
                           <span className="flex items-center gap-1">
                             <FileText className="w-3 h-3" />
                             {note.material_type || "pdf"}
