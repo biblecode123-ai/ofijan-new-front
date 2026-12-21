@@ -99,6 +99,37 @@ export const getDepartmentExamsServer = cache(async (id: string): Promise<Server
   return [];
 });
 
+/**
+ * Public NGAT/GAT category exams for the server-rendered category page.
+ * Uses the same public category endpoint as the browser client, but fetches
+ * the first 100 records on the server so search crawlers receive real links
+ * in the initial HTML instead of an empty client-only list.
+ */
+export const getPublicCategoryExamsServer = cache(async (categoryId: number): Promise<Record<string, unknown>[]> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const url = `${API_BASE_URL}/v1/exams/public/category/${encodeURIComponent(String(categoryId))}?page=1&per_page=100`;
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as Record<string, unknown>;
+    const raw = Array.isArray(json?.data) ? json.data : Array.isArray(json?.exams) ? json.exams : [];
+    return (raw as Record<string, unknown>[]).filter((exam) => {
+      const audience = String(exam.audience ?? "public").toLowerCase();
+      return exam.is_active !== false && exam.is_premium !== true &&
+        (audience === "" || audience === "public");
+    });
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 export interface PublicExamSummary {
   id: string;
   title: string;
