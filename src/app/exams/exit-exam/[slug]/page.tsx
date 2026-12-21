@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
@@ -71,17 +72,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
-export default async function Page({ params }: Params) {
-  const { slug } = await params;
-  const found = await resolve(slug);
-  if (!found) notFound();
-
-  const { department, index } = found;
+async function DepartmentPageContent({
+  department,
+  index,
+  hasBlueprint,
+}: {
+  department: NonNullable<Awaited<ReturnType<typeof resolve>>>["department"];
+  index: NonNullable<Awaited<ReturnType<typeof resolve>>>["index"];
+  hasBlueprint: boolean;
+}) {
   const exams = await getDepartmentExamsServer(String(department.id));
   const related = index.filter((d) => d.field === department.field && d.id !== department.id);
-  // Non-blocking: links to the department's blueprint only once the blueprint
-  // list is known to include it; otherwise the page links to the directory.
-  const hasBlueprint = (peekBlueprintDirectory() ?? []).some((d) => String(d.id) === String(department.id));
 
   return (
     <>
@@ -93,5 +94,49 @@ export default async function Page({ params }: Params) {
       />
       <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
+  );
+}
+
+function DepartmentPageFallback({ heading }: { heading: string }) {
+  return (
+    <section
+      aria-label={`Loading ${heading} content`}
+      aria-busy="true"
+      className="min-h-[70vh] bg-gray-50"
+    >
+      <span className="sr-only">Loading department exams and study information…</span>
+      <div className="bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-700 px-4 py-12 text-white sm:py-16">
+        <div className="mx-auto max-w-7xl">
+          <h1 className="text-3xl font-extrabold sm:text-4xl">{heading}</h1>
+          <p className="mt-2 text-white">Browse exams and study materials for this department.</p>
+        </div>
+      </div>
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="h-10 w-48 animate-pulse rounded-xl bg-gray-200" />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((item) => (
+            <div key={item} className="h-44 animate-pulse rounded-2xl border border-gray-200 bg-white" />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default async function Page({ params }: Params) {
+  const { slug } = await params;
+  const found = await resolve(slug);
+  if (!found) notFound();
+
+  const { department, index } = found;
+  // This cache lookup never waits. The department hero can stream while the
+  // public exam list is fetched, instead of making every visitor wait for it.
+  const hasBlueprint = (peekBlueprintDirectory() ?? []).some((d) => String(d.id) === String(department.id));
+  const heading = `${department.name} Exit Exam`;
+
+  return (
+    <Suspense fallback={<DepartmentPageFallback heading={heading} />}>
+      <DepartmentPageContent department={department} index={index} hasBlueprint={hasBlueprint} />
+    </Suspense>
   );
 }
