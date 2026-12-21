@@ -34,9 +34,12 @@ import StatisticsTab from '../components/tabs/StatisticsTab';
 import SocialMediaSection from '../components/SocialMediaSection';
 import RelatedUniversities from '../components/RelatedUniversities';
 import { cn } from '@shared/components/ui/utils';
+import type { University } from '../lib/universityTypes';
 
 interface UniversityDetailPageProps {
   universityId: string;
+  /** Server-provided data keeps the profile's primary content in the first HTML. */
+  initialUniversity?: University | null;
 }
 
 const tabs = [
@@ -49,8 +52,8 @@ const tabs = [
   { key: 'statistics', label: 'Statistics', icon: BarChart3 },
 ];
 
-export default function UniversityDetailPage({ universityId }: UniversityDetailPageProps) {
-  const { university, loading, error } = useUniversityDetail(universityId);
+export default function UniversityDetailPage({ universityId, initialUniversity }: UniversityDetailPageProps) {
+  const { university, loading, error } = useUniversityDetail(universityId, initialUniversity);
   const { related, loading: relatedLoading } = useUniversityRelated(universityId);
   const [activeTab, setActiveTab] = useState('overview');
   const [saved, setSaved] = useState(false);
