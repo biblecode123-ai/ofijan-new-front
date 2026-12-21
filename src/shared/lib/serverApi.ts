@@ -30,7 +30,7 @@ const POPULAR_EXAMS_PATH =
  * block for ranking — the rest of the bundle is ignored here so the existing
  * per-section fetches (posts, scholarships, full exam list) stay untouched.
  */
-const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage";
+const HOMEPAGE_MOST_ATTEMPTED_PATH = "/v1/homepage/most-attempted";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const REVALIDATE_SECONDS = 60;
