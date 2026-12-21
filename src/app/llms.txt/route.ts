@@ -1,5 +1,6 @@
 import { SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
-import { getExitExamIndex } from "@shared/lib/exitExamServer";
+import { getExitExamDepartmentListsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
+import { gregorianSpan, groupExamsByExitYear, yearHubPath, yearLabel } from "@shared/lib/exitExamYears";
 import { EXIT_EXAM_PASS_MARK, groupByField } from "@shared/lib/exitExamDepartments";
 import { getUniversityDirectoryServer } from "@apps/universities/lib/universityServer";
 import { UNIVERSITIES_PATH, directoryStats, distanceFacts } from "@apps/universities/lib/universityDirectory";
@@ -18,6 +19,20 @@ export const revalidate = 3600;
 export async function GET() {
   const index = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
   const totalExams = index.reduce((sum, d) => sum + d.examsCount, 0);
+  const yearCounts = new Map<string, number>();
+  for (const { exams } of await getExitExamDepartmentListsServer()) {
+    for (const g of groupExamsByExitYear(exams)) yearCounts.set(g.year, (yearCounts.get(g.year) ?? 0) + g.exams.length);
+  }
+  const yearsSection =
+    yearCounts.size > 0
+      ? `## Exit exams by year\n\n${[...yearCounts.entries()]
+          .sort(([a], [b]) => Number(b) - Number(a))
+          .map(
+            ([y, n]) =>
+              `- [Exit exam ${yearLabel(y)} questions and answers](${SITE_URL}${yearHubPath(y)}): ${n} exams from ${yearLabel(y)} (${gregorianSpan(y)} G.C.), by department. Titles say whether each is a national exit exam paper or a university model exam.`,
+          )
+          .join("\n")}\n\n`
+      : "";
   const universities = await getUniversityDirectoryServer();
   const uniStats = directoryStats(universities);
   const uniDistance = distanceFacts(universities);
@@ -84,7 +99,7 @@ Ofijan provides study and timed-test experiences where supported by the selected
 - Set by the Ministry of Education, one exam per department; students in the same department sit the same exam at every university.
 - Pass mark: ${EXIT_EXAM_PASS_MARK}% (${EXIT_EXAM_PASS_MARK} out of 100).
 
-${insightsSection}${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${pastPapers}## Study tools
+${insightsSection}${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${yearsSection}${pastPapers}## Study tools
 
 - [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
 - [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.

@@ -9,7 +9,8 @@ import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
-import { getExitExamIndex } from "@shared/lib/exitExamServer";
+import { getExitExamDepartmentListsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
+import { groupExamsByExitYear, yearHubPath, yearLabel } from "@shared/lib/exitExamYears";
 import { SITE_NAME, absoluteUrl, buildPageMetadata } from "@shared/lib/seo";
 
 const seo = getCategorySeo("exit-exam");
@@ -47,6 +48,15 @@ export default async function ExamsExitExamPage() {
   const departments = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
   const totalExams = departments.reduce((sum, d) => sum + d.examsCount, 0);
   const path = categoryPath(seo);
+  // Years with at least one department's exams, for "exit exam 2016"-style
+  // searches. Empty (and the section hidden) if the lists can't be loaded.
+  const yearCounts = new Map<string, number>();
+  for (const { exams } of await getExitExamDepartmentListsServer()) {
+    for (const group of groupExamsByExitYear(exams)) {
+      yearCounts.set(group.year, (yearCounts.get(group.year) ?? 0) + group.exams.length);
+    }
+  }
+  const years = [...yearCounts.entries()].sort(([a], [b]) => Number(b) - Number(a));
 
   // The hub as a collection of department pages. Names and addresses only,
   // so it stays small; breadcrumb and FAQ come from CategorySeoSection.
@@ -148,6 +158,32 @@ export default async function ExamsExitExamPage() {
       <SponsorSlot placement="exit_exam_banner" category="exit-exam" className="py-6" />
 
       <ExitExamHub initialDepartments={departments} />
+
+      {years.length > 0 && (
+        <section aria-labelledby="exit-exam-years" className="border-t border-line bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <h2 id="exit-exam-years" className="font-display text-2xl font-bold text-ink">
+              Exit exam questions and answers by year
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm text-ink-soft">
+              Looking for a particular year&apos;s exam? Each year lists every department that has exams from it.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {years.map(([year, count]) => (
+                <li key={year}>
+                  <Link
+                    href={yearHubPath(year)}
+                    className="inline-block rounded-full border border-line px-4 py-2 text-sm text-ink hover:border-primary/40 hover:bg-mist"
+                  >
+                    Exit exam {yearLabel(year)}{" "}
+                    <span className="text-ink-soft">({count.toLocaleString("en-US")})</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <CategorySeoSection seo={seo} hub />
     </>

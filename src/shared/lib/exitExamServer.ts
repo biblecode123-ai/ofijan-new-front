@@ -393,3 +393,27 @@ export const getDepartmentPremiumSampleServer = cache(
     }
   },
 );
+
+export interface DepartmentExamList {
+  department: ExitExamDepartment;
+  exams: ServerExam[];
+}
+
+/**
+ * Every exit exam department that has published exams, with its exam list,
+ * for the by-year pages. Uses the same cached per-department request as the
+ * department pages and the sitemap, eight at a time. A department whose list
+ * can't be loaded is left out.
+ */
+export const getExitExamDepartmentListsServer = cache(async (): Promise<DepartmentExamList[]> => {
+  const index = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
+  const out: DepartmentExamList[] = [];
+  for (let i = 0; i < index.length; i += 8) {
+    const batch = index.slice(i, i + 8);
+    const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
+    lists.forEach((exams, j) => {
+      if (exams.length > 0) out.push({ department: batch[j], exams });
+    });
+  }
+  return out;
+});

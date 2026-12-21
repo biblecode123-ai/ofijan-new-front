@@ -9,18 +9,29 @@ import {
 } from "@shared/lib/exitExamDepartments";
 import type { ServerExam } from "@shared/lib/exitExamServer";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
+import { departmentYearPath, examYearKey, yearLabel } from "@shared/lib/exitExamYears";
 import JsonLd from "./JsonLd";
 
 const MAX_EXAMS = 80;
 const MAX_RELATED = 10;
 
-function groupByYear(exams: ServerExam[]): { year: string; exams: ServerExam[] }[] {
+/**
+ * Exams grouped by year, newest first. "2016" and "2016 E.C." are one year,
+ * and an exit exam year links to its own page. Exams with no usable year
+ * (or a year outside the exit exam range) go under "Other exams", last.
+ */
+function groupByYear(exams: ServerExam[]): { key: string | null; label: string; exams: ServerExam[] }[] {
   const groups = new Map<string, ServerExam[]>();
+  const other: ServerExam[] = [];
   for (const exam of exams) {
-    const key = exam.year ?? "Other exams";
-    groups.set(key, [...(groups.get(key) ?? []), exam]);
+    const key = examYearKey(exam.year);
+    if (key === null) other.push(exam);
+    else groups.set(key, [...(groups.get(key) ?? []), exam]);
   }
-  return [...groups.entries()].map(([year, list]) => ({ year, exams: list }));
+  const years = [...groups.entries()]
+    .sort(([a], [b]) => Number(b) - Number(a))
+    .map(([key, list]) => ({ key: key as string | null, label: yearLabel(key), exams: list }));
+  return other.length > 0 ? [...years, { key: null, label: "Other exams", exams: other }] : years;
 }
 
 /**
@@ -95,8 +106,16 @@ export default function ExitExamDepartmentSection({
           <div className="mt-10">
             <h3 className="font-display text-xl font-bold text-ink">{name} past and model exams</h3>
             {groupByYear(listed).map((group) => (
-              <div key={group.year} className="mt-5">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-ink-soft">{group.year}</h4>
+              <div key={group.label} className="mt-5">
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-ink-soft">
+                  {group.key ? (
+                    <Link href={departmentYearPath(path, group.key)} className="hover:text-primary">
+                      {name} exit exam {group.label}
+                    </Link>
+                  ) : (
+                    group.label
+                  )}
+                </h4>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {group.exams.map((exam) => (
                     <li key={exam.id}>
