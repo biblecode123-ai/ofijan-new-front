@@ -210,7 +210,9 @@ export const getExamSampleServer = cache(async (id: string): Promise<ExamSampleL
     const res = await fetch(`${API_BASE_URL}/v1/exams/${encodeURIComponent(id)}/sample-questions`, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
-      next: { revalidate: REVALIDATE_SECONDS },
+      // Samples can become unavailable when an exam is locked or upgraded.
+      // Revalidate this endpoint more frequently than the general exam index.
+      next: { revalidate: 300 },
     });
     const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (res.status === 404) {

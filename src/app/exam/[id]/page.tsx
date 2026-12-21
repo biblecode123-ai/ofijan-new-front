@@ -46,8 +46,18 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
     sample.status === 'ok'
       ? `${exam.title}: ${sample.sample.questions.length} sample questions with answers and explanations, then all ${sample.sample.totalQuestions} as a timed test or in study mode.`
       : `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`;
+  // Search Console: exam pages rank ~6 but get ~4% clicks. Don't repeat the
+  // department when the title already names it, and say answers are included
+  // when the page shows them (if it still fits in a search result).
+  const titleHasDept =
+    !!exam.departmentName && exam.title.toLowerCase().includes(exam.departmentName.toLowerCase());
+  const baseTitle = titleHasDept ? exam.title.replace(/\s*-\s*$/, '') : `${exam.title}${dept}`;
+  const title =
+    sample.status === 'ok' && !/answer/i.test(baseTitle) && baseTitle.length <= 48
+      ? `${baseTitle} with Answers`
+      : baseTitle;
   return buildPageMetadata({
-    title: `${exam.title}${dept}`,
+    title,
     description,
     path: `/exam/${id}`,
     noIndex: !isInFocus || sample.status === 'none',

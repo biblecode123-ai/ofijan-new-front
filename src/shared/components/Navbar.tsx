@@ -229,7 +229,7 @@ function Navbar({ userRole }: NavbarProps) {
   return (
     <>
       {/* Main Navigation */}
-      <nav className={`
+      <nav className={`print:hidden
         fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out
         ${isTransparent && !mobileMenuOpen
           ? 'bg-gradient-to-b from-black/60 to-transparent backdrop-blur-none shadow-none'

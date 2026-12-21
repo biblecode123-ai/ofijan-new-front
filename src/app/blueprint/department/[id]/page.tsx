@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SaveAsPdfButton from "@features/blueprint/SaveAsPdfButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -83,7 +84,10 @@ const pagePath = (id: string) => `/blueprint/department/${id}`;
 
 function pageTitle(state: PageState): string {
   const year = state.kind === "published" ? formatAcademicYear(state.facts.academicYear) : null;
-  return `${state.dept.name} Exit Exam Blueprint${year ? ` (${year})` : ""}`;
+  // "PDF" because searchers ask for one; the page has a Save as PDF button.
+  return state.kind === "published"
+    ? `${state.dept.name} Exit Exam Blueprint${year ? ` ${year}` : ""} (PDF)`
+    : `${state.dept.name} Exit Exam Blueprint`;
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -307,6 +311,12 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
                 </div>
               )}
             </dl>
+          )}
+
+          {state.kind === "published" && (
+            <div className="mt-6">
+              <SaveAsPdfButton label={`Save the ${dept.name} blueprint as PDF`} />
+            </div>
           )}
         </div>
 
