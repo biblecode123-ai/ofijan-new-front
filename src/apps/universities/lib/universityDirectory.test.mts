@@ -10,6 +10,8 @@ import {
   slugifyUniversityName,
   toDirectoryUniversity,
   toExplorerRecord,
+  universityMonogram,
+  distanceFacts,
 } from "./universityDirectory.ts";
 
 // Shape of /api/v1/universities records (UniversityResource), trimmed.
@@ -74,6 +76,7 @@ test("explorer records keep the backend's field names", () => {
   assert.deepEqual(toExplorerRecord(uni), {
     id: "279",
     name_en: "BITS College",
+    name_am: null,
     slug: "bits-college",
     institution_type: "Private",
     generation: null,
@@ -81,12 +84,61 @@ test("explorer records keep the backend's field names", () => {
     region: null,
     logo: null,
     campuses_count: 2,
+    distance_from_aa_km: null,
+    students_on_ofijan: 0,
     total_reviews: 2,
     average_rating: 4,
   });
 });
 
+test("Amharic name, distance from Addis and Ofijan students come through", () => {
+  const uni = toDirectoryUniversity({
+    id: 7,
+    name_en: "Bahir Dar University",
+    name_am: "ባሕር ዳር ዩኒቨርሲቲ",
+    institution_type: "Public",
+    generation: "1",
+    distance_from_aa_km: 565,
+    statistics: { students_on_ofijan: 31 },
+  })!;
+  assert.equal(uni.nameAm, "ባሕር ዳር ዩኒቨርሲቲ");
+  assert.equal(uni.distanceKm, 565);
+  assert.equal(uni.ofijanStudents, 31);
+  // Same name in both fields, zero or missing distance: treated as not recorded.
+  const bare = toDirectoryUniversity({ id: 8, name_en: "X College", name_am: "X College", distance_from_aa_km: 0 })!;
+  assert.equal(bare.nameAm, "");
+  assert.equal(bare.distanceKm, null);
+});
+
 test("slugify matches the backend's slug style", () => {
   assert.equal(slugifyUniversityName("Addis Ababa Science & Technology University"), "addis-ababa-science-and-technology-university");
   assert.equal(slugifyUniversityName("St. Mary's University"), "st-marys-university");
+});
+
+test("monogram uses initials, skipping small words", () => {
+  assert.equal(universityMonogram("Bahir Dar University"), "BDU");
+  assert.equal(universityMonogram("Addis Ababa Science and Technology University"), "AASTU");
+  assert.equal(universityMonogram("University of Gondar"), "UG");
+  assert.equal(universityMonogram("Adama General Hospital & Medical College"), "AGHMC");
+  assert.equal(universityMonogram("Ethiopian Institute of Textile and Fashion Technology College"), "EIT");
+});
+
+test("distance facts use recorded distances only", () => {
+  const mk = (id: number, name: string, km: number) =>
+    toDirectoryUniversity({ id, name_en: name, institution_type: "Public", distance_from_aa_km: km })!;
+  const list = [mk(1, "Near", 10), mk(2, "Mid", 300), mk(3, "Far", 900), toDirectoryUniversity({ id: 4, name_en: "Unknown" })!];
+  const f = distanceFacts(list);
+  assert.equal(f.counted, 3);
+  assert.equal(f.nearest?.name, "Near");
+  assert.equal(f.farthest?.name, "Far");
+  assert.equal(f.median, 300);
+  assert.equal(f.over500, 1);
+  const faqs = directoryFaqs(directoryStats(list), [], f);
+  assert.ok(faqs.some((q) => /median is about 300 km/.test(q.answer) && /Far is the farthest \(900 km\)/.test(q.answer)));
+  assert.equal(distanceFacts([]).median, null);
+});
+
+test("private colleges show no distance (their recorded values are placeholders)", () => {
+  const priv = toDirectoryUniversity({ id: 9, name_en: "Lucy College", institution_type: "Private", distance_from_aa_km: 250 })!;
+  assert.equal(priv.distanceKm, null);
 });

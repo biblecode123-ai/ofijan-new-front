@@ -1,6 +1,8 @@
 import { SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 import { getExitExamIndex } from "@shared/lib/exitExamServer";
-import { groupByField } from "@shared/lib/exitExamDepartments";
+import { EXIT_EXAM_PASS_MARK, groupByField } from "@shared/lib/exitExamDepartments";
+import { getUniversityDirectoryServer } from "@apps/universities/lib/universityServer";
+import { UNIVERSITIES_PATH, directoryStats, distanceFacts } from "@apps/universities/lib/universityDirectory";
 import { departmentPath, fetchPastPaperDepartments, fetchPastPaperSets } from "@apps/past-papers/api";
 
 /** Rebuilt hourly so new exit exam departments appear without a deploy. */
@@ -13,6 +15,10 @@ export const revalidate = 3600;
  */
 export async function GET() {
   const index = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
+  const totalExams = index.reduce((sum, d) => sum + d.examsCount, 0);
+  const universities = await getUniversityDirectoryServer();
+  const uniStats = directoryStats(universities);
+  const uniDistance = distanceFacts(universities);
   const departments = groupByField(index)
     .map((g) => `### ${g.field}\n\n${g.departments.map((d) => `- [${d.name} exit exam](${SITE_URL}${d.path})`).join("\n")}`)
     .join("\n\n");
@@ -54,14 +60,21 @@ Ofijan provides study and timed-test experiences where supported by the selected
 
 ## Primary preparation areas
 
-- [Ethiopian University Exit Exam](${SITE_URL}/exams/exit-exam): Department-based past and model exam practice, with links to department pages and exam blueprints.
+- [Ethiopian University Exit Exam](${SITE_URL}/exams/exit-exam): Department-based past and model exam practice, with links to department pages and exam blueprints.${index.length ? ` ${index.length} departments and ${totalExams} practice exams.` : ""}
 - [Graduate Admission Test (GAT/NGAT)](${SITE_URL}/exams/gat): Practice for verbal, quantitative and analytical reasoning question types.
+
+## Exit exam facts
+
+- Taken by undergraduate students in Ethiopia before they graduate.
+- Set by the Ministry of Education, one exam per department; students in the same department sit the same exam at every university.
+- Pass mark: ${EXIT_EXAM_PASS_MARK}% (${EXIT_EXAM_PASS_MARK} out of 100).
 
 ${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${pastPapers}## Study tools
 
 - [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
 - [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
 - [Short notes](${SITE_URL}/short-notes): Revision notes organised by course, chapter and topic.
+- [Universities in Ethiopia](${SITE_URL}${UNIVERSITIES_PATH}): Directory of Ethiopian public universities by generation and private universities and colleges, with Amharic names, campuses, student reviews and, for public universities, recorded road distance from Addis Ababa.${uniStats.total ? ` ${uniStats.total} institutions: ${uniStats.public} public, ${uniStats.private} private.` : ""}${uniDistance.median != null && uniDistance.farthest ? ` Public universities: median recorded road distance from Addis Ababa about ${uniDistance.median} km; farthest ${uniDistance.farthest.name} (${uniDistance.farthest.distanceKm} km).` : ""}
 - [Quiz Hub](${SITE_URL}/quiz-hub): Timed quizzes with XP, streaks and league leaderboards for signed-in students.
 
 ## About
