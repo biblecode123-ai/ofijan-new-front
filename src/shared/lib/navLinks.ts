@@ -27,6 +27,7 @@ export const PREMIUM_PRIMARY_LINKS: NavLink[] = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
   { label: 'GAT', path: '/exams/gat', icon: 'gat' },
+  { label: 'Universities', path: '/student/universities', icon: 'universities' },
   { label: 'Quizzes', path: '/quiz-hub', icon: 'quizzes' },
 ];
 
