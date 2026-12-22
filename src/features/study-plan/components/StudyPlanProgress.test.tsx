@@ -112,6 +112,7 @@ describe("StudyPlanProgress readiness", () => {
         status: "strong_practice",
         label: "Strong practice performance",
         score: 82.5,
+        mock_average_score: 84,
         coverage_percentage: 75,
         assessed_topics: 8,
         total_topics: 10,
