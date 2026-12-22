@@ -1238,6 +1238,34 @@ export default function StudyPlanPage() {
                 </div>
               ))}
             </div>
+            {adaptiveSummary.learning_pace.task_type_estimates && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <p className="mb-2 text-sm font-bold text-gray-800">Time estimates by study activity</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {([
+                    ["learn", "Learning"],
+                    ["practice", "Practice"],
+                    ["revision", "Revision"],
+                  ] as const).map(([type, label]) => {
+                    const estimate = adaptiveSummary.learning_pace?.task_type_estimates?.[type];
+                    return (
+                      <div key={type} className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                        <p className="text-xs font-semibold text-gray-500">{label}</p>
+                        <p className="mt-1 text-lg font-extrabold text-gray-900">
+                          {estimate?.estimated_minutes_for_similar_task == null
+                            ? "Learning your pace"
+                            : `${estimate.estimated_minutes_for_similar_task} min`}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {estimate?.sample_count ?? 0} measured sessions
+                          {estimate?.confidence === "higher" ? " · higher confidence" : estimate?.confidence === "limited" ? " · early estimate" : ""}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <p className="mt-3 text-xs text-gray-500">
               Confidence: <strong className="text-gray-700">{adaptiveSummary.learning_pace.confidence.replaceAll("_", " ")}</strong>.
               Estimates appear after at least 3 measured sessions; 8 or more provide stronger evidence.
