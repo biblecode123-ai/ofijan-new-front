@@ -31,12 +31,14 @@ export default function StudyPlanProgress() {
       const result = await studyPlanApi.getCurrentStudyPlan();
       setPlan(result.plan);
       setTasks(result.tasks);
+      setAdaptiveSummaryError("");
       if (result.plan) {
         try {
           const summary = await studyPlanApi.getAdaptiveSummary(result.plan.id);
           setAdaptiveSummary(summary);
         } catch {
           setAdaptiveSummary(null);
+          setAdaptiveSummaryError("Topic mastery data is temporarily unavailable. Refresh to try again.");
         }
       } else {
         setAdaptiveSummary(null);
