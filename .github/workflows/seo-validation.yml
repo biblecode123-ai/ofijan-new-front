@@ -49,6 +49,8 @@ jobs:
           "src/apps/exams/pages/DepartmentExamsPage.tsx"
           "src/app/exams/department/[id]/page.tsx"
           "src/app/exams/exit-exam/[slug]/page.tsx"
+          "src/app/exit-exam/[...legacy]/page.tsx"
+          "next.config.ts"
           "src/app/exams/exit-exam/page.tsx"
           "src/app/exams/gat/page.tsx"
           "src/app/page.tsx"
