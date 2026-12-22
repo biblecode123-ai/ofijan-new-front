@@ -51,6 +51,9 @@ jobs:
             console.log("Server module configuration validated.");
           '
 
+      - name: Run automated tests
+        run: npm test
+
       - name: Build Next.js
         run: npm run build
         env:
@@ -98,16 +101,13 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
-          # Verify the server's host key when DEPLOY_KNOWN_HOSTS is set
-          # (the output of `ssh-keyscan -p PORT HOST`); otherwise keep the old
-          # behaviour so deploys don't stop until that secret is added.
-          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-            HOST_CHECK="-o StrictHostKeyChecking=yes"
-          else
-            echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so the server's host key is not verified."
-            HOST_CHECK="-o StrictHostKeyChecking=no"
+          # Fail closed: deployments must verify the cPanel SSH host key.
+          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::DEPLOY_KNOWN_HOSTS is required. Add the verified SSH host key before deploying."
+            exit 1
           fi
+          printf '%s\\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          HOST_CHECK="-o StrictHostKeyChecking=yes"
 
           scp \
             -i ~/.ssh/deploy_key \
