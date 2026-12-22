@@ -32,7 +32,7 @@ import { departmentsStore } from "@shared/hooks/useDepartments";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { studyPlanApi } from "../../../features/study-plan/studyPlanApi";
-import type { Blueprint, StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { Blueprint, StudyPlan, StudyPlanFeasibility, StudyPlanTask } from "@shared/lib/apiTypes";
 
 interface StudyTask {
   id?: number | string;
@@ -415,6 +415,7 @@ export default function StudyPlanPage() {
   const [liveTaskCount, setLiveTaskCount] = useState(0); // actual API task count
   const [allTasks, setAllTasks] = useState<StudyPlanTask[]>([]); // full task list for week-over-week chart
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
+  const [feasibility, setFeasibility] = useState<StudyPlanFeasibility | null>(null);
   const [stats, setStats] = useState<{ sessions: number; mocks: number; streak: number; themes: string }>({
     sessions: 0,
     mocks: 0,
@@ -488,6 +489,16 @@ export default function StudyPlanPage() {
         active = (list.data.find((p) => p.status === "active") || list.data[0]) || null;
       }
       setStudyPlan(active);
+      if (active) {
+        try {
+          const assessment = await studyPlanApi.getFeasibility(active.id);
+          setFeasibility(assessment);
+        } catch {
+          setFeasibility(null);
+        }
+      } else {
+        setFeasibility(null);
+      }
 
       let tasks: StudyPlanTask[] = dash.data.tasks || [];
       if (active) {
@@ -905,6 +916,56 @@ export default function StudyPlanPage() {
             </div>
           ))}
         </div>
+
+        {live && isLoggedIn && feasibility && (
+          <section
+            aria-labelledby="study-feasibility-heading"
+            className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  <h2 id="study-feasibility-heading" className="font-extrabold text-gray-900">
+                    Study workload assessment
+                  </h2>
+                </div>
+                <p className="mt-2 text-sm text-gray-600">{feasibility.message}</p>
+                <p className="mt-2 text-xs text-gray-500">
+                  Estimated from {feasibility.curriculum_units_estimated} curriculum units and your saved weekly availability.
+                  Includes a 20% time buffer; actual learning time can vary.
+                </p>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+                feasibility.status === "comfortable"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : feasibility.status === "tight"
+                    ? "bg-blue-50 text-blue-700"
+                    : feasibility.status === "at_risk" || feasibility.status === "insufficient"
+                      ? "bg-amber-50 text-amber-800"
+                      : "bg-gray-100 text-gray-700"
+              }`}>
+                {feasibility.status.replaceAll("_", " ")}
+              </span>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Estimated workload", value: `${Math.round(feasibility.required_minutes_estimated / 60)} hrs` },
+                { label: "Available time", value: `${Math.round(feasibility.available_minutes / 60)} hrs` },
+                { label: "Usable time", value: `${Math.round(feasibility.usable_minutes_after_buffer / 60)} hrs` },
+                { label: "Capacity ratio", value: `${Math.round(feasibility.capacity_ratio * 100)}%` },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-gray-50 p-3">
+                  <p className="text-xs text-gray-500">{item.label}</p>
+                  <p className="mt-1 text-lg font-extrabold text-gray-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            {feasibility.recommendation && (
+              <p className="mt-4 text-sm font-medium text-gray-700">{feasibility.recommendation}</p>
+            )}
+          </section>
+        )}
 
         {/* Week-over-week completion chart */}
         {live && isLoggedIn && allTasks.length > 0 && <WeekCompletionChart tasks={allTasks} />}
