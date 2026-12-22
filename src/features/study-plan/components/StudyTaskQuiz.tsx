@@ -6,6 +6,7 @@ import {
   Loader2, RotateCcw, Sparkles, XCircle
 } from "lucide-react";
 import type { StudyPlanTask } from "@shared/lib/apiTypes";
+import MathText from "@shared/components/MathText";
 import { studyPlanApi } from "../studyPlanApi";
 
 type QuizQuestion = {
@@ -173,7 +174,7 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                   <article key={question.id} className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-start gap-3">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-black text-slate-600">{questionIndex + 1}</span>
-                      <p className="whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-900">{question.question_text}</p>
+                      <MathText as="p" className="whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-900">{question.question_text}</MathText>
                     </div>
                     <div className="mt-4 grid gap-2 sm:pl-10">
                       {question.options.map((option, optionIndex) => {
@@ -192,7 +193,7 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                               className="mt-0.5 h-4 w-4 accent-[#594fb6]"
                             />
                             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[9px] font-black text-slate-500">{String.fromCharCode(65 + optionIndex)}</span>
-                            <span className="text-xs leading-5 text-slate-700">{option.option_text}</span>
+                            <MathText className="text-xs leading-5 text-slate-700">{option.option_text}</MathText>
                           </label>
                         );
                       })}
@@ -237,9 +238,9 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                           <p className="text-xs font-extrabold leading-5 text-slate-900">{index + 1}. {detail.question_text}</p>
                         </div>
                         <div className="mt-3 grid gap-2 pl-6 text-[11px]">
-                          <p className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> {selected?.option_text || "Not answered"}</p>
-                          {!detail.is_correct && <p className="text-emerald-700"><strong>Correct answer:</strong> {correct?.option_text || "Not available"}</p>}
-                          {detail.explanation && <p className="rounded-lg bg-violet-50 px-3 py-2.5 leading-5 text-slate-600"><strong className="text-violet-900">Explanation:</strong> {detail.explanation}</p>}
+                          <MathText as="p" className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}>{`<strong>Your answer:</strong> ${selected?.option_text || "Not answered"}`}</MathText>
+                          {!detail.is_correct && <MathText className="text-emerald-700">{`<strong>Correct answer:</strong> ${correct?.option_text || "Not available"}`}</MathText>}
+                          {detail.explanation && <div className="rounded-lg bg-violet-50 px-3 py-2.5 leading-5 text-slate-600"><strong className="text-violet-900">Explanation:</strong> <MathText>{detail.explanation}</MathText></div>}
                         </div>
                       </article>
                     );
