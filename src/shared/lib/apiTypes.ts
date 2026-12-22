@@ -954,6 +954,19 @@ export interface StudyPlan {
   weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
 }
 
+export interface StudyPlanNotificationPreferences {
+  id?: number;
+  user_id?: number;
+  in_app_enabled: boolean;
+  reminders_enabled: boolean;
+  missed_task_enabled: boolean;
+  reminder_lead_minutes: number;
+  quiet_hours_start?: string | null;
+  quiet_hours_end?: string | null;
+  daily_summary_enabled: boolean;
+  weekly_summary_enabled: boolean;
+}
+
 export interface StudyPlanFeasibility {
   status: "comfortable" | "tight" | "at_risk" | "insufficient" | "needs_review" | string;
   message: string;
