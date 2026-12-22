@@ -13,7 +13,7 @@ export default function StudentBlueprintDetailPage({ params }: { params: Promise
 
   return (
     <StudentLayout>
-    <main className="min-h-screen bg-gray-50">
+    <main data-blueprint-print-root className="min-h-screen bg-gray-50">
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
         <div
