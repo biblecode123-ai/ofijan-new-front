@@ -1126,7 +1126,11 @@ export default function StudyPlanPage() {
                   disabled={replanning || studyPlan?.status !== "active"}
                   className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {replanning ? "Reorganizing…" : "Reorganize my study plan"}
+                  {replanning
+                    ? "Reorganizing…"
+                    : (adaptiveSummary.revision_insights?.topics_due ?? 0) > 0
+                      ? "Add due revisions & reorganize"
+                      : "Reorganize my study plan"}
                 </button>
               )}
             </div>
