@@ -957,6 +957,7 @@ export interface StudyPlan {
 export interface StudyPlanTask {
   id: number | string;
   study_plan_id?: number | string;
+  study_plan_target_id?: number | string | null;
   topic_id?: number | string | null;
   title?: string;
   description?: string;
@@ -964,17 +965,22 @@ export interface StudyPlanTask {
   status?: StudyPlanTaskStatus;
   scheduled_date?: string | null;
   scheduled_time?: string | null;
-  time?: string | null; // alias
-  day?: string | null; // alias
+  start_time?: string | null;
+  end_time?: string | null;
+  time?: string | null;
+  day?: string | null;
   category?: string | null;
-  task_type?: 'theory' | 'practice' | 'revision' | string | null;
+  task_type?: "theory" | "practice" | "revision" | string | null;
   duration_minutes?: number | null;
+  planned_minutes?: number | null;
   exam_id?: number | string | null;
   material_id?: number | string | null;
   order?: number | null;
+  sort_order?: number | null;
   completed_at?: string | null;
   created_at?: string;
   updated_at?: string;
+  target?: StudyPlanTarget | null;
   materials?: StudyMaterial[];
 }
 
