@@ -106,7 +106,7 @@ jobs:
             echo "::error::DEPLOY_KNOWN_HOSTS is required. Add the verified SSH host key before deploying."
             exit 1
           fi
-          printf '%s\\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           HOST_CHECK="-o StrictHostKeyChecking=yes"
 
           scp \
