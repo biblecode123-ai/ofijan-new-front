@@ -235,7 +235,7 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                       <article key={detail.question_id} className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex items-start gap-2">
                           {detail.is_correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />}
-                          <p className="text-xs font-extrabold leading-5 text-slate-900">{index + 1}. {detail.question_text}</p>
+                          <p className="text-xs font-extrabold leading-5 text-slate-900"><span>{index + 1}.</span> <MathText>{detail.question_text}</MathText></p>
                         </div>
                         <div className="mt-3 grid gap-2 pl-6 text-[11px]">
                           <p className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> <MathText>{selected?.option_text || "Not answered"}</MathText></p>
