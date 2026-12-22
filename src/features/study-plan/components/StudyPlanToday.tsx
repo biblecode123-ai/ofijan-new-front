@@ -209,7 +209,11 @@ export default function StudyPlanToday() {
           ? `Added a targeted revision session for ${weakTopic.topic_name || "this topic"}. ${result.message || ""}`.trim()
           : `A revision session for ${weakTopic.topic_name || "this topic"} was already in your plan. ${result.message || ""}`.trim()
       );
-      await load();
+      // Refresh the timetable without unmounting StudyTaskQuiz, so the student
+      // can keep reading the answer explanations for the quiz they just took.
+      const refreshed = await studyPlanApi.getCurrentStudyPlan();
+      setPlan(refreshed.plan);
+      setTasks(refreshed.tasks);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your topic evidence could not be checked for a revision session.");
     } finally {
