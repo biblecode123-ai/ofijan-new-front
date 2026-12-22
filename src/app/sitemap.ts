@@ -36,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // University directory hub and useful public/private collection pages.
     { path: '/student/universities', priority: 0.8, changeFrequency: 'weekly' as const },
     // /short-notes is intentionally omitted while the feature is hidden/incomplete.
-  // /blog is added below only when it has posts (an empty blog is noindex).
+  // The blog has been retired; no blog URLs are published in the sitemap.
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
@@ -248,29 +248,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     } catch {
       // Exam pages are skipped if the sample checks fail unexpectedly.
-    }
-
-    // 3. Fetch blog posts
-    // Same endpoint the blog pages use (GET /v1/posts); the old unversioned
-    // path is kept as a fallback.
-    const blogData =
-      (await safeFetch(`${BACKEND_URL}/api/v1/posts`)) ?? (await safeFetch(`${BACKEND_URL}/api/posts`));
-    const posts = blogData?.data?.data || blogData?.data || (Array.isArray(blogData) ? blogData : []);
-    if (Array.isArray(posts) && posts.some((post) => post?.slug || post?.id)) {
-      sitemapEntries.push({ url: `${baseUrl}/blog`, changeFrequency: 'daily', priority: 0.8 });
-    }
-    if (Array.isArray(posts)) {
-      for (const post of posts) {
-        const identifier = post?.slug || post?.id;
-        if (identifier) {
-          sitemapEntries.push({
-            url: `${baseUrl}/blog/${identifier}`,
-            ...(post.updated_at ? { lastModified: new Date(post.updated_at) } : {}),
-            changeFrequency: 'monthly',
-            priority: 0.7,
-          });
-        }
-      }
     }
 
     // 4. Exit exam past papers: one page per department and per paper. Both
