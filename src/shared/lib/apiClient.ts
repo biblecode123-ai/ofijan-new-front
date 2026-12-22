@@ -2020,7 +2020,7 @@ export const studyPlanAPI = {
     /** Backend contract: purpose enum (exit_exam | entrance_exam | final_exam | mid_exam | other). */
     purpose?: string;
     /** Backend contract: exam_date (Y-m-d). */
-    exam_date?: string;
+    exam_date?: string | null;
     /** Backend contract: weekly availability slots (day_of_week 0=Sun … 6=Sat, H:i times). */
     availabilities?: { day_of_week: number; start_time: string; end_time: string }[];
     /** Backend contract: required for entrance_exam (natural | social …). */
