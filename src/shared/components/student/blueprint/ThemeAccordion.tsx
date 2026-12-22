@@ -62,8 +62,7 @@ export default function ThemeAccordion({ theme, index, defaultOpen = false }: Th
       </button>
 
       {/* Courses */}
-      {open && (
-        <div className="p-4 space-y-3">
+      <div className={`${open ? "block" : "hidden"} p-4 space-y-3 print:block`}>
           {courses.length === 0 ? (
             <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
           ) : (
@@ -71,8 +70,7 @@ export default function ThemeAccordion({ theme, index, defaultOpen = false }: Th
               <CourseBlueprintCard key={course.id} course={course} />
             ))
           )}
-        </div>
-      )}
+      </div>
     </div>
   );
 }
