@@ -24,13 +24,9 @@ export interface ProgressAnalyticsPayload {
   [key: string]: unknown;
 }
 
-export const DEFAULT_STRONG_AREAS = ["Database Systems", "Software Engineering"];
-export const DEFAULT_WEAK_AREAS = ["Operating Systems", "Networking"];
 
 /**
- * Coerce a value to a finite number. Falls back only when the value is
- * missing (null/undefined) or malformed (non-numeric), so legitimate 0 values
- * (including "0") are preserved instead of being masked by the fallback.
+ * Coerce a value to a finite number. Missing or malformed fields remain zero.
  */
 function toNumber(value: unknown, fallback: number): number {
   if (value == null) return fallback;
@@ -58,8 +54,7 @@ export function mapProgressMetrics(
   }
 
   return {
-    // Null-safe: fall back only when the field is missing (null/undefined) or
-    // malformed, so legitimate 0 values aren't masked by the defaults.
+    // Null-safe: missing or malformed fields remain zero.
     completed_topics: toNumber(data.completed_topics, 0),
     total_topics: toNumber(data.total_topics, 0),
     questions_solved: toNumber(data.questions_solved, 0),
