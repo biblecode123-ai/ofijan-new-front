@@ -179,7 +179,7 @@ export default function MistakeNotebookPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
                       <p className="text-[10px] text-slate-500">{item.exam_title || "Practice exam"}</p>
                       {item.exam_id && (
-                        <Link href={`/exams/${item.exam_id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-3 py-2 text-[11px] font-bold text-white hover:bg-violet-800">
+                        <Link href={`/student/exam/${item.exam_id}/select-mode`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-3 py-2 text-[11px] font-bold text-white hover:bg-violet-800">
                           Practise this exam <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       )}
