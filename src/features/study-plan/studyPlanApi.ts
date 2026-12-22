@@ -95,7 +95,17 @@ export const studyPlanApi = {
         const linkedTarget = planTargets.find(
           (target) => String(target.id) === String(task.study_plan_target_id),
         );
-        return { ...task, target: task.target || linkedTarget || null };
+        const mergedTarget = linkedTarget || task.target
+          ? {
+              ...(linkedTarget || {}),
+              ...(task.target || {}),
+              course: task.target?.course || linkedTarget?.course || null,
+              chapter: task.target?.chapter || linkedTarget?.chapter || null,
+              topic: task.target?.topic || linkedTarget?.topic || null,
+              subTopic: task.target?.subTopic || linkedTarget?.subTopic || null,
+            }
+          : null;
+        return { ...task, target: mergedTarget };
       });
       plan.tasks = tasks;
       plan.total_tasks = tasks.length;
