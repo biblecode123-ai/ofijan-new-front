@@ -30,6 +30,16 @@ export default function StudyPlanProgress() {
       const result = await studyPlanApi.getCurrentStudyPlan();
       setPlan(result.plan);
       setTasks(result.tasks);
+      if (result.plan) {
+        try {
+          const summary = await studyPlanApi.getAdaptiveSummary(result.plan.id);
+          setAdaptiveSummary(summary);
+        } catch {
+          setAdaptiveSummary(null);
+        }
+      } else {
+        setAdaptiveSummary(null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your progress could not be loaded.");
     } finally {
