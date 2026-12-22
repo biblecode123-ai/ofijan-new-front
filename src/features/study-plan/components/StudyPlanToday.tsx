@@ -14,12 +14,6 @@ import { localDateKey, formatStudyDate } from "../studyPlanDates";
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-function localDateFromOffset(offset: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + offset);
-  return date;
-}
-
 function formatTime(task: StudyPlanTask) {
   if (task.scheduled_time) return task.scheduled_time;
   if (task.start_time && task.end_time) return `${task.start_time.slice(0, 5)} – ${task.end_time.slice(0, 5)}`;
