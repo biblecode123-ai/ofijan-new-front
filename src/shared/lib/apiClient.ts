@@ -1897,7 +1897,11 @@ function normalizePlan(raw: any): StudyPlan | null {
   const planId = raw.id ?? raw.plan_id;
   if (!planId) return null;
 
-  const rawAvailabilities = Array.isArray(raw.availabilities) ? raw.availabilities : [];
+  const rawAvailabilities = Array.isArray(raw.availabilities)
+    ? raw.availabilities
+    : Array.isArray(raw.availabilities?.data)
+      ? raw.availabilities.data
+      : [];
   let weeklySchedule: StudyPlan["weekly_schedule"] = raw.weekly_schedule;
   if (!weeklySchedule && rawAvailabilities.length) {
     weeklySchedule = {};
@@ -1925,7 +1929,11 @@ function normalizePlan(raw: any): StudyPlan | null {
     ? validMinutes.reduce((total: number, minutes: number) => total + minutes, 0) / validMinutes.length / 60
     : undefined;
 
-  const rawTargets = Array.isArray(raw.targets) ? raw.targets : [];
+  const rawTargets = Array.isArray(raw.targets)
+    ? raw.targets
+    : Array.isArray(raw.targets?.data)
+      ? raw.targets.data
+      : [];
   const targets = rawTargets.map((target: any) => ({
     id: target.id,
     study_plan_id: target.study_plan_id,
@@ -1943,6 +1951,15 @@ function normalizePlan(raw: any): StudyPlan | null {
   }));
 
   const goalType = raw.goal_type || raw.purpose_label || raw.exam_type || undefined;
+  const departmentName =
+    raw.department_name ??
+    (typeof raw.department === "string" ? raw.department : raw.department?.name) ??
+    "";
+  const selectedCourses = Array.isArray(raw.selected_courses)
+    ? raw.selected_courses.filter(
+        (name) => typeof name === "string" && name.trim() && name.trim() !== departmentName + " Core Curriculum",
+      )
+    : [];
   return {
     id: planId,
     student_id: raw.student_id,
@@ -1950,8 +1967,8 @@ function normalizePlan(raw: any): StudyPlan | null {
     student_email: raw.student_email,
     blueprint_id: raw.blueprint_id ?? null,
     department_id: raw.department_id ?? null,
-    department_name: raw.department_name ?? (typeof raw.department === "string" ? raw.department : raw.department?.name) ?? "",
-    department: typeof raw.department === "string" ? raw.department : raw.department?.name ?? raw.department_name ?? "",
+    department_name: departmentName,
+    department: departmentName,
     institution: raw.institution,
     university_name: raw.university_name,
     title: raw.title || raw.name || (goalType ? `${goalType} Plan` : "My Study Plan"),
@@ -1981,7 +1998,7 @@ function normalizePlan(raw: any): StudyPlan | null {
     skipped_tasks: Number(raw.skipped_tasks ?? raw.skipped_tasks_count ?? 0),
     pending_tasks: Number(raw.pending_tasks ?? raw.pending_tasks_count ?? 0),
     remaining_tasks: raw.remaining_tasks == null ? undefined : Number(raw.remaining_tasks),
-    selected_courses: Array.isArray(raw.selected_courses) ? raw.selected_courses : [],
+    selected_courses: selectedCourses,
     selected_courses_text: raw.selected_courses_text,
     est_completion: raw.est_completion ?? null,
     created_at: raw.created_at,
