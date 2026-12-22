@@ -7,7 +7,7 @@ import { buildPageMetadata } from "@shared/lib/seo";
 export const metadata: Metadata = buildPageMetadata({
   title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
   description:
-    "Practise Ethiopian university exit exams by department and NGAT (GAT) with questions, answers and timed mock tests.",
+    "Prepare for Ethiopia's Exit Exam and NGAT (GAT) with 70,000+ practice questions across 100+ departments, model exams and timed tests.",
   path: "/",
   absoluteTitle: true,
 });
