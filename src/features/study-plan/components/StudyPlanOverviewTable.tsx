@@ -315,7 +315,7 @@ function PlanDetailRow({ plan }: { plan: StudyPlan }) {
               {plan.daily_hours && (
                 <div className="flex items-center gap-2 text-gray-600">
                   <Zap className="w-3 h-3 text-gray-400" />
-                  <span className="font-medium">Daily Goal:</span> {plan.daily_hours}h ({plan.daily_study_goal || plan.daily_goal_minutes || Math.round((plan.daily_hours || 2) * 60)} min)
+                  <span className="font-medium">Daily Goal:</span> {typeof plan.daily_hours === "number" && plan.daily_hours > 0 ? `${plan.daily_hours.toFixed(1)} hours` : "Not configured"}
                 </div>
               )}
               {plan.est_completion && (
@@ -351,17 +351,7 @@ function PlanDetailRow({ plan }: { plan: StudyPlan }) {
                   <span className="font-medium">Skipped:</span> {plan.skipped_tasks}
                 </div>
               )}
-              {(plan.total_study_time != null || plan.total_study_minutes != null) && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Clock className="w-3 h-3 text-blue-400" />
-                  <span className="font-medium">Study time:</span> {plan.total_study_hours || ((plan.total_study_time || plan.total_study_minutes || 0) / 60).toFixed(1)}h
-                </div>
-              )}
-              {plan.current_streak != null && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Flame className="w-3 h-3 text-orange-400" />
-                  <span className="font-medium">Streak:</span> {plan.current_streak} days
-                </div>
+            </div>
               )}
               {plan.questions_answered != null && (
                 <div className="flex items-center gap-2 text-gray-600">
@@ -613,7 +603,7 @@ export default function StudyPlanOverviewTable({
                       <td className="px-4 py-3 hidden lg:table-cell">
                         <div className="flex items-center gap-1 text-sm text-gray-600">
                           <Clock className="w-3 h-3 text-gray-400 shrink-0" />
-                          {plan.daily_hours || plan.daily_study_goal ? `${plan.daily_hours || Math.round((plan.daily_study_goal || 120) / 60)}h` : "—"}
+                          {typeof plan.daily_hours === "number" && plan.daily_hours > 0 ? `${plan.daily_hours.toFixed(1)}h` : "—"}
                         </div>
                       </td>
                       <td className="px-4 py-3 hidden xl:table-cell"><span className="text-xs text-gray-400">{readiness}</span></td>
