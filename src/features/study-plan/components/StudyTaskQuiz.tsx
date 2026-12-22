@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import type { StudyPlanTask } from "@shared/lib/apiTypes";
 import MathText from "@shared/components/MathText";
+import OptimizedImage from "@shared/components/OptimizedImage";
+import { BACKEND_URL } from "@shared/lib/config";
 import { studyPlanApi } from "../studyPlanApi";
 
 type QuizQuestion = {
@@ -25,6 +27,13 @@ type QuizResultDetail = {
   explanation?: string | null;
   options: { id: number; option_text: string; is_correct?: boolean }[];
 };
+
+function resolveQuestionImage(value?: string | null): string | null {
+  const path = value?.trim();
+  if (!path) return null;
+  if (/^(https?:\\/\\/|data:|blob:)/i.test(path)) return path;
+  return `${BACKEND_URL}/${path.replace(/^\\/+/, "")}`;
+}
 
 interface StudyTaskQuizProps {
   task: StudyPlanTask;
@@ -176,6 +185,17 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-black text-slate-600">{questionIndex + 1}</span>
                       <MathText as="p" className="whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-900">{question.question_text}</MathText>
                     </div>
+                    {resolveQuestionImage(question.question_image) && (
+                      <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:ml-10">
+                        <OptimizedImage
+                          src={resolveQuestionImage(question.question_image)!}
+                          alt={`Illustration for question ${questionIndex + 1}`}
+                          width={960}
+                          height={640}
+                          className="mx-auto max-h-[420px] w-full object-contain"
+                        />
+                      </div>
+                    )}
                     <div className="mt-4 grid gap-2 sm:pl-10">
                       {question.options.map((option, optionIndex) => {
                         const selected = answers[question.id] === option.id;
