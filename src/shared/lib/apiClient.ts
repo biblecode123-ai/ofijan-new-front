@@ -2582,6 +2582,20 @@ export const apiClient = {
       }
     },
 
+    /** List the authenticated student's unique incorrectly answered questions. */
+    getMistakeNotebook: async (page: number = 1, repeatOnly: boolean = false): Promise<any> => {
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          per_page: "20",
+          repeat_only: repeatOnly ? "1" : "0",
+        });
+        return await fetchAPI(`/student/mistake-notebook?${params.toString()}`);
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
     submitFeedback: feedbackAPI.submit,
     getDashboardStats: indexAPI.getDashboardStats,
 
