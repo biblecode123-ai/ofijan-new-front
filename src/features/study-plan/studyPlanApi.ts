@@ -1,5 +1,5 @@
-import { apiClient } from "@shared/lib/apiClient";
-import type { StudyPlan, StudyPlanDashboard, StudyPlanTask } from "@shared/lib/apiTypes";
+import { apiClient, fetchAPI } from "@shared/lib/apiClient";
+import type { StudyPlan, StudyPlanDashboard, StudyPlanFeasibility, StudyPlanTask } from "@shared/lib/apiTypes";
 import { mapProgressMetrics, type StudentProgressMetrics } from "./progressMetrics";
 
 export type { StudentProgressMetrics } from "./progressMetrics";
@@ -179,6 +179,14 @@ export const studyPlanApi = {
   /** Load reviewed answers and question explanations. */
   getQuizResult: async (quizId: number | string) =>
     apiClient.studyPlan.getQuizResult(quizId),
+
+  /** Recalculate workload capacity against the current plan and availability. */
+  getFeasibility: async (planId: number | string): Promise<StudyPlanFeasibility> => {
+    const response = await fetchAPI<{ success: boolean; data: StudyPlanFeasibility }>(
+      `/study-plans/${planId}/feasibility`,
+    );
+    return response.data;
+  },
 
   /** Load evidence-based topic mastery for the selected study plan. */
   getAdaptiveSummary: async (planId: number | string) =>
