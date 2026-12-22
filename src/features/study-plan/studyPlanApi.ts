@@ -1,5 +1,5 @@
 import { apiClient, fetchAPI } from "@shared/lib/apiClient";
-import type { StudyPlan, StudyPlanDashboard, StudyPlanFeasibility, StudyPlanNotificationPreferences, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { StudyPlan, StudyPlanDashboard, StudyPlanAdaptiveSummary, StudyPlanFeasibility, StudyPlanNotificationPreferences, StudyPlanTask } from "@shared/lib/apiTypes";
 import { mapProgressMetrics, type StudentProgressMetrics } from "./progressMetrics";
 
 export type { StudentProgressMetrics } from "./progressMetrics";
@@ -206,8 +206,8 @@ export const studyPlanApi = {
   },
 
   /** Load evidence-based topic mastery for the selected study plan. */
-  getAdaptiveSummary: async (planId: number | string) =>
-    apiClient.studyPlan.getAdaptiveSummary(planId),
+  getAdaptiveSummary: async (planId: number | string): Promise<StudyPlanAdaptiveSummary> =>
+    apiClient.studyPlan.getAdaptiveSummary(planId) as Promise<StudyPlanAdaptiveSummary>,
 
   /** Reorganize unfinished sessions around availability and weak topics. */
   replanStudyPlan: async (planId: number | string) =>
