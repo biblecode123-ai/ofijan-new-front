@@ -999,6 +999,35 @@ export interface StudyPlanAdaptiveSummary {
     questions_attempted: number;
     reason: string;
   };
+  mock_exam_insights?: {
+    status: "insufficient_evidence" | "building_evidence" | "measured" | string;
+    label: string;
+    attempt_count: number;
+    average_score: number | null;
+    latest_score: number | null;
+    score_trend: "improving" | "declining" | "stable" | "not_available" | string;
+    score_change: number | null;
+    timed_attempts: number;
+    time_limit_adherence_percentage: number | null;
+    average_time_used_percentage: number | null;
+    course_performance: Record<string, {
+      course_name: string;
+      attempt_count: number;
+      average_score: number;
+      blueprint_weight: number;
+    }>;
+    recent_attempts: Array<{
+      attempt_id: number;
+      exam_title: string;
+      course_name: string | null;
+      score: number;
+      completed_at: string | null;
+      time_taken_seconds: number | null;
+      time_limit_seconds: number | null;
+      within_time_limit: boolean | null;
+    }>;
+    reason: string;
+  };
 }
 
 export interface StudyPlanFeasibility {
