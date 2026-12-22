@@ -1307,7 +1307,7 @@ export default function StudyPlanPage() {
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-gray-900">{item.topic_name}</p>
                       <p className="mt-0.5 text-xs text-gray-500">
-                        Latest quiz {Math.round(item.latest_accuracy)}% · recent {item.recent_accuracy == null ? "—" : `${Math.round(item.recent_accuracy)}%`} · {item.accuracy_trend === "insufficient_evidence" ? "trend building" : `${item.accuracy_trend}${item.accuracy_change == null ? "" : ` (${item.accuracy_change > 0 ? "+" : ""}${item.accuracy_change} pts)`}`} · {item.questions_attempted} questions · {item.days_since_practice ?? 0} days since practice
+                        Latest quiz {Math.round(item.latest_accuracy)}% · recent {item.recent_accuracy == null ? "—" : `${Math.round(item.recent_accuracy)}%`} · {item.accuracy_trend === "insufficient_evidence" ? "trend building" : `${item.accuracy_trend}${item.accuracy_change == null ? "" : ` (${item.accuracy_change > 0 ? "+" : ""}${item.accuracy_change} pts)`}`} · {item.questions_attempted} questions · {item.days_since_practice ?? 0} days since practice · {item.confidence.replaceAll("_", " ")} confidence
                       </p>
                     </div>
                     <span className={item.due
