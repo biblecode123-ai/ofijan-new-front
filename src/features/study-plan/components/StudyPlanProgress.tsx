@@ -37,7 +37,7 @@ export default function StudyPlanProgress() {
   useEffect(() => { void load(); }, [load]);
 
   const completed = tasks.filter((task) => task.status === "completed").length;
-  const pending = tasks.filter((task) => task.status === "pending").length;
+  const pending = tasks.filter((task) => task.status !== "completed" && task.status !== "skipped").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
   const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
   const plannedMinutes = tasks.reduce((sum, task) => sum + Number(task.duration_minutes ?? task.planned_minutes ?? 0), 0);
@@ -86,7 +86,7 @@ export default function StudyPlanProgress() {
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { icon: CheckCircle2, label: "Completed sessions", value: completed, tone: "bg-emerald-50 text-emerald-700" },
-              { icon: Clock3, label: "Pending sessions", value: pending, tone: "bg-amber-50 text-amber-700" },
+              { icon: Clock3, label: "Remaining sessions", value: pending, tone: "bg-amber-50 text-amber-700" },
               { icon: CalendarDays, label: "Skipped sessions", value: skipped, tone: "bg-slate-100 text-slate-600" },
               { icon: Clock3, label: "Planned study time", value: plannedMinutes ? `${Math.floor(plannedMinutes / 60)}h ${plannedMinutes % 60}m` : "—", tone: "bg-violet-50 text-violet-700" },
             ].map((item) => <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-3"><div className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.tone}`}><item.icon className="h-5 w-5" /></div><div className="min-w-0"><p className="text-xl font-black tabular-nums text-slate-950">{item.value}</p><p className="mt-0.5 text-[11px] font-semibold text-slate-500">{item.label}</p></div></div></div>)}
