@@ -539,6 +539,7 @@ export default function StudyPlanPage() {
       // Auth required or transient failure → keep the static sample plan.
       setPlan(WEEK_PLAN);
       setLive(false);
+      setFeasibility(null);
     } finally {
       setLoading(false);
     }
@@ -950,10 +951,10 @@ export default function StudyPlanPage() {
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: "Estimated workload", value: `${Math.round(feasibility.required_minutes_estimated / 60)} hrs` },
+                { label: "Estimated workload", value: feasibility.status === "needs_review" ? "Not estimated" : `${Math.round(feasibility.required_minutes_estimated / 60)} hrs` },
                 { label: "Available time", value: `${Math.round(feasibility.available_minutes / 60)} hrs` },
                 { label: "Usable time", value: `${Math.round(feasibility.usable_minutes_after_buffer / 60)} hrs` },
-                { label: "Capacity ratio", value: `${Math.round(feasibility.capacity_ratio * 100)}%` },
+                { label: "Capacity ratio", value: feasibility.status === "needs_review" ? "—" : `${Math.round(feasibility.capacity_ratio * 100)}%` },
               ].map((item) => (
                 <div key={item.label} className="rounded-xl bg-gray-50 p-3">
                   <p className="text-xs text-gray-500">{item.label}</p>
