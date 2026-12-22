@@ -2573,6 +2573,15 @@ export const apiClient = {
       }
     },
 
+    /** Get the authenticated student's personal NGAT/GAT readiness report. */
+    getGatReadiness: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/student/gat-readiness');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
     submitFeedback: feedbackAPI.submit,
     getDashboardStats: indexAPI.getDashboardStats,
 
