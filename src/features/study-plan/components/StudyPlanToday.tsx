@@ -242,6 +242,7 @@ export default function StudyPlanToday() {
                 {tasksForDate.map((task, index) => {
                   const isComplete = task.status === "completed";
                   const isSkipped = task.status === "skipped";
+                  const isMissed = task.status === "missed";
                   const taskId = String(task.id);
                   const expanded = materialsFor === taskId;
                   const taskMaterials = materials[taskId] || [];
@@ -258,9 +259,10 @@ export default function StudyPlanToday() {
                       </div>
                       <div className="flex shrink-0 items-center gap-2 sm:justify-end">
                         <button type="button" onClick={() => void loadMaterials(task)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-extrabold text-slate-600 transition hover:border-violet-200 hover:text-[#594fb6]"><FileText className="h-3.5 w-3.5" /> Resources</button>
-                        {!isComplete && !isSkipped && <button type="button" disabled={busyTask === taskId} onClick={() => void completeTask(task)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-3 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#483e9d] disabled:opacity-50">{busyTask === taskId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Complete</button>}
+                        {!isComplete && !isSkipped && !isMissed && <button type="button" disabled={busyTask === taskId} onClick={() => void completeTask(task)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-3 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#483e9d] disabled:opacity-50">{busyTask === taskId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Complete</button>}
                         {isComplete && <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Done</span>}
                         {isSkipped && <span className="text-xs font-bold text-slate-400">Skipped</span>}
+                        {isMissed && <span className="text-xs font-extrabold text-amber-700">Missed · replan to continue</span>}
                       </div>
                     </div>
                     {!isSkipped && task.status !== "missed" && (
