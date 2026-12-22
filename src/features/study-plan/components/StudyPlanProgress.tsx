@@ -136,6 +136,38 @@ export default function StudyPlanProgress() {
           </section>
 
           <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Adaptive learning</p><h3 className="mt-1 text-lg font-black text-slate-950">What your practice is telling us</h3></div>
+              <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">Based on submitted quizzes</span>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary?.questions_attempted ?? 0}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Questions attempted</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary?.assessed_topics ?? 0}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics assessed</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary?.weak_topic_count ?? 0}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics to revisit</p></div>
+            </div>
+            {adaptiveSummary?.weak_topics?.length ? (
+              <div className="mt-4 space-y-2">
+                {adaptiveSummary.weak_topics.slice(0, 8).map((topic: any) => (
+                  <div key={topic.topic_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/50 px-3.5 py-3">
+                    <div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-900">{topic.topic_name}</p><p className="mt-1 truncate text-[10px] text-slate-500">{topic.course_name || topic.chapter_name || "Curriculum topic"} · {topic.questions_attempted} questions attempted</p></div>
+                    <span className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-black tabular-nums text-rose-700">{topic.accuracy}% accuracy</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No topic currently meets the weak-area threshold. Ofijan flags a topic after at least five questions have been attempted and measured mastery is below 65%.</p>}
+            <p className="mt-4 text-[10px] leading-5 text-slate-400">This measures learning activity, not an Exit Exam pass probability. Readiness remains unestimated until sufficient blueprint coverage and timed mock-exam evidence are available.</p>
+          </section>
+
+          <section className="flex flex-col gap-4 rounded-[1.75rem] border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5 text-amber-700" /><h3 className="text-base font-black text-amber-950">Adapt your remaining schedule</h3></div>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-amber-900/75">Move overdue work into future available sessions and add revision for topics where your measured accuracy is low.</p>
+              {replanMessage && <p role="status" className="mt-2 text-xs font-bold text-emerald-800">{replanMessage}</p>}
+            </div>
+            <button type="button" onClick={() => void replan()} disabled={replanning} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-700 px-4 py-3 text-xs font-extrabold text-white transition hover:bg-amber-800 disabled:opacity-50">{replanning ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <CalendarDays className="h-4 w-4" />}{replanning ? "Replanning…" : "Replan my remaining work"}</button>
+          </section>
+
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Activity log</p><h3 className="mt-1 text-lg font-black text-slate-950">Scheduled study sessions</h3></div><Link href="/student/study-plan/today" className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#594fb6] hover:underline">Open daily plan <ArrowRight className="h-3.5 w-3.5" /></Link></div>
             {recentTasks.length ? <div className="mt-4 divide-y divide-slate-100">{recentTasks.map((task) => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-800">{task.title || "Study session"}</p><p className="mt-1 text-[10px] text-slate-400">{task.scheduled_date ? formatStudyDate(task.scheduled_date, { weekday: "short", day: "numeric", month: "short" }) : "Date not set"} · {groupLabel(task)}</p></div><span className={`rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider ${task.status === "completed" ? "bg-emerald-50 text-emerald-700" : task.status === "skipped" ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-700"}`}>{task.status || "pending"}</span></div>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm font-bold text-slate-700">No scheduled sessions found</p><p className="mt-1 text-xs text-slate-500">This plan has not generated any tasks yet. Check the daily plan or update your schedule.</p></div>}
           </section>
