@@ -2034,6 +2034,7 @@ function normalizeTask(raw: any): StudyPlanTask | null {
     task_type: raw.task_type ?? raw.category ?? null,
     duration_minutes: duration == null ? null : Number(duration),
     planned_minutes: duration == null ? null : Number(duration),
+    blueprint_weight: raw.blueprint_weight == null ? null : Number(raw.blueprint_weight),
     exam_id: raw.exam_id ?? null,
     material_id: raw.material_id ?? null,
     order: raw.order ?? raw.order_index ?? raw.sort_order ?? null,
