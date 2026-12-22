@@ -6,10 +6,11 @@ import { apiClient } from "@shared/lib/apiClient";
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, ExternalLink, FileText, Loader2,
-  Sparkles, Target
+  Sparkles, Target, TimerReset
 } from "lucide-react";
 import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
 import { studyPlanApi } from "../studyPlanApi";
+import StudyTaskQuiz from "./StudyTaskQuiz";
 import { localDateKey, formatStudyDate } from "../studyPlanDates";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -47,6 +48,8 @@ export default function StudyPlanToday() {
   const [materialsFor, setMaterialsFor] = useState<string | null>(null);
   const [materials, setMaterials] = useState<Record<string, any[]>>({});
   const [materialsLoading, setMaterialsLoading] = useState<string | null>(null);
+  const [replanning, setReplanning] = useState(false);
+  const [replanMessage, setReplanMessage] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -135,6 +138,22 @@ export default function StudyPlanToday() {
     }
   };
 
+  const replanSchedule = async () => {
+    if (!plan) return;
+    setReplanning(true);
+    setReplanMessage("");
+    setError("");
+    try {
+      const result = await studyPlanApi.replanStudyPlan(plan.id);
+      setReplanMessage(result.message || "Your remaining sessions have been reorganized.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Your remaining schedule could not be reorganized.");
+    } finally {
+      setReplanning(false);
+    }
+  };
+
   const loadMaterials = async (task: StudyPlanTask) => {
     const id = String(task.id);
     if (materialsFor === id) {
@@ -168,6 +187,13 @@ export default function StudyPlanToday() {
       </header>
 
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span>{error}</span><button type="button" onClick={() => void load()} className="font-bold underline">Reload</button></div>}
+      {replanMessage && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">{replanMessage}</div>}
+      {plan && tasks.some((task) => task.status === "missed" || ((task.status === "pending" || task.status === "in_progress") && task.scheduled_date && task.scheduled_date < localDateKey())) && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-sm font-extrabold text-amber-950">Some sessions were missed.</p><p className="mt-1 text-xs leading-5 text-amber-800">Reorganize unfinished work around your available times and add revision for topics where your results show difficulty.</p></div>
+          <button type="button" onClick={() => void replanSchedule()} disabled={replanning} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-700 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-amber-800 disabled:opacity-50">{replanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarDays className="h-4 w-4" />}{replanning ? "Reorganizing…" : "Replan my remaining sessions"}</button>
+        </div>
+      )}
 
       {!plan ? (
         <div className="rounded-[1.75rem] border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-sm">
@@ -237,6 +263,11 @@ export default function StudyPlanToday() {
                         {isSkipped && <span className="text-xs font-bold text-slate-400">Skipped</span>}
                       </div>
                     </div>
+                    {!isSkipped && !isComplete && (task.task_type === "practice" || task.task_type === "revision") && (
+                      <div className="sm:ml-14">
+                        <StudyTaskQuiz task={task} onCompleted={() => { void load(); }} />
+                      </div>
+                    )}
                     {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold text-slate-800">Recommended learning resources</p><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material?.id ?? materialIndex)} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a>}</div>; })}</div> : <p className="mt-2 text-xs leading-5 text-slate-500">No linked resources were returned for this session yet. Use the course or chapter title above to find the matching material in your curriculum.</p>}</div>}
                   </article>;
                 })}
