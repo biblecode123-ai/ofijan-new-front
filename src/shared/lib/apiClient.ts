@@ -1893,59 +1893,101 @@ const DAY_BY_INDEX = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 
 /** Normalize a raw plan object (snake_case/camelCase tolerant). */
 function normalizePlan(raw: any): StudyPlan | null {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== "object") return null;
   const planId = raw.id ?? raw.plan_id;
   if (!planId) return null;
 
-  // Backend StudyPlanResource exposes purpose_label/exam_type as the human
-  // goal ('Exit Exam'), daily_study_goal in minutes, and availabilities[] for
-  // the weekly schedule.
-  const goalType = raw.goal_type || raw.purpose_label || raw.exam_type || undefined;
-  const dailyHours = Number(
-    raw.daily_hours ??
-      (raw.daily_study_goal ? Math.round(Number(raw.daily_study_goal) / 60) : 2),
-  );
-
-  let weeklySchedule: StudyPlan['weekly_schedule'] = raw.weekly_schedule;
-  if (!weeklySchedule && Array.isArray(raw.availabilities) && raw.availabilities.length) {
+  const rawAvailabilities = Array.isArray(raw.availabilities) ? raw.availabilities : [];
+  let weeklySchedule: StudyPlan["weekly_schedule"] = raw.weekly_schedule;
+  if (!weeklySchedule && rawAvailabilities.length) {
     weeklySchedule = {};
-    for (const a of raw.availabilities) {
-      const name = DAY_BY_INDEX[Number(a.day_of_week)];
-      if (name) {
-        weeklySchedule[name] = {
+    for (const availability of rawAvailabilities) {
+      const dayName = DAY_BY_INDEX[Number(availability.day_of_week)];
+      if (dayName) {
+        weeklySchedule[dayName] = {
           enabled: true,
-          start: a.start_time || '08:00',
-          end: a.end_time || '18:00',
+          start: availability.start_time || "08:00",
+          end: availability.end_time || "18:00",
         };
       }
     }
   }
 
+  const validMinutes = rawAvailabilities
+    .map((availability: any) => {
+      const [startHour, startMinute] = String(availability.start_time || "").split(":").map(Number);
+      const [endHour, endMinute] = String(availability.end_time || "").split(":").map(Number);
+      if (![startHour, startMinute, endHour, endMinute].every(Number.isFinite)) return 0;
+      return Math.max(0, endHour * 60 + endMinute - (startHour * 60 + startMinute));
+    })
+    .filter((minutes: number) => minutes > 0);
+  const calculatedDailyHours = validMinutes.length
+    ? validMinutes.reduce((total: number, minutes: number) => total + minutes, 0) / validMinutes.length / 60
+    : undefined;
+
+  const rawTargets = Array.isArray(raw.targets) ? raw.targets : [];
+  const targets = rawTargets.map((target: any) => ({
+    id: target.id,
+    study_plan_id: target.study_plan_id,
+    target_type: target.target_type,
+    course_id: target.course_id ?? null,
+    chapter_id: target.chapter_id ?? null,
+    topic_id: target.topic_id ?? null,
+    sub_topic_id: target.sub_topic_id ?? null,
+    course: target.course ?? null,
+    chapter: target.chapter ?? null,
+    topic: target.topic ?? null,
+    subTopic: target.subTopic ?? target.sub_topic ?? null,
+    created_at: target.created_at,
+    updated_at: target.updated_at,
+  }));
+
+  const goalType = raw.goal_type || raw.purpose_label || raw.exam_type || undefined;
   return {
     id: planId,
-    student_id: raw.student_id ?? 0,
+    student_id: raw.student_id,
+    student_name: raw.student_name,
+    student_email: raw.student_email,
     blueprint_id: raw.blueprint_id ?? null,
     department_id: raw.department_id ?? null,
-    department_name: raw.department_name ?? raw.department ?? '',
-    title: raw.title || raw.name || (goalType ? `${goalType} Plan` : 'My Study Plan'),
-    name: raw.name || raw.title || (goalType ? `${goalType} Plan` : 'My Study Plan'),
+    department_name: raw.department_name ?? (typeof raw.department === "string" ? raw.department : raw.department?.name) ?? "",
+    department: typeof raw.department === "string" ? raw.department : raw.department?.name ?? raw.department_name ?? "",
+    institution: raw.institution,
+    university_name: raw.university_name,
+    title: raw.title || raw.name || (goalType ? `${goalType} Plan` : "My Study Plan"),
+    name: raw.name || raw.title || (goalType ? `${goalType} Plan` : "My Study Plan"),
     description: raw.description,
+    purpose: raw.purpose,
+    purpose_label: raw.purpose_label,
     goal_type: goalType,
+    exam_type: raw.exam_type,
+    stream: raw.stream ?? null,
     exam_date: raw.exam_date ?? raw.target_exam_date ?? null,
     target_exam_date: raw.target_exam_date ?? raw.exam_date ?? null,
-    daily_hours: dailyHours,
-    duration_days: Number(raw.duration_days ?? raw.target_study_days ?? 60),
-    status: (raw.status || 'active') as StudyPlan['status'],
     start_date: raw.start_date ?? null,
     end_date: raw.end_date ?? null,
-    progress_percentage:
-      raw.progress_percentage ?? raw.overall_progress ?? raw.progress ?? raw.completion_rate ?? 0,
+    daily_hours: calculatedDailyHours,
+    daily_study_goal: raw.daily_study_goal == null ? undefined : Number(raw.daily_study_goal),
+    daily_goal_minutes: raw.daily_goal_minutes == null ? undefined : Number(raw.daily_goal_minutes),
+    duration_days: raw.exam_date ? raw.duration_days == null ? undefined : Number(raw.duration_days) : undefined,
+    target_study_days: raw.exam_date ? raw.target_study_days == null ? undefined : Number(raw.target_study_days) : undefined,
+    status: (raw.status || "active") as StudyPlan["status"],
+    status_label: raw.status_label,
+    progress_percentage: raw.progress_percentage ?? raw.overall_progress ?? raw.progress ?? raw.completion_rate ?? 0,
+    overall_progress: raw.overall_progress,
+    progress: raw.progress,
     total_tasks: Number(raw.total_tasks ?? raw.tasks_count ?? (Array.isArray(raw.tasks) ? raw.tasks.length : 0) ?? 0),
     completed_tasks: Number(raw.completed_tasks ?? raw.completed_tasks_count ?? 0),
     skipped_tasks: Number(raw.skipped_tasks ?? raw.skipped_tasks_count ?? 0),
     pending_tasks: Number(raw.pending_tasks ?? raw.pending_tasks_count ?? 0),
+    remaining_tasks: raw.remaining_tasks == null ? undefined : Number(raw.remaining_tasks),
+    selected_courses: Array.isArray(raw.selected_courses) ? raw.selected_courses : [],
+    selected_courses_text: raw.selected_courses_text,
+    est_completion: raw.est_completion ?? null,
     created_at: raw.created_at,
     updated_at: raw.updated_at,
+    targets,
+    availabilities: rawAvailabilities,
     weekly_schedule: weeklySchedule || undefined,
   };
 }
@@ -2014,6 +2056,12 @@ export const studyPlanAPI = {
     const list = Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : [];
     return { data: list.map(normalizePlan).filter(Boolean) as StudyPlan[] };
   },
+  /** Load one plan with its curriculum target relations and availabilities. */
+  get: async (planId: number | string): Promise<{ data: StudyPlan | null }> => {
+    const res = await fetchAPI<any>(`/study-plans/${planId}`);
+    return { data: normalizePlan(res.data || res.plan || res) };
+  },
+
   /** Create a new study plan (optionally from a study material document). */
   create: async (data?: {
     title?: string;
