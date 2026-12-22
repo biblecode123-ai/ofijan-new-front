@@ -1,269 +1,165 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { studyPlanApi } from "../studyPlanApi";
-import type { StudyPlan, StudyPlanDashboard } from "@shared/lib/apiTypes";
-import StudentLayout from "@shared/components/StudentLayout";
-import StudyPlanWizard from "../components/StudyPlanWizard";
-import StudyPlanToday from "../components/StudyPlanToday";
-import StudyPlanOverviewTable from "../components/StudyPlanOverviewTable";
-import Loader from "@shared/components/Loader";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  Plus,
-  Target,
-  Layers,
-  ListTodo,
-  CalendarClock,
-  Bell,
-  RefreshCw,
-  AlertCircle,
-  BookOpen,
-  Sparkles,
+  ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3,
+  GraduationCap, RefreshCw, Sparkles, Target
 } from "lucide-react";
+import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import StudentLayout from "@shared/components/StudentLayout";
+import Loader from "@shared/components/Loader";
+import { studyPlanApi } from "../studyPlanApi";
+import { daysUntil, formatStudyDate, localDateKey } from "../studyPlanDates";
+
+function taskTime(task: StudyPlanTask) {
+  if (task.scheduled_time) return task.scheduled_time;
+  if (task.start_time && task.end_time) return `${task.start_time.slice(0, 5)} – ${task.end_time.slice(0, 5)}`;
+  return task.start_time ? task.start_time.slice(0, 5) : "Time flexible";
+}
 
 export default function StudyPlanMainPage() {
+  const [plan, setPlan] = useState<StudyPlan | null>(null);
   const [plans, setPlans] = useState<StudyPlan[]>([]);
-  const [dashboard, setDashboard] = useState<StudyPlanDashboard | null>(null);
+  const [tasks, setTasks] = useState<StudyPlanTask[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showWizard, setShowWizard] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<StudyPlan | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadPlans();
-  }, []);
-
-  const loadPlans = async () => {
+  const load = useCallback(async (silent = false) => {
+    if (silent) setRefreshing(true); else setLoading(true);
+    setError("");
     try {
-      setLoading(true);
-      setError(null);
-      const { plans, dashboard } = await studyPlanApi.getCurrentStudyPlan();
-      setPlans(plans);
-      setDashboard(dashboard ?? null);
-    } catch (e) {
-      console.error("Failed to load study plans:", e);
-      setError("Failed to load study plans. Please try again.");
+      const result = await studyPlanApi.getCurrentStudyPlan();
+      setPlan(result.plan);
+      setPlans(result.plans);
+      setTasks(result.tasks);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Your study plan could not be loaded.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const today = localDateKey();
+  const completed = tasks.filter((task) => task.status === "completed").length;
+  const skipped = tasks.filter((task) => task.status === "skipped").length;
+  const pending = tasks.filter((task) => task.status === "pending");
+  const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const daysLeft = daysUntil(plan?.exam_date);
+  const todayCount = tasks.filter((task) => task.scheduled_date === today).length;
+  const nextTasks = useMemo(() => pending
+    .filter((task) => task.scheduled_date && task.scheduled_date >= today)
+    .sort((a, b) => String(a.scheduled_date).localeCompare(String(b.scheduled_date)) ||
+      String(a.start_time || "").localeCompare(String(b.start_time || "")))
+    .slice(0, 4), [pending, today]);
+  const otherPlans = plans.filter((item) => String(item.id) !== String(plan?.id));
 
   if (loading) {
-    return (
-      <StudentLayout>
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <Loader />
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  if (error) {
-    return (
-      <StudentLayout>
-        <div className="min-h-screen bg-gray-50 py-12 px-4">
-          <div className="max-w-md mx-auto text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <AlertCircle className="w-8 h-8 text-red-500" />
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
-            <p className="text-gray-600 mb-6">{error}</p>
-            <button
-              onClick={loadPlans}
-              className="px-6 py-3 bg-[#594fb6] text-white font-bold rounded-xl hover:bg-[#4a409d] transition-colors"
-            >
-              Try Again
-            </button>
-          </div>
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  // If viewing wizard
-  if (showWizard) {
-    return (
-      <StudentLayout>
-        <div className="min-h-screen bg-gray-50/50 py-10 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto mb-6">
-            <button
-              onClick={() => setShowWizard(false)}
-              className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-[#594fb6] transition-colors"
-            >
-              ← Back to Study Plans
-            </button>
-          </div>
-          <StudyPlanWizard
-            onCompleted={() => {
-              setShowWizard(false);
-              loadPlans();
-            }}
-          />
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  // If viewing a plan's today tasks
-  if (selectedPlan) {
-    return (
-      <StudentLayout>
-        <div className="min-h-screen bg-gray-50/50 py-10 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto mb-6">
-            <button
-              onClick={() => setSelectedPlan(null)}
-              className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-[#594fb6] transition-colors"
-            >
-              ← Back to Study Plans
-            </button>
-          </div>
-          <StudyPlanToday />
-        </div>
-      </StudentLayout>
-    );
+    return <StudentLayout><div className="flex min-h-[60vh] items-center justify-center"><Loader /></div></StudentLayout>;
   }
 
   return (
     <StudentLayout>
-      <div className="min-h-screen bg-gray-50">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#594fb6] via-[#4a409d] to-[#2d2a5e] text-white">
-          <div
-            className="absolute inset-0 opacity-[0.12]"
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
-              backgroundSize: "44px 44px",
-            }}
-          />
-          <div className="absolute -top-24 -right-24 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-32 -left-16 w-80 h-80 bg-[#7b6fd8]/40 rounded-full blur-3xl" />
-
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide">
-                <Target className="w-3.5 h-3.5" />
-                STUDY PLANS
-              </div>
-              <button
-                onClick={loadPlans}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors text-xs font-semibold"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                Refresh
-              </button>
+      <main className="min-h-screen bg-[#f7f7fc] pb-16">
+        <div className="mx-auto max-w-6xl px-4 pb-5 pt-7 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#594fb6]"><Sparkles className="h-4 w-4" /> Ofijan Study Coach</div>
+              <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Your path to Exit Exam day.</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A focused daily roadmap built around your department, available study time and curriculum.</p>
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3">
-              My{" "}
-              <span className="bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 bg-clip-text text-transparent">
-                Study Plans
-              </span>
-            </h1>
-            <p className="text-base text-white/80 max-w-xl leading-relaxed">
-              Create tailored study plans for exams, courses, or personal goals. Each plan generates a personalized timetable based on your schedule.
-            </p>
+            <button type="button" onClick={() => void load(true)} disabled={refreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:border-violet-200 hover:text-[#594fb6] disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh</button>
           </div>
 
-          <svg className="relative block w-full text-gray-50" viewBox="0 0 1440 60" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,60 L0,60 Z" />
-          </svg>
-        </section>
+          <nav aria-label="Study Coach sections" className="mt-7 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+            <span className="rounded-xl bg-[#594fb6] px-4 py-2.5 text-xs font-extrabold text-white">Overview</span>
+            <Link href="/student/study-plan/today" className="rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-violet-50 hover:text-[#594fb6]">Today&apos;s plan</Link>
+            <Link href="/student/study-plan/progress" className="rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-violet-50 hover:text-[#594fb6]">Progress</Link>
+          </nav>
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          {/* Create Button */}
-          <div className="mb-6">
-            <button
-              onClick={() => setShowWizard(true)}
-              className="px-6 py-3 bg-[#594fb6] text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-[#4a409d] transition-all shadow-lg"
-            >
-              <Plus className="w-5 h-5" /> Create New Plan
-            </button>
-          </div>
+          {error && <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><span>{error}</span><button type="button" onClick={() => void load()} className="font-extrabold underline">Try again</button></div>}
 
-          {/* Dashboard aggregates (real backend counts) */}
-          {dashboard && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              {[
-                {
-                  icon: Layers,
-                  label: "Active Plans",
-                  value: dashboard.active_study_plans ?? 0,
-                  color: "text-[#594fb6] bg-[#594fb6]/10",
-                },
-                {
-                  icon: ListTodo,
-                  label: "Tasks Today",
-                  value: dashboard.today_tasks ?? 0,
-                  color: "text-emerald-600 bg-emerald-50",
-                },
-                {
-                  icon: CalendarClock,
-                  label: "Upcoming Tasks",
-                  value: dashboard.upcoming_tasks?.length ?? 0,
-                  color: "text-blue-600 bg-blue-50",
-                },
-                {
-                  icon: Bell,
-                  label: "Unread Notifications",
-                  value: dashboard.unread_notifications ?? 0,
-                  color: "text-amber-600 bg-amber-50",
-                },
-              ].map((s) => (
-                <div key={s.label} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${s.color.split(" ")[1]}`}>
-                    <s.icon className={`w-5 h-5 ${s.color.split(" ")[0]}`} />
-                  </div>
+          {!plan ? (
+            <section className="relative mt-6 overflow-hidden rounded-[2rem] bg-[#17143f] px-6 py-10 text-white sm:px-10 sm:py-14">
+              <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-indigo-400/15 blur-3xl" />
+              <div className="relative grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-100"><GraduationCap className="h-3.5 w-3.5" /> A smarter way to prepare</div>
+                  <h2 className="mt-5 max-w-xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">Don&apos;t just study more. Know what to study next.</h2>
+                  <p className="mt-4 max-w-lg text-sm leading-7 text-white/70">Create your Exit Exam plan and turn the time you have into a practical study routine you can follow every day.</p>
+                  <Link href="/student/study-plan/create" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-extrabold text-[#30266f] shadow-xl transition hover:-translate-y-0.5 hover:bg-violet-50">Build my study plan <ArrowRight className="h-4 w-4" /></Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { icon: CalendarDays, label: "Exam timeline", desc: "Plan backwards from your date" },
+                    { icon: Target, label: "Daily focus", desc: "Clear sessions, one day at a time" },
+                    { icon: BookOpen, label: "Curriculum-led", desc: "Use available department mapping" },
+                    { icon: CheckCircle2, label: "Real progress", desc: "Track completed study sessions" },
+                  ].map((item) => <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur-sm"><item.icon className="h-5 w-5 text-amber-300" /><p className="mt-3 text-sm font-extrabold">{item.label}</p><p className="mt-1 text-xs leading-5 text-white/55">{item.desc}</p></div>)}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <>
+              <section className="relative mt-6 overflow-hidden rounded-[2rem] bg-[#17143f] p-6 text-white shadow-[0_25px_70px_-42px_rgba(30,27,75,0.75)] sm:p-8">
+                <div className="pointer-events-none absolute -right-16 -top-28 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
+                <div className="relative grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
                   <div>
-                    <div className="text-xl font-bold text-gray-900 tabular-nums">{s.value}</div>
-                    <div className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{s.label}</div>
+                    <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200">{plan.status || "active"} plan</span><span className="text-xs text-white/50">Exit Exam preparation</span></div>
+                    <h2 className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">{plan.department_name || plan.department || "Your department"}</h2>
+                    <p className="mt-2 max-w-xl text-sm leading-6 text-white/65">Keep your routine steady. Complete each session and use your progress to guide what needs attention next.</p>
+                    <div className="mt-6 flex flex-wrap gap-x-7 gap-y-4">
+                      <div><p className="text-[10px] font-bold uppercase tracking-wider text-white/45">Exam date</p><p className="mt-1 text-sm font-extrabold">{plan.exam_date ? formatStudyDate(plan.exam_date, { day: "numeric", month: "short", year: "numeric" }) : "Not set"}</p></div>
+                      <div><p className="text-[10px] font-bold uppercase tracking-wider text-white/45">Time remaining</p><p className="mt-1 text-sm font-extrabold">{daysLeft == null ? "Flexible timeline" : daysLeft < 0 ? "Exam date passed" : daysLeft === 0 ? "Exam day" : `${daysLeft} days`}</p></div>
+                      <div><p className="text-[10px] font-bold uppercase tracking-wider text-white/45">Today</p><p className="mt-1 text-sm font-extrabold">{todayCount} scheduled sessions</p></div>
+                    </div>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                      <Link href="/student/study-plan/today" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-extrabold text-[#30266f] transition hover:bg-violet-50">Open today&apos;s plan <ArrowRight className="h-4 w-4" /></Link>
+                      <Link href="/student/study-plan/progress" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/10">View progress</Link>
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-5 backdrop-blur-sm">
+                    <div className="flex items-center justify-between"><span className="text-xs font-bold text-white/65">Scheduled work completed</span><span className="text-xl font-black tabular-nums text-amber-300">{progress}%</span></div>
+                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-violet-300 transition-all" style={{ width: `${progress}%` }} /></div>
+                    <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{completed}</p><p className="mt-1 text-[10px] font-bold text-white/45">Completed</p></div>
+                      <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{pending.length}</p><p className="mt-1 text-[10px] font-bold text-white/45">Pending</p></div>
+                      <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{skipped}</p><p className="mt-1 text-[10px] font-bold text-white/45">Skipped</p></div>
+                    </div>
+                    <p className="mt-4 text-[11px] leading-5 text-white/45">{tasks.length ? "Progress is calculated from the sessions returned by your study plan." : "Your timetable has not returned any sessions yet. Refresh after the plan is generated."}</p>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+              </section>
 
-          {/* Empty State when no plans */}
-          {plans.length === 0 && !loading && (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-              <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <BookOpen className="w-10 h-10 text-purple-500" />
+              <div className="mt-6 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+                <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#594fb6]">Next up</p><h3 className="mt-1 text-xl font-black text-slate-950">Your upcoming sessions</h3></div><Link href="/student/study-plan/today" className="text-xs font-extrabold text-[#594fb6] hover:underline">View schedule</Link></div>
+                  {nextTasks.length ? <div className="mt-5 divide-y divide-slate-100">{nextTasks.map((task) => <div key={task.id} className="flex gap-3 py-4 first:pt-0 last:pb-0"><div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-violet-50 text-[#594fb6]"><CalendarDays className="h-4 w-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-slate-900">{task.title}</p><p className="mt-1 text-xs text-slate-500">{task.scheduled_date ? formatStudyDate(task.scheduled_date, { weekday: "short", day: "numeric", month: "short" }) : "Date to be scheduled"} · {taskTime(task)}</p></div><span className="self-center rounded-lg bg-amber-50 px-2 py-1 text-[10px] font-extrabold text-amber-700">Pending</span></div>)}</div> : <div className="mt-5 rounded-2xl border border-dashed border-slate-200 px-5 py-10 text-center"><Clock3 className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-3 text-sm font-bold text-slate-700">No upcoming sessions available</p><p className="mt-1 text-xs text-slate-500">The schedule will appear here when tasks are generated.</p></div>}
+                </section>
+                <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#594fb6]">Your study routine</p><h3 className="mt-1 text-xl font-black text-slate-950">A plan you can follow</h3>
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#594fb6]"><CalendarDays className="h-4 w-4" /></div><div><p className="text-xs font-extrabold text-slate-800">Show up consistently</p><p className="mt-0.5 text-[11px] text-slate-500">Follow the days and times you selected.</p></div></div>
+                    <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#594fb6]"><BookOpen className="h-4 w-4" /></div><div><p className="text-xs font-extrabold text-slate-800">Study the scheduled unit</p><p className="mt-0.5 text-[11px] text-slate-500">Use the course and chapter focus for each session.</p></div></div>
+                    <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#594fb6]"><CheckCircle2 className="h-4 w-4" /></div><div><p className="text-xs font-extrabold text-slate-800">Mark work when finished</p><p className="mt-0.5 text-[11px] text-slate-500">Your completion rate updates from confirmed tasks.</p></div></div>
+                  </div>
+                  <Link href="/student/study-plan/progress" className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold text-[#594fb6] hover:underline">See your progress <ArrowRight className="h-3.5 w-3.5" /></Link>
+                </section>
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">No Study Plans Yet</h3>
-              <p className="text-gray-600 mb-6 max-w-md mx-auto">
-                Create your first study plan to get a personalized timetable for your exam preparation.
-                We'll help you organize your study schedule based on your goals and available time.
-              </p>
-              <button
-                onClick={() => setShowWizard(true)}
-                className="px-8 py-4 bg-[#594fb6] text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-[#4a409d] transition-all shadow-lg mx-auto"
-              >
-                <Sparkles className="w-5 h-5" /> Create Your First Study Plan
-              </button>
-            </div>
+            </>
           )}
 
-          {/* Study Plan Overview Table */}
-          {plans.length > 0 && (
-            <StudyPlanOverviewTable
-              plans={plans}
-              onSelectPlan={(plan) => {
-                if (plan.status === "active") setSelectedPlan(plan);
-              }}
-              onCreatePlan={() => setShowWizard(true)}
-            />
+          {otherPlans.length > 0 && (
+            <section className="mt-7"><h3 className="text-sm font-extrabold text-slate-800">Other study plans</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{otherPlans.map((item) => <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="font-bold text-slate-900">{item.department_name || item.department || "Study plan"}</p><p className="mt-1 text-xs text-slate-500">{item.purpose_label || item.purpose || "Personal study"} · {item.status || "—"}</p></div>)}</div></section>
           )}
-
-          {/* Create Another */}
-          {plans.length > 0 && (
-            <button
-              onClick={() => setShowWizard(true)}
-              className="w-full mt-4 py-4 border-2 border-dashed border-gray-200 hover:border-[#594fb6]/40 rounded-2xl text-gray-500 hover:text-[#594fb6] font-bold text-sm flex items-center justify-center gap-2 transition-all"
-            >
-              <Plus className="w-4 h-4" /> Create Another Study Plan
-            </button>
-          )}
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-100 bg-violet-50/75 px-5 py-4"><div><p className="text-sm font-extrabold text-slate-900">Need to adjust your preparation?</p><p className="mt-1 text-xs text-slate-600">Create a new plan with an updated exam date or weekly availability.</p></div><Link href="/student/study-plan/create" className="inline-flex items-center gap-2 rounded-xl bg-[#594fb6] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#483e9d]">Create new plan <ArrowRight className="h-3.5 w-3.5" /></Link></div>
         </div>
-      </div>
+      </main>
     </StudentLayout>
   );
 }
