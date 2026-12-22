@@ -1,5 +1,5 @@
 import { apiClient, fetchAPI } from "@shared/lib/apiClient";
-import type { StudyPlan, StudyPlanDashboard, StudyPlanFeasibility, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { StudyPlan, StudyPlanDashboard, StudyPlanFeasibility, StudyPlanNotificationPreferences, StudyPlanTask } from "@shared/lib/apiTypes";
 import { mapProgressMetrics, type StudentProgressMetrics } from "./progressMetrics";
 
 export type { StudentProgressMetrics } from "./progressMetrics";
@@ -179,6 +179,23 @@ export const studyPlanApi = {
   /** Load reviewed answers and question explanations. */
   getQuizResult: async (quizId: number | string) =>
     apiClient.studyPlan.getQuizResult(quizId),
+
+  getNotificationPreferences: async (): Promise<StudyPlanNotificationPreferences> => {
+    const response = await fetchAPI<{ success: boolean; data: StudyPlanNotificationPreferences }>(
+      "/study-plan-notification-preferences",
+    );
+    return response.data;
+  },
+
+  updateNotificationPreferences: async (
+    preferences: Partial<StudyPlanNotificationPreferences>,
+  ): Promise<StudyPlanNotificationPreferences> => {
+    const response = await fetchAPI<{ success: boolean; data: StudyPlanNotificationPreferences }>(
+      "/study-plan-notification-preferences",
+      { method: "PUT", body: JSON.stringify(preferences) },
+    );
+    return response.data;
+  },
 
   /** Recalculate workload capacity against the current plan and availability. */
   getFeasibility: async (planId: number | string): Promise<StudyPlanFeasibility> => {
