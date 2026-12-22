@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import MistakeNotebookPage from "./page";
 
 const api = vi.hoisted(() => ({
@@ -77,6 +77,6 @@ describe("MistakeNotebookPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /repeated mistakes/i }));
 
-    expect(api.getMistakeNotebook).toHaveBeenLastCalledWith(1, true);
+    await waitFor(() => expect(api.getMistakeNotebook).toHaveBeenLastCalledWith(1, true));
   });
 });
