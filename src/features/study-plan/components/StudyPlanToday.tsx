@@ -95,7 +95,7 @@ export default function StudyPlanToday() {
   const pendingToday = tasksForDate.filter((task) => task.status === "pending").length;
   const completion = tasksForDate.length ? Math.round(completedToday / tasksForDate.length * 100) : 0;
   const totalCompleted = tasks.filter((task) => task.status === "completed").length;
-  const totalPending = tasks.filter((task) => task.status === "pending").length;
+  const totalPending = tasks.filter((task) => task.status !== "completed" && task.status !== "skipped").length;
 
   const isScheduledStudyDay = (date: Date) => {
     const day = date.getDay();
@@ -178,7 +178,7 @@ export default function StudyPlanToday() {
           <section className="overflow-hidden rounded-[1.75rem] bg-[#17143f] p-5 text-white shadow-[0_22px_65px_-42px_rgba(30,27,75,0.8)] sm:p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-200">Selected day</p><h2 className="mt-1 text-2xl font-black">{selectedDate === localDateKey() ? "Today" : DAY_NAMES[selectedDateObj.getDay()]}, {formatStudyDate(selectedDate, { day: "numeric", month: "long" })}</h2><p className="mt-1 text-sm text-white/60">{tasksForDate.length ? `${completedToday} of ${tasksForDate.length} sessions completed` : isScheduledStudyDay(selectedDateObj) ? "No sessions returned for this day." : "A rest day in your current schedule."}</p></div>
-              <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-3"><div><p className="text-2xl font-black tabular-nums text-amber-300">{completedToday}/{tasksForDate.length}</p><p className="text-[10px] font-bold uppercase tracking-wider text-white/55">Completed</p></div><div className="h-10 w-px bg-white/15" /><div><p className="text-2xl font-black tabular-nums">{totalPending}</p><p className="text-[10px] font-bold uppercase tracking-wider text-white/55">Plan pending</p></div></div>
+              <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-3"><div><p className="text-2xl font-black tabular-nums text-amber-300">{completedToday}/{tasksForDate.length}</p><p className="text-[10px] font-bold uppercase tracking-wider text-white/55">Completed</p></div><div className="h-10 w-px bg-white/15" /><div><p className="text-2xl font-black tabular-nums">{totalPending}</p><p className="text-[10px] font-bold uppercase tracking-wider text-white/55">Remaining</p></div></div>
             </div>
             <div className="mt-6 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-violet-300 transition-all" style={{ width: `${completion}%` }} /></div>
             <div className="mt-2 flex justify-between text-[10px] font-bold text-white/45"><span>Daily completion</span><span>{completion}%</span></div>
