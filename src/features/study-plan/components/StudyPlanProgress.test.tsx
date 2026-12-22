@@ -43,6 +43,47 @@ beforeEach(() => {
       reason: "Complete at least three completed timed Test-mode attempts.",
     },
   });
+  it("shows timed mock-exam score and time-management evidence", async () => {
+    api.getAdaptiveSummary.mockResolvedValueOnce({
+      questions_attempted: 90,
+      assessed_topics: 8,
+      weak_topic_count: 1,
+      blueprint_course_weights: {},
+      course_readiness: {},
+      readiness: {
+        status: "developing",
+        label: "Developing practice performance",
+        score: 72,
+        coverage_percentage: 70,
+        assessed_topics: 8,
+        total_topics: 10,
+        questions_attempted: 90,
+        timed_attempts: 3,
+        minimum_timed_attempts: 3,
+        reason: "Measured practice evidence.",
+      },
+      mock_exam_insights: {
+        status: "measured",
+        label: "Timed practice evidence available",
+        attempt_count: 3,
+        timed_attempts: 3,
+        average_score: 74.5,
+        latest_score: 78,
+        time_limit_adherence_percentage: 100,
+        average_time_used_percentage: 86,
+        reason: "Timing is measured from completed Test-mode attempts.",
+        recent_attempts: [],
+      },
+    });
+
+    render(<StudyPlanProgress />);
+
+    expect(await screen.findByText("Timed practice intelligence")).toBeInTheDocument();
+    expect(screen.getByText("74.5%")).toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.getByText("86%")).toBeInTheDocument();
+  });
+
 });
 
 afterEach(() => {
