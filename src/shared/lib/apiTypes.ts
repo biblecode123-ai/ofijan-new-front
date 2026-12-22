@@ -970,7 +970,7 @@ export interface StudyPlanTask {
   time?: string | null;
   day?: string | null;
   category?: string | null;
-  task_type?: "theory" | "practice" | "revision" | string | null;
+  task_type?: "learn" | "theory" | "practice" | "revision" | string | null;
   duration_minutes?: number | null;
   planned_minutes?: number | null;
   blueprint_weight?: number | null;
