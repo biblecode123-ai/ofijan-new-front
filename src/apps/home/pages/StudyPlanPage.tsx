@@ -1198,8 +1198,6 @@ export default function StudyPlanPage() {
                     ["in_app_enabled", "In-app notifications"],
                     ["reminders_enabled", "Upcoming study reminders"],
                     ["missed_task_enabled", "Missed-task alerts"],
-                    ["daily_summary_enabled", "Daily study summary"],
-                    ["weekly_summary_enabled", "Weekly progress summary"],
                   ] as const).map(([key, label]) => (
                     <label key={key} className="flex items-center justify-between gap-3 text-sm text-gray-700">
                       <span>{label}</span>
