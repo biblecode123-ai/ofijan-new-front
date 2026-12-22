@@ -50,6 +50,8 @@ jobs:
           "src/app/exams/department/[id]/page.tsx"
           "src/app/exams/exit-exam/[slug]/page.tsx"
           "src/app/exit-exam/[...legacy]/page.tsx"
+          "src/app/model-exam/[...legacy]/page.tsx"
+          "src/app/ofijan_exam_plate/[mode]/[id]/page.tsx"
           "next.config.ts"
           "src/app/exams/exit-exam/page.tsx"
           "src/app/exams/gat/page.tsx"
