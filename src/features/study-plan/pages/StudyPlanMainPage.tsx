@@ -47,7 +47,7 @@ export default function StudyPlanMainPage() {
   const today = localDateKey();
   const completed = tasks.filter((task) => task.status === "completed").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
-  const pending = tasks.filter((task) => task.status === "pending");
+  const pending = tasks.filter((task) => task.status !== "completed" && task.status !== "skipped");
   const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
   const daysLeft = daysUntil(plan?.exam_date);
   const todayCount = tasks.filter((task) => task.scheduled_date === today).length;
@@ -128,7 +128,7 @@ export default function StudyPlanMainPage() {
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-violet-300 transition-all" style={{ width: `${progress}%` }} /></div>
                     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                       <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{completed}</p><p className="mt-1 text-[10px] font-bold text-white/45">Completed</p></div>
-                      <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{pending.length}</p><p className="mt-1 text-[10px] font-bold text-white/45">Pending</p></div>
+                      <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{pending.length}</p><p className="mt-1 text-[10px] font-bold text-white/45">Remaining</p></div>
                       <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{skipped}</p><p className="mt-1 text-[10px] font-bold text-white/45">Skipped</p></div>
                     </div>
                     <p className="mt-4 text-[11px] leading-5 text-white/45">{tasks.length ? "Progress is calculated from the sessions returned by your study plan." : "Your timetable has not returned any sessions yet. Refresh after the plan is generated."}</p>
