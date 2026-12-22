@@ -42,29 +42,29 @@ function toStringArray(value: unknown, fallback: string[]): string[] {
   return Array.isArray(value) ? value : fallback;
 }
 
-/** Map a raw analytics payload to complete metrics, applying fallbacks. */
+/** Map a raw analytics payload to complete metrics, without synthetic fallback values. */
 export function mapProgressMetrics(
   data: ProgressAnalyticsPayload | null | undefined,
 ): StudentProgressMetrics {
   if (data == null) {
     return {
-      completed_topics: 120,
-      total_topics: 450,
-      questions_solved: 2500,
-      average_accuracy: 85,
-      strong_areas: [...DEFAULT_STRONG_AREAS],
-      weak_areas: [...DEFAULT_WEAK_AREAS],
+      completed_topics: 0,
+      total_topics: 0,
+      questions_solved: 0,
+      average_accuracy: 0,
+      strong_areas: [],
+      weak_areas: [],
     };
   }
 
   return {
     // Null-safe: fall back only when the field is missing (null/undefined) or
     // malformed, so legitimate 0 values aren't masked by the defaults.
-    completed_topics: toNumber(data.completed_topics, 120),
-    total_topics: toNumber(data.total_topics, 450),
-    questions_solved: toNumber(data.questions_solved, 2500),
-    average_accuracy: Math.round(toNumber(data.average_accuracy, 85)),
-    strong_areas: toStringArray(data.strong_areas, [...DEFAULT_STRONG_AREAS]),
-    weak_areas: toStringArray(data.weak_areas, [...DEFAULT_WEAK_AREAS]),
+    completed_topics: toNumber(data.completed_topics, 0),
+    total_topics: toNumber(data.total_topics, 0),
+    questions_solved: toNumber(data.questions_solved, 0),
+    average_accuracy: Math.round(toNumber(data.average_accuracy, 0)),
+    strong_areas: toStringArray(data.strong_areas, []),
+    weak_areas: toStringArray(data.weak_areas, []),
   };
 }
