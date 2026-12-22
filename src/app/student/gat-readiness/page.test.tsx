@@ -18,6 +18,10 @@ vi.mock("@shared/components/StudentLayout", () => ({
   default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+}));
+
 describe("GatReadinessPage", () => {
   beforeEach(() => {
     api.getGatReadiness.mockResolvedValue({
