@@ -263,9 +263,16 @@ export default function StudyPlanToday() {
                         {isSkipped && <span className="text-xs font-bold text-slate-400">Skipped</span>}
                       </div>
                     </div>
-                    {!isSkipped && !isComplete && (task.task_type === "practice" || task.task_type === "revision") && (
+                    {!isSkipped && (task.task_type === "practice" || task.task_type === "revision") && (
                       <div className="sm:ml-14">
-                        <StudyTaskQuiz task={task} onCompleted={() => { void load(); }} />
+                        <StudyTaskQuiz
+                          task={task}
+                          onCompleted={() => setTasks((current) => current.map((item) =>
+                            String(item.id) === taskId
+                              ? { ...item, status: "completed", completed_at: new Date().toISOString() }
+                              : item
+                          ))}
+                        />
                       </div>
                     )}
                     {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold text-slate-800">Recommended learning resources</p><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material?.id ?? materialIndex)} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a>}</div>; })}</div> : <p className="mt-2 text-xs leading-5 text-slate-500">No linked resources were returned for this session yet. Use the course or chapter title above to find the matching material in your curriculum.</p>}</div>}
