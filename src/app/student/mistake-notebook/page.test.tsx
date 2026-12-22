@@ -68,7 +68,7 @@ describe("MistakeNotebookPage", () => {
     expect(screen.getByText("The next best alternative forgone")).toBeInTheDocument();
     expect(screen.getByText(/Opportunity cost is the value/)).toBeInTheDocument();
     expect(screen.getByText(/Missed 3 times/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /practise this exam/i })).toHaveAttribute("href", "/exams/77");
+    expect(screen.getByRole("link", { name: /practise this exam/i })).toHaveAttribute("href", "/student/exam/77/select-mode");
   });
 
   it("requests the repeated-mistake filter when selected", async () => {
