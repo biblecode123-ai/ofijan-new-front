@@ -49,6 +49,22 @@ export default function StudyPlanProgress() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const replan = async () => {
+    if (!plan) return;
+    setReplanning(true);
+    setReplanMessage("");
+    setError("");
+    try {
+      const result = await studyPlanApi.replanStudyPlan(plan.id);
+      setReplanMessage(result.message || "Your remaining study sessions have been reorganized.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Your schedule could not be reorganized.");
+    } finally {
+      setReplanning(false);
+    }
+  };
+
   const completed = tasks.filter((task) => task.status === "completed").length;
   const pending = tasks.filter((task) => task.status !== "completed" && task.status !== "skipped").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
