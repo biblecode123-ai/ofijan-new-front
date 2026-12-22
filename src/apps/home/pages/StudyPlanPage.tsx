@@ -33,7 +33,7 @@ import { departmentsStore } from "@shared/hooks/useDepartments";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { studyPlanApi } from "../../../features/study-plan/studyPlanApi";
-import type { Blueprint, StudyPlan, StudyPlanFeasibility, StudyPlanNotificationPreferences, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { Blueprint, StudyPlan, StudyPlanAdaptiveSummary, StudyPlanFeasibility, StudyPlanNotificationPreferences, StudyPlanTask } from "@shared/lib/apiTypes";
 
 interface StudyTask {
   id?: number | string;
@@ -417,6 +417,8 @@ export default function StudyPlanPage() {
   const [allTasks, setAllTasks] = useState<StudyPlanTask[]>([]); // full task list for week-over-week chart
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [feasibility, setFeasibility] = useState<StudyPlanFeasibility | null>(null);
+  const [adaptiveSummary, setAdaptiveSummary] = useState<StudyPlanAdaptiveSummary | null>(null);
+  const [replanning, setReplanning] = useState(false);
   const [notificationPreferences, setNotificationPreferences] = useState<StudyPlanNotificationPreferences | null>(null);
   const [notificationSaving, setNotificationSaving] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
@@ -502,14 +504,15 @@ export default function StudyPlanPage() {
         setNotificationPreferences(null);
       }
       if (active) {
-        try {
-          const assessment = await studyPlanApi.getFeasibility(active.id);
-          setFeasibility(assessment);
-        } catch {
-          setFeasibility(null);
-        }
+        const [assessment, adaptive] = await Promise.allSettled([
+          studyPlanApi.getFeasibility(active.id),
+          studyPlanApi.getAdaptiveSummary(active.id),
+        ]);
+        setFeasibility(assessment.status === "fulfilled" ? assessment.value : null);
+        setAdaptiveSummary(adaptive.status === "fulfilled" ? adaptive.value : null);
       } else {
         setFeasibility(null);
+        setAdaptiveSummary(null);
       }
 
       let tasks: StudyPlanTask[] = dash.data.tasks || [];
@@ -552,6 +555,7 @@ export default function StudyPlanPage() {
       setPlan(WEEK_PLAN);
       setLive(false);
       setFeasibility(null);
+      setAdaptiveSummary(null);
     } finally {
       setLoading(false);
     }
@@ -711,6 +715,25 @@ export default function StudyPlanPage() {
       setNotificationSaving(false);
     }
   }, [notificationPreferences]);
+
+  const runAdaptiveReplan = useCallback(async () => {
+    if (!studyPlan) return;
+    setReplanning(true);
+    setNotice(null);
+    try {
+      const result = await studyPlanApi.replanStudyPlan(studyPlan.id);
+      if (!result?.success) {
+        setNotice(result?.message || "The study plan could not be reorganized.");
+      } else {
+        setNotice(result.message || "Your remaining study sessions were reorganized.");
+        await refresh();
+      }
+    } catch (e: any) {
+      setNotice(e?.message || "Could not reorganize your study plan.");
+    } finally {
+      setReplanning(false);
+    }
+  }, [studyPlan, refresh]);
 
   const togglePause = useCallback(async () => {
     if (!studyPlan) return;
@@ -1043,6 +1066,68 @@ export default function StudyPlanPage() {
             {feasibility.recommendation && (
               <p className="mt-4 text-sm font-medium text-gray-700">{feasibility.recommendation}</p>
             )}
+          </section>
+        )}
+
+        {live && isLoggedIn && adaptiveSummary && (
+          <section aria-labelledby="study-readiness-heading" className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  <h2 id="study-readiness-heading" className="font-extrabold text-gray-900">Exam preparation insights</h2>
+                </div>
+                <p className="mt-1 text-sm text-gray-600">{adaptiveSummary.readiness.reason}</p>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+                adaptiveSummary.readiness.status === "strong_practice"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : adaptiveSummary.readiness.status === "needs_improvement"
+                    ? "bg-amber-50 text-amber-800"
+                    : "bg-gray-100 text-gray-700"
+              }`}>
+                {adaptiveSummary.readiness.label}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Practice score", value: adaptiveSummary.readiness.score === null ? "Not estimated" : `${Math.round(adaptiveSummary.readiness.score)}%` },
+                { label: "Curriculum coverage", value: `${Math.round(adaptiveSummary.readiness.coverage_percentage)}%` },
+                { label: "Topics assessed", value: `${adaptiveSummary.assessed_topics} / ${adaptiveSummary.curriculum_topics}` },
+                { label: "Questions attempted", value: adaptiveSummary.questions_attempted.toLocaleString() },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-gray-50 p-3">
+                  <p className="text-xs text-gray-500">{item.label}</p>
+                  <p className="mt-1 text-lg font-extrabold text-gray-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            {adaptiveSummary.weak_topics.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-bold text-gray-800">Topics needing attention</p>
+                <div className="flex flex-wrap gap-2">
+                  {adaptiveSummary.weak_topics.slice(0, 5).map((topic) => (
+                    <span key={topic.topic_id} className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                      {topic.topic_name} · {Math.round(topic.accuracy)}%
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+              <p className="text-xs text-gray-500">
+                {adaptiveSummary.missed_sessions} missed sessions · {adaptiveSummary.weak_topic_count} weak topics identified.
+                This is a practice signal, not a predicted exam result.
+              </p>
+              <button
+                type="button"
+                onClick={runAdaptiveReplan}
+                disabled={replanning || studyPlan?.status !== "active"}
+                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {replanning ? "Reorganizing…" : "Reorganize my study plan"}
+              </button>
+            </div>
           </section>
         )}
 
