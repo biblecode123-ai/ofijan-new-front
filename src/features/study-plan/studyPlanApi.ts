@@ -168,6 +168,26 @@ export const studyPlanApi = {
     return true;
   },
 
+  /** Create a topic-scoped practice quiz for a scheduled task. */
+  generateQuiz: async (taskId: number | string, size: 5 | 10 | 20 = 5) =>
+    apiClient.studyPlan.generateQuiz(taskId, size),
+
+  /** Submit the current quiz and return its measured score. */
+  submitQuiz: async (quizId: number | string, answers: { question_id: number; selected_option_id: number | null }[]) =>
+    apiClient.studyPlan.submitQuiz(quizId, answers),
+
+  /** Load reviewed answers and question explanations. */
+  getQuizResult: async (quizId: number | string) =>
+    apiClient.studyPlan.getQuizResult(quizId),
+
+  /** Load evidence-based topic mastery for the selected study plan. */
+  getAdaptiveSummary: async (planId: number | string) =>
+    apiClient.studyPlan.getAdaptiveSummary(planId),
+
+  /** Reorganize unfinished sessions around availability and weak topics. */
+  replanStudyPlan: async (planId: number | string) =>
+    apiClient.studyPlan.replan(planId),
+
   /** Analytics with no fabricated fallback values. */
   getProgressMetrics: async (): Promise<StudentProgressMetrics> => {
     try {
