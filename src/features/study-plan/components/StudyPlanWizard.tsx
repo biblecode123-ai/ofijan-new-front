@@ -34,7 +34,8 @@ function minutesBetween(start: string, end: string) {
 
 function getBlueprintSummary(payload: any) {
   const list = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
-  const blueprint = list[0] ?? payload?.data?.blueprint ?? payload?.blueprint ?? null;
+  const dataObject = payload?.data && !Array.isArray(payload.data) ? payload.data : null;
+  const blueprint = list[0] ?? dataObject?.blueprint ?? (dataObject?.themes ? dataObject : null) ?? payload?.blueprint ?? (payload?.themes ? payload : null);
   const themes = Array.isArray(blueprint?.themes) ? blueprint.themes : [];
   const courses = themes.flatMap((theme: any) => Array.isArray(theme?.courses) ? theme.courses : []);
   return { available: Boolean(blueprint), themes: themes.length, courses: courses.length };
