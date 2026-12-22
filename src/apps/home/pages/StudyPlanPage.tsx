@@ -1274,6 +1274,59 @@ export default function StudyPlanPage() {
           </section>
         )}
 
+        {live && isLoggedIn && adaptiveSummary?.revision_insights && (
+          <section aria-labelledby="revision-insights-heading" className="mb-8 rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <RefreshCw className="h-5 w-5 text-amber-600" />
+                  <h2 id="revision-insights-heading" className="font-extrabold text-gray-900">Smart revision schedule</h2>
+                </div>
+                <p className="mt-1 text-sm text-gray-600">
+                  Uses your completed topic quizzes to suggest when to review. It is a spaced-review guide, not a prediction that you have forgotten a topic.
+                </p>
+              </div>
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                {adaptiveSummary.revision_insights.label}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-sm">
+              <div className="rounded-xl bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">Topics with practice evidence</p>
+                <p className="mt-1 text-xl font-extrabold text-gray-900">{adaptiveSummary.revision_insights.topics_with_practice_evidence}</p>
+              </div>
+              <div className="rounded-xl bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">Topics ready to review</p>
+                <p className="mt-1 text-xl font-extrabold text-gray-900">{adaptiveSummary.revision_insights.topics_due}</p>
+              </div>
+            </div>
+            {adaptiveSummary.revision_insights.recommendations.length > 0 ? (
+              <div className="mt-4 space-y-2">
+                {adaptiveSummary.revision_insights.recommendations.slice(0, 5).map((item) => (
+                  <div key={item.topic_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-gray-900">{item.topic_name}</p>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        Latest quiz accuracy {Math.round(item.latest_accuracy)}% · {item.questions_attempted} questions · {item.days_since_practice ?? 0} days since practice
+                      </p>
+                    </div>
+                    <span className={item.due
+                      ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800"
+                      : "rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600"}>
+                      {item.due ? "Review due" : `Review in ${Math.max(0, item.suggested_interval_days - (item.days_since_practice ?? 0))} days`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl bg-gray-50 p-3 text-sm text-gray-600">
+                Complete topic quizzes to build a revision schedule based on your own results.
+              </p>
+            )}
+            <p className="mt-3 text-xs text-gray-500">{adaptiveSummary.revision_insights.method}</p>
+          </section>
+        )}
+
         {/* Week-over-week completion chart */}
         {live && isLoggedIn && allTasks.length > 0 && <WeekCompletionChart tasks={allTasks} />}
 
