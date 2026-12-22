@@ -177,7 +177,7 @@ export default function StudyPlanProgress() {
                 <>
                   <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-700">Current assessment</p>
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-700">Blueprint topic mastery</p>
                       <p className="mt-1 text-sm font-extrabold text-violet-950">{adaptiveSummary.readiness.label || "Practice evidence is being assessed"}</p>
                     </div>
                     <p className="font-display text-3xl font-black tabular-nums text-[#594fb6]">
@@ -189,7 +189,7 @@ export default function StudyPlanProgress() {
                       <div className="h-full rounded-full bg-[#594fb6] transition-all" style={{ width: `${Math.max(0, Math.min(100, Number(adaptiveSummary.readiness.score)))}%` }} />
                     </div>
                   )}
-                  <div className="mt-4 grid grid-cols-3 gap-2">
+                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <div className="rounded-xl border border-violet-100 bg-white/80 p-3">
                       <p className="text-lg font-black tabular-nums text-slate-950">{adaptiveSummary.readiness.assessed_topics ?? 0}/{adaptiveSummary.readiness.total_topics ?? 0}</p>
                       <p className="mt-0.5 text-[9px] font-bold leading-4 text-slate-500">Topics assessed</p>
@@ -202,6 +202,10 @@ export default function StudyPlanProgress() {
                       <p className="text-lg font-black tabular-nums text-slate-950">{adaptiveSummary.readiness.timed_attempts ?? 0}/{adaptiveSummary.readiness.minimum_timed_attempts ?? 3}</p>
                       <p className="mt-0.5 text-[9px] font-bold leading-4 text-slate-500">Timed tests</p>
                     </div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3">
+                      <p className="text-lg font-black tabular-nums text-slate-950">{adaptiveSummary.readiness.mock_average_score == null ? "—" : `${Number(adaptiveSummary.readiness.mock_average_score).toFixed(1)}%`}</p>
+                      <p className="mt-0.5 text-[9px] font-bold leading-4 text-slate-500">Timed-test average</p>
+                    </div>
                   </div>
                   <p className="mt-3 text-[11px] leading-5 text-slate-600">{adaptiveSummary.readiness.reason}</p>
                 </>
@@ -210,7 +214,7 @@ export default function StudyPlanProgress() {
                   Your practice-readiness signal will appear when Ofijan has enough blueprint-aligned topic practice and timed Test-mode evidence.
                 </p>
               )}
-              <p className="mt-3 text-[10px] leading-5 text-slate-400">This is a measure of preparation evidence, not a guaranteed exam result or pass probability.</p>
+              <p className="mt-3 text-[10px] leading-5 text-slate-400">The percentage is blueprint-weighted topic mastery; the status also considers your timed-test average. It is not a guaranteed exam result or pass probability.</p>
             </div>
           </section>
 
