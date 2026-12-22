@@ -136,7 +136,7 @@ export default function MistakeNotebookPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-lg bg-violet-100 px-2.5 py-1 text-[10px] font-extrabold text-violet-800">{item.topic_name || item.question_type || "Question"}</span>
-                      {item.review_priority === "high" && <span className="rounded-lg bg-rose-100 px-2.5 py-1 text-[10px] font-extrabold text-rose-700">Repeated mistake</span>}
+                      {item.times_wrong >= 2 && <span className="rounded-lg bg-rose-100 px-2.5 py-1 text-[10px] font-extrabold text-rose-700">{item.review_priority === "high" ? "Frequent mistake" : "Repeated mistake"}</span>}
                     </div>
                     <span className="text-[10px] font-semibold text-slate-500">Missed {item.times_wrong} {item.times_wrong === 1 ? "time" : "times"} · {dateLabel(item.last_wrong_at)}</span>
                   </div>
