@@ -50,6 +50,9 @@ export default function StudyPlanProgress() {
     tasks.forEach((task) => {
       if (task.target?.course?.name) names.add(task.target.course.name);
     });
+    (plan?.selected_courses || []).forEach((name) => {
+      if (name) names.add(name);
+    });
     return Array.from(names);
   }, [plan, tasks]);
 
