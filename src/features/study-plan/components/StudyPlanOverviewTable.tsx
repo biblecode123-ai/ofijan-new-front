@@ -327,41 +327,6 @@ function PlanDetailRow({ plan }: { plan: StudyPlan }) {
             </div>
           </div>
 
-          {/* Progress & Analytics */}
-          <div className="space-y-2">
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Progress</p>
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-center gap-2 text-gray-600">
-                <ListTodo className="w-3 h-3 text-gray-400" />
-                <span className="font-medium">Tasks:</span> {plan.total_tasks || 0} total
-              </div>
-              <div className="flex items-center gap-2 text-gray-600">
-                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                <span className="font-medium">Completed:</span> {plan.completed_tasks || 0}
-              </div>
-              {plan.remaining_tasks != null && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Clock className="w-3 h-3 text-amber-400" />
-                  <span className="font-medium">Remaining:</span> {plan.remaining_tasks}
-                </div>
-              )}
-              {plan.skipped_tasks != null && plan.skipped_tasks > 0 && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <AlertCircle className="w-3 h-3 text-red-400" />
-                  <span className="font-medium">Skipped:</span> {plan.skipped_tasks}
-                </div>
-              )}
-            </div>
-              )}
-              {plan.questions_answered != null && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <Target className="w-3 h-3 text-[#594fb6]" />
-                  <span className="font-medium">Questions:</span> {plan.questions_answered} answered, {plan.questions_correct || 0} correct
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Task Type Breakdown */}
           <div className="space-y-2">
             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Task Breakdown</p>
