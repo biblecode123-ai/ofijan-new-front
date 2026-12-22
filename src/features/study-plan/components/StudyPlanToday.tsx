@@ -24,6 +24,7 @@ interface StudyTaskMaterial {
   type?: string | null;
   material_type?: string | null;
   open_url?: string | null;
+  material_url?: string | null;
   url?: string | null;
   file_url?: string | null;
   download_url?: string | null;
