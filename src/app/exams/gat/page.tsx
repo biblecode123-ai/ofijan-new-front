@@ -29,7 +29,7 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function ExamsGatPage() {
-  const initial = await getPublicCategoryExamsServer(7);
+  const initial = await getPublicCategoryExamsServer(GAT_CATEGORY_ID);
   return (
     <>
       {/* No spinner fallback: the page renders its heading and intro on the
