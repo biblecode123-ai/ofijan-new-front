@@ -12,7 +12,7 @@ interface MistakeEntry {
   question_text: string;
   question_type?: string | null;
   explanation?: string | null;
-  options: Array<{ option_text: string; is_correct: boolean }>;
+  options: Array<{ option_label?: string | null; option_text: string; is_correct: boolean }>;
   selected_answer?: string | null;
   correct_answer?: string | null;
   topic_id?: number | null;
@@ -150,7 +150,7 @@ export default function MistakeNotebookPage() {
                           const selected = item.selected_answer === option.option_text;
                           return (
                             <div key={`${item.question_id}-${index}`} className={`rounded-xl border px-3 py-2.5 text-xs leading-5 ${option.is_correct ? "border-emerald-300 bg-emerald-50 text-emerald-950" : selected ? "border-rose-300 bg-rose-50 text-rose-950" : "border-slate-200 bg-white text-slate-700"}`}>
-                              <span className="mr-2 font-black">{String.fromCharCode(65 + index)}.</span>
+                              <span className="mr-2 font-black">{option.option_label || String.fromCharCode(65 + index)}.</span>
                               {option.option_text}
                               {option.is_correct && <span className="ml-2 font-extrabold">Correct answer</span>}
                               {selected && !option.is_correct && <span className="ml-2 font-extrabold">Your answer</span>}
