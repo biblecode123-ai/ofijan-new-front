@@ -63,13 +63,13 @@ export default function ThemeAccordion({ theme, index, defaultOpen = false }: Th
 
       {/* Courses */}
       <div className={`${open ? "block" : "hidden"} p-4 space-y-3 print:block`}>
-          {courses.length === 0 ? (
-            <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
-          ) : (
-            courses.map((course) => (
-              <CourseBlueprintCard key={course.id} course={course} />
-            ))
-          )}
+            {courses.length === 0 ? (
+              <p className="text-xs text-gray-400 italic px-2">No courses mapped to this theme yet.</p>
+            ) : (
+              courses.map((course) => (
+                <CourseBlueprintCard key={course.id} course={course} />
+              ))
+            )}
       </div>
     </div>
   );
