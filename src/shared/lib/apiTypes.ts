@@ -1000,7 +1000,7 @@ export interface StudyPlanAdaptiveSummary {
     reason: string;
   };
   mock_exam_insights?: {
-    status: "insufficient_evidence" | "building_evidence" | "measured" | string;
+    status: "insufficient_evidence" | "building_evidence" | "measured" | "not_applicable" | string;
     label: string;
     attempt_count: number;
     average_score: number | null;
