@@ -864,7 +864,7 @@ export interface StudyPlanTarget {
   course?: { id: number | string; name?: string; code?: string } | null;
   chapter?: { id: number | string; name?: string } | null;
   topic?: { id: number | string; name?: string } | null;
-  subTopic?: { id: number | string; name?: string } | null;
+  subTopic?: { id: number | string; name?: string; topic_id?: number | string | null } | null;
   created_at?: string;
   updated_at?: string;
 }
