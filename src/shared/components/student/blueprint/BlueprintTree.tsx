@@ -18,6 +18,7 @@ import {
 import { useBlueprintTree } from "@features/blueprint/hooks";
 import type { Blueprint, BlueprintCourse } from "@shared/lib/apiTypes";
 import ThemeAccordion from "./ThemeAccordion";
+import SaveAsPdfButton from "@features/blueprint/SaveAsPdfButton";
 
 interface BlueprintTreeProps {
   /** Department id — the tree endpoint is department-scoped. */
@@ -152,7 +153,8 @@ export default function BlueprintTree({ departmentId, initialBlueprintId }: Blue
               Exit Exam Blueprint
             </h3>
           </div>
-          <div className="flex flex-col items-end gap-1.5 text-xs font-semibold text-gray-500">
+          <div className="flex flex-col items-end gap-2 text-xs font-semibold text-gray-500">
+            <SaveAsPdfButton label="Download PDF" />
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-gray-200">
               <CalendarDays className="w-3.5 h-3.5 text-[#594fb6]" />
               Academic year: <span className="text-gray-800">{blueprint.academic_year_ec || "—"}</span>
