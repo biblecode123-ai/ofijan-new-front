@@ -28,6 +28,14 @@ type QuizResultDetail = {
   options: { id: number; option_text: string; is_correct?: boolean }[];
 };
 
+function getPracticePerformanceLabel(percentage: number): string {
+  if (percentage >= 90) return "Outstanding";
+  if (percentage >= 80) return "Excellent";
+  if (percentage >= 70) return "Good";
+  if (percentage >= 50) return "Needs Improvement";
+  return "Critical";
+}
+
 function resolveQuestionImage(value?: string | null): string | null {
   const path = value?.trim();
   if (!path) return null;
@@ -239,6 +247,7 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-violet-200">Practice result</p>
                   <p className="mt-2 text-3xl font-black tabular-nums">{score.score}<span className="text-lg text-white/45">/{score.total}</span></p>
                   <p className="mt-1 text-xs text-white/65">{score.percentage}% topic accuracy on this attempt</p>
+                  <span className={`mt-3 inline-flex rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold ${score.percentage >= 80 ? "bg-emerald-400/15 text-emerald-200" : score.percentage >= 70 ? "bg-sky-400/15 text-sky-200" : score.percentage >= 50 ? "bg-amber-400/15 text-amber-200" : "bg-rose-400/15 text-rose-200"}`}>{getPracticePerformanceLabel(score.percentage)}</span>
                 </div>
                 <div className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 text-xl font-black tabular-nums ${score.percentage >= 70 ? "border-emerald-300 text-emerald-200" : "border-amber-300 text-amber-200"}`}>{Math.round(score.percentage)}%</div>
               </div>
