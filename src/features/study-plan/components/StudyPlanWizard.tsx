@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2, Clock3,
-  GraduationCap, Loader2, Search, Sparkles, TimerReset, WandSparkles
+  GraduationCap, Loader2, Sparkles, WandSparkles
 } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import DepartmentSelector from "@shared/components/student/blueprint/DepartmentSelector";
