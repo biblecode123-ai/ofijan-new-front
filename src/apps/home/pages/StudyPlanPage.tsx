@@ -1211,6 +1211,41 @@ export default function StudyPlanPage() {
           </section>
         )}
 
+        {live && isLoggedIn && adaptiveSummary?.learning_pace && (
+          <section aria-labelledby="learning-pace-heading" className="mb-8 rounded-2xl border border-violet-100 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  <h2 id="learning-pace-heading" className="font-extrabold text-gray-900">Your learning pace</h2>
+                </div>
+                <p className="mt-1 text-sm text-gray-600">{adaptiveSummary.learning_pace.reason}</p>
+              </div>
+              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
+                {adaptiveSummary.learning_pace.label}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Measured sessions", value: adaptiveSummary.learning_pace.completed_sessions_measured.toString() },
+                { label: "Average active time", value: adaptiveSummary.learning_pace.average_actual_minutes === null ? "—" : `${Math.round(adaptiveSummary.learning_pace.average_actual_minutes)} min` },
+                { label: "Planned baseline", value: adaptiveSummary.learning_pace.average_planned_minutes === null ? "—" : `${adaptiveSummary.learning_pace.average_planned_minutes} min` },
+                { label: "Similar task estimate", value: adaptiveSummary.learning_pace.estimated_minutes_for_similar_task === null ? "Building evidence" : `${adaptiveSummary.learning_pace.estimated_minutes_for_similar_task} min` },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-gray-50 p-3">
+                  <p className="text-xs text-gray-500">{item.label}</p>
+                  <p className="mt-1 text-lg font-extrabold text-gray-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-gray-500">
+              Confidence: <strong className="text-gray-700">{adaptiveSummary.learning_pace.confidence.replaceAll("_", " ")}</strong>.
+              Estimates appear after at least 3 measured sessions; 8 or more provide stronger evidence.
+              Sessions without recorded active time are not counted.
+            </p>
+          </section>
+        )}
+
         {/* Week-over-week completion chart */}
         {live && isLoggedIn && allTasks.length > 0 && <WeekCompletionChart tasks={allTasks} />}
 
