@@ -15,10 +15,10 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
     .slice(0, 12);
 
   return (
-    <section aria-labelledby="home-seo-heading" className="border-t border-line bg-white">
+    <section aria-labelledby="home-library-heading" className="border-t border-line bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-8 rounded-2xl border border-primary/15 bg-mist/50 p-5 sm:p-6">
-          <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
+          <h2 id="home-library-heading" className="font-display text-xl font-bold text-ink sm:text-2xl">
             A broad exam question bank for Ethiopian students
           </h2>
           <p className="mt-2 max-w-4xl text-sm leading-7 text-ink-soft sm:text-base">
@@ -42,7 +42,7 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
               </span>
             </div>
             <h2
-              id="home-seo-heading"
+              id="home-exit-exam-heading"
               className="mt-4 font-display text-2xl font-bold text-ink sm:text-3xl"
             >
               Ethiopian University Exit Exam Preparation
