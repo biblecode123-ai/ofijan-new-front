@@ -2,22 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mapProgressMetrics } from "./progressMetrics.ts";
 
-const DEFAULTS = {
-  completed_topics: 120,
-  total_topics: 450,
-  questions_solved: 2500,
-  average_accuracy: 85,
-  strong_areas: ["Database Systems", "Software Engineering"],
-  weak_areas: ["Operating Systems", "Networking"],
+const EMPTY_METRICS = {
+  completed_topics: 0,
+  total_topics: 0,
+  questions_solved: 0,
+  average_accuracy: 0,
+  strong_areas: [] as string[],
+  weak_areas: [] as string[],
 };
 
-test("falls back to defaults when the entire payload is missing", () => {
-  assert.deepEqual(mapProgressMetrics(null), DEFAULTS);
-  assert.deepEqual(mapProgressMetrics(undefined), DEFAULTS);
+test("returns empty measured metrics when the payload is missing", () => {
+  assert.deepEqual(mapProgressMetrics(null), EMPTY_METRICS);
+  assert.deepEqual(mapProgressMetrics(undefined), EMPTY_METRICS);
 });
 
-test("falls back to defaults when every field is missing or null", () => {
-  assert.deepEqual(mapProgressMetrics({}), DEFAULTS);
+test("returns zero for absent fields rather than synthetic metrics", () => {
+  assert.deepEqual(mapProgressMetrics({}), EMPTY_METRICS);
   assert.deepEqual(
     mapProgressMetrics({
       completed_topics: undefined,
@@ -27,7 +27,7 @@ test("falls back to defaults when every field is missing or null", () => {
       strong_areas: null,
       weak_areas: undefined,
     }),
-    DEFAULTS,
+    EMPTY_METRICS,
   );
 });
 
@@ -63,7 +63,7 @@ test("preserves string '0' values", () => {
   assert.equal(m.average_accuracy, 0);
 });
 
-test("falls back to defaults for malformed numeric values", () => {
+test("returns zero for malformed numeric values", () => {
   assert.deepEqual(
     mapProgressMetrics({
       completed_topics: "abc",
@@ -71,7 +71,7 @@ test("falls back to defaults for malformed numeric values", () => {
       questions_solved: "NaN",
       average_accuracy: Infinity,
     }),
-    DEFAULTS,
+    EMPTY_METRICS,
   );
 });
 
@@ -115,9 +115,9 @@ test("maps a complete valid payload through unchanged", () => {
   );
 });
 
-test("falls back to default areas when strong/weak areas are malformed", () => {
+test("returns empty areas when strong/weak areas are malformed", () => {
   assert.deepEqual(
     mapProgressMetrics({ strong_areas: "Database Systems", weak_areas: 42 }),
-    DEFAULTS,
+    EMPTY_METRICS,
   );
 });
