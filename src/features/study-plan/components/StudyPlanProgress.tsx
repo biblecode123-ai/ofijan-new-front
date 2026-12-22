@@ -176,11 +176,13 @@ export default function StudyPlanProgress() {
               <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">Based on submitted quizzes</span>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary?.questions_attempted ?? 0}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Questions attempted</p></div>
-              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary?.assessed_topics ?? 0}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics assessed</p></div>
-              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary?.weak_topic_count ?? 0}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics to revisit</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary ? adaptiveSummary.questions_attempted : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Questions attempted</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary ? adaptiveSummary.assessed_topics : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics assessed</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary ? adaptiveSummary.weak_topic_count : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics to revisit</p></div>
             </div>
-            {adaptiveSummary?.weak_topics?.length ? (
+            {adaptiveSummaryError ? (
+              <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">{adaptiveSummaryError}</p>
+            ) : adaptiveSummary?.weak_topics?.length ? (
               <div className="mt-4 space-y-2">
                 {adaptiveSummary.weak_topics.slice(0, 8).map((topic: any) => (
                   <div key={topic.topic_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/50 px-3.5 py-3">
@@ -189,7 +191,7 @@ export default function StudyPlanProgress() {
                   </div>
                 ))}
               </div>
-            ) : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No topic currently meets the weak-area threshold. Ofijan flags a topic after at least five questions have been attempted and measured mastery is below 65%.</p>}
+            ) : adaptiveSummary ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No topic currently meets the weak-area threshold. Ofijan flags a topic after at least five questions have been attempted and measured mastery is below 65%.</p> : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">Mastery has not been measured for this plan yet.</p>}
             <p className="mt-4 text-[10px] leading-5 text-slate-400">This measures learning activity, not an Exit Exam pass probability. Readiness remains unestimated until sufficient blueprint coverage and timed mock-exam evidence are available.</p>
           </section>
 
