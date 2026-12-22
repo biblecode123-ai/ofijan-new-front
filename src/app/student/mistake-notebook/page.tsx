@@ -92,6 +92,9 @@ export default function MistakeNotebookPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Link href="/student/study-plan" className="rounded-xl border border-violet-200 px-3 py-2 text-xs font-bold text-violet-800 hover:bg-violet-50">
+                Open revision plan
+              </Link>
               <button
                 type="button"
                 onClick={() => { setRepeatOnly(false); setPage(1); }}
