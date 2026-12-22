@@ -238,8 +238,8 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                           <p className="text-xs font-extrabold leading-5 text-slate-900">{index + 1}. {detail.question_text}</p>
                         </div>
                         <div className="mt-3 grid gap-2 pl-6 text-[11px]">
-                          <MathText as="p" className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}>{`<strong>Your answer:</strong> ${selected?.option_text || "Not answered"}`}</MathText>
-                          {!detail.is_correct && <MathText className="text-emerald-700">{`<strong>Correct answer:</strong> ${correct?.option_text || "Not available"}`}</MathText>}
+                          <p className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> <MathText>{selected?.option_text || "Not answered"}</MathText></p>
+                          {!detail.is_correct && <p className="text-emerald-700"><strong>Correct answer:</strong> <MathText>{correct?.option_text || "Not available"}</MathText></p>}
                           {detail.explanation && <div className="rounded-lg bg-violet-50 px-3 py-2.5 leading-5 text-slate-600"><strong className="text-violet-900">Explanation:</strong> <MathText>{detail.explanation}</MathText></div>}
                         </div>
                       </article>
