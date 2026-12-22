@@ -7,9 +7,6 @@ import { ArrowRight, BookOpen, GraduationCap } from "lucide-react";
  * Server-rendered homepage links for the two exam areas Ofijan focuses on.
  * These links remain in the initial HTML even when the interactive homepage
  * directory hydrates in the browser.
- *
- * Visual redesign only: headings, paragraphs, link text and hrefs are kept
- * exactly as they were so SEO (text, routes, crawlable links) is unchanged.
  */
 export default function HomeSeoSection({ departments }: { departments: HomeDepartment[] }) {
   const featuredDepartments = buildExitExamDepartmentIndex(departments)
@@ -20,6 +17,18 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
   return (
     <section aria-labelledby="home-seo-heading" className="border-t border-line bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mb-8 rounded-2xl border border-primary/15 bg-mist/50 p-5 sm:p-6">
+          <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
+            A broad exam question bank for Ethiopian students
+          </h2>
+          <p className="mt-2 max-w-4xl text-sm leading-7 text-ink-soft sm:text-base">
+            Ofijan&apos;s wider exam library contains more than 70,000 practice questions and covers
+            over 100 departments across its exam categories. Exit Exam and NGAT/GAT preparation
+            are the platform&apos;s main focus; the Exit Exam directory lists its own available
+            departments separately.
+          </p>
+        </div>
+
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           {/* Ethiopian University Exit Exam Preparation */}
           <article className="relative overflow-hidden rounded-2xl border border-line bg-mist/40 p-6 sm:p-8">
@@ -99,10 +108,7 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
                   href="/exams/gat#verbal-reasoning"
                   className="group inline-flex items-center gap-2 font-medium text-primary hover:underline"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary"
-                  />
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary" />
                   GAT verbal reasoning and vocabulary practice
                 </Link>
               </li>
@@ -111,10 +117,7 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
                   href="/exams/gat#quantitative-reasoning"
                   className="group inline-flex items-center gap-2 font-medium text-primary hover:underline"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary"
-                  />
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary" />
                   GAT quantitative reasoning and mathematics practice
                 </Link>
               </li>
@@ -123,10 +126,7 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
                   href="/exams/gat#analytical-reasoning"
                   className="group inline-flex items-center gap-2 font-medium text-primary hover:underline"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary"
-                  />
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary" />
                   GAT analytical and logical reasoning practice
                 </Link>
               </li>
