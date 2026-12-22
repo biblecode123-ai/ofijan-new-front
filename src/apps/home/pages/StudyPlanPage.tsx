@@ -1119,14 +1119,16 @@ export default function StudyPlanPage() {
                 {adaptiveSummary.missed_sessions} missed sessions · {adaptiveSummary.weak_topic_count} weak topics identified.
                 This is a practice signal, not a predicted exam result.
               </p>
-              <button
-                type="button"
-                onClick={runAdaptiveReplan}
-                disabled={replanning || studyPlan?.status !== "active"}
-                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {replanning ? "Reorganizing…" : "Reorganize my study plan"}
-              </button>
+              {studyPlan?.purpose === "exit_exam" && (
+                <button
+                  type="button"
+                  onClick={runAdaptiveReplan}
+                  disabled={replanning || studyPlan?.status !== "active"}
+                  className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {replanning ? "Reorganizing…" : "Reorganize my study plan"}
+                </button>
+              )}
             </div>
           </section>
         )}
