@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, ExternalLink, FileText, Loader2,
-  RotateCcw, Sparkles, Target
+  Sparkles, Target
 } from "lucide-react";
 import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
 import { studyPlanApi } from "../studyPlanApi";
