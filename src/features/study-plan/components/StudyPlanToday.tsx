@@ -265,7 +265,7 @@ export default function StudyPlanToday() {
                         {isMissed && <span className="text-xs font-extrabold text-amber-700">Missed · replan to continue</span>}
                       </div>
                     </div>
-                    {!isSkipped && task.status !== "missed" && (
+                    {!isSkipped && task.status !== "missed" && (task.target?.topic_id || task.target?.sub_topic_id || task.target?.chapter_id) && (
                       <div className="sm:ml-14">
                         <StudyTaskQuiz
                           task={task}
