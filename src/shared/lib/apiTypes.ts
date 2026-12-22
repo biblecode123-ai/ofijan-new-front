@@ -1007,6 +1007,12 @@ export interface StudyPlanAdaptiveSummary {
     average_actual_minutes: number | null;
     average_planned_minutes: number | null;
     estimated_minutes_for_similar_task: number | null;
+    task_type_estimates?: Record<"learn" | "practice" | "revision", {
+      sample_count: number;
+      median_time_ratio: number | null;
+      estimated_minutes_for_similar_task: number | null;
+      confidence: "higher" | "limited" | "not_enough_data" | string;
+    }>;
     confidence: "higher" | "limited" | "not_enough_data" | string;
     reason: string;
   };
