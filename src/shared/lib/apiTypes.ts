@@ -1028,6 +1028,7 @@ export interface StudyPlanAdaptiveSummary {
       questions_attempted: number;
       latest_accuracy: number;
       recent_accuracy: number | null;
+      interval_accuracy: number | null;
       last_practiced_at: string | null;
       days_since_practice: number | null;
       suggested_interval_days: number;
