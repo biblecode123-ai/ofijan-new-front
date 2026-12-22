@@ -33,10 +33,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
-    { path: '/short-notes', priority: 0.7, changeFrequency: 'weekly' as const },
     // University directory hub and useful public/private collection pages.
     { path: '/student/universities', priority: 0.8, changeFrequency: 'weekly' as const },
-    // /blog is added below only when it has posts (an empty blog is noindex).
+    // /short-notes is intentionally omitted while the feature is hidden/incomplete.
+  // /blog is added below only when it has posts (an empty blog is noindex).
     { path: '/study-plan', priority: 0.6, changeFrequency: 'weekly' as const },
     { path: '/pricing', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/about', priority: 0.6, changeFrequency: 'monthly' as const },
