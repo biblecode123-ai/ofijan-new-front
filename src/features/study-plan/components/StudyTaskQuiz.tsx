@@ -32,7 +32,7 @@ function resolveQuestionImage(value?: string | null): string | null {
   const path = value?.trim();
   if (!path) return null;
   if (/^(https?:\/\/|data:|blob:)/i.test(path)) return path;
-  return `${BACKEND_URL}/${path.replace(/^\\/+/, "")}`;
+  return `${BACKEND_URL}/${path.replace(/^\/+/, "")}`;
 }
 
 interface StudyTaskQuizProps {
