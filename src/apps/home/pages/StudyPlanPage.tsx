@@ -1195,7 +1195,7 @@ export default function StudyPlanPage() {
                     <div key={attempt.attempt_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-gray-800">{attempt.exam_title}</p>
-                        <p className="text-xs text-gray-500">{attempt.course_name || "Department practice"}{attempt.completed_at ? ` · ${new Date(attempt.completed_at).toLocaleDateString()}` : ""}</p>
+                        <p className="text-xs text-gray-500">{attempt.course_name || "Department practice"}{attempt.completed_at ? ` · ${attempt.completed_at.slice(0, 10)}` : ""}</p>
                       </div>
                       <div className="flex items-center gap-3 text-xs">
                         <strong className="text-sm text-gray-900">{Math.round(attempt.score)}%</strong>
