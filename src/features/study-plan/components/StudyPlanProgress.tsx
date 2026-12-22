@@ -90,14 +90,19 @@ export default function StudyPlanProgress() {
 
   const blueprintCourses = useMemo(() => {
     const weights = adaptiveSummary?.blueprint_course_weights || {};
+    const readiness = adaptiveSummary?.course_readiness || {};
     return (plan?.targets || [])
       .filter((target) => target.target_type === "course" && target.course?.name)
       .map((target) => {
         const id = String(target.course_id ?? target.course?.id ?? "");
+        const evidence = readiness[id] || {};
         return {
           id,
           name: target.course?.name || "Course",
           weight: Number(weights[id] ?? 0),
+          averageMastery: evidence.average_mastery == null ? null : Number(evidence.average_mastery),
+          assessedTopics: Number(evidence.assessed_topics ?? 0),
+          totalTopics: Number(evidence.total_topics ?? 0),
         };
       })
       .filter((course) => course.weight > 0)
@@ -155,6 +160,10 @@ export default function StudyPlanProgress() {
                           <span className="shrink-0 font-black tabular-nums text-violet-800">{course.weight.toFixed(1)}%</span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-violet-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${Math.min(100, course.weight)}%` }} /></div>
+                        <p className="mt-1 text-[9px] leading-4 text-slate-500">
+                          {course.averageMastery == null ? "No measured practice yet" : `${course.averageMastery.toFixed(1)}% practice mastery`}
+                          {" · "}{course.assessedTopics}/{course.totalTopics} topics assessed
+                        </p>
                       </div>
                     ))}
                   </div>
