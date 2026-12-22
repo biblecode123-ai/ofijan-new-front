@@ -1133,6 +1133,84 @@ export default function StudyPlanPage() {
           </section>
         )}
 
+        {live && isLoggedIn && adaptiveSummary?.mock_exam_insights && (
+          <section aria-labelledby="mock-exam-insights-heading" className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  <h2 id="mock-exam-insights-heading" className="font-extrabold text-gray-900">Timed mock exam performance</h2>
+                </div>
+                <p className="mt-1 text-sm text-gray-600">{adaptiveSummary.mock_exam_insights.reason}</p>
+              </div>
+              <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700">
+                {adaptiveSummary.mock_exam_insights.label}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Mock exams", value: adaptiveSummary.mock_exam_insights.attempt_count.toString() },
+                { label: "Average score", value: adaptiveSummary.mock_exam_insights.average_score === null ? "—" : `${Math.round(adaptiveSummary.mock_exam_insights.average_score)}%` },
+                { label: "Latest score", value: adaptiveSummary.mock_exam_insights.latest_score === null ? "—" : `${Math.round(adaptiveSummary.mock_exam_insights.latest_score)}%` },
+                { label: "Within time limit", value: adaptiveSummary.mock_exam_insights.time_limit_adherence_percentage === null ? "Not measured" : `${Math.round(adaptiveSummary.mock_exam_insights.time_limit_adherence_percentage)}%` },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-gray-50 p-3">
+                  <p className="text-xs text-gray-500">{item.label}</p>
+                  <p className="mt-1 text-lg font-extrabold text-gray-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
+              <span>Score trend: <strong className="text-gray-900">{adaptiveSummary.mock_exam_insights.score_trend.replaceAll("_", " ")}</strong></span>
+              {adaptiveSummary.mock_exam_insights.score_change !== null && (
+                <span>Change against previous attempts: <strong className={adaptiveSummary.mock_exam_insights.score_change >= 0 ? "text-emerald-700" : "text-amber-700"}>
+                  {adaptiveSummary.mock_exam_insights.score_change > 0 ? "+" : ""}{adaptiveSummary.mock_exam_insights.score_change} points
+                </strong></span>
+              )}
+              {adaptiveSummary.mock_exam_insights.average_time_used_percentage !== null && (
+                <span>Average time used: <strong className="text-gray-900">{Math.round(adaptiveSummary.mock_exam_insights.average_time_used_percentage)}%</strong></span>
+              )}
+            </div>
+            {Object.keys(adaptiveSummary.mock_exam_insights.course_performance).length > 0 && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <p className="mb-2 text-sm font-bold text-gray-800">Performance by course</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {Object.entries(adaptiveSummary.mock_exam_insights.course_performance).map(([courseId, course]) => (
+                    <div key={courseId} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-gray-800">{course.course_name}</p>
+                        <p className="text-xs text-gray-500">{course.attempt_count} attempt{course.attempt_count === 1 ? "" : "s"}</p>
+                      </div>
+                      <span className="shrink-0 text-sm font-extrabold text-gray-900">{Math.round(course.average_score)}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {adaptiveSummary.mock_exam_insights.recent_attempts.length > 0 && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <p className="mb-2 text-sm font-bold text-gray-800">Recent timed attempts</p>
+                <div className="space-y-2">
+                  {adaptiveSummary.mock_exam_insights.recent_attempts.slice(0, 3).map((attempt) => (
+                    <div key={attempt.attempt_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-gray-800">{attempt.exam_title}</p>
+                        <p className="text-xs text-gray-500">{attempt.course_name || "Department practice"}{attempt.completed_at ? ` · ${new Date(attempt.completed_at).toLocaleDateString()}` : ""}</p>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs">
+                        <strong className="text-sm text-gray-900">{Math.round(attempt.score)}%</strong>
+                        <span className={attempt.within_time_limit === null ? "text-gray-500" : attempt.within_time_limit ? "text-emerald-700" : "text-amber-700"}>
+                          {attempt.within_time_limit === null ? "Time not recorded" : attempt.within_time_limit ? "On time" : "Over time"}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Week-over-week completion chart */}
         {live && isLoggedIn && allTasks.length > 0 && <WeekCompletionChart tasks={allTasks} />}
 
