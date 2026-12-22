@@ -128,6 +128,10 @@ const nextConfig: NextConfig = {
       "/quizzes/:id/result",
       "/onboarding/:path*",
       "/auth/:path*",
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/short-notes",
       "/verify-email",
       "/reset-password",
     ].map((source) => ({

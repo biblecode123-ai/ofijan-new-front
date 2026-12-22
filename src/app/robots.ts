@@ -3,6 +3,7 @@ import { SITE_URL } from "@shared/lib/seo";
 
 // Private or per-user areas. /student/universities is public (guests can browse
 // it from the navbar), so it is allowed explicitly; the longer rule wins.
+// Public account utility routes remain crawlable so search engines can read their noindex headers.
 const PRIVATE_PATHS = [
   "/api/",
   "/student/",
@@ -10,9 +11,6 @@ const PRIVATE_PATHS = [
   "/auth/",
   "/practice/",
   "/onboarding/",
-  "/verify-email",
-  "/reset-password",
-  "/forgot-password",
 ];
 
 const PUBLIC_EXCEPTIONS = ["/student/universities"];
