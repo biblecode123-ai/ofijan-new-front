@@ -1,347 +1,256 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  Bot,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CalendarDays,
-  Target,
+  ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CheckCircle2,
+  ChevronLeft, ChevronRight, Clock3, ExternalLink, FileText, Loader2,
+  RotateCcw, Sparkles, Target
 } from "lucide-react";
-import { studyPlanApi } from "../studyPlanApi";
 import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
-import AITutorModal from "./AITutorModal";
+import { studyPlanApi } from "../studyPlanApi";
+import { localDateKey, formatStudyDate } from "../studyPlanDates";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+function localDateFromOffset(offset: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return date;
+}
+
+function formatTime(task: StudyPlanTask) {
+  if (task.scheduled_time) return task.scheduled_time;
+  if (task.start_time && task.end_time) return `${task.start_time.slice(0, 5)} – ${task.end_time.slice(0, 5)}`;
+  if (task.start_time) return task.start_time.slice(0, 5);
+  return "Flexible time";
+}
+
+function taskContext(task: StudyPlanTask) {
+  const target = task.target;
+  return target?.course?.name || target?.chapter?.name || target?.topic?.name || target?.subTopic?.name || "";
+}
+
+function materialTitle(material: any) {
+  return String(material?.title || material?.name || material?.material_name || material?.file_name || "Study resource");
+}
+
+function materialHref(material: any) {
+  const value = material?.url || material?.file_url || material?.download_url || material?.link;
+  return typeof value === "string" && /^(https?:\/\/|\/)/i.test(value) ? value : null;
+}
+
 export default function StudyPlanToday() {
   const [plan, setPlan] = useState<StudyPlan | null>(null);
-  const [allTasks, setAllTasks] = useState<StudyPlanTask[]>([]);
+  const [tasks, setTasks] = useState<StudyPlanTask[]>([]);
+  const [selectedDate, setSelectedDate] = useState(localDateKey());
   const [weekOffset, setWeekOffset] = useState(0);
-  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyTask, setBusyTask] = useState<string | null>(null);
+  const [materialsFor, setMaterialsFor] = useState<string | null>(null);
+  const [materials, setMaterials] = useState<Record<string, any[]>>({});
+  const [materialsLoading, setMaterialsLoading] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const { plan: p, tasks } = await studyPlanApi.getCurrentStudyPlan();
-        setPlan(p);
-        setAllTasks(tasks);
-      } catch (e) {
-        // Study plan load failed - UI will show empty state
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await studyPlanApi.getCurrentStudyPlan();
+      setPlan(result.plan);
+      setTasks(result.tasks);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Your daily plan could not be loaded.");
+    } finally {
+      setLoading(false);
     }
-    load();
   }, []);
 
-  const today = new Date();
-  const todayStr = today.toISOString().split("T")[0];
-  const todayDayName = DAY_NAMES[today.getDay()];
+  useEffect(() => { void load(); }, [load]);
 
-  // Build the week dates (Mon–Sun) for the current week offset
   const weekDates = useMemo(() => {
-    const startOfWeek = new Date(today);
-    const dayOfWeek = today.getDay();
-    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    startOfWeek.setDate(today.getDate() + mondayOffset + weekOffset * 7);
-
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(startOfWeek);
-      d.setDate(startOfWeek.getDate() + i);
+    const today = new Date();
+    const day = today.getDay();
+    const mondayOffset = day === 0 ? -6 : 1 - day;
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + mondayOffset + weekOffset * 7);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index);
       return {
-        date: d,
-        dateStr: d.toISOString().split("T")[0],
-        dayName: DAY_NAMES[d.getDay()],
-        dayShort: DAY_SHORT[d.getDay()],
-        isToday: d.toISOString().split("T")[0] === todayStr,
-        isPast: d < today && d.toISOString().split("T")[0] !== todayStr,
+        date,
+        key: localDateKey(date),
+        dayName: DAY_NAMES[date.getDay()],
+        short: DAY_SHORT[date.getDay()],
+        isToday: localDateKey(date) === localDateKey(),
       };
     });
-  }, [weekOffset, todayStr]);
+  }, [weekOffset]);
 
-  // Tasks grouped by date
-  const tasksByDate = useMemo(() => {
-    const map: Record<string, StudyPlanTask[]> = {};
-    allTasks.forEach((t) => {
-      const d = t.scheduled_date || "";
-      if (!map[d]) map[d] = [];
-      map[d].push(t);
-    });
-    return map;
-  }, [allTasks]);
+  const tasksForDate = useMemo(() => tasks
+    .filter((task) => task.scheduled_date === selectedDate)
+    .sort((a, b) => String(a.start_time || a.scheduled_time || "").localeCompare(String(b.start_time || b.scheduled_time || ""))),
+  [tasks, selectedDate]);
 
-  // Today's tasks
-  const todayTasks = useMemo(() => tasksByDate[todayStr] || [], [tasksByDate, todayStr]);
+  const selectedDateObj = useMemo(() => {
+    const [year, month, day] = selectedDate.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }, [selectedDate]);
 
-  // Weekly schedule from plan
-  const weeklySchedule = plan?.weekly_schedule || {};
+  const completedToday = tasksForDate.filter((task) => task.status === "completed").length;
+  const pendingToday = tasksForDate.filter((task) => task.status === "pending").length;
+  const completion = tasksForDate.length ? Math.round(completedToday / tasksForDate.length * 100) : 0;
+  const totalCompleted = tasks.filter((task) => task.status === "completed").length;
+  const totalPending = tasks.filter((task) => task.status === "pending").length;
 
-  // Progress stats
-  const completedCount = allTasks.filter((t) => t.status === "completed").length;
-  const totalCount = allTasks.length;
-  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-
-  // Today's progress
-  const todayCompleted = todayTasks.filter((t) => t.status === "completed").length;
-  const todayTotal = todayTasks.length;
-  const todayPercent = todayTotal > 0 ? Math.round((todayCompleted / todayTotal) * 100) : 0;
-
-  const toggleTask = async (taskId: number | string) => {
-    await studyPlanApi.completeTask(taskId);
-    setAllTasks((prev) =>
-      prev.map((t) =>
-        String(t.id) === String(taskId)
-          ? { ...t, status: "completed", completed_at: new Date().toISOString() }
-          : t
-      )
-    );
+  const isScheduledStudyDay = (date: Date) => {
+    const day = date.getDay();
+    const availability = plan?.availabilities?.find((item) => Number(item.day_of_week) === day);
+    if (availability) return true;
+    if (plan?.weekly_schedule) return Boolean(plan.weekly_schedule[DAY_NAMES[day]]?.enabled);
+    return tasks.some((task) => task.scheduled_date === localDateKey(date));
   };
 
-  const taskTypeIcon = (type: string | null | undefined) => {
-    switch (type) {
-      case "theory": return <BookOpen className="w-4 h-4" />;
-      case "practice": return <Target className="w-4 h-4" />;
-      case "revision": return <CheckCircle2 className="w-4 h-4" />;
-      default: return <BookOpen className="w-4 h-4" />;
+  const completeTask = async (task: StudyPlanTask) => {
+    setBusyTask(String(task.id));
+    setError("");
+    try {
+      await studyPlanApi.completeTask(task.id);
+      setTasks((current) => current.map((item) => String(item.id) === String(task.id)
+        ? { ...item, status: "completed", completed_at: new Date().toISOString() }
+        : item));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "This task could not be marked complete. Please retry.");
+    } finally {
+      setBusyTask(null);
     }
   };
 
-  const taskTypeColor = (type: string | null | undefined) => {
-    switch (type) {
-      case "theory": return "bg-blue-100 text-blue-700";
-      case "practice": return "bg-purple-100 text-purple-700";
-      case "revision": return "bg-emerald-100 text-emerald-700";
-      default: return "bg-gray-100 text-gray-700";
+  const skipTask = async (task: StudyPlanTask) => {
+    setBusyTask(String(task.id));
+    setError("");
+    try {
+      await studyPlanApi.skipTask(task.id);
+      setTasks((current) => current.map((item) => String(item.id) === String(task.id)
+        ? { ...item, status: "skipped" }
+        : item));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "This task could not be skipped. Please retry.");
+    } finally {
+      setBusyTask(null);
     }
   };
+
+  const loadMaterials = async (task: StudyPlanTask) => {
+    const id = String(task.id);
+    if (materialsFor === id) {
+      setMaterialsFor(null);
+      return;
+    }
+    setMaterialsFor(id);
+    if (materials[id]) return;
+    setMaterialsLoading(id);
+    try {
+      const result = await (await import("@shared/lib/apiClient")).apiClient.studyPlan.getTaskMaterials(task.id);
+      setMaterials((current) => ({ ...current, [id]: result.data || [] }));
+    } catch {
+      setMaterials((current) => ({ ...current, [id]: [] }));
+    } finally {
+      setMaterialsLoading(null);
+    }
+  };
+
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#594fb6]" /></div>;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#594fb6] via-indigo-600 to-[#7b6fd8] rounded-3xl p-8 text-white shadow-lg">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold mb-3">
-              <Clock className="w-3.5 h-3.5" /> TODAY&apos;S STUDY PLAN
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#594fb6]"><Sparkles className="h-4 w-4" /> Ofijan Study Coach</div>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">Today&apos;s study plan</h1>
+          <p className="mt-2 text-sm text-slate-500">{plan?.department_name || plan?.department || "Exit Exam preparation"} · Turn each session into progress.</p>
+        </div>
+        <Link href="/student/study-plan" className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:border-violet-200 hover:text-[#594fb6] sm:self-auto"><ArrowLeft className="h-4 w-4" /> Overview</Link>
+      </header>
+
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span>{error}</span><button type="button" onClick={() => void load()} className="font-bold underline">Reload</button></div>}
+
+      {!plan ? (
+        <div className="rounded-[1.75rem] border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-sm">
+          <CalendarDays className="mx-auto h-10 w-10 text-slate-300" /><h2 className="mt-4 text-xl font-black text-slate-900">Your study plan starts here</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Create an Exit Exam Study Coach plan to get a personal weekly timetable and daily sessions.</p><Link href="/student/study-plan/create" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#594fb6] px-5 py-3 text-sm font-extrabold text-white">Create my plan <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+      ) : (
+        <>
+          <section className="overflow-hidden rounded-[1.75rem] bg-[#17143f] p-5 text-white shadow-[0_22px_65px_-42px_rgba(30,27,75,0.8)] sm:p-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-200">Selected day</p><h2 className="mt-1 text-2xl font-black">{selectedDate === localDateKey() ? "Today" : DAY_NAMES[selectedDateObj.getDay()]}, {formatStudyDate(selectedDate, { day: "numeric", month: "long" })}</h2><p className="mt-1 text-sm text-white/60">{tasksForDate.length ? `${completedToday} of ${tasksForDate.length} sessions completed` : isScheduledStudyDay(selectedDateObj) ? "No sessions returned for this day." : "A rest day in your current schedule."}</p></div>
+              <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-3"><div><p className="text-2xl font-black tabular-nums text-amber-300">{completedToday}/{tasksForDate.length}</p><p className="text-[10px] font-bold uppercase tracking-wider text-white/55">Completed</p></div><div className="h-10 w-px bg-white/15" /><div><p className="text-2xl font-black tabular-nums">{totalPending}</p><p className="text-[10px] font-bold uppercase tracking-wider text-white/55">Plan pending</p></div></div>
             </div>
-            <h1 className="text-3xl font-extrabold">
-              {today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-            </h1>
-            <p className="text-sm text-white/80 mt-1">
-              {todayTotal > 0
-                ? `${todayCompleted} of ${todayTotal} sessions completed today`
-                : weeklySchedule[todayDayName]?.enabled
-                  ? "No tasks scheduled yet. Start studying!"
-                  : "Today is a rest day. No sessions scheduled."
-              }
-            </p>
-          </div>
+            <div className="mt-6 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-violet-300 transition-all" style={{ width: `${completion}%` }} /></div>
+            <div className="mt-2 flex justify-between text-[10px] font-bold text-white/45"><span>Daily completion</span><span>{completion}%</span></div>
+          </section>
 
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 text-center border border-white/20 shrink-0">
-            <span className="text-3xl font-black text-amber-300">{todayCompleted}/{todayTotal || "—"}</span>
-            <span className="block text-xs font-semibold text-white/80 uppercase tracking-wide mt-1">Today</span>
-          </div>
-        </div>
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Weekly schedule</p><h3 className="mt-1 text-lg font-black text-slate-950">Choose a study day</h3></div>
+              <div className="flex items-center gap-1"><button type="button" aria-label="Previous week" onClick={() => setWeekOffset((value) => value - 1)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"><ChevronLeft className="h-5 w-5" /></button><button type="button" aria-label="Next week" onClick={() => setWeekOffset((value) => value + 1)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"><ChevronRight className="h-5 w-5" /></button></div>
+            </div>
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-3">
+              {weekDates.map((item) => {
+                const dayTasks = tasks.filter((task) => task.scheduled_date === item.key);
+                const done = dayTasks.filter((task) => task.status === "completed").length;
+                const active = item.key === selectedDate;
+                const studyDay = isScheduledStudyDay(item.date);
+                return <button key={item.key} type="button" onClick={() => setSelectedDate(item.key)} aria-pressed={active} className={`min-w-0 rounded-xl border px-1 py-3 text-center transition sm:rounded-2xl sm:px-2 sm:py-4 ${active ? "border-[#594fb6] bg-[#594fb6] text-white shadow-lg shadow-violet-900/15" : item.isToday ? "border-violet-200 bg-violet-50 text-slate-900" : "border-slate-200 bg-white text-slate-700 hover:border-violet-200 hover:bg-violet-50/50"}`}>
+                  <span className={`block text-[10px] font-extrabold uppercase ${active ? "text-white/65" : "text-slate-400"}`}>{item.short}</span><span className="mt-1 block text-lg font-black tabular-nums">{item.date.getDate()}</span>
+                  <span className={`mx-auto mt-2 block h-1.5 w-1.5 rounded-full ${dayTasks.length ? active ? "bg-amber-300" : "bg-[#594fb6]" : studyDay ? active ? "bg-white/45" : "bg-violet-200" : "bg-transparent"}`} />
+                  {dayTasks.length > 0 && <span className={`mt-1 block text-[9px] font-bold ${active ? "text-white/75" : "text-slate-400"}`}>{done}/{dayTasks.length}</span>}
+                </button>;
+              })}
+            </div>
+          </section>
 
-        {/* Overall Progress */}
-        <div className="mt-6">
-          <div className="flex items-center justify-between text-xs text-white/70 mb-1">
-            <span>Overall Progress</span>
-            <span>{completedCount}/{totalCount} tasks ({progressPercent}%)</span>
-          </div>
-          <div className="bg-white/20 h-2.5 rounded-full overflow-hidden">
-            <div
-              className="bg-amber-300 h-full transition-all duration-500 rounded-full"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Weekly Calendar Strip */}
-      <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-        <div className="flex items-center justify-between mb-4">
-          <button
-            onClick={() => setWeekOffset((w) => w - 1)}
-            className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 text-gray-600" />
-          </button>
-          <h3 className="font-bold text-gray-900 flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-[#594fb6]" />
-            Week of {weekDates[0].date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-          </h3>
-          <button
-            onClick={() => setWeekOffset((w) => w + 1)}
-            className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
-          >
-            <ChevronRight className="w-5 h-5 text-gray-600" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-7 gap-2">
-          {weekDates.map((wd) => {
-            const dayTasks = tasksByDate[wd.dateStr] || [];
-            const dayCompleted = dayTasks.filter((t) => t.status === "completed").length;
-            const dayTotal = dayTasks.length;
-            const isRestDay = !weeklySchedule[wd.dayName]?.enabled;
-            const hasTasks = dayTotal > 0;
-
-            return (
-              <div
-                key={wd.dateStr}
-                className={`p-3 rounded-2xl border text-center transition-all ${
-                  wd.isToday
-                    ? "bg-[#594fb6] text-white border-[#594fb6] ring-2 ring-[#594fb6]/30 shadow-md"
-                    : wd.isPast
-                      ? "bg-gray-50 border-gray-200"
-                      : isRestDay
-                        ? "bg-gray-50/50 border-dashed border-gray-200"
-                        : "bg-white border-gray-200 hover:border-[#594fb6]/40"
-                }`}
-              >
-                <span className={`text-xs font-bold ${wd.isToday ? "text-white/80" : "text-gray-500"}`}>
-                  {wd.dayShort}
-                </span>
-                <span className={`block text-lg font-extrabold mt-1 ${wd.isToday ? "text-white" : "text-gray-900"}`}>
-                  {wd.date.getDate()}
-                </span>
-                {isRestDay ? (
-                  <span className={`block text-[10px] mt-1 ${wd.isToday ? "text-white/60" : "text-gray-400"}`}>
-                    Rest
-                  </span>
-                ) : hasTasks ? (
-                  <div className="mt-1.5">
-                    <span className={`block text-[10px] font-medium ${wd.isToday ? "text-white/80" : "text-gray-600"}`}>
-                      {dayCompleted}/{dayTotal}
-                    </span>
-                    <div className={`h-1 rounded-full mt-1 ${wd.isToday ? "bg-white/30" : "bg-gray-200"}`}>
-                      <div
-                        className="bg-amber-400 h-full rounded-full transition-all"
-                        style={{ width: `${dayTotal > 0 ? (dayCompleted / dayTotal) * 100 : 0}%` }}
-                      />
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
+              <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Your sessions</p><h3 className="mt-1 text-xl font-black text-slate-950">{tasksForDate.length ? "Work through your focus list" : "Nothing scheduled here"}</h3></div>
+              <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-600">{tasksForDate.length} sessions</span>
+            </div>
+            {tasksForDate.length === 0 ? (
+              <div className="py-12 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-[#594fb6]"><CalendarDays className="h-6 w-6" /></div><p className="mt-4 text-sm font-extrabold text-slate-800">{isScheduledStudyDay(selectedDateObj) ? "No tasks were generated for this date" : "Take a recovery day"}</p><p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500">{isScheduledStudyDay(selectedDateObj) ? "Your saved plan has no sessions scheduled here. Check another day or refresh the plan." : "Your current availability marks this as a rest day. Use it to recharge or revise freely."}</p><button type="button" onClick={() => setSelectedDate(localDateKey())} className="mt-4 text-xs font-extrabold text-[#594fb6] hover:underline">Return to today</button></div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {tasksForDate.map((task, index) => {
+                  const isComplete = task.status === "completed";
+                  const isSkipped = task.status === "skipped";
+                  const taskId = String(task.id);
+                  const expanded = materialsFor === taskId;
+                  const taskMaterials = materials[taskId] || [];
+                  const targetName = taskContext(task);
+                  return <article key={task.id} className="py-5 first:pt-5 last:pb-0">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${isComplete ? "bg-emerald-50 text-emerald-600" : isSkipped ? "bg-slate-100 text-slate-400" : "bg-violet-50 text-[#594fb6]"}`}>{isComplete ? <CheckCircle2 className="h-5 w-5" /> : task.task_type === "practice" ? <Target className="h-5 w-5" /> : <BookOpen className="h-5 w-5" />}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Session {index + 1}</span><span className={`rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider ${isComplete ? "bg-emerald-50 text-emerald-700" : isSkipped ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-700"}`}>{task.status || "pending"}</span></div>
+                        <h4 className={`mt-1 text-base font-extrabold ${isComplete ? "text-slate-400 line-through" : "text-slate-950"}`}>{task.title || "Study session"}</h4>
+                        {targetName && <p className="mt-1 text-xs font-semibold text-[#594fb6]">{targetName}</p>}
+                        {task.description && <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-500">{task.description}</p>}
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-semibold text-slate-500"><span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" />{formatTime(task)}</span>{(task.duration_minutes || task.planned_minutes) ? <span className="inline-flex items-center gap-1.5"><TimerReset className="h-3.5 w-3.5" />{task.duration_minutes || task.planned_minutes} minutes</span> : null}{task.task_type && <span className="capitalize">{task.task_type}</span>}</div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                        <button type="button" onClick={() => void loadMaterials(task)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-extrabold text-slate-600 transition hover:border-violet-200 hover:text-[#594fb6]"><FileText className="h-3.5 w-3.5" /> Resources</button>
+                        {!isComplete && !isSkipped && <button type="button" disabled={busyTask === taskId} onClick={() => void completeTask(task)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-3 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#483e9d] disabled:opacity-50">{busyTask === taskId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Complete</button>}
+                        {isComplete && <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Done</span>}
+                        {isSkipped && <span className="text-xs font-bold text-slate-400">Skipped</span>}
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <span className={`block text-[10px] mt-1 ${wd.isToday ? "text-white/60" : "text-gray-400"}`}>
-                    —
-                  </span>
-                )}
+                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold text-slate-800">Recommended learning resources</p><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material?.id ?? materialIndex)} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a>}</div>; })}</div> : <p className="mt-2 text-xs leading-5 text-slate-500">No linked resources were returned for this session yet. Use the course or chapter title above to find the matching material in your curriculum.</p>}</div>}
+                  </article>;
+                })}
               </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Today's Timetable */}
-      <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-[#594fb6]" /> Today&apos;s Timetable
-          </h2>
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-            {todayPercent}% Done
-          </span>
-        </div>
-
-        {!weeklySchedule[todayDayName]?.enabled ? (
-          <div className="py-12 text-center bg-gray-50 rounded-2xl">
-            <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-500 font-medium">Today is a rest day — no sessions scheduled.</p>
-            <p className="text-sm text-gray-400 mt-1">Enjoy your break or use it for self-study.</p>
-          </div>
-        ) : todayTasks.length === 0 ? (
-          <div className="py-12 text-center bg-amber-50 rounded-2xl border border-amber-200">
-            <Target className="w-10 h-10 text-amber-400 mx-auto mb-3" />
-            <p className="text-amber-700 font-medium">No tasks scheduled for today yet.</p>
-            <p className="text-sm text-amber-600 mt-1">Your study plan may still be generating.</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {todayTasks.map((task) => {
-              const isCompleted = task.status === "completed";
-              return (
-                <div
-                  key={task.id}
-                  className={`flex items-center gap-4 p-5 rounded-2xl border transition-all ${
-                    isCompleted
-                      ? "bg-emerald-50/60 border-emerald-200"
-                      : "bg-white border-gray-200 hover:border-[#594fb6]"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleTask(task.id)}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
-                      isCompleted
-                        ? "bg-emerald-600 text-white"
-                        : "border-2 border-gray-300 hover:border-[#594fb6]"
-                    }`}
-                  >
-                    {isCompleted && <Check className="w-4 h-4" />}
-                  </button>
-
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${taskTypeColor(task.task_type)}`}>
-                    {taskTypeIcon(task.task_type)}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <h4 className={`font-bold text-sm ${isCompleted ? "line-through text-gray-400" : "text-gray-900"}`}>
-                      {task.title}
-                    </h4>
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="text-xs text-gray-500 flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {task.scheduled_time || "Anytime"}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {task.duration_minutes ? `${task.duration_minutes} min` : ""}
-                      </span>
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${taskTypeColor(task.task_type)}`}>
-                        {task.task_type || "study"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {!isCompleted && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setAiModalOpen(true)}
-                        className="px-3 py-2 bg-[#594fb6]/10 hover:bg-[#594fb6] text-[#594fb6] hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                      >
-                        <Bot className="w-3.5 h-3.5" /> AI
-                      </button>
-                      <Link
-                        href="/exams"
-                        className="px-3 py-2 bg-gray-100 hover:bg-[#594fb6] text-gray-700 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                      >
-                        Start <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    </div>
-                  )}
-
-                  {isCompleted && (
-                    <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" /> Done
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <AITutorModal
-        isOpen={aiModalOpen}
-        onClose={() => setAiModalOpen(false)}
-        topicName={todayTasks[0]?.title || "Study Session"}
-      />
+            )}
+          </section>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-100 bg-violet-50/70 px-5 py-4"><div><p className="text-sm font-extrabold text-slate-900">Keep your plan realistic</p><p className="mt-1 text-xs text-slate-600">A missed session is a signal to adjust your routine—not a reason to give up.</p></div><Link href="/student/study-plan/progress" className="inline-flex items-center gap-2 text-xs font-extrabold text-[#594fb6] hover:underline">Review progress <ArrowRight className="h-4 w-4" /></Link></div>
+        </>
+      )}
     </div>
   );
 }
