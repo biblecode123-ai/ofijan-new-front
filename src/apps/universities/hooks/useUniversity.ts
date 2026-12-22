@@ -38,29 +38,43 @@ export function useUniversityList(filters?: UniversityFilters, options?: { skip?
   return { universities, loading, error, refetch: fetchUniversities };
 }
 
-export function useUniversityDetail(universityId: string | undefined) {
-  const [university, setUniversity] = useState<University | null>(null);
-  const [loading, setLoading] = useState(true);
+export function useUniversityDetail(
+  universityId: string | undefined,
+  initialUniversity?: University | null
+) {
+  // Verified server data keeps the primary profile content in the first HTML.
+  // The request below enriches it with campuses, reviews and other tab data.
+  const [university, setUniversity] = useState<University | null>(initialUniversity ?? null);
+  const [loading, setLoading] = useState(!initialUniversity);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!universityId) return;
-    setLoading(true);
+    if (initialUniversity) {
+      setUniversity(initialUniversity);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     universityExplorerAPI
       .getById(universityId)
       .then((res) => {
         const raw = res?.data || res;
         if (!raw || !raw.id) {
-          setError('University not found');
-          setUniversity(null);
+          if (!initialUniversity) {
+            setError('University not found');
+            setUniversity(null);
+          }
           return;
         }
-        setUniversity(normalizeList([raw])[0] || null);
+        setUniversity(normalizeList([raw])[0] || initialUniversity || null);
       })
-      .catch((err: any) => setError(err?.message || 'University not found'))
+      .catch((err: any) => {
+        if (!initialUniversity) setError(err?.message || 'University not found');
+      })
       .finally(() => setLoading(false));
-  }, [universityId]);
+  }, [universityId, initialUniversity]);
 
   return { university, loading, error };
 }
