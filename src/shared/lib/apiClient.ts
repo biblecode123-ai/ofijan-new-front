@@ -2000,7 +2000,7 @@ function normalizePlan(raw: any): StudyPlan | null {
     remaining_tasks: raw.remaining_tasks == null ? undefined : Number(raw.remaining_tasks),
     selected_courses: selectedCourses,
     selected_courses_text: raw.selected_courses_text,
-    est_completion: raw.est_completion ?? null,
+    est_completion: raw.exam_date ? raw.est_completion ?? raw.exam_date : null,
     created_at: raw.created_at,
     updated_at: raw.updated_at,
     targets,
