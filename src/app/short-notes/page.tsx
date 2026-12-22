@@ -8,6 +8,7 @@ export const metadata: Metadata = buildPageMetadata({
   description:
     "Revise Ethiopian university exit exam subjects with short notes organised by department, course, chapter, topic and subtopic on Ofijan.",
   path: "/short-notes",
+  noIndex: true,
 });
 
 export default function Page() {
