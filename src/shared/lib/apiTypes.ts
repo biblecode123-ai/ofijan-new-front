@@ -963,8 +963,6 @@ export interface StudyPlanNotificationPreferences {
   reminder_lead_minutes: number;
   quiet_hours_start?: string | null;
   quiet_hours_end?: string | null;
-  daily_summary_enabled: boolean;
-  weekly_summary_enabled: boolean;
 }
 
 export interface StudyPlanFeasibility {
