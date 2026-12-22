@@ -54,6 +54,7 @@ beforeEach(() => {
         status: "developing",
         label: "Developing practice performance",
         score: 72,
+        mock_average_score: 74.5,
         coverage_percentage: 70,
         assessed_topics: 8,
         total_topics: 10,
