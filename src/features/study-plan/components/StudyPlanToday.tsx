@@ -263,7 +263,7 @@ export default function StudyPlanToday() {
                         {isSkipped && <span className="text-xs font-bold text-slate-400">Skipped</span>}
                       </div>
                     </div>
-                    {!isSkipped && (task.task_type === "practice" || task.task_type === "revision") && (
+                    {!isSkipped && task.status !== "missed" && (
                       <div className="sm:ml-14">
                         <StudyTaskQuiz
                           task={task}
