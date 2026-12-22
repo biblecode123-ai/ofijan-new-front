@@ -75,7 +75,23 @@ export default function HeroBanner() {
             />
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#77728b] sm:text-sm">
+          {/* Platform-wide scale, clearly distinguished from Exit Exam-only coverage. */}
+          <div className="mt-5 grid max-w-xl grid-cols-2 gap-3" aria-label="Ofijan platform coverage">
+            <div className="rounded-2xl border border-[#e9e6f3] bg-white px-4 py-4 shadow-sm">
+              <p className="text-2xl font-extrabold tracking-tight text-[#594fb6] sm:text-3xl">70,000+</p>
+              <p className="mt-1 text-xs font-semibold leading-5 text-[#625e78] sm:text-sm">
+                Practice questions across the Ofijan exam library
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#e9e6f3] bg-white px-4 py-4 shadow-sm">
+              <p className="text-2xl font-extrabold tracking-tight text-[#594fb6] sm:text-3xl">100+</p>
+              <p className="mt-1 text-xs font-semibold leading-5 text-[#625e78] sm:text-sm">
+                Departments covered across exam categories
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#77728b] sm:text-sm">
             <span className="inline-flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-[#594fb6]" aria-hidden="true" />
               Department-based practice

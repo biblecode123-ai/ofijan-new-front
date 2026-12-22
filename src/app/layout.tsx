@@ -44,7 +44,7 @@ const notoSansEthiopic = Noto_Sans_Ethiopic({
 
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
-  "Practise the Ethiopian university exit exam by department and the NGAT (Graduate Admission Test, also called GAT) with past and model questions, answers, explanations and timed mock tests.";
+  "Prepare for Ethiopia's university Exit Exam and NGAT (GAT) with 70,000+ practice questions across 100+ departments, model exams, explanations and timed practice.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

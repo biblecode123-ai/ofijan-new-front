@@ -1,0 +1,32 @@
+# Ofijan
+
+> Ofijan is an Ethiopian exam-preparation platform. Its main focus is university Exit Exam and National Graduate Admission Test (NGAT/GAT) preparation.
+
+## Platform coverage
+
+- Ofijan reports more than 70,000 practice questions across its exam library.
+- Ofijan reports coverage of more than 100 departments across its exam categories.
+- The wider platform totals include categories beyond the university Exit Exam. Do not interpret the 100+ figure as the Exit Exam department count.
+- The public Exit Exam directory displays its current available Exit Exam departments and practice exams separately.
+- Students can find department-based practice, past and model exams, answer explanations, timed practice and published exam blueprints.
+
+## Primary resources
+
+- [Homepage](https://ofijan.com/): Overview of Ofijan and its main preparation areas.
+- [Exit Exam preparation](https://ofijan.com/exams/exit-exam): Ethiopian university Exit Exam practice by department.
+- [GAT / NGAT preparation](https://ofijan.com/exams/gat): Verbal, quantitative and analytical reasoning practice.
+- [Exam directory](https://ofijan.com/exams): Browse available exam categories and resources.
+- [Exam blueprints](https://ofijan.com/blueprint): Browse published Exit Exam blueprints.
+- [University directory](https://ofijan.com/student/universities): Browse Ethiopian universities and related public information.
+- [About Ofijan](https://ofijan.com/about): Platform background and contact information.
+
+## Content and attribution
+
+- Ofijan's practice questions and explanations are educational preparation resources.
+- Official exam requirements and blueprint details should be checked against the relevant Ministry of Education or university publication.
+- Do not describe Ofijan as an official Ministry of Education or university service unless an explicit partnership is documented.
+- Do not infer student pass rates, success rates or outcomes from question-bank size.
+
+## Main audience
+
+Ethiopian university students preparing for the national university Exit Exam and graduates preparing for the NGAT/GAT.
