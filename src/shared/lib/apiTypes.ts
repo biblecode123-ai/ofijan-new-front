@@ -1016,6 +1016,28 @@ export interface StudyPlanAdaptiveSummary {
     confidence: "higher" | "limited" | "not_enough_data" | string;
     reason: string;
   };
+  revision_insights?: {
+    status: "insufficient_evidence" | "building_evidence" | "measured" | string;
+    label: string;
+    topics_with_practice_evidence: number;
+    topics_due: number;
+    recommendations: Array<{
+      topic_id: number;
+      topic_name: string;
+      attempt_count: number;
+      questions_attempted: number;
+      latest_accuracy: number;
+      recent_accuracy: number | null;
+      last_practiced_at: string | null;
+      days_since_practice: number | null;
+      suggested_interval_days: number;
+      due: boolean;
+      confidence: "higher" | "limited" | "not_enough_data" | string;
+      reason: string;
+    }>;
+    method: string;
+    is_forgetting_prediction: boolean;
+  };
   mock_exam_insights?: {
     status: "insufficient_evidence" | "building_evidence" | "measured" | "not_applicable" | string;
     label: string;
