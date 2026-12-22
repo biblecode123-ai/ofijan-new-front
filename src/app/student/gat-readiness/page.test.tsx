@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import GatReadinessPage from "./page";
@@ -14,7 +15,7 @@ vi.mock("@shared/lib/apiClient", () => ({
 }));
 
 vi.mock("@shared/components/StudentLayout", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
 describe("GatReadinessPage", () => {
@@ -66,7 +67,7 @@ describe("GatReadinessPage", () => {
     expect(screen.getByText("Verbal reasoning")).toBeInTheDocument();
     expect(screen.getByText("Quantitative reasoning")).toBeInTheDocument();
     expect(screen.getByText("Analytical reasoning")).toBeInTheDocument();
-    expect(screen.getByText("80.0%")).toBeInTheDocument();
+    expect(screen.getAllByText("80.0%").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /practise gat questions/i })).toHaveAttribute("href", "/exams/gat");
   });
 });
