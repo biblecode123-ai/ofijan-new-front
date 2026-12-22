@@ -26,13 +26,14 @@ import {
   SkipForward,
   Loader2,
   TrendingUp,
+  BellRing,
 } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
 import { departmentsStore } from "@shared/hooks/useDepartments";
 import Loader from "@shared/components/Loader";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { studyPlanApi } from "../../../features/study-plan/studyPlanApi";
-import type { Blueprint, StudyPlan, StudyPlanFeasibility, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { Blueprint, StudyPlan, StudyPlanFeasibility, StudyPlanNotificationPreferences, StudyPlanTask } from "@shared/lib/apiTypes";
 
 interface StudyTask {
   id?: number | string;
@@ -416,6 +417,9 @@ export default function StudyPlanPage() {
   const [allTasks, setAllTasks] = useState<StudyPlanTask[]>([]); // full task list for week-over-week chart
   const [studyPlan, setStudyPlan] = useState<StudyPlan | null>(null);
   const [feasibility, setFeasibility] = useState<StudyPlanFeasibility | null>(null);
+  const [notificationPreferences, setNotificationPreferences] = useState<StudyPlanNotificationPreferences | null>(null);
+  const [notificationSaving, setNotificationSaving] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
   const [stats, setStats] = useState<{ sessions: number; mocks: number; streak: number; themes: string }>({
     sessions: 0,
     mocks: 0,
@@ -489,6 +493,11 @@ export default function StudyPlanPage() {
         active = (list.data.find((p) => p.status === "active") || list.data[0]) || null;
       }
       setStudyPlan(active);
+      try {
+        setNotificationPreferences(await studyPlanApi.getNotificationPreferences());
+      } catch {
+        setNotificationPreferences(null);
+      }
       if (active) {
         try {
           const assessment = await studyPlanApi.getFeasibility(active.id);
@@ -666,6 +675,25 @@ export default function StudyPlanPage() {
     },
     [],
   );
+
+  const saveNotificationPreferences = useCallback(async () => {
+    if (!notificationPreferences) return;
+    setNotificationSaving(true);
+    setNotificationMessage(null);
+    try {
+      const saved = await studyPlanApi.updateNotificationPreferences({
+        ...notificationPreferences,
+        quiet_hours_start: notificationPreferences.quiet_hours_start || null,
+        quiet_hours_end: notificationPreferences.quiet_hours_end || null,
+      });
+      setNotificationPreferences(saved);
+      setNotificationMessage("Notification preferences saved.");
+    } catch (e: any) {
+      setNotificationMessage(e?.message || "Could not save notification preferences.");
+    } finally {
+      setNotificationSaving(false);
+    }
+  }, [notificationPreferences]);
 
   const togglePause = useCallback(async () => {
     if (!studyPlan) return;
@@ -1158,6 +1186,59 @@ export default function StudyPlanPage() {
                 Open Blueprint <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+
+            {isLoggedIn && notificationPreferences && (
+              <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+                <h3 className="font-extrabold text-gray-900 mb-1 flex items-center gap-2">
+                  <BellRing className="h-5 w-5 text-primary" /> Study notifications
+                </h3>
+                <p className="mb-4 text-xs text-gray-500">Control in-app reminders. Push delivery can be enabled when a supported device channel is connected.</p>
+                <div className="space-y-3">
+                  {([
+                    ["in_app_enabled", "In-app notifications"],
+                    ["reminders_enabled", "Upcoming study reminders"],
+                    ["missed_task_enabled", "Missed-task alerts"],
+                    ["daily_summary_enabled", "Daily study summary"],
+                    ["weekly_summary_enabled", "Weekly progress summary"],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} className="flex items-center justify-between gap-3 text-sm text-gray-700">
+                      <span>{label}</span>
+                      <input
+                        type="checkbox"
+                        checked={notificationPreferences[key]}
+                        onChange={(event) => setNotificationPreferences((current) => current ? { ...current, [key]: event.target.checked } : current)}
+                        className="h-4 w-4 rounded border-gray-300 accent-[#594fb6]"
+                      />
+                    </label>
+                  ))}
+                  <label className="block text-sm text-gray-700">
+                    <span className="mb-1 block font-medium">Reminder lead time</span>
+                    <select
+                      value={notificationPreferences.reminder_lead_minutes}
+                      onChange={(event) => setNotificationPreferences((current) => current ? { ...current, reminder_lead_minutes: Number(event.target.value) } : current)}
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
+                    >
+                      {[5, 10, 15, 30, 60, 120].map((minutes) => <option key={minutes} value={minutes}>{minutes} minutes before</option>)}
+                    </select>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs text-gray-500">
+                      Quiet hours start
+                      <input type="time" value={notificationPreferences.quiet_hours_start?.slice(0, 5) || ""} onChange={(event) => setNotificationPreferences((current) => current ? { ...current, quiet_hours_start: event.target.value || null } : current)} className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-2 text-sm text-gray-800"/>
+                    </label>
+                    <label className="text-xs text-gray-500">
+                      Quiet hours end
+                      <input type="time" value={notificationPreferences.quiet_hours_end?.slice(0, 5) || ""} onChange={(event) => setNotificationPreferences((current) => current ? { ...current, quiet_hours_end: event.target.value || null } : current)} className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-2 text-sm text-gray-800"/>
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-gray-400">Leave both quiet-hour fields empty to disable quiet hours.</p>
+                  <button onClick={saveNotificationPreferences} disabled={notificationSaving} className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+                    {notificationSaving ? "Saving…" : "Save notification settings"}
+                  </button>
+                  {notificationMessage && <p role="status" className="text-xs text-gray-600">{notificationMessage}</p>}
+                </div>
+              </div>
+            )}
 
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-7">
               <h3 className="font-extrabold text-gray-900 mb-4">Why this plan works</h3>
