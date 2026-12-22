@@ -954,6 +954,26 @@ export interface StudyPlan {
   weekly_schedule?: Record<string, { enabled: boolean; start: string; end: string }>;
 }
 
+export interface StudyPlanFeasibility {
+  status: "comfortable" | "tight" | "at_risk" | "insufficient" | "needs_review" | string;
+  message: string;
+  assumptions?: {
+    learn_minutes_per_unit?: number;
+    practice_minutes_per_unit?: number;
+    revision_minutes_per_unit?: number;
+    capacity_buffer_percent?: number;
+    timezone?: string;
+  };
+  curriculum_units_estimated: number;
+  required_minutes_estimated: number;
+  available_minutes: number;
+  usable_minutes_after_buffer: number;
+  capacity_ratio: number;
+  exam_date?: string | null;
+  last_study_date?: string | null;
+  recommendation?: string;
+}
+
 export interface StudyPlanTask {
   id: number | string;
   study_plan_id?: number | string;
