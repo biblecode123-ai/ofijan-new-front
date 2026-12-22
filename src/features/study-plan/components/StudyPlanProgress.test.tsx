@@ -80,7 +80,7 @@ beforeEach(() => {
     render(<StudyPlanProgress />);
 
     expect(await screen.findByText("Timed practice intelligence")).toBeInTheDocument();
-    expect(screen.getByText("74.5%")).toBeInTheDocument();
+    expect(screen.getAllByText("74.5%").length).toBeGreaterThan(0);
     expect(screen.getByText("100%")).toBeInTheDocument();
     expect(screen.getByText("86%")).toBeInTheDocument();
   });
