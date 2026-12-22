@@ -1029,6 +1029,9 @@ export interface StudyPlanAdaptiveSummary {
       latest_accuracy: number;
       recent_accuracy: number | null;
       interval_accuracy: number | null;
+      previous_accuracy: number | null;
+      accuracy_change: number | null;
+      accuracy_trend: "improving" | "declining" | "stable" | "insufficient_evidence" | string;
       last_practiced_at: string | null;
       days_since_practice: number | null;
       suggested_interval_days: number;
