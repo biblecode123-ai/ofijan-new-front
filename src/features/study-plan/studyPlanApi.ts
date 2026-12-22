@@ -71,20 +71,32 @@ export const studyPlanApi = {
     const plans = listRes.status === "fulfilled" ? listRes.value.data : [];
     if (dashRes.status === "rejected" && listRes.status === "rejected") throw dashRes.reason;
 
-    const isExitExam = (p: StudyPlan) =>
-      p.purpose === "exit_exam" || p.goal_type === "Exit Exam" || p.exam_type === "Exit Exam";
-    const plan =
-      plans.find((p) => p.status === "active" && isExitExam(p)) ||
-      plans.find((p) => p.status === "active") ||
-      plans.find(isExitExam) ||
-      plans[0] ||
-      dashboard?.active_plan ||
-      dashboard?.plan ||
+    const isExitExam = (p: StudyPlan | null | undefined) =>
+      Boolean(p && (p.purpose === "exit_exam" || p.goal_type === "Exit Exam" || p.exam_type === "Exit Exam"));
+    const exitExamPlans = plans.filter((p) => isExitExam(p));
+    let plan =
+      exitExamPlans.find((p) => p.status === "active") ||
+      exitExamPlans[0] ||
+      (isExitExam(dashboard?.active_plan) ? dashboard?.active_plan : null) ||
+      (isExitExam(dashboard?.plan) ? dashboard?.plan : null) ||
       null;
 
     let tasks: StudyPlanTask[] = [];
     if (plan) {
+      try {
+        const detail = await apiClient.studyPlan.get(plan.id);
+        if (detail.data) plan = detail.data;
+      } catch {
+        // The plan list still provides enough data to show a truthful summary.
+      }
       tasks = await apiClient.studyPlan.getTasks(plan.id).then((r) => r.data);
+      const planTargets = plan.targets || [];
+      tasks = tasks.map((task) => {
+        const linkedTarget = planTargets.find(
+          (target) => String(target.id) === String(task.study_plan_target_id),
+        );
+        return { ...task, target: task.target || linkedTarget || null };
+      });
       plan.tasks = tasks;
       plan.total_tasks = tasks.length;
       const completedCount = tasks.filter((t) => t.status === "completed").length;
