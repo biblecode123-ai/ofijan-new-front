@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { apiClient } from "@shared/lib/apiClient";
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, ExternalLink, FileText, Loader2,
@@ -144,7 +145,7 @@ export default function StudyPlanToday() {
     if (materials[id]) return;
     setMaterialsLoading(id);
     try {
-      const result = await (await import("@shared/lib/apiClient")).apiClient.studyPlan.getTaskMaterials(task.id);
+      const result = await apiClient.studyPlan.getTaskMaterials(task.id);
       setMaterials((current) => ({ ...current, [id]: result.data || [] }));
     } catch {
       setMaterials((current) => ({ ...current, [id]: [] }));
