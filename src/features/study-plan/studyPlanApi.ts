@@ -21,14 +21,6 @@ export interface StudyPlanCreatePayload {
 }
 
 /** Map the wizard's human-readable goal to the backend's `purpose` enum. */
-const GOAL_TO_PURPOSE: Record<string, string> = {
-  "Exit Exam": "exit_exam",
-  "Entrance Exam": "entrance_exam",
-  "Final Exam": "final_exam",
-  "Mid Exam": "mid_exam",
-  "Personal Study": "other",
-};
-
 /** Day name → backend day_of_week (Carbon: 0=Sunday … 6=Saturday). */
 const DAY_TO_INDEX: Record<string, number> = {
   Sunday: 0,
@@ -62,8 +54,6 @@ export interface AdaptiveRevisionItem {
   recommended_questions: number;
 }
 
-const LOCAL_STORAGE_KEY = "ofijan_personalized_study_plan";
-const LOCAL_PROGRESS_KEY = "ofijan_study_plan_progress";
 
 export const studyPlanApi = {
   /** Load the student's active plan and all scheduled tasks. */
