@@ -1307,7 +1307,7 @@ export default function StudyPlanPage() {
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-gray-900">{item.topic_name}</p>
                       <p className="mt-0.5 text-xs text-gray-500">
-                        Latest quiz accuracy {Math.round(item.latest_accuracy)}% · {item.questions_attempted} questions · {item.days_since_practice ?? 0} days since practice
+                        Latest quiz {Math.round(item.latest_accuracy)}% · recent accuracy {item.recent_accuracy == null ? "—" : `${Math.round(item.recent_accuracy)}%`} · {item.questions_attempted} questions · {item.days_since_practice ?? 0} days since practice
                       </p>
                     </div>
                     <span className={item.due
