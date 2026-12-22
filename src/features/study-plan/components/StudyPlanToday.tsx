@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
 import { studyPlanApi } from "../studyPlanApi";
+import { findWeakTopicForTarget } from "../adaptiveRevision";
 import StudyTaskQuiz from "./StudyTaskQuiz";
 import { localDateKey, formatStudyDate } from "../studyPlanDates";
 
@@ -190,7 +191,7 @@ export default function StudyPlanToday() {
     try {
       const summary = await studyPlanApi.getAdaptiveSummary(plan.id);
       const weakTopics = Array.isArray(summary?.weak_topics) ? summary.weak_topics : [];
-      const weakTopic = weakTopics.find((item: { topic_id?: number | string }) => String(item.topic_id) === String(topicId));
+      const weakTopic = findWeakTopicForTarget(task.target, weakTopics);
 
       if (!weakTopic) {
         setReplanMessage("No revision session was added yet. Ofijan schedules targeted revision when this topic has at least five recorded questions and cumulative accuracy below 65%.");
