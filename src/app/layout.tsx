@@ -132,7 +132,7 @@ export default function RootLayout({
           url: `${siteUrl}/images/olml.png`,
         },
         description:
-          "Ofijan is an Ethiopian online exam preparation platform with past and model questions for the national university exit exam, by department, and the NGAT (National Graduate Admission Test, also called GAT).",
+          "Ofijan is an Ethiopian exam-preparation platform focused on the national university Exit Exam and NGAT (National Graduate Admission Test, also called GAT), with more than 70,000 practice questions across its exam library and coverage of more than 100 departments across exam categories.",
         areaServed: { "@type": "Country", name: "Ethiopia" },
         sameAs: SOCIAL_PROFILES,
         contactPoint: {
