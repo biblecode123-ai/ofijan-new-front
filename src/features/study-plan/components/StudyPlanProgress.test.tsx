@@ -60,4 +60,32 @@ describe("StudyPlanProgress readiness", () => {
     expect(screen.getByText(/at least three completed timed Test-mode attempts/i)).toBeInTheDocument();
     expect(screen.getByText(/not a guaranteed exam result or pass probability/i)).toBeInTheDocument();
   });
+  it("shows a measured practice score when the backend confirms enough evidence", async () => {
+    api.getAdaptiveSummary.mockResolvedValueOnce({
+      questions_attempted: 90,
+      assessed_topics: 8,
+      weak_topic_count: 1,
+      blueprint_course_weights: {},
+      course_readiness: {},
+      readiness: {
+        status: "strong_practice",
+        label: "Strong practice performance",
+        score: 82.5,
+        coverage_percentage: 75,
+        assessed_topics: 8,
+        total_topics: 10,
+        questions_attempted: 90,
+        timed_attempts: 3,
+        minimum_timed_attempts: 3,
+        reason: "Measured blueprint-weighted topic practice and timed Test-mode evidence.",
+      },
+    });
+
+    render(<StudyPlanProgress />);
+
+    expect(await screen.findByText("82.5%")).toBeInTheDocument();
+    expect(screen.getByText("Strong practice performance")).toBeInTheDocument();
+    expect(screen.getByText("3/3")).toBeInTheDocument();
+  });
+
 });
