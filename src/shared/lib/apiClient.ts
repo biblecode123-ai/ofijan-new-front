@@ -1952,30 +1952,37 @@ function normalizePlan(raw: any): StudyPlan | null {
 
 /** Normalize a raw task object. */
 function normalizeTask(raw: any): StudyPlanTask | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const taskId = raw.id;
-  if (!taskId) return null;
+  if (!raw || typeof raw !== "object" || !raw.id) return null;
+  const startTime = raw.start_time ?? raw.scheduled_time ?? raw.time ?? null;
+  const endTime = raw.end_time ?? null;
+  const duration = raw.duration_minutes ?? raw.planned_minutes ?? raw.duration ?? null;
   return {
-    id: taskId,
+    id: raw.id,
     study_plan_id: raw.study_plan_id ?? raw.studyPlanId ?? null,
+    study_plan_target_id: raw.study_plan_target_id ?? null,
     topic_id: raw.topic_id ?? null,
-    title: raw.title || raw.name || 'Untitled task',
+    title: raw.title || raw.name || "Untitled task",
     description: raw.description,
     due_date: raw.due_date ?? raw.scheduled_date ?? null,
-    status: (String(raw.status || 'pending').toLowerCase() || 'pending') as StudyPlanTask['status'],
+    status: (String(raw.status || "pending").toLowerCase() || "pending") as StudyPlanTask["status"],
     scheduled_date: raw.scheduled_date ?? raw.due_date ?? null,
-    scheduled_time: raw.scheduled_time ?? raw.time ?? null,
-    time: raw.time ?? raw.scheduled_time ?? null,
+    scheduled_time: startTime && endTime ? `${String(startTime).slice(0, 5)} – ${String(endTime).slice(0, 5)}` : startTime,
+    start_time: startTime,
+    end_time: endTime,
+    time: startTime,
     day: raw.day ?? null,
     category: raw.category ?? raw.task_type ?? null,
     task_type: raw.task_type ?? raw.category ?? null,
-    duration_minutes: raw.duration_minutes ?? raw.duration ?? null,
+    duration_minutes: duration == null ? null : Number(duration),
+    planned_minutes: duration == null ? null : Number(duration),
     exam_id: raw.exam_id ?? null,
     material_id: raw.material_id ?? null,
-    order: raw.order ?? raw.order_index ?? null,
+    order: raw.order ?? raw.order_index ?? raw.sort_order ?? null,
+    sort_order: raw.sort_order ?? raw.order ?? null,
     completed_at: raw.completed_at ?? null,
     created_at: raw.created_at,
     updated_at: raw.updated_at,
+    target: raw.target ?? null,
     materials: raw.materials,
   };
 }
@@ -2049,10 +2056,29 @@ export const studyPlanAPI = {
     return { data: tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[] };
   },
   /** All tasks for a plan, ordered by schedule. */
+  /** Fetch every page of the student's tasks. The Laravel resource response
+   * may wrap paginator data one or two levels deep depending on serialization. */
   getTasks: async (planId: number | string): Promise<{ data: StudyPlanTask[] }> => {
-    const res = await fetchAPI<any>(`/study-plans/${planId}/tasks`);
-    const tasks = res.data?.tasks || res.tasks || (Array.isArray(res.data) ? res.data : Array.isArray(res) ? res : []);
-    return { data: tasks.map(normalizeTask).filter(Boolean) as StudyPlanTask[] };
+    const all: StudyPlanTask[] = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+      const res = await fetchAPI<any>(`/study-plans/${planId}/tasks?page=${page}`);
+      const root = res?.data;
+      const list = Array.isArray(root)
+        ? root
+        : Array.isArray(root?.data)
+          ? root.data
+          : Array.isArray(res?.tasks)
+            ? res.tasks
+            : [];
+      all.push(...list.map(normalizeTask).filter(Boolean) as StudyPlanTask[]);
+      const meta = root?.meta ?? res?.meta ?? root?.data?.meta ?? {};
+      const reportedLastPage = Number(meta.last_page ?? meta.lastPage ?? 1);
+      lastPage = Number.isFinite(reportedLastPage) && reportedLastPage > 0 ? reportedLastPage : page;
+      page += 1;
+    } while (page <= lastPage && page <= 50);
+    return { data: all };
   },
   /** Mark a single task complete. */
   completeTask: async (taskId: number | string): Promise<{ data: StudyPlanTask | null }> => {
