@@ -19,6 +19,9 @@ export default function StudyPlanProgress() {
   const [tasks, setTasks] = useState<StudyPlanTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [adaptiveSummary, setAdaptiveSummary] = useState<any>(null);
+  const [replanning, setReplanning] = useState(false);
+  const [replanMessage, setReplanMessage] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
