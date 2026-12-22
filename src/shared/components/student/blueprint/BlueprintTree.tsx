@@ -150,7 +150,7 @@ export default function BlueprintTree({ departmentId, initialBlueprintId }: Blue
               Official Exam Roadmap
             </div>
             <h3 className="text-xl font-bold text-gray-900">
-              Exit Exam Blueprint
+              {blueprint.name || "Exit Exam Blueprint"}
             </h3>
           </div>
           <div className="flex flex-col items-end gap-2 text-xs font-semibold text-gray-500">
