@@ -965,6 +965,42 @@ export interface StudyPlanNotificationPreferences {
   quiet_hours_end?: string | null;
 }
 
+export interface StudyPlanAdaptiveSummary {
+  plan_id: number;
+  department_id: number;
+  curriculum_topics: number;
+  assessed_topics: number;
+  questions_attempted: number;
+  weak_topics: Array<{
+    topic_id: number;
+    topic_name: string;
+    chapter_name?: string | null;
+    course_name?: string | null;
+    accuracy: number;
+    questions_attempted: number;
+    correct_answers: number;
+  }>;
+  weak_topic_count: number;
+  missed_sessions: number;
+  blueprint_course_weights: Record<string, number>;
+  course_readiness?: Record<string, {
+    total_topics: number;
+    assessed_topics: number;
+    average_mastery: number | null;
+    weight: number;
+  }>;
+  readiness: {
+    status: "insufficient_evidence" | "needs_improvement" | "developing" | "strong_practice" | string;
+    label: string;
+    score: number | null;
+    coverage_percentage: number;
+    assessed_topics: number;
+    total_topics: number;
+    questions_attempted: number;
+    reason: string;
+  };
+}
+
 export interface StudyPlanFeasibility {
   status: "comfortable" | "tight" | "at_risk" | "insufficient" | "needs_review" | string;
   message: string;
