@@ -999,6 +999,17 @@ export interface StudyPlanAdaptiveSummary {
     questions_attempted: number;
     reason: string;
   };
+  learning_pace?: {
+    status: "insufficient_evidence" | "early_estimate" | "personalized" | string;
+    label: string;
+    completed_sessions_measured: number;
+    median_time_ratio: number | null;
+    average_actual_minutes: number | null;
+    average_planned_minutes: number | null;
+    estimated_minutes_for_similar_task: number | null;
+    confidence: "higher" | "limited" | "not_enough_data" | string;
+    reason: string;
+  };
   mock_exam_insights?: {
     status: "insufficient_evidence" | "building_evidence" | "measured" | "not_applicable" | string;
     label: string;
