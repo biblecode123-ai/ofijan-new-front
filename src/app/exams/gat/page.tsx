@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
@@ -34,6 +35,15 @@ export default async function ExamsGatPage() {
       {/* No spinner fallback: the page renders its heading and intro on the
           server and only the exam list waits for data. */}
       <div id="gat-practice-exams" className="scroll-mt-20">
+        <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-violet-100 bg-violet-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-extrabold text-violet-950">Track your GAT preparation</p>
+            <p className="mt-1 text-xs leading-5 text-violet-800">Review your timed-test performance and see which reasoning sections need more practice.</p>
+          </div>
+          <Link href="/student/gat-readiness" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#594fb6] px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-800">
+            Open my readiness report
+          </Link>
+        </div>
         <Suspense fallback={null}>
           <CategoryExamsPage
             slug="gat"
