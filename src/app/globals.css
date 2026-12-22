@@ -54,8 +54,7 @@
   }
 
   [data-blueprint-print-root] article,
-  [data-blueprint-print-root] section,
-  [data-blueprint-print-root] .rounded-2xl {
+  [data-blueprint-print-root] section {
     break-inside: avoid;
     page-break-inside: avoid;
   }
