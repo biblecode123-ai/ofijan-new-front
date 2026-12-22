@@ -63,8 +63,8 @@ const nextConfig: NextConfig = {
     // SEO Preservation - Dynamic Routes
     { source: "/exit/:id", destination: "/exam/:id", permanent: true },
     { source: "/exam/details/:id", destination: "/exam/:id", permanent: true },
-    // Old-site exam player URLs that Google still lists (e.g. /ofijan_exam_plate/testmode/151).
-    { source: "/ofijan_exam_plate/:mode/:id", destination: "/exam/:id", permanent: true },
+    // Legacy /ofijan_exam_plate URLs are resolved by the route handler, which
+    // verifies that the exam still exists before redirecting to /exam/{id}.
     // More old-site URLs Search Console still shows (they returned 404).
     { source: "/ofijan_question_plate/:id", destination: "/exams", permanent: true },
     { source: "/quizzes", destination: "/quiz-hub", permanent: true },
