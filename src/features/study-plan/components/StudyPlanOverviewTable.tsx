@@ -80,58 +80,6 @@ function SkeletonRow() {
   );
 }
 
-function PlaceholderRow({ index }: { index: number }) {
-  const rows = [
-    { title: "Exit Exam Study Plan", goal: "Exit Exam", dept: "Computer Science", date: "2026-12-15", hours: "3h/day", accuracy: "85%", progress: "45%" },
-    { title: "Final Exam Prep", goal: "Final Exam", dept: "Pharmacy", date: "2026-11-20", hours: "2h/day", accuracy: "72%", progress: "72%" },
-    { title: "Mid Semester Review", goal: "Mid Exam", dept: "Nursing", date: "2026-10-10", hours: "2h/day", accuracy: "91%", progress: "100%" },
-  ];
-  const r = rows[index % rows.length];
-  const GoalIcon = GOAL_ICONS[r.goal] || Target;
-
-  return (
-    <tr className="border-b border-gray-50 opacity-50">
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#594fb6]/5 flex items-center justify-center">
-            <GoalIcon className="w-4 h-4 text-[#594fb6]/40" />
-          </div>
-          <span className="text-sm font-medium text-gray-400 italic">{r.title}</span>
-        </div>
-      </td>
-      <td className="px-4 py-3">
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-400 uppercase">{r.goal}</span>
-      </td>
-      <td className="px-4 py-3 hidden md:table-cell">
-        <span className="text-sm text-gray-400">{r.dept}</span>
-      </td>
-      <td className="px-4 py-3 hidden lg:table-cell">
-        <span className="text-sm text-gray-400">{r.date}</span>
-      </td>
-      <td className="px-4 py-3 hidden lg:table-cell">
-        <span className="text-sm text-gray-400">{r.hours}</span>
-      </td>
-      <td className="px-4 py-3 hidden xl:table-cell">
-        <span className="text-sm text-gray-400">{r.accuracy}</span>
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden max-w-[80px]">
-            <div className="bg-gray-300 h-full rounded-full" style={{ width: r.progress }} />
-          </div>
-          <span className="text-[11px] text-gray-400">{r.progress}</span>
-        </div>
-      </td>
-      <td className="px-4 py-3 hidden sm:table-cell">
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-400 uppercase">active</span>
-      </td>
-      <td className="px-4 py-3">
-        <div className="w-8 h-8 rounded-lg bg-gray-50 border border-dashed border-gray-200" />
-      </td>
-    </tr>
-  );
-}
-
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_ABBR: Record<string, string> = { Sunday: "Sun", Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri", Saturday: "Sat" };
 const DAY_COLORS: Record<string, string> = {
@@ -403,12 +351,6 @@ function PlanDetailRow({ plan }: { plan: StudyPlan }) {
                   <span className="font-medium">Skipped:</span> {plan.skipped_tasks}
                 </div>
               )}
-              {(plan.average_score != null || plan.overall_accuracy != null || plan.accuracy != null) && (
-                <div className="flex items-center gap-2 text-gray-600">
-                  <BarChart3 className="w-3 h-3 text-[#594fb6]" />
-                  <span className="font-medium">Accuracy:</span> {plan.average_score || plan.overall_accuracy || plan.accuracy}%
-                </div>
-              )}
               {(plan.total_study_time != null || plan.total_study_minutes != null) && (
                 <div className="flex items-center gap-2 text-gray-600">
                   <Clock className="w-3 h-3 text-blue-400" />
@@ -609,7 +551,7 @@ export default function StudyPlanOverviewTable({
               <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider hidden md:table-cell">Department</th>
               <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Exam Date</th>
               <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Daily</th>
-              <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider hidden xl:table-cell">Accuracy</th>
+              <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider hidden xl:table-cell">Readiness</th>
               <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider">Progress</th>
               <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider hidden sm:table-cell">Status</th>
               <th className="px-4 py-2.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider w-12"></th>
@@ -619,7 +561,7 @@ export default function StudyPlanOverviewTable({
             {loading ? (
               Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={`sk-${i}`} />)
             ) : plans.length === 0 ? (
-              Array.from({ length: 3 }).map((_, i) => <PlaceholderRow key={`ph-${i}`} index={i} />)
+              <tr><td colSpan={9} className="px-6 py-12 text-center"><p className="text-sm font-bold text-slate-700">No study plans yet</p><p className="mt-1 text-xs text-slate-500">Create a plan to see your schedule and progress here.</p></td></tr>
             ) : (
               sortedPlans.map((plan) => {
                 const GoalIcon = GOAL_ICONS[plan.goal_type || ""] || Target;
@@ -627,7 +569,7 @@ export default function StudyPlanOverviewTable({
                 const completed = plan.completed_tasks || 0;
                 const total = plan.total_tasks || 0;
                 const progress = total > 0 ? Math.round((completed / total) * 100) : Number(plan.progress_percentage || plan.overall_progress || plan.progress || 0);
-                const accuracy = plan.average_score || plan.overall_accuracy || plan.accuracy || null;
+                const readiness = "Not measured";
                 const isExpanded = expandedId === plan.id;
 
                 return (
@@ -674,18 +616,7 @@ export default function StudyPlanOverviewTable({
                           {plan.daily_hours || plan.daily_study_goal ? `${plan.daily_hours || Math.round((plan.daily_study_goal || 120) / 60)}h` : "—"}
                         </div>
                       </td>
-                      <td className="px-4 py-3 hidden xl:table-cell">
-                        {accuracy != null ? (
-                          <div className="flex items-center gap-1 text-sm">
-                            <BarChart3 className="w-3 h-3 text-[#594fb6]" />
-                            <span className={`font-bold ${Number(accuracy) >= 80 ? "text-emerald-600" : Number(accuracy) >= 50 ? "text-amber-600" : "text-red-500"}`}>
-                              {accuracy}%
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-gray-400">—</span>
-                        )}
-                      </td>
+                      <td className="px-4 py-3 hidden xl:table-cell"><span className="text-xs text-gray-400">{readiness}</span></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2 min-w-[100px]">
                           <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
