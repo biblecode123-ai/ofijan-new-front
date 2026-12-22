@@ -16,6 +16,20 @@ import { localDateKey, formatStudyDate } from "../studyPlanDates";
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+interface StudyTaskMaterial {
+  id?: number | string;
+  title?: string;
+  name?: string;
+  description?: string | null;
+  type?: string | null;
+  material_type?: string | null;
+  open_url?: string | null;
+  url?: string | null;
+  file_url?: string | null;
+  download_url?: string | null;
+  link?: string | null;
+}
+
 function formatTime(task: StudyPlanTask) {
   if (task.scheduled_time) return task.scheduled_time;
   if (task.start_time && task.end_time) return `${task.start_time.slice(0, 5)} – ${task.end_time.slice(0, 5)}`;
@@ -28,12 +42,18 @@ function taskContext(task: StudyPlanTask) {
   return target?.course?.name || target?.chapter?.name || target?.topic?.name || target?.subTopic?.name || "";
 }
 
-function materialTitle(material: any) {
-  return String(material?.title || material?.name || material?.material_name || material?.file_name || "Study resource");
+function materialTitle(material: StudyTaskMaterial) {
+  return String(material?.title || material?.name || "Study resource");
 }
 
-function materialHref(material: any) {
-  const value = material?.url || material?.file_url || material?.download_url || material?.link;
+function materialHref(material: StudyTaskMaterial) {
+  const value = material?.open_url
+    || (material?.type === "short_note" && material?.id ? `/short-notes/${material.id}` : null)
+    || material?.material_url
+    || material?.url
+    || material?.file_url
+    || material?.download_url
+    || material?.link;
   return typeof value === "string" && /^(https?:\/\/|\/)/i.test(value) ? value : null;
 }
 
@@ -46,7 +66,7 @@ export default function StudyPlanToday() {
   const [error, setError] = useState("");
   const [busyTask, setBusyTask] = useState<string | null>(null);
   const [materialsFor, setMaterialsFor] = useState<string | null>(null);
-  const [materials, setMaterials] = useState<Record<string, any[]>>({});
+  const [materials, setMaterials] = useState<Record<string, StudyTaskMaterial[]>>({});
   const [materialsLoading, setMaterialsLoading] = useState<string | null>(null);
   const [replanning, setReplanning] = useState(false);
   const [replanMessage, setReplanMessage] = useState("");
@@ -277,7 +297,7 @@ export default function StudyPlanToday() {
                         />
                       </div>
                     )}
-                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold text-slate-800">Recommended learning resources</p><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material?.id ?? materialIndex)} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a>}</div>; })}</div> : <p className="mt-2 text-xs leading-5 text-slate-500">No linked resources were returned for this session yet. Use the course or chapter title above to find the matching material in your curriculum.</p>}</div>}
+                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold text-slate-800">Recommended learning resources</p><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material.id ?? materialIndex)} className="rounded-lg bg-white px-3 py-3"><div className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a> : <span className="shrink-0 text-[10px] font-semibold text-slate-400">No viewer link</span>}</div>{material.description && <p className="mt-1.5 pl-6 text-[11px] leading-5 text-slate-500">{material.description}</p>}{material.material_type && <p className="mt-1.5 pl-6 text-[9px] font-bold uppercase tracking-wider text-slate-400">{material.material_type.replaceAll("_", " ")}</p>}</div>; })}</div> : <p className="mt-2 text-xs leading-5 text-slate-500">No linked resources were returned for this session yet. Use the course or chapter title above to find the matching material in your curriculum.</p>}</div>}
                   </article>;
                 })}
               </div>
