@@ -163,10 +163,45 @@ export default function StudyPlanProgress() {
               <p className="mt-4 text-[11px] leading-5 text-slate-400">{courses.length ? `${courses.length} courses are included in the saved study-plan targets.` : "No curriculum course detail is available yet."}</p>
             </div>
             <div className="rounded-[1.75rem] border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5 shadow-sm sm:p-6">
-              <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Exit Exam readiness</h3></div>
-              <p className="mt-3 text-sm font-extrabold text-violet-950">Evidence is still being built.</p>
-              <p className="mt-2 text-xs leading-6 text-slate-600">A study timetable alone cannot tell you whether you are ready to pass. A reliable readiness estimate needs blueprint-aligned practice results, enough questions across your courses and timed mock-exam evidence.</p>
-              <p className="mt-3 rounded-xl border border-violet-100 bg-white/80 px-3 py-2.5 text-[11px] font-semibold leading-5 text-violet-800">We will show a readiness level only when the platform has enough real assessment data—not an invented percentage.</p>
+              <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Practice readiness signal</h3></div>
+              {adaptiveSummary?.readiness ? (
+                <>
+                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-700">Current assessment</p>
+                      <p className="mt-1 text-sm font-extrabold text-violet-950">{adaptiveSummary.readiness.label || "Practice evidence is being assessed"}</p>
+                    </div>
+                    <p className="font-display text-3xl font-black tabular-nums text-[#594fb6]">
+                      {adaptiveSummary.readiness.score == null ? "Not scored" : `${Number(adaptiveSummary.readiness.score).toFixed(1)}%`}
+                    </p>
+                  </div>
+                  {adaptiveSummary.readiness.score != null && (
+                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-violet-100">
+                      <div className="h-full rounded-full bg-[#594fb6] transition-all" style={{ width: `${Math.max(0, Math.min(100, Number(adaptiveSummary.readiness.score)))}%` }} />
+                    </div>
+                  )}
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3">
+                      <p className="text-lg font-black tabular-nums text-slate-950">{adaptiveSummary.readiness.assessed_topics ?? 0}/{adaptiveSummary.readiness.total_topics ?? 0}</p>
+                      <p className="mt-0.5 text-[9px] font-bold leading-4 text-slate-500">Topics assessed</p>
+                    </div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3">
+                      <p className="text-lg font-black tabular-nums text-slate-950">{Number(adaptiveSummary.readiness.coverage_percentage ?? 0).toFixed(0)}%</p>
+                      <p className="mt-0.5 text-[9px] font-bold leading-4 text-slate-500">Topic coverage</p>
+                    </div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3">
+                      <p className="text-lg font-black tabular-nums text-slate-950">{adaptiveSummary.readiness.timed_attempts ?? 0}/{adaptiveSummary.readiness.minimum_timed_attempts ?? 3}</p>
+                      <p className="mt-0.5 text-[9px] font-bold leading-4 text-slate-500">Timed tests</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-[11px] leading-5 text-slate-600">{adaptiveSummary.readiness.reason}</p>
+                </>
+              ) : (
+                <p className="mt-3 rounded-xl border border-violet-100 bg-white/80 px-3 py-3 text-xs leading-5 text-violet-800">
+                  Your practice-readiness signal will appear when Ofijan has enough blueprint-aligned topic practice and timed Test-mode evidence.
+                </p>
+              )}
+              <p className="mt-3 text-[10px] leading-5 text-slate-400">This is a measure of preparation evidence, not a guaranteed exam result or pass probability.</p>
             </div>
           </section>
 
