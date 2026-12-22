@@ -74,17 +74,31 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
     setSubmitting(true);
     setError("");
     try {
-      await studyPlanApi.submitQuiz(
+      const submitted = await studyPlanApi.submitQuiz(
         quiz.id,
         questions.map((question) => ({
           question_id: question.id,
           selected_option_id: answers[question.id] ?? null,
         })),
       );
-      const reviewed = await studyPlanApi.getQuizResult(quiz.id);
-      setResult(reviewed);
+      setResult({
+        quiz: {
+          id: Number(quiz.id),
+          score: submitted.score,
+          total: submitted.total,
+          percentage: submitted.percentage,
+        },
+        details: [],
+      });
       setShowReview(true);
       onCompleted?.();
+
+      try {
+        const reviewed = await studyPlanApi.getQuizResult(quiz.id);
+        setResult(reviewed);
+      } catch {
+        setError("Your score was saved, but the detailed answer review is temporarily unavailable.");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your answers could not be submitted. Please retry.");
     } finally {
