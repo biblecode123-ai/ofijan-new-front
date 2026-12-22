@@ -13,7 +13,7 @@ export interface StudyPlanCreatePayload {
   blueprint_id?: number | string;
   chapter_name?: string;
   topic_name?: string;
-  exam_date: string;
+  exam_date: string | null;
   daily_hours: number;
   /** Optional stream (natural/social) — required by the backend for entrance exams. */
   stream?: string;
@@ -97,9 +97,10 @@ export const studyPlanApi = {
       tasks = await apiClient.studyPlan.getTasks(plan.id).then((r) => r.data);
       plan.tasks = tasks;
       plan.total_tasks = tasks.length;
-      plan.completed_tasks = tasks.filter((t) => t.status === "completed").length;
+      const completedCount = tasks.filter((t) => t.status === "completed").length;
+      plan.completed_tasks = completedCount;
       plan.progress_percentage = tasks.length
-        ? Math.round((plan.completed_tasks / tasks.length) * 100)
+        ? Math.round((completedCount / tasks.length) * 100)
         : 0;
     }
     return { plan, plans, tasks, dashboard };
@@ -129,8 +130,9 @@ export const studyPlanApi = {
     }
     plan.tasks = tasks;
     plan.total_tasks = tasks.length;
-    plan.completed_tasks = tasks.filter((t) => t.status === "completed").length;
-    plan.progress_percentage = tasks.length ? Math.round((plan.completed_tasks / tasks.length) * 100) : 0;
+    const completedCount = tasks.filter((t) => t.status === "completed").length;
+    plan.completed_tasks = completedCount;
+    plan.progress_percentage = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
     return { plan, tasks };
   },
 
