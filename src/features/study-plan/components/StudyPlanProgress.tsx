@@ -20,6 +20,7 @@ export default function StudyPlanProgress() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adaptiveSummary, setAdaptiveSummary] = useState<any>(null);
+  const [adaptiveSummaryError, setAdaptiveSummaryError] = useState("");
   const [replanning, setReplanning] = useState(false);
   const [replanMessage, setReplanMessage] = useState("");
 
