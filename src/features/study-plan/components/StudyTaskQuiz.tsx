@@ -46,9 +46,16 @@ function resolveQuestionImage(value?: string | null): string | null {
 interface StudyTaskQuizProps {
   task: StudyPlanTask;
   onCompleted?: () => void;
+  onRequestRevision?: () => void;
+  revisionLoading?: boolean;
 }
 
-export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps) {
+export default function StudyTaskQuiz({
+  task,
+  onCompleted,
+  onRequestRevision,
+  revisionLoading = false,
+}: StudyTaskQuizProps) {
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -135,8 +142,8 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
             <ClipboardCheck className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-slate-900">Topic practice check</p>
-            <p className="mt-0.5 text-[10px] text-slate-500">Topic-specific practice questions</p>
+            <p className="text-xs font-extrabold text-slate-900">Step 2 · Practice</p>
+            <p className="mt-0.5 text-[10px] text-slate-500">Check what you learned with approved topic questions.</p>
           </div>
         </div>
         <button
@@ -252,7 +259,7 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                 <div className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 text-xl font-black tabular-nums ${score.percentage >= 70 ? "border-emerald-300 text-emerald-200" : "border-amber-300 text-amber-200"}`}>{Math.round(score.percentage)}%</div>
               </div>
               <div className="mt-4 flex items-center justify-between gap-3">
-                <div><p className="text-sm font-black text-slate-900">Review your answers</p><p className="mt-1 text-[10px] text-slate-500">See the correct option and the explanation where one is available.</p></div>
+                <div><p className="text-sm font-black text-slate-900">Step 3 · Review your answers</p><p className="mt-1 text-[10px] text-slate-500">Understand each correct answer and read the explanation where one is available.</p></div>
                 <button type="button" onClick={() => setShowReview((value) => !value)} className="text-[10px] font-extrabold text-[#594fb6] hover:underline">{showReview ? "Hide review" : "Show review"}</button>
               </div>
               {showReview && (
@@ -274,6 +281,23 @@ export default function StudyTaskQuiz({ task, onCompleted }: StudyTaskQuizProps)
                       </article>
                     );
                   })}
+                </div>
+              )}
+              {score.percentage < 65 && onRequestRevision && (
+                <div className="mt-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-extrabold text-amber-950">This topic may need another review.</p>
+                    <p className="mt-1 text-[10px] leading-5 text-amber-800">Check your cumulative topic evidence and schedule a focused revision session when the evidence supports it.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onRequestRevision}
+                    disabled={revisionLoading}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-700 px-3.5 py-2.5 text-[10px] font-extrabold text-white transition hover:bg-amber-800 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {revisionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    {revisionLoading ? "Checking topic evidence…" : "Check & schedule revision"}
+                  </button>
                 </div>
               )}
               <div className="mt-4 flex flex-wrap justify-end gap-2">
