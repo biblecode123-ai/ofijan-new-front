@@ -2161,6 +2161,45 @@ export const studyPlanAPI = {
     const list = res.data?.materials || res.materials || (Array.isArray(res.data) ? res.data : []);
     return { data: Array.isArray(list) ? list : [] };
   },
+  /** Generate a topic-scoped quiz for one scheduled study task. */
+  generateQuiz: async (taskId: number | string, size: 5 | 10 | 20 = 5): Promise<{
+    quiz: { id: number | string; size: number; status: string; task_id: number | string };
+    questions: { id: number; question_text: string; question_image?: string | null; question_type?: string; options: { id: number; option_text: string }[] }[];
+  }> => {
+    const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/generate-quiz`, {
+      method: 'POST',
+      body: JSON.stringify({ size }),
+    });
+    const payload = res.data || res;
+    return { quiz: payload.quiz, questions: Array.isArray(payload.questions) ? payload.questions : [] };
+  },
+  /** Submit exactly one answer for each question delivered in the quiz. */
+  submitQuiz: async (quizId: number | string, answers: { question_id: number; selected_option_id: number | null }[]): Promise<{
+    score: number;
+    total: number;
+    percentage: number;
+  }> => {
+    const res = await fetchAPI<any>(`/study-quizzes/${quizId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    });
+    return res.data || res;
+  },
+  /** Load the reviewed answers and explanations after a completed quiz. */
+  getQuizResult: async (quizId: number | string): Promise<any> => {
+    const res = await fetchAPI<any>(`/study-quizzes/${quizId}/result`);
+    return res.data || res;
+  },
+  /** Measured topic mastery and blueprint coverage for one plan. */
+  getAdaptiveSummary: async (planId: number | string): Promise<any> => {
+    const res = await fetchAPI<any>(`/study-plans/${planId}/adaptive-summary`);
+    return res.data || res;
+  },
+  /** Rebuild unfinished sessions using availability and measured weak topics. */
+  replan: async (planId: number | string): Promise<any> => {
+    const res = await fetchAPI<any>(`/study-plans/${planId}/replan`, { method: 'POST' });
+    return res.data || res;
+  },
   /** Pause / resume an active plan. */
   setPaused: async (planId: number | string, paused: boolean): Promise<{ data: StudyPlan | null }> => {
     const res = await fetchAPI<any>(`/study-plans/${planId}/${paused ? 'pause' : 'resume'}`, { method: 'POST' });
