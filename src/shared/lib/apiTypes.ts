@@ -973,6 +973,7 @@ export interface StudyPlanTask {
   task_type?: "theory" | "practice" | "revision" | string | null;
   duration_minutes?: number | null;
   planned_minutes?: number | null;
+  blueprint_weight?: number | null;
   exam_id?: number | string | null;
   material_id?: number | string | null;
   order?: number | null;
