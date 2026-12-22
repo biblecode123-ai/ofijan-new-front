@@ -69,12 +69,10 @@ const nextConfig: NextConfig = {
     { source: "/ofijan_question_plate/:id", destination: "/exams", permanent: true },
     { source: "/quizzes", destination: "/quiz-hub", permanent: true },
     { source: "/exit-", destination: "/exams/exit-exam", permanent: true },
-    // Old exam player links like /exit-exam/2018-Marketing-Managment-Mock/0.
-    { source: "/exit-exam/:slug/:rest+", destination: "/exams/exit-exam", permanent: true },
-
-    // Short exit exam and NGAT URLs people type or share.
+    // Legacy /exit-exam URLs are resolved by src/app/exit-exam/[...legacy]/page.tsx.
+    // That route looks up the department in the live directory before redirecting,
+    // avoiding broken redirects for stale aliases and old mock-exam names.
     { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
-    { source: "/exit-exam/:slug", destination: "/exams/exit-exam/:slug", permanent: true },
     { source: "/exams/ngat", destination: "/exams/gat", permanent: true },
 
     // Categories no longer offered to students, and legacy dashboard URLs.
