@@ -103,7 +103,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
     return total + Math.max(0, minutesBetween(slot.start, slot.end));
   }, 0), [enabledDays, schedule]);
   const totalWeeklyHours = weeklyMinutes / 60;
-  const dateValid = dateMode === "estimate" || (Boolean(examDate) && examDate >= localDateKey());
+  const dateValid = dateMode === "estimate" || (Boolean(examDate) && examDate > localDateKey());
   const scheduleValid = enabledDays.length > 0 && enabledDays.every((day) => {
     const slot = schedule[day];
     return minutesBetween(slot.start, slot.end) >= 30;
@@ -136,6 +136,9 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
   };
 
   const stepLabels = ["Your exam", "Your time", "Review"];
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const minimumExamDate = localDateKey(tomorrow);
   const estimatedDays = dateMode === "estimate" ? 30 : daysUntil(examDate);
   const estimatedDate = dateMode === "estimate"
     ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 30)
@@ -211,7 +214,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
               {dateMode === "known" && (
                 <label className="mt-4 block max-w-sm">
                   <span className="mb-2 block text-xs font-bold text-slate-700">Exam date</span>
-                  <input type="date" min={localDateKey()} value={examDate} onChange={(event) => setExamDate(event.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-[#594fb6] focus:ring-4 focus:ring-violet-100" />
+                  <input type="date" min={minimumExamDate} value={examDate} onChange={(event) => setExamDate(event.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-[#594fb6] focus:ring-4 focus:ring-violet-100" />
                 </label>
               )}
             </div>
