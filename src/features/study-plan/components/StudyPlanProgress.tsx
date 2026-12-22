@@ -85,6 +85,22 @@ export default function StudyPlanProgress() {
     return Array.from(names);
   }, [plan, tasks]);
 
+  const blueprintCourses = useMemo(() => {
+    const weights = adaptiveSummary?.blueprint_course_weights || {};
+    return (plan?.targets || [])
+      .filter((target) => target.target_type === "course" && target.course?.name)
+      .map((target) => {
+        const id = String(target.course_id ?? target.course?.id ?? "");
+        return {
+          id,
+          name: target.course?.name || "Course",
+          weight: Number(weights[id] ?? 0),
+        };
+      })
+      .filter((course) => course.weight > 0)
+      .sort((a, b) => b.weight - a.weight);
+  }, [adaptiveSummary, plan]);
+
   const recentTasks = useMemo(() => [...tasks]
     .sort((a, b) => String(b.scheduled_date || "").localeCompare(String(a.scheduled_date || "")))
     .slice(0, 8), [tasks]);
@@ -125,7 +141,23 @@ export default function StudyPlanProgress() {
             <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-2"><Layers3 className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Courses in your plan</h3></div>
               {courses.length ? <div className="mt-4 space-y-2">{courses.map((course) => <div key={course} className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3"><BookOpen className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="text-xs font-bold text-slate-700">{course}</span></div>)}</div> : <div className="mt-4 rounded-xl bg-slate-50 px-4 py-5"><p className="text-sm font-bold text-slate-700">Course detail is not available yet</p><p className="mt-1 text-xs leading-5 text-slate-500">The plan has not returned course-level curriculum targets. We will not estimate coverage from incomplete information.</p></div>}
-              <p className="mt-4 text-[11px] leading-5 text-slate-400">{courses.length ? `${courses.length} courses are included in the saved study-plan targets.` : "No measured topic mastery is available from this plan yet."}</p>
+              {blueprintCourses.length > 0 && (
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-700">Blueprint workload distribution</p>
+                  <div className="mt-3 space-y-2.5">
+                    {blueprintCourses.map((course) => (
+                      <div key={course.id}>
+                        <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
+                          <span className="truncate font-semibold text-slate-600">{course.name}</span>
+                          <span className="shrink-0 font-black tabular-nums text-violet-800">{course.weight.toFixed(1)}%</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-violet-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${Math.min(100, course.weight)}%` }} /></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <p className="mt-4 text-[11px] leading-5 text-slate-400">{courses.length ? `${courses.length} courses are included in the saved study-plan targets.` : "No curriculum course detail is available yet."}</p>
             </div>
             <div className="rounded-[1.75rem] border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Exit Exam readiness</h3></div>
