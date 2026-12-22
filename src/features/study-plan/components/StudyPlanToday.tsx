@@ -70,6 +70,7 @@ export default function StudyPlanToday() {
   const [materials, setMaterials] = useState<Record<string, StudyTaskMaterial[]>>({});
   const [materialsLoading, setMaterialsLoading] = useState<string | null>(null);
   const [replanning, setReplanning] = useState(false);
+  const [revisionTaskBusy, setRevisionTaskBusy] = useState<string | null>(null);
   const [replanMessage, setReplanMessage] = useState("");
 
   const load = useCallback(async () => {
@@ -172,6 +173,47 @@ export default function StudyPlanToday() {
       setError(err instanceof Error ? err.message : "Your remaining schedule could not be reorganized.");
     } finally {
       setReplanning(false);
+    }
+  };
+
+  const scheduleTargetedRevision = async (task: StudyPlanTask) => {
+    if (!plan) return;
+    const topicId = task.target?.topic_id ?? task.target?.subTopic?.topic_id;
+    if (!topicId) {
+      setReplanMessage("This task does not identify a curriculum topic, so a topic-specific revision session cannot be scheduled.");
+      return;
+    }
+
+    setRevisionTaskBusy(String(task.id));
+    setReplanMessage("");
+    setError("");
+    try {
+      const summary = await studyPlanApi.getAdaptiveSummary(plan.id);
+      const weakTopics = Array.isArray(summary?.weak_topics) ? summary.weak_topics : [];
+      const weakTopic = weakTopics.find((item: { topic_id?: number | string }) => String(item.topic_id) === String(topicId));
+
+      if (!weakTopic) {
+        setReplanMessage("No revision session was added yet. Ofijan schedules targeted revision when this topic has at least five recorded questions and cumulative accuracy below 65%.");
+        return;
+      }
+
+      const result = await studyPlanApi.replanStudyPlan(plan.id);
+      if (result?.success === false) {
+        setReplanMessage(result.message || "The study plan could not be reorganized. Check your saved availability.");
+        return;
+      }
+
+      const added = Number(result?.revision_tasks_added || 0);
+      setReplanMessage(
+        added > 0
+          ? `Added a targeted revision session for ${weakTopic.topic_name || "this topic"}. ${result.message || ""}`.trim()
+          : `A revision session for ${weakTopic.topic_name || "this topic"} was already in your plan. ${result.message || ""}`.trim()
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Your topic evidence could not be checked for a revision session.");
+    } finally {
+      setRevisionTaskBusy(null);
     }
   };
 
@@ -280,7 +322,7 @@ export default function StudyPlanToday() {
                         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] font-semibold text-slate-500"><span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" />{formatTime(task)}</span>{(task.duration_minutes || task.planned_minutes) ? <span className="inline-flex items-center gap-1.5"><TimerReset className="h-3.5 w-3.5" />{task.duration_minutes || task.planned_minutes} minutes</span> : null}{task.task_type && <span className="capitalize">{task.task_type}</span>}{task.blueprint_weight != null && <span className="rounded-md bg-violet-50 px-2 py-1 font-extrabold text-violet-700">Blueprint share {Number(task.blueprint_weight).toFixed(1)}%</span>}</div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-                        <button type="button" onClick={() => void loadMaterials(task)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-extrabold text-slate-600 transition hover:border-violet-200 hover:text-[#594fb6]"><FileText className="h-3.5 w-3.5" /> Resources</button>
+                        <button type="button" onClick={() => void loadMaterials(task)} aria-expanded={expanded} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-[11px] font-extrabold text-[#594fb6] transition hover:border-violet-300 hover:bg-violet-100"><BookOpen className="h-3.5 w-3.5" /> {expanded ? "Hide lesson" : "Step 1 · Learn"}</button>
                         {!isComplete && !isSkipped && !isMissed && <button type="button" disabled={busyTask === taskId} onClick={() => void completeTask(task)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#594fb6] px-3 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#483e9d] disabled:opacity-50">{busyTask === taskId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Complete</button>}
                         {isComplete && <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Done</span>}
                         {isSkipped && <span className="text-xs font-bold text-slate-400">Skipped</span>}
@@ -296,10 +338,12 @@ export default function StudyPlanToday() {
                               ? { ...item, status: "completed", completed_at: new Date().toISOString() }
                               : item
                           ))}
+                          onRequestRevision={() => void scheduleTargetedRevision(task)}
+                          revisionLoading={revisionTaskBusy === taskId}
                         />
                       </div>
                     )}
-                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold text-slate-800">Recommended learning resources</p><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material.id ?? materialIndex)} className="rounded-lg bg-white px-3 py-3"><div className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a> : <span className="shrink-0 text-[10px] font-semibold text-slate-400">No viewer link</span>}</div>{material.description && <p className="mt-1.5 pl-6 text-[11px] leading-5 text-slate-500">{material.description}</p>}{material.material_type && <p className="mt-1.5 pl-6 text-[9px] font-bold uppercase tracking-wider text-slate-400">{material.material_type.replaceAll("_", " ")}</p>}</div>; })}</div> : <p className="mt-2 text-xs leading-5 text-slate-500">No linked resources were returned for this session yet. Use the course or chapter title above to find the matching material in your curriculum.</p>}</div>}
+                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold text-slate-800">Step 1 · Learn this topic</p><p className="mt-1 text-[10px] text-slate-500">Read a linked lesson or open a recommended resource before practice.</p></div><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material.id ?? materialIndex)} className="rounded-lg bg-white px-3 py-3"><div className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a> : <span className="shrink-0 text-[10px] font-semibold text-slate-400">No viewer link</span>}</div>{material.description && <p className="mt-1.5 pl-6 text-[11px] leading-5 text-slate-500">{material.description}</p>}{material.material_type && <p className="mt-1.5 pl-6 text-[9px] font-bold uppercase tracking-wider text-slate-400">{material.material_type.replaceAll("_", " ")}</p>}</div>; })}</div> : <div className="mt-3 rounded-lg border border-dashed border-violet-200 bg-white/80 px-3 py-3"><p className="text-xs font-bold text-slate-700">No linked lesson is available for this topic yet.</p><p className="mt-1 text-[11px] leading-5 text-slate-500">You can still continue to Step 2 and test your understanding with approved topic questions.</p></div>}</div>}
                   </article>;
                 })}
               </div>
