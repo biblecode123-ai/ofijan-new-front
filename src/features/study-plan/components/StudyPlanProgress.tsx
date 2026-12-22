@@ -94,9 +94,9 @@ export default function StudyPlanProgress() {
 
           <section className="grid gap-5 lg:grid-cols-[1fr_1fr]">
             <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="flex items-center gap-2"><Layers3 className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Curriculum coverage</h3></div>
+              <div className="flex items-center gap-2"><Layers3 className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Courses in your plan</h3></div>
               {courses.length ? <div className="mt-4 space-y-2">{courses.map((course) => <div key={course} className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3"><BookOpen className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="text-xs font-bold text-slate-700">{course}</span></div>)}</div> : <div className="mt-4 rounded-xl bg-slate-50 px-4 py-5"><p className="text-sm font-bold text-slate-700">Course detail is not available yet</p><p className="mt-1 text-xs leading-5 text-slate-500">The plan has not returned course-level curriculum targets. We will not estimate coverage from incomplete information.</p></div>}
-              <p className="mt-4 text-[11px] leading-5 text-slate-400">{courses.length ? `${courses.length} distinct course names were found in the saved curriculum targets.` : "No measured topic mastery is available from this plan yet."}</p>
+              <p className="mt-4 text-[11px] leading-5 text-slate-400">{courses.length ? `${courses.length} courses are included in the saved study-plan targets.` : "No measured topic mastery is available from this plan yet."}</p>
             </div>
             <div className="rounded-[1.75rem] border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Exit Exam readiness</h3></div>
