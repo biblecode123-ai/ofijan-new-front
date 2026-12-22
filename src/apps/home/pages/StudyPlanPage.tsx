@@ -426,6 +426,9 @@ export default function StudyPlanPage() {
     streak: 0,
     themes: "—",
   });
+  const [selectedStudyDays, setSelectedStudyDays] = useState<string[]>(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]);
+  const [studyStartTime, setStudyStartTime] = useState("18:00");
+  const [studyEndTime, setStudyEndTime] = useState("20:00");
   const [creating, setCreating] = useState(false);
   const [pausing, setPausing] = useState(false);
   const [actionId, setActionId] = useState<number | string | null>(null);
@@ -583,6 +586,14 @@ export default function StudyPlanPage() {
 
   const createPlan = useCallback(async () => {
     if (!isLoggedIn) return;
+    if (selectedStudyDays.length === 0) {
+      setNotice("Choose at least one day for your study sessions.");
+      return;
+    }
+    if (studyEndTime <= studyStartTime) {
+      setNotice("The daily end time must be later than the start time.");
+      return;
+    }
     setCreating(true);
     setNotice(null);
     try {
@@ -613,6 +624,12 @@ export default function StudyPlanPage() {
         exam_type: "Exit Exam",
         exam_date: defaultDate,
         daily_hours: 2,
+        weekly_schedule: Object.fromEntries(
+          DAY_ORDER.map((day) => [
+            day,
+            { enabled: selectedStudyDays.includes(day), start: studyStartTime, end: studyEndTime },
+          ]),
+        ),
       });
       // studyPlanApi.createStudyPlan already generates tasks internally for
       // backend plans, so no extra generate-tasks call is needed here.
@@ -627,7 +644,7 @@ export default function StudyPlanPage() {
     } finally {
       setCreating(false);
     }
-  }, [isLoggedIn, refresh]);
+  }, [isLoggedIn, refresh, selectedStudyDays, studyStartTime, studyEndTime]);
 
   const regenerateTasks = useCallback(async () => {
     if (!studyPlan) return;
@@ -882,8 +899,41 @@ export default function StudyPlanPage() {
               <div>
                 <p className="font-bold text-gray-900 text-sm">No active study plan yet</p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Generate a plan from your department's exit-exam blueprint. Tasks are scheduled across the week automatically.
+                  Generate a plan from your department's exit-exam blueprint. Choose your available days and a consistent daily study window.
                 </p>
+                <div className="mt-4 space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    {DAY_ORDER.map((dayName) => {
+                      const selected = selectedStudyDays.includes(dayName);
+                      return (
+                        <label key={dayName} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                          selected ? "border-primary/30 bg-primary/10 text-primary" : "border-gray-200 bg-white text-gray-500"
+                        }`}>
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={(event) => setSelectedStudyDays((current) =>
+                              event.target.checked ? [...current, dayName] : current.filter((item) => item !== dayName)
+                            )}
+                            className="accent-[#594fb6]"
+                          />
+                          {dayName.slice(0, 3)}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="text-xs font-medium text-gray-600">
+                      Start
+                      <input type="time" value={studyStartTime} onChange={(event) => setStudyStartTime(event.target.value)} className="ml-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-800"/>
+                    </label>
+                    <label className="text-xs font-medium text-gray-600">
+                      End
+                      <input type="time" value={studyEndTime} onChange={(event) => setStudyEndTime(event.target.value)} className="ml-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-800"/>
+                    </label>
+                    <span className="text-[11px] text-gray-400">Default: weekdays, 18:00–20:00. Change to match your real availability.</span>
+                  </div>
+                </div>
               </div>
             </div>
             <button
