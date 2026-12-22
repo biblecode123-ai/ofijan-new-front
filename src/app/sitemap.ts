@@ -314,6 +314,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // If dynamic fetching encounters any failure, continue with static entries
   }
 
+  // Final safety gate: dynamic API data must never publish placeholder,
+  // malformed, external, or non-canonical URLs to search engines.
+  const validEntries = sitemapEntries.filter((entry) => {
+    try {
+      const url = new URL(entry.url);
+      const base = new URL(baseUrl);
+      if (url.origin !== base.origin || url.search || url.hash) return false;
+      const decodedPath = decodeURIComponent(url.pathname);
+      const segments = decodedPath.split('/').filter(Boolean);
+      if (segments.some((segment) => ['undefined', 'null', 'nan'].includes(segment.trim().toLowerCase()))) {
+        return false;
+      }
+      if (url.pathname.includes('//')) return false;
+      if (entry.lastModified && Number.isNaN(new Date(entry.lastModified).getTime())) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
   // Avoid duplicate URLs if the API returns overlapping pages or duplicate records.
-  return Array.from(new Map(sitemapEntries.map((entry) => [entry.url, entry])).values());
+  return Array.from(new Map(validEntries.map((entry) => [entry.url, entry])).values());
 }
