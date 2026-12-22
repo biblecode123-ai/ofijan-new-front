@@ -186,7 +186,8 @@ export default function StudyPlanToday() {
     setMaterialsLoading(id);
     try {
       const result = await apiClient.studyPlan.getTaskMaterials(task.id);
-      setMaterials((current) => ({ ...current, [id]: result.data || [] }));
+      const items = Array.isArray(result.data) ? result.data as StudyTaskMaterial[] : [];
+      setMaterials((current) => ({ ...current, [id]: items }));
     } catch {
       setMaterials((current) => ({ ...current, [id]: [] }));
     } finally {
