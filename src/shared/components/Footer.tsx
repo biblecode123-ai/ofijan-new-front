@@ -83,6 +83,7 @@ export default function Footer() {
                 <li><Link href="/exams/gat" className="text-sm text-white transition-colors hover:text-gold">GAT Preparation</Link></li>
                 <li><Link href="/exams" className="text-sm text-white transition-colors hover:text-gold">All Exams</Link></li>
                 <li><Link href="/blueprint" className="text-sm text-white transition-colors hover:text-gold">Blueprint</Link></li>
+                <li><Link href="/guides" className="text-sm text-white transition-colors hover:text-gold">Preparation Guides</Link></li>
                 <li><Link href="/leaderboard" className="text-sm text-white transition-colors hover:text-gold">Leaderboard</Link></li>
                 <li><Link href="/pricing" className="text-sm text-white transition-colors hover:text-gold">Pricing</Link></li>
               </ul>

@@ -1,0 +1,189 @@
+export interface SeoGuideSection {
+  heading: string;
+  paragraphs: string[];
+  bullets?: string[];
+}
+
+export interface SeoGuide {
+  slug: string;
+  title: string;
+  description: string;
+  category: "Exit Exam" | "NGAT / GAT";
+  readTime: string;
+  intro: string;
+  sections: SeoGuideSection[];
+  relatedLinks: { label: string; href: string; description: string }[];
+}
+
+export const SEO_GUIDES: SeoGuide[] = [
+  {
+    slug: "ethiopian-exit-exam-study-plan",
+    title: "How to Prepare for the Ethiopian University Exit Exam",
+    description: "A practical, department-focused approach to planning revision, practising questions, reviewing mistakes and preparing for the Ethiopian university Exit Exam.",
+    category: "Exit Exam",
+    readTime: "8 min read",
+    intro: "Preparing for the Ethiopian university Exit Exam is easier to manage when you turn a large syllabus into a clear sequence of study tasks. Start with your department's courses, identify the topics that need the most attention, and use practice questions to check whether your revision is working.",
+    sections: [
+      {
+        heading: "1. Start with your department and course list",
+        paragraphs: [
+          "Do not begin by studying random subjects simply because they are familiar. First, confirm the department or programme that matches your degree. List the courses that form part of your preparation and organise them into a realistic study sequence.",
+          "If a department blueprint is available, use it as a planning reference. A blueprint can help you identify listed courses, topics and any stated question distribution. It should guide your priorities, not replace learning the underlying concepts."
+        ],
+        bullets: ["Collect the course list for your programme.", "Mark topics you understand, topics you partly understand and topics you have not studied well.", "Give more revision time to important or weak areas without abandoning the rest of the syllabus."]
+      },
+      {
+        heading: "2. Build a weekly study routine",
+        paragraphs: [
+          "A useful plan is specific enough to tell you what to do each day but flexible enough to survive a difficult week. Set a clear outcome for every session, such as explaining a concept, solving a set of questions or correcting a recurring mistake.",
+          "Alternate concept review with question practice. Reading notes alone can create a false sense of progress; solving questions reveals whether you can apply what you have studied."
+        ],
+        bullets: ["Choose a small number of course topics for each week.", "Schedule focused sessions and short breaks.", "Reserve time at the end of the week to revisit difficult questions and adjust the next week's plan."]
+      },
+      {
+        heading: "3. Practise actively, not passively",
+        paragraphs: [
+          "Attempt questions before looking at the answer. Explain to yourself why the correct option is right and why the other options are less suitable. When a question exposes a knowledge gap, return to the relevant concept and then try a similar question.",
+          "Use both untimed study sessions and timed practice. Untimed practice helps you understand the reasoning. Timed sessions help you manage pace and make decisions under examination conditions."
+        ]
+      },
+      {
+        heading: "4. Keep an error log",
+        paragraphs: [
+          "Record the questions you miss and classify each mistake. Common categories include not knowing the concept, confusing two related ideas, misreading the question, making a calculation error or running out of time.",
+          "Review the error log regularly. Reattempt missed questions after a delay rather than immediately memorising the answer. The goal is to correct the reasoning that caused the mistake."
+        ],
+        bullets: ["Write the topic and the reason for the mistake.", "Add a short correction in your own words.", "Reattempt the question later without viewing the explanation first."]
+      },
+      {
+        heading: "5. Use mock exams to measure readiness",
+        paragraphs: [
+          "As your examination approaches, complete full-length or appropriately sized timed practice sessions. Work in a quiet setting, avoid checking answers during the attempt and review the result afterwards.",
+          "A single score is not a complete measure of readiness. Look at accuracy by course or topic, unanswered questions and the amount of time spent. Use those patterns to decide what to revise next."
+        ]
+      },
+      {
+        heading: "6. Protect the final revision period",
+        paragraphs: [
+          "In the final stage, prioritise consolidating what you have already studied, revisiting your error log and practising under realistic time limits. Avoid trying to learn every topic from the beginning in the last few days.",
+          "Use official university or Ministry announcements for current examination arrangements. Practice resources help you prepare, but they are not a substitute for official instructions."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Exit Exam practice by department", href: "/exams/exit-exam", description: "Find available past and model practice exams for your department." },
+      { label: "Department blueprints", href: "/blueprint", description: "Review published department blueprint information where available." },
+      { label: "Exit Exam course performance insights", href: "/insights/exit-exam", description: "Explore aggregate Ofijan practice trends when enough data is available." }
+    ]
+  },
+  {
+    slug: "how-to-use-exit-exam-blueprint",
+    title: "How to Use an Exit Exam Blueprint for Effective Revision",
+    description: "Learn how to read an Ethiopian university Exit Exam blueprint and turn its course and topic information into a practical revision plan.",
+    category: "Exit Exam",
+    readTime: "6 min read",
+    intro: "An Exit Exam blueprint can help you organise preparation by showing the courses and topics identified for an examination and, where provided, their question distribution. The value comes from turning that information into a study plan rather than treating the document as a shortcut.",
+    sections: [
+      {
+        heading: "What a blueprint can tell you",
+        paragraphs: [
+          "The information included in a blueprint depends on the document. It may identify courses, units, topics, learning areas or a distribution of questions. Read the actual document carefully and do not assume that every department uses the same format.",
+          "A blueprint is a planning reference. It does not necessarily provide the full syllabus, teaching materials, question wording or a guarantee that a particular question will appear."
+        ]
+      },
+      {
+        heading: "Match the blueprint to your programme",
+        paragraphs: [
+          "Make sure the document belongs to your department and the relevant examination or curriculum. Similar programme names can still have different course structures. If you are unsure whether a document is current, confirm it with your department or institution."
+        ],
+        bullets: ["Check the department or programme name.", "Check the listed courses and topic labels.", "Look for the document's issuing institution and date, if provided.", "Ask your department to clarify unclear or conflicting information."]
+      },
+      {
+        heading: "Turn the information into a revision tracker",
+        paragraphs: [
+          "Create a simple tracker with one row for each listed course or topic. Record your current confidence, the date you last revised it and the next action. This makes your progress visible and helps prevent you from repeatedly studying only the subjects you already like."
+        ],
+        bullets: ["Not started: learn the core concepts and terminology.", "In progress: study the topic and solve practice questions.", "Needs review: revisit errors and test yourself again.", "Consolidated: complete a later check to confirm retention."]
+      },
+      {
+        heading: "Use question practice to test your understanding",
+        paragraphs: [
+          "After reviewing a topic, answer relevant questions without looking at the solution first. Read explanations carefully and identify whether an incorrect answer came from a concept gap, a misunderstanding or a careless mistake.",
+          "When practice questions are not clearly mapped to a blueprint topic, do not force a match. Use the question as general course practice and keep the mapping honest."
+        ]
+      },
+      {
+        heading: "Avoid common blueprint mistakes",
+        paragraphs: [
+          "Do not study only the topics that appear to have a larger distribution while ignoring the rest. Do not assume a blueprint guarantees exact questions. Do not rely on an old or unofficial document without checking whether it still applies.",
+          "The strongest approach combines blueprint-guided organisation, course learning, repeated practice and feedback from your mistakes."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Browse Ofijan blueprints", href: "/blueprint", description: "Open the available department blueprint directory." },
+      { label: "Exit Exam questions by department", href: "/exams/exit-exam", description: "Choose your department and practise available questions." }
+    ]
+  },
+  {
+    slug: "ngat-gat-verbal-quantitative-analytical-preparation",
+    title: "How to Prepare for NGAT: Verbal, Quantitative and Analytical Reasoning",
+    description: "A structured NGAT (GAT) preparation guide covering verbal reasoning, quantitative reasoning, analytical reasoning and timed practice.",
+    category: "NGAT / GAT",
+    readTime: "7 min read",
+    intro: "NGAT preparation is not only about memorising information. Candidates need to understand question instructions, reason carefully, work accurately and manage time. A balanced plan should include verbal, quantitative and analytical reasoning practice.",
+    sections: [
+      {
+        heading: "Understand the three preparation areas",
+        paragraphs: [
+          "Verbal reasoning practice develops the ability to understand written information, interpret meaning, recognise relationships between words and evaluate statements. Quantitative reasoning involves numerical relationships, calculations, interpreting data and choosing appropriate methods. Analytical reasoning focuses on logical relationships, conditions, patterns and drawing conclusions.",
+          "Use the official guidance for your examination session to confirm the applicable structure and requirements. Preparation materials may describe common reasoning areas, but official instructions take priority."
+        ]
+      },
+      {
+        heading: "Build verbal reasoning skills",
+        paragraphs: [
+          "Read the full question and identify exactly what it asks before selecting an answer. For comprehension questions, separate information stated in the passage from assumptions that are not supported. For vocabulary and sentence-completion tasks, use context clues and check whether the completed sentence is logically consistent.",
+          "Practise explaining why an answer follows from the text. This is more useful than memorising a list of answers."
+        ],
+        bullets: ["Read short passages and summarise their main claims.", "Identify the meaning of unfamiliar words from context, then verify it.", "Practise distinguishing supported conclusions from unsupported assumptions."]
+      },
+      {
+        heading: "Strengthen quantitative reasoning",
+        paragraphs: [
+          "Review the mathematical foundations that appear in your practice materials, then solve problems without immediately checking worked solutions. Show your steps so you can identify where an error occurred.",
+          "Estimate the likely size of an answer before calculating when appropriate. Estimation can help detect arithmetic mistakes, while careful reading helps prevent using the wrong values or operation."
+        ],
+        bullets: ["Practise arithmetic, ratios, percentages and numerical relationships.", "Work with tables, charts and data interpretation.", "Review incorrect calculations and repeat similar problems later."]
+      },
+      {
+        heading: "Develop analytical reasoning",
+        paragraphs: [
+          "For logic and relationship questions, translate the conditions into a clear structure. Identify what must be true, what may be true and what cannot be concluded. Avoid adding conditions that the question never states.",
+          "If a problem contains several rules, write them down and test each answer against all the rules. A neat representation can reduce confusion and prevent you from overlooking a constraint."
+        ]
+      },
+      {
+        heading: "Practise with a time strategy",
+        paragraphs: [
+          "Begin with untimed practice while learning a question type. Once your method becomes more reliable, introduce time limits. During a mock test, avoid spending too long on one difficult question if other questions are still unanswered.",
+          "After each timed session, review accuracy and time use together. Identify whether you lost time because you did not know a method, reread instructions repeatedly or spent too long on one item."
+        ]
+      },
+      {
+        heading: "Use official sources for examination arrangements",
+        paragraphs: [
+          "Registration, schedules, eligibility requirements and result announcements can change. Check the official NGAT portal and follow the instructions for your examination session. Do not rely on an old social post or an unofficial page for final administrative details."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Practise NGAT / GAT on Ofijan", href: "/exams/gat", description: "Explore available verbal, quantitative and analytical reasoning practice." },
+      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+    ]
+  }
+];
+
+export function getSeoGuide(slug: string): SeoGuide | undefined {
+  return SEO_GUIDES.find((guide) => guide.slug === slug);
+}

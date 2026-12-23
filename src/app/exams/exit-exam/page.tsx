@@ -146,6 +146,12 @@ export default async function ExamsExitExamPage() {
                 >
                   See exam blueprints
                 </Link>
+                <Link
+                  href="/guides/ethiopian-exit-exam-study-plan"
+                  className="inline-flex items-center rounded-xl px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  Read the preparation guide
+                </Link>
               </div>
             </div>
 

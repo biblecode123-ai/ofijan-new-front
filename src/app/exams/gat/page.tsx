@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
@@ -47,6 +48,14 @@ export default async function ExamsGatPage() {
         </Suspense>
       </div>
       <SponsorSlot placement="gat_banner" category="gat" className="py-6" />
+      <section className="border-t border-line bg-mist">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+          <p className="text-sm font-bold uppercase tracking-wide text-primary">Preparation guide</p>
+          <h2 className="mt-2 font-display text-2xl font-bold text-ink">Build your NGAT reasoning skills</h2>
+          <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">Learn how to prepare for verbal, quantitative and analytical reasoning, practise with a time strategy and review your mistakes.</p>
+          <Link href="/guides/ngat-gat-verbal-quantitative-analytical-preparation" className="mt-4 inline-flex font-semibold text-primary hover:underline">Read the NGAT preparation guide →</Link>
+        </div>
+      </section>
       <CategorySeoSection seo={seo} />
     </>
   );
