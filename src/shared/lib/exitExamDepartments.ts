@@ -231,7 +231,7 @@ const PROFILES: DepartmentProfile[] = [
   { match: /agricultural economics|agri.*economics/i, courses: ["Microeconomics", "Agricultural marketing", "Farm management", "Agricultural policy", "Production economics", "Agribusiness and cooperatives", "Econometrics", "Rural development"] },
   { match: /economics/i, courses: ["Microeconomics", "Macroeconomics", "Mathematical economics", "Econometrics", "Development economics", "Monetary economics", "Public finance", "International economics"] },
   { match: /public administration/i, courses: ["Public administration theory", "Public policy analysis", "Public financial management", "Public sector human resource management", "Development management", "Local government", "Leadership and governance"] },
-  { match: /^(business )?management$/i, courses: ["Principles of management", "Human resource management", "Organizational behaviour", "Strategic management", "Operations management", "Project management", "Entrepreneurship", "Business research methods"] },
+  { match: /^(business )?management(?:\\s*\\/.*)?$|business administration/i, courses: ["Principles of management", "Human resource management", "Organizational behaviour", "Strategic management", "Operations management", "Project management", "Entrepreneurship", "Business research methods"] },
   { match: /software/i, courses: ["Requirements engineering", "Software design and architecture", "Object-oriented programming", "Software testing and quality assurance", "Software project management", "Database systems", "Web and mobile development", "Data structures and algorithms"] },
   { match: /computer science/i, courses: ["Programming fundamentals", "Data structures and algorithms", "Object-oriented programming", "Database systems", "Computer networks", "Operating systems", "Software engineering", "Theory of computation", "Artificial intelligence", "Computer organization and architecture"] },
   { match: /information system/i, courses: ["Systems analysis and design", "Database systems", "Enterprise systems", "Information systems project management", "Information security", "Business process modelling", "Web programming", "Information systems strategy"] },
@@ -293,9 +293,9 @@ export function departmentFaqs(name: string, examsCount: number, hasBlueprint = 
       answer: `You need ${EXIT_EXAM_PASS_MARK}% or more to pass the national exit exam. Practising full timed tests helps you check whether you are scoring above ${EXIT_EXAM_PASS_MARK}% before the real exam.`,
     },
     {
-      question: `When is the exit exam held?`,
+      question: `Are all ${name} exit exam questions on Ofijan official past papers?`,
       answer:
-        "The Ministry of Education usually runs the exit exam twice a year, around the middle of the academic year and in June or July. Check your university and the Ministry's official announcements for this year's exact dates.",
+        `Ofijan provides both past exam materials and model practice exams for ${name}. Check each exam title and description to identify the type of material, and use official Ministry of Education or university announcements for authoritative examination information.`,
     },
     {
       question: `Can I practise the ${name} exit exam for free?`,
