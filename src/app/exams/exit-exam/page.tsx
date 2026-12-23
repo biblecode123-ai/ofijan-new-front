@@ -153,6 +153,12 @@ export default async function ExamsExitExamPage() {
                   Read the preparation guide
                 </Link>
                 <Link
+                  href="/guides/ethiopian-exit-exam-questions-and-answers-practice"
+                  className="inline-flex items-center rounded-xl px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  How to practise questions
+                </Link>
+                <Link
                   href="/guides/how-to-practise-exit-exam-questions-with-answers"
                   className="inline-flex items-center rounded-xl px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
