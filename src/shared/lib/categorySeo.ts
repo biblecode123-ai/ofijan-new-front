@@ -186,13 +186,13 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   "exit-exam": {
     slug: "exit-exam",
     name: "Exit Exam",
-    title: "Ethiopian Exit Exam by Department",
+    title: "Ethiopian Exit Exam Questions by Department",
     description:
-      "Practise Ethiopian university exit exam questions by department with answers, explanations and timed mock tests on Ofijan.",
+      "Prepare for Ethiopia's university Exit Exam with past and model questions, answers and explanations. Browse practice exams by department and year, then take timed mock tests on Ofijan.",
     categoryIds: [5],
     intro: [
-      "The national exit exam is taken by undergraduate students in Ethiopia before they graduate, and you need 50% or more to pass. Ofijan collects past and model exit exam questions for each department, so you can practise the exact courses your exam covers.",
-      "Pick your department below to see its exams grouped by year, the courses the exam covers and, where one is published, the department's exam blueprint. የዩኒቨርሲቲ መውጫ ፈተና ጥያቄዎችና መልሶች በትምህርት ክፍል።",
+      "The Ethiopian university Exit Exam is a degree-programme assessment taken by undergraduate students before graduation. Ofijan brings together published past and model practice exams by department, helping students find questions relevant to their own programme.",
+      "Choose your department to browse available practice exams grouped by year. Where a department blueprint is published, use it to review the courses and topics covered and how questions are distributed. የዩኒቨርሲቲ መውጫ ፈተና ጥያቄዎችና መልሶች በትምህርት ክፍል።",
       HOW_OFIJAN_WORKS,
     ],
     faqs: [
@@ -220,6 +220,21 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
         question: "Where can I see my exit exam result?",
         answer:
           "Results are published by the Ministry of Education on its official result portal. Only enter your details on the official Ministry site, and be careful with look-alike sites and Telegram channels that ask for payment.",
+      },
+      {
+        question: "How should I use an Exit Exam blueprint?",
+        answer:
+          "Open the blueprint for your department, where available, and review its listed courses, topics and question distribution. Use that information to organise your revision, then practise relevant questions and check your performance.",
+      },
+      {
+        question: "Can I find Exit Exam questions by year?",
+        answer:
+          "Yes. Use the year links on this page to browse years with published practice exams. Each year page groups the available exams by department.",
+      },
+      {
+        question: "Are all Ofijan Exit Exam materials official past papers?",
+        answer:
+          "Ofijan includes both past exam materials and model practice exams. Check each exam title and description to understand the material provided, and use official Ministry or university announcements for authoritative examination information.",
       },
       { question: "Can I practise the exit exam for free?", answer: FREE_ANSWER },
     ],

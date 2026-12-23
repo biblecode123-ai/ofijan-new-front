@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // With live counts the description says what is actually on the page.
   const description =
     departments.length > 0
-      ? `Ethiopian university exit exam questions and answers for ${departments.length} departments: ${totalExams.toLocaleString("en-US")} past and model exams with explanations and timed mock tests. Pass mark ${EXIT_EXAM_PASS_MARK}%.`
+      ? `Ethiopian university Exit Exam practice: ${totalExams.toLocaleString("en-US")} past and model exams across ${departments.length} departments, with answers, explanations and timed tests.`
       : seo.description;
   return buildPageMetadata({
     title: seo.title,
@@ -193,6 +193,54 @@ export default async function ExamsExitExamPage() {
           </div>
         </section>
       )}
+
+      <section aria-labelledby="exit-exam-preparation-guide" className="border-t border-line bg-mist/50">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <p className="text-sm font-semibold uppercase tracking-wide text-primary">A practical preparation guide</p>
+            <h2 id="exit-exam-preparation-guide" className="mt-2 font-display text-2xl font-bold text-ink sm:text-3xl">
+              How to prepare for the Ethiopian university Exit Exam
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-ink-soft">
+              Effective preparation starts with the requirements of your own degree programme. Use the department
+              directory above to find relevant practice material, and use the steps below to organise your revision.
+            </p>
+          </div>
+          <ol className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <li className="rounded-2xl border border-line bg-white p-5">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Step 1</span>
+              <h3 className="mt-2 font-display text-lg font-bold text-ink">Choose your department</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Open the department that matches your degree programme. Start with its available past and model exam sets.
+              </p>
+            </li>
+            <li className="rounded-2xl border border-line bg-white p-5">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Step 2</span>
+              <h3 className="mt-2 font-display text-lg font-bold text-ink">Check the blueprint</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Review the department blueprint where one is available to understand the listed courses, topics and question distribution.
+              </p>
+              <Link href="/blueprint" className="mt-3 inline-flex text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
+                Browse Exit Exam blueprints
+              </Link>
+            </li>
+            <li className="rounded-2xl border border-line bg-white p-5">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Step 3</span>
+              <h3 className="mt-2 font-display text-lg font-bold text-ink">Practise and review</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Work through questions by course and year. Check the correct answers and read explanations where provided.
+              </p>
+            </li>
+            <li className="rounded-2xl border border-line bg-white p-5">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Step 4</span>
+              <h3 className="mt-2 font-display text-lg font-bold text-ink">Test your timing</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Take timed practice exams, review the questions you missed and revisit the topics that need more work.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
 
       <CategorySeoSection seo={seo} hub />
     </>
