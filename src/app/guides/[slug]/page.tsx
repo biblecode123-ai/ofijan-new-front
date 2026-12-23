@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, Clock3 } from "lucide-react";
 import JsonLd from "@/components/SEO/JsonLd";
+import GuideResourceLink from "@shared/components/GuideResourceLink";
 import { SEO_GUIDES, getSeoGuide } from "@shared/lib/seoGuides";
 import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
 
@@ -85,7 +86,7 @@ export default async function GuideDetailPage({ params }: Props) {
           <div className="mt-5 space-y-4">
             {guide.relatedLinks.map((item) => (
               <div key={item.href} className="border-b border-line pb-4 last:border-0 last:pb-0">
-                <Link href={item.href} className="font-semibold text-primary hover:underline">{item.label}</Link>
+                <GuideResourceLink href={item.href} label={item.label} guideSlug={guide.slug} className="font-semibold text-primary hover:underline" />
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">{item.description}</p>
               </div>
             ))}

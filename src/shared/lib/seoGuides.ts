@@ -244,6 +244,197 @@ export const SEO_GUIDES: SeoGuide[] = [
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT on Ofijan", href: "/exams/gat", description: "Explore available verbal, quantitative and analytical reasoning practice." },
+      { label: "Prepare for verbal reasoning", href: "/guides/ngat-verbal-reasoning-preparation", description: "Practise comprehension, inference, vocabulary and argument evaluation." },
+      { label: "Prepare for quantitative reasoning", href: "/guides/ngat-quantitative-reasoning-preparation", description: "Review mathematical foundations and a structured problem-solving method." },
+      { label: "Prepare for analytical reasoning", href: "/guides/ngat-analytical-reasoning-preparation", description: "Learn to organise rules, test conditions and draw valid conclusions." },
+      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+    ]
+  },
+
+  {
+    slug: "ngat-verbal-reasoning-preparation",
+    title: "NGAT Verbal Reasoning: Reading Comprehension, Vocabulary and Logic",
+    description: "Prepare for NGAT verbal reasoning with practical methods for reading comprehension, inference, vocabulary, sentence completion and evaluating arguments.",
+    category: "NGAT / GAT",
+    readTime: "7 min read",
+    intro: "Verbal reasoning tests how carefully you understand written information and how well your conclusions follow from it. Strong preparation is not just learning difficult words: it is practising accurate reading, recognising relationships between ideas and avoiding assumptions that a passage does not support.",
+    sections: [
+      {
+        heading: "Read for the claim, evidence and purpose",
+        paragraphs: [
+          "For a comprehension passage, first identify its central claim. Then locate the reasons, examples or evidence the writer uses to support it. Ask what the author is trying to explain, compare, defend or question.",
+          "Do not choose an answer only because it repeats a phrase from the passage. The best answer must address the question and be supported by the passage as a whole."
+        ],
+        bullets: [
+          "Summarise the main point in one sentence after reading.",
+          "Separate the writer's stated facts from opinions or interpretations.",
+          "Notice contrast words such as however, although, whereas and therefore."
+        ]
+      },
+      {
+        heading: "Make inferences without adding assumptions",
+        paragraphs: [
+          "An inference is a conclusion supported by information in the text, even if it is not written word for word. It is not permission to use outside knowledge or personal opinion. Check that every part of your proposed conclusion follows from the passage.",
+          "When two options seem plausible, prefer the one that requires fewer unstated assumptions and answers the exact question."
+        ]
+      },
+      {
+        heading: "Build vocabulary through context",
+        paragraphs: [
+          "When you meet an unfamiliar word, read the surrounding sentence and the paragraph before reaching for a dictionary. Look for examples, contrasts, definitions and the overall tone. Then check the meaning and write a short example of your own.",
+          "Study words in families and relationships: synonyms, antonyms, roots, prefixes and suffixes. This helps you recognise meaning in unfamiliar contexts instead of memorising isolated lists."
+        ]
+      },
+      {
+        heading: "Approach analogies and sentence completion systematically",
+        paragraphs: [
+          "For an analogy, describe the relationship between the first pair before looking at the options. The relationship might be function, cause and effect, part and whole, category, degree or sequence. Test the same relationship in each candidate pair.",
+          "For sentence completion, predict the sentence's meaning and tone first. Pay attention to connecting words and whether the missing word must agree with a positive, negative or contrasting idea."
+        ]
+      },
+      {
+        heading: "Evaluate arguments rather than reacting to opinions",
+        paragraphs: [
+          "Identify the conclusion an argument wants you to accept and the reasons offered in support. A strong answer distinguishes evidence from an assumption and checks whether the evidence is relevant to the conclusion.",
+          "Be cautious with options that use extreme wording such as always, never or only unless the passage clearly supports that level of certainty."
+        ]
+      },
+      {
+        heading: "Use a repeatable practice routine",
+        paragraphs: [
+          "Start with short untimed sets so you can explain why each answer is supported. Record the question type and the reason for each mistake: missed detail, unsupported inference, vocabulary gap, misunderstood relationship or rushed reading.",
+          "As accuracy improves, add timed sets. Review incorrect and guessed answers after each session; a correct guess can still reveal a gap in understanding. Use Ofijan's available NGAT verbal practice to apply these methods, and follow official instructions for current examination arrangements."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Try the verbal, quantitative and analytical reasoning practice currently available on Ofijan." },
+      { label: "Read the complete NGAT preparation guide", href: "/guides/ngat-gat-verbal-quantitative-analytical-preparation", description: "Build a balanced plan across all three reasoning areas." },
+      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+    ]
+  },
+  {
+    slug: "ngat-quantitative-reasoning-preparation",
+    title: "NGAT Quantitative Reasoning: Maths Topics and Problem-Solving Strategy",
+    description: "Prepare for NGAT quantitative reasoning with a structured approach to arithmetic, percentages, ratios, algebra, geometry, statistics and data interpretation.",
+    category: "NGAT / GAT",
+    readTime: "8 min read",
+    intro: "Quantitative reasoning rewards clear problem-solving more than memorising long lists of formulas. Build fluency with core mathematical ideas, translate word problems into manageable steps, and check whether your answer makes sense before moving on.",
+    sections: [
+      {
+        heading: "Strengthen arithmetic foundations",
+        paragraphs: [
+          "Be comfortable with fractions, decimals, order of operations, factors, multiples, estimation and basic number properties. These ideas appear inside more complex problems, so weaknesses in arithmetic can slow down otherwise straightforward questions.",
+          "Practise converting between fractions, decimals and percentages. Estimate the size of an answer before calculating when possible; estimation helps you notice misplaced decimal points and unreasonable results."
+        ]
+      },
+      {
+        heading: "Work confidently with ratios, rates and percentages",
+        paragraphs: [
+          "A ratio compares quantities, while a rate compares quantities measured in different units. Write down what each number represents before choosing an operation. Keep units visible throughout the calculation.",
+          "For percentage change, identify the original value before calculating the increase or decrease. A change from one value to another is measured against the original value, not the final value."
+        ],
+        bullets: [
+          "Translate 'per', 'for every' and 'out of' into a relationship between quantities.",
+          "Use a proportion when two ratios describe the same relationship.",
+          "Check whether a percentage is a share of a whole, a change, or a comparison."
+        ]
+      },
+      {
+        heading: "Translate algebra and word problems into equations",
+        paragraphs: [
+          "Define the unknown before writing an equation. Translate each condition into a mathematical relationship, solve one step at a time and substitute the result back into the original condition.",
+          "If a word problem describes a sequence of events, distinguish the starting amount, the change and the final amount. Many errors come from using the correct operation on the wrong quantity."
+        ]
+      },
+      {
+        heading: "Review geometry and measurement carefully",
+        paragraphs: [
+          "Revise the properties and formulas that appear in your own practice materials, including perimeter, area, volume, angles and common geometric relationships. Draw a labelled sketch when a problem describes a shape or spatial relationship.",
+          "Check units before using a formula. Area, length and volume use different units, and a correct numerical calculation can still be wrong if the units do not match what the question asks."
+        ]
+      },
+      {
+        heading: "Interpret tables, charts and basic statistics",
+        paragraphs: [
+          "Read the title, labels, units and scale before comparing values in a table or chart. Check whether the question asks for an exact value, a difference, a ratio, a percentage or a trend.",
+          "For averages and other summary measures, identify which values are included and whether the question asks for a mean, median, mode or range. Do not assume that a chart begins at zero unless its scale shows that it does."
+        ]
+      },
+      {
+        heading: "Use a disciplined solving and review process",
+        paragraphs: [
+          "For each problem, identify what is being asked, list the relevant information, choose a method, calculate and check the result against the question. If the answer is far outside a sensible range, revisit the setup before repeating the arithmetic.",
+          "Keep an error log that separates concept gaps from arithmetic slips, unit mistakes, misread conditions and time pressure. Practise weak types without a timer first, then use timed sets to improve pace. Available Ofijan practice can support this routine, but always check current exam arrangements through the official portal."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Apply quantitative and other reasoning skills in available practice exams." },
+      { label: "Read the complete NGAT preparation guide", href: "/guides/ngat-gat-verbal-quantitative-analytical-preparation", description: "Plan practice across verbal, quantitative and analytical reasoning." },
+      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+    ]
+  },
+  {
+    slug: "ngat-analytical-reasoning-preparation",
+    title: "NGAT Analytical Reasoning: Logic, Patterns and Deduction",
+    description: "Learn a structured method for NGAT analytical reasoning questions involving conditions, logical relationships, patterns, ordering and valid conclusions.",
+    category: "NGAT / GAT",
+    readTime: "7 min read",
+    intro: "Analytical reasoning becomes easier when you turn a complicated set of words into a small, organised model. The key is to track every condition, distinguish what must be true from what could be true, and reject answers that violate even one rule.",
+    sections: [
+      {
+        heading: "Separate facts, rules and questions",
+        paragraphs: [
+          "Read the prompt once to understand the situation, then read it again to extract the rules. Write down the entities, positions, categories or events involved. Keep facts supplied by the question separate from assumptions you might be tempted to add.",
+          "Before solving, identify exactly what is being asked: a necessary conclusion, a possible arrangement, an impossible option or a choice that satisfies all conditions."
+        ]
+      },
+      {
+        heading: "Represent ordering and grouping conditions",
+        paragraphs: [
+          "For sequencing problems, use labelled slots or a simple line. For grouping problems, draw groups and record membership restrictions. A small diagram often makes relationships easier to inspect than repeatedly rereading the paragraph.",
+          "Translate words such as before, after, immediately next to, at least one, exactly one and cannot be together into explicit rules. These phrases do not all mean the same thing."
+        ],
+        bullets: [
+          "Record fixed positions first.",
+          "Mark items that must occur before or after another item.",
+          "Keep 'may', 'must' and 'cannot' distinct.",
+          "Check every candidate arrangement against every rule."
+        ]
+      },
+      {
+        heading: "Handle conditional statements carefully",
+        paragraphs: [
+          "A statement such as 'if A happens, B must happen' gives a one-way condition. It does not automatically mean that B can happen only when A happens. Avoid reversing a rule unless the prompt explicitly gives the reverse relationship.",
+          "When a condition has several parts, write the trigger and its consequence separately. This helps you see which outcomes are required and which remain possible."
+        ]
+      },
+      {
+        heading: "Test patterns without guessing",
+        paragraphs: [
+          "For number, letter or visual patterns, compare the changes between consecutive items. Check common possibilities such as addition, subtraction, multiplication, alternating rules, position changes or repeated cycles.",
+          "Prefer a rule that explains all the given items consistently. Do not select a complicated pattern merely because it can be made to fit one part of the sequence."
+        ]
+      },
+      {
+        heading: "Distinguish must be true from could be true",
+        paragraphs: [
+          "A conclusion must be true only if it follows in every arrangement allowed by the rules. A conclusion could be true if at least one valid arrangement supports it. These questions require different checks.",
+          "For a 'must be true' question, try to disprove an option by finding a valid counterexample. For a 'could be true' question, try to construct one arrangement that satisfies all the rules."
+        ]
+      },
+      {
+        heading: "Use elimination and a review log",
+        paragraphs: [
+          "Eliminate an option as soon as it contradicts a stated rule, but do not stop checking the remaining options prematurely. A candidate that satisfies most rules is still invalid if it breaks one condition.",
+          "After practice, classify mistakes as missed rule, reversed condition, invalid assumption, incomplete checking or poor diagram. Rework the same problem later and explain why the correct answer follows. Use untimed practice to build accuracy before adding timed sets. Ofijan's available NGAT practice can help you apply the method."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Apply analytical reasoning and other skills in available practice exams." },
+      { label: "Read the complete NGAT preparation guide", href: "/guides/ngat-gat-verbal-quantitative-analytical-preparation", description: "Build a balanced preparation plan across the three reasoning areas." },
       { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
     ]
   },
