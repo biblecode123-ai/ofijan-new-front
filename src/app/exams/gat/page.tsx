@@ -53,7 +53,12 @@ export default async function ExamsGatPage() {
           <p className="text-sm font-bold uppercase tracking-wide text-primary">Preparation guide</p>
           <h2 className="mt-2 font-display text-2xl font-bold text-ink">Build your NGAT reasoning skills</h2>
           <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">Learn how to prepare for verbal, quantitative and analytical reasoning, practise with a time strategy and review your mistakes.</p>
-          <Link href="/guides/ngat-gat-verbal-quantitative-analytical-preparation" className="mt-4 inline-flex font-semibold text-primary hover:underline">Read the NGAT preparation guide →</Link>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/guides/ngat-gat-verbal-quantitative-analytical-preparation" className="font-semibold text-primary hover:underline">Complete NGAT preparation guide</Link>
+            <Link href="/guides/ngat-verbal-reasoning-preparation" className="font-semibold text-primary hover:underline">Verbal reasoning</Link>
+            <Link href="/guides/ngat-quantitative-reasoning-preparation" className="font-semibold text-primary hover:underline">Quantitative reasoning</Link>
+            <Link href="/guides/ngat-analytical-reasoning-preparation" className="font-semibold text-primary hover:underline">Analytical reasoning</Link>
+          </div>
         </div>
       </section>
       <CategorySeoSection seo={seo} />
