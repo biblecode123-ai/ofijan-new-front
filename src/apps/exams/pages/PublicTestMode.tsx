@@ -7,6 +7,7 @@ import ExamQuestionCard from '@shared/components/ExamQuestionCard';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient, aiAPI } from '@shared/lib/apiClient';
+import { trackExamComplete, trackExamStart } from '@shared/lib/analytics';
 import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import ProtectedContent from '@shared/components/ProtectedContent';
@@ -139,6 +140,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   /** Sync double-submit guard (state updates are async). */
   const submittingRef = useRef(false);
+  // Event guards prevent duplicate GA4 conversions across rerenders and retries.
+  const examStartTrackedRef = useRef(false);
+  const examCompleteTrackedRef = useRef(false);
   const [showFinishDialog, setShowFinishDialog] = useState(false);
   /** The exam has a real time limit. Duration 0/missing = untimed: the old
    *  check auto-submitted instantly because timeLeft stayed at 0. */
@@ -364,6 +368,20 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     accessDenial !== 'WRONG_DEPARTMENT' &&
     accessDenial !== 'DEPARTMENT_ACCESS_DENIED';
   const timerRunning = examState === 'testing' && !isStudyMode && timeLimited && examRunnable;
+
+  // Count a start only once the real exam UI is runnable, not on a card or mode click.
+  useEffect(() => {
+    if (examState !== 'testing' || !examRunnable || !exam?.id || examStartTrackedRef.current) return;
+    examStartTrackedRef.current = true;
+    trackExamStart(exam.id, exam.name || exam.exam_title || undefined, isStudyMode ? 'study' : 'test');
+  }, [examState, examRunnable, exam?.id, exam?.name, exam?.exam_title, isStudyMode]);
+
+  // Results state is reached only after the local practice is finished or the server accepts submission.
+  useEffect(() => {
+    if (examState !== 'results' || !exam?.id || examCompleteTrackedRef.current) return;
+    examCompleteTrackedRef.current = true;
+    trackExamComplete(exam.id, undefined, questions.length);
+  }, [examState, exam?.id, questions.length]);
 
   useEffect(() => {
     if (timerRunning && timeLeft > 0) {
@@ -1006,6 +1024,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   setTimeLeft(fullSeconds);
                   setDeadlineAt(Date.now() + fullSeconds * 1000);
                 }
+                examStartTrackedRef.current = false;
+                examCompleteTrackedRef.current = false;
                 setExamState('testing'); setCurrentQuestionIndex(0); setAnswers({}); setRestoredCount(0);
               }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
                 Try Again
