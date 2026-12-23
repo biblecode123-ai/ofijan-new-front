@@ -1934,30 +1934,36 @@ function normalizePlan(raw: any): StudyPlan | null {
     : Array.isArray(raw.targets?.data)
       ? raw.targets.data
       : [];
-  const targets = rawTargets.map((target: any) => ({
-    id: target.id,
-    study_plan_id: target.study_plan_id,
-    target_type: target.target_type,
-    course_id: target.course_id ?? null,
-    chapter_id: target.chapter_id ?? null,
-    topic_id: target.topic_id ?? null,
-    sub_topic_id: target.sub_topic_id ?? null,
-    course: target.course ?? null,
-    chapter: target.chapter ?? null,
-    topic: target.topic ?? null,
-    subTopic: target.subTopic ?? target.sub_topic ?? null,
-    created_at: target.created_at,
-    updated_at: target.updated_at,
-  }));
+  const targets = rawTargets
+    // Ignore malformed relation entries rather than exposing targets without a stable identifier.
+    .filter((target: any) => target && (typeof target.id === "string" || typeof target.id === "number"))
+    .map((target: any) => ({
+      id: target.id as number | string,
+      study_plan_id: target.study_plan_id,
+      target_type: target.target_type,
+      course_id: target.course_id ?? null,
+      chapter_id: target.chapter_id ?? null,
+      topic_id: target.topic_id ?? null,
+      sub_topic_id: target.sub_topic_id ?? null,
+      course: target.course ?? null,
+      chapter: target.chapter ?? null,
+      topic: target.topic ?? null,
+      subTopic: target.subTopic ?? target.sub_topic ?? null,
+      created_at: target.created_at,
+      updated_at: target.updated_at,
+    }));
 
   const goalType = raw.goal_type || raw.purpose_label || raw.exam_type || undefined;
   const departmentName =
     raw.department_name ??
     (typeof raw.department === "string" ? raw.department : raw.department?.name) ??
     "";
-  const selectedCourses = Array.isArray(raw.selected_courses)
+  const selectedCourses: string[] = Array.isArray(raw.selected_courses)
     ? raw.selected_courses.filter(
-        (name) => typeof name === "string" && name.trim() && name.trim() !== departmentName + " Core Curriculum",
+        (name: unknown): name is string =>
+          typeof name === "string" &&
+          name.trim().length > 0 &&
+          name.trim() !== departmentName + " Core Curriculum",
       )
     : [];
   return {

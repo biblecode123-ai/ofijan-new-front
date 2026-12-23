@@ -851,7 +851,7 @@ export interface ApiError {
 // Mirrors routes/api/v1/study-plan.php & routes/api/legacy.php
 
 export type StudyPlanStatus = "active" | "paused" | "completed" | "archived";
-export type StudyPlanTaskStatus = "pending" | "completed" | "skipped";
+export type StudyPlanTaskStatus = "pending" | "in_progress" | "completed" | "skipped" | "missed";
 
 export interface StudyPlanTarget {
   id: number | string;
@@ -1194,6 +1194,7 @@ export interface StudentTopicProgress {
 
 export interface Blueprint {
   id: number;
+  name?: string;
   department_id: number;
   academic_year_ec: string;
   published_date?: string | null;
