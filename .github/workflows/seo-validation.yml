@@ -85,6 +85,7 @@ jobs:
           "src/shared/lib/seoExamVisibility.test.mts"
           "src/shared/components/AdSenseLoader.tsx"
           "src/shared/components/Footer.tsx"
+          "src/shared/components/GuideResourceLink.tsx"
           "src/shared/hooks/useDepartmentExams.ts"
 
       - name: Build production application
