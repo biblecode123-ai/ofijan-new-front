@@ -126,6 +126,71 @@ export const SEO_GUIDES: SeoGuide[] = [
     ]
   },
   {
+    slug: "ethiopian-exit-exam-questions-and-answers-practice",
+    title: "Ethiopian Exit Exam Questions and Answers: How to Practise Effectively",
+    description: "Learn how to use Ethiopian university Exit Exam questions, answer explanations and timed practice to identify knowledge gaps and improve exam readiness.",
+    category: "Exit Exam",
+    readTime: "7 min read",
+    intro: "Finding Exit Exam questions is only the first step. To make practice useful, you need to choose materials that match your programme, attempt questions before checking answers and use explanations to understand the concepts behind each response. This guide shows you how to turn question practice into a repeatable study method.",
+    sections: [
+      {
+        heading: "Choose questions that match your department",
+        paragraphs: [
+          "Begin with your actual department or programme rather than a general collection of questions. Course names can overlap across programmes, but the topics and expected depth may differ. Check the department label and course information before treating a question set as directly relevant to your preparation.",
+          "Use a department blueprint when one is available and applicable. It can help you organise revision, but it should not be treated as a promise that a particular question or topic will appear."
+        ],
+        bullets: ["Confirm your department or programme.", "Check the course or subject attached to each question set.", "Use blueprint information as a planning reference, not as a prediction."]
+      },
+      {
+        heading: "Attempt each question before reading the answer",
+        paragraphs: [
+          "Read the full question and all answer options. Decide on your answer before opening the explanation. If you immediately read the correct option, you may recognise the answer without being able to solve the problem independently.",
+          "When you are unsure, record your best answer and the reason for choosing it. This makes it easier to identify whether you misunderstood the concept, overlooked a condition or simply guessed."
+        ]
+      },
+      {
+        heading: "Use explanations to learn the underlying concept",
+        paragraphs: [
+          "An answer key tells you which option is correct; a useful explanation should also help you understand why. Review the reasoning, relevant definitions, formulas or steps. For calculation questions, follow the working and then solve the problem again without looking.",
+          "Do not memorise an answer letter. The order of options can change, and a similar question may test the same concept in a different way."
+        ],
+        bullets: ["Explain in your own words why the correct option is right.", "Identify why your selected option was wrong.", "Write down a concept or formula you need to review.", "Try another question on the same topic."]
+      },
+      {
+        heading: "Check the quality and relevance of past questions",
+        paragraphs: [
+          "Question collections can vary in source, age, accuracy and explanation quality. Check whether the material identifies its department, course, examination year or source where that information is available. If an answer appears inconsistent with your course material, verify the concept using a trusted textbook, lecturer or official academic resource.",
+          "Older questions can be useful for practising concepts and question-solving, but they should not be presented as a guarantee of the current examination format. Confirm current examination instructions through your institution or the relevant official authority."
+        ]
+      },
+      {
+        heading: "Combine untimed practice with timed sessions",
+        paragraphs: [
+          "Use untimed practice while learning a topic so you can understand the reasoning. Later, practise under a time limit to develop pacing and decision-making. Do not use speed as the only measure of progress; accuracy and understanding matter too.",
+          "After a timed set, review unanswered questions and the items that took unusually long. Decide whether you need more concept review, a better solving method or improved time allocation."
+        ]
+      },
+      {
+        heading: "Track mistakes and repeat questions strategically",
+        paragraphs: [
+          "Keep a simple record of missed questions. Classify each mistake as a concept gap, misreading, calculation error, confusion between similar ideas or time-management problem. Revisit the topic, then attempt the question again after some time has passed.",
+          "A repeated correct answer is useful only when you can explain the reasoning. Your goal is to become able to solve a new question that tests the same concept."
+        ]
+      },
+      {
+        heading: "Where to continue on Ofijan",
+        paragraphs: [
+          "Use Ofijan's Exit Exam directory to find available practice materials by department. Availability varies by programme, so choose the department that matches your studies and review the information shown for each exam before beginning."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Find Exit Exam questions by department", href: "/exams/exit-exam", description: "Browse available past and model practice exams by department." },
+      { label: "Read the Exit Exam study plan", href: "/guides/ethiopian-exit-exam-study-plan", description: "Turn question practice into a balanced weekly revision routine." },
+      { label: "Use department blueprints", href: "/blueprint", description: "Organise revision with available department blueprint information." }
+    ]
+  },
+  {
     slug: "ngat-gat-verbal-quantitative-analytical-preparation",
     title: "How to Prepare for NGAT: Verbal, Quantitative and Analytical Reasoning",
     description: "A structured NGAT (GAT) preparation guide covering verbal reasoning, quantitative reasoning, analytical reasoning and timed practice.",
@@ -180,6 +245,57 @@ export const SEO_GUIDES: SeoGuide[] = [
     relatedLinks: [
       { label: "Practise NGAT / GAT on Ofijan", href: "/exams/gat", description: "Explore available verbal, quantitative and analytical reasoning practice." },
       { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+    ]
+  },
+  {
+    slug: "how-to-practise-exit-exam-questions-with-answers",
+    title: "How to Practise Ethiopian Exit Exam Questions with Answers",
+    description: "A practical method for using Exit Exam past and model questions, checking explanations, tracking weak topics and improving timed-test performance.",
+    category: "Exit Exam",
+    readTime: "6 min read",
+    intro: "Past and model questions can help you test what you know, but simply reading an answer key is not enough. Use each question to identify a concept, practise recalling it and understand why the correct answer is supported.",
+    sections: [
+      {
+        heading: "Choose questions that match your department",
+        paragraphs: [
+          "Begin with the department or programme that matches your degree. Questions from another programme may still help with a shared subject, but they should not be treated as a substitute for your own course coverage.",
+          "When available, use your department blueprint to organise practice by course and topic. Check the source and academic year of a blueprint before relying on it."
+        ]
+      },
+      {
+        heading: "Attempt each question before checking the answer",
+        paragraphs: [
+          "Read the full question, identify what it is asking and choose an answer without looking at the explanation. If you are unsure, record your best attempt and mark the question for review.",
+          "After answering, read the explanation and compare its reasoning with your own. Knowing the correct option is useful; understanding why it is correct is what helps you answer a new question on the same concept."
+        ],
+        bullets: ["Do not reveal the answer before making an attempt.", "Explain why the correct option fits the question.", "Check why the other options do not fit when the explanation provides enough information."]
+      },
+      {
+        heading: "Turn wrong answers into revision tasks",
+        paragraphs: [
+          "Classify each mistake: missing knowledge, confusion between concepts, misreading, calculation error or time pressure. Then return to the relevant course material and write a short correction in your own words.",
+          "Reattempt the question later without viewing the answer. If you still miss it, revise the underlying topic rather than memorising the option letter."
+        ]
+      },
+      {
+        heading: "Combine topic practice with timed mock exams",
+        paragraphs: [
+          "Topic-based practice is useful when learning or repairing a weak area. Timed mock exams help you practise pacing and concentration across a wider range of topics. Use both approaches at different stages of preparation.",
+          "After a timed attempt, review more than the total score. Check accuracy, unanswered questions and time spent on difficult items. These details help you choose the next revision task."
+        ]
+      },
+      {
+        heading: "Use question collections carefully",
+        paragraphs: [
+          "A past question, a model question and an official examination paper are not the same thing. Check how a resource is labelled and do not assume that a model question appeared in an official examination.",
+          "Ofijan provides practice materials to support preparation. Availability and formats vary by department and exam. Check the relevant page for the materials currently offered; do not assume every question collection is a downloadable PDF."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Find Exit Exam questions by department", href: "/exams/exit-exam", description: "Choose your department and explore available past and model practice exams." },
+      { label: "Use the department blueprint", href: "/blueprint", description: "Organise revision around the courses and topics shown in available blueprints." },
+      { label: "Read the Exit Exam study plan", href: "/guides/ethiopian-exit-exam-study-plan", description: "Build a realistic weekly preparation routine." }
     ]
   }
 ];

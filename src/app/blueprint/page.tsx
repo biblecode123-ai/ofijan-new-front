@@ -112,6 +112,12 @@ function BlueprintGuide() {
         <p lang="am" className={`mt-1 text-base text-ink-soft ${AMHARIC_TEXT_CLASS}`}>
           {BLUEPRINT_HUB_AM}
         </p>
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+          Need help turning a blueprint into a revision routine?{" "}
+          <Link href="/guides/how-to-use-exit-exam-blueprint" className="font-semibold text-primary hover:underline">
+            Read our step-by-step blueprint study guide
+          </Link>.
+        </p>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
           <div>
