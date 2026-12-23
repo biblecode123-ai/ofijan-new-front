@@ -40,7 +40,7 @@ interface StudyTask {
   time: string;
   title: string;
   category: string;
-  status?: "pending" | "completed" | "skipped";
+  status?: StudyPlanTask["status"];
 }
 
 interface StudyDay {

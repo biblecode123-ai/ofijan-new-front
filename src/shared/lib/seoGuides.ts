@@ -488,7 +488,7 @@ export const SEO_GUIDES: SeoGuide[] = [
       { label: "Use the department blueprint", href: "/blueprint", description: "Organise revision around the courses and topics shown in available blueprints." },
       { label: "Read the Exit Exam study plan", href: "/guides/ethiopian-exit-exam-study-plan", description: "Build a realistic weekly preparation routine." }
     ]
-  }
+  },
   {
     slug: "find-and-save-exit-exam-blueprint-pdf",
     title: "How to Find and Save an Ethiopian Exit Exam Blueprint as a PDF",

@@ -95,10 +95,12 @@ export const studyPlanApi = {
         const linkedTarget = planTargets.find(
           (target) => String(target.id) === String(task.study_plan_target_id),
         );
-        const mergedTarget = linkedTarget || task.target
+        const targetId = task.target?.id ?? linkedTarget?.id;
+        const mergedTarget = targetId != null
           ? {
               ...(linkedTarget || {}),
               ...(task.target || {}),
+              id: targetId,
               course: task.target?.course || linkedTarget?.course || null,
               chapter: task.target?.chapter || linkedTarget?.chapter || null,
               topic: task.target?.topic || linkedTarget?.topic || null,
