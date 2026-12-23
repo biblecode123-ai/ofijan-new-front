@@ -32,9 +32,9 @@ function nameFromSlug(slug: string): string {
 function profileTitle(name: string): string {
   const suffix = ": University Profile";
   const maxNameLength = 60 - suffix.length;
-  const cleanName = name.replace(/\\s+/g, " ").trim();
+  const cleanName = name.replace(/\s+/g, " ").trim();
   return cleanName.length > maxNameLength
-    ? `${cleanName.slice(0, maxNameLength - 1).replace(/\\s+\\S*$/, "")}…${suffix}`
+    ? `${cleanName.slice(0, maxNameLength - 1).replace(/\s+\S*$/, "")}…${suffix}`
     : `${cleanName}${suffix}`;
 }
 
