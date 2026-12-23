@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
@@ -183,6 +184,9 @@ const PerformancePage = () => {
                   {performanceSubline(hasAttempts ? overviewStats : null)}
                   {hasAttempts && <> Overall level: <span className="font-semibold text-white">{masteryLabel(overviewStats.mastery)}</span>.</>}
                 </p>
+                <Link href="/student/mistake-notebook" className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20">
+                  Review my mistakes <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
 
                 {hasAttempts && overviewStats.total_questions_attempted > 0 && (
                   <figure className="mt-8 max-w-xl" data-testid="answer-split">
