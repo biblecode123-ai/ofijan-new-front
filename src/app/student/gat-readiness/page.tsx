@@ -114,6 +114,9 @@ export default function GatReadinessPage() {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-violet-100">
               Understand your timed practice, see which reasoning sections need attention, and choose your next preparation step.
             </p>
+            <Link href="/student/mistake-notebook" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-violet-300/40 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20">
+              Open my Mistake Notebook <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </header>
 

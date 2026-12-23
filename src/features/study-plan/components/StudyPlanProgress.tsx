@@ -218,6 +218,58 @@ export default function StudyPlanProgress() {
             </div>
           </section>
 
+          {adaptiveSummary?.mock_exam_insights && adaptiveSummary.mock_exam_insights.status !== "not_applicable" && (
+            <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Exam simulation</p>
+                  <h3 className="mt-1 text-lg font-black text-slate-950">Timed practice intelligence</h3>
+                  <p className="mt-1 text-xs text-slate-500">{adaptiveSummary.mock_exam_insights.label}</p>
+                </div>
+                <Link href="/exams/exit-exam" className="inline-flex items-center gap-2 rounded-xl bg-[#594fb6] px-3 py-2.5 text-xs font-bold text-white hover:bg-violet-800">
+                  Take a timed practice test <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-xl font-black tabular-nums text-slate-950">{adaptiveSummary.mock_exam_insights.timed_attempts ?? 0}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-slate-500">Timed tests</p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-xl font-black tabular-nums text-slate-950">{adaptiveSummary.mock_exam_insights.average_score == null ? "—" : `${Number(adaptiveSummary.mock_exam_insights.average_score).toFixed(1)}%`}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-slate-500">Average score</p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-xl font-black tabular-nums text-slate-950">{adaptiveSummary.mock_exam_insights.time_limit_adherence_percentage == null ? "—" : `${Number(adaptiveSummary.mock_exam_insights.time_limit_adherence_percentage).toFixed(0)}%`}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-slate-500">Within time limit</p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-xl font-black tabular-nums text-slate-950">{adaptiveSummary.mock_exam_insights.average_time_used_percentage == null ? "—" : `${Number(adaptiveSummary.mock_exam_insights.average_time_used_percentage).toFixed(0)}%`}</p>
+                  <p className="mt-1 text-[10px] font-semibold text-slate-500">Average time used</p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-600">{adaptiveSummary.mock_exam_insights.reason}</p>
+              {adaptiveSummary.mock_exam_insights.recent_attempts?.length > 0 && (
+                <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                  {adaptiveSummary.mock_exam_insights.recent_attempts.slice(0, 3).map((attempt: any) => (
+                    <div key={attempt.attempt_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">{attempt.exam_title}</p>
+                        <p className="mt-1 text-[10px] text-slate-500">{attempt.completed_at ? formatStudyDate(attempt.completed_at) : "Date unavailable"}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-black tabular-nums text-[#594fb6]">{Number(attempt.score ?? 0).toFixed(1)}%</p>
+                        <p className="text-[9px] font-semibold text-slate-500">
+                          {attempt.within_time_limit == null ? "Timing unavailable" : attempt.within_time_limit ? "Within time" : "Over time"}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Adaptive learning</p><h3 className="mt-1 text-lg font-black text-slate-950">What your practice is telling us</h3></div>
