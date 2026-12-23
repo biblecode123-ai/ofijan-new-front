@@ -28,6 +28,16 @@ function nameFromSlug(slug: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Keep branded profile titles concise in search results. */
+function profileTitle(name: string): string {
+  const suffix = ": University Profile";
+  const maxNameLength = 60 - suffix.length;
+  const cleanName = name.replace(/\\s+/g, " ").trim();
+  return cleanName.length > maxNameLength
+    ? `${cleanName.slice(0, maxNameLength - 1).replace(/\\s+\\S*$/, "")}…${suffix}`
+    : `${cleanName}${suffix}`;
+}
+
 function kindOf(uni: DirectoryUniversity): string {
   if (uni.type === "private") return "private higher education institution";
   return uni.generation ? `${generationLabel(uni.generation).toLowerCase()} public university` : "public university";
@@ -55,7 +65,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // engines to index a page whose real name we couldn't confirm.
     const name = /^\d+$/.test(slug) ? "University" : nameFromSlug(slug);
     return buildPageMetadata({
-      title: `${name}: Campuses and Student Reviews`,
+      title: profileTitle(name),
       description: `${name} on Ofijan: campuses and student reviews.`,
       path: universityPath(slug),
       noIndex: true,
@@ -64,7 +74,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const uni = lookup.university;
   return buildPageMetadata({
-    title: `${uni.name}: Campuses and Student Reviews`,
+    title: profileTitle(uni.name),
     description: describe(uni),
     // Numeric URLs (/student/universities/231) point at the readable one.
     path: uni.path,
