@@ -20,7 +20,11 @@ type Params = {
 /** Department + its exams from the cached homepage data (no extra backend calls). */
 const getDepartment = cache(async (id: string) => {
   try {
-    const data = await getHomepageDataServer();
+    // Start both independent cached reads together to avoid serial API latency.
+    const [data, serverExams] = await Promise.all([
+      getHomepageDataServer(),
+      getDepartmentExamsServer(String(id)),
+    ]);
     const department = data.departments.find((d) => String(d.id) === String(id));
     if (!department) return null;
     const catId = Number(department.exam_category_id ?? department.category_id);
@@ -28,9 +32,6 @@ const getDepartment = cache(async (id: string) => {
     // Exit exam departments now live at /exams/exit-exam/{slug}.
     const exitExamPath =
       catId === EXIT_EXAM_CATEGORY_ID ? findById(buildExitExamDepartmentIndex(data.departments), id)?.path ?? null : null;
-    // The homepage bundle only carries the first page of exams, so most
-    // departments had none; fetch this department's own list on the server.
-    const serverExams = await getDepartmentExamsServer(String(id));
     const exams: HomeExam[] =
       serverExams.length > 0
         ? serverExams.map((e) => ({
@@ -75,10 +76,12 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   if (found.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
   const label = categoryName ? `${department.name} ${categoryName}` : department.name;
   const curated = getDepartmentSeo(department.name);
+  const isGat = Number(department.exam_category_id ?? department.category_id) === 7;
   return buildPageMetadata({
     title: `${label} Questions and Answers`,
-    description:
-      curated === defaultSeoData
+    description: isGat
+      ? `Practise ${department.name} NGAT/GAT questions on Ofijan. Review answers and explanations, then use timed practice tests to build speed and accuracy.`
+      : curated === defaultSeoData
         ? `Practise ${label} questions for ${department.name} on Ofijan: past and model exams with answers, explanations and timed mock tests.`
         : curated.description,
     path,
@@ -95,6 +98,7 @@ export default async function Page({ params, searchParams }: Params) {
   if (found?.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
   return (
     <>
+      {!found && <h1 className="sr-only">Department exam practice and questions</h1>}
       <DepartmentExamsPage id={id} />
       <SponsorSlot placement="department_banner" departmentId={id} className="py-6" />
       {found && (
