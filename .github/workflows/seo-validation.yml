@@ -86,6 +86,7 @@ jobs:
           "src/shared/components/AdSenseLoader.tsx"
           "src/shared/components/Footer.tsx"
           "src/shared/components/GuideResourceLink.tsx"
+          "src/apps/exams/pages/PublicTestMode.tsx"
           "src/shared/hooks/useDepartmentExams.ts"
 
       - name: Build production application
