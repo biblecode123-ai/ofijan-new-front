@@ -33,9 +33,10 @@ function departmentSeoTitle(name: string): string {
     .replace(/\s+and\s+/gi, " & ")
     .replace(/\s+/g, " ")
     .trim();
+  const questionTitle = `Ethiopian ${compactName} Exit Exam Questions`;
+  if (questionTitle.length <= 51) return questionTitle;
   const withExam = `${compactName} Exit Exam`;
   if (withExam.length <= 51) return withExam;
-  if (compactName.length <= 51) return compactName;
   const candidate = compactName.slice(0, 50);
   const lastSpace = candidate.lastIndexOf(" ");
   return `${(lastSpace > 30 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
@@ -68,13 +69,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const years = groupExamsByExitYear(exams).map((g) => g.year);
   const range = yearRangeLabel(years);
   return buildPageMetadata({
-    // Keep the department name and core search intent; remove the redundant
-    // "Questions and Answers" phrase so most department titles fit SERP limits.
+    // Use the Ethiopia + department + Exit Exam questions intent where it
+    // fits; retain a shorter readable title for long department names.
     title: departmentSeoTitle(department.name),
     description:
       count > 0
-        ? `Practise ${count} ${department.name} exit exam${count === 1 ? "" : "s"}${range ? `, including exams from ${range},` : ""} with answers and explanations on Ofijan.`
-        : `${department.name} exit exam preparation, practice questions and answers for Ethiopian university students.`,
+        ? `Prepare for the ${department.name} Exit Exam in Ethiopia. Browse ${count} practice exams${range ? ` from ${range}` : ""}, with answers and explanations on Ofijan.`
+        : `${department.name} Exit Exam questions and answers for Ethiopian university students. Explore available practice exams and preparation resources on Ofijan.`,
     path: department.path,
     keywords: [
       `${department.name} exit exam`,
