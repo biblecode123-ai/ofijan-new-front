@@ -244,6 +244,9 @@ export const SEO_GUIDES: SeoGuide[] = [
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT on Ofijan", href: "/exams/gat", description: "Explore available verbal, quantitative and analytical reasoning practice." },
+      { label: "Prepare for verbal reasoning", href: "/guides/ngat-verbal-reasoning-preparation", description: "Practise comprehension, inference, vocabulary and argument evaluation." },
+      { label: "Prepare for quantitative reasoning", href: "/guides/ngat-quantitative-reasoning-preparation", description: "Review mathematical foundations and a structured problem-solving method." },
+      { label: "Prepare for analytical reasoning", href: "/guides/ngat-analytical-reasoning-preparation", description: "Learn to organise rules, test conditions and draw valid conclusions." },
       { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
     ]
   },
