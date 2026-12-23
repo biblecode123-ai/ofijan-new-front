@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - codex/p0-release-security
   push:
     branches:
       - main
