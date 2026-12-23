@@ -1958,9 +1958,12 @@ function normalizePlan(raw: any): StudyPlan | null {
     raw.department_name ??
     (typeof raw.department === "string" ? raw.department : raw.department?.name) ??
     "";
-  const selectedCourses = Array.isArray(raw.selected_courses)
+  const selectedCourses: string[] = Array.isArray(raw.selected_courses)
     ? raw.selected_courses.filter(
-        (name) => typeof name === "string" && name.trim() && name.trim() !== departmentName + " Core Curriculum",
+        (name: unknown): name is string =>
+          typeof name === "string" &&
+          name.trim().length > 0 &&
+          name.trim() !== departmentName + " Core Curriculum",
       )
     : [];
   return {
