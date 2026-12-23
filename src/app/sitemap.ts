@@ -36,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/guides/ethiopian-exit-exam-study-plan', priority: 0.75, changeFrequency: 'monthly' as const },
     { path: '/guides/how-to-use-exit-exam-blueprint', priority: 0.75, changeFrequency: 'monthly' as const },
     { path: '/guides/ngat-gat-verbal-quantitative-analytical-preparation', priority: 0.75, changeFrequency: 'monthly' as const },
+    { path: '/guides/how-to-practise-exit-exam-questions-with-answers', priority: 0.75, changeFrequency: 'monthly' as const },
     { path: '/blueprint', priority: 0.8, changeFrequency: 'weekly' as const },
     // University directory hub and useful public/private collection pages.
     { path: '/student/universities', priority: 0.8, changeFrequency: 'weekly' as const },
