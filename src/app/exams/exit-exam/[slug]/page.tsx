@@ -69,8 +69,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const years = groupExamsByExitYear(exams).map((g) => g.year);
   const range = yearRangeLabel(years);
   return buildPageMetadata({
-    // Keep the department name and core search intent; remove the redundant
-    // "Questions and Answers" phrase so most department titles fit SERP limits.
+    // Use the Ethiopia + department + Exit Exam questions intent where it
+    // fits; retain a shorter readable title for long department names.
     title: departmentSeoTitle(department.name),
     description:
       count > 0
