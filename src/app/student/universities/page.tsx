@@ -23,7 +23,7 @@ import { getUniversityDirectoryServer } from "@apps/universities/lib/universityS
 /** University records change rarely; refresh the rendered list hourly. */
 export const revalidate = 3600;
 
-const TITLE = "Universities in Ethiopia: Public & Private Directory";
+const TITLE = "Universities in Ethiopia: Public & Private";
 
 export async function generateMetadata(): Promise<Metadata> {
   const list = await getUniversityDirectoryServer();
