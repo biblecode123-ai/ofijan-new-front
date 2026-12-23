@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // With live counts the description says what is actually on the page.
   const description =
     departments.length > 0
-      ? `Prepare for Ethiopia's university Exit Exam with ${totalExams.toLocaleString("en-US")} past and model practice exams across ${departments.length} departments. Find questions, answers and explanations, then practise with timed tests.`
+      ? `Ethiopian university Exit Exam practice: ${totalExams.toLocaleString("en-US")} past and model exams across ${departments.length} departments, with answers, explanations and timed tests.`
       : seo.description;
   return buildPageMetadata({
     title: seo.title,
