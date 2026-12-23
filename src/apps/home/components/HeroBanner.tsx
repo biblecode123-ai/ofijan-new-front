@@ -65,9 +65,8 @@ export default function HeroBanner() {
             id="home-hero-title"
             className="max-w-[14ch] text-[2.65rem] font-extrabold leading-[1.06] tracking-[-0.055em] text-[#211c46] sm:text-5xl lg:text-[3.8rem] xl:text-[4.15rem]"
           >
-            Prepare with purpose.
-            <span className="mt-1 block text-[#594fb6]">Your Exit Exam and GAT,</span>
-            <span className="block">one step at a time.</span>
+            Prepare smarter for your
+            <span className="mt-1 block text-[#594fb6]">Exit Exam and GAT.</span>
           </h1>
 
           <p className="mt-6 max-w-xl text-base leading-8 text-[#625e78] sm:text-lg">
@@ -79,14 +78,14 @@ export default function HeroBanner() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/exams/exit-exam"
-              className="group inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#594fb6] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-12px_rgba(89,79,182,0.7)] transition-all hover:-translate-y-0.5 hover:bg-[#463c9b] hover:shadow-[0_16px_32px_-12px_rgba(89,79,182,0.65)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#594fb6]"
+              className="group inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl bg-[#594fb6] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_28px_-12px_rgba(89,79,182,0.7)] transition-all hover:-translate-y-0.5 hover:bg-[#463c9b] hover:shadow-[0_16px_32px_-12px_rgba(89,79,182,0.65)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#594fb6]"
             >
               Start Exit Exam practice
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
             <Link
               href="/exams/gat"
-              className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-[#dcd8ee] bg-white/90 px-6 py-3.5 text-sm font-bold text-[#39335f] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#aaa1df] hover:bg-[#f8f7ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#594fb6]"
+              className="inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl border border-[#dcd8ee] bg-white/90 px-6 py-3.5 text-sm font-bold text-[#39335f] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#aaa1df] hover:bg-[#f8f7ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#594fb6]"
             >
               Explore GAT
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
