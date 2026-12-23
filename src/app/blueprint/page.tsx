@@ -114,8 +114,12 @@ function BlueprintGuide() {
         </p>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
           Need help turning a blueprint into a revision routine?{" "}
+          <Link href="/guides/find-and-save-exit-exam-blueprint-pdf" className="font-semibold text-primary hover:underline">
+            Learn how to find and save a department blueprint as a PDF
+          </Link>
+          {" · "}
           <Link href="/guides/how-to-use-exit-exam-blueprint" className="font-semibold text-primary hover:underline">
-            Read our step-by-step blueprint study guide
+            Read the step-by-step blueprint study guide
           </Link>.
         </p>
 

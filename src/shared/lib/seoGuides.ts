@@ -298,6 +298,68 @@ export const SEO_GUIDES: SeoGuide[] = [
       { label: "Read the Exit Exam study plan", href: "/guides/ethiopian-exit-exam-study-plan", description: "Build a realistic weekly preparation routine." }
     ]
   }
+  {
+    slug: "find-and-save-exit-exam-blueprint-pdf",
+    title: "How to Find and Save an Ethiopian Exit Exam Blueprint as a PDF",
+    description: "Find your Ethiopian university Exit Exam department blueprint on Ofijan, check its academic year and source, and save the published blueprint as a PDF for revision.",
+    category: "Exit Exam",
+    readTime: "5 min read",
+    intro: "Students often search for an Exit Exam blueprint PDF because they need a clear view of the courses, topics and question distribution for their department. Ofijan provides a searchable directory of departments with published blueprints. This guide explains how to find the right record, review its details and save it for offline revision.",
+    sections: [
+      {
+        heading: "1. Open the blueprint directory",
+        paragraphs: [
+          "Start at Ofijan's Exit Exam blueprint directory. Use the department search field or browse the subject groups to find the programme that matches your degree. Open the department's own blueprint page rather than relying on a document for a similarly named programme.",
+          "The directory lists departments for which Ofijan currently has a published, non-empty blueprint. If your department is not listed, that does not mean the department has no official blueprint; it means Ofijan does not currently show a public blueprint record for it."
+        ]
+      },
+      {
+        heading: "2. Confirm the department and academic year",
+        paragraphs: [
+          "Before saving a copy, check the department name and the academic-year label shown on the page. Where the record includes them, also review the blueprint title, publication date and compiling institution or author. These details help you judge whether the document matches the version your department expects you to use.",
+          "Do not assume that the newest record displayed by a website is automatically the current official version for your examination. Confirm unclear or changed requirements with your department or university."
+        ],
+        bullets: [
+          "Match the department or programme name to your degree.",
+          "Check the academic year and any publication details shown.",
+          "Review the listed courses and topics before planning your revision.",
+          "Ask your department to confirm the applicable version if the source or date is unclear."
+        ]
+      },
+      {
+        heading: "3. Save the published blueprint as a PDF",
+        paragraphs: [
+          "On a published department blueprint page, use the Save as PDF button. The page prepares a printable version of the blueprint so you can keep a copy for study, print it or review it offline. The button is available only when a public blueprint is published for that department.",
+          "After saving, open the PDF and check that the department name, academic year, course outline and any tables are readable. If the layout is cut off, return to the page and use your browser's print settings to choose a suitable paper size or orientation."
+        ]
+      },
+      {
+        heading: "4. Understand what the blueprint actually contains",
+        paragraphs: [
+          "Blueprint formats differ. Depending on the published record, you may see themes, courses, chapters, topics, learning outcomes, course weights or planned question counts. Ofijan displays these details when they are present in the underlying record; it does not fill in missing weights or question numbers.",
+          "A course weight describes its share of the assessment where the blueprint states one. A planned item count indicates the number of questions assigned to that course where the record provides it. If a value is absent, do not estimate it from another department's blueprint."
+        ]
+      },
+      {
+        heading: "5. Turn the PDF into a practical revision checklist",
+        paragraphs: [
+          "Use the blueprint to organise your study rather than trying to predict the exact questions. Make a checklist of the courses and topics shown, mark your confidence in each area, and schedule revision and practice sessions. Give extra attention to topics you find difficult while still reviewing the rest of the listed coverage.",
+          "After revising a topic, practise relevant questions for your department. Review explanations, record mistakes and return to the blueprint to choose the next area to study."
+        ]
+      },
+      {
+        heading: "6. Remember the difference between practice resources and official documents",
+        paragraphs: [
+          "Ofijan is an exam-preparation platform, not the Ministry of Education or your university. A blueprint displayed on Ofijan is a published study resource with the source information shown on its page when that information is available. For current examination rules, official requirements and confirmation that a version applies to your cohort, follow announcements from your university and the responsible public authority."
+        ]
+      }
+    ],
+    relatedLinks: [
+      { label: "Find your department blueprint", href: "/blueprint", description: "Search the directory and open a published department blueprint." },
+      { label: "Learn how to use a blueprint", href: "/guides/how-to-use-exit-exam-blueprint", description: "Turn course and topic information into a focused revision plan." },
+      { label: "Practise Exit Exam questions", href: "/exams/exit-exam", description: "Find available past and model practice exams by department." }
+    ]
+  },
 ];
 
 export function getSeoGuide(slug: string): SeoGuide | undefined {
