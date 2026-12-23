@@ -15,8 +15,9 @@ export const metadata: Metadata = buildPageMetadata({
   description: seo.description,
   path: categoryPath(seo),
   keywords: [
-    "Ethiopian GAT exam preparation",
-    "NGAT practice questions Ethiopia",
+    "Ethiopian NGAT exam preparation",
+    "NGAT exam questions and answers Ethiopia",
+    "NGAT practice test Ethiopia",
     "GAT practice questions and answers",
     "GAT verbal reasoning questions",
     "GAT quantitative reasoning questions",
@@ -38,7 +39,7 @@ export default async function ExamsGatPage() {
           <CategoryExamsPage
             slug="gat"
             title="NGAT practice questions and answers"
-            intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
+            intro="Prepare for Ethiopia's National Graduate Admission Test (NGAT/GAT) with verbal, quantitative and analytical reasoning practice questions. Work through questions in study mode, review answers and explanations, then use timed practice to build exam pace."
             initialExams={initial.exams}
             initialTotal={initial.total}
             initialLastPage={initial.lastPage}

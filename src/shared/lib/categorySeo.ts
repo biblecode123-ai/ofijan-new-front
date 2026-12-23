@@ -242,13 +242,13 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   gat: {
     slug: "gat",
     name: "NGAT",
-    title: "Ethiopia NGAT (GAT) Practice Questions",
+    title: "NGAT Exam Questions and Practice Tests in Ethiopia",
     description:
-      "Prepare for Ethiopia's NGAT (GAT) with verbal, quantitative and analytical reasoning questions, answers and timed mock tests.",
+      "Prepare for Ethiopia's National Graduate Admission Test (NGAT/GAT) with verbal, quantitative and analytical reasoning questions, answers, explanations and timed practice tests.",
     categoryIds: [7],
     intro: [
-      "The National Graduate Admission Test (NGAT, also called GAT) is the Ministry of Education's entrance test for master's and PhD programmes at Ethiopian public universities. It tests general reasoning rather than one subject, so practising its question types and timing makes a real difference.",
-      "Ofijan's NGAT practice covers verbal reasoning, quantitative reasoning and analytical thinking, with the correct answer for every question. Registration and results are handled on the Ministry's official NGAT portal.",
+      "The National Graduate Admission Test (NGAT) is used in Ethiopia as part of postgraduate admission. NGAT preparation focuses on general aptitude and reasoning rather than the content of one undergraduate degree programme. Candidates should check the current Ministry of Education guidance for the exact requirements of their examination session.",
+      "Use this page to explore Ofijan's NGAT/GAT practice questions and review three broad preparation areas: verbal reasoning, quantitative reasoning and analytical reasoning. Build accuracy through topic practice, review the reasoning behind answers, and use timed practice to develop a steady pace. Registration and official announcements are handled through the Ministry of Education's NGAT portal.",
       HOW_OFIJAN_WORKS,
     ],
     faqs: NGAT_FAQS,

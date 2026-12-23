@@ -286,13 +286,50 @@ export default async function CategorySeoSection({
                     {area.topics.map((topic) => <li key={topic}>{topic}</li>)}
                   </ul>
                   <Link
-                    href="/exams/gat"
+                    href="/exams/gat#gat-practice-exams"
                     className="mt-4 inline-flex text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark"
                   >
                     Browse NGAT / GAT practice exams
                   </Link>
                 </article>
               ))}
+            </div>
+            <div className="mt-8">
+              <h3 className="font-display text-xl font-bold text-ink">
+                A practical way to prepare for the NGAT
+              </h3>
+              <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <li className="rounded-xl border border-line bg-white p-4">
+                  <span className="text-xs font-bold uppercase tracking-wide text-primary">1 · Diagnose</span>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    Try a short set from each reasoning area and note where you lose accuracy or take too long.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-line bg-white p-4">
+                  <span className="text-xs font-bold uppercase tracking-wide text-primary">2 · Strengthen</span>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    Practise one topic at a time. Review the concept or reasoning method behind each missed question.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-line bg-white p-4">
+                  <span className="text-xs font-bold uppercase tracking-wide text-primary">3 · Mix</span>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    Combine verbal, quantitative and analytical questions so you learn to switch between different tasks.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-line bg-white p-4">
+                  <span className="text-xs font-bold uppercase tracking-wide text-primary">4 · Time</span>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                    Take timed practice exams, then review both incorrect answers and questions that took too long.
+                  </p>
+                </li>
+              </ol>
+              <Link
+                href="/exams/gat#gat-practice-exams"
+                className="mt-5 inline-flex items-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              >
+                Start NGAT / GAT practice
+              </Link>
             </div>
           </div>
         )}
