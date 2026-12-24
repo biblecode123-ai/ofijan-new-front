@@ -2,9 +2,11 @@ import "server-only";
 
 import { cache } from "react";
 import { API_BASE_URL } from "@shared/lib/config";
-import { buildDirectory, toDirectoryUniversity, type DirectoryUniversity } from "./universityDirectory";
+import { buildDirectory, extractUniversityRecords, toDirectoryUniversity, type DirectoryUniversity } from "./universityDirectory";
 
 const FETCH_TIMEOUT_MS = 10_000;
+const UNIVERSITY_DIRECTORY_PAGE_SIZE = 200;
+const MAX_UNIVERSITY_DIRECTORY_PAGES = 50;
 /** University profiles change rarely; an hour is fresh enough for crawlers. */
 export const UNIVERSITY_REVALIDATE_SECONDS = 3600;
 
@@ -26,14 +28,35 @@ async function fetchJson(path: string): Promise<{ status: number; json: unknown 
   }
 }
 
+function lastPageOf(json: unknown): number {
+  if (!json || typeof json !== "object") return 1;
+  const root = json as Record<string, unknown>;
+  const data = root.data && typeof root.data === "object" && !Array.isArray(root.data)
+    ? root.data as Record<string, unknown>
+    : null;
+  const meta = (root.meta && typeof root.meta === "object" ? root.meta : data?.meta) as Record<string, unknown> | undefined;
+  const page = Number(meta?.last_page ?? root.last_page ?? data?.last_page ?? 1);
+  return Number.isFinite(page) && page > 0 ? Math.min(Math.floor(page), MAX_UNIVERSITY_DIRECTORY_PAGES) : 1;
+}
+
 /**
- * Every published university, fetched on the server so the directory is in
- * the first HTML. Same public endpoint the browser already uses through
- * /api/universities; no new backend API. Empty when the backend is down.
+ * Fetch every page of the public directory. The old single-page request could
+ * silently omit institutions after the first 200, leaving their profiles out
+ * of the server-rendered directory, related links and sitemap.
  */
 export const getUniversityDirectoryServer = cache(async (): Promise<DirectoryUniversity[]> => {
-  const result = await fetchJson("/v1/universities?per_page=200");
-  return result?.json ? buildDirectory(result.json) : [];
+  const first = await fetchJson(`/v1/universities?per_page=${UNIVERSITY_DIRECTORY_PAGE_SIZE}&page=1`);
+  if (!first?.json) return [];
+
+  const records = [...extractUniversityRecords(first.json)];
+  const lastPage = lastPageOf(first.json);
+  for (let page = 2; page <= lastPage; page += 1) {
+    const result = await fetchJson(`/v1/universities?per_page=${UNIVERSITY_DIRECTORY_PAGE_SIZE}&page=${page}`);
+    if (!result?.json) break;
+    records.push(...extractUniversityRecords(result.json));
+  }
+
+  return buildDirectory(records);
 });
 
 export type UniversityLookup =
