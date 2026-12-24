@@ -73,7 +73,9 @@ export const SEO_GUIDES: SeoGuide[] = [
     relatedLinks: [
       { label: "Exit Exam practice by department", href: "/exams/exit-exam", description: "Find available past and model practice exams for your department." },
       { label: "Department blueprints", href: "/blueprint", description: "Review published department blueprint information where available." },
-      { label: "Exit Exam course performance insights", href: "/insights/exit-exam", description: "Explore aggregate Ofijan practice trends when enough data is available." }
+      { label: "Exit Exam course performance insights", href: "/insights/exit-exam", description: "Explore aggregate Ofijan practice trends when enough data is available." },
+      { label: "Browse Exit Exam short notes by course", href: "/short-notes", description: "Find revision material organised by department, course, chapter and topic." },
+      { label: "Practise Exit Exam questions", href: "/exams/exit-exam", description: "Apply what you revise with department-specific past and model exams." }
     ]
   },
   {
@@ -122,7 +124,9 @@ export const SEO_GUIDES: SeoGuide[] = [
     ],
     relatedLinks: [
       { label: "Browse Ofijan blueprints", href: "/blueprint", description: "Open the available department blueprint directory." },
-      { label: "Exit Exam questions by department", href: "/exams/exit-exam", description: "Choose your department and practise available questions." }
+      { label: "Exit Exam questions by department", href: "/exams/exit-exam", description: "Choose your department and practise available questions." },
+      { label: "Browse course short notes", href: "/short-notes", description: "Move from blueprint courses and topics to available revision materials." },
+      { label: "Practise questions with answers", href: "/guides/ethiopian-exit-exam-questions-and-answers-practice", description: "Use active question practice to check your understanding." }
     ]
   },
   {
@@ -187,7 +191,8 @@ export const SEO_GUIDES: SeoGuide[] = [
     relatedLinks: [
       { label: "Find Exit Exam questions by department", href: "/exams/exit-exam", description: "Browse available past and model practice exams by department." },
       { label: "Read the Exit Exam study plan", href: "/guides/ethiopian-exit-exam-study-plan", description: "Turn question practice into a balanced weekly revision routine." },
-      { label: "Use department blueprints", href: "/blueprint", description: "Organise revision with available department blueprint information." }
+      { label: "Use department blueprints", href: "/blueprint", description: "Organise revision with available department blueprint information." },
+      { label: "Revise with course short notes", href: "/short-notes", description: "Find notes organised by department, course, chapter and topic." }
     ]
   },
   {
