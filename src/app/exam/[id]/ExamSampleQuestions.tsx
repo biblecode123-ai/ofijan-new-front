@@ -1,5 +1,8 @@
 import JsonLd from "@/components/SEO/JsonLd";
 import RichMathContent from "@shared/components/RichMathContent";
+import { QuizChart } from "@shared/components/quiz/QuizChart";
+import QuizTable from "@shared/components/quiz/QuizTable";
+import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
 import { absoluteUrl } from "@shared/lib/seo";
 import type { ExamSample, PublicExamSummary } from "@shared/lib/exitExamServer";
 
@@ -71,11 +74,28 @@ export default function ExamSampleQuestions({
                   <span className="mr-2 text-primary">{q.number}.</span>
                   <RichMathContent>{q.question}</RichMathContent>
                 </div>
+                {q.instructions?.map((instruction, index) => <div key={index} className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><RichMathContent>{instruction}</RichMathContent></div>)}
+                {q.passage?.content && (
+                  <section className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                    {q.passage.title && <h4 className="mb-2 font-semibold text-amber-900">{q.passage.title}</h4>}
+                    {q.passage.instructions?.map((instruction, index) => <div key={index} className="mb-2 text-sm text-amber-900"><RichMathContent>{instruction}</RichMathContent></div>)}
+                    <RichMathContent className="text-sm text-slate-800">{q.passage.content}</RichMathContent>
+                  </section>
+                )}
+                {q.questionImage && resolveQuestionMediaUrl(q.questionImage) && <img src={resolveQuestionMediaUrl(q.questionImage)!} alt="Question illustration" loading="lazy" className="mt-4 max-h-80 max-w-full rounded-lg object-contain" />}
+                {q.images?.map((image, index) => {
+                  const url = resolveQuestionMediaUrl(image.url || image.image_url);
+                  if (!url || url === resolveQuestionMediaUrl(q.questionImage)) return null;
+                  return <img key={image.id || index} src={url} alt={image.alt_text || `Question illustration ${index + 1}`} loading="lazy" className="mt-4 max-h-80 max-w-full rounded-lg object-contain" />;
+                })}
+                <QuizChart chart={q.visualizationData?.chart} className="mt-4 rounded-lg border border-slate-200 p-3" />
+                <QuizTable table={q.visualizationData?.table} className="mt-4 rounded-lg border border-slate-200 p-3" />
                 <ul className="mt-4 space-y-2">
                   {q.options.map((o) => (
                     <li key={o.label + o.text} className="flex gap-3 rounded-lg bg-mist px-3.5 py-2.5 text-[0.95rem] text-ink">
                       <span className="w-5 shrink-0 font-semibold text-ink-soft">{o.label}.</span>
-                      <div className="min-w-0 flex-1"><RichMathContent>{o.text}</RichMathContent></div>
+                      {o.imageUrl && <img src={resolveQuestionMediaUrl(o.imageUrl) || undefined} alt="" className="max-h-20 max-w-24 rounded object-contain" />}
+                  <div className="min-w-0 flex-1"><RichMathContent>{o.text}</RichMathContent></div>
                     </li>
                   ))}
                 </ul>
