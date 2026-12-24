@@ -64,6 +64,7 @@ export default function ExamSampleQuestions({
           The first {sample.questions.length} of {sample.totalQuestions.toLocaleString("en-US")} questions in{" "}
           {exam.title.replace(/\.+$/, "")}. Try each one, then open the answer and explanation.
         </p>
+        {sample.generalInstructions && <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900"><RichMathContent>{sample.generalInstructions}</RichMathContent></div>}
 
         <ol className="mt-8 space-y-6">
           {sample.questions.map((q) => {
@@ -74,6 +75,14 @@ export default function ExamSampleQuestions({
                   <span className="mr-2 text-primary">{q.number}.</span>
                   <RichMathContent>{q.question}</RichMathContent>
                 </div>
+                {q.group && (q.group.title || q.group.description || q.group.passage_content) && (
+                  <section className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    {q.group.title && <h4 className="mb-2 font-semibold text-slate-900">{q.group.title}</h4>}
+                    {q.group.instructions?.map((instruction, index) => <div key={index} className="mb-2 text-sm text-slate-800"><RichMathContent>{instruction}</RichMathContent></div>)}
+                    {q.group.description && <RichMathContent>{q.group.description}</RichMathContent>}
+                    {q.group.passage_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3">{q.group.passage_content}</RichMathContent>}
+                  </section>
+                )}
                 {q.instructions?.map((instruction, index) => <div key={index} className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><RichMathContent>{instruction}</RichMathContent></div>)}
                 {q.passage?.content && (
                   <section className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
