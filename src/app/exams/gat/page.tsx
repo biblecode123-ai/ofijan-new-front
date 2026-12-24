@@ -3,11 +3,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
+import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestions";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
 import { buildPageMetadata } from "@shared/lib/seo";
-import { getPublicCategoryExamsServer } from "@shared/lib/exitExamServer";
+import { getDepartmentSamplesServer, getPublicCategoryExamsServer, type ServerExam } from "@shared/lib/exitExamServer";
 
 const seo = getCategorySeo("gat");
 
@@ -30,6 +31,30 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default async function ExamsGatPage() {
   const initial = await getPublicCategoryExamsServer(7);
+  const sampleExams: ServerExam[] = initial.exams
+    .filter((exam) => exam.id != null)
+    .map((exam) => {
+      const rawCount = Number(
+        exam.questions_count ?? exam.question_count ?? exam.total_questions ?? exam.questions ?? 0,
+      );
+      const premiumValue = exam.is_premium ?? exam.isPremium;
+      return {
+        id: String(exam.id),
+        title: String(exam.exam_title ?? exam.name ?? exam.title ?? "NGAT / GAT practice exam"),
+        year:
+          exam.academic_year == null || exam.academic_year === ""
+            ? null
+            : String(exam.academic_year),
+        questions: Number.isFinite(rawCount) && rawCount > 0 ? rawCount : null,
+        isPremium: premiumValue === true || premiumValue === 1 || premiumValue === "1",
+        audience: String(exam.audience ?? "public").trim().toLowerCase(),
+        updatedAt: typeof exam.updated_at === "string" ? exam.updated_at : null,
+      };
+    });
+  const sampleGroups = await getDepartmentSamplesServer(sampleExams, {
+    maxQuestions: 10,
+    maxExams: 4,
+  });
   return (
     <>
       {/* No spinner fallback: the page renders its heading and intro on the
@@ -47,6 +72,14 @@ export default async function ExamsGatPage() {
           />
         </Suspense>
       </div>
+      <DepartmentSampleQuestions
+        departmentName="NGAT / GAT"
+        departmentPath="/exams/gat"
+        groups={sampleGroups}
+        heading="NGAT / GAT sample questions and answers"
+        assessmentLabel="practice"
+        educationalLevel="Graduate"
+      />
       <SponsorSlot placement="gat_banner" category="gat" className="py-6" />
       <section className="border-t border-line bg-mist">
         <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">

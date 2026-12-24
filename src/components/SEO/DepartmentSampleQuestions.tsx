@@ -4,24 +4,29 @@ import { absoluteUrl } from "@shared/lib/seo";
 import type { DepartmentSampleGroup } from "@shared/lib/exitExamServer";
 
 /**
- * Free answered questions on a department page, rendered on the server so
- * searchers and AI crawlers see real questions for "[department] exit exam
- * questions and answers". The questions come from exams that are already
- * free (the same sample each exam's own page shows) or, for a department
- * with no free sample, from one premium exam, grouped by exam with a link to
- * the rest. Answers sit in a closed "Show answer", as on the exam pages.
+ * Public answered sample questions, rendered on the server so students and
+ * search crawlers can see real practice content. The assessment label and
+ * educational level are configurable so this shared section can serve both
+ * department Exit Exam pages and category pages such as NGAT/GAT. Answers
+ * sit in a closed "Show answer" disclosure.
  */
 export default function DepartmentSampleQuestions({
   departmentName,
   departmentPath,
   groups,
   heading,
+  assessmentLabel = "exit exam",
+  educationalLevel = "Undergraduate",
 }: {
   departmentName: string;
   departmentPath: string;
   groups: DepartmentSampleGroup[];
-  /** Section heading; the department page's default when not given. */
+  /** Section heading; defaults to the department's assessment questions. */
   heading?: string;
+  /** Assessment type shown in visible copy and structured data. */
+  assessmentLabel?: string;
+  /** Schema.org educational level appropriate to the assessment audience. */
+  educationalLevel?: string;
 }) {
   if (groups.length === 0) return null;
   const total = groups.reduce((n, g) => n + g.sample.questions.length, 0);
@@ -30,11 +35,11 @@ export default function DepartmentSampleQuestions({
     "@context": "https://schema.org",
     "@type": "Quiz",
     "@id": `${absoluteUrl(departmentPath)}#sample-questions`,
-    name: heading ? `${heading}: free sample questions` : `${departmentName} exit exam: free sample questions with answers`,
+    name: heading ? `${heading}: free sample questions` : `${departmentName} ${assessmentLabel}: free sample questions with answers`,
     url: absoluteUrl(departmentPath),
     inLanguage: "en",
-    educationalLevel: "Undergraduate",
-    about: { "@type": "Thing", name: `${departmentName} exit exam` },
+    educationalLevel,
+    about: { "@type": "Thing", name: `${departmentName} ${assessmentLabel}` },
     hasPart: groups.flatMap(({ sample }) =>
       sample.questions.map((q) => {
         const correct = q.options.find((o) => o.isCorrect)!;
@@ -62,11 +67,10 @@ export default function DepartmentSampleQuestions({
       <JsonLd data={structuredData} />
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <h2 id="department-sample-questions" className="text-2xl font-bold text-gray-900 sm:text-3xl">
-          {heading ?? `${departmentName} exit exam questions and answers`}
+          {heading ?? `${departmentName} ${assessmentLabel} questions and answers`}
         </h2>
         <p className="mt-2 text-gray-600">
-          {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} practice
-          exams. Try each one, then open the answer and explanation.
+          {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} practice exams. Try each one, then open the answer and explanation.
         </p>
 
         {groups.map(({ exam, sample, premium }, groupIndex) => (
