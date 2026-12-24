@@ -841,7 +841,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                   return (
                     <label key={option.id} className={`flex items-center gap-3 rounded-xl border-2 p-4 transition-all ${checked ? "border-primary bg-primary/5" : "border-line hover:border-primary/30"}`}>
                       <input type="checkbox" checked={checked} onChange={(event) => handleMultipleAnswer(currentQuestion.id, option.id, event.target.checked)} />
-                      <span className="text-sm text-ink"><RichMathContent>{option.option_text}</RichMathContent></span>
+                      <div className="text-sm text-ink"><RichMathContent>{option.option_text}</RichMathContent></div>
                     </label>
                   );
                 })
