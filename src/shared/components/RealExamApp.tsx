@@ -15,7 +15,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { realExamApi } from "@shared/lib/apiClient";
+import MathText from "@shared/components/MathText";
 import RichMathContent from "@shared/components/RichMathContent";
+import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
 import { QuizChart } from "@shared/components/quiz/QuizChart";
 import { QuizTable } from "@shared/components/quiz/QuizTable";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
@@ -26,15 +28,17 @@ interface ExamQuestion {
   order_number: number;
   question_text: string;
   question_type: string;
+  multiple_correct?: boolean;
   points: number;
   question_image?: string | null;
-  question_image_url?: string | null;
-  images?: { id?: number; url?: string; image_url?: string; alt?: string }[];
-  visualization_type?: string | null;
-  visualization_data?: unknown;
+  images?: { id: number; url?: string; image_url?: string; alt?: string | null; sort_order?: number }[];
   instructions?: string | null;
-  passage?: { id?: number; title?: string | null; content?: string | null; instructions?: string[] } | null;
-  options: { id: number; option_text: string }[];
+  passage?: { id: number; title?: string | null; content?: string | null; instructions?: string[] } | null;
+  visualization_type?: string | null;
+  visualization_data?: Record<string, any> | null;
+  matching_data?: { left_items: { id: number; text: string }[]; right_options: { id: number; text: string }[] } | null;
+  group?: { id: number; title?: string | null; description?: string | null } | null;
+  options: { id: number; option_text: string; image_url?: string | null }[];
 }
 
 interface AttemptState {
@@ -97,9 +101,11 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   // Attempt state (server-authoritative)
   const [attempt, setAttempt] = useState<AttemptState | null>(null);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
-  const [examContent, setExamContent] = useState<{ generalInstructions: string; sections: any[] }>({ generalInstructions: "", sections: [] });
+  const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
+  const [sections, setSections] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number | null>>({});
+  const [answers, setAnswers] = useState<Record<number, number | null | string>>({});
+  const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
 
   // Timer
   const [remainingSeconds, setRemainingSeconds] = useState(0);
@@ -182,10 +188,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       // Fetch questions
       const qRes = await realExamApi.getQuestions(data.attempt_id);
       setQuestions(qRes?.data?.questions ?? []);
-      setExamContent({
-        generalInstructions: qRes?.data?.general_instructions || "",
-        sections: Array.isArray(qRes?.data?.sections) ? qRes.data.sections : [],
-      });
+      setGeneralInstructions(qRes?.data?.general_instructions ?? null);
+      setSections(qRes?.data?.sections ?? []);
 
       setPhase("exam");
 
@@ -204,10 +208,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
             setRemainingSeconds(snap.data.remaining_seconds ?? 0);
             const qRes = await realExamApi.getQuestions(snap.data.attempt_id);
             setQuestions(qRes?.data?.questions ?? []);
-            setExamContent({
-              generalInstructions: qRes?.data?.general_instructions || "",
-              sections: Array.isArray(qRes?.data?.sections) ? qRes.data.sections : [],
-            });
+            setGeneralInstructions(qRes?.data?.general_instructions ?? null);
+            setSections(qRes?.data?.sections ?? []);
             setPhase(snap.data.status === "locked" ? "locked" : "exam");
             return;
           }
@@ -268,7 +270,6 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     async (questionId: number, optionId: number | null) => {
       setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
       if (!attempt) return;
-
       try {
         await realExamApi.saveAnswer(attempt.attempt_id, questionId, optionId);
       } catch {
@@ -277,6 +278,54 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     },
     [attempt]
   );
+
+  const handleTextAnswer = useCallback(async (questionId: number, answerText: string) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: answerText }));
+    if (!attempt) return;
+    try {
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, answerText);
+    } catch {
+      // The next edit retries the progressive save.
+    }
+  }, [attempt]);
+
+  const handleMultipleAnswer = useCallback(async (questionId: number, optionId: number, checked: boolean) => {
+    const current = answers[questionId];
+    let selected: number[] = [];
+    if (typeof current === "string") {
+      try { const parsed = JSON.parse(current); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* empty selection */ }
+    } else if (typeof current === "number") {
+      selected = [current];
+    }
+    const next = checked ? [...new Set([...selected, optionId])] : selected.filter((id) => id !== optionId);
+    const serialized = JSON.stringify(next);
+    setAnswers((prev) => ({ ...prev, [questionId]: serialized }));
+    if (!attempt) return;
+    try {
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized);
+    } catch {
+      // The next change retries the progressive save.
+    }
+  }, [answers, attempt]);
+
+  const handleMatchingAnswer = useCallback(async (questionId: number, leftId: number, rightText: string) => {
+    const next = { ...(matchingAnswers[questionId] || {}), [leftId]: rightText };
+    setMatchingAnswers((prev) => ({ ...prev, [questionId]: next }));
+    const question = questions.find((item) => item.id === questionId);
+    const answerMap: Record<string, string> = {};
+    (question?.matching_data?.left_items || []).forEach((item) => {
+      const value = next[item.id];
+      if (value) answerMap[item.text] = value;
+    });
+    const serialized = JSON.stringify(answerMap);
+    setAnswers((prev) => ({ ...prev, [questionId]: serialized }));
+    if (!attempt) return;
+    try {
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized);
+    } catch {
+      // The next selection retries the progressive save.
+    }
+  }, [attempt, matchingAnswers, questions]);
 
   // ── Submission ───────────────────────────────────────────────────────
   const handleSubmit = useCallback(
@@ -329,9 +378,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   };
 
   const currentQuestion = questions[currentIndex];
-  const currentSection = currentQuestion
-    ? examContent.sections.find((section) => Array.isArray(section.question_ids) && section.question_ids.includes(currentQuestion.id))
-    : null;
+  const activeSection = currentQuestion ? sections.find((section) => Array.isArray(section.question_ids) && section.question_ids.includes(currentQuestion.id)) : null;
   const totalAnswered = Object.values(answers).filter((v) => v !== null && v !== undefined).length;
   const progress = questions.length > 0 ? ((currentIndex + 1) / questions.length) * 100 : 0;
   const isTimeLow = remainingSeconds < 300 && remainingSeconds > 0;
@@ -666,41 +713,55 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
 
       {/* Main content */}
       <div className="max-w-5xl mx-auto px-4 py-6">
-        {examContent.generalInstructions && (
-          <section className="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4" aria-label="Exam instructions">
-            <h2 className="mb-2 text-sm font-semibold text-blue-950">General exam instructions</h2>
-            <RichMathContent className="prose prose-sm max-w-none text-blue-950">{examContent.generalInstructions}</RichMathContent>
+        {generalInstructions && (
+          <section className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-5" aria-label="Exam instructions">
+            <h2 className="font-semibold text-blue-950 mb-2">Exam Instructions</h2>
+            <RichMathContent className="text-sm text-blue-900">{generalInstructions}</RichMathContent>
           </section>
         )}
         {currentQuestion && (
           <div className="bg-white rounded-2xl border border-line shadow-sm p-6">
-            {currentSection && (
-              <section className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4" aria-label="Section material">
-                {currentSection.formatted_heading || currentSection.title ? (
-                  <h2 className="mb-2 font-semibold text-indigo-950">{currentSection.formatted_heading || currentSection.title}</h2>
-                ) : null}
-                {currentSection.instructions && <RichMathContent className="mb-3 text-sm text-indigo-950">{String(currentSection.instructions)}</RichMathContent>}
-                {currentSection.shared_material_content && (
-                  <RichMathContent className="prose prose-sm max-w-none text-indigo-950">{String(currentSection.shared_material_content)}</RichMathContent>
+            {activeSection && (
+              <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                {activeSection.formatted_heading && <div className="font-semibold text-slate-900 mb-1">{activeSection.formatted_heading}</div>}
+                {activeSection.title && <div className="font-semibold text-slate-900 mb-1">{activeSection.title}</div>}
+                {activeSection.instructions && <RichMathContent className="text-sm text-slate-700">{String(activeSection.instructions)}</RichMathContent>}
+                {activeSection.shared_material_content && (
+                  <RichMathContent className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>
                 )}
+                {activeSection.media_references?.map((media: any, mediaIndex: number) => {
+                  const mediaUrl = resolveQuestionMediaUrl(media.url || media.path);
+                  if (!mediaUrl) return null;
+                  const isPdf = media.mime === "application/pdf" || /\.pdf(?:$|\?)/i.test(mediaUrl);
+                  return isPdf ? (
+                    <a key={media.url || mediaIndex} href={mediaUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium text-primary underline">
+                      Open shared document: {media.name || "PDF"}
+                    </a>
+                  ) : (
+                    <img key={media.url || mediaIndex} src={mediaUrl} alt={media.name || "Shared exam illustration"} loading="lazy" className="mt-3 max-h-80 max-w-full rounded-lg border border-slate-200 object-contain" />
+                  );
+                })}
               </section>
             )}
             {currentQuestion.passage && (
-              <section className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Reading passage">
-                {currentQuestion.passage.title && <h3 className="mb-2 font-semibold text-ink">{currentQuestion.passage.title}</h3>}
-                <RichMathContent className="prose prose-sm max-w-none text-ink">{currentQuestion.passage.content || ""}</RichMathContent>
-                {Array.isArray(currentQuestion.passage.instructions) && currentQuestion.passage.instructions.length > 0 && (
-                  <div className="mt-3 border-t border-indigo-100 pt-3 space-y-2">
-                    {currentQuestion.passage.instructions.map((instruction, index) => (
-                      <RichMathContent key={index} className="text-sm text-indigo-950">{instruction}</RichMathContent>
-                    ))}
-                  </div>
-                )}
+              <section className="mb-5 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
+                {currentQuestion.passage.title && <h3 className="font-semibold text-gray-900 mb-2">{currentQuestion.passage.title}</h3>}
+                <RichMathContent className="text-gray-800 leading-relaxed">{String(currentQuestion.passage.content ?? "")}</RichMathContent>
+                {currentQuestion.passage.instructions?.map((instruction, index) => (
+                  <RichMathContent key={index} className="mt-2 text-sm text-blue-900">{instruction}</RichMathContent>
+                ))}
               </section>
             )}
             {currentQuestion.instructions && (
-              <section className="mb-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950" aria-label="Question instructions">
+              <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
                 <RichMathContent>{currentQuestion.instructions}</RichMathContent>
+              </section>
+            )}
+            {(currentQuestion.group?.title || currentQuestion.group?.description) && (
+              <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+                {currentQuestion.group.title && <h3 className="mb-2 font-semibold text-slate-900">{currentQuestion.group.title}</h3>}
+                {currentQuestion.group.description && <RichMathContent>{currentQuestion.group.description}</RichMathContent>}
+                {currentQuestion.group.passage_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3">{currentQuestion.group.passage_content}</RichMathContent>}
               </section>
             )}
             {/* Question header */}
@@ -709,55 +770,105 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                 {currentQuestion.order_number}
               </div>
               <div className="flex-1">
-                <div className="text-lg font-semibold text-ink leading-relaxed">
+                <h2 className="text-lg font-semibold text-ink leading-relaxed">
                   <RichMathContent>{currentQuestion.question_text}</RichMathContent>
-                </div>
-                {(currentQuestion.question_image_url || currentQuestion.question_image) && (
-                  <img src={currentQuestion.question_image_url || currentQuestion.question_image || ""} alt="Question illustration" loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
+                </h2>
+                {currentQuestion.question_image && (
+                  <img
+                    src={resolveQuestionMediaUrl(currentQuestion.question_image) || undefined}
+                    alt="Question illustration"
+                    loading="lazy"
+                    className="mt-4 max-w-full h-auto rounded-lg"
+                  />
                 )}
-                {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image, index) => (
-                  <img key={image.id || index} src={image.url || image.image_url || ""} alt={image.alt || `Question image ${index + 1}`} loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
-                ))}
-                {currentQuestion.visualization_data?.chart && <QuizChart chart={currentQuestion.visualization_data.chart} className="my-6" />}
-                {currentQuestion.visualization_data?.table && <QuizTable table={currentQuestion.visualization_data.table} className="my-6" />}
+                {currentQuestion.images?.map((media, index) => {
+                  const imageUrl = resolveQuestionMediaUrl(media.url || media.image_url);
+                  if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
+                  return <img key={media.id || index} src={imageUrl} alt={media.alt || `Question illustration ${index + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
+                })}
+                <QuizChart chart={currentQuestion.visualization_data?.chart} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
+                <QuizTable table={currentQuestion.visualization_data?.table} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
                 <p className="text-xs text-ink-soft mt-1">
                   {currentQuestion.points} point{currentQuestion.points !== 1 ? "s" : ""}
                 </p>
               </div>
             </div>
 
-            {/* Options */}
+            {/* Answer input is selected by the stored question type. */}
             <div className="space-y-3 ml-14">
-              {currentQuestion.options.map((option) => (
-                <label
-                  key={option.id}
-                  className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                    answers[currentQuestion.id] === option.id
-                      ? "border-primary bg-primary/5"
-                      : "border-line hover:border-primary/30"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`q-${currentQuestion.id}`}
-                    checked={answers[currentQuestion.id] === option.id}
-                    onChange={() => handleAnswerSelect(currentQuestion.id, option.id)}
-                    className="sr-only"
-                  />
-                  <div
-                    className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${
+              {currentQuestion.question_type === "matching" && currentQuestion.matching_data ? (
+                <div className="space-y-3">
+                  {currentQuestion.matching_data.left_items.map((item) => (
+                    <label key={item.id} className="grid gap-2 rounded-xl border border-line p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.8fr)] sm:items-center">
+                      <span className="text-sm font-medium text-ink"><MathText>{item.text}</MathText></span>
+                      <select
+                        value={matchingAnswers[currentQuestion.id]?.[item.id] || ""}
+                        onChange={(event) => handleMatchingAnswer(currentQuestion.id, item.id, event.target.value)}
+                        className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
+                        aria-label={`Match for ${item.text}`}
+                      >
+                        <option value="">Choose a match…</option>
+                        {currentQuestion.matching_data!.right_options.map((option) => (
+                          <option key={option.id} value={option.text}>{option.text}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              ) : currentQuestion.question_type === "blank" ? (
+                <input
+                  type="text"
+                  value={typeof answers[currentQuestion.id] === "string" ? answers[currentQuestion.id] as string : ""}
+                  onChange={(event) => handleTextAnswer(currentQuestion.id, event.target.value)}
+                  className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink"
+                  placeholder="Type your answer"
+                />
+              ) : currentQuestion.question_type === "essay" ? (
+                <textarea
+                  value={typeof answers[currentQuestion.id] === "string" ? answers[currentQuestion.id] as string : ""}
+                  onChange={(event) => handleTextAnswer(currentQuestion.id, event.target.value)}
+                  rows={7}
+                  className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink"
+                  placeholder="Write your answer…"
+                />
+              ) : currentQuestion.multiple_correct ? (
+                currentQuestion.options.map((option) => {
+                  let selected: number[] = [];
+                  const raw = answers[currentQuestion.id];
+                  if (typeof raw === "string") { try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* empty */ } }
+                  else if (typeof raw === "number") selected = [raw];
+                  const checked = selected.includes(option.id);
+                  return (
+                    <label key={option.id} className={`flex items-center gap-3 rounded-xl border-2 p-4 transition-all ${checked ? "border-primary bg-primary/5" : "border-line hover:border-primary/30"}`}>
+                      <input type="checkbox" checked={checked} onChange={(event) => handleMultipleAnswer(currentQuestion.id, option.id, event.target.checked)} />
+                      <div className="text-sm text-ink"><RichMathContent>{option.option_text}</RichMathContent></div>
+                    </label>
+                  );
+                })
+              ) : (
+                currentQuestion.options.map((option) => (
+                  <label
+                    key={option.id}
+                    className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${
                       answers[currentQuestion.id] === option.id
-                        ? "border-primary bg-primary"
-                        : "border-gray-300"
+                        ? "border-primary bg-primary/5"
+                        : "border-line hover:border-primary/30"
                     }`}
                   >
-                    {answers[currentQuestion.id] === option.id && (
-                      <div className="w-2 h-2 bg-white rounded-full" />
-                    )}
-                  </div>
-                  <RichMathContent className="text-sm text-ink">{option.option_text}</RichMathContent>
-                </label>
-              ))}
+                    <input
+                      type="radio"
+                      name={`q-${currentQuestion.id}`}
+                      checked={answers[currentQuestion.id] === option.id}
+                      onChange={() => handleAnswerSelect(currentQuestion.id, option.id)}
+                      className="sr-only"
+                    />
+                    <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${answers[currentQuestion.id] === option.id ? "border-primary bg-primary" : "border-gray-300"}`}>
+                      {answers[currentQuestion.id] === option.id && <div className="w-2 h-2 bg-white rounded-full" />}
+                    </div>
+                    <div className="text-sm text-ink"><RichMathContent>{option.option_text}</RichMathContent></div>
+                  </label>
+                ))
+              )}
             </div>
           </div>
         )}

@@ -13,6 +13,7 @@ import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import RichMathContent from '@shared/components/RichMathContent';
+import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -53,6 +54,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
+  const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
+  const [examSections, setExamSections] = useState<any[]>([]);
+  const [questionGroups, setQuestionGroups] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
@@ -119,6 +123,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
+  const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
   /** The answer each submission verdict was issued for — lets students change
    *  their mind mid-way: editing afterwards marks the question dirty (stale
@@ -231,6 +236,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           const qValue = questionsRes.value as any;
           // Carry the guest preview limit through every possible envelope shape.
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
+          setGeneralInstructions(qValue?.general_instructions || qValue?.data?.general_instructions || null);
+          setExamSections(qValue?.sections || qValue?.data?.sections || []);
+          setQuestionGroups(qValue?.question_groups || qValue?.data?.question_groups || []);
           // Use the shared helper to safely unwrap questions from any backend
           // response shape (public mirror, unversioned, v1 authenticated, etc.).
           const questionsData = extractQuestionsArray(qValue);
@@ -247,6 +255,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               // authenticated endpoint strips them). It must never fall back
               // to 0 — that is what made every key read as option A.
               const correctIndex = resolveCorrectIndex(q, qItem, normalizedOptions);
+              const rawInstructions = q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [];
+              const normalizedInstructions = Array.isArray(rawInstructions)
+                ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("\n")
+                : typeof rawInstructions === "string" ? rawInstructions : "";
 
               return {
                 id: q.id || qItem.id || index,
@@ -260,6 +272,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 visualization_type: q.visualization_type || null,
                 visualization_data: q.visualization_data || null,
                 options: normalizedOptions,
+                optionImages: Array.isArray(rawOptions) ? rawOptions.map((option: any) =>
+                  typeof option === "object" ? (option.option_image || option.image_url || null) : null
+                ) : [],
                 // Real option ids aligned by index — submission must never
                 // send an array index where the backend expects an option id.
                 optionIds: Array.isArray(rawOptions) && rawOptions.every((opt: any) => opt && typeof opt === 'object' && Number.isFinite(Number(opt.id)))
@@ -270,7 +285,20 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 explanation: q.explanation || qItem.explanation || '',
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
-                topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null
+                topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null,
+                // Preserve the complete student-facing content contract instead
+                // of dropping rich content while normalizing the API response.
+                question_type: q.question_type || q.type || qItem.question_type || 'multiple_choice',
+                multiple_correct: Boolean(q.multiple_correct || qItem.multiple_correct),
+                question_image: q.question_image || q.image_url || qItem.question_image || null,
+                images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
+                passage: q.passage || qItem.passage || null,
+                instructions: normalizedInstructions,
+                merged_instructions: q.merged_instructions || qItem.merged_instructions || [],
+                visualization_data: q.visualization_data || qItem.visualization_data || null,
+                media: q.media || qItem.media || null,
+                matching_data: q.matching_data || qItem.matching_data || null,
+                group: q.group || qItem.group || null
               };
             });
 
@@ -588,13 +616,56 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
+  const activeSection = currentQuestion
+    ? examSections.find((section) => Array.isArray(section.question_ids) && section.question_ids.map(Number).includes(Number(currentQuestion.id)))
+    : null;
+  const activeQuestionGroup = currentQuestion
+    ? questionGroups.find((group) => Array.isArray(group.question_ids) && group.question_ids.map(Number).includes(Number(currentQuestion.id)))
+    : null;
+
+  const handleMultipleAnswerDraft = (optionId: number, checked: boolean) => {
+    if (submittedQuestions[currentQuestionIndex]) return;
+    let selected: number[] = [];
+    const raw = answers[currentQuestionIndex];
+    if (typeof raw === "string") {
+      try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* no previous selection */ }
+    } else if (typeof raw === "number") {
+      const realId = questions[currentQuestionIndex]?.optionIds?.[raw];
+      if (realId) selected = [realId];
+    }
+    const next = checked ? [...new Set([...selected, optionId])] : selected.filter((id) => id !== optionId);
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: JSON.stringify(next) }));
+  };
+
+  const handleTextDraft = (answer: string) => {
+    if (submittedQuestions[currentQuestionIndex]) return;
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: answer }));
+  };
 
   const handleAnswer = (answer: string | number) => {
     if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
-    if (isStudyMode) {
+    // Student APIs intentionally omit answer keys. Only evaluate locally when
+    // this payload genuinely contains one; otherwise wait for Submit Answer so
+    // the backend can grade the response without exposing the key.
+    if (isStudyMode && questions[currentQuestionIndex]?.correctAnswer >= 0) {
       evaluateStudyAnswer(currentQuestionIndex, answer);
     }
+  };
+
+  const handleMatchingAnswer = (leftId: number, rightText: string) => {
+    const next = { ...(matchingAnswers[currentQuestionIndex] || {}), [leftId]: rightText };
+    setMatchingAnswers((prev) => ({ ...prev, [currentQuestionIndex]: next }));
+    const question = questions[currentQuestionIndex];
+    const answerMap: Record<string, string> = {};
+    (question?.matching_data?.left_items || []).forEach((item: any) => {
+      const selected = next[item.id];
+      if (selected) answerMap[item.text] = selected;
+    });
+    // Matching is a multi-row response: do not auto-submit after the first
+    // select change. The existing Submit Answer / Show Answer action submits
+    // the completed mapping once the student is ready.
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: JSON.stringify(answerMap) }));
   };
 
   const evaluateStudyAnswer = async (index: number, answer: string | number) => {
@@ -668,7 +739,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
     // Optimistic local verdict: only when the payload actually carried an
     // answer key (it usually does not - keys are stripped server-side).
-    if (q.correctAnswer >= 0) {
+    const canGradeLocally = q.correctAnswer >= 0
+      && !q.multiple_correct
+      && !["matching", "blank", "essay"].includes(q.question_type);
+    if (canGradeLocally) {
       const localCorrect = typeof answer === 'number'
         ? answer === q.correctAnswer
         : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
@@ -1495,39 +1569,130 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
+              {activeQuestionGroup && (
+                <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-label="Question group">
+                  {activeQuestionGroup.title && <h4 className="font-semibold text-slate-900">{activeQuestionGroup.title}</h4>}
+                  {activeQuestionGroup.passage_content && <RichMathContent className="mt-2 text-sm text-slate-800">{String(activeQuestionGroup.passage_content)}</RichMathContent>}
+                </section>
+              )}
+              {activeSection && (
+                <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-label="Section instructions">
+                  {activeSection.formatted_heading && <h4 className="font-semibold text-slate-900">{activeSection.formatted_heading}</h4>}
+                  {activeSection.title && <h4 className="font-semibold text-slate-900">{activeSection.title}</h4>}
+                  {activeSection.instructions && <RichMathContent className="mt-2 text-sm text-slate-700">{String(activeSection.instructions)}</RichMathContent>}
+                  {activeSection.shared_material_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>}
+                  {activeSection.media_references?.map((media: any, mediaIndex: number) => {
+                    const mediaUrl = resolveQuestionMediaUrl(media.url || media.path);
+                    if (!mediaUrl) return null;
+                    const isPdf = media.mime === "application/pdf" || /\.pdf(?:$|\?)/i.test(mediaUrl);
+                    return isPdf ? (
+                      <a key={media.url || mediaIndex} href={mediaUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium text-blue-700 underline">
+                        Open shared document: {media.name || "PDF"}
+                      </a>
+                    ) : (
+                      <img key={media.url || mediaIndex} src={mediaUrl} alt={media.name || "Shared exam illustration"} loading="lazy" className="mt-3 max-h-80 max-w-full rounded-lg border border-slate-200 object-contain" />
+                    );
+                  })}
+                </section>
+              )}
+              {generalInstructions && (
+                <section className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4" aria-label="Exam instructions">
+                  <h4 className="mb-2 font-semibold text-blue-950">Exam Instructions</h4>
+                  <RichMathContent className="text-sm text-blue-900">{generalInstructions}</RichMathContent>
+                </section>
+              )}
+              {!activeQuestionGroup && (currentQuestion.group?.description || currentQuestion.group?.passage_content) && (
+                <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+                  {currentQuestion.group.description && <RichMathContent>{currentQuestion.group.description}</RichMathContent>}
+                  {currentQuestion.group.passage_content && <RichMathContent className="mt-3">{currentQuestion.group.passage_content}</RichMathContent>}
+                </section>
+              )}
               {currentQuestion.passage && (
-                <section className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4" aria-label="Reading passage">
-                  {currentQuestion.passage.title && <h4 className="mb-2 font-semibold text-gray-800">{currentQuestion.passage.title}</h4>}
-                  <RichMathContent className="prose prose-sm max-w-none text-gray-800">{currentQuestion.passage.content || ''}</RichMathContent>
-                  {Array.isArray(currentQuestion.passage.instructions) && currentQuestion.passage.instructions.length > 0 && (
-                    <div className="mt-3 border-t border-indigo-100 pt-3 space-y-2">
-                      {currentQuestion.passage.instructions.map((instruction: any, index: number) => (
-                        <RichMathContent key={index} className="text-sm text-indigo-900">{typeof instruction === 'string' ? instruction : instruction?.content || instruction?.text || ''}</RichMathContent>
-                      ))}
-                    </div>
-                  )}
+                <section className="mb-6 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
+                  {currentQuestion.passage.title && <h4 className="font-semibold text-gray-900 mb-2">{currentQuestion.passage.title}</h4>}
+                  <RichMathContent className="text-gray-800 leading-relaxed">{String(currentQuestion.passage.content || '')}</RichMathContent>
                 </section>
               )}
-              {Array.isArray(currentQuestion.instructions) && currentQuestion.instructions.length > 0 && (
-                <section className="mb-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-label="Question instructions">
-                  {currentQuestion.instructions.map((instruction: any, index: number) => (
-                    <RichMathContent key={index}>{typeof instruction === 'string' ? instruction : instruction?.content || instruction?.text || ''}</RichMathContent>
-                  ))}
+              {typeof currentQuestion.instructions === 'string' && currentQuestion.instructions.trim() !== '' && (
+                <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
+                  <RichMathContent>{currentQuestion.instructions}</RichMathContent>
                 </section>
               )}
-              <div id={`public-question-${currentQuestionIndex}`} className="mb-8 text-xl font-normal text-gray-800">
-                <RichMathContent>{String(currentQuestion.question || 'No question text')}</RichMathContent>
-                {(currentQuestion.question_image_url || currentQuestion.question_image) && (
-                  <img src={currentQuestion.question_image_url || currentQuestion.question_image} alt="Question illustration" loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
+              <div id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
+                {currentQuestion.question && <RichMathContent>{String(currentQuestion.question)}</RichMathContent>}
+                {currentQuestion.question_image && (
+                  <img
+                    src={resolveQuestionMediaUrl(currentQuestion.question_image) || undefined}
+                    alt="Question illustration"
+                    loading="lazy"
+                    className="mt-4 max-w-full h-auto rounded-lg"
+                  />
                 )}
-                {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, index: number) => (
-                  <img key={image.id || index} src={image.url || image.image_url} alt={image.alt || `Question image ${index + 1}`} loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
-                ))}
-                {currentQuestion.visualization_data?.chart && <QuizChart chart={currentQuestion.visualization_data.chart} className="my-6" />}
-                {currentQuestion.visualization_data?.table && <QuizTable table={currentQuestion.visualization_data.table} className="my-6" />}
+                {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, imageIndex: number) => {
+                  const imageUrl = resolveQuestionMediaUrl(image.url || image.image_url);
+                  if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
+                  return <img key={image.id || imageIndex} src={imageUrl} alt={image.alt || `Question illustration ${imageIndex + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
+                })}
+                <QuizChart chart={currentQuestion.visualization_data?.chart} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
+                <QuizTable table={currentQuestion.visualization_data?.table} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
               </div>
 
-                {currentQuestion.question_type !== 'image' && (
+                {currentQuestion.question_type === 'matching' && currentQuestion.matching_data ? (
+                  <div className="space-y-3 max-w-2xl" aria-label="Matching answers">
+                    {currentQuestion.matching_data.left_items.map((item: any) => (
+                      <label key={item.id} className="grid gap-2 rounded-lg border border-gray-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.8fr)] sm:items-center">
+                        <span className="text-sm font-medium text-gray-800"><MathText>{item.text}</MathText></span>
+                        <select
+                          value={matchingAnswers[currentQuestionIndex]?.[item.id] || ''}
+                          onChange={(event) => handleMatchingAnswer(item.id, event.target.value)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                          aria-label={`Match for ${item.text}`}
+                        >
+                          <option value="">Choose a match…</option>
+                          {currentQuestion.matching_data.right_options.map((option: any) => (
+                            <option key={option.id} value={option.text}>{option.text}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                ) : currentQuestion.multiple_correct ? (
+                  <div className="space-y-2 max-w-2xl" role="group" aria-label="Select all correct answers">
+                    {currentQuestion.options.map((option: any, index: number) => {
+                      const optionId = currentQuestion.optionIds?.[index];
+                      if (!optionId) return null;
+                      let selected: number[] = [];
+                      const raw = answers[currentQuestionIndex];
+                      if (typeof raw === "string") { try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* empty */ } }
+                      const checked = selected.includes(optionId);
+                      return (
+                        <label key={optionId} className={`flex items-center gap-3 rounded-lg border-2 p-4 ${checked ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300"}`}>
+                          <input type="checkbox" checked={checked} disabled={!!submittedQuestions[currentQuestionIndex]} onChange={(event) => handleMultipleAnswerDraft(optionId, event.target.checked)} />
+                          <span className="font-bold text-gray-800">{String.fromCharCode(65 + index)}.</span>
+                          <div className="flex-1 text-gray-800"><RichMathContent>{String(option)}</RichMathContent></div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : currentQuestion.question_type === 'blank' ? (
+                  <input
+                    type="text"
+                    value={typeof answers[currentQuestionIndex] === 'string' ? answers[currentQuestionIndex] as string : ''}
+                    onChange={(event) => handleTextDraft(event.target.value)}
+                    disabled={!!submittedQuestions[currentQuestionIndex]}
+                    className="w-full max-w-2xl rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm"
+                    placeholder="Type your answer"
+                  />
+                ) : currentQuestion.question_type === 'essay' ? (
+                  <textarea
+                    value={typeof answers[currentQuestionIndex] === 'string' ? answers[currentQuestionIndex] as string : ''}
+                    onChange={(event) => handleTextDraft(event.target.value)}
+                    disabled={!!submittedQuestions[currentQuestionIndex]}
+                    rows={7}
+                    className="w-full max-w-2xl rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm"
+                    placeholder="Write your answer…"
+                  />
+                ) : currentQuestion.question_type !== 'image' && (
                   <div className="space-y-1 max-w-2xl" role="radiogroup" aria-labelledby={`public-question-${currentQuestionIndex}`}>
                     {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
                       const letter = String.fromCharCode(65 + index);
@@ -1554,9 +1719,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                             className="mr-3"
                           />
                           <span className="font-bold text-gray-800 mr-2">{letter}.</span>
-                          <span className="flex-1 text-gray-800">
-                            <MathText>{String(option)}</MathText>
-                          </span>
+                          <div className="flex-1 text-gray-800">
+                            <RichMathContent>{String(option)}</RichMathContent>
+                            {currentQuestion.optionImages?.[index] && (
+                              <img
+                                src={resolveQuestionMediaUrl(currentQuestion.optionImages[index]) || undefined}
+                                alt={`Option ${letter} illustration`}
+                                loading="lazy"
+                                className="mt-2 max-h-48 max-w-full rounded-md object-contain"
+                              />
+                            )}
+                          </div>
                           {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
                           {showFeedback && isStudyMode && showX && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
                         </label>
@@ -1596,9 +1769,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <BookOpen className="w-5 h-5" />
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
-                    <p className="text-blue-900 leading-relaxed text-lg">
-                      <MathText as="span">{currentFeedback?.explanation || currentQuestion.explanation}</MathText>
-                    </p>
+                    <div className="text-blue-900 leading-relaxed text-lg">
+                      <RichMathContent>{currentFeedback?.explanation || currentQuestion.explanation}</RichMathContent>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1608,7 +1781,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
                       <button
                         type="button"
-                        onClick={() => evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)}
+                        onClick={() => currentQuestion.correctAnswer >= 0
+                          && !currentQuestion.multiple_correct
+                          && !["matching", "blank", "essay"].includes(currentQuestion.question_type)
+                          ? evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)
+                          : handleSubmitAnswer()}
                         className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-semibold text-sm transition flex items-center gap-1.5"
                       >
                         <BookOpen className="w-4 h-4" />

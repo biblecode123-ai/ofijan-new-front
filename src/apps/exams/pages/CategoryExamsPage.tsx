@@ -983,6 +983,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                       .dept-card-stagger { animation: none !important; }
                     }
                   `}</style>
+                  <h2 className="mb-5 text-xl font-bold text-gray-900">Available practice exams</h2>
                   {viewMode === "grid" ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {filteredExams.map((exam, i) => (

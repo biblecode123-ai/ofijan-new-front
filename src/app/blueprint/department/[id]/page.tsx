@@ -87,11 +87,21 @@ async function loadState(id: string): Promise<PageState | null> {
 const pagePath = (id: string) => `/blueprint/department/${id}`;
 
 function pageTitle(state: PageState): string {
-  const year = state.kind === "published" ? formatAcademicYear(state.facts.academicYear) : null;
-  // "PDF" because searchers ask for one; the page has a Save as PDF button.
-  return state.kind === "published"
-    ? `${state.dept.name} Exit Exam Blueprint${year ? ` ${year}` : ""} (PDF)`
-    : `${state.dept.name} Exit Exam Blueprint`;
+  // Keep the search snippet concise across departments with very long names.
+  // The full department name remains in the H1 and meta description.
+  const name = state.dept.name.replace(/\s+/g, " ").trim();
+  const words = name.split(" ");
+  let compactName = "";
+  for (const word of words) {
+    const next = compactName ? `${compactName} ${word}` : word;
+    if (next.length > 26) break;
+    compactName = next;
+  }
+  if (!compactName) compactName = name.slice(0, 25).trimEnd();
+  if (compactName.length < name.length) compactName = `${compactName}…`;
+
+  // "PDF" matches the page's Save as PDF action and common search intent.
+  return `${compactName} Exit Exam Blueprint PDF`;
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
