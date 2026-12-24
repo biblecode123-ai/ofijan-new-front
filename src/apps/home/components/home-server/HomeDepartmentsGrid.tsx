@@ -279,6 +279,9 @@ export default function HomeDepartmentsGrid({
                         {categoryName}
                       </span>
                     )}
+                    <p className="mt-1 text-sm font-medium text-slate-600">
+                      {dept.exams_count.toLocaleString("en-US")} practice exams available
+                    </p>
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                       <span className="text-xs font-bold text-[#594fb6]">
                         Discover <ChevronRight className="w-4 h-4" />
