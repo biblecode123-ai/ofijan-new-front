@@ -727,7 +727,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
     // Optimistic local verdict: only when the payload actually carried an
     // answer key (it usually does not - keys are stripped server-side).
-    if (q.correctAnswer >= 0) {
+    const canGradeLocally = q.correctAnswer >= 0
+      && !q.multiple_correct
+      && !["matching", "blank", "essay"].includes(q.question_type);
+    if (canGradeLocally) {
       const localCorrect = typeof answer === 'number'
         ? answer === q.correctAnswer
         : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
@@ -1763,6 +1766,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <button
                         type="button"
                         onClick={() => currentQuestion.correctAnswer >= 0
+                          && !currentQuestion.multiple_correct
+                          && !["matching", "blank", "essay"].includes(currentQuestion.question_type)
                           ? evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)
                           : handleSubmitAnswer()}
                         className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-semibold text-sm transition flex items-center gap-1.5"
