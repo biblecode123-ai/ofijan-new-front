@@ -1759,7 +1759,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
                       <button
                         type="button"
-                        onClick={() => evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)}
+                        onClick={() => currentQuestion.correctAnswer >= 0
+                          ? evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)
+                          : handleSubmitAnswer()}
                         className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-semibold text-sm transition flex items-center gap-1.5"
                       >
                         <BookOpen className="w-4 h-4" />
