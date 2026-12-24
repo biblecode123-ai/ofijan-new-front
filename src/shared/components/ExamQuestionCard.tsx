@@ -90,6 +90,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
         <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
           {question.group.title && <h4 className="mb-2 font-semibold text-slate-900">{question.group.title}</h4>}
           {question.group.description && <RichMathContent>{question.group.description}</RichMathContent>}
+          {question.group.instructions?.map((instruction, index) => <div key={index} className="mb-2 text-sm text-slate-800"><RichMathContent>{instruction}</RichMathContent></div>)}
           {question.group.passage_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3">{question.group.passage_content}</RichMathContent>}
         </section>
       )}
