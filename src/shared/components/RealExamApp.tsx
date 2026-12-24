@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { realExamApi } from "@shared/lib/apiClient";
 import MathText from "@shared/components/MathText";
+import RichMathContent from "@shared/components/RichMathContent";
 import { QuizChart } from "@shared/components/quiz/QuizChart";
 import { QuizTable } from "@shared/components/quiz/QuizTable";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
@@ -665,7 +666,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
         {generalInstructions && (
           <section className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-5" aria-label="Exam instructions">
             <h2 className="font-semibold text-blue-950 mb-2">Exam Instructions</h2>
-            <div className="whitespace-pre-wrap text-sm text-blue-900"><MathText>{generalInstructions}</MathText></div>
+            <RichMathContent className="text-sm text-blue-900">{generalInstructions}</RichMathContent>
           </section>
         )}
         {currentQuestion && (
@@ -674,26 +675,24 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
               <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
                 {activeSection.formatted_heading && <div className="font-semibold text-slate-900 mb-1">{activeSection.formatted_heading}</div>}
                 {activeSection.title && <div className="font-semibold text-slate-900 mb-1">{activeSection.title}</div>}
-                {activeSection.instructions && <div className="text-sm text-slate-700 whitespace-pre-wrap"><MathText>{String(activeSection.instructions)}</MathText></div>}
+                {activeSection.instructions && <RichMathContent className="text-sm text-slate-700">{String(activeSection.instructions)}</RichMathContent>}
                 {activeSection.shared_material_content && (
-                  <div className="mt-3 border-t border-slate-200 pt-3 whitespace-pre-wrap text-sm text-slate-800">
-                    <MathText>{String(activeSection.shared_material_content)}</MathText>
-                  </div>
+                  <RichMathContent className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>
                 )}
               </section>
             )}
             {currentQuestion.passage && (
               <section className="mb-5 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
                 {currentQuestion.passage.title && <h3 className="font-semibold text-gray-900 mb-2">{currentQuestion.passage.title}</h3>}
-                <div className="whitespace-pre-wrap text-gray-800 leading-relaxed"><MathText>{String(currentQuestion.passage.content ?? "")}</MathText></div>
+                <RichMathContent className="text-gray-800 leading-relaxed">{String(currentQuestion.passage.content ?? "")}</RichMathContent>
                 {currentQuestion.passage.instructions?.map((instruction, index) => (
-                  <p key={index} className="mt-2 text-sm text-blue-900"><MathText>{instruction}</MathText></p>
+                  <RichMathContent key={index} className="mt-2 text-sm text-blue-900">{instruction}</RichMathContent>
                 ))}
               </section>
             )}
             {currentQuestion.instructions && (
               <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
-                <MathText>{currentQuestion.instructions}</MathText>
+                <RichMathContent>{currentQuestion.instructions}</RichMathContent>
               </section>
             )}
             {currentQuestion.group?.description && (
@@ -708,7 +707,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
               </div>
               <div className="flex-1">
                 <h2 className="text-lg font-semibold text-ink leading-relaxed">
-                  <MathText>{currentQuestion.question_text}</MathText>
+                  <RichMathContent>{currentQuestion.question_text}</RichMathContent>
                 </h2>
                 {currentQuestion.question_image && (
                   <img
