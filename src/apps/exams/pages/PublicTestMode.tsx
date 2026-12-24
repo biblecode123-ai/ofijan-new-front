@@ -12,6 +12,7 @@ import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
+import RichMathContent from '@shared/components/RichMathContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -1500,25 +1501,25 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               {currentQuestion.passage && (
                 <section className="mb-6 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
                   {currentQuestion.passage.title && <h4 className="font-semibold text-gray-900 mb-2">{currentQuestion.passage.title}</h4>}
-                  <div className="whitespace-pre-wrap text-gray-800 leading-relaxed"><MathText>{String(currentQuestion.passage.content || '')}</MathText></div>
+                  <RichMathContent className="text-gray-800 leading-relaxed">{String(currentQuestion.passage.content || '')}</RichMathContent>
                 </section>
               )}
               {Array.isArray(currentQuestion.instructions) && currentQuestion.instructions.length > 0 && (
                 <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
                   {currentQuestion.instructions.map((instruction: any, instructionIndex: number) => (
                     <p key={instruction.id || instructionIndex} className="text-sm text-amber-950 whitespace-pre-wrap">
-                      <MathText>{String(instruction.content || instruction.instruction || instruction.text || '')}</MathText>
+                      <RichMathContent>{String(instruction.content || instruction.instruction || instruction.text || '')}</RichMathContent>
                     </p>
                   ))}
                 </section>
               )}
               {typeof currentQuestion.instructions === 'string' && currentQuestion.instructions.trim() !== '' && (
                 <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
-                  <MathText>{currentQuestion.instructions}</MathText>
+                  <RichMathContent>{currentQuestion.instructions}</RichMathContent>
                 </section>
               )}
               <div id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
-                {currentQuestion.question && <MathText>{String(currentQuestion.question)}</MathText>}
+                {currentQuestion.question && <RichMathContent>{String(currentQuestion.question)}</RichMathContent>}
                 {currentQuestion.question_image && (
                   <img
                     src={String(currentQuestion.question_image).startsWith('http') || String(currentQuestion.question_image).startsWith('/')
