@@ -3,17 +3,13 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import SearchBar from "@shared/components/SearchBar";
 import HeroPracticePreview, { type HeroPracticeSample } from "./HeroPracticePreview";
 
-export default function HeroBanner({ sample }: { sample: HeroPracticeSample | null }) {
-  
 const TRUST_METRICS = [
   { value: "70,000+", label: "Practice questions in library" },
   { value: "100+", label: "Departments across categories" },
   { value: "Study · Timed", label: "Modes with clear explanations" },
 ];
 
-export default async function HeroBanner() {
-  const practiceSample = await getHomepagePracticeSample();
-
+export default function HeroBanner({ sample }: { sample: HeroPracticeSample | null }) {
   return (
     <section
       aria-labelledby="home-hero-title"
