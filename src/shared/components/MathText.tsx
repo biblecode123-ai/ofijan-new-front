@@ -51,7 +51,7 @@ function renderLatex(latex: string, display: boolean, fallback: string): string 
   }
 }
 
-/** Convert `$...$` / `$$...$$` / `\(...\)` / `\[...\]` in plain text to KaTeX HTML. */
+/** Convert `$...$` / `$$...$$` / `\\(...\\)` / `\\[...\\]` in plain text to KaTeX HTML. */
 export function renderMathText(text: string): string {
   if (!text) return "";
   let out = "";
@@ -82,7 +82,7 @@ export function renderMathText(text: string): string {
 function splitTags(html: string): string[] {
   // Match actual HTML tags only; a mathematical comparison such as "x < 5"
   // is text and must still be escaped/rendered as text, not mistaken for a tag.
-  return html.split(/(<\/?[a-z][-a-z0-9:]*(?:\s[^>]*)?>)/gi);
+  return html.split(/(<\/?[a-z][a-z0-9:-]*(?:\s[^>]*)?>)/gi);
 }
 
 /**
