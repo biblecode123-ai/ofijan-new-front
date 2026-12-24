@@ -729,6 +729,18 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                 {activeSection.shared_material_content && (
                   <RichMathContent className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>
                 )}
+                {activeSection.media_references?.map((media: any, mediaIndex: number) => {
+                  const mediaUrl = resolveQuestionMediaUrl(media.url || media.path);
+                  if (!mediaUrl) return null;
+                  const isPdf = media.mime === "application/pdf" || /\.pdf(?:$|\?)/i.test(mediaUrl);
+                  return isPdf ? (
+                    <a key={media.url || mediaIndex} href={mediaUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium text-primary underline">
+                      Open shared document: {media.name || "PDF"}
+                    </a>
+                  ) : (
+                    <img key={media.url || mediaIndex} src={mediaUrl} alt={media.name || "Shared exam illustration"} loading="lazy" className="mt-3 max-h-80 max-w-full rounded-lg border border-slate-200 object-contain" />
+                  );
+                })}
               </section>
             )}
             {currentQuestion.passage && (
