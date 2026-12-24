@@ -715,6 +715,25 @@ export const authAPI: AuthAPI = {
         return { success: false, error: e, code: e?.code, status: e?.status, message: e?.message };
       }
     },
+    batchSaveAnswers: async (attemptId: string | number, answers: Array<Record<string, any>>) => {
+      try {
+        const res = await fetchAPI<any>(`/student/exams/attempts/${attemptId}/answers/batch`, {
+          method: 'POST',
+          body: { answers },
+        });
+        return { data: res.data || res, success: true };
+      } catch (e: any) {
+        return { success: false, error: e, message: e?.message };
+      }
+    },
+    completeExamAttempt: async (attemptId: string | number) => {
+      try {
+        const res = await fetchAPI<any>(`/student/exams/attempts/${attemptId}/complete`, { method: 'POST' });
+        return { data: res.data || res, success: true };
+      } catch (e: any) {
+        return { success: false, error: e, message: e?.message };
+      }
+    },
     finishExamAttempt: async (attemptId: string | number) => {
       try {
         const res = await fetchAPI<any>(`/exams/attempt/${attemptId}/submit`, { method: 'POST' });
