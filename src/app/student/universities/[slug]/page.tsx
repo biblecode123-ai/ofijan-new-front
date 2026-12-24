@@ -47,7 +47,15 @@ function describe(uni: DirectoryUniversity): string {
     uni.establishedYear ? `established in ${uni.establishedYear}` : null,
   ].filter(Boolean);
   const detail = facts.length ? facts.join("; ") : kindOf(uni);
-  return `Explore ${uni.name}, a ${kindOf(uni)} in Ethiopia: ${detail}. View recorded programmes, campuses, contact details and student reviews on Ofijan.`;
+  const availableSections = [
+    uni.programDetails.length ? "recorded academic programmes" : null,
+    uni.campusDetails.length ? "campus information" : null,
+    uni.website || uni.email || uni.phone ? "contact details" : null,
+    uni.reviews > 0 ? "student reviews" : null,
+  ].filter(Boolean);
+  const extras = availableSections.length ? ` View ${availableSections.join(", ")} on Ofijan.` : " View the institution profile on Ofijan."; 
+  const generated = `Explore ${uni.name}, a ${kindOf(uni)} in Ethiopia: ${detail}.${extras}`;
+  return generated.length > 158 ? `${generated.slice(0, 155).replace(/\\s+\\S*$/, "")}…` : generated;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -72,7 +80,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return buildPageMetadata({
     // Keep profile titles concise and unique; absoluteTitle prevents the
     // site-wide title template from appending the brand a second time.
-    title: `${uni.name}: University Profile | Ofijan`,
+    title: `${uni.name} | Ofijan`,
     absoluteTitle: true,
     description: describe(uni),
     image: uni.coverImage ? absoluteUrl(uni.coverImage) : undefined,
