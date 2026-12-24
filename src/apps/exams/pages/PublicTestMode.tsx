@@ -56,6 +56,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [questions, setQuestions] = useState<any[]>([]);
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
   const [examSections, setExamSections] = useState<any[]>([]);
+  const [questionGroups, setQuestionGroups] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
@@ -237,6 +238,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
           setGeneralInstructions(qValue?.general_instructions || qValue?.data?.general_instructions || null);
           setExamSections(qValue?.sections || qValue?.data?.sections || []);
+          setQuestionGroups(qValue?.question_groups || qValue?.data?.question_groups || []);
           // Use the shared helper to safely unwrap questions from any backend
           // response shape (public mirror, unversioned, v1 authenticated, etc.).
           const questionsData = extractQuestionsArray(qValue);
@@ -604,6 +606,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const currentQuestion = questions[currentQuestionIndex];
   const activeSection = currentQuestion
     ? examSections.find((section) => Array.isArray(section.question_ids) && section.question_ids.map(Number).includes(Number(currentQuestion.id)))
+    : null;
+  const activeQuestionGroup = currentQuestion
+    ? questionGroups.find((group) => Array.isArray(group.question_ids) && group.question_ids.map(Number).includes(Number(currentQuestion.id)))
     : null;
 
   const handleMultipleAnswerDraft = (optionId: number, checked: boolean) => {
@@ -1545,6 +1550,12 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     </span>
                   )}
                 </div>
+              )}
+              {activeQuestionGroup && (
+                <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-label="Question group">
+                  {activeQuestionGroup.title && <h4 className="font-semibold text-slate-900">{activeQuestionGroup.title}</h4>}
+                  {activeQuestionGroup.passage_content && <RichMathContent className="mt-2 text-sm text-slate-800">{String(activeQuestionGroup.passage_content)}</RichMathContent>}
+                </section>
               )}
               {activeSection && (
                 <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-label="Section instructions">
