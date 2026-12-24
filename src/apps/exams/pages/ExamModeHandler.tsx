@@ -336,7 +336,9 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           return {
             question_id: q.id,
             selected_option_id: selectedOptionId ?? null,
-            answer_text: optIndex >= 0 ? null : String(answer),
+            answer_text: optIndex >= 0
+              ? (selectedOptionId == null ? (q.options?.[optIndex] ?? null) : null)
+              : String(answer),
             version: 1,
           };
         })
