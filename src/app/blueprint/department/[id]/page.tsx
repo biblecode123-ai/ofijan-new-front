@@ -90,10 +90,15 @@ function pageTitle(state: PageState): string {
   // Keep the search snippet concise across departments with very long names.
   // The full department name remains in the H1 and meta description.
   const name = state.dept.name.replace(/\s+/g, " ").trim();
-  const compactName =
-    name.length <= 26
-      ? name
-      : `${name.slice(0, 25).replace(/\s+\S*$/, "").trimEnd()}…`;
+  const words = name.split(" ");
+  let compactName = "";
+  for (const word of words) {
+    const next = compactName ? `${compactName} ${word}` : word;
+    if (next.length > 26) break;
+    compactName = next;
+  }
+  if (!compactName) compactName = name.slice(0, 25).trimEnd();
+  if (compactName.length < name.length) compactName = `${compactName}…`;
 
   // "PDF" matches the page's Save as PDF action and common search intent.
   return `${compactName} Exit Exam Blueprint PDF`;
