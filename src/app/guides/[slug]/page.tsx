@@ -24,7 +24,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: guide.description,
     path: `/guides/${guide.slug}`,
     type: "article",
-    keywords: [guide.category.toLowerCase(), "exam preparation Ethiopia", "Ofijan study guide"]
+    keywords: [
+      guide.category.toLowerCase(),
+      "exam preparation Ethiopia",
+      "Ofijan study guide",
+      ...(guide.slug === "how-to-practise-exit-exam-questions-with-answers"
+        ? ["Ethiopian Exit Exam mock test", "Exit Exam practice test", "timed Exit Exam questions"]
+        : [])
+    ]
   });
 }
 
