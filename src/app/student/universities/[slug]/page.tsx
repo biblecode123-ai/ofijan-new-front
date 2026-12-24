@@ -157,6 +157,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         address: uni.address || undefined,
         email: uni.email || undefined,
         phone: uni.phone || undefined,
+        phone_alternative: uni.phoneAlternative || undefined,
         website: uni.website || undefined,
         established_year: uni.establishedYear || undefined,
         campuses: uni.campusDetails.map((campus) => ({
@@ -294,6 +295,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                   {uni.website && <a href={uni.website} target="_blank" rel="noopener noreferrer" className="block break-all font-semibold text-[#594fb6]">Official website</a>}
                   {uni.email && <a href={`mailto:${uni.email}`} className="block break-all text-ink">{uni.email}</a>}
                   {uni.phone && <a href={`tel:${uni.phone}`} className="block text-ink">{uni.phone}</a>}
+                  {uni.phoneAlternative && <a href={`tel:${uni.phoneAlternative}`} className="block text-ink">{uni.phoneAlternative}</a>}
                 </div>
               </section>
               {uni.profileSources.length > 0 && (
