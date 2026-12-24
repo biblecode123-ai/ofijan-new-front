@@ -97,8 +97,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ].filter((value): value is string => Boolean(value)),
     // Numeric URLs (/student/universities/231) point at the readable one.
     path: uni.path,
-    // Profiles without a real description stay out of search until they
-    // are filled in, so Google doesn't see dozens of near-empty pages.
+    // Profiles without sufficient substantive content stay out of search,
+    // so Google does not see dozens of near-empty pages.
     noIndex: !isIndexableProfile(uni),
   });
 }
@@ -335,7 +335,14 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                   {uni.profileVerifiedAt && <p className="mt-1 text-xs text-ink-soft">Last checked: {new Date(uni.profileVerifiedAt).toLocaleDateString("en-ET")}</p>}
                   <ul className="mt-3 space-y-2">
                     {uni.profileSources.map((source) => (
-                      <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#594fb6] hover:underline">{source.label}</a></li>
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#594fb6] hover:underline">{source.label}</a>
+                        {source.supports && source.supports.length > 0 && (
+                          <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                            Supports: {source.supports.join(", ")}
+                          </p>
+                        )}
+                      </li>
                     ))}
                   </ul>
                 </section>
