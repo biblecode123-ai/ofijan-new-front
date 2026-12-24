@@ -70,8 +70,7 @@ export default function DepartmentSampleQuestions({
           {heading ?? `${departmentName} ${assessmentLabel} questions and answers`}
         </h2>
         <p className="mt-2 text-gray-600">
-          {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} {assessmentLabel}
-          exams. Try each one, then open the answer and explanation.
+          {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} practice exams. Try each one, then open the answer and explanation.
         </p>
 
         {groups.map(({ exam, sample, premium }, groupIndex) => (
