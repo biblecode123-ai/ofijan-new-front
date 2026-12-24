@@ -571,8 +571,15 @@ export const SEO_GUIDES: SeoGuide[] = [
       {
         heading: "Combine topic practice with timed mock exams",
         paragraphs: [
-          "Topic-based practice is useful when learning or repairing a weak area. Timed mock exams help you practise pacing and concentration across a wider range of topics. Use both approaches at different stages of preparation.",
-          "After a timed attempt, review more than the total score. Check accuracy, unanswered questions and time spent on difficult items. These details help you choose the next revision task."
+          "Topic-based practice is useful when learning or repairing a weak area. Timed mock exams help you practise pacing and concentration across a wider range of topics. Use topic practice while building understanding, then add timed attempts as your examination approaches.",
+          "For a useful mock session, choose an exam set for your own department, set aside uninterrupted time, use timed test mode where it is offered and avoid checking answers during the attempt. Follow the time limit and instructions shown by the practice exam rather than assuming every set has the same length.",
+          "After a timed attempt, review more than the total score. Check accuracy, unanswered questions and time spent on difficult items. Group mistakes by course or topic, revise the underlying concept and return later to another practice set. A practice score is a study signal, not a guarantee of the result in the national examination."
+        ],
+        bullets: [
+          "Choose a department-matched past or model exam.",
+          "Use timed mode when the exam offers it.",
+          "Review incorrect and unanswered questions after finishing.",
+          "Use the result to choose your next revision topics."
         ]
       },
       {
