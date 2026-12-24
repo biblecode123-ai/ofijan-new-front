@@ -12,6 +12,8 @@ import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
+import { QuizChart } from '@shared/components/quiz/QuizChart';
+import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
@@ -1532,6 +1534,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
                   return <img key={image.id || imageIndex} src={imageUrl} alt={image.alt || `Question illustration ${imageIndex + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
                 })}
+                <QuizChart chart={currentQuestion.visualization_data?.chart} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
+                <QuizTable table={currentQuestion.visualization_data?.table} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
               </div>
 
                 {currentQuestion.question_type !== 'image' && (
