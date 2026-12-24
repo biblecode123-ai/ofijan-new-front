@@ -2,61 +2,9 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import SearchBar from "@shared/components/SearchBar";
 import HeroPracticePreview, { type HeroPracticeSample } from "./HeroPracticePreview";
-import {
-  getDepartmentExamsServer,
-  getExamSampleServer,
-  getExitExamIndex,
-  isFreeServerExam,
-} from "@shared/lib/exitExamServer";
 
-async function getHomepagePracticeSample(): Promise<HeroPracticeSample | null> {
-  const departments = (await getExitExamIndex())
-    .filter((department) => department.examsCount > 0)
-    .sort((a, b) => b.examsCount - a.examsCount || a.name.localeCompare(b.name))
-    .slice(0, 3);
-
-  // Load a small set of department lists concurrently to avoid serial waits
-  // on the homepage's critical path.
-  const departmentExamLists = await Promise.all(
-    departments.map((department) => getDepartmentExamsServer(department.id)),
-  );
-  const candidates = departmentExamLists.flatMap((exams, index) =>
-    exams
-      .filter(isFreeServerExam)
-      .filter((exam) => (exam.questions ?? 0) > 0)
-      .slice(0, 2)
-      .map((exam) => ({ exam, department: departments[index] })),
-  );
-
-  const samples = await Promise.all(
-    candidates.map(async ({ exam, department }) => ({
-      exam,
-      department,
-      lookup: await getExamSampleServer(exam.id),
-    })),
-  );
-  const available = samples.find(({ lookup }) => lookup.status === "ok");
-  if (!available || available.lookup.status !== "ok") return null;
-
-  const question = available.lookup.sample.questions[0];
-  if (!question) return null;
-
-  return {
-    examId: available.exam.id,
-    examTitle: available.exam.title,
-    departmentName: available.department.name,
-    questionNumber: question.number,
-    totalQuestions: available.lookup.sample.totalQuestions,
-    question: question.question,
-    options: question.options.map((option) => ({
-      id: option.label,
-      text: option.text,
-    })),
-    correctId: question.options.find((option) => option.isCorrect)?.label ?? "",
-    explanation: question.explanation,
-  };
-}
-
+export default function HeroBanner({ sample }: { sample: HeroPracticeSample | null }) {
+  
 const TRUST_METRICS = [
   { value: "70,000+", label: "Practice questions in library" },
   { value: "100+", label: "Departments across categories" },
@@ -151,7 +99,7 @@ export default async function HeroBanner() {
 
           {/* Real, backend-approved public sample question; never a premium bank question. */}
           <div className="min-w-0">
-            <HeroPracticePreview sample={practiceSample} />
+            <HeroPracticePreview sample={sample} />
           </div>
         </div>
       </div>
