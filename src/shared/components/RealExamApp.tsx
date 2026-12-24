@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { realExamApi } from "@shared/lib/apiClient";
 import RichMathContent from "@shared/components/RichMathContent";
+import { QuizChart } from "@shared/components/quiz/QuizChart";
+import { QuizTable } from "@shared/components/quiz/QuizTable";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
 
 // ── Types ──────────────────────────────────────────────────────────────
@@ -716,6 +718,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                 {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image, index) => (
                   <img key={image.id || index} src={image.url || image.image_url || ""} alt={image.alt || `Question image ${index + 1}`} loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
                 ))}
+                {currentQuestion.visualization_data?.chart && <QuizChart chart={currentQuestion.visualization_data.chart} className="my-6" />}
+                {currentQuestion.visualization_data?.table && <QuizTable table={currentQuestion.visualization_data.table} className="my-6" />}
                 <p className="text-xs text-ink-soft mt-1">
                   {currentQuestion.points} point{currentQuestion.points !== 1 ? "s" : ""}
                 </p>
