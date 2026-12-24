@@ -34,7 +34,7 @@ export function resolveUniversityMediaUrl(value: unknown): string {
   }
 }
 
-/** A profile shorter than this is too thin to ask search engines to index. */
+/** Minimum length for one narrative field to count as substantive profile content. */
 export const MIN_INDEXABLE_DESCRIPTION = 80;
 
 export type Generation = 1 | 2 | 3 | 4;
