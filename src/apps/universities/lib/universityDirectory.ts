@@ -122,7 +122,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
           if (!item || typeof item !== "object") return [];
           const source = item as Record<string, unknown>;
           const url = text(source.url);
-          if (!/^https?:\\/\\//i.test(url)) return [];
+          if (!/^https?:\/\//i.test(url)) return [];
           return [{
             label: text(source.label) || url,
             url,
