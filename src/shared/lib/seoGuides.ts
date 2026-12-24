@@ -318,7 +318,7 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Start with short untimed sets so you can explain why each answer is supported. Record the question type and the reason for each mistake: missed detail, unsupported inference, vocabulary gap, misunderstood relationship or rushed reading.",
           "As accuracy improves, add timed sets. Review incorrect and guessed answers after each session; a correct guess can still reveal a gap in understanding. Use Ofijan's available NGAT verbal practice to apply these methods, and follow official instructions for current examination arrangements."
         ]
-      }
+      },
       {
         heading: "Original practice example: draw an inference from a passage",
         paragraphs: [
@@ -393,7 +393,7 @@ export const SEO_GUIDES: SeoGuide[] = [
           "For each problem, identify what is being asked, list the relevant information, choose a method, calculate and check the result against the question. If the answer is far outside a sensible range, revisit the setup before repeating the arithmetic.",
           "Keep an error log that separates concept gaps from arithmetic slips, unit mistakes, misread conditions and time pressure. Practise weak types without a timer first, then use timed sets to improve pace. Available Ofijan practice can support this routine, but always check current exam arrangements through the official portal."
         ]
-      }
+      },
       {
         heading: "Original worked example: calculate a percentage increase",
         paragraphs: [
@@ -469,12 +469,12 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Eliminate an option as soon as it contradicts a stated rule, but do not stop checking the remaining options prematurely. A candidate that satisfies most rules is still invalid if it breaks one condition.",
           "After practice, classify mistakes as missed rule, reversed condition, invalid assumption, incomplete checking or poor diagram. Rework the same problem later and explain why the correct answer follows. Use untimed practice to build accuracy before adding timed sets. Ofijan's available NGAT practice can help you apply the method."
         ]
-      }
+      },
       {
         heading: "Original practice example: solve an ordering problem",
         paragraphs: [
           "Practice problem (written for this guide): Three presentations—A, B and C—must be scheduled in slots 1, 2 and 3, with one presentation per slot. A must happen before C. B cannot be in slot 1. Which order is valid?",
-          "Check the possibilities: B cannot be first, so A must be first. Since A must be before C, C cannot be second if B is placed third? Test the remaining order: A, B, C satisfies both rules. The other order beginning A, C, B also satisfies both rules.",
+          "Check the possibilities: B cannot be first, so A must be first. Since A must be before C, A cannot appear after C. With A first, B and C can occupy slots 2 and 3 in either order. Both A, B, C and A, C, B satisfy the two rules.",
           "Correct conclusion: A, B, C is a valid order, but it is not the only valid order; A, C, B is also valid. The rules do not say that B must be before C, so do not add that extra condition.",
           "How to practise: write the two rules separately, test each slot against them and distinguish 'a valid order' from 'the only possible order'. This is an original learning example, not an official or past NGAT question."
         ],
