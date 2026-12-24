@@ -119,6 +119,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
+  const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
   /** The answer each submission verdict was issued for — lets students change
    *  their mind mid-way: editing afterwards marks the question dirty (stale
@@ -598,6 +599,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     if (isStudyMode) {
       evaluateStudyAnswer(currentQuestionIndex, answer);
     }
+  };
+
+  const handleMatchingAnswer = (leftId: number, leftText: string, rightText: string) => {
+    const next = { ...(matchingAnswers[currentQuestionIndex] || {}), [leftId]: rightText };
+    setMatchingAnswers((prev) => ({ ...prev, [currentQuestionIndex]: next }));
+    const question = questions[currentQuestionIndex];
+    const answerMap: Record<string, string> = {};
+    (question?.matching_data?.left_items || []).forEach((item: any) => {
+      const selected = next[item.id];
+      if (selected) answerMap[item.text] = selected;
+    });
+    handleAnswer(JSON.stringify(answerMap));
   };
 
   const evaluateStudyAnswer = async (index: number, answer: string | number) => {
@@ -1539,7 +1552,26 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 <QuizTable table={currentQuestion.visualization_data?.table} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
               </div>
 
-                {currentQuestion.question_type !== 'image' && (
+                {currentQuestion.question_type === 'matching' && currentQuestion.matching_data ? (
+                  <div className="space-y-3 max-w-2xl" aria-label="Matching answers">
+                    {currentQuestion.matching_data.left_items.map((item: any) => (
+                      <label key={item.id} className="grid gap-2 rounded-lg border border-gray-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.8fr)] sm:items-center">
+                        <span className="text-sm font-medium text-gray-800"><MathText>{item.text}</MathText></span>
+                        <select
+                          value={matchingAnswers[currentQuestionIndex]?.[item.id] || ''}
+                          onChange={(event) => handleMatchingAnswer(item.id, item.text, event.target.value)}
+                          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                          aria-label={`Match for ${item.text}`}
+                        >
+                          <option value="">Choose a match…</option>
+                          {currentQuestion.matching_data.right_options.map((option: any) => (
+                            <option key={option.id} value={option.text}>{option.text}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                ) : currentQuestion.question_type !== 'image' && (
                   <div className="space-y-1 max-w-2xl" role="radiogroup" aria-labelledby={`public-question-${currentQuestionIndex}`}>
                     {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
                       const letter = String.fromCharCode(65 + index);
