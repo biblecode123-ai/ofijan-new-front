@@ -13,6 +13,8 @@ import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import RichMathContent from '@shared/components/RichMathContent';
+import { QuizChart } from '@shared/components/quiz/QuizChart';
+import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
@@ -1521,6 +1523,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, index: number) => (
                   <img key={image.id || index} src={image.url || image.image_url} alt={image.alt || `Question image ${index + 1}`} loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
                 ))}
+                {currentQuestion.visualization_data?.chart && <QuizChart chart={currentQuestion.visualization_data.chart} className="my-6" />}
+                {currentQuestion.visualization_data?.table && <QuizTable table={currentQuestion.visualization_data.table} className="my-6" />}
               </div>
 
                 {currentQuestion.question_type !== 'image' && (
