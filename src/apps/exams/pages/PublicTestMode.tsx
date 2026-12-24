@@ -633,7 +633,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const handleAnswer = (answer: string | number) => {
     if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
-    if (isStudyMode) {
+    // Student APIs intentionally omit answer keys. Only evaluate locally when
+    // this payload genuinely contains one; otherwise wait for Submit Answer so
+    // the backend can grade the response without exposing the key.
+    if (isStudyMode && questions[currentQuestionIndex]?.correctAnswer >= 0) {
       evaluateStudyAnswer(currentQuestionIndex, answer);
     }
   };
