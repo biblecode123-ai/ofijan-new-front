@@ -551,17 +551,6 @@ function CourseOutline({ department, outline }: { department: string; outline: O
                   ) : (
                     <div className="px-4 py-3 text-sm">{heading}</div>
                   )}
-                  {course.courseId != null && (
-                    <div className="border-t border-gray-100 px-4 py-2.5">
-                      <Link
-                        href={`/short-notes/course/${course.courseId}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#594fb6] hover:underline"
-                      >
-                        Explore course chapters and notes
-                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  )}
                 </li>
               );
             })}
