@@ -75,7 +75,7 @@ export const SEO_GUIDES: SeoGuide[] = [
       { label: "Department blueprints", href: "/blueprint", description: "Review published department blueprint information where available." },
       { label: "Exit Exam course performance insights", href: "/insights/exit-exam", description: "Explore aggregate Ofijan practice trends when enough data is available." },
       { label: "Browse Exit Exam short notes by course", href: "/short-notes", description: "Find revision material organised by department, course, chapter and topic." },
-      { label: "Practise Exit Exam questions", href: "/exams/exit-exam", description: "Apply what you revise with department-specific past and model exams." }
+      { label: "Read the question-practice guide", href: "/guides/ethiopian-exit-exam-questions-and-answers-practice", description: "Use active practice, explanations and error review to check your understanding." }
     ]
   },
   {
