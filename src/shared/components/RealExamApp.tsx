@@ -308,7 +308,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     }
   }, [answers, attempt]);
 
-  const handleMatchingAnswer = useCallback(async (questionId: number, leftId: number, leftText: string, rightText: string) => {
+  const handleMatchingAnswer = useCallback(async (questionId: number, leftId: number, rightText: string) => {
     const next = { ...(matchingAnswers[questionId] || {}), [leftId]: rightText };
     setMatchingAnswers((prev) => ({ ...prev, [questionId]: next }));
     const question = questions.find((item) => item.id === questionId);
@@ -790,7 +790,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                       <span className="text-sm font-medium text-ink"><MathText>{item.text}</MathText></span>
                       <select
                         value={matchingAnswers[currentQuestion.id]?.[item.id] || ""}
-                        onChange={(event) => handleMatchingAnswer(currentQuestion.id, item.id, item.text, event.target.value)}
+                        onChange={(event) => handleMatchingAnswer(currentQuestion.id, item.id, event.target.value)}
                         className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
                         aria-label={`Match for ${item.text}`}
                       >
