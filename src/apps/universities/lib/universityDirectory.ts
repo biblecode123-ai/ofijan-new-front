@@ -286,9 +286,43 @@ export function directoryStats(list: DirectoryUniversity[]): DirectoryStats {
   };
 }
 
-/** Only profiles with a real description are offered to search engines. */
-export function isIndexableProfile(uni: Pick<DirectoryUniversity, "description">): boolean {
-  return uni.description.length >= MIN_INDEXABLE_DESCRIPTION;
+/**
+ * Only profiles with enough real, distinct information are indexable.
+ * A long description remains sufficient, but profiles can also qualify with
+ * multiple substantive sections or structured programme/campus data backed
+ * by narrative or verified source records. Bare metadata never qualifies.
+ */
+export function isIndexableProfile(
+  uni: Pick<
+    DirectoryUniversity,
+    | "description"
+    | "history"
+    | "mission"
+    | "vision"
+    | "generalNotes"
+    | "campusDetails"
+    | "programDetails"
+    | "profileSources"
+    | "profileVerifiedAt"
+  >,
+): boolean {
+  const narratives = [uni.description, uni.history, uni.mission, uni.vision, uni.generalNotes]
+    .filter((value) => value.trim().length >= MIN_INDEXABLE_DESCRIPTION).length;
+  if (uni.description.trim().length >= MIN_INDEXABLE_DESCRIPTION || narratives >= 2) return true;
+
+  const detailedPrograms = uni.programDetails.filter((program) =>
+    program.name.trim().length > 0 &&
+    (program.degreeLevel.trim().length > 0 || program.description.trim().length >= 40 ||
+      program.admissionRequirements.trim().length >= 40),
+  ).length;
+  const detailedCampuses = uni.campusDetails.filter((campus) =>
+    campus.name.trim().length > 0 &&
+    (campus.city.trim().length > 0 || campus.address.trim().length > 0 || campus.description.trim().length >= 40),
+  ).length;
+  const hasVerifiedSources = Boolean(uni.profileVerifiedAt && uni.profileSources.length > 0);
+  const hasNarrative = narratives >= 1;
+
+  return (hasNarrative || hasVerifiedSources) && (detailedPrograms >= 2 || detailedCampuses >= 2);
 }
 
 export function latestUpdate(list: DirectoryUniversity[]): Date | null {
