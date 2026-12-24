@@ -14,6 +14,10 @@ export interface University {
   generation?: string;
   logo?: string;
   cover_image?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+  established_year?: number;
   city?: string;
   region?: string;
   address?: string;
@@ -39,10 +43,24 @@ export interface University {
   created_at?: string;
   updated_at?: string;
   campuses?: Campus[];
+  programs?: UniversityProgram[];
   travel_route?: TravelRoute;
   social_media?: SocialMedia;
   reviews?: UniversityReview[];
   related_universities?: University[];
+}
+
+export interface UniversityProgram {
+  id: number;
+  university_id: number;
+  campus_id?: number | null;
+  name: string;
+  college?: string;
+  degree_level?: string;
+  duration_years?: number | null;
+  description?: string;
+  admission_requirements?: string;
+  is_active?: boolean;
 }
 
 export interface Campus {
