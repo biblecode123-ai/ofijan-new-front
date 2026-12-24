@@ -202,7 +202,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         region: uni.region || undefined,
         distance_from_addis: uni.distanceKm ?? undefined,
         campuses_count: uni.campuses,
-        programs_count: uni.programDetails.length,
+        programs_count: uni.programsCount,
         students_on_ofijan: uni.ofijanStudents,
         average_rating: uni.averageRating ?? undefined,
         total_reviews: uni.reviews,
@@ -322,6 +322,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                   {uni.address && <div><dt className="text-ink-soft">Address</dt><dd className="mt-1 font-semibold text-ink">{uni.address}</dd></div>}
                   {uni.establishedYear && <div><dt className="text-ink-soft">Established</dt><dd className="mt-1 font-semibold text-ink">{uni.establishedYear}</dd></div>}
                   {uni.campuses > 0 && <div><dt className="text-ink-soft">Recorded campuses</dt><dd className="mt-1 font-semibold text-ink">{uni.campuses}</dd></div>}
+                  {uni.programsCount > 0 && <div><dt className="text-ink-soft">Active programmes recorded</dt><dd className="mt-1 font-semibold text-ink">{uni.programsCount}</dd></div>}
                 </dl>
                 <div className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
                   {uni.website && <a href={uni.website} target="_blank" rel="noopener noreferrer" className="block break-all font-semibold text-[#594fb6]">Official website</a>}
