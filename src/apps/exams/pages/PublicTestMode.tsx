@@ -263,6 +263,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               return {
                 id: q.id || qItem.id || index,
                 question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
+                question_type: q.question_type || q.type || qItem.question_type || 'multiple_choice',
+                question_image: q.question_image || q.image_url || qItem.question_image || null,
+                question_image_url: q.question_image_url || q.image_url || qItem.question_image_url || null,
+                images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
+                passage: q.passage || qItem.passage || null,
+                instructions: Array.isArray(q.merged_instructions) ? q.merged_instructions : (q.instructions ? [q.instructions] : []),
+                visualization_type: q.visualization_type || null,
+                visualization_data: q.visualization_data || null,
                 options: normalizedOptions,
                 optionImages: Array.isArray(rawOptions) ? rawOptions.map((option: any) =>
                   typeof option === "object" ? (option.option_image || option.image_url || null) : null
