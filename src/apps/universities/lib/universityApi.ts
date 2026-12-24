@@ -1,5 +1,6 @@
 import { fetchAPI } from '@shared/lib/apiClient';
 import { FALLBACK_UNIVERSITIES } from '@shared/lib/universitiesFallback';
+import { resolveUniversityMediaUrl } from './universityDirectory';
 import type {
   University,
   UniversityReview,
@@ -68,8 +69,8 @@ export function normalizeUniversity(raw: any): University {
     general_notes: raw.general_notes || raw.notes || '',
     institution_type: normalizedType,
     generation: raw.generation || '',
-    logo: raw.logo || raw.image || null,
-    cover_image: raw.cover_image || raw.banner || raw.image || null,
+    logo: resolveUniversityMediaUrl(raw.logo || raw.image),
+    cover_image: resolveUniversityMediaUrl(raw.cover_image || raw.banner || raw.image),
     city: raw.city || raw.location || '',
     region: raw.region || raw.state || '',
     address: raw.address || '',
