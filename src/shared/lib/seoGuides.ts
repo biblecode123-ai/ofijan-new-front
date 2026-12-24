@@ -319,6 +319,19 @@ export const SEO_GUIDES: SeoGuide[] = [
           "As accuracy improves, add timed sets. Review incorrect and guessed answers after each session; a correct guess can still reveal a gap in understanding. Use Ofijan's available NGAT verbal practice to apply these methods, and follow official instructions for current examination arrangements."
         ]
       }
+      {
+        heading: "Original practice example: draw an inference from a passage",
+        paragraphs: [
+          "Practice passage (written for this guide): A university library extended its evening opening hours after students requested more study time. During the first month, evening visits increased. The library has not yet surveyed students about whether the longer hours improved their study outcomes.",
+          "Question: Which conclusion is best supported by the passage? A) The longer opening hours improved every student's results. B) Students made greater use of the library in the evening after the change. C) The library will keep the longer hours permanently. D) Students no longer study during the day.",
+          "Correct answer: B. The passage directly reports an increase in evening visits after the hours changed. It does not report exam results, a permanent policy decision or a decline in daytime study. Those claims go beyond the evidence.",
+          "How to practise: underline the sentence that supports your choice, then explain why each tempting alternative adds information the passage never gives. This is an original learning example, not an official or past NGAT question."
+        ],
+        bullets: [
+          "Skill tested: identifying a supported conclusion.",
+          "Common trap: confusing a change that happened after another event with proof of a wider outcome."
+        ]
+      },
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Try the verbal, quantitative and analytical reasoning practice currently available on Ofijan." },
@@ -381,6 +394,19 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Keep an error log that separates concept gaps from arithmetic slips, unit mistakes, misread conditions and time pressure. Practise weak types without a timer first, then use timed sets to improve pace. Available Ofijan practice can support this routine, but always check current exam arrangements through the official portal."
         ]
       }
+      {
+        heading: "Original worked example: calculate a percentage increase",
+        paragraphs: [
+          "Practice problem (written for this guide): A study group had 40 members in September and 50 members in October. What was the percentage increase in membership?",
+          "Step 1: Find the increase: 50 − 40 = 10 members. Step 2: Divide the increase by the original value: 10 ÷ 40 = 0.25. Step 3: Convert to a percentage: 0.25 × 100 = 25%.",
+          "Correct answer: 25%. The original value is 40, so the increase must be compared with 40—not with the final value of 50. A quick check is that 25% of 40 is 10, which matches the increase.",
+          "Try a variation: If membership then rises from 50 to 60, the increase is 10 ÷ 50 = 20%, not 25%. The same numerical increase can represent a different percentage when the starting value changes. This is an original learning example, not an official or past NGAT question."
+        ],
+        bullets: [
+          "Formula: percentage increase = (increase ÷ original value) × 100%.",
+          "Common trap: dividing by the final value instead of the original value."
+        ]
+      },
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Apply quantitative and other reasoning skills in available practice exams." },
@@ -444,6 +470,20 @@ export const SEO_GUIDES: SeoGuide[] = [
           "After practice, classify mistakes as missed rule, reversed condition, invalid assumption, incomplete checking or poor diagram. Rework the same problem later and explain why the correct answer follows. Use untimed practice to build accuracy before adding timed sets. Ofijan's available NGAT practice can help you apply the method."
         ]
       }
+      {
+        heading: "Original practice example: solve an ordering problem",
+        paragraphs: [
+          "Practice problem (written for this guide): Three presentations—A, B and C—must be scheduled in slots 1, 2 and 3, with one presentation per slot. A must happen before C. B cannot be in slot 1. Which order is valid?",
+          "Check the possibilities: B cannot be first, so A must be first. Since A must be before C, C cannot be second if B is placed third? Test the remaining order: A, B, C satisfies both rules. The other order beginning A, C, B also satisfies both rules.",
+          "Correct conclusion: A, B, C is a valid order, but it is not the only valid order; A, C, B is also valid. The rules do not say that B must be before C, so do not add that extra condition.",
+          "How to practise: write the two rules separately, test each slot against them and distinguish 'a valid order' from 'the only possible order'. This is an original learning example, not an official or past NGAT question."
+        ],
+        bullets: [
+          "Rule 1: A appears before C.",
+          "Rule 2: B does not appear in slot 1.",
+          "Common trap: assuming that one valid arrangement is the only arrangement."
+        ]
+      },
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Apply analytical reasoning and other skills in available practice exams." },
