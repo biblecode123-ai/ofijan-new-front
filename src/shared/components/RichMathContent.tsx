@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import DOMPurify from "dompurify";
 import { renderMathInHtml } from "@shared/components/MathText";
+import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
 
 interface RichMathContentProps {
   children: string | null | undefined;
@@ -17,7 +18,13 @@ interface RichMathContentProps {
  */
 export default function RichMathContent({ children, className }: RichMathContentProps) {
   const html = useMemo(() => {
-    const converted = renderMathInHtml(String(children ?? ""));
+    const converted = renderMathInHtml(String(children ?? "")).replace(
+      /(<img\\b[^>]*\\bsrc=["'])([^"']+)(["'])/gi,
+      (_match, prefix: string, src: string, suffix: string) => {
+        if (/^(?:https?:|data:|blob:|\\/\\/)/i.test(src)) return `${prefix}${src}${suffix}`;
+        return `${prefix}${resolveQuestionMediaUrl(src) || src}${suffix}`;
+      },
+    );
     return DOMPurify.sanitize(converted, {
       USE_PROFILES: { html: true },
       ADD_TAGS: ["figure", "figcaption"],
