@@ -1605,15 +1605,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   <RichMathContent className="text-gray-800 leading-relaxed">{String(currentQuestion.passage.content || '')}</RichMathContent>
                 </section>
               )}
-              {Array.isArray(currentQuestion.instructions) && currentQuestion.instructions.length > 0 && (
-                <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
-                  {currentQuestion.instructions.map((instruction: any, instructionIndex: number) => (
-                    <p key={instruction.id || instructionIndex} className="text-sm text-amber-950 whitespace-pre-wrap">
-                      <RichMathContent>{typeof instruction === "string" ? instruction : String(instruction.content || instruction.instruction || instruction.text || "")}</RichMathContent>
-                    </p>
-                  ))}
-                </section>
-              )}
               {typeof currentQuestion.instructions === 'string' && currentQuestion.instructions.trim() !== '' && (
                 <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
                   <RichMathContent>{currentQuestion.instructions}</RichMathContent>
@@ -1770,9 +1761,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <BookOpen className="w-5 h-5" />
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
-                    <p className="text-blue-900 leading-relaxed text-lg">
+                    <div className="text-blue-900 leading-relaxed text-lg">
                       <RichMathContent>{currentFeedback?.explanation || currentQuestion.explanation}</RichMathContent>
-                    </p>
+                    </div>
                   </div>
                 </div>
               )}
