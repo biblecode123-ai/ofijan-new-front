@@ -1572,6 +1572,13 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               {activeQuestionGroup && (
                 <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-label="Question group">
                   {activeQuestionGroup.title && <h4 className="font-semibold text-slate-900">{activeQuestionGroup.title}</h4>}
+                  {Array.isArray(activeQuestionGroup.instructions) && activeQuestionGroup.instructions.length > 0 && (
+                    <div className="mt-2 space-y-2 text-sm text-slate-800">
+                      {activeQuestionGroup.instructions.map((instruction: any, instructionIndex: number) => (
+                        <RichMathContent key={instructionIndex}>{typeof instruction === "string" ? instruction : instruction?.content || ""}</RichMathContent>
+                      ))}
+                    </div>
+                  )}
                   {activeQuestionGroup.passage_content && <RichMathContent className="mt-2 text-sm text-slate-800">{String(activeQuestionGroup.passage_content)}</RichMathContent>}
                 </section>
               )}
