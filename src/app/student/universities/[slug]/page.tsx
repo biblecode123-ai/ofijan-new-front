@@ -202,6 +202,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         region: uni.region || undefined,
         distance_from_addis: uni.distanceKm ?? undefined,
         campuses_count: uni.campuses,
+        programs_count: uni.programDetails.length,
         students_on_ofijan: uni.ofijanStudents,
         average_rating: uni.averageRating ?? undefined,
         total_reviews: uni.reviews,
