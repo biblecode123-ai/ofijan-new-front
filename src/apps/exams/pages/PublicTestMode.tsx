@@ -275,6 +275,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 // Preserve the complete student-facing content contract instead
                 // of dropping rich content while normalizing the API response.
                 question_type: q.question_type || q.type || qItem.question_type || 'multiple_choice',
+                multiple_correct: Boolean(q.multiple_correct || qItem.multiple_correct),
                 question_image: q.question_image || q.image_url || qItem.question_image || null,
                 images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
                 passage: q.passage || qItem.passage || null,
@@ -604,6 +605,20 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const activeSection = currentQuestion
     ? examSections.find((section) => Array.isArray(section.question_ids) && section.question_ids.map(Number).includes(Number(currentQuestion.id)))
     : null;
+
+  const handleMultipleAnswerDraft = (optionId: number, checked: boolean) => {
+    if (submittedQuestions[currentQuestionIndex]) return;
+    let selected: number[] = [];
+    const raw = answers[currentQuestionIndex];
+    if (typeof raw === "string") {
+      try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* no previous selection */ }
+    } else if (typeof raw === "number") {
+      const realId = questions[currentQuestionIndex]?.optionIds?.[raw];
+      if (realId) selected = [realId];
+    }
+    const next = checked ? [...new Set([...selected, optionId])] : selected.filter((id) => id !== optionId);
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: JSON.stringify(next) }));
+  };
 
   const handleTextDraft = (answer: string) => {
     if (submittedQuestions[currentQuestionIndex]) return;
@@ -1607,6 +1622,24 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         </select>
                       </label>
                     ))}
+                  </div>
+                ) : currentQuestion.multiple_correct ? (
+                  <div className="space-y-2 max-w-2xl" role="group" aria-label="Select all correct answers">
+                    {currentQuestion.options.map((option: any, index: number) => {
+                      const optionId = currentQuestion.optionIds?.[index];
+                      if (!optionId) return null;
+                      let selected: number[] = [];
+                      const raw = answers[currentQuestionIndex];
+                      if (typeof raw === "string") { try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* empty */ } }
+                      const checked = selected.includes(optionId);
+                      return (
+                        <label key={optionId} className={`flex items-center gap-3 rounded-lg border-2 p-4 ${checked ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300"}`}>
+                          <input type="checkbox" checked={checked} disabled={!!submittedQuestions[currentQuestionIndex]} onChange={(event) => handleMultipleAnswerDraft(optionId, event.target.checked)} />
+                          <span className="font-bold text-gray-800">{String.fromCharCode(65 + index)}.</span>
+                          <span className="flex-1 text-gray-800"><MathText>{String(option)}</MathText></span>
+                        </label>
+                      );
+                    })}
                   </div>
                 ) : currentQuestion.question_type === 'blank' ? (
                   <input
