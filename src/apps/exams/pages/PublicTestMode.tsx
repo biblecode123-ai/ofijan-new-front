@@ -259,7 +259,18 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 explanation: q.explanation || qItem.explanation || '',
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
-                topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null
+                topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null,
+                // Preserve the complete student-facing content contract instead
+                // of dropping rich content while normalizing the API response.
+                question_type: q.question_type || q.type || qItem.question_type || 'multiple_choice',
+                question_image: q.question_image || q.image_url || qItem.question_image || null,
+                images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
+                passage: q.passage || qItem.passage || null,
+                instructions: q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [],
+                merged_instructions: q.merged_instructions || qItem.merged_instructions || [],
+                visualization_data: q.visualization_data || qItem.visualization_data || null,
+                media: q.media || qItem.media || null,
+                matching_data: q.matching_data || qItem.matching_data || null
               };
             });
 
@@ -1484,13 +1495,44 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
-              <h3 id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
-                {currentQuestion.question_type === 'image' ? (
-                  <img src={currentQuestion.image_url} alt="Question" className="max-w-full h-auto" />
-                ) : (
-                  <MathText>{String(currentQuestion.question || 'No question text')}</MathText>
+              {currentQuestion.passage && (
+                <section className="mb-6 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
+                  {currentQuestion.passage.title && <h4 className="font-semibold text-gray-900 mb-2">{currentQuestion.passage.title}</h4>}
+                  <div className="whitespace-pre-wrap text-gray-800 leading-relaxed"><MathText>{String(currentQuestion.passage.content || '')}</MathText></div>
+                </section>
+              )}
+              {Array.isArray(currentQuestion.instructions) && currentQuestion.instructions.length > 0 && (
+                <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
+                  {currentQuestion.instructions.map((instruction: any, instructionIndex: number) => (
+                    <p key={instruction.id || instructionIndex} className="text-sm text-amber-950 whitespace-pre-wrap">
+                      <MathText>{String(instruction.content || instruction.instruction || instruction.text || '')}</MathText>
+                    </p>
+                  ))}
+                </section>
+              )}
+              {typeof currentQuestion.instructions === 'string' && currentQuestion.instructions.trim() !== '' && (
+                <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
+                  <MathText>{currentQuestion.instructions}</MathText>
+                </section>
+              )}
+              <div id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
+                {currentQuestion.question && <MathText>{String(currentQuestion.question)}</MathText>}
+                {currentQuestion.question_image && (
+                  <img
+                    src={String(currentQuestion.question_image).startsWith('http') || String(currentQuestion.question_image).startsWith('/')
+                      ? currentQuestion.question_image
+                      : `/storage/${currentQuestion.question_image}`}
+                    alt="Question illustration"
+                    loading="lazy"
+                    className="mt-4 max-w-full h-auto rounded-lg"
+                  />
                 )}
-              </h3>
+                {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, imageIndex: number) => {
+                  const imageUrl = image.url || image.image_url;
+                  if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
+                  return <img key={image.id || imageIndex} src={imageUrl} alt={image.alt || `Question illustration ${imageIndex + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
+                })}
+              </div>
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="space-y-1 max-w-2xl" role="radiogroup" aria-labelledby={`public-question-${currentQuestionIndex}`}>
