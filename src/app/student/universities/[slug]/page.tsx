@@ -348,10 +348,10 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="related-universities">
           <div className="rounded-2xl border border-line bg-white p-5 sm:p-7">
             <h2 id="related-universities" className="font-display text-xl font-bold text-ink">
-              Explore other {uni.region ? `universities in ${uni.region}` : `${uni.type} universities`}
+              Explore more universities and colleges
             </h2>
             <p className="mt-1 text-sm text-ink-soft">
-              More institutions in Ofijan&apos;s university directory, selected by recorded location and institution type.
+              Related institutions from Ofijan&apos;s directory, selected using recorded location and institution type.
             </p>
             <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
               {relatedUniversities.map((candidate) => (
