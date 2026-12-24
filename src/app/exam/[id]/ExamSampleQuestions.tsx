@@ -1,4 +1,5 @@
 import JsonLd from "@/components/SEO/JsonLd";
+import RichMathContent from "@shared/components/RichMathContent";
 import { absoluteUrl } from "@shared/lib/seo";
 import type { ExamSample, PublicExamSummary } from "@shared/lib/exitExamServer";
 
@@ -66,15 +67,15 @@ export default function ExamSampleQuestions({
             const correct = q.options.find((o) => o.isCorrect)!;
             return (
               <li key={q.number} className="rounded-2xl border border-line p-5 sm:p-6">
-                <p className="font-semibold leading-relaxed text-ink">
+                <div className="font-semibold leading-relaxed text-ink">
                   <span className="mr-2 text-primary">{q.number}.</span>
-                  {q.question}
-                </p>
+                  <RichMathContent>{q.question}</RichMathContent>
+                </div>
                 <ul className="mt-4 space-y-2">
                   {q.options.map((o) => (
                     <li key={o.label + o.text} className="flex gap-3 rounded-lg bg-mist px-3.5 py-2.5 text-[0.95rem] text-ink">
                       <span className="w-5 shrink-0 font-semibold text-ink-soft">{o.label}.</span>
-                      <span>{o.text}</span>
+                      <div className="min-w-0 flex-1"><RichMathContent>{o.text}</RichMathContent></div>
                     </li>
                   ))}
                 </ul>
@@ -84,11 +85,11 @@ export default function ExamSampleQuestions({
                     <span className="hidden group-open:inline">Hide answer</span>
                   </summary>
                   <div className="mt-3 border-l-2 border-gold pl-4">
-                    <p className="text-[0.95rem] text-ink">
-                      <span className="font-semibold">Answer: {correct.label}.</span> {correct.text}
-                    </p>
+                    <div className="text-[0.95rem] text-ink">
+                      <span className="font-semibold">Answer: {correct.label}.</span> <RichMathContent>{correct.text}</RichMathContent>
+                    </div>
                     {q.explanation && (
-                      <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{q.explanation}</p>
+                      <div className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft"><RichMathContent>{q.explanation}</RichMathContent></div>
                     )}
                   </div>
                 </details>
