@@ -13,6 +13,7 @@ import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
 import RichMathContent from '@shared/components/RichMathContent';
+import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
@@ -1538,16 +1539,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 {currentQuestion.question && <RichMathContent>{String(currentQuestion.question)}</RichMathContent>}
                 {currentQuestion.question_image && (
                   <img
-                    src={String(currentQuestion.question_image).startsWith('http') || String(currentQuestion.question_image).startsWith('/')
-                      ? currentQuestion.question_image
-                      : `/storage/${currentQuestion.question_image}`}
+                    src={resolveQuestionMediaUrl(currentQuestion.question_image) || undefined}
                     alt="Question illustration"
                     loading="lazy"
                     className="mt-4 max-w-full h-auto rounded-lg"
                   />
                 )}
                 {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, imageIndex: number) => {
-                  const imageUrl = image.url || image.image_url;
+                  const imageUrl = resolveQuestionMediaUrl(image.url || image.image_url);
                   if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
                   return <img key={image.id || imageIndex} src={imageUrl} alt={image.alt || `Question illustration ${imageIndex + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
                 })}
