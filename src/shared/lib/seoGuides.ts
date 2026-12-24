@@ -320,6 +320,21 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
+      {
+        heading: "Verbal reasoning fundamentals: meaning, evidence and relationships",
+        paragraphs: [
+          "Start with the meaning of the whole sentence or passage before focusing on individual words. Identify the subject, the main claim and the relationship between ideas. Words such as although, because, therefore, unless and however often signal whether an idea gives a reason, a result, a condition or a contrast.",
+          "For vocabulary, use context before relying on memory. A nearby definition, example, contrast or cause may reveal how a word is being used. If two words look similar, check their meaning and tone in the sentence rather than choosing only because they are familiar.",
+          "For arguments, separate the conclusion from the evidence. Ask whether the evidence actually supports the conclusion and whether the answer choice adds an assumption. A statement can sound reasonable in real life and still be unsupported by the passage."
+        ],
+        bullets: [
+          "Main idea: what the passage is mostly communicating.",
+          "Detail: information directly stated in the passage.",
+          "Inference: a conclusion supported by the passage, but not necessarily stated word for word.",
+          "Assumption: an unstated idea that an argument depends on.",
+          "Best habit: point to the exact words or facts that support your answer."
+        ]
+      },
         heading: "Original practice example: draw an inference from a passage",
         paragraphs: [
           "Practice passage (written for this guide): A university library extended its evening opening hours after students requested more study time. During the first month, evening visits increased. The library has not yet surveyed students about whether the longer hours improved their study outcomes.",
@@ -395,6 +410,21 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
+      {
+        heading: "Quantitative reasoning fundamentals: the essential toolkit",
+        paragraphs: [
+          "Build accuracy with whole-number operations, fractions, decimals, percentages, ratios, rates and estimation. Convert between forms when it makes a problem easier: for example, 0.2 = 20% = 1/5. Keep track of what each number represents and write units beside quantities.",
+          "For a percentage of an amount, convert the percentage to a decimal and multiply by the amount. For percentage change, compare the difference with the original amount. For a ratio, simplify by dividing all parts by the same non-zero factor; for a rate, include the units being compared.",
+          "In word problems, define the unknown and translate the information into an operation or equation. In data questions, read the chart title, axis labels, scale and units before calculating. Estimate the answer first when possible, then check whether the result is reasonable."
+        ],
+        bullets: [
+          "Percentage of an amount = (percentage ÷ 100) × amount.",
+          "Percentage change = (change ÷ original value) × 100%.",
+          "Mean = sum of values ÷ number of values.",
+          "Range = largest value − smallest value.",
+          "Check units and the original quantity before finalising a calculation."
+        ]
+      },
         heading: "Original worked example: calculate a percentage increase",
         paragraphs: [
           "Practice problem (written for this guide): A study group had 40 members in September and 50 members in October. What was the percentage increase in membership?",
@@ -471,6 +501,21 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
+      {
+        heading: "Analytical reasoning fundamentals: rules, conditions and conclusions",
+        paragraphs: [
+          "Treat each sentence in a logic problem as a rule that must be respected. Translate ordering language into relationships: 'A before B' fixes relative order but does not mean A must be immediately before B. 'Immediately before' is stronger and means no item can sit between them.",
+          "Read conditional statements in one direction unless the prompt explicitly gives both directions. 'If A, then B' means A requires B; it does not mean B requires A. Similarly, 'at least one' allows more than one, while 'exactly one' excludes both zero and two or more.",
+          "When asked what must be true, test whether an option holds in every valid arrangement. When asked what could be true, find at least one arrangement that satisfies all the rules. When asked what cannot be true, show that the option conflicts with the rules in every possible arrangement."
+        ],
+        bullets: [
+          "Must be true: true in every valid case.",
+          "Could be true: true in at least one valid case.",
+          "Cannot be true: impossible under the stated rules.",
+          "Before / after: relative order, not necessarily adjacent.",
+          "Immediately before / after: adjacent positions with no gap."
+        ]
+      },
         heading: "Original practice example: solve an ordering problem",
         paragraphs: [
           "Practice problem (written for this guide): Three presentations—A, B and C—must be scheduled in slots 1, 2 and 3, with one presentation per slot. A must happen before C. B cannot be in slot 1. Which order is valid?",
