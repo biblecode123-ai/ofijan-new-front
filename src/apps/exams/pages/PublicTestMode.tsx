@@ -55,6 +55,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
+  const [examSections, setExamSections] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
@@ -235,6 +236,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           // Carry the guest preview limit through every possible envelope shape.
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
           setGeneralInstructions(qValue?.general_instructions || qValue?.data?.general_instructions || null);
+          setExamSections(qValue?.sections || qValue?.data?.sections || []);
           // Use the shared helper to safely unwrap questions from any backend
           // response shape (public mirror, unversioned, v1 authenticated, etc.).
           const questionsData = extractQuestionsArray(qValue);
@@ -599,6 +601,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
+  const activeSection = currentQuestion
+    ? examSections.find((section) => Array.isArray(section.question_ids) && section.question_ids.map(Number).includes(Number(currentQuestion.id)))
+    : null;
 
   const handleAnswer = (answer: string | number) => {
     if (submittedQuestions[currentQuestionIndex]) return;
@@ -1520,6 +1525,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     </span>
                   )}
                 </div>
+              )}
+              {activeSection && (
+                <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4" aria-label="Section instructions">
+                  {activeSection.formatted_heading && <h4 className="font-semibold text-slate-900">{activeSection.formatted_heading}</h4>}
+                  {activeSection.title && <h4 className="font-semibold text-slate-900">{activeSection.title}</h4>}
+                  {activeSection.instructions && <RichMathContent className="mt-2 text-sm text-slate-700">{String(activeSection.instructions)}</RichMathContent>}
+                  {activeSection.shared_material_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>}
+                </section>
               )}
               {generalInstructions && (
                 <section className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4" aria-label="Exam instructions">
