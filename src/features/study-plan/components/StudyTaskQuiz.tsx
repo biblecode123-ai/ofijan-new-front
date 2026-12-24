@@ -6,7 +6,9 @@ import {
   Loader2, RotateCcw, Sparkles, XCircle
 } from "lucide-react";
 import type { StudyPlanTask } from "@shared/lib/apiTypes";
-import MathText from "@shared/components/MathText";
+import RichMathContent from "@shared/components/RichMathContent";
+import { QuizChart } from "@shared/components/quiz/QuizChart";
+import QuizTable from "@shared/components/quiz/QuizTable";
 import OptimizedImage from "@shared/components/OptimizedImage";
 import { BACKEND_URL } from "@shared/lib/config";
 import { studyPlanApi } from "../studyPlanApi";
@@ -15,6 +17,10 @@ type QuizQuestion = {
   id: number;
   question_text: string;
   question_image?: string | null;
+  images?: Array<{ id?: number; url?: string; image_url?: string; alt_text?: string | null }>;
+  visualization_data?: { chart?: any; table?: any } | null;
+  passage?: { title?: string | null; content?: string; instructions?: Array<{ id?: number; content?: string } | string> } | null;
+  instructions?: Array<{ id?: number; content?: string } | string>;
   options: { id: number; option_text: string }[];
 };
 
@@ -198,7 +204,7 @@ export default function StudyTaskQuiz({
                   <article key={question.id} className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-start gap-3">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-black text-slate-600">{questionIndex + 1}</span>
-                      <MathText as="p" className="whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-900">{question.question_text}</MathText>
+                      <div className="text-sm font-semibold leading-6 text-slate-900"><RichMathContent>{question.question_text}</RichMathContent></div>
                     </div>
                     {resolveQuestionImage(question.question_image) && (
                       <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:ml-10">
@@ -211,6 +217,23 @@ export default function StudyTaskQuiz({
                         />
                       </div>
                     )}
+                    {question.images?.map((image, imageIndex) => {
+                      const imageUrl = resolveQuestionImage(image.url || image.image_url);
+                      if (!imageUrl || imageUrl === resolveQuestionImage(question.question_image)) return null;
+                      return <img key={image.id || imageIndex} src={imageUrl} alt={image.alt_text || `Question illustration ${imageIndex + 1}`} loading="lazy" className="mx-auto mt-4 max-h-[420px] max-w-full rounded-xl border border-slate-200 object-contain sm:ml-10" />;
+                    })}
+                    {question.passage?.content && (
+                      <section className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:ml-10">
+                        {question.passage.title && <h4 className="mb-2 text-xs font-extrabold text-amber-900">{question.passage.title}</h4>}
+                        {question.passage.instructions?.map((item, itemIndex) => <div key={itemIndex} className="mb-2 text-xs text-amber-900"><RichMathContent>{typeof item === "string" ? item : item.content || ""}</RichMathContent></div>)}
+                        <RichMathContent className="text-sm text-slate-800">{question.passage.content}</RichMathContent>
+                      </section>
+                    )}
+                    {question.instructions?.map((item, itemIndex) => <div key={itemIndex} className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 sm:ml-10"><RichMathContent>{typeof item === "string" ? item : item.content || ""}</RichMathContent></div>)}
+                    <div className="sm:ml-10">
+                      <QuizChart chart={question.visualization_data?.chart} className="mt-4 rounded-lg border border-slate-200 p-3" />
+                      <QuizTable table={question.visualization_data?.table} className="mt-4 rounded-lg border border-slate-200 p-3" />
+                    </div>
                     <div className="mt-4 grid gap-2 sm:pl-10">
                       {question.options.map((option, optionIndex) => {
                         const selected = answers[question.id] === option.id;
@@ -228,7 +251,7 @@ export default function StudyTaskQuiz({
                               className="mt-0.5 h-4 w-4 accent-[#594fb6]"
                             />
                             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[9px] font-black text-slate-500">{String.fromCharCode(65 + optionIndex)}</span>
-                            <MathText className="text-xs leading-5 text-slate-700">{option.option_text}</MathText>
+                            <div className="text-xs leading-5 text-slate-700"><RichMathContent>{option.option_text}</RichMathContent></div>
                           </label>
                         );
                       })}
@@ -271,12 +294,12 @@ export default function StudyTaskQuiz({
                       <article key={detail.question_id} className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex items-start gap-2">
                           {detail.is_correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />}
-                          <p className="text-xs font-extrabold leading-5 text-slate-900"><span>{index + 1}.</span> <MathText>{detail.question_text}</MathText></p>
+                          <p className="text-xs font-extrabold leading-5 text-slate-900"><span>{index + 1}.</span> <RichMathContent>{detail.question_text}</RichMathContent></p>
                         </div>
                         <div className="mt-3 grid gap-2 pl-6 text-[11px]">
-                          <p className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> <MathText>{selected?.option_text || "Not answered"}</MathText></p>
-                          {!detail.is_correct && <p className="text-emerald-700"><strong>Correct answer:</strong> <MathText>{correct?.option_text || "Not available"}</MathText></p>}
-                          {detail.explanation && <div className="rounded-lg bg-violet-50 px-3 py-2.5 leading-5 text-slate-600"><strong className="text-violet-900">Explanation:</strong> <MathText>{detail.explanation}</MathText></div>}
+                          <p className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> <RichMathContent>{selected?.option_text || "Not answered"}</RichMathContent></p>
+                          {!detail.is_correct && <p className="text-emerald-700"><strong>Correct answer:</strong> <RichMathContent>{correct?.option_text || "Not available"}</RichMathContent></p>}
+                          {detail.explanation && <div className="rounded-lg bg-violet-50 px-3 py-2.5 leading-5 text-slate-600"><strong className="text-violet-900">Explanation:</strong> <RichMathContent>{detail.explanation}</RichMathContent></div>}
                         </div>
                       </article>
                     );
