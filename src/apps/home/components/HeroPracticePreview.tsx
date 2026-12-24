@@ -3,16 +3,12 @@
 import { useState } from "react";
 import { CheckCircle2, Clock3, RotateCcw, XCircle } from "lucide-react";
 
-type TrackId = "exit" | "gat";
-
 interface PracticeOption {
   id: string;
   text: string;
 }
 
 interface PracticeSample {
-  id: TrackId;
-  tabLabel: string;
   subject: string;
   questionNumber: number;
   totalQuestions: number;
@@ -24,76 +20,37 @@ interface PracticeSample {
   explanation: string;
 }
 
-const SAMPLES: Record<TrackId, PracticeSample> = {
-  exit: {
-    id: "exit",
-    tabLabel: "Exit Exam",
-    subject: "Computer Science",
-    questionNumber: 14,
-    totalQuestions: 100,
-    progressPercent: 14,
-    timeRemaining: "42:18",
-    question: "Which data structure operates on a First-In, First-Out (FIFO) principle?",
-    options: [
-      { id: "A", text: "Stack" },
-      { id: "B", text: "Queue" },
-      { id: "C", text: "Binary Heap" },
-      { id: "D", text: "Adjacency Matrix" },
-    ],
-    correctId: "B",
-    explanation:
-      "A queue inserts elements at the back (enqueue) and removes them from the front (dequeue), so the earliest item added is served first.",
-  },
-  gat: {
-    id: "gat",
-    tabLabel: "NGAT / GAT",
-    subject: "Quantitative Reasoning",
-    questionNumber: 8,
-    totalQuestions: 40,
-    progressPercent: 20,
-    timeRemaining: "18:45",
-    question:
-      "A student scores 72, 80, and 88 on three tests. What score is needed on the 4th test for an average of 82?",
-    options: [
-      { id: "A", text: "84" },
-      { id: "B", text: "86" },
-      { id: "C", text: "88" },
-      { id: "D", text: "90" },
-    ],
-    correctId: "C",
-    explanation:
-      "Four tests averaging 82 need 4 × 82 = 328 total points. Since 72 + 80 + 88 = 240, the 4th score must be 328 − 240 = 88.",
-  },
+const SAMPLE: PracticeSample = {
+  subject: "Computer Science",
+  questionNumber: 14,
+  totalQuestions: 100,
+  progressPercent: 14,
+  timeRemaining: "42:18",
+  question: "Which data structure operates on a First-In, First-Out (FIFO) principle?",
+  options: [
+    { id: "A", text: "Stack" },
+    { id: "B", text: "Queue" },
+    { id: "C", text: "Binary Heap" },
+    { id: "D", text: "Adjacency Matrix" },
+  ],
+  correctId: "B",
+  explanation:
+    "A queue inserts elements at the back (enqueue) and removes them from the front (dequeue), so the earliest item added is served first.",
 };
 
-const TRACK_ORDER: TrackId[] = ["exit", "gat"];
-
 export default function HeroPracticePreview() {
-  const [activeTrack, setActiveTrack] = useState<TrackId>("exit");
-  // Pre-select the correct answer on the Exit Exam tab so first-time visitors
-  // immediately see instant feedback and explanations, while leaving GAT open to try.
-  const [selectedByTrack, setSelectedByTrack] = useState<Record<TrackId, string | null>>({
-    exit: "B",
-    gat: null,
-  });
+  const [selectedId, setSelectedId] = useState<string | null>("B");
 
-  const sample = SAMPLES[activeTrack];
-  const selectedId = selectedByTrack[activeTrack];
+  const sample = SAMPLE;
   const isAnswered = selectedId !== null;
   const isCorrect = selectedId === sample.correctId;
 
   const handleSelect = (optionId: string) => {
-    setSelectedByTrack((prev) => ({
-      ...prev,
-      [activeTrack]: optionId,
-    }));
+    setSelectedId(optionId);
   };
 
   const handleReset = () => {
-    setSelectedByTrack((prev) => ({
-      ...prev,
-      [activeTrack]: null,
-    }));
+    setSelectedId(null);
   };
 
   return (
@@ -109,35 +66,11 @@ export default function HeroPracticePreview() {
       />
 
       <div className="relative overflow-hidden rounded-2xl border border-line bg-white shadow-[0_24px_60px_-28px_rgba(33,28,70,0.22),0_2px_8px_rgba(33,28,70,0.04)]">
-        {/* Session header: track toggle + timer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-mist/80 px-3.5 py-2.5 sm:px-5 sm:py-3">
-          <div
-            role="tablist"
-            aria-label="Exam preview track"
-            className="inline-flex min-w-0 items-center rounded-lg border border-line bg-white p-0.5 shadow-[0_1px_2px_rgba(33,28,70,0.04)]"
-          >
-            {TRACK_ORDER.map((trackId) => {
-              const item = SAMPLES[trackId];
-              const isActive = activeTrack === trackId;
-              return (
-                <button
-                  key={trackId}
-                  id={`hero-tab-${trackId}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`hero-panel-${trackId}`}
-                  onClick={() => setActiveTrack(trackId)}
-                  className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 ${
-                    isActive
-                      ? "bg-primary text-white shadow-sm"
-                      : "text-ink-soft hover:bg-mist hover:text-ink"
-                  }`}
-                >
-                  {item.tabLabel}
-                </button>
-              );
-            })}
+        {/* Session header: title + timer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-mist/85 px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-primary" />
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">Exit Exam Practice Preview</span>
           </div>
 
           <div
@@ -158,12 +91,7 @@ export default function HeroPracticePreview() {
         </div>
 
         {/* Question panel */}
-        <div
-          id={`hero-panel-${sample.id}`}
-          role="tabpanel"
-          aria-labelledby={`hero-tab-${sample.id}`}
-          className="p-4 sm:p-5 lg:p-6"
-        >
+        <div className="p-4 sm:p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span className="truncate font-semibold text-primary">{sample.subject}</span>
@@ -240,7 +168,7 @@ export default function HeroPracticePreview() {
             })}
           </div>
 
-          {/* Explanation / prompt slot (fixed comfortable min-height prevents layout jump) */}
+          {/* Explanation / prompt slot */}
           <div aria-live="polite" className="mt-4 min-h-[5.5rem]">
             {isAnswered ? (
               <div className="rounded-r-xl border-l-[3px] border-gold bg-mist/90 px-3.5 py-3">
