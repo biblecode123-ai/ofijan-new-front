@@ -262,7 +262,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   gat: {
     slug: "gat",
     name: "NGAT",
-    title: "NGAT Exam Questions and Answers in Ethiopia",
+    title: "NGAT (GAT) Exam Questions and Answers in Ethiopia",
     description:
       "Practise Ethiopia's NGAT (GAT) with exam questions, answers and explanations. Build verbal, quantitative and analytical reasoning skills with timed practice.",
     categoryIds: [7],
