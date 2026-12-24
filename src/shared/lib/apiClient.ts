@@ -529,7 +529,17 @@ export const authAPI: AuthAPI = {
               category: typeof exam.category === 'object' ? exam.category.name : exam.category,
               isPremium: Boolean(exam.is_premium),
               passMark: Number(exam.pass_mark) || null,
-              hasGamingMode: true
+              hasGamingMode: true,
+              generalInstructions: (() => {
+                const raw = exam.general_instructions || exam.instructions || [];
+                const items = Array.isArray(raw) ? raw : typeof raw === "string" && raw.trim() ? [raw] : [];
+                return items.map((item: any, index: number) => ({
+                  id: Number(item?.id) || -(index + 1),
+                  content: typeof item === "string" ? item : String(item?.content || item?.instruction || item?.text || ""),
+                  type: item?.type,
+                  order_index: item?.order_index,
+                })).filter((item: any) => item.content.trim());
+              })()
             } as any
           };
         }
