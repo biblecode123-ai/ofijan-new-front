@@ -465,6 +465,12 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
     const userAnswer = answers[question.id];
     const isAnswered = userAnswer !== undefined;
+    const activeSection = sections.find((section) =>
+      Array.isArray(section.question_ids) && section.question_ids.map(Number).includes(Number(question.id))
+    );
+    const activeQuestionGroup = questionGroups.find((group) =>
+      Array.isArray(group.question_ids) && group.question_ids.map(Number).includes(Number(question.id))
+    );
     let selectedMultipleIds: number[] = [];
     let matchingAnswers: Record<string, string> = {};
     if (typeof userAnswer === "string") {
@@ -513,6 +519,30 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
         {/* Question Content */}
         <div className="bg-white rounded-xl shadow-sm p-8 mb-6">
+          {activeSection && (
+            <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <h4 className="mb-2 font-semibold text-slate-900">{activeSection.formatted_heading || activeSection.title}</h4>
+              <InstructionBlock instructions={activeSection.instructions} />
+              {activeSection.shared_material_content && <RichMathContent className="mt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>}
+              {activeSection.media_references?.map((media: any, mediaIndex: number) => {
+                const mediaUrl = resolveQuestionMediaUrl(media.url || media.path);
+                if (!mediaUrl) return null;
+                const isPdf = media.mime === "application/pdf" || /\.pdf(?:$|\?)/i.test(mediaUrl);
+                return isPdf
+                  ? <a key={media.url || mediaIndex} href={mediaUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium text-primary underline">Open shared document: {media.name || "PDF"}</a>
+                  : <img key={media.url || mediaIndex} src={mediaUrl} alt={media.name || "Shared exam illustration"} loading="lazy" className="mt-3 max-h-80 max-w-full rounded-lg border border-slate-200 object-contain" />;
+              })}
+            </section>
+          )}
+
+          {activeQuestionGroup && (
+            <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <h4 className="mb-2 font-semibold text-slate-900">{activeQuestionGroup.title}</h4>
+              {activeQuestionGroup.instructions?.map((instruction: InstructionItem) => <div key={instruction.id} className="mb-2 text-sm text-slate-800"><RichMathContent>{instruction.content}</RichMathContent></div>)}
+              {activeQuestionGroup.passage_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3">{activeQuestionGroup.passage_content}</RichMathContent>}
+            </section>
+          )}
+
           {question.passage && question.passage.content && (
             <PassagePanel
               passage={question.passage}
@@ -526,7 +556,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
             />
           )}
 
-          {(question.group?.title || question.group?.description || question.group?.passage_content) && (
+          {!activeQuestionGroup && (question.group?.title || question.group?.description || question.group?.passage_content) && (
             <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
               {question.group.title && <h4 className="mb-2 font-semibold text-slate-900">{question.group.title}</h4>}
               {question.group.description && <RichMathContent>{question.group.description}</RichMathContent>}
