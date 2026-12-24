@@ -1577,7 +1577,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   <RichMathContent className="text-sm text-blue-900">{generalInstructions}</RichMathContent>
                 </section>
               )}
-              {currentQuestion.group?.description && (
+              {!activeQuestionGroup && currentQuestion.group?.description && (
                 <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
                   <RichMathContent>{currentQuestion.group.description}</RichMathContent>
                 </section>
