@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import SearchBar from "@shared/components/SearchBar";
-import HeroPracticePreview from "./HeroPracticePreview";
+import HeroPracticePreview, { type HeroPracticeSample } from "./HeroPracticePreview";
 
 const TRUST_METRICS = [
   { value: "70,000+", label: "Practice questions in library" },
@@ -9,7 +9,7 @@ const TRUST_METRICS = [
   { value: "Study · Timed", label: "Modes with clear explanations" },
 ];
 
-export default function HeroBanner() {
+export default function HeroBanner({ sample }: { sample: HeroPracticeSample | null }) {
   return (
     <section
       aria-labelledby="home-hero-title"
@@ -93,9 +93,9 @@ export default function HeroBanner() {
             </div>
           </div>
 
-          {/* Right column: real interactive Exit Exam & GAT practice preview */}
+          {/* Real, backend-approved public sample question; never a premium bank question. */}
           <div className="min-w-0">
-            <HeroPracticePreview />
+            <HeroPracticePreview sample={sample} />
           </div>
         </div>
       </div>
