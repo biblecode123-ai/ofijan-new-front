@@ -66,6 +66,7 @@ interface Exam {
   hasGamingMode: boolean;
   isPremium: boolean;
   description?: string;
+  generalInstructions?: InstructionItem[];
 }
 
 interface ExamModeHandlerProps {
@@ -361,6 +362,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       <div className="bg-white rounded-xl shadow-sm p-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Exam Instructions</h2>
         
+        <InstructionBlock instructions={exam?.generalInstructions} />
         <div className="space-y-4 text-gray-700 mb-8">
           <div>
             <strong>Mode:</strong> {mode === 'test' ? 'Test Mode' : mode === 'study' ? 'Study Mode' : mode === 'gaming' ? 'Gaming Mode' : 'Real Exam Mode'}
