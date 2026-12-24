@@ -54,7 +54,11 @@ const tabs = [
   { key: 'statistics', label: 'Statistics', icon: BarChart3 },
 ];
 
-export default function UniversityDetailPage({ universityId, initialUniversity, fallbackName }: UniversityDetailPageProps) {
+export default function UniversityDetailPage({
+  universityId,
+  initialUniversity,
+  fallbackName,
+}: UniversityDetailPageProps) {
   const { university, loading, error } = useUniversityDetail(universityId, initialUniversity);
   const { related, loading: relatedLoading } = useUniversityRelated(universityId);
   const [activeTab, setActiveTab] = useState('overview');
