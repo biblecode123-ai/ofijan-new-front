@@ -747,7 +747,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
             )}
             {currentQuestion.group?.description && (
               <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
-                <MathText>{currentQuestion.group.description}</MathText>
+                <RichMathContent>{currentQuestion.group.description}</RichMathContent>
               </section>
             )}
             {/* Question header */}
