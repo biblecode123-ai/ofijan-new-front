@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { realExamApi } from "@shared/lib/apiClient";
+import RichMathContent from "@shared/components/RichMathContent";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
 
 // ── Types ──────────────────────────────────────────────────────────────
@@ -24,6 +25,13 @@ interface ExamQuestion {
   question_text: string;
   question_type: string;
   points: number;
+  question_image?: string | null;
+  question_image_url?: string | null;
+  images?: { id?: number; url?: string; image_url?: string; alt?: string }[];
+  visualization_type?: string | null;
+  visualization_data?: unknown;
+  instructions?: string | null;
+  passage?: { id?: number; title?: string | null; content?: string | null; instructions?: string[] } | null;
   options: { id: number; option_text: string }[];
 }
 
@@ -87,6 +95,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   // Attempt state (server-authoritative)
   const [attempt, setAttempt] = useState<AttemptState | null>(null);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
+  const [examContent, setExamContent] = useState<{ generalInstructions: string; sections: any[] }>({ generalInstructions: "", sections: [] });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number | null>>({});
 
@@ -171,6 +180,10 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       // Fetch questions
       const qRes = await realExamApi.getQuestions(data.attempt_id);
       setQuestions(qRes?.data?.questions ?? []);
+      setExamContent({
+        generalInstructions: qRes?.data?.general_instructions || "",
+        sections: Array.isArray(qRes?.data?.sections) ? qRes.data.sections : [],
+      });
 
       setPhase("exam");
 
@@ -189,6 +202,10 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
             setRemainingSeconds(snap.data.remaining_seconds ?? 0);
             const qRes = await realExamApi.getQuestions(snap.data.attempt_id);
             setQuestions(qRes?.data?.questions ?? []);
+            setExamContent({
+              generalInstructions: qRes?.data?.general_instructions || "",
+              sections: Array.isArray(qRes?.data?.sections) ? qRes.data.sections : [],
+            });
             setPhase(snap.data.status === "locked" ? "locked" : "exam");
             return;
           }
@@ -310,6 +327,9 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   };
 
   const currentQuestion = questions[currentIndex];
+  const currentSection = currentQuestion
+    ? examContent.sections.find((section) => Array.isArray(section.question_ids) && section.question_ids.includes(currentQuestion.id))
+    : null;
   const totalAnswered = Object.values(answers).filter((v) => v !== null && v !== undefined).length;
   const progress = questions.length > 0 ? ((currentIndex + 1) / questions.length) * 100 : 0;
   const isTimeLow = remainingSeconds < 300 && remainingSeconds > 0;
@@ -644,17 +664,58 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
 
       {/* Main content */}
       <div className="max-w-5xl mx-auto px-4 py-6">
+        {examContent.generalInstructions && (
+          <section className="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4" aria-label="Exam instructions">
+            <h2 className="mb-2 text-sm font-semibold text-blue-950">General exam instructions</h2>
+            <RichMathContent className="prose prose-sm max-w-none text-blue-950">{examContent.generalInstructions}</RichMathContent>
+          </section>
+        )}
         {currentQuestion && (
           <div className="bg-white rounded-2xl border border-line shadow-sm p-6">
+            {currentSection && (
+              <section className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4" aria-label="Section material">
+                {currentSection.formatted_heading || currentSection.title ? (
+                  <h2 className="mb-2 font-semibold text-indigo-950">{currentSection.formatted_heading || currentSection.title}</h2>
+                ) : null}
+                {currentSection.instructions && <RichMathContent className="mb-3 text-sm text-indigo-950">{String(currentSection.instructions)}</RichMathContent>}
+                {currentSection.shared_material_content && (
+                  <RichMathContent className="prose prose-sm max-w-none text-indigo-950">{String(currentSection.shared_material_content)}</RichMathContent>
+                )}
+              </section>
+            )}
+            {currentQuestion.passage && (
+              <section className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Reading passage">
+                {currentQuestion.passage.title && <h3 className="mb-2 font-semibold text-ink">{currentQuestion.passage.title}</h3>}
+                <RichMathContent className="prose prose-sm max-w-none text-ink">{currentQuestion.passage.content || ""}</RichMathContent>
+                {Array.isArray(currentQuestion.passage.instructions) && currentQuestion.passage.instructions.length > 0 && (
+                  <div className="mt-3 border-t border-indigo-100 pt-3 space-y-2">
+                    {currentQuestion.passage.instructions.map((instruction, index) => (
+                      <RichMathContent key={index} className="text-sm text-indigo-950">{instruction}</RichMathContent>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+            {currentQuestion.instructions && (
+              <section className="mb-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950" aria-label="Question instructions">
+                <RichMathContent>{currentQuestion.instructions}</RichMathContent>
+              </section>
+            )}
             {/* Question header */}
             <div className="flex items-start gap-4 mb-6">
               <div className="w-10 h-10 bg-primary text-white rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
                 {currentQuestion.order_number}
               </div>
               <div className="flex-1">
-                <h2 className="text-lg font-semibold text-ink leading-relaxed">
-                  {currentQuestion.question_text}
-                </h2>
+                <div className="text-lg font-semibold text-ink leading-relaxed">
+                  <RichMathContent>{currentQuestion.question_text}</RichMathContent>
+                </div>
+                {(currentQuestion.question_image_url || currentQuestion.question_image) && (
+                  <img src={currentQuestion.question_image_url || currentQuestion.question_image || ""} alt="Question illustration" loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
+                )}
+                {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image, index) => (
+                  <img key={image.id || index} src={image.url || image.image_url || ""} alt={image.alt || `Question image ${index + 1}`} loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
+                ))}
                 <p className="text-xs text-ink-soft mt-1">
                   {currentQuestion.points} point{currentQuestion.points !== 1 ? "s" : ""}
                 </p>
@@ -690,7 +751,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                       <div className="w-2 h-2 bg-white rounded-full" />
                     )}
                   </div>
-                  <span className="text-sm text-ink">{option.option_text}</span>
+                  <RichMathContent className="text-sm text-ink">{option.option_text}</RichMathContent>
                 </label>
               ))}
             </div>
