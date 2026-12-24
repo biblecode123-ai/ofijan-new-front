@@ -255,6 +255,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               // authenticated endpoint strips them). It must never fall back
               // to 0 — that is what made every key read as option A.
               const correctIndex = resolveCorrectIndex(q, qItem, normalizedOptions);
+              const rawInstructions = q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [];
+              const normalizedInstructions = Array.isArray(rawInstructions)
+                ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("\n")
+                : typeof rawInstructions === "string" ? rawInstructions : "";
 
               return {
                 id: q.id || qItem.id || index,
@@ -281,7 +285,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 question_image: q.question_image || q.image_url || qItem.question_image || null,
                 images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
                 passage: q.passage || qItem.passage || null,
-                instructions: q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [],
+                instructions: normalizedInstructions,
                 merged_instructions: q.merged_instructions || qItem.merged_instructions || [],
                 visualization_data: q.visualization_data || qItem.visualization_data || null,
                 media: q.media || qItem.media || null,
