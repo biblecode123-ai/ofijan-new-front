@@ -293,8 +293,24 @@ export function directoryStats(list: DirectoryUniversity[]): DirectoryStats {
  * Only profiles with enough real, distinct information are indexable.
  * A long description remains sufficient, but profiles can also qualify with
  * multiple substantive sections or structured programme/campus data backed
- * by narrative or verified source records. Bare metadata never qualifies.
+ * by narrative or verified source records. Generic baseline seeder copy is
+ * explicitly excluded; bare metadata never qualifies.
  */
+function isSubstantiveProfileNarrative(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.length < MIN_INDEXABLE_DESCRIPTION) return false;
+
+  // UniversitiesProfilesSeeder adds this generic directory boilerplate to
+  // records with no institution-specific description. Length alone must not
+  // make those thin profiles indexable.
+  const generatedDirectoryCopy = [
+    "is listed in the ofijan higher-education directory as a",
+    "this page brings together the institution details currently available in the directory",
+    "directory completeness note:",
+  ];
+  return !generatedDirectoryCopy.some((phrase) => normalized.includes(phrase));
+}
+
 export function isIndexableProfile(
   uni: Pick<
     DirectoryUniversity,
@@ -312,8 +328,8 @@ export function isIndexableProfile(
   >,
 ): boolean {
   const narratives = [uni.description, uni.history, uni.mission, uni.vision, uni.generalNotes]
-    .filter((value) => value.trim().length >= MIN_INDEXABLE_DESCRIPTION).length;
-  if (uni.description.trim().length >= MIN_INDEXABLE_DESCRIPTION || narratives >= 2) return true;
+    .filter(isSubstantiveProfileNarrative).length;
+  if (isSubstantiveProfileNarrative(uni.description) || narratives >= 2) return true;
 
   const detailedPrograms = Math.max(uni.programsCount, uni.programDetails.filter((program) =>
     program.name.trim().length > 0 &&
