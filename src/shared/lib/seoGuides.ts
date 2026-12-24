@@ -320,7 +320,6 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
-      {
         heading: "Verbal reasoning fundamentals: meaning, evidence and relationships",
         paragraphs: [
           "Start with the meaning of the whole sentence or passage before focusing on individual words. Identify the subject, the main claim and the relationship between ideas. Words such as although, because, therefore, unless and however often signal whether an idea gives a reason, a result, a condition or a contrast.",
@@ -335,6 +334,7 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Best habit: point to the exact words or facts that support your answer."
         ]
       },
+      {
         heading: "Original practice example: draw an inference from a passage",
         paragraphs: [
           "Practice passage (written for this guide): A university library extended its evening opening hours after students requested more study time. During the first month, evening visits increased. The library has not yet surveyed students about whether the longer hours improved their study outcomes.",
