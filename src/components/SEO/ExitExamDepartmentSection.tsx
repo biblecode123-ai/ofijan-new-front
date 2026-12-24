@@ -165,10 +165,10 @@ export default function ExitExamDepartmentSection({
             </Link>
 
             <div className="mt-7 rounded-2xl border border-line bg-mist/60 p-5">
-              <h4 className="font-display text-lg font-bold text-ink">Course-by-course revision resources</h4>
+              <h4 className="font-display text-lg font-bold text-ink">Plan course-by-course revision</h4>
               <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                Use the published blueprint to identify the courses and topics for your programme. Open a course resource
-                where available, revise the relevant material, then return here to practise department-specific exam questions.
+                Use the published blueprint, where available, to identify the courses and topics for your programme.
+                Organise revision around those areas, then use the department exam sets above for question practice.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link href="/guides/ethiopian-exit-exam-study-plan" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary ring-1 ring-line hover:bg-mist">
