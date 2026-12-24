@@ -139,7 +139,11 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
           ]}
         />
       )}
-      <UniversityDetailPage universityId={slug} initialUniversity={initialUniversity} fallbackName={uni?.name ?? nameFromSlug(slug)} />
+      <UniversityDetailPage
+        universityId={slug}
+        initialUniversity={initialUniversity}
+        fallbackName={uni?.name ?? nameFromSlug(slug)}
+      />
       {uni?.description && (
         <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="university-about">
           <div className="max-w-4xl rounded-2xl border border-line bg-white p-5 sm:p-7">
