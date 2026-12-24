@@ -80,7 +80,9 @@ export function renderMathText(text: string): string {
 
 /** Split an HTML fragment into tags and text; math-render only text nodes. */
 function splitTags(html: string): string[] {
-  return html.split(/(<[^>]+>)/g);
+  // Match actual HTML tags only; a mathematical comparison such as "x < 5"
+  // is text and must still be escaped/rendered as text, not mistaken for a tag.
+  return html.split(/(<\\/?[a-z][a-z0-9:-]*(?:\\s[^>]*)?>)/gi);
 }
 
 /**
