@@ -67,6 +67,8 @@ export interface DirectoryUniversity {
   campusDetails: Array<{ id: number; name: string; city: string; address: string; description: string; mapUrl: string }>;
   programDetails: Array<{ id: number; name: string; college: string; degreeLevel: string; durationYears: number | null; description: string; admissionRequirements: string; campusId: number | null }>;
   campuses: number;
+  /** Number of academic programmes recorded by the public directory endpoint. */
+  programsCount: number;
   /** Road distance from Addis Ababa in km, as recorded; public universities only, else null. */
   distanceKm: number | null;
   /** Students on Ofijan who chose this university. */
@@ -190,6 +192,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
         }).filter((item) => item.name)
       : [],
     campuses: count(r.campuses_count ?? (Array.isArray(r.campuses) ? r.campuses.length : 0)),
+    programsCount: count(r.programs_count ?? (Array.isArray(r.programs) ? r.programs.length : 0)),
     // Private records currently hold bucket values (5 or 250 km) rather than
     // measured distances, so only public universities show one.
     distanceKm: type === "public" && distance > 0 ? distance : null,
@@ -302,6 +305,8 @@ export function isIndexableProfile(
     | "generalNotes"
     | "campusDetails"
     | "programDetails"
+    | "programsCount"
+    | "campuses"
     | "profileSources"
     | "profileVerifiedAt"
   >,
@@ -310,15 +315,15 @@ export function isIndexableProfile(
     .filter((value) => value.trim().length >= MIN_INDEXABLE_DESCRIPTION).length;
   if (uni.description.trim().length >= MIN_INDEXABLE_DESCRIPTION || narratives >= 2) return true;
 
-  const detailedPrograms = uni.programDetails.filter((program) =>
+  const detailedPrograms = Math.max(uni.programsCount, uni.programDetails.filter((program) =>
     program.name.trim().length > 0 &&
     (program.degreeLevel.trim().length > 0 || program.description.trim().length >= 40 ||
       program.admissionRequirements.trim().length >= 40),
-  ).length;
-  const detailedCampuses = uni.campusDetails.filter((campus) =>
+  ).length);
+  const detailedCampuses = Math.max(uni.campuses, uni.campusDetails.filter((campus) =>
     campus.name.trim().length > 0 &&
     (campus.city.trim().length > 0 || campus.address.trim().length > 0 || campus.description.trim().length >= 40),
-  ).length;
+  ).length);
   const hasVerifiedSources = Boolean(uni.profileVerifiedAt && uni.profileSources.length > 0);
   const hasNarrative = narratives >= 1;
 
@@ -454,6 +459,7 @@ export function toExplorerRecord(uni: DirectoryUniversity) {
     region: uni.region || null,
     logo: uni.logo || null,
     campuses_count: uni.campuses,
+    programs_count: uni.programsCount,
     distance_from_aa_km: uni.distanceKm,
     students_on_ofijan: uni.ofijanStudents,
     total_reviews: uni.reviews,
