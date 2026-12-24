@@ -680,9 +680,9 @@ export const authAPI: AuthAPI = {
     },
     submitAnswers: async (attemptId: string | number, answers: unknown) => {
       try {
-        const res = await fetchAPI('/student/answers/submit', {
+        const res = await fetchAPI(`/student/exams/attempts/${attemptId}/answers/batch`, {
           method: 'POST',
-          body: JSON.stringify({ attempt_id: attemptId, answers })
+          body: JSON.stringify({ answers })
         });
         return { data: res, success: true };
       } catch (e) {
