@@ -35,6 +35,12 @@ interface Question {
   options?: string[];
   /** Real question_option ids, aligned by index with `options`. */
   optionIds?: number[];
+  question_image?: string | null;
+  images?: Array<{ id?: number; url?: string; image_url?: string; alt?: string | null }>;
+  visualization_data?: { chart?: any; table?: any } | null;
+  multiple_correct?: boolean;
+  matching_data?: { left_items: Array<{ id: number; text: string }>; right_options: Array<{ id: number; text: string }> } | null;
+  group?: { id?: number; title?: string | null; description?: string | null; passage_content?: string | null } | null;
   explanation?: string;
   points: number;
   /** Question-scoped instructions (optional). */
