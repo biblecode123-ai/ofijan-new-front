@@ -1,7 +1,57 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import SearchBar from "@shared/components/SearchBar";
-import HeroPracticePreview from "./HeroPracticePreview";
+import HeroPracticePreview, { type HeroPracticeSample } from "./HeroPracticePreview";
+import {
+  getDepartmentExamsServer,
+  getExamSampleServer,
+  getExitExamIndex,
+  isFreeServerExam,
+} from "@shared/lib/exitExamServer";
+
+async function getHomepagePracticeSample(): Promise<HeroPracticeSample | null> {
+  const departments = (await getExitExamIndex())
+    .filter((department) => department.examsCount > 0)
+    .slice(0, 5);
+
+  for (const department of departments) {
+    const exams = await getDepartmentExamsServer(department.id);
+    const candidates = exams
+      .filter(isFreeServerExam)
+      .filter((exam) => (exam.questions ?? 0) > 0)
+      .slice(0, 3);
+
+    const samples = await Promise.all(
+      candidates.map(async (exam) => ({
+        exam,
+        lookup: await getExamSampleServer(exam.id),
+      })),
+    );
+
+    const available = samples.find(({ lookup }) => lookup.status === "ok");
+    if (available && available.lookup.status === "ok") {
+      const question = available.lookup.sample.questions[0];
+      if (!question) continue;
+
+      return {
+        examId: available.exam.id,
+        examTitle: available.exam.title,
+        departmentName: department.name,
+        questionNumber: question.number,
+        totalQuestions: available.lookup.sample.totalQuestions,
+        question: question.question,
+        options: question.options.map((option) => ({
+          id: option.label,
+          text: option.text,
+        })),
+        correctId: question.options.find((option) => option.isCorrect)?.label ?? "",
+        explanation: question.explanation,
+      };
+    }
+  }
+
+  return null;
+}
 
 const TRUST_METRICS = [
   { value: "70,000+", label: "Practice questions in library" },
@@ -9,7 +59,9 @@ const TRUST_METRICS = [
   { value: "Study · Timed", label: "Modes with clear explanations" },
 ];
 
-export default function HeroBanner() {
+export default async function HeroBanner() {
+  const practiceSample = await getHomepagePracticeSample();
+
   return (
     <section
       aria-labelledby="home-hero-title"
@@ -93,9 +145,9 @@ export default function HeroBanner() {
             </div>
           </div>
 
-          {/* Right column: real interactive Exit Exam & GAT practice preview */}
+          {/* Real, backend-approved public sample question; never a premium bank question. */}
           <div className="min-w-0">
-            <HeroPracticePreview />
+            <HeroPracticePreview sample={practiceSample} />
           </div>
         </div>
       </div>
