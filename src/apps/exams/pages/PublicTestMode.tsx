@@ -1609,7 +1609,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
                   {currentQuestion.instructions.map((instruction: any, instructionIndex: number) => (
                     <p key={instruction.id || instructionIndex} className="text-sm text-amber-950 whitespace-pre-wrap">
-                      <RichMathContent>{String(instruction.content || instruction.instruction || instruction.text || '')}</RichMathContent>
+                      <RichMathContent>{typeof instruction === "string" ? instruction : String(instruction.content || instruction.instruction || instruction.text || "")}</RichMathContent>
                     </p>
                   ))}
                 </section>
