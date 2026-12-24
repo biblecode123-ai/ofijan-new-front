@@ -596,9 +596,33 @@ export const authAPI: AuthAPI = {
             points: Number(qItem.points || q.points) || 1,
           };
         });
-        return { data: mappedQuestions };
+        const payload = res?.data && typeof res.data === "object" ? res.data : res;
+        const normalizeInstructionList = (value: any) => {
+          const items = Array.isArray(value) ? value : typeof value === "string" && value.trim() ? [value] : [];
+          return items.map((item: any, index: number) => ({
+            id: Number(item?.id) || -(index + 1),
+            content: typeof item === "string" ? item : String(item?.content || item?.instruction || item?.text || ""),
+            type: item?.type,
+            order_index: item?.order_index,
+          })).filter((item: any) => item.content.trim());
+        };
+        const sections = (payload?.sections || res?.sections || []).map((section: any) => ({
+          ...section,
+          instructions: normalizeInstructionList(section.instructions),
+        }));
+        const questionGroups = (payload?.question_groups || res?.question_groups || []).map((group: any) => ({
+          ...group,
+          instructions: normalizeInstructionList(group.instructions),
+        }));
+        return {
+          data: mappedQuestions,
+          sections,
+          question_groups: questionGroups,
+          general_instructions: payload?.general_instructions || res?.general_instructions || null,
+          exam: payload?.exam || res?.exam || null,
+        };
       } catch (e: any) {
-        return { data: [], error: e.message };
+        return { data: [], sections: [], question_groups: [], general_instructions: null, error: e.message };
       }
     },
     updateProfile: async (data: UpdateProfileData) => {
