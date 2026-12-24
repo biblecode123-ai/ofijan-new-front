@@ -8,6 +8,7 @@ import { getHomepageDataServer } from "@shared/lib/serverApi";
 import {
   getDepartmentExamsServer,
   getExamSampleServer,
+  getPublicCategoryExamsServer,
   isFreeServerExam,
 } from "@shared/lib/exitExamServer";
 import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
@@ -63,26 +64,64 @@ async function getHomepagePracticeSample(
     })),
   );
   const available = lookups.find(({ lookup }) => lookup.status === "ok");
-  if (!available || available.lookup.status !== "ok") return null;
+  if (available && available.lookup.status === "ok") {
+    const question =
+      available.lookup.sample.questions.find((item) => Boolean(item.explanation)) ??
+      available.lookup.sample.questions[0];
+    if (question) {
+      return {
+        examId: available.exam.id,
+        examTitle: available.exam.title,
+        departmentName: available.department.name,
+        questionNumber: question.number,
+        totalQuestions: available.lookup.sample.totalQuestions,
+        question: question.question,
+        options: question.options.map((option) => ({
+          id: option.label,
+          text: option.text,
+        })),
+        correctId: question.options.find((option) => option.isCorrect)?.label ?? "",
+        explanation: question.explanation,
+      };
+    }
+  }
 
-  const question =
-    available.lookup.sample.questions.find((item) => Boolean(item.explanation)) ??
-    available.lookup.sample.questions[0];
-  if (!question) return null;
+  // If no free Exit Exam sample is currently available, try a public NGAT/GAT
+  // exam instead so the homepage still demonstrates the platform's two focus
+  // preparation paths without exposing premium or restricted questions.
+  const gat = await getPublicCategoryExamsServer(7);
+  const gatCandidates = gat.exams.filter((exam) => {
+    const audience = String(exam.audience ?? "public").trim().toLowerCase();
+    const isPremium = exam.is_premium === true || exam.isPremium === true;
+    return exam.is_active !== false && !isPremium && (audience === "" || audience === "public");
+  }).slice(0, 4);
+  const gatLookups = await Promise.all(
+    gatCandidates.map(async (exam) => ({
+      exam,
+      lookup: await getExamSampleServer(String(exam.id)),
+    })),
+  );
+  const gatAvailable = gatLookups.find(({ lookup }) => lookup.status === "ok");
+  if (!gatAvailable || gatAvailable.lookup.status !== "ok") return null;
+
+  const gatQuestion =
+    gatAvailable.lookup.sample.questions.find((item) => Boolean(item.explanation)) ??
+    gatAvailable.lookup.sample.questions[0];
+  if (!gatQuestion) return null;
 
   return {
-    examId: available.exam.id,
-    examTitle: available.exam.title,
-    departmentName: available.department.name,
-    questionNumber: question.number,
-    totalQuestions: available.lookup.sample.totalQuestions,
-    question: question.question,
-    options: question.options.map((option) => ({
+    examId: String(gatAvailable.exam.id),
+    examTitle: String(gatAvailable.exam.exam_title ?? gatAvailable.exam.name ?? gatAvailable.exam.title ?? "NGAT / GAT practice"),
+    departmentName: "NGAT / GAT",
+    questionNumber: gatQuestion.number,
+    totalQuestions: gatAvailable.lookup.sample.totalQuestions,
+    question: gatQuestion.question,
+    options: gatQuestion.options.map((option) => ({
       id: option.label,
       text: option.text,
     })),
-    correctId: question.options.find((option) => option.isCorrect)?.label ?? "",
-    explanation: question.explanation,
+    correctId: gatQuestion.options.find((option) => option.isCorrect)?.label ?? "",
+    explanation: gatQuestion.explanation,
   };
 }
 
