@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     // Other hostnames serving this same app (Search Console shows ~70 pages
     // indexed on mail.ofijan.com): send them to the main site, path kept.
-    ...["mail.ofijan.com", "www.ofijan.com"].map((host) => ({
+    ...["12.ofijan.com", "mail.ofijan.com", "www.ofijan.com"].map((host) => ({
       source: "/:path*",
       has: [{ type: "host" as const, value: host }],
       destination: "https://ofijan.com/:path*",
