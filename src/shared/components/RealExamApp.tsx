@@ -27,6 +27,7 @@ interface ExamQuestion {
   order_number: number;
   question_text: string;
   question_type: string;
+  multiple_correct?: boolean;
   points: number;
   question_image?: string | null;
   images?: { id: number; url?: string; image_url?: string; alt?: string | null; sort_order?: number }[];
@@ -102,7 +103,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
   const [sections, setSections] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number | null>>({});
+  const [answers, setAnswers] = useState<Record<number, number | null | string>>({});
+  const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
 
   // Timer
   const [remainingSeconds, setRemainingSeconds] = useState(0);
@@ -267,7 +269,6 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     async (questionId: number, optionId: number | null) => {
       setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
       if (!attempt) return;
-
       try {
         await realExamApi.saveAnswer(attempt.attempt_id, questionId, optionId);
       } catch {
@@ -276,6 +277,54 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     },
     [attempt]
   );
+
+  const handleTextAnswer = useCallback(async (questionId: number, answerText: string) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: answerText }));
+    if (!attempt) return;
+    try {
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, answerText);
+    } catch {
+      // The next edit retries the progressive save.
+    }
+  }, [attempt]);
+
+  const handleMultipleAnswer = useCallback(async (questionId: number, optionId: number, checked: boolean) => {
+    const current = answers[questionId];
+    let selected: number[] = [];
+    if (typeof current === "string") {
+      try { const parsed = JSON.parse(current); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* empty selection */ }
+    } else if (typeof current === "number") {
+      selected = [current];
+    }
+    const next = checked ? [...new Set([...selected, optionId])] : selected.filter((id) => id !== optionId);
+    const serialized = JSON.stringify(next);
+    setAnswers((prev) => ({ ...prev, [questionId]: serialized }));
+    if (!attempt) return;
+    try {
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized);
+    } catch {
+      // The next change retries the progressive save.
+    }
+  }, [answers, attempt]);
+
+  const handleMatchingAnswer = useCallback(async (questionId: number, leftId: number, leftText: string, rightText: string) => {
+    const next = { ...(matchingAnswers[questionId] || {}), [leftId]: rightText };
+    setMatchingAnswers((prev) => ({ ...prev, [questionId]: next }));
+    const question = questions.find((item) => item.id === questionId);
+    const answerMap: Record<string, string> = {};
+    (question?.matching_data?.left_items || []).forEach((item) => {
+      const value = next[item.id];
+      if (value) answerMap[item.text] = value;
+    });
+    const serialized = JSON.stringify(answerMap);
+    setAnswers((prev) => ({ ...prev, [questionId]: serialized }));
+    if (!attempt) return;
+    try {
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized);
+    } catch {
+      // The next selection retries the progressive save.
+    }
+  }, [attempt, matchingAnswers, questions]);
 
   // ── Submission ───────────────────────────────────────────────────────
   const handleSubmit = useCallback(
@@ -732,38 +781,81 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
               </div>
             </div>
 
-            {/* Options */}
+            {/* Answer input is selected by the stored question type. */}
             <div className="space-y-3 ml-14">
-              {currentQuestion.options.map((option) => (
-                <label
-                  key={option.id}
-                  className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                    answers[currentQuestion.id] === option.id
-                      ? "border-primary bg-primary/5"
-                      : "border-line hover:border-primary/30"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`q-${currentQuestion.id}`}
-                    checked={answers[currentQuestion.id] === option.id}
-                    onChange={() => handleAnswerSelect(currentQuestion.id, option.id)}
-                    className="sr-only"
-                  />
-                  <div
-                    className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${
+              {currentQuestion.question_type === "matching" && currentQuestion.matching_data ? (
+                <div className="space-y-3">
+                  {currentQuestion.matching_data.left_items.map((item) => (
+                    <label key={item.id} className="grid gap-2 rounded-xl border border-line p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.8fr)] sm:items-center">
+                      <span className="text-sm font-medium text-ink"><MathText>{item.text}</MathText></span>
+                      <select
+                        value={matchingAnswers[currentQuestion.id]?.[item.id] || ""}
+                        onChange={(event) => handleMatchingAnswer(currentQuestion.id, item.id, item.text, event.target.value)}
+                        className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
+                        aria-label={`Match for ${item.text}`}
+                      >
+                        <option value="">Choose a match…</option>
+                        {currentQuestion.matching_data!.right_options.map((option) => (
+                          <option key={option.id} value={option.text}>{option.text}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              ) : currentQuestion.question_type === "blank" ? (
+                <input
+                  type="text"
+                  value={typeof answers[currentQuestion.id] === "string" ? answers[currentQuestion.id] as string : ""}
+                  onChange={(event) => handleTextAnswer(currentQuestion.id, event.target.value)}
+                  className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink"
+                  placeholder="Type your answer"
+                />
+              ) : currentQuestion.question_type === "essay" ? (
+                <textarea
+                  value={typeof answers[currentQuestion.id] === "string" ? answers[currentQuestion.id] as string : ""}
+                  onChange={(event) => handleTextAnswer(currentQuestion.id, event.target.value)}
+                  rows={7}
+                  className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink"
+                  placeholder="Write your answer…"
+                />
+              ) : currentQuestion.multiple_correct ? (
+                currentQuestion.options.map((option) => {
+                  let selected: number[] = [];
+                  const raw = answers[currentQuestion.id];
+                  if (typeof raw === "string") { try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) selected = parsed.map(Number); } catch { /* empty */ } }
+                  else if (typeof raw === "number") selected = [raw];
+                  const checked = selected.includes(option.id);
+                  return (
+                    <label key={option.id} className={`flex items-center gap-3 rounded-xl border-2 p-4 transition-all ${checked ? "border-primary bg-primary/5" : "border-line hover:border-primary/30"}`}>
+                      <input type="checkbox" checked={checked} onChange={(event) => handleMultipleAnswer(currentQuestion.id, option.id, event.target.checked)} />
+                      <span className="text-sm text-ink"><MathText>{option.option_text}</MathText></span>
+                    </label>
+                  );
+                })
+              ) : (
+                currentQuestion.options.map((option) => (
+                  <label
+                    key={option.id}
+                    className={`flex items-center p-4 rounded-xl border-2 cursor-pointer transition-all ${
                       answers[currentQuestion.id] === option.id
-                        ? "border-primary bg-primary"
-                        : "border-gray-300"
+                        ? "border-primary bg-primary/5"
+                        : "border-line hover:border-primary/30"
                     }`}
                   >
-                    {answers[currentQuestion.id] === option.id && (
-                      <div className="w-2 h-2 bg-white rounded-full" />
-                    )}
-                  </div>
-                  <span className="text-sm text-ink"><MathText>{option.option_text}</MathText></span>
-                </label>
-              ))}
+                    <input
+                      type="radio"
+                      name={`q-${currentQuestion.id}`}
+                      checked={answers[currentQuestion.id] === option.id}
+                      onChange={() => handleAnswerSelect(currentQuestion.id, option.id)}
+                      className="sr-only"
+                    />
+                    <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${answers[currentQuestion.id] === option.id ? "border-primary bg-primary" : "border-gray-300"}`}>
+                      {answers[currentQuestion.id] === option.id && <div className="w-2 h-2 bg-white rounded-full" />}
+                    </div>
+                    <span className="text-sm text-ink"><MathText>{option.option_text}</MathText></span>
+                  </label>
+                ))
+              )}
             </div>
           </div>
         )}
