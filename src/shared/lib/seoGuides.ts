@@ -410,7 +410,6 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
-      {
         heading: "Quantitative reasoning fundamentals: the essential toolkit",
         paragraphs: [
           "Build accuracy with whole-number operations, fractions, decimals, percentages, ratios, rates and estimation. Convert between forms when it makes a problem easier: for example, 0.2 = 20% = 1/5. Keep track of what each number represents and write units beside quantities.",
@@ -425,6 +424,7 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Check units and the original quantity before finalising a calculation."
         ]
       },
+      {
         heading: "Original worked example: calculate a percentage increase",
         paragraphs: [
           "Practice problem (written for this guide): A study group had 40 members in September and 50 members in October. What was the percentage increase in membership?",
@@ -501,7 +501,6 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
-      {
         heading: "Analytical reasoning fundamentals: rules, conditions and conclusions",
         paragraphs: [
           "Treat each sentence in a logic problem as a rule that must be respected. Translate ordering language into relationships: 'A before B' fixes relative order but does not mean A must be immediately before B. 'Immediately before' is stronger and means no item can sit between them.",
@@ -516,6 +515,7 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Immediately before / after: adjacent positions with no gap."
         ]
       },
+      {
         heading: "Original practice example: solve an ordering problem",
         paragraphs: [
           "Practice problem (written for this guide): Three presentations—A, B and C—must be scheduled in slots 1, 2 and 3, with one presentation per slot. A must happen before C. B cannot be in slot 1. Which order is valid?",
