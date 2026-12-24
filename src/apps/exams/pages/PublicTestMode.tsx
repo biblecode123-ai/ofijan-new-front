@@ -268,9 +268,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 question_image_url: q.question_image_url || q.image_url || qItem.question_image_url || null,
                 images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
                 passage: q.passage || qItem.passage || null,
-                instructions: Array.isArray(q.merged_instructions) ? q.merged_instructions : (q.instructions ? [q.instructions] : []),
+                instructions: normalizedInstructions,
+                merged_instructions: q.merged_instructions || qItem.merged_instructions || [],
                 visualization_type: q.visualization_type || null,
-                visualization_data: q.visualization_data || null,
+                visualization_data: q.visualization_data || qItem.visualization_data || null,
                 options: normalizedOptions,
                 optionImages: Array.isArray(rawOptions) ? rawOptions.map((option: any) =>
                   typeof option === "object" ? (option.option_image || option.image_url || null) : null
@@ -286,16 +287,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
                 topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null,
-                // Preserve the complete student-facing content contract instead
-                // of dropping rich content while normalizing the API response.
-                question_type: q.question_type || q.type || qItem.question_type || 'multiple_choice',
                 multiple_correct: Boolean(q.multiple_correct || qItem.multiple_correct),
-                question_image: q.question_image || q.image_url || qItem.question_image || null,
-                images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
-                passage: q.passage || qItem.passage || null,
-                instructions: normalizedInstructions,
-                merged_instructions: q.merged_instructions || qItem.merged_instructions || [],
-                visualization_data: q.visualization_data || qItem.visualization_data || null,
                 media: q.media || qItem.media || null,
                 matching_data: q.matching_data || qItem.matching_data || null,
                 group: q.group || qItem.group || null
