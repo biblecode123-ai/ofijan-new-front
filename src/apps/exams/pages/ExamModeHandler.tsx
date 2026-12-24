@@ -132,6 +132,8 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [sections, setSections] = useState<any[]>([]);
+  const [questionGroups, setQuestionGroups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
@@ -196,6 +198,15 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           const allQuestions = questionsRes.data as unknown as Question[];
           setQuestions(isGuest ? allQuestions.slice(0, GUEST_LIMIT) : allQuestions);
         }
+        setSections(Array.isArray((questionsRes as any).sections) ? (questionsRes as any).sections : []);
+        setQuestionGroups(Array.isArray((questionsRes as any).question_groups) ? (questionsRes as any).question_groups : []);
+        const rawGeneralInstructions = (questionsRes as any).general_instructions;
+        const generalInstructions = Array.isArray(rawGeneralInstructions)
+          ? rawGeneralInstructions
+          : typeof rawGeneralInstructions === "string" && rawGeneralInstructions.trim()
+            ? [{ id: -1, content: rawGeneralInstructions }]
+            : [];
+        setExam((current) => current ? { ...current, generalInstructions } : current);
         
         // Start exam attempt
         const attemptRes = await apiClient.student.startExamAttempt(examId, { mode: mode as 'study' | 'test' | 'gaming' });
@@ -362,6 +373,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       <div className="bg-white rounded-xl shadow-sm p-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Exam Instructions</h2>
         
+        <InstructionBlock instructions={exam?.generalInstructions} />
         <InstructionBlock instructions={exam?.generalInstructions} />
         <div className="space-y-4 text-gray-700 mb-8">
           <div>
