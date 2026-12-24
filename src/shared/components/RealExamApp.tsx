@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { realExamApi } from "@shared/lib/apiClient";
+import MathText from "@shared/components/MathText";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
 
 // ── Types ──────────────────────────────────────────────────────────────
@@ -24,7 +25,15 @@ interface ExamQuestion {
   question_text: string;
   question_type: string;
   points: number;
-  options: { id: number; option_text: string }[];
+  question_image?: string | null;
+  images?: { id: number; url?: string; image_url?: string; alt?: string | null; sort_order?: number }[];
+  instructions?: string | null;
+  passage?: { id: number; title?: string | null; content?: string | null; instructions?: string[] } | null;
+  visualization_type?: string | null;
+  visualization_data?: Record<string, any> | null;
+  matching_data?: { left_items: { id: number; text: string }[]; right_options: { id: number; text: string }[] } | null;
+  group?: { id: number; title?: string | null; description?: string | null } | null;
+  options: { id: number; option_text: string; image_url?: string | null }[];
 }
 
 interface AttemptState {
@@ -87,6 +96,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   // Attempt state (server-authoritative)
   const [attempt, setAttempt] = useState<AttemptState | null>(null);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
+  const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
+  const [sections, setSections] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number | null>>({});
 
@@ -171,6 +182,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       // Fetch questions
       const qRes = await realExamApi.getQuestions(data.attempt_id);
       setQuestions(qRes?.data?.questions ?? []);
+      setGeneralInstructions(qRes?.data?.general_instructions ?? null);
+      setSections(qRes?.data?.sections ?? []);
 
       setPhase("exam");
 
@@ -189,6 +202,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
             setRemainingSeconds(snap.data.remaining_seconds ?? 0);
             const qRes = await realExamApi.getQuestions(snap.data.attempt_id);
             setQuestions(qRes?.data?.questions ?? []);
+            setGeneralInstructions(qRes?.data?.general_instructions ?? null);
+            setSections(qRes?.data?.sections ?? []);
             setPhase(snap.data.status === "locked" ? "locked" : "exam");
             return;
           }
@@ -310,6 +325,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   };
 
   const currentQuestion = questions[currentIndex];
+  const activeSection = currentQuestion ? sections.find((section) => Array.isArray(section.question_ids) && section.question_ids.includes(currentQuestion.id)) : null;
   const totalAnswered = Object.values(answers).filter((v) => v !== null && v !== undefined).length;
   const progress = questions.length > 0 ? ((currentIndex + 1) / questions.length) * 100 : 0;
   const isTimeLow = remainingSeconds < 300 && remainingSeconds > 0;
@@ -644,8 +660,45 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
 
       {/* Main content */}
       <div className="max-w-5xl mx-auto px-4 py-6">
+        {generalInstructions && (
+          <section className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-5" aria-label="Exam instructions">
+            <h2 className="font-semibold text-blue-950 mb-2">Exam Instructions</h2>
+            <div className="whitespace-pre-wrap text-sm text-blue-900"><MathText>{generalInstructions}</MathText></div>
+          </section>
+        )}
         {currentQuestion && (
           <div className="bg-white rounded-2xl border border-line shadow-sm p-6">
+            {activeSection && (
+              <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                {activeSection.formatted_heading && <div className="font-semibold text-slate-900 mb-1">{activeSection.formatted_heading}</div>}
+                {activeSection.title && <div className="font-semibold text-slate-900 mb-1">{activeSection.title}</div>}
+                {activeSection.instructions && <div className="text-sm text-slate-700 whitespace-pre-wrap"><MathText>{String(activeSection.instructions)}</MathText></div>}
+                {activeSection.shared_material_content && (
+                  <div className="mt-3 border-t border-slate-200 pt-3 whitespace-pre-wrap text-sm text-slate-800">
+                    <MathText>{String(activeSection.shared_material_content)}</MathText>
+                  </div>
+                )}
+              </section>
+            )}
+            {currentQuestion.passage && (
+              <section className="mb-5 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
+                {currentQuestion.passage.title && <h3 className="font-semibold text-gray-900 mb-2">{currentQuestion.passage.title}</h3>}
+                <div className="whitespace-pre-wrap text-gray-800 leading-relaxed"><MathText>{String(currentQuestion.passage.content ?? "")}</MathText></div>
+                {currentQuestion.passage.instructions?.map((instruction, index) => (
+                  <p key={index} className="mt-2 text-sm text-blue-900"><MathText>{instruction}</MathText></p>
+                ))}
+              </section>
+            )}
+            {currentQuestion.instructions && (
+              <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
+                <MathText>{currentQuestion.instructions}</MathText>
+              </section>
+            )}
+            {currentQuestion.group?.description && (
+              <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+                <MathText>{currentQuestion.group.description}</MathText>
+              </section>
+            )}
             {/* Question header */}
             <div className="flex items-start gap-4 mb-6">
               <div className="w-10 h-10 bg-primary text-white rounded-xl flex items-center justify-center font-bold text-sm shrink-0">
@@ -653,8 +706,23 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
               </div>
               <div className="flex-1">
                 <h2 className="text-lg font-semibold text-ink leading-relaxed">
-                  {currentQuestion.question_text}
+                  <MathText>{currentQuestion.question_text}</MathText>
                 </h2>
+                {currentQuestion.question_image && (
+                  <img
+                    src={String(currentQuestion.question_image).startsWith("http") || String(currentQuestion.question_image).startsWith("/")
+                      ? currentQuestion.question_image
+                      : `/storage/${currentQuestion.question_image}`}
+                    alt="Question illustration"
+                    loading="lazy"
+                    className="mt-4 max-w-full h-auto rounded-lg"
+                  />
+                )}
+                {currentQuestion.images?.map((media, index) => {
+                  const imageUrl = media.url || media.image_url;
+                  if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
+                  return <img key={media.id || index} src={imageUrl} alt={media.alt || `Question illustration ${index + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
+                })}
                 <p className="text-xs text-ink-soft mt-1">
                   {currentQuestion.points} point{currentQuestion.points !== 1 ? "s" : ""}
                 </p>
@@ -690,7 +758,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                       <div className="w-2 h-2 bg-white rounded-full" />
                     )}
                   </div>
-                  <span className="text-sm text-ink">{option.option_text}</span>
+                  <span className="text-sm text-ink"><MathText>{option.option_text}</MathText></span>
                 </label>
               ))}
             </div>
