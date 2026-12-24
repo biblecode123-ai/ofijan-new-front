@@ -14,9 +14,6 @@ export interface University {
   generation?: string;
   logo?: string;
   cover_image?: string;
-  address?: string;
-  email?: string;
-  phone?: string;
   established_year?: number;
   city?: string;
   region?: string;
