@@ -45,8 +45,7 @@ export default function Page() {
             your university. Use them to organise your review, then practise questions to identify gaps in your
             understanding. You can find department-based <Link href="/exams/exit-exam" className="font-semibold text-purple-700 underline">Exit Exam questions and model exams</Link>
             {" "}and review the <Link href="/blueprint" className="font-semibold text-purple-700 underline">department exam blueprints</Link>
-            {" "}to plan your preparation. Read the <Link href="/guides/ethiopian-exit-exam-study-plan" className="font-semibold text-purple-700 underline">Exit Exam study-planning guide</Link>
-            {" "}to connect course revision with regular question practice.
+            {" "}to plan your preparation.
           </p>
         </div>
       </section>
