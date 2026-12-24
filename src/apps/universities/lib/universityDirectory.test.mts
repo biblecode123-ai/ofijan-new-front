@@ -89,6 +89,15 @@ test("indexability requires substantive profile content, not just a name or meta
   })!;
   assert.equal(isIndexableProfile(structured), true);
 
+  // The directory API sends counts, not nested programme/campus records.
+  // Those counts allow the sitemap to apply the same quality rule as detail pages.
+  const directoryCounts = toDirectoryUniversity({
+    id: 4, name_en: "Directory Counts University", institution_type: "Public",
+    history: "A".repeat(100), campuses_count: 2, programs_count: 3,
+  })!;
+  assert.equal(directoryCounts.programsCount, 3);
+  assert.equal(isIndexableProfile(directoryCounts), true);
+
   const verified = toDirectoryUniversity({
     id: 3, name_en: "Verified University", institution_type: "Public",
     profile_verified_at: "2026-12-24T00:00:00Z",
@@ -115,6 +124,7 @@ test("explorer records keep the backend's field names", () => {
     region: null,
     logo: null,
     campuses_count: 2,
+    programs_count: 0,
     distance_from_aa_km: null,
     students_on_ofijan: 0,
     total_reviews: 2,
