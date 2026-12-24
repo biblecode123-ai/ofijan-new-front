@@ -542,30 +542,51 @@ export const authAPI: AuthAPI = {
       try {
         const res = await fetchAPI<any>(`/exams/${id}/questions`);
         const rawQuestions = res?.data?.questions || res?.questions || res?.data || [];
-        if (Array.isArray(rawQuestions) && rawQuestions.length > 0) {
-          const mappedQuestions = rawQuestions.map((qItem: any, index: number) => {
-            const q = qItem.question || qItem;
-            const rawOptions = q.options || qItem.options || [];
-            // SECURITY: Student-facing endpoint NEVER returns answer keys.
-            // The backend strips is_correct, answer, and explanation for non-admin users.
-            // We ONLY expose question text, options (text only), and metadata.
-              return {
-                id: String(qItem.id || q.id || index),
-                examId: String(id),
-                type: q.question_type || 'multiple-choice',
-                stem_text: q.question_text || 'No question text provided',
-                instructions: Array.isArray(q.instructions) ? q.instructions : [],
-                passage: q.passage ?? null,
-                options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => ({
-                  id: opt.id,
-                  text: opt.option_text || opt,
-                })) : [],
-                points: Number(qItem.points || q.points) || 1,
-              };
-          });
-          return { data: mappedQuestions };
-        }
-        return { data: [] };
+        if (!Array.isArray(rawQuestions)) return { data: [] };
+
+        const normalizeInstructions = (value: any) => {
+          const items = Array.isArray(value) ? value : typeof value === "string" && value.trim() ? [value] : [];
+          return items.map((item: any, index: number) => ({
+            id: Number(item?.id) || -(index + 1),
+            content: typeof item === "string" ? item : String(item?.content || item?.instruction || item?.text || ""),
+            type: item?.type,
+            order_index: item?.order_index,
+          })).filter((item: any) => item.content.trim());
+        };
+
+        const mappedQuestions = rawQuestions.map((qItem: any, index: number) => {
+          const q = qItem.question && typeof qItem.question === "object" ? qItem.question : qItem;
+          const rawOptions = q.options || qItem.options || [];
+          const rawPassage = q.passage || qItem.passage || null;
+          const rawImages = q.images || qItem.images || [];
+
+          return {
+            id: Number(qItem.id || q.id || index),
+            examId: String(id),
+            type: q.question_type || q.type || qItem.question_type || "multiple_choice",
+            question: q.question_text || q.question || qItem.question_text || qItem.question || "",
+            question_image: q.question_image || qItem.question_image || null,
+            images: Array.isArray(rawImages) ? rawImages : [],
+            visualization_type: q.visualization_type || qItem.visualization_type || null,
+            visualization_data: q.visualization_data || qItem.visualization_data || null,
+            multiple_correct: Boolean(q.multiple_correct || qItem.multiple_correct),
+            matching_data: q.matching_data || qItem.matching_data || null,
+            group: q.group || qItem.group || null,
+            instructions: normalizeInstructions(q.instructions || qItem.instructions),
+            passage: rawPassage ? {
+              ...rawPassage,
+              instructions: normalizeInstructions(rawPassage.instructions),
+            } : null,
+            options: Array.isArray(rawOptions) ? rawOptions.map((option: any) =>
+              typeof option === "string" ? option : String(option?.option_text || option?.text || "")
+            ) : [],
+            optionIds: Array.isArray(rawOptions) ? rawOptions.map((option: any) =>
+              typeof option === "object" && option?.id != null ? Number(option.id) : undefined
+            ) : [],
+            points: Number(qItem.points || q.points) || 1,
+          };
+        });
+        return { data: mappedQuestions };
       } catch (e: any) {
         return { data: [], error: e.message };
       }
