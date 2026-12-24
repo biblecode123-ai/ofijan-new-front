@@ -12,6 +12,7 @@ import {
   toExplorerRecord,
   universityMonogram,
   distanceFacts,
+  resolveUniversityMediaUrl,
 } from "./universityDirectory.ts";
 
 // Shape of /api/v1/universities records (UniversityResource), trimmed.
@@ -160,9 +161,19 @@ test("maps institution sources, campuses and academic programs into SEO profile 
     programs: [{ id: 2, name: "Medicine", degree_level: "Bachelor", duration_years: 6, description: "Medical education", admission_requirements: "See official registrar", campus_id: 1 }],
   })!;
   assert.equal(uni.shortName, "AGHMC");
-  assert.equal(uni.coverImage, "/storage/universities/banners/adama-general-hospital-medical-college.svg");
+  assert.equal(uni.coverImage, "https://2019api.ofijan.com/storage/universities/banners/adama-general-hospital-medical-college.svg");
   assert.equal(uni.profileSources.length, 1);
   assert.equal(uni.campusDetails[0].name, "Main Campus");
   assert.equal(uni.programDetails[0].name, "Medicine");
   assert.equal(uni.programDetails[0].durationYears, 6);
+});
+
+
+test("resolves legacy frontend-host university storage URLs to Laravel", () => {
+  const path = "/storage/universities/logos/example.svg";
+  assert.equal(resolveUniversityMediaUrl(`https://ofijan.com${path}`), `https://2019api.ofijan.com${path}`);
+  assert.equal(resolveUniversityMediaUrl(`https://www.ofijan.com${path}`), `https://2019api.ofijan.com${path}`);
+  assert.equal(resolveUniversityMediaUrl(path), `https://2019api.ofijan.com${path}`);
+  assert.equal(resolveUniversityMediaUrl(`https://2019api.ofijan.com${path}`), `https://2019api.ofijan.com${path}`);
+  assert.equal(resolveUniversityMediaUrl("https://images.unsplash.com/photo-123"), "https://images.unsplash.com/photo-123");
 });
