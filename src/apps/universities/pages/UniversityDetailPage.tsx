@@ -35,6 +35,7 @@ import SocialMediaSection from '../components/SocialMediaSection';
 import RelatedUniversities from '../components/RelatedUniversities';
 import { cn } from '@shared/components/ui/utils';
 import type { University } from '../lib/universityTypes';
+import { universityMonogram } from '../lib/universityDirectory';
 
 interface UniversityDetailPageProps {
   universityId: string;
@@ -169,7 +170,7 @@ export default function UniversityDetailPage({
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="max-w-7xl mx-auto">
             <div className="flex items-end gap-4">
-              {university.logo && (
+              {university.logo ? (
                 <div className="w-20 h-20 bg-white rounded-2xl shadow-xl overflow-hidden flex-shrink-0 hidden sm:block">
                   <Image
                     src={university.logo}
@@ -178,6 +179,10 @@ export default function UniversityDetailPage({
                     height={80}
                     className="w-full h-full object-contain p-1"
                   />
+                </div>
+              ) : (
+                <div aria-label="Institution initials" className="w-20 h-20 rounded-2xl border border-white/30 bg-white/15 backdrop-blur-sm shadow-xl flex-shrink-0 hidden sm:flex items-center justify-center">
+                  <span className="font-display text-xl font-bold tracking-wide text-white">{universityMonogram(university.name)}</span>
                 </div>
               )}
               <div className="flex-1 min-w-0">

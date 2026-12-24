@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const uni = lookup.university;
   return buildPageMetadata({
-    title: `${uni.name} | Ofijan`,
+    title: `${uni.name}${uni.city ? ` in ${uni.city}` : " in Ethiopia"} | Profile, Campuses & Programs | Ofijan`,
     description: describe(uni),
     // Numeric URLs (/student/universities/231) point at the readable one.
     path: uni.path,
@@ -90,7 +90,29 @@ function universityJsonLd(uni: DirectoryUniversity) {
     name: uni.name,
     url: absoluteUrl(uni.path),
     ...(uni.description ? { description: uni.description } : {}),
-    ...(address ? { address } : {}),
+    ...(uni.coverImage ? { image: uni.coverImage } : {}),
+    ...(uni.shortName || uni.nameAm ? { alternateName: [uni.shortName, uni.nameAm].filter(Boolean) } : {}),
+    ...(address ? { address: { ...address, ...(uni.address ? { streetAddress: uni.address } : {}) } } : {}),
+    ...(uni.establishedYear ? { foundingDate: String(uni.establishedYear) } : {}),
+    ...(uni.email || uni.phone ? {
+      contactPoint: {
+        "@type": "ContactPoint",
+        ...(uni.email ? { email: uni.email } : {}),
+        ...(uni.phone ? { telephone: uni.phone } : {}),
+        contactType: "general enquiries",
+      },
+    } : {}),
+    ...(uni.programDetails.length ? {
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Academic programs",
+        itemListElement: uni.programDetails.map((program) => ({
+          "@type": "Course",
+          name: program.name,
+          ...(program.description ? { description: program.description } : {}),
+        })),
+      },
+    } : {}),
     ...(/^https?:\/\//i.test(uni.website) ? { sameAs: [uni.website] } : {}),
   };
 }
@@ -116,6 +138,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         history: uni.history || undefined,
         mission: uni.mission || undefined,
         vision: uni.vision || undefined,
+        general_notes: uni.generalNotes || undefined,
         logo: uni.logo || undefined,
         cover_image: uni.coverImage || undefined,
         short_name: uni.shortName || undefined,
@@ -202,6 +225,12 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                 <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
                   <h2 className="font-display text-lg font-bold text-ink">Vision</h2>
                   <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.vision}</p>
+                </section>
+              )}
+              {uni.generalNotes && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+                  <h2 className="font-display text-lg font-bold text-ink">Additional information</h2>
+                  <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.generalNotes}</p>
                 </section>
               )}
               {uni.programDetails.length > 0 && (

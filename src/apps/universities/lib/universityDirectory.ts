@@ -29,6 +29,7 @@ export interface DirectoryUniversity {
   history: string;
   mission: string;
   vision: string;
+  generalNotes: string;
   shortName: string;
   coverImage: string;
   address: string;
@@ -110,6 +111,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     history: text(r.history),
     mission: text(r.mission),
     vision: text(r.vision),
+    generalNotes: text(r.general_notes),
     shortName: text(r.short_name),
     coverImage: text(r.cover_image),
     address: text(r.address),
