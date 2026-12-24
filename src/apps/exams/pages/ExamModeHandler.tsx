@@ -8,7 +8,6 @@ import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Fl
 import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/lib/apiTypes";
 import { apiClient } from "@shared/lib/apiClient";
 import StudentLayout from '@shared/components/StudentLayout';
-import MathText from '@shared/components/MathText';
 import RichMathContent from '@shared/components/RichMathContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import QuizTable from '@shared/components/quiz/QuizTable';
