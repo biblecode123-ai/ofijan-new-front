@@ -490,8 +490,6 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
         {/* Question Content */}
         <div className="bg-white rounded-xl shadow-sm p-8 mb-6">
-          {/* Passage: rendered once above questions derived from it (collapsible,
-              since the same passage object accompanies every sibling question). */}
           {question.passage && question.passage.content && (
             <PassagePanel
               passage={question.passage}
@@ -505,47 +503,115 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
             />
           )}
 
-          {/* Universal instructions: only what's actually defined for this
-              question (question-scoped; passage-scoped shows inside the passage). */}
+          {(question.group?.title || question.group?.description || question.group?.passage_content) && (
+            <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              {question.group.title && <h4 className="mb-2 font-semibold text-slate-900">{question.group.title}</h4>}
+              {question.group.description && <RichMathContent>{question.group.description}</RichMathContent>}
+              {question.group.passage_content && <RichMathContent className="mt-3 border-t border-slate-200 pt-3">{question.group.passage_content}</RichMathContent>}
+            </section>
+          )}
+
           <InstructionBlock instructions={question.instructions} />
 
-          <MathText as="h3" className="text-xl font-semibold text-gray-900 mb-6">
-            {question.question}
-          </MathText>
+          <RichMathContent className="mb-6 text-xl font-semibold text-gray-900">{question.question}</RichMathContent>
 
-          {question.options && question.options.length > 0 && (
+          {question.question_image && (
+            <img
+              src={resolveQuestionMediaUrl(question.question_image) || undefined}
+              alt="Question illustration"
+              loading="lazy"
+              className="mb-4 max-h-[480px] max-w-full rounded-lg object-contain"
+            />
+          )}
+          {question.images?.map((image, imageIndex) => {
+            const imageUrl = resolveQuestionMediaUrl(image.url || image.image_url);
+            if (!imageUrl || imageUrl === resolveQuestionMediaUrl(question.question_image)) return null;
+            return (
+              <img
+                key={image.id || imageIndex}
+                src={imageUrl}
+                alt={image.alt || `Question illustration ${imageIndex + 1}`}
+                loading="lazy"
+                className="mb-4 max-h-[480px] max-w-full rounded-lg object-contain"
+              />
+            );
+          })}
+
+          <QuizChart chart={question.visualization_data?.chart} className="mb-5 rounded-lg border border-gray-200 bg-white p-3" />
+          <QuizTable table={question.visualization_data?.table} className="mb-5 rounded-lg border border-gray-200 bg-white p-3" />
+
+          {question.matching_data ? (
+            <div className="space-y-3 max-w-3xl" aria-label="Matching answers">
+              {question.matching_data.left_items.map((item) => (
+                <label key={item.id} className="grid gap-2 rounded-lg border border-gray-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.8fr)] sm:items-center">
+                  <span className="text-sm font-medium text-gray-800"><RichMathContent>{item.text}</RichMathContent></span>
+                  <select
+                    value={matchingAnswers[item.text] || ""}
+                    onChange={(event) => handleMatchingDraft(question, item.text, event.target.value)}
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                    aria-label={`Match for ${item.text}`}
+                  >
+                    <option value="">Choose a match…</option>
+                    {question.matching_data!.right_options.map((option) => (
+                      <option key={option.id} value={option.text}>{option.text}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          ) : question.multiple_correct ? (
+            <div className="space-y-2 max-w-3xl" role="group" aria-label="Select all correct answers">
+              {question.options?.map((option, index) => {
+                const optionId = question.optionIds?.[index] ?? index;
+                const checked = selectedMultipleIds.includes(optionId);
+                return (
+                  <label key={optionId} className={`flex items-start gap-3 rounded-lg border-2 p-4 ${checked ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300"}`}>
+                    <input type="checkbox" checked={checked} onChange={(event) => handleMultipleCorrectDraft(question, index, event.target.checked)} className="mt-1" />
+                    <span className="font-bold text-gray-800">{String.fromCharCode(65 + index)}.</span>
+                    <div className="flex-1 text-gray-800"><RichMathContent>{option}</RichMathContent></div>
+                  </label>
+                );
+              })}
+            </div>
+          ) : question.type === "blank" ? (
+            <input
+              type="text"
+              value={typeof userAnswer === "string" ? userAnswer : ""}
+              onChange={(event) => updateAnswerDraft(question.id, event.target.value)}
+              className="w-full max-w-2xl rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm"
+              placeholder="Type your answer"
+            />
+          ) : question.type === "essay" ? (
+            <textarea
+              value={typeof userAnswer === "string" ? userAnswer : ""}
+              onChange={(event) => updateAnswerDraft(question.id, event.target.value)}
+              rows={7}
+              className="w-full max-w-3xl rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm"
+              placeholder="Write your answer…"
+            />
+          ) : question.options && question.options.length > 0 ? (
             <div className="space-y-3">
               {question.options.map((option, index) => {
                 const optionId = question.optionIds?.[index] ?? index;
                 return (
-                <button
-                  key={optionId}
-                  type="button"
-                  aria-pressed={userAnswer === index}
-                  onClick={() => handleAnswerSelect(question.id, index)}
-                  className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                    userAnswer === index
-                      ? 'border-primary bg-primary/10'
-                      : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                      userAnswer === index
-                        ? 'border-primary bg-primary'
-                        : 'border-gray-300'
-                    }`}>
-                      {userAnswer === index && (
-                        <div className="w-2 h-2 bg-white rounded-full" />
-                      )}
+                  <button
+                    key={optionId}
+                    type="button"
+                    aria-pressed={userAnswer === index}
+                    onClick={() => handleAnswerSelect(question.id, index)}
+                    className={`w-full text-left rounded-lg border-2 p-4 transition-all ${userAnswer === index ? "border-primary bg-primary/10" : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${userAnswer === index ? "border-primary bg-primary text-white" : "border-gray-300 text-gray-500"}`}>
+                        {String.fromCharCode(65 + index)}
+                      </span>
+                      <div className="flex-1 text-gray-800"><RichMathContent>{option}</RichMathContent></div>
                     </div>
-                    <span className="text-gray-800"><MathText>{option}</MathText></span>
-                  </div>
-                </button>
+                  </button>
                 );
               })}
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Navigation */}
