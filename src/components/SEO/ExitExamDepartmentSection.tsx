@@ -171,9 +171,6 @@ export default function ExitExamDepartmentSection({
                 where available, revise the relevant material, then return here to practise department-specific exam questions.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Link href="/short-notes" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary ring-1 ring-line hover:bg-mist">
-                  Browse course short notes <ChevronRight aria-hidden="true" className="h-4 w-4" />
-                </Link>
                 <Link href="/guides/ethiopian-exit-exam-study-plan" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary ring-1 ring-line hover:bg-mist">
                   Build a study plan <ChevronRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
