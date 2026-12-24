@@ -66,6 +66,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return buildPageMetadata({
     title: `${uni.name}${uni.city ? ` in ${uni.city}` : " in Ethiopia"} | Profile, Campuses & Programs | Ofijan`,
     description: describe(uni),
+    image: uni.coverImage ? absoluteUrl(uni.coverImage) : undefined,
+    keywords: [
+      uni.name,
+      uni.shortName,
+      uni.city,
+      uni.region,
+      "Ethiopia university",
+      "Ethiopian college",
+      "campuses",
+      "academic programs",
+      "admission information",
+    ].filter((value): value is string => Boolean(value)),
     // Numeric URLs (/student/universities/231) point at the readable one.
     path: uni.path,
     // Profiles without a real description stay out of search until they
@@ -90,7 +102,7 @@ function universityJsonLd(uni: DirectoryUniversity) {
     name: uni.name,
     url: absoluteUrl(uni.path),
     ...(uni.description ? { description: uni.description } : {}),
-    ...(uni.coverImage ? { image: uni.coverImage } : {}),
+    ...(uni.coverImage ? { image: absoluteUrl(uni.coverImage) } : {}),
     ...(uni.shortName || uni.nameAm ? { alternateName: [uni.shortName, uni.nameAm].filter(Boolean) } : {}),
     ...(address ? { address: { ...address, ...(uni.address ? { streetAddress: uni.address } : {}) } } : {}),
     ...(uni.establishedYear ? { foundingDate: String(uni.establishedYear) } : {}),
