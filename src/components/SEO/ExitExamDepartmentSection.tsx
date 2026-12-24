@@ -164,6 +164,25 @@ export default function ExitExamDepartmentSection({
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </Link>
 
+            <div className="mt-7 rounded-2xl border border-line bg-mist/60 p-5">
+              <h4 className="font-display text-lg font-bold text-ink">Course-by-course revision resources</h4>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Use the published blueprint to identify the courses and topics for your programme. Open a course resource
+                where available, revise the relevant material, then return here to practise department-specific exam questions.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link href="/short-notes" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary ring-1 ring-line hover:bg-mist">
+                  Browse course short notes <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+                <Link href="/guides/ethiopian-exit-exam-study-plan" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary ring-1 ring-line hover:bg-mist">
+                  Build a study plan <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+                <Link href="/guides/ethiopian-exit-exam-questions-and-answers-practice" className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-primary ring-1 ring-line hover:bg-mist">
+                  Learn how to practise questions <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+
             <h3 className="mt-10 font-display text-xl font-bold text-ink">How to prepare</h3>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft">
               <li>Check the blueprint for your department to see which courses carry the most questions.</li>
