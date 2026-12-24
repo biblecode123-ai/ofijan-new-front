@@ -192,14 +192,14 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "ngat-gat-verbal-quantitative-analytical-preparation",
-    title: "How to Prepare for NGAT: Verbal, Quantitative and Analytical Reasoning",
-    description: "A structured NGAT (GAT) preparation guide covering verbal reasoning, quantitative reasoning, analytical reasoning and timed practice.",
+    title: "How to Prepare for NGAT: Reasoning and Field-Related Topics",
+    description: "A structured NGAT (GAT) preparation guide covering verbal, quantitative and analytical reasoning, historical field-related guidance and timed practice.",
     category: "NGAT / GAT",
     readTime: "7 min read",
-    intro: "NGAT preparation is not only about memorising information. Candidates need to understand question instructions, reason carefully, work accurately and manage time. A balanced plan should include verbal, quantitative and analytical reasoning practice.",
+    intro: "NGAT preparation is not only about memorising information. Candidates need to understand question instructions, reason carefully, work accurately and manage time. Build verbal, quantitative and analytical reasoning skills, then check whether your examination session also specifies field-related content.",
     sections: [
       {
-        heading: "Understand the three preparation areas",
+        heading: "Understand the main reasoning areas",
         paragraphs: [
           "Verbal reasoning practice develops the ability to understand written information, interpret meaning, recognise relationships between words and evaluate statements. Quantitative reasoning involves numerical relationships, calculations, interpreting data and choosing appropriate methods. Analytical reasoning focuses on logical relationships, conditions, patterns and drawing conclusions.",
           "Use the official guidance for your examination session to confirm the applicable structure and requirements. Preparation materials may describe common reasoning areas, but official instructions take priority."
@@ -226,6 +226,18 @@ export const SEO_GUIDES: SeoGuide[] = [
         paragraphs: [
           "For logic and relationship questions, translate the conditions into a clear structure. Identify what must be true, what may be true and what cannot be concluded. Avoid adding conditions that the question never states.",
           "If a problem contains several rules, write them down and test each answer against all the rules. A neat representation can reduce confusion and prevent you from overlooking a constraint."
+        ]
+      },
+      {
+        heading: "Check whether your session includes field-related content",
+        paragraphs: [
+          "A Ministry-hosted document titled NGAT 2017 Thematic Areas lists four thematic areas: verbal reasoning, quantitative reasoning, analytical reasoning and general field-related content. It also groups programmes under subject areas. This is a historical 2017 reference, not proof that every later examination session uses the same structure.",
+          "Check the instructions for your own examination session before deciding how much time to allocate to subject-specific preparation. If field-related content is included, use the programme or subject guidance issued for that session and revise from reliable academic materials."
+        ],
+        bullets: [
+          "Read the latest official instructions for your examination session.",
+          "Check whether your programme or field has a specified subject area.",
+          "Do not treat the 2017 document as a current exam blueprint unless the Ministry confirms it applies."
         ]
       },
       {
