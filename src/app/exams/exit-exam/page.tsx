@@ -158,12 +158,6 @@ export default async function ExamsExitExamPage() {
                 >
                   How to practise questions
                 </Link>
-                <Link
-                  href="/short-notes"
-                  className="inline-flex items-center rounded-xl px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Browse course short notes
-                </Link>
               </div>
             </div>
 
