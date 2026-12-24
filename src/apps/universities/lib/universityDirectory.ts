@@ -26,6 +26,19 @@ export interface DirectoryUniversity {
   city: string;
   region: string;
   description: string;
+  history: string;
+  mission: string;
+  vision: string;
+  shortName: string;
+  coverImage: string;
+  address: string;
+  email: string;
+  phone: string;
+  establishedYear: number | null;
+  profileVerifiedAt: string | null;
+  profileSources: Array<{ label: string; url: string; supports?: string[] }>;
+  campusDetails: Array<{ id: number; name: string; city: string; address: string; description: string; mapUrl: string }>;
+  programDetails: Array<{ id: number; name: string; college: string; degreeLevel: string; durationYears: number | null; description: string; admissionRequirements: string; campusId: number | null }>;
   campuses: number;
   /** Road distance from Addis Ababa in km, as recorded; public universities only, else null. */
   distanceKm: number | null;
@@ -94,6 +107,59 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     city: text(r.city),
     region: text(r.region),
     description: text(r.description),
+    history: text(r.history),
+    mission: text(r.mission),
+    vision: text(r.vision),
+    shortName: text(r.short_name),
+    coverImage: text(r.cover_image),
+    address: text(r.address),
+    email: text(r.email),
+    phone: text(r.phone),
+    establishedYear: count(r.established_year) || null,
+    profileVerifiedAt: text(r.profile_verified_at) || null,
+    profileSources: Array.isArray(r.profile_sources)
+      ? r.profile_sources.flatMap((item) => {
+          if (!item || typeof item !== "object") return [];
+          const source = item as Record<string, unknown>;
+          const url = text(source.url);
+          if (!/^https?:\\/\\//i.test(url)) return [];
+          return [{
+            label: text(source.label) || url,
+            url,
+            supports: Array.isArray(source.supports) ? source.supports.map(text).filter(Boolean) : [],
+          }];
+        })
+      : [],
+    campusDetails: Array.isArray(r.campuses)
+      ? r.campuses.flatMap((item) => {
+          if (!item || typeof item !== "object") return [];
+          const campus = item as Record<string, unknown>;
+          return [{
+            id: count(campus.id),
+            name: text(campus.name) || text(campus.campus_name),
+            city: text(campus.city),
+            address: text(campus.address),
+            description: text(campus.description),
+            mapUrl: text(campus.map_url),
+          }];
+        }).filter((item) => item.name)
+      : [],
+    programDetails: Array.isArray(r.programs)
+      ? r.programs.flatMap((item) => {
+          if (!item || typeof item !== "object") return [];
+          const program = item as Record<string, unknown>;
+          return [{
+            id: count(program.id),
+            name: text(program.name),
+            college: text(program.college),
+            degreeLevel: text(program.degree_level),
+            durationYears: Number.isFinite(Number(program.duration_years)) && program.duration_years != null ? Number(program.duration_years) : null,
+            description: text(program.description),
+            admissionRequirements: text(program.admission_requirements),
+            campusId: count(program.campus_id) || null,
+          }];
+        }).filter((item) => item.name)
+      : [],
     campuses: count(r.campuses_count ?? (Array.isArray(r.campuses) ? r.campuses.length : 0)),
     // Private records currently hold bucket values (5 or 250 km) rather than
     // measured distances, so only public universities show one.
