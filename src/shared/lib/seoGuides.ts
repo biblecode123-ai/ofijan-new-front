@@ -259,7 +259,8 @@ export const SEO_GUIDES: SeoGuide[] = [
       { label: "Prepare for verbal reasoning", href: "/guides/ngat-verbal-reasoning-preparation", description: "Practise comprehension, inference, vocabulary and argument evaluation." },
       { label: "Prepare for quantitative reasoning", href: "/guides/ngat-quantitative-reasoning-preparation", description: "Review mathematical foundations and a structured problem-solving method." },
       { label: "Prepare for analytical reasoning", href: "/guides/ngat-analytical-reasoning-preparation", description: "Learn to organise rules, test conditions and draw valid conclusions." },
-      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." },
+      { label: "NGAT 2017 thematic areas (Ministry PDF)", href: "https://ngat.ethernet.edu.et/file/NGAT_2017_thematic_areas.pdf", description: "Read the historical programme and field-area reference; confirm current requirements through the official portal." }
     ]
   },
 
