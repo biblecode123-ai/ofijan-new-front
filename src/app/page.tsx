@@ -28,11 +28,14 @@ async function getHomepagePracticeSample(
 ): Promise<HeroPracticeSample | null> {
   const candidates = departments
     .filter((department) => {
-      const categoryId = Number(department.exam_category_id ?? department.category_id);
+      const rawCategoryId = department.exam_category_id ?? department.category_id;
+      const categoryId = Number(rawCategoryId);
       const categorySlug = String(department.category_slug ?? "").toLowerCase();
       const categoryName = String(department.category_name ?? "").trim().toLowerCase();
       const isExitExam =
-        categoryId === 5 || categorySlug === "exit-exam" || /^exit exams?$/.test(categoryName);
+        rawCategoryId != null && rawCategoryId !== ""
+          ? categoryId === 5
+          : categorySlug === "exit-exam" || /^exit exams?$/.test(categoryName);
       return isExitExam && department.exams_count > 0;
     })
     .sort((a, b) => b.exams_count - a.exams_count || a.name.localeCompare(b.name))
