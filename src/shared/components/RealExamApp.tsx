@@ -20,6 +20,7 @@ import RichMathContent from "@shared/components/RichMathContent";
 import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
 import { QuizChart } from "@shared/components/quiz/QuizChart";
 import { QuizTable } from "@shared/components/quiz/QuizTable";
+import type { QuizChartSpec, QuizTableSpec } from "@shared/lib/quizChart";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
 
 // ── Types ──────────────────────────────────────────────────────────────
