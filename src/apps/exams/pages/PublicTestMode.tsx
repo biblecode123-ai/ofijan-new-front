@@ -1596,6 +1596,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               {!activeQuestionGroup && (currentQuestion.group?.description || currentQuestion.group?.passage_content) && (
                 <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
                   {currentQuestion.group.description && <RichMathContent>{currentQuestion.group.description}</RichMathContent>}
+                  {currentQuestion.group.instructions?.map((instruction: any, instructionIndex: number) => <div key={instructionIndex} className="mb-2 text-sm text-slate-800"><RichMathContent>{typeof instruction === "string" ? instruction : instruction.content || ""}</RichMathContent></div>)}
                   {currentQuestion.group.passage_content && <RichMathContent className="mt-3">{currentQuestion.group.passage_content}</RichMathContent>}
                 </section>
               )}
