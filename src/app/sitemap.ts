@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
     { path: '/exams', priority: 0.9, changeFrequency: 'daily' as const },
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
+    { path: '/best-exam-preparation-platforms-ethiopia', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/guides', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/guides/ethiopian-exit-exam-study-plan', priority: 0.75, changeFrequency: 'monthly' as const },
