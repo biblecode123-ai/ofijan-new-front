@@ -36,7 +36,7 @@ interface Question {
   /** Real question_option ids, aligned by index with `options`. */
   optionIds?: number[];
   question_image?: string | null;
-  images?: Array<{ id?: number; url?: string; image_url?: string; alt?: string | null }>;
+  images?: Array<{ id?: number; url?: string; image_url?: string; alt?: string | null; alt_text?: string | null }>;
   visualization_data?: { chart?: any; table?: any } | null;
   multiple_correct?: boolean;
   matching_data?: { left_items: Array<{ id: number; text: string }>; right_options: Array<{ id: number; text: string }> } | null;
@@ -583,7 +583,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
               <img
                 key={image.id || imageIndex}
                 src={imageUrl}
-                alt={image.alt || `Question illustration ${imageIndex + 1}`}
+                alt={image.alt || image.alt_text || `Question illustration ${imageIndex + 1}`}
                 loading="lazy"
                 className="mb-4 max-h-[480px] max-w-full rounded-lg object-contain"
               />
