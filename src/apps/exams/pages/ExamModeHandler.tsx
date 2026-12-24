@@ -335,16 +335,19 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           const optIndex = typeof answer === 'number' ? answer : -1;
           const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
           return {
-            attempt_id: Number(attemptId),
             question_id: q.id,
-            selected_option: optIndex >= 0 ? (q.options?.[optIndex] ?? undefined) : undefined,
-            answer_text: optIndex >= 0 ? undefined : String(answer),
-            ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+            selected_option_id: selectedOptionId ?? null,
+            answer_text: optIndex >= 0 ? null : String(answer),
+            version: 1,
           };
         })
         .filter(Boolean);
-      const submitRes = await apiClient.student.submitAnswers(Number(attemptId), payload);
-      
+      const saveRes = await apiClient.student.batchSaveAnswers(Number(attemptId), payload);
+      if (!saveRes.success) {
+        throw new Error(String(saveRes.error || 'Failed to save exam answers'));
+      }
+      const submitRes = await apiClient.student.completeExamAttempt(Number(attemptId));
+
       if (submitRes.success) {
         setShowFinishDialog(false);
         setExamState('completed');
@@ -373,7 +376,6 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       <div className="bg-white rounded-xl shadow-sm p-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Exam Instructions</h2>
         
-        <InstructionBlock instructions={exam?.generalInstructions} />
         <InstructionBlock instructions={exam?.generalInstructions} />
         <div className="space-y-4 text-gray-700 mb-8">
           <div>
