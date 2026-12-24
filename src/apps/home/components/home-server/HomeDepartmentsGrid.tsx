@@ -24,6 +24,7 @@ const CATEGORY_TABS: { id: number; name: string; slug: string }[] = EXAM_CATEGOR
 function isAllowedCategoryTab(tab: { name: string; slug?: string }): boolean {
   const slug = String(tab.slug ?? "").toLowerCase();
   const name = String(tab.name ?? "").toLowerCase();
+  if (name.includes("national graduate admission test")) return false;
   return (
     slug === "exit-exam" ||
     slug === "gat" ||
