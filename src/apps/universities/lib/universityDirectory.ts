@@ -7,7 +7,32 @@
  * invented, and fields the backend leaves empty stay empty.
  */
 
+import { BACKEND_URL } from "@shared/lib/config";
+
 export const UNIVERSITIES_PATH = "/student/universities";
+
+/**
+ * University media is stored by Laravel under public/storage. Older seeded
+ * records used the frontend host (ofijan.com) for those paths, which serves
+ * the Next.js app rather than Laravel's public disk. Resolve those legacy
+ * URLs to the API/storage host before rendering them with next/image.
+ */
+export function resolveUniversityMediaUrl(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return "";
+
+  try {
+    const url = new URL(raw, BACKEND_URL);
+    const isStoragePath = url.pathname.startsWith("/storage/");
+    const isFrontendHost = ["ofijan.com", "www.ofijan.com"].includes(url.hostname.toLowerCase());
+    if (isStoragePath && (isFrontendHost || !/^https?:/i.test(raw))) {
+      return `${BACKEND_URL}${url.pathname}${url.search}${url.hash}`;
+    }
+    return raw;
+  } catch {
+    return raw;
+  }
+}
 
 /** A profile shorter than this is too thin to ask search engines to index. */
 export const MIN_INDEXABLE_DESCRIPTION = 80;
@@ -114,7 +139,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     vision: text(r.vision),
     generalNotes: text(r.general_notes),
     shortName: text(r.short_name),
-    coverImage: text(r.cover_image),
+    coverImage: resolveUniversityMediaUrl(r.cover_image),
     address: text(r.address),
     email: text(r.email),
     phone: text(r.phone),
@@ -172,7 +197,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     reviews,
     averageRating: reviews > 0 && Number.isFinite(rating) && rating > 0 ? Math.round(rating * 10) / 10 : null,
     website: text(r.official_website ?? r.website),
-    logo: text(r.logo),
+    logo: resolveUniversityMediaUrl(r.logo),
     updatedAt: text(r.updated_at) || null,
   };
 }
