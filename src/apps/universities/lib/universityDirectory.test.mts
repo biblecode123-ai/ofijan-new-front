@@ -142,3 +142,27 @@ test("private colleges show no distance (their recorded values are placeholders)
   const priv = toDirectoryUniversity({ id: 9, name_en: "Lucy College", institution_type: "Private", distance_from_aa_km: 250 })!;
   assert.equal(priv.distanceKm, null);
 });
+
+
+test("maps institution sources, campuses and academic programs into SEO profile data", () => {
+  const uni = toDirectoryUniversity({
+    id: 54,
+    name_en: "Adama General Hospital & Medical College",
+    slug: "adama-general-hospital-medical-college",
+    institution_type: "Private",
+    city: "Adama",
+    region: "Oromia",
+    short_name: "AGHMC",
+    cover_image: "/storage/universities/banners/adama-general-hospital-medical-college.svg",
+    profile_verified_at: "2026-12-24T00:00:00Z",
+    profile_sources: [{ label: "Official website", url: "https://example.edu.et/about", supports: ["mission"] }, { label: "Unsafe URL", url: "javascript:alert(1)" }],
+    campuses: [{ id: 1, name: "Main Campus", city: "Adama", address: "Adama", map_url: "https://maps.example/1" }],
+    programs: [{ id: 2, name: "Medicine", degree_level: "Bachelor", duration_years: 6, description: "Medical education", admission_requirements: "See official registrar", campus_id: 1 }],
+  })!;
+  assert.equal(uni.shortName, "AGHMC");
+  assert.equal(uni.coverImage, "/storage/universities/banners/adama-general-hospital-medical-college.svg");
+  assert.equal(uni.profileSources.length, 1);
+  assert.equal(uni.campusDetails[0].name, "Main Campus");
+  assert.equal(uni.programDetails[0].name, "Medicine");
+  assert.equal(uni.programDetails[0].durationYears, 6);
+});
