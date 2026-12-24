@@ -74,7 +74,10 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
                           aria-hidden="true"
                           className="h-1.5 w-1.5 rounded-full bg-primary/40 transition group-hover:bg-primary"
                         />
-                        {department.name} Exit Exam questions
+                        <span>{department.name} Exit Exam questions</span>
+                        <span className="text-xs font-normal text-ink-soft">
+                          {department.examsCount.toLocaleString("en-US")} practice exams
+                        </span>
                       </Link>
                     </li>
                   ))}
