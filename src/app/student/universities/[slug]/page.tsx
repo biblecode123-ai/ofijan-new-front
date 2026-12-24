@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const uni = lookup.university;
   return buildPageMetadata({
-    title: `${uni.name}: Campuses and Student Reviews`,
+    title: `${uni.name} | Ofijan`,
     description: describe(uni),
     // Numeric URLs (/student/universities/231) point at the readable one.
     path: uni.path,
@@ -139,7 +139,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
           ]}
         />
       )}
-      <UniversityDetailPage universityId={slug} initialUniversity={initialUniversity} />
+      <UniversityDetailPage universityId={slug} initialUniversity={initialUniversity} fallbackName={uni?.name ?? nameFromSlug(slug)} />
       {uni?.description && (
         <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="university-about">
           <div className="max-w-4xl rounded-2xl border border-line bg-white p-5 sm:p-7">
