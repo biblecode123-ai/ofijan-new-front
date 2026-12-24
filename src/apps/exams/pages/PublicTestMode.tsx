@@ -1721,7 +1721,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                                 className="mt-2 max-h-48 max-w-full rounded-md object-contain"
                               />
                             )}
-                          </span>
+                          </div>
                           {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
                           {showFeedback && isStudyMode && showX && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
                         </label>
