@@ -54,6 +54,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   
   const [exam, setExam] = useState<any>(null);
   const [questions, setQuestions] = useState<any[]>([]);
+  const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [examMissing, setExamMissing] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
@@ -233,6 +234,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           const qValue = questionsRes.value as any;
           // Carry the guest preview limit through every possible envelope shape.
           setLimitInfo(qValue?.limit_info || qValue?.data?.limit_info || null);
+          setGeneralInstructions(qValue?.general_instructions || qValue?.data?.general_instructions || null);
           // Use the shared helper to safely unwrap questions from any backend
           // response shape (public mirror, unversioned, v1 authenticated, etc.).
           const questionsData = extractQuestionsArray(qValue);
@@ -278,7 +280,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 merged_instructions: q.merged_instructions || qItem.merged_instructions || [],
                 visualization_data: q.visualization_data || qItem.visualization_data || null,
                 media: q.media || qItem.media || null,
-                matching_data: q.matching_data || qItem.matching_data || null
+                matching_data: q.matching_data || qItem.matching_data || null,
+                group: q.group || qItem.group || null
               };
             });
 
@@ -1517,6 +1520,17 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                     </span>
                   )}
                 </div>
+              )}
+              {generalInstructions && (
+                <section className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4" aria-label="Exam instructions">
+                  <h4 className="mb-2 font-semibold text-blue-950">Exam Instructions</h4>
+                  <RichMathContent className="text-sm text-blue-900">{generalInstructions}</RichMathContent>
+                </section>
+              )}
+              {currentQuestion.group?.description && (
+                <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+                  <RichMathContent>{currentQuestion.group.description}</RichMathContent>
+                </section>
               )}
               {currentQuestion.passage && (
                 <section className="mb-6 rounded-lg border border-blue-200 bg-blue-50/60 p-4" aria-label="Reading passage">
