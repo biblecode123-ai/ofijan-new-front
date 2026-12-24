@@ -177,6 +177,7 @@ export default function UniversityDetailPage({
                     alt={`${university.name} logo`}
                     width={80}
                     height={80}
+                    sizes="80px"
                     className="w-full h-full object-contain p-1"
                   />
                 </div>
