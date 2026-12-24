@@ -451,6 +451,15 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
 
     const userAnswer = answers[question.id];
     const isAnswered = userAnswer !== undefined;
+    let selectedMultipleIds: number[] = [];
+    let matchingAnswers: Record<string, string> = {};
+    if (typeof userAnswer === "string") {
+      try {
+        const parsed = JSON.parse(userAnswer);
+        if (Array.isArray(parsed)) selectedMultipleIds = parsed.map(Number);
+        else if (parsed && typeof parsed === "object") matchingAnswers = parsed;
+      } catch { /* plain text answer */ }
+    }
 
     return (
       <div className="max-w-4xl mx-auto">
