@@ -1748,7 +1748,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
                     <p className="text-blue-900 leading-relaxed text-lg">
-                      <MathText as="span">{currentFeedback?.explanation || currentQuestion.explanation}</MathText>
+                      <RichMathContent>{currentFeedback?.explanation || currentQuestion.explanation}</RichMathContent>
                     </p>
                   </div>
                 </div>
