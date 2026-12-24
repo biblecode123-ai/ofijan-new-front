@@ -12,7 +12,8 @@ import {
 async function getHomepagePracticeSample(): Promise<HeroPracticeSample | null> {
   const departments = (await getExitExamIndex())
     .filter((department) => department.examsCount > 0)
-    .slice(0, 4);
+    .sort((a, b) => b.examsCount - a.examsCount || a.name.localeCompare(b.name))
+    .slice(0, 3);
 
   // Load a small set of department lists concurrently to avoid serial waits
   // on the homepage's critical path.
