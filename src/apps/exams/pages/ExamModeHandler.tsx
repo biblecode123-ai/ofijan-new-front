@@ -250,6 +250,39 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
     }
   };
 
+  const updateAnswerDraft = (questionId: number, answer: string) => {
+    setAnswers((prev) => ({ ...prev, [questionId]: answer }));
+  };
+
+  const handleMultipleCorrectDraft = (question: Question, optionIndex: number, checked: boolean) => {
+    const optionId = question.optionIds?.[optionIndex];
+    if (optionId == null) return;
+    let selected: number[] = [];
+    const raw = answers[question.id];
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) selected = parsed.map(Number);
+      } catch { /* no previous selection */ }
+    }
+    const next = checked
+      ? [...new Set([...selected, optionId])]
+      : selected.filter((id) => id !== optionId);
+    updateAnswerDraft(question.id, JSON.stringify(next));
+  };
+
+  const handleMatchingDraft = (question: Question, leftText: string, rightText: string) => {
+    let matches: Record<string, string> = {};
+    const raw = answers[question.id];
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) matches = parsed;
+      } catch { /* start a fresh map */ }
+    }
+    updateAnswerDraft(question.id, JSON.stringify({ ...matches, [leftText]: rightText }));
+  };
+
   const handleNextQuestion = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
