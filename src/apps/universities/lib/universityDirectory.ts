@@ -420,7 +420,7 @@ export function directoryFaqs(
   if (stats.total > 0) {
     faqs.push({
       question: "How many universities are listed on Ofijan?",
-      answer: `Ofijan lists ${stats.total} Ethiopian higher education institutions: ${stats.public} public universities and ${stats.private} private universities and colleges. Each one has its own page with its campuses and reviews from students.`,
+      answer: `Ofijan lists ${stats.total} Ethiopian higher education institutions: ${stats.public} public universities and ${stats.private} private universities and colleges. Each listed institution has an individual profile. The details available vary by institution; some profiles include campus information, academic programmes, contact details or student reviews.`,
     });
   }
   faqs.push({
