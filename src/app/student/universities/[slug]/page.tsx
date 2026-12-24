@@ -157,6 +157,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         address: uni.address || undefined,
         email: uni.email || undefined,
         phone: uni.phone || undefined,
+        phone_alternative: uni.phoneAlternative || undefined,
         website: uni.website || undefined,
         established_year: uni.establishedYear || undefined,
         campuses: uni.campusDetails.map((campus) => ({
