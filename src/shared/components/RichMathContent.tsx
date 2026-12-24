@@ -19,9 +19,9 @@ interface RichMathContentProps {
 export default function RichMathContent({ children, className }: RichMathContentProps) {
   const html = useMemo(() => {
     const converted = renderMathInHtml(String(children ?? "")).replace(
-      /(<img\\b[^>]*\\bsrc=["'])([^"']+)(["'])/gi,
+      /(<img\b[^>]*\bsrc=["'])([^"']+)(["'])/gi,
       (_match, prefix: string, src: string, suffix: string) => {
-        if (/^(?:https?:|data:|blob:|\\/\\/)/i.test(src)) return `${prefix}${src}${suffix}`;
+        if (/^(?:https?:|data:|blob:|\/\/)/i.test(src)) return `${prefix}${src}${suffix}`;
         return `${prefix}${resolveQuestionMediaUrl(src) || src}${suffix}`;
       },
     );
