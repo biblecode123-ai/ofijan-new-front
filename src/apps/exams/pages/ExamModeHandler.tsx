@@ -9,6 +9,10 @@ import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/
 import { apiClient } from "@shared/lib/apiClient";
 import StudentLayout from '@shared/components/StudentLayout';
 import MathText from '@shared/components/MathText';
+import RichMathContent from '@shared/components/RichMathContent';
+import { QuizChart } from '@shared/components/quiz/QuizChart';
+import QuizTable from '@shared/components/quiz/QuizTable';
+import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import Loader from '@shared/components/Loader';
 import DiagnosticDashboard from '@apps/exams/components/DiagnosticDashboard';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
@@ -72,7 +76,7 @@ const InstructionBlock: React.FC<{ instructions?: InstructionItem[] }> = ({ inst
       {items.map((i) => (
         <div key={i.id} className="flex gap-2 text-sm text-blue-900">
           <BookOpen className="w-4 h-4 mt-0.5 shrink-0" />
-          <MathText>{i.content}</MathText>
+          <RichMathContent>{i.content}</RichMathContent>
         </div>
       ))}
     </div>
@@ -106,12 +110,10 @@ const PassagePanel: React.FC<{
           .filter((i) => i && i.content && i.content.trim())
           .map((i) => (
             <div key={`pi-${i.id}`} className="text-sm font-medium text-amber-900">
-              <MathText>{i.content}</MathText>
+              <RichMathContent>{i.content}</RichMathContent>
             </div>
           ))}
-        <MathText as="div" className="text-gray-800 leading-relaxed whitespace-pre-wrap">
-          {passage.content}
-        </MathText>
+        <RichMathContent className="text-gray-800 leading-relaxed">{passage.content}</RichMathContent>
       </div>
     )}
   </div>
