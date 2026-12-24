@@ -142,8 +142,8 @@ export function UniversityDirectoryHero({
             ) : (
               <>Ethiopian public universities, grouped by generation, and private universities and colleges.</>
             )}{" "}
-            Open any of them to see its campuses and what students say about it. Public universities also show their
-            road distance from Addis Ababa.
+            Open an institution profile to see the information currently recorded by Ofijan. Some profiles include
+            campus details and student reviews; public universities also show a road distance where one is recorded.
           </p>
         </div>
 
