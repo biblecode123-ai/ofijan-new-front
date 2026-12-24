@@ -66,9 +66,39 @@ test("stats and FAQ use real counts only", () => {
   assert.ok(!directoryFaqs(directoryStats([]), []).some((f) => /How many/.test(f.question)));
 });
 
-test("only profiles with a real description are indexable", () => {
+test("indexability requires substantive profile content, not just a name or metadata", () => {
   const list = buildDirectory(api);
   assert.deepEqual(list.filter(isIndexableProfile).map((u) => u.slug), ["adama-science-and-technology-university"]);
+
+  const thin = toDirectoryUniversity({
+    id: 1, name_en: "Thin University", institution_type: "Public", city: "Adama",
+    campuses_count: 4, logo: "/logo.svg",
+  })!;
+  assert.equal(isIndexableProfile(thin), false);
+
+  const structured = toDirectoryUniversity({
+    id: 2, name_en: "Structured University", institution_type: "Public", history: "A".repeat(100),
+    programs: [
+      { id: 1, name: "Computer Science", degree_level: "Bachelor" },
+      { id: 2, name: "Information Technology", degree_level: "Bachelor" },
+    ],
+    campuses: [
+      { id: 1, name: "Main Campus", city: "Adama" },
+      { id: 2, name: "Technology Campus", city: "Adama" },
+    ],
+  })!;
+  assert.equal(isIndexableProfile(structured), true);
+
+  const verified = toDirectoryUniversity({
+    id: 3, name_en: "Verified University", institution_type: "Public",
+    profile_verified_at: "2026-12-24T00:00:00Z",
+    profile_sources: [{ label: "Official profile", url: "https://example.edu.et/about" }],
+    programs: [
+      { id: 1, name: "Accounting", description: "A".repeat(50) },
+      { id: 2, name: "Economics", degree_level: "Bachelor" },
+    ],
+  })!;
+  assert.equal(isIndexableProfile(verified), true);
   assert.equal(latestUpdate(list)?.toISOString(), "2026-12-01T08:00:00.000Z");
 });
 
