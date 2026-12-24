@@ -342,9 +342,11 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           };
         })
         .filter(Boolean);
-      const saveRes = await apiClient.student.batchSaveAnswers(Number(attemptId), payload);
-      if (!saveRes.success) {
-        throw new Error(String(saveRes.error || 'Failed to save exam answers'));
+      if (payload.length > 0) {
+        const saveRes = await apiClient.student.batchSaveAnswers(Number(attemptId), payload);
+        if (!saveRes.success) {
+          throw new Error(String(saveRes.error || 'Failed to save exam answers'));
+        }
       }
       const submitRes = await apiClient.student.completeExamAttempt(Number(attemptId));
 
