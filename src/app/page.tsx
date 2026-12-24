@@ -62,7 +62,9 @@ async function getHomepagePracticeSample(
   const available = lookups.find(({ lookup }) => lookup.status === "ok");
   if (!available || available.lookup.status !== "ok") return null;
 
-  const question = available.lookup.sample.questions[0];
+  const question =
+    available.lookup.sample.questions.find((item) => Boolean(item.explanation)) ??
+    available.lookup.sample.questions[0];
   if (!question) return null;
 
   return {
