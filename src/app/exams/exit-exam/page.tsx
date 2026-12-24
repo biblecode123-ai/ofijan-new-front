@@ -37,6 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
       "exit exam by department",
       "Ethiopian university exit exam",
       "model exit exam",
+      "exit exam mock test",
+      "mock exit exam Ethiopia",
+      "Ethiopian exit exam practice test",
+      "timed exit exam practice",
       "exit exam past papers",
       "የመውጫ ፈተና",
       `${EXIT_EXAM_AM} ${QUESTIONS_AND_ANSWERS_AM}`,
@@ -156,7 +160,7 @@ export default async function ExamsExitExamPage() {
                   href="/guides/ethiopian-exit-exam-questions-and-answers-practice"
                   className="inline-flex items-center rounded-xl px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
-                  How to practise questions
+                  Timed mock practice guide
                 </Link>
               </div>
             </div>
