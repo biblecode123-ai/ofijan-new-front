@@ -294,11 +294,11 @@ export default function StudyTaskQuiz({
                       <article key={detail.question_id} className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex items-start gap-2">
                           {detail.is_correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />}
-                          <p className="text-xs font-extrabold leading-5 text-slate-900"><span>{index + 1}.</span> <RichMathContent>{detail.question_text}</RichMathContent></p>
+                          <div className="text-xs font-extrabold leading-5 text-slate-900"><span>{index + 1}.</span> <RichMathContent>{detail.question_text}</RichMathContent></div>
                         </div>
                         <div className="mt-3 grid gap-2 pl-6 text-[11px]">
-                          <p className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> <RichMathContent>{selected?.option_text || "Not answered"}</RichMathContent></p>
-                          {!detail.is_correct && <p className="text-emerald-700"><strong>Correct answer:</strong> <RichMathContent>{correct?.option_text || "Not available"}</RichMathContent></p>}
+                          <div className={detail.is_correct ? "text-emerald-700" : "text-rose-700"}><strong>Your answer:</strong> <RichMathContent>{selected?.option_text || "Not answered"}</RichMathContent></div>
+                          {!detail.is_correct && <div className="text-emerald-700"><strong>Correct answer:</strong> <RichMathContent>{correct?.option_text || "Not available"}</RichMathContent></div>}
                           {detail.explanation && <div className="rounded-lg bg-violet-50 px-3 py-2.5 leading-5 text-slate-600"><strong className="text-violet-900">Explanation:</strong> <RichMathContent>{detail.explanation}</RichMathContent></div>}
                         </div>
                       </article>
