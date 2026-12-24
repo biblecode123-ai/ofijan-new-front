@@ -605,6 +605,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     ? examSections.find((section) => Array.isArray(section.question_ids) && section.question_ids.map(Number).includes(Number(currentQuestion.id)))
     : null;
 
+  const handleTextDraft = (answer: string) => {
+    if (submittedQuestions[currentQuestionIndex]) return;
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: answer }));
+  };
+
   const handleAnswer = (answer: string | number) => {
     if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
@@ -1603,6 +1608,24 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       </label>
                     ))}
                   </div>
+                ) : currentQuestion.question_type === 'blank' ? (
+                  <input
+                    type="text"
+                    value={typeof answers[currentQuestionIndex] === 'string' ? answers[currentQuestionIndex] as string : ''}
+                    onChange={(event) => handleTextDraft(event.target.value)}
+                    disabled={!!submittedQuestions[currentQuestionIndex]}
+                    className="w-full max-w-2xl rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm"
+                    placeholder="Type your answer"
+                  />
+                ) : currentQuestion.question_type === 'essay' ? (
+                  <textarea
+                    value={typeof answers[currentQuestionIndex] === 'string' ? answers[currentQuestionIndex] as string : ''}
+                    onChange={(event) => handleTextDraft(event.target.value)}
+                    disabled={!!submittedQuestions[currentQuestionIndex]}
+                    rows={7}
+                    className="w-full max-w-2xl rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm"
+                    placeholder="Write your answer…"
+                  />
                 ) : currentQuestion.question_type !== 'image' && (
                   <div className="space-y-1 max-w-2xl" role="radiogroup" aria-labelledby={`public-question-${currentQuestionIndex}`}>
                     {Array.isArray(currentQuestion.options) && currentQuestion.options.map((option: any, index: number) => {
