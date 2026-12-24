@@ -252,11 +252,13 @@ export interface SampleQuestion {
   visualizationData?: { chart?: any; table?: any } | null;
   passage?: { title?: string | null; content?: string; instructions?: string[] } | null;
   instructions?: string[];
+  group?: { title?: string | null; description?: string | null; passage_content?: string | null; instructions?: string[] } | null;
 }
 
 export interface ExamSample {
   totalQuestions: number;
   questions: SampleQuestion[];
+  generalInstructions?: string | null;
 }
 
 export type ExamSampleLookup =
@@ -296,11 +298,21 @@ function parseSamplePayload(data: Record<string, unknown> | null): ExamSample | 
           instructions: Array.isArray(q.passage.instructions) ? q.passage.instructions.map((item: any) => typeof item === "string" ? item : String(item?.content || "")) : [],
         } : null,
         instructions: Array.isArray(q.instructions) ? q.instructions.map((item: any) => typeof item === "string" ? item : String(item?.content || "")) : typeof q.instructions === "string" ? [q.instructions] : [],
+        group: q.group && typeof q.group === "object" ? {
+          title: typeof q.group.title === "string" ? q.group.title : null,
+          description: typeof q.group.description === "string" ? q.group.description : null,
+          passage_content: typeof q.group.passage_content === "string" ? q.group.passage_content : null,
+          instructions: Array.isArray(q.group.instructions) ? q.group.instructions.map((item: any) => typeof item === "string" ? item : String(item?.content || "")) : [],
+        } : null,
       };
     })
     .filter((q) => q.question && q.options.length >= 2 && q.options.filter((o) => o.isCorrect).length === 1);
   if (questions.length === 0) return null;
-  return { totalQuestions: Number(data?.total_questions) || questions.length, questions };
+  return {
+    totalQuestions: Number(data?.total_questions) || questions.length,
+    questions,
+    generalInstructions: typeof data?.general_instructions === "string" ? data.general_instructions : null,
+  };
 }
 
 /**
