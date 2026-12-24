@@ -76,6 +76,23 @@ test("indexability requires substantive profile content, not just a name or meta
   })!;
   assert.equal(isIndexableProfile(thin), false);
 
+  // The backend's UniversitiesProfilesSeeder adds long generic directory copy
+  // and a generic completeness note. Length must not make that profile indexable.
+  const generatedBaseline = toDirectoryUniversity({
+    id: 5,
+    name_en: "Baseline University",
+    institution_type: "Public",
+    description: "Baseline University is listed in the Ofijan higher-education directory as a public institution in Ethiopia. This page brings together the institution details currently available in the directory, including its location, contact channels, campus information and academic programs where those records have been supplied. Program availability, admission requirements, tuition fees, application dates and accreditation status can change; applicants should confirm these details directly with the institution before applying.",
+    general_notes: "Directory completeness note: this profile is generated from the institution record currently held by Ofijan. Fields not independently verified from an official institutional source are intentionally not guessed. Contact the institution to confirm current programs, admission requirements, tuition, application deadlines and accreditation.",
+    campuses_count: 3,
+    programs_count: 12,
+    profile_sources: [
+      { label: "Ethiopian Ministry of Education — university directory", url: "https://moe.gov.et/about/sector-institutions/universities" },
+      { label: "Ofijan institution record", url: "https://ofijan.com/student/universities/baseline-university" },
+    ],
+  })!;
+  assert.equal(isIndexableProfile(generatedBaseline), false);
+
   const structured = toDirectoryUniversity({
     id: 2, name_en: "Structured University", institution_type: "Public", history: "A".repeat(100),
     programs: [
