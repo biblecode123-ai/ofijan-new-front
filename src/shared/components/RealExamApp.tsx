@@ -852,7 +852,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                     <div className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center shrink-0 ${answers[currentQuestion.id] === option.id ? "border-primary bg-primary" : "border-gray-300"}`}>
                       {answers[currentQuestion.id] === option.id && <div className="w-2 h-2 bg-white rounded-full" />}
                     </div>
-                    <span className="text-sm text-ink"><MathText>{option.option_text}</MathText></span>
+                    <span className="text-sm text-ink"><RichMathContent>{option.option_text}</RichMathContent></span>
                   </label>
                 ))
               )}
