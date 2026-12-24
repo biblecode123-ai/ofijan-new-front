@@ -35,6 +35,7 @@ export interface DirectoryUniversity {
   address: string;
   email: string;
   phone: string;
+  phoneAlternative: string;
   establishedYear: number | null;
   profileVerifiedAt: string | null;
   profileSources: Array<{ label: string; url: string; supports?: string[] }>;
@@ -117,6 +118,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
     address: text(r.address),
     email: text(r.email),
     phone: text(r.phone),
+    phoneAlternative: text(r.phone_alternative),
     establishedYear: count(r.established_year) || null,
     profileVerifiedAt: text(r.profile_verified_at) || null,
     profileSources: Array.isArray(r.profile_sources)
