@@ -1577,9 +1577,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   <RichMathContent className="text-sm text-blue-900">{generalInstructions}</RichMathContent>
                 </section>
               )}
-              {!activeQuestionGroup && currentQuestion.group?.description && (
+              {!activeQuestionGroup && (currentQuestion.group?.description || currentQuestion.group?.passage_content) && (
                 <section className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
-                  <RichMathContent>{currentQuestion.group.description}</RichMathContent>
+                  {currentQuestion.group.description && <RichMathContent>{currentQuestion.group.description}</RichMathContent>}
+                  {currentQuestion.group.passage_content && <RichMathContent className="mt-3">{currentQuestion.group.passage_content}</RichMathContent>}
                 </section>
               )}
               {currentQuestion.passage && (
