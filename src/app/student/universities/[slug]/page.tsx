@@ -64,7 +64,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const uni = lookup.university;
   return buildPageMetadata({
-    title: `${uni.name}${uni.city ? ` in ${uni.city}` : " in Ethiopia"} | Profile, Campuses & Programs | Ofijan`,
+    // Keep profile titles concise and unique; absoluteTitle prevents the
+    // site-wide title template from appending the brand a second time.
+    title: `${uni.name} | Ofijan`,
+    absoluteTitle: true,
     description: describe(uni),
     image: uni.coverImage ? absoluteUrl(uni.coverImage) : undefined,
     keywords: [
