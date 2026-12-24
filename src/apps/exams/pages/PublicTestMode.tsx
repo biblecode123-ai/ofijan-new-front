@@ -1661,7 +1661,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         <label key={optionId} className={`flex items-center gap-3 rounded-lg border-2 p-4 ${checked ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300"}`}>
                           <input type="checkbox" checked={checked} disabled={!!submittedQuestions[currentQuestionIndex]} onChange={(event) => handleMultipleAnswerDraft(optionId, event.target.checked)} />
                           <span className="font-bold text-gray-800">{String.fromCharCode(65 + index)}.</span>
-                          <span className="flex-1 text-gray-800"><MathText>{String(option)}</MathText></span>
+                          <div className="flex-1 text-gray-800"><RichMathContent>{String(option)}</RichMathContent></div>
                         </label>
                       );
                     })}
@@ -1711,8 +1711,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                             className="mr-3"
                           />
                           <span className="font-bold text-gray-800 mr-2">{letter}.</span>
-                          <span className="flex-1 text-gray-800">
-                            <MathText>{String(option)}</MathText>
+                          <div className="flex-1 text-gray-800">
+                            <RichMathContent>{String(option)}</RichMathContent>
                             {currentQuestion.optionImages?.[index] && (
                               <img
                                 src={resolveQuestionMediaUrl(currentQuestion.optionImages[index]) || undefined}
