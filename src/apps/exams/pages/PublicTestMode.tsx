@@ -610,7 +610,10 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       const selected = next[item.id];
       if (selected) answerMap[item.text] = selected;
     });
-    handleAnswer(JSON.stringify(answerMap));
+    // Matching is a multi-row response: do not auto-submit after the first
+    // select change. The existing Submit Answer / Show Answer action submits
+    // the completed mapping once the student is ready.
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: JSON.stringify(answerMap) }));
   };
 
   const evaluateStudyAnswer = async (index: number, answer: string | number) => {
