@@ -113,7 +113,38 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         institution_type: uni.type,
         generation: uni.generation ? String(uni.generation) : undefined,
         description: uni.description || undefined,
+        history: uni.history || undefined,
+        mission: uni.mission || undefined,
+        vision: uni.vision || undefined,
         logo: uni.logo || undefined,
+        cover_image: uni.coverImage || undefined,
+        short_name: uni.shortName || undefined,
+        address: uni.address || undefined,
+        email: uni.email || undefined,
+        phone: uni.phone || undefined,
+        website: uni.website || undefined,
+        established_year: uni.establishedYear || undefined,
+        campuses: uni.campusDetails.map((campus) => ({
+          id: campus.id,
+          university_id: Number(uni.id),
+          name: campus.name,
+          city: campus.city || undefined,
+          address: campus.address || undefined,
+          description: campus.description || undefined,
+          map_url: campus.mapUrl || undefined,
+        })),
+        programs: uni.programDetails.map((program) => ({
+          id: program.id,
+          university_id: Number(uni.id),
+          campus_id: program.campusId,
+          name: program.name,
+          college: program.college || undefined,
+          degree_level: program.degreeLevel || undefined,
+          duration_years: program.durationYears,
+          description: program.description || undefined,
+          admission_requirements: program.admissionRequirements || undefined,
+          is_active: true,
+        })),
         city: uni.city || undefined,
         region: uni.region || undefined,
         distance_from_addis: uni.distanceKm ?? undefined,
@@ -144,19 +175,98 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         initialUniversity={initialUniversity}
         fallbackName={uni?.name ?? nameFromSlug(slug)}
       />
-      {uni?.description && (
-        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="university-about">
-          <div className="max-w-4xl rounded-2xl border border-line bg-white p-5 sm:p-7">
-            <h2 id="university-about" className="font-display text-xl font-bold text-ink">About {uni.name}</h2>
-            {uni.nameAm && <p lang="am" className="mt-1 text-sm text-ink-soft">{uni.nameAm}</p>}
-            <p className="mt-3 leading-7 text-ink-soft">{uni.description}</p>
-            <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
-              <div><dt className="text-ink-soft">Institution type</dt><dd className="mt-1 font-semibold capitalize text-ink">{uni.type}</dd></div>
-              {uni.city && <div><dt className="text-ink-soft">City</dt><dd className="mt-1 font-semibold text-ink">{uni.city}</dd></div>}
-              {uni.region && <div><dt className="text-ink-soft">Region</dt><dd className="mt-1 font-semibold text-ink">{uni.region}</dd></div>}
-              {uni.generation && <div><dt className="text-ink-soft">University generation</dt><dd className="mt-1 font-semibold text-ink">{generationLabel(uni.generation)}</dd></div>}
-              {uni.campuses > 0 && <div><dt className="text-ink-soft">Recorded campuses</dt><dd className="mt-1 font-semibold text-ink">{uni.campuses}</dd></div>}
-            </dl>
+      {uni && (
+        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="institution-profile">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <article className="space-y-5">
+              {uni.description && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+                  <h2 id="institution-profile" className="font-display text-xl font-bold text-ink">About {uni.name}</h2>
+                  {uni.nameAm && <p lang="am" className="mt-1 text-sm text-ink-soft">{uni.nameAm}</p>}
+                  <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.description}</p>
+                </section>
+              )}
+              {uni.history && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+                  <h2 className="font-display text-lg font-bold text-ink">History</h2>
+                  <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.history}</p>
+                </section>
+              )}
+              {uni.mission && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+                  <h2 className="font-display text-lg font-bold text-ink">Mission</h2>
+                  <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.mission}</p>
+                </section>
+              )}
+              {uni.vision && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+                  <h2 className="font-display text-lg font-bold text-ink">Vision</h2>
+                  <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.vision}</p>
+                </section>
+              )}
+              {uni.programDetails.length > 0 && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7" aria-labelledby="institution-programs">
+                  <h2 id="institution-programs" className="font-display text-lg font-bold text-ink">Academic programs</h2>
+                  <p className="mt-1 text-sm text-ink-soft">Programs recorded in the Ofijan institution directory. Confirm current availability with the institution.</p>
+                  <ul className="mt-4 divide-y divide-line">
+                    {uni.programDetails.map((program) => (
+                      <li key={program.id} className="py-3 first:pt-0 last:pb-0">
+                        <h3 className="font-semibold text-ink">{program.name}</h3>
+                        <p className="mt-1 text-sm text-ink-soft">
+                          {[program.degreeLevel, program.college, program.durationYears ? `${program.durationYears} years` : ""].filter(Boolean).join(" · ")}
+                        </p>
+                        {program.description && <p className="mt-2 text-sm leading-6 text-ink-soft">{program.description}</p>}
+                        {program.admissionRequirements && <p className="mt-2 text-sm leading-6 text-ink"><span className="font-semibold">Admission:</span> {program.admissionRequirements}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {uni.campusDetails.length > 0 && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7" aria-labelledby="institution-campuses">
+                  <h2 id="institution-campuses" className="font-display text-lg font-bold text-ink">Campuses and locations</h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {uni.campusDetails.map((campus) => (
+                      <li key={campus.id} className="rounded-xl bg-surface-subtle p-4">
+                        <h3 className="font-semibold text-ink">{campus.name}</h3>
+                        {(campus.city || campus.address) && <p className="mt-1 text-sm text-ink-soft">{[campus.city, campus.address].filter(Boolean).join(", ")}</p>}
+                        {campus.description && <p className="mt-2 text-sm leading-6 text-ink-soft">{campus.description}</p>}
+                        {campus.mapUrl && <a href={campus.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-[#594fb6]">View campus map</a>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </article>
+            <aside className="space-y-4">
+              <section className="rounded-2xl border border-line bg-white p-5" aria-labelledby="institution-facts">
+                <h2 id="institution-facts" className="font-display text-lg font-bold text-ink">Institution facts</h2>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <div><dt className="text-ink-soft">Institution type</dt><dd className="mt-1 font-semibold capitalize text-ink">{uni.type}</dd></div>
+                  {uni.city && <div><dt className="text-ink-soft">City</dt><dd className="mt-1 font-semibold text-ink">{uni.city}</dd></div>}
+                  {uni.region && <div><dt className="text-ink-soft">Region</dt><dd className="mt-1 font-semibold text-ink">{uni.region}</dd></div>}
+                  {uni.address && <div><dt className="text-ink-soft">Address</dt><dd className="mt-1 font-semibold text-ink">{uni.address}</dd></div>}
+                  {uni.establishedYear && <div><dt className="text-ink-soft">Established</dt><dd className="mt-1 font-semibold text-ink">{uni.establishedYear}</dd></div>}
+                  {uni.campuses > 0 && <div><dt className="text-ink-soft">Recorded campuses</dt><dd className="mt-1 font-semibold text-ink">{uni.campuses}</dd></div>}
+                </dl>
+                <div className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
+                  {uni.website && <a href={uni.website} target="_blank" rel="noopener noreferrer" className="block break-all font-semibold text-[#594fb6]">Official website</a>}
+                  {uni.email && <a href={`mailto:${uni.email}`} className="block break-all text-ink">{uni.email}</a>}
+                  {uni.phone && <a href={`tel:${uni.phone}`} className="block text-ink">{uni.phone}</a>}
+                </div>
+              </section>
+              {uni.profileSources.length > 0 && (
+                <section className="rounded-2xl border border-line bg-white p-5" aria-labelledby="institution-sources">
+                  <h2 id="institution-sources" className="font-display text-base font-bold text-ink">Information sources</h2>
+                  {uni.profileVerifiedAt && <p className="mt-1 text-xs text-ink-soft">Last checked: {new Date(uni.profileVerifiedAt).toLocaleDateString("en-ET")}</p>}
+                  <ul className="mt-3 space-y-2">
+                    {uni.profileSources.map((source) => (
+                      <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#594fb6] hover:underline">{source.label}</a></li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </aside>
           </div>
         </section>
       )}
