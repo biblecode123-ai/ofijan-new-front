@@ -268,7 +268,7 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
     categoryIds: [7],
     intro: [
       "The National Graduate Admission Test (NGAT, also called GAT) is the Ministry of Education's entrance test for master's and PhD programmes at Ethiopian public universities. It tests general reasoning rather than one subject, so practising its question types and timing makes a real difference.",
-      "Ofijan's NGAT practice covers verbal reasoning, quantitative reasoning and analytical thinking, with the correct answer for every question. Registration and results are handled on the Ministry's official NGAT portal.",
+      "Ofijan's NGAT practice includes verbal, quantitative and analytical reasoning questions with answers. A Ministry-hosted 2017 thematic-area document also lists general field-related content; candidates should confirm the current session's scope and requirements on the official NGAT portal.",
       HOW_OFIJAN_WORKS,
     ],
     faqs: NGAT_FAQS,
