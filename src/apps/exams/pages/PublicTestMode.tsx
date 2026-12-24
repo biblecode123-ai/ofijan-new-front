@@ -641,7 +641,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     }
   };
 
-  const handleMatchingAnswer = (leftId: number, leftText: string, rightText: string) => {
+  const handleMatchingAnswer = (leftId: number, rightText: string) => {
     const next = { ...(matchingAnswers[currentQuestionIndex] || {}), [leftId]: rightText };
     setMatchingAnswers((prev) => ({ ...prev, [currentQuestionIndex]: next }));
     const question = questions[currentQuestionIndex];
@@ -1628,7 +1628,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         <span className="text-sm font-medium text-gray-800"><MathText>{item.text}</MathText></span>
                         <select
                           value={matchingAnswers[currentQuestionIndex]?.[item.id] || ''}
-                          onChange={(event) => handleMatchingAnswer(item.id, item.text, event.target.value)}
+                          onChange={(event) => handleMatchingAnswer(item.id, event.target.value)}
                           className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
                           aria-label={`Match for ${item.text}`}
                         >
