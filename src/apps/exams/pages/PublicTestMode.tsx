@@ -254,6 +254,9 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 id: q.id || qItem.id || index,
                 question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
                 options: normalizedOptions,
+                optionImages: Array.isArray(rawOptions) ? rawOptions.map((option: any) =>
+                  typeof option === "object" ? (option.option_image || option.image_url || null) : null
+                ) : [],
                 // Real option ids aligned by index — submission must never
                 // send an array index where the backend expects an option id.
                 optionIds: Array.isArray(rawOptions) && rawOptions.every((opt: any) => opt && typeof opt === 'object' && Number.isFinite(Number(opt.id)))
@@ -1602,6 +1605,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                           <span className="font-bold text-gray-800 mr-2">{letter}.</span>
                           <span className="flex-1 text-gray-800">
                             <MathText>{String(option)}</MathText>
+                            {currentQuestion.optionImages?.[index] && (
+                              <img
+                                src={resolveQuestionMediaUrl(currentQuestion.optionImages[index]) || undefined}
+                                alt={`Option ${letter} illustration`}
+                                loading="lazy"
+                                className="mt-2 max-h-48 max-w-full rounded-md object-contain"
+                              />
+                            )}
                           </span>
                           {showFeedback && isStudyMode && showCheck && <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />}
                           {showFeedback && isStudyMode && showX && <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}
