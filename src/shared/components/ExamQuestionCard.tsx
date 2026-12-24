@@ -22,7 +22,7 @@ interface Question {
   visualization_data?: { chart?: any; table?: any } | null;
   multiple_correct?: boolean;
   matching_data?: { left_items: Array<{ id: number; text: string }>; right_options: Array<{ id: number; text: string }> } | null;
-  group?: { id?: number; title?: string | null; description?: string | null; passage_content?: string | null } | null;
+  group?: { id?: number; title?: string | null; description?: string | null; passage_content?: string | null; instructions?: string[] } | null;
   points: number;
   instructions?: InstructionItem[];
   passage?: {
