@@ -17,6 +17,7 @@ import {
 import { realExamApi } from "@shared/lib/apiClient";
 import MathText from "@shared/components/MathText";
 import RichMathContent from "@shared/components/RichMathContent";
+import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
 import { QuizChart } from "@shared/components/quiz/QuizChart";
 import { QuizTable } from "@shared/components/quiz/QuizTable";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
@@ -760,16 +761,14 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                 </h2>
                 {currentQuestion.question_image && (
                   <img
-                    src={String(currentQuestion.question_image).startsWith("http") || String(currentQuestion.question_image).startsWith("/")
-                      ? currentQuestion.question_image
-                      : `/storage/${currentQuestion.question_image}`}
+                    src={resolveQuestionMediaUrl(currentQuestion.question_image) || undefined}
                     alt="Question illustration"
                     loading="lazy"
                     className="mt-4 max-w-full h-auto rounded-lg"
                   />
                 )}
                 {currentQuestion.images?.map((media, index) => {
-                  const imageUrl = media.url || media.image_url;
+                  const imageUrl = resolveQuestionMediaUrl(media.url || media.image_url);
                   if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
                   return <img key={media.id || index} src={imageUrl} alt={media.alt || `Question illustration ${index + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
                 })}
