@@ -64,6 +64,8 @@ export default function UniversityDetailPage({
   const { related, loading: relatedLoading } = useUniversityRelated(universityId);
   const [activeTab, setActiveTab] = useState('overview');
   const [saved, setSaved] = useState(false);
+  const [coverImageFailed, setCoverImageFailed] = useState(false);
+  const [logoImageFailed, setLogoImageFailed] = useState(false);
 
   const handleShare = () => {
     if (navigator.share) {
@@ -170,7 +172,7 @@ export default function UniversityDetailPage({
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="max-w-7xl mx-auto">
             <div className="flex items-end gap-4">
-              {university.logo ? (
+              {university.logo && !logoImageFailed ? (
                 <div className="w-20 h-20 bg-white rounded-2xl shadow-xl overflow-hidden flex-shrink-0 hidden sm:block">
                   <Image
                     src={university.logo}
