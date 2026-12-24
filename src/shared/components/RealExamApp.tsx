@@ -20,6 +20,7 @@ import RichMathContent from "@shared/components/RichMathContent";
 import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
 import { QuizChart } from "@shared/components/quiz/QuizChart";
 import { QuizTable } from "@shared/components/quiz/QuizTable";
+import type { QuizChartSpec, QuizTableSpec } from "@shared/lib/quizChart";
 import { useRealExamAntiCheat } from "@shared/hooks/useRealExamAntiCheat";
 
 // ── Types ──────────────────────────────────────────────────────────────
@@ -31,13 +32,14 @@ interface ExamQuestion {
   multiple_correct?: boolean;
   points: number;
   question_image?: string | null;
+  question_image_url?: string | null;
   images?: { id: number; url?: string; image_url?: string; alt?: string | null; sort_order?: number }[];
-  instructions?: string | null;
+  instructions?: string | string[] | null;
   passage?: { id: number; title?: string | null; content?: string | null; instructions?: string[] } | null;
   visualization_type?: string | null;
-  visualization_data?: Record<string, any> | null;
+  visualization_data?: { chart?: QuizChartSpec | null; table?: QuizTableSpec | null } | null;
   matching_data?: { left_items: { id: number; text: string }[]; right_options: { id: number; text: string }[] } | null;
-  group?: { id: number; title?: string | null; description?: string | null } | null;
+  group?: { id: number; title?: string | null; description?: string | null; passage_content?: string | null } | null;
   options: { id: number; option_text: string; image_url?: string | null }[];
 }
 
@@ -754,7 +756,9 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
             )}
             {currentQuestion.instructions && (
               <section className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label="Question instructions">
-                <RichMathContent>{currentQuestion.instructions}</RichMathContent>
+                {Array.isArray(currentQuestion.instructions)
+                  ? currentQuestion.instructions.map((instruction, index) => <RichMathContent key={index}>{instruction}</RichMathContent>)
+                  : <RichMathContent>{currentQuestion.instructions}</RichMathContent>}
               </section>
             )}
             {(currentQuestion.group?.title || currentQuestion.group?.description) && (
@@ -773,9 +777,9 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                 <h2 className="text-lg font-semibold text-ink leading-relaxed">
                   <RichMathContent>{currentQuestion.question_text}</RichMathContent>
                 </h2>
-                {currentQuestion.question_image && (
+                {(currentQuestion.question_image_url || currentQuestion.question_image) && (
                   <img
-                    src={resolveQuestionMediaUrl(currentQuestion.question_image) || undefined}
+                    src={resolveQuestionMediaUrl(currentQuestion.question_image_url || currentQuestion.question_image) || undefined}
                     alt="Question illustration"
                     loading="lazy"
                     className="mt-4 max-w-full h-auto rounded-lg"
