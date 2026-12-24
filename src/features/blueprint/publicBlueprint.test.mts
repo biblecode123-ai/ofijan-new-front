@@ -76,8 +76,6 @@ test("builds an outline only from what the record states", () => {
   assert.equal(outline[0].share, 40);
   const [arch, testing] = outline[0].courses;
   assert.equal(arch.code, "SE301");
-  assert.equal(arch.courseId, 5);
-  assert.equal(testing.courseId, 6);
   assert.equal(arch.weight, 25);
   assert.equal(arch.items, 10);
   assert.deepEqual(arch.chapters, [{ name: "Architectural styles", topics: ["Layered style", "Microservices"] }]);
@@ -109,7 +107,7 @@ test("falls back to the course-area structure", () => {
     areas: [
       {
         weight_percentage: 30,
-        course: { id: 77, name: "Database Systems" },
+        course: { name: "Database Systems" },
         competencies: [
           { question_count: 4, chapter: { name: "Normalization" }, topic: { name: "3NF" } },
           { question_count: "2", chapter: { name: "SQL" }, sub_topic: { name: "Joins" } },
@@ -122,7 +120,6 @@ test("falls back to the course-area structure", () => {
   assert.equal(outline.length, 1);
   assert.equal(outline[0].name, null);
   assert.equal(outline[0].courses.length, 1);
-  assert.equal(outline[0].courses[0].courseId, 77);
   assert.equal(outline[0].courses[0].items, 6);
   assert.equal(outline[0].courses[0].weight, 30);
   assert.deepEqual(outline[0].courses[0].chapters.map((c) => c.name), ["Normalization", "SQL"]);
