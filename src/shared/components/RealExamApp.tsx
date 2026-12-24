@@ -32,11 +32,12 @@ interface ExamQuestion {
   multiple_correct?: boolean;
   points: number;
   question_image?: string | null;
+  question_image_url?: string | null;
   images?: { id: number; url?: string; image_url?: string; alt?: string | null; sort_order?: number }[];
-  instructions?: string | null;
+  instructions?: string | string[] | null;
   passage?: { id: number; title?: string | null; content?: string | null; instructions?: string[] } | null;
   visualization_type?: string | null;
-  visualization_data?: Record<string, any> | null;
+  visualization_data?: { chart?: QuizChartSpec | null; table?: QuizTableSpec | null } | null;
   matching_data?: { left_items: { id: number; text: string }[]; right_options: { id: number; text: string }[] } | null;
   group?: { id: number; title?: string | null; description?: string | null; passage_content?: string | null } | null;
   options: { id: number; option_text: string; image_url?: string | null }[];
