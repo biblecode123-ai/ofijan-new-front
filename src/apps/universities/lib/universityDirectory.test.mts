@@ -61,6 +61,8 @@ test("stats and FAQ use real counts only", () => {
   const faqs = directoryFaqs(stats, ["Addis Ababa University"]);
   assert.match(faqs[0].answer, /lists 5 Ethiopian higher education institutions: 3 public universities and 2 private/);
   assert.match(faqs[1].answer, /such as Addis Ababa University\./);
+  assert.match(faqs[0].answer, /details available vary by institution/);
+  assert.doesNotMatch(faqs[0].answer, /Each one has its own page with its campuses and reviews/);
   assert.ok(faqs.some((f) => /does not publish pass rates/.test(f.answer)));
   // With no data, the count question is left out rather than saying "0".
   assert.ok(!directoryFaqs(directoryStats([]), []).some((f) => /How many/.test(f.question)));
