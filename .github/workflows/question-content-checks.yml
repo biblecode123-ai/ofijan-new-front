@@ -1,0 +1,45 @@
+name: Question content frontend checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/shared/components/MathText.tsx"
+      - "src/shared/components/RichMathContent.tsx"
+      - "src/shared/components/RealExamApp.tsx"
+      - "src/apps/exams/pages/PublicTestMode.tsx"
+      - "src/shared/components/quiz/QuizChart.tsx"
+      - "src/shared/components/quiz/QuizTable.tsx"
+      - ".github/workflows/question-content-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  question-content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint question content components
+        run: >
+          npx eslint
+          src/shared/components/MathText.tsx
+          src/shared/components/RichMathContent.tsx
+          src/shared/components/RealExamApp.tsx
+          src/apps/exams/pages/PublicTestMode.tsx
+          src/shared/components/quiz/QuizChart.tsx
+          src/shared/components/quiz/QuizTable.tsx
+      - name: Run frontend tests
+        run: npm test
+      - name: Build production app
+        run: npm run build
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: https://ofijan.com
+          NEXT_PUBLIC_API_URL: https://2019api.ofijan.com/api
+          NEXT_PUBLIC_BACKEND_URL: https://2019api.ofijan.com
