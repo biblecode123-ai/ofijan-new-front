@@ -239,6 +239,7 @@ export interface SampleOption {
   label: string;
   text: string;
   isCorrect: boolean;
+  imageUrl?: string | null;
 }
 
 export interface SampleQuestion {
@@ -246,6 +247,11 @@ export interface SampleQuestion {
   question: string;
   options: SampleOption[];
   explanation: string | null;
+  questionImage?: string | null;
+  images?: Array<{ id?: number; url?: string; image_url?: string; alt_text?: string | null }>;
+  visualizationData?: { chart?: any; table?: any } | null;
+  passage?: { title?: string | null; content?: string; instructions?: string[] } | null;
+  instructions?: string[];
 }
 
 export interface ExamSample {
@@ -271,15 +277,25 @@ function parseSamplePayload(data: Record<string, unknown> | null): ExamSample | 
       const options = (Array.isArray(q.options) ? (q.options as Record<string, unknown>[]) : [])
         .map((o, j) => ({
           label: String(o.label ?? "").trim() || String.fromCharCode(65 + j),
-          text: String(o.text ?? "").trim(),
+          text: String(o.text ?? o.option_text ?? "").trim(),
           isCorrect: o.is_correct === true,
+          imageUrl: typeof (o.image_url ?? o.image) === "string" ? String(o.image_url ?? o.image) : null,
         }))
         .filter((o) => o.text);
       return {
         number: Number(q.number) || i + 1,
-        question: String(q.question ?? "").trim(),
+        question: String(q.question ?? q.question_text ?? "").trim(),
         options,
         explanation: typeof q.explanation === "string" && q.explanation.trim() ? q.explanation.trim() : null,
+        questionImage: typeof q.question_image === "string" ? q.question_image : null,
+        images: Array.isArray(q.images) ? q.images as SampleQuestion["images"] : [],
+        visualizationData: q.visualization_data && typeof q.visualization_data === "object" ? q.visualization_data as SampleQuestion["visualizationData"] : null,
+        passage: q.passage && typeof q.passage === "object" ? {
+          title: typeof q.passage.title === "string" ? q.passage.title : null,
+          content: typeof q.passage.content === "string" ? q.passage.content : "",
+          instructions: Array.isArray(q.passage.instructions) ? q.passage.instructions.map((item: any) => typeof item === "string" ? item : String(item?.content || "")) : [],
+        } : null,
+        instructions: Array.isArray(q.instructions) ? q.instructions.map((item: any) => typeof item === "string" ? item : String(item?.content || "")) : typeof q.instructions === "string" ? [q.instructions] : [],
       };
     })
     .filter((q) => q.question && q.options.length >= 2 && q.options.filter((o) => o.isCorrect).length === 1);
