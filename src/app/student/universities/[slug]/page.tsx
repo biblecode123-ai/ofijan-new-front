@@ -53,9 +53,9 @@ function describe(uni: DirectoryUniversity): string {
     uni.website || uni.email || uni.phone ? "contact details" : null,
     uni.reviews > 0 ? "student reviews" : null,
   ].filter(Boolean);
-  const extras = availableSections.length ? ` View ${availableSections.join(", ")} on Ofijan.` : " View the institution profile on Ofijan."; 
+  const extras = availableSections.length ? ` View ${availableSections.join(", ")} on Ofijan.` : " View the institution profile on Ofijan.";
   const generated = `Explore ${uni.name}, a ${kindOf(uni)} in Ethiopia: ${detail}.${extras}`;
-  return generated.length > 158 ? `${generated.slice(0, 155).replace(/\\s+\\S*$/, "")}…` : generated;
+  return generated.length > 158 ? `${generated.slice(0, 155).replace(/\s+\S*$/, "")}…` : generated;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
