@@ -177,9 +177,9 @@ export default function PricingPage({ initialPlans }: { initialPlans?: PlanData[
                     <Crown className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h3 className="text-2xl font-bold text-gray-900">
+                    <h2 className="text-2xl font-bold text-gray-900">
                       {plan.name}
-                    </h3>
+                    </h2>
                   </div>
                 </div>
                 <p className="text-gray-500 text-sm leading-relaxed">
