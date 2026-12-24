@@ -80,8 +80,6 @@ export interface OutlineChapter {
 
 export interface OutlineCourse {
   name: string;
-  /** Curriculum course ID, when the published blueprint references one. */
-  courseId: number | null;
   code: string | null;
   /** Share of the exam, only when the record sets one above zero. */
   weight: number | null;
@@ -134,10 +132,8 @@ function courseFromThemeCourse(c: BlueprintCourse): OutlineCourse | null {
   if (!name) return null;
   const dist = c.itemDistribution ?? c.item_distribution ?? null;
   const outcomes: BlueprintOutcome[] = Array.isArray(c.outcomes) ? c.outcomes : [];
-  const courseId = Number(c.course?.id);
   return {
     name,
-    courseId: Number.isInteger(courseId) && courseId > 0 ? courseId : null,
     code: text(c.course?.code) || null,
     weight: positive(c.weight_percentage),
     items: dist ? positive(dist.total_items) : null,
@@ -156,10 +152,8 @@ function courseFromArea(a: RawBlueprintArea): OutlineCourse | null {
   if (!name) return null;
   const competencies = Array.isArray(a.competencies) ? a.competencies : [];
   const counted = competencies.map((c) => positive(c.question_count)).filter((n): n is number => n != null);
-  const courseId = Number(a.course?.id);
   return {
     name,
-    courseId: Number.isInteger(courseId) && courseId > 0 ? courseId : null,
     code: text(a.course?.code) || null,
     weight: positive(a.weight_percentage),
     items: counted.length ? counted.reduce((s, n) => s + n, 0) : null,
