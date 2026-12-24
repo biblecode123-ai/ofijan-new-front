@@ -23,6 +23,8 @@ export interface University {
   website?: string;
   email?: string;
   phone?: string;
+  /** Secondary contact number, when supplied by the university directory. */
+  phone_alternative?: string;
   distance_from_addis?: number;
   travel_time?: string;
   average_rating?: number;
