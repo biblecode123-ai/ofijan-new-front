@@ -12,45 +12,48 @@ import {
 async function getHomepagePracticeSample(): Promise<HeroPracticeSample | null> {
   const departments = (await getExitExamIndex())
     .filter((department) => department.examsCount > 0)
-    .slice(0, 5);
+    .slice(0, 4);
 
-  for (const department of departments) {
-    const exams = await getDepartmentExamsServer(department.id);
-    const candidates = exams
+  // Load a small set of department lists concurrently to avoid serial waits
+  // on the homepage's critical path.
+  const departmentExamLists = await Promise.all(
+    departments.map((department) => getDepartmentExamsServer(department.id)),
+  );
+  const candidates = departmentExamLists.flatMap((exams, index) =>
+    exams
       .filter(isFreeServerExam)
       .filter((exam) => (exam.questions ?? 0) > 0)
-      .slice(0, 3);
+      .slice(0, 2)
+      .map((exam) => ({ exam, department: departments[index] })),
+  );
 
-    const samples = await Promise.all(
-      candidates.map(async (exam) => ({
-        exam,
-        lookup: await getExamSampleServer(exam.id),
-      })),
-    );
+  const samples = await Promise.all(
+    candidates.map(async ({ exam, department }) => ({
+      exam,
+      department,
+      lookup: await getExamSampleServer(exam.id),
+    })),
+  );
+  const available = samples.find(({ lookup }) => lookup.status === "ok");
+  if (!available || available.lookup.status !== "ok") return null;
 
-    const available = samples.find(({ lookup }) => lookup.status === "ok");
-    if (available && available.lookup.status === "ok") {
-      const question = available.lookup.sample.questions[0];
-      if (!question) continue;
+  const question = available.lookup.sample.questions[0];
+  if (!question) return null;
 
-      return {
-        examId: available.exam.id,
-        examTitle: available.exam.title,
-        departmentName: department.name,
-        questionNumber: question.number,
-        totalQuestions: available.lookup.sample.totalQuestions,
-        question: question.question,
-        options: question.options.map((option) => ({
-          id: option.label,
-          text: option.text,
-        })),
-        correctId: question.options.find((option) => option.isCorrect)?.label ?? "",
-        explanation: question.explanation,
-      };
-    }
-  }
-
-  return null;
+  return {
+    examId: available.exam.id,
+    examTitle: available.exam.title,
+    departmentName: available.department.name,
+    questionNumber: question.number,
+    totalQuestions: available.lookup.sample.totalQuestions,
+    question: question.question,
+    options: question.options.map((option) => ({
+      id: option.label,
+      text: option.text,
+    })),
+    correctId: question.options.find((option) => option.isCorrect)?.label ?? "",
+    explanation: question.explanation,
+  };
 }
 
 const TRUST_METRICS = [
