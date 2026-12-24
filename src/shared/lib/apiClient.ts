@@ -2338,7 +2338,17 @@ export const apiClient = {
         // question: { question_text, question_type, options: [{id,
         // option_text, is_correct?}], answer, explanation } }. Consumers
         // expect a flat shape — unwrap here so pages never have to.
-        const rawItems = (res as any).questions || (res as any).data || (Array.isArray(res) ? res : []);
+        const payload = (res as any)?.data && !Array.isArray((res as any).data) ? (res as any).data : (res as any);
+        const rawItems = payload?.questions || (res as any).questions || (Array.isArray(payload?.data) ? payload.data : (Array.isArray(res) ? res : []));
+        const normalizeInstructions = (value: any) => {
+          const items = Array.isArray(value) ? value : typeof value === 'string' && value.trim() ? [value] : [];
+          return items.map((item: any, index: number) => ({
+            id: Number(item?.id) || -(index + 1),
+            content: typeof item === 'string' ? item : String(item?.content || item?.instruction || item?.text || ''),
+            type: item?.type ?? 'general',
+            order_index: Number(item?.order_index ?? index),
+          })).filter((item: any) => item.content.trim());
+        };
         const questions = (Array.isArray(rawItems) ? rawItems : []).map((item: any, index: number) => {
           const q = item?.question ?? item ?? {};
           const qId = Number(q.id ?? item?.id ?? index);
@@ -2396,27 +2406,20 @@ export const apiClient = {
             explanation: typeof q.explanation === 'string' && q.explanation.trim() ? q.explanation : (typeof bq?.explanation === 'string' && bq.explanation.trim() ? bq.explanation : undefined),
             // Universal instructions + passage context (student-visible
             // content only — the backend strips answer keys by mode).
-            instructions: Array.isArray(q.instructions)
-              ? q.instructions.map((i: any) => ({
-                  id: Number(i.id),
-                  content: String(i.content ?? ''),
-                  type: i.type ?? 'general',
-                  order_index: Number(i.order_index ?? 0),
-                }))
-              : [],
+            question_image: q.question_image ?? bq?.question_image ?? null,
+            images: Array.isArray(q.images) ? q.images : Array.isArray(bq?.images) ? bq.images : [],
+            visualization_type: q.visualization_type ?? bq?.visualization_type ?? null,
+            visualization_data: q.visualization_data ?? bq?.visualization_data ?? null,
+            multiple_correct: Boolean(q.multiple_correct ?? bq?.multiple_correct),
+            matching_data: q.matching_data ?? bq?.matching_data ?? null,
+            group: q.group ?? bq?.group ?? null,
+            instructions: normalizeInstructions(q.instructions ?? bq?.instructions),
             passage: q.passage && typeof q.passage === 'object'
               ? {
                   id: Number(q.passage.id),
                   title: q.passage.title ?? null,
                   content: String(q.passage.content ?? ''),
-                  instructions: Array.isArray(q.passage.instructions)
-                    ? q.passage.instructions.map((i: any) => ({
-                        id: Number(i.id),
-                        content: String(i.content ?? ''),
-                        type: i.type ?? 'general',
-                        order_index: Number(i.order_index ?? 0),
-                      }))
-                    : [],
+                  instructions: normalizeInstructions(q.passage.instructions),
                 }
               : null,
             points: Number(q.points ?? item?.points ?? 1),
@@ -2425,11 +2428,24 @@ export const apiClient = {
         });
         // Surface the guest limit metadata so pages can show the REAL total
         // (limit_info.total_questions, e.g. 51) while keeping questions 11+ locked.
-        const limit_info =
-          (res as any)?.limit_info ||
-          (res as any)?.data?.limit_info ||
-          null;
-        return { data: questions, error: undefined, limit_info };
+        const limit_info = payload?.limit_info || (res as any)?.limit_info || null;
+        const sections = (Array.isArray(payload?.sections) ? payload.sections : []).map((section: any) => ({
+          ...section,
+          instructions: normalizeInstructions(section.instructions),
+        }));
+        const question_groups = (Array.isArray(payload?.question_groups) ? payload.question_groups : []).map((group: any) => ({
+          ...group,
+          instructions: normalizeInstructions(group.instructions),
+        }));
+        return {
+          data: questions,
+          error: undefined,
+          limit_info,
+          sections,
+          question_groups,
+          general_instructions: payload?.general_instructions ?? null,
+          exam: payload?.exam ?? null,
+        };
       } catch (e) {
         return { data: [], error: e instanceof Error ? e.message : String(e), limit_info: null };
       }
