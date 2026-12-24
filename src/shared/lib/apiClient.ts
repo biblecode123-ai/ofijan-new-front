@@ -736,7 +736,7 @@ export const authAPI: AuthAPI = {
     },
     finishExamAttempt: async (attemptId: string | number) => {
       try {
-        const res = await fetchAPI<any>(`/exams/attempt/${attemptId}/submit`, { method: 'POST' });
+        const res = await fetchAPI<any>(`/student/exams/attempts/${attemptId}/complete`, { method: 'POST' });
         return { data: res.data || res, success: true };
       } catch (e) {
         return { success: false, error: e };
