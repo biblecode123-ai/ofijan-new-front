@@ -12,6 +12,7 @@ import { useAuth } from '@shared/contexts/AuthContext';
 import PremiumUpgradeModal from '@/shared/components/premium/PremiumUpgradeModal';
 import ProtectedContent from '@shared/components/ProtectedContent';
 import MathText from '@shared/components/MathText';
+import RichMathContent from '@shared/components/RichMathContent';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
@@ -248,6 +249,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               return {
                 id: q.id || qItem.id || index,
                 question: typeof q.question_text === 'string' ? q.question_text : (typeof q.question === 'string' ? q.question : 'No question text provided'),
+                question_type: q.question_type || q.type || qItem.question_type || 'multiple_choice',
+                question_image: q.question_image || q.image_url || qItem.question_image || null,
+                question_image_url: q.question_image_url || q.image_url || qItem.question_image_url || null,
+                images: Array.isArray(q.images) ? q.images : (Array.isArray(qItem.images) ? qItem.images : []),
+                passage: q.passage || qItem.passage || null,
+                instructions: Array.isArray(q.merged_instructions) ? q.merged_instructions : (q.instructions ? [q.instructions] : []),
+                visualization_type: q.visualization_type || null,
+                visualization_data: q.visualization_data || null,
                 options: normalizedOptions,
                 // Real option ids aligned by index — submission must never
                 // send an array index where the backend expects an option id.
@@ -1484,13 +1493,35 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   )}
                 </div>
               )}
-              <h3 id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
-                {currentQuestion.question_type === 'image' ? (
-                  <img src={currentQuestion.image_url} alt="Question" className="max-w-full h-auto" />
-                ) : (
-                  <MathText>{String(currentQuestion.question || 'No question text')}</MathText>
+              {currentQuestion.passage && (
+                <section className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4" aria-label="Reading passage">
+                  {currentQuestion.passage.title && <h4 className="mb-2 font-semibold text-gray-800">{currentQuestion.passage.title}</h4>}
+                  <RichMathContent className="prose prose-sm max-w-none text-gray-800">{currentQuestion.passage.content || ''}</RichMathContent>
+                  {Array.isArray(currentQuestion.passage.instructions) && currentQuestion.passage.instructions.length > 0 && (
+                    <div className="mt-3 border-t border-indigo-100 pt-3 space-y-2">
+                      {currentQuestion.passage.instructions.map((instruction: any, index: number) => (
+                        <RichMathContent key={index} className="text-sm text-indigo-900">{typeof instruction === 'string' ? instruction : instruction?.content || instruction?.text || ''}</RichMathContent>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+              {Array.isArray(currentQuestion.instructions) && currentQuestion.instructions.length > 0 && (
+                <section className="mb-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-label="Question instructions">
+                  {currentQuestion.instructions.map((instruction: any, index: number) => (
+                    <RichMathContent key={index}>{typeof instruction === 'string' ? instruction : instruction?.content || instruction?.text || ''}</RichMathContent>
+                  ))}
+                </section>
+              )}
+              <div id={`public-question-${currentQuestionIndex}`} className="mb-8 text-xl font-normal text-gray-800">
+                <RichMathContent>{String(currentQuestion.question || 'No question text')}</RichMathContent>
+                {(currentQuestion.question_image_url || currentQuestion.question_image) && (
+                  <img src={currentQuestion.question_image_url || currentQuestion.question_image} alt="Question illustration" loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
                 )}
-              </h3>
+                {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, index: number) => (
+                  <img key={image.id || index} src={image.url || image.image_url} alt={image.alt || `Question image ${index + 1}`} loading="lazy" className="mt-4 max-h-[520px] max-w-full rounded-lg object-contain" />
+                ))}
+              </div>
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="space-y-1 max-w-2xl" role="radiogroup" aria-labelledby={`public-question-${currentQuestionIndex}`}>
