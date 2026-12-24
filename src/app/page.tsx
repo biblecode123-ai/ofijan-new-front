@@ -1,5 +1,6 @@
 import HomePage from "@apps/home/pages/HomePage";
-import HeroBanner, { type HeroPracticeSample } from "@apps/home/components/HeroBanner";
+import HeroBanner from "@apps/home/components/HeroBanner";
+import type { HeroPracticeSample } from "@apps/home/components/HeroPracticePreview";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
@@ -28,7 +29,11 @@ async function getHomepagePracticeSample(
   const candidates = departments
     .filter((department) => {
       const categoryId = Number(department.exam_category_id ?? department.category_id);
-      return categoryId === 5 && department.exams_count > 0;
+      const categorySlug = String(department.category_slug ?? "").toLowerCase();
+      const categoryName = String(department.category_name ?? "").trim().toLowerCase();
+      const isExitExam =
+        categoryId === 5 || categorySlug === "exit-exam" || /^exit exams?$/.test(categoryName);
+      return isExitExam && department.exams_count > 0;
     })
     .sort((a, b) => b.exams_count - a.exams_count || a.name.localeCompare(b.name))
     .slice(0, 3);
