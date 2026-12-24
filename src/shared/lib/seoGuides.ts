@@ -192,14 +192,14 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "ngat-gat-verbal-quantitative-analytical-preparation",
-    title: "How to Prepare for NGAT: Verbal, Quantitative and Analytical Reasoning",
-    description: "A structured NGAT (GAT) preparation guide covering verbal reasoning, quantitative reasoning, analytical reasoning and timed practice.",
+    title: "How to Prepare for NGAT: Reasoning and Field-Related Topics",
+    description: "A structured NGAT (GAT) preparation guide covering verbal, quantitative and analytical reasoning, historical field-related guidance and timed practice.",
     category: "NGAT / GAT",
     readTime: "7 min read",
-    intro: "NGAT preparation is not only about memorising information. Candidates need to understand question instructions, reason carefully, work accurately and manage time. A balanced plan should include verbal, quantitative and analytical reasoning practice.",
+    intro: "NGAT preparation is not only about memorising information. Candidates need to understand question instructions, reason carefully, work accurately and manage time. Build verbal, quantitative and analytical reasoning skills, then check whether your examination session also specifies field-related content.",
     sections: [
       {
-        heading: "Understand the three preparation areas",
+        heading: "Understand the main reasoning areas",
         paragraphs: [
           "Verbal reasoning practice develops the ability to understand written information, interpret meaning, recognise relationships between words and evaluate statements. Quantitative reasoning involves numerical relationships, calculations, interpreting data and choosing appropriate methods. Analytical reasoning focuses on logical relationships, conditions, patterns and drawing conclusions.",
           "Use the official guidance for your examination session to confirm the applicable structure and requirements. Preparation materials may describe common reasoning areas, but official instructions take priority."
@@ -229,6 +229,18 @@ export const SEO_GUIDES: SeoGuide[] = [
         ]
       },
       {
+        heading: "Check whether your session includes field-related content",
+        paragraphs: [
+          "A Ministry-hosted document titled NGAT 2017 Thematic Areas lists four thematic areas: verbal reasoning, quantitative reasoning, analytical reasoning and general field-related content. It also groups programmes under subject areas. This is a historical 2017 reference, not proof that every later examination session uses the same structure.",
+          "Check the instructions for your own examination session before deciding how much time to allocate to subject-specific preparation. If field-related content is included, use the programme or subject guidance issued for that session and revise from reliable academic materials."
+        ],
+        bullets: [
+          "Read the latest official instructions for your examination session.",
+          "Check whether your programme or field has a specified subject area.",
+          "Do not treat the 2017 document as a current exam blueprint unless the Ministry confirms it applies."
+        ]
+      },
+      {
         heading: "Practise with a time strategy",
         paragraphs: [
           "Begin with untimed practice while learning a question type. Once your method becomes more reliable, introduce time limits. During a mock test, avoid spending too long on one difficult question if other questions are still unanswered.",
@@ -247,7 +259,8 @@ export const SEO_GUIDES: SeoGuide[] = [
       { label: "Prepare for verbal reasoning", href: "/guides/ngat-verbal-reasoning-preparation", description: "Practise comprehension, inference, vocabulary and argument evaluation." },
       { label: "Prepare for quantitative reasoning", href: "/guides/ngat-quantitative-reasoning-preparation", description: "Review mathematical foundations and a structured problem-solving method." },
       { label: "Prepare for analytical reasoning", href: "/guides/ngat-analytical-reasoning-preparation", description: "Learn to organise rules, test conditions and draw valid conclusions." },
-      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." }
+      { label: "Official NGAT portal", href: "https://ngat.ethernet.edu.et/", description: "Check official registration and examination announcements." },
+      { label: "NGAT 2017 thematic areas (Ministry PDF)", href: "https://ngat.ethernet.edu.et/file/NGAT_2017_thematic_areas.pdf", description: "Read the historical programme and field-area reference; confirm current requirements through the official portal." }
     ]
   },
 
@@ -305,7 +318,35 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Start with short untimed sets so you can explain why each answer is supported. Record the question type and the reason for each mistake: missed detail, unsupported inference, vocabulary gap, misunderstood relationship or rushed reading.",
           "As accuracy improves, add timed sets. Review incorrect and guessed answers after each session; a correct guess can still reveal a gap in understanding. Use Ofijan's available NGAT verbal practice to apply these methods, and follow official instructions for current examination arrangements."
         ]
-      }
+      },
+      {
+        heading: "Verbal reasoning fundamentals: meaning, evidence and relationships",
+        paragraphs: [
+          "Start with the meaning of the whole sentence or passage before focusing on individual words. Identify the subject, the main claim and the relationship between ideas. Words such as although, because, therefore, unless and however often signal whether an idea gives a reason, a result, a condition or a contrast.",
+          "For vocabulary, use context before relying on memory. A nearby definition, example, contrast or cause may reveal how a word is being used. If two words look similar, check their meaning and tone in the sentence rather than choosing only because they are familiar.",
+          "For arguments, separate the conclusion from the evidence. Ask whether the evidence actually supports the conclusion and whether the answer choice adds an assumption. A statement can sound reasonable in real life and still be unsupported by the passage."
+        ],
+        bullets: [
+          "Main idea: what the passage is mostly communicating.",
+          "Detail: information directly stated in the passage.",
+          "Inference: a conclusion supported by the passage, but not necessarily stated word for word.",
+          "Assumption: an unstated idea that an argument depends on.",
+          "Best habit: point to the exact words or facts that support your answer."
+        ]
+      },
+      {
+        heading: "Original practice example: draw an inference from a passage",
+        paragraphs: [
+          "Practice passage (written for this guide): A university library extended its evening opening hours after students requested more study time. During the first month, evening visits increased. The library has not yet surveyed students about whether the longer hours improved their study outcomes.",
+          "Question: Which conclusion is best supported by the passage? A) The longer opening hours improved every student's results. B) Students made greater use of the library in the evening after the change. C) The library will keep the longer hours permanently. D) Students no longer study during the day.",
+          "Correct answer: B. The passage directly reports an increase in evening visits after the hours changed. It does not report exam results, a permanent policy decision or a decline in daytime study. Those claims go beyond the evidence.",
+          "How to practise: underline the sentence that supports your choice, then explain why each tempting alternative adds information the passage never gives. This is an original learning example, not an official or past NGAT question."
+        ],
+        bullets: [
+          "Skill tested: identifying a supported conclusion.",
+          "Common trap: confusing a change that happened after another event with proof of a wider outcome."
+        ]
+      },
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Try the verbal, quantitative and analytical reasoning practice currently available on Ofijan." },
@@ -367,7 +408,35 @@ export const SEO_GUIDES: SeoGuide[] = [
           "For each problem, identify what is being asked, list the relevant information, choose a method, calculate and check the result against the question. If the answer is far outside a sensible range, revisit the setup before repeating the arithmetic.",
           "Keep an error log that separates concept gaps from arithmetic slips, unit mistakes, misread conditions and time pressure. Practise weak types without a timer first, then use timed sets to improve pace. Available Ofijan practice can support this routine, but always check current exam arrangements through the official portal."
         ]
-      }
+      },
+      {
+        heading: "Quantitative reasoning fundamentals: the essential toolkit",
+        paragraphs: [
+          "Build accuracy with whole-number operations, fractions, decimals, percentages, ratios, rates and estimation. Convert between forms when it makes a problem easier: for example, 0.2 = 20% = 1/5. Keep track of what each number represents and write units beside quantities.",
+          "For a percentage of an amount, convert the percentage to a decimal and multiply by the amount. For percentage change, compare the difference with the original amount. For a ratio, simplify by dividing all parts by the same non-zero factor; for a rate, include the units being compared.",
+          "In word problems, define the unknown and translate the information into an operation or equation. In data questions, read the chart title, axis labels, scale and units before calculating. Estimate the answer first when possible, then check whether the result is reasonable."
+        ],
+        bullets: [
+          "Percentage of an amount = (percentage ÷ 100) × amount.",
+          "Percentage change = (change ÷ original value) × 100%.",
+          "Mean = sum of values ÷ number of values.",
+          "Range = largest value − smallest value.",
+          "Check units and the original quantity before finalising a calculation."
+        ]
+      },
+      {
+        heading: "Original worked example: calculate a percentage increase",
+        paragraphs: [
+          "Practice problem (written for this guide): A study group had 40 members in September and 50 members in October. What was the percentage increase in membership?",
+          "Step 1: Find the increase: 50 − 40 = 10 members. Step 2: Divide the increase by the original value: 10 ÷ 40 = 0.25. Step 3: Convert to a percentage: 0.25 × 100 = 25%.",
+          "Correct answer: 25%. The original value is 40, so the increase must be compared with 40—not with the final value of 50. A quick check is that 25% of 40 is 10, which matches the increase.",
+          "Try a variation: If membership then rises from 50 to 60, the increase is 10 ÷ 50 = 20%, not 25%. The same numerical increase can represent a different percentage when the starting value changes. This is an original learning example, not an official or past NGAT question."
+        ],
+        bullets: [
+          "Formula: percentage increase = (increase ÷ original value) × 100%.",
+          "Common trap: dividing by the final value instead of the original value."
+        ]
+      },
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Apply quantitative and other reasoning skills in available practice exams." },
@@ -430,7 +499,36 @@ export const SEO_GUIDES: SeoGuide[] = [
           "Eliminate an option as soon as it contradicts a stated rule, but do not stop checking the remaining options prematurely. A candidate that satisfies most rules is still invalid if it breaks one condition.",
           "After practice, classify mistakes as missed rule, reversed condition, invalid assumption, incomplete checking or poor diagram. Rework the same problem later and explain why the correct answer follows. Use untimed practice to build accuracy before adding timed sets. Ofijan's available NGAT practice can help you apply the method."
         ]
-      }
+      },
+      {
+        heading: "Analytical reasoning fundamentals: rules, conditions and conclusions",
+        paragraphs: [
+          "Treat each sentence in a logic problem as a rule that must be respected. Translate ordering language into relationships: 'A before B' fixes relative order but does not mean A must be immediately before B. 'Immediately before' is stronger and means no item can sit between them.",
+          "Read conditional statements in one direction unless the prompt explicitly gives both directions. 'If A, then B' means A requires B; it does not mean B requires A. Similarly, 'at least one' allows more than one, while 'exactly one' excludes both zero and two or more.",
+          "When asked what must be true, test whether an option holds in every valid arrangement. When asked what could be true, find at least one arrangement that satisfies all the rules. When asked what cannot be true, show that the option conflicts with the rules in every possible arrangement."
+        ],
+        bullets: [
+          "Must be true: true in every valid case.",
+          "Could be true: true in at least one valid case.",
+          "Cannot be true: impossible under the stated rules.",
+          "Before / after: relative order, not necessarily adjacent.",
+          "Immediately before / after: adjacent positions with no gap."
+        ]
+      },
+      {
+        heading: "Original practice example: solve an ordering problem",
+        paragraphs: [
+          "Practice problem (written for this guide): Three presentations—A, B and C—must be scheduled in slots 1, 2 and 3, with one presentation per slot. A must happen before C. B cannot be in slot 1. Which order is valid?",
+          "Check the possibilities: B cannot be first, so A must be first. Since A must be before C, A cannot appear after C. With A first, B and C can occupy slots 2 and 3 in either order. Both A, B, C and A, C, B satisfy the two rules.",
+          "Correct conclusion: A, B, C is a valid order, but it is not the only valid order; A, C, B is also valid. The rules do not say that B must be before C, so do not add that extra condition.",
+          "How to practise: write the two rules separately, test each slot against them and distinguish 'a valid order' from 'the only possible order'. This is an original learning example, not an official or past NGAT question."
+        ],
+        bullets: [
+          "Rule 1: A appears before C.",
+          "Rule 2: B does not appear in slot 1.",
+          "Common trap: assuming that one valid arrangement is the only arrangement."
+        ]
+      },
     ],
     relatedLinks: [
       { label: "Practise NGAT / GAT questions", href: "/exams/gat", description: "Apply analytical reasoning and other skills in available practice exams." },

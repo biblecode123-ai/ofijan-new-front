@@ -72,7 +72,7 @@ const NGAT_FAQS: CategorySeoFaq[] = [
       type: "p",
       text: "The National Graduate Admission Test (NGAT) is an examination used in Ethiopia as part of the admission process for postgraduate studies, including Master's and PhD programmes. It is designed to assess candidates' general academic aptitude, reasoning abilities, and capacity to analyse and solve problems.",
     },
-    { type: "p", text: "Preparation materials for the examination commonly cover three major areas:" },
+    { type: "p", text: "Preparation commonly focuses on verbal, quantitative and analytical reasoning. A Ministry-hosted thematic-area document for the 2017 NGAT also identifies a fourth area: general field-related knowledge. That document is historical; candidates should confirm the subjects and structure for their own examination session using current official instructions." },
     {
       type: "ul",
       items: [
@@ -87,6 +87,10 @@ const NGAT_FAQS: CategorySeoFaq[] = [
         {
           label: "Analytical Reasoning",
           text: "Measures logical thinking, critical analysis, identification of patterns, evaluation of relationships, and the ability to draw conclusions from given information.",
+        },
+        {
+          label: "General field-related knowledge",
+          text: "Listed as an additional thematic area in the Ministry-hosted 2017 NGAT thematic-area document. The applicable subjects may depend on the official guidance for the candidate's examination session.",
         },
       ],
     },
@@ -103,6 +107,22 @@ const NGAT_FAQS: CategorySeoFaq[] = [
     {
       type: "p",
       text: "NGAT is the national examination administered under the Ministry of Education's graduate admission arrangements. Candidates should therefore follow the official NGAT announcements and registration instructions rather than relying exclusively on older GAT information.",
+    },
+  ]),
+  richFaq("Does the NGAT include general field-related questions?", [
+    {
+      type: "p",
+      text: "A Ministry-hosted document titled NGAT 2017 Thematic Areas lists verbal reasoning, quantitative reasoning, analytical reasoning and general field-related content. It also groups programmes under subject areas. Because this is a 2017 document, it should be treated as historical reference material rather than a guarantee of the current examination format.",
+    },
+    {
+      type: "link",
+      label: "Ministry-hosted NGAT 2017 thematic areas (PDF)",
+      href: "https://ngat.ethernet.edu.et/file/NGAT_2017_thematic_areas.pdf",
+      text: "Open the official thematic-area document",
+    },
+    {
+      type: "p",
+      text: "Check the official NGAT portal for the instructions and requirements that apply to your examination session.",
     },
   ]),
   richFaq("How can I prepare effectively for the NGAT?", [
@@ -242,13 +262,13 @@ export const CATEGORY_SEO: Record<string, CategorySeo> = {
   gat: {
     slug: "gat",
     name: "NGAT",
-    title: "Ethiopia NGAT (GAT) Practice Questions",
+    title: "NGAT (GAT) Exam Questions and Answers in Ethiopia",
     description:
-      "Prepare for Ethiopia's NGAT (GAT) with verbal, quantitative and analytical reasoning questions, answers and timed mock tests.",
+      "Practise Ethiopia's NGAT (GAT) with exam questions, answers and explanations. Build verbal, quantitative and analytical reasoning skills with timed practice.",
     categoryIds: [7],
     intro: [
       "The National Graduate Admission Test (NGAT, also called GAT) is the Ministry of Education's entrance test for master's and PhD programmes at Ethiopian public universities. It tests general reasoning rather than one subject, so practising its question types and timing makes a real difference.",
-      "Ofijan's NGAT practice covers verbal reasoning, quantitative reasoning and analytical thinking, with the correct answer for every question. Registration and results are handled on the Ministry's official NGAT portal.",
+      "Ofijan's NGAT practice includes verbal, quantitative and analytical reasoning questions with answers. A Ministry-hosted 2017 thematic-area document also lists general field-related content; candidates should confirm the current session's scope and requirements on the official NGAT portal.",
       HOW_OFIJAN_WORKS,
     ],
     faqs: NGAT_FAQS,

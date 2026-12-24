@@ -49,6 +49,18 @@ const GAT_REASONING_AREAS = [
       "Multi-condition problem solving",
     ],
   },
+  {
+    id: "general-field-related",
+    title: "General field-related knowledge",
+    description:
+      "A Ministry-hosted 2017 NGAT thematic-area document also identifies general field-related content and groups programmes by subject area. Treat this as historical reference material and confirm the applicable scope for your examination session through current official instructions.",
+    topics: [
+      "Review the programme or field named in your official session guidance",
+      "Strengthen foundational concepts from your academic discipline",
+      "Use reliable course materials to check subject-specific knowledge",
+      "Do not assume an older thematic-area list is the current exam blueprint",
+    ],
+  },
 ] as const;
 
 interface LinkItem {
@@ -272,7 +284,7 @@ export default async function CategorySeoSection({
                 </a>
               ))}
             </nav>
-            <div className="mt-6 grid gap-5 lg:grid-cols-3">
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               {GAT_REASONING_AREAS.map((area) => (
                 <article
                   key={area.id}
@@ -293,6 +305,16 @@ export default async function CategorySeoSection({
                   </Link>
                 </article>
               ))}
+            </div>
+            <div className="mt-6 rounded-xl border border-line bg-white p-5">
+              <h3 className="font-display text-lg font-bold text-ink">Official NGAT information</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Use the Ministry of Education portal for current registration announcements and examination instructions. The linked thematic-area PDF is a 2017 reference, not a statement of the current session's requirements.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+                <a href="https://ngat.ethernet.edu.et/" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4 hover:text-primary-dark">Official NGAT portal</a>
+                <a href="https://ngat.ethernet.edu.et/file/NGAT_2017_thematic_areas.pdf" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4 hover:text-primary-dark">2017 thematic areas (PDF)</a>
+              </div>
             </div>
           </div>
         )}

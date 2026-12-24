@@ -63,7 +63,7 @@ export default async function ExamsGatPage() {
         <Suspense fallback={null}>
           <CategoryExamsPage
             slug="gat"
-            title="NGAT practice questions and answers"
+            title="NGAT (GAT) practice questions and answers"
             intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
             initialExams={initial.exams}
             initialTotal={initial.total}
