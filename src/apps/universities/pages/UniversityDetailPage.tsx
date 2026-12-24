@@ -40,6 +40,8 @@ interface UniversityDetailPageProps {
   universityId: string;
   /** Server-provided data keeps the profile's primary content in the first HTML. */
   initialUniversity?: University | null;
+  /** Verified server-side name keeps a meaningful heading visible during the initial loading state. */
+  fallbackName?: string;
 }
 
 const tabs = [
@@ -52,7 +54,11 @@ const tabs = [
   { key: 'statistics', label: 'Statistics', icon: BarChart3 },
 ];
 
-export default function UniversityDetailPage({ universityId, initialUniversity }: UniversityDetailPageProps) {
+export default function UniversityDetailPage({
+  universityId,
+  initialUniversity,
+  fallbackName,
+}: UniversityDetailPageProps) {
   const { university, loading, error } = useUniversityDetail(universityId, initialUniversity);
   const { related, loading: relatedLoading } = useUniversityRelated(universityId);
   const [activeTab, setActiveTab] = useState('overview');
@@ -73,7 +79,9 @@ export default function UniversityDetailPage({ universityId, initialUniversity }
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
         {/* Hero Skeleton */}
-        <div className="h-64 bg-gray-200 animate-pulse" />
+        <div className="relative flex h-64 items-end bg-gradient-to-br from-[#594fb6] to-[#7c6fd4] px-6 pb-6 sm:h-72 lg:h-80">
+          {fallbackName && <h1 className="text-2xl font-bold text-white sm:text-3xl">{fallbackName}</h1>}
+        </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="space-y-4">
             <div className="h-8 bg-gray-200 rounded w-1/3 animate-pulse" />
