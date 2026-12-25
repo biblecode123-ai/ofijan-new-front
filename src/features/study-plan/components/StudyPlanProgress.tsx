@@ -107,6 +107,9 @@ export default function StudyPlanProgress() {
   const recentTasks = useMemo(() => [...tasks]
     .sort((a, b) => String(b.scheduled_date || "").localeCompare(String(a.scheduled_date || "")))
     .slice(0, 8), [tasks]);
+  const readiness = adaptiveSummary?.readiness;
+  const readinessHasScore = readiness?.score !== null && readiness?.score !== undefined && Number.isFinite(Number(readiness.score));
+  const readinessScore = readinessHasScore ? Math.max(0, Math.min(100, Number(readiness.score))) : null;
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-200 border-t-[#594fb6]" /></div>;
 
@@ -163,10 +166,32 @@ export default function StudyPlanProgress() {
               <p className="mt-4 text-[11px] leading-5 text-slate-400">{courses.length ? `${courses.length} courses are included in the saved study-plan targets.` : "No curriculum course detail is available yet."}</p>
             </div>
             <div className="rounded-[1.75rem] border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5 shadow-sm sm:p-6">
-              <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Exit Exam readiness</h3></div>
-              <p className="mt-3 text-sm font-extrabold text-violet-950">Evidence is still being built.</p>
-              <p className="mt-2 text-xs leading-6 text-slate-600">A study timetable alone cannot tell you whether you are ready to pass. A reliable readiness estimate needs blueprint-aligned practice results, enough questions across your courses and timed mock-exam evidence.</p>
-              <p className="mt-3 rounded-xl border border-violet-100 bg-white/80 px-3 py-2.5 text-[11px] font-semibold leading-5 text-violet-800">We will show a readiness level only when the platform has enough real assessment data—not an invented percentage.</p>
+              <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-[#594fb6]" /><h3 className="text-lg font-black text-slate-950">Your practice readiness</h3></div>
+              {adaptiveSummaryError ? (
+                <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800">{adaptiveSummaryError}</p>
+              ) : readiness ? (
+                <>
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-extrabold text-violet-950">{readiness.label || "Practice evidence"}</p>
+                      <p className="mt-1 text-[11px] leading-5 text-slate-600">{readiness.reason}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-3xl font-black tabular-nums text-[#594fb6]">{readinessScore === null ? "—" : `${Math.round(readinessScore)}%`}</p>
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{readinessScore === null ? "Not estimated" : "Practice score"}</p>
+                    </div>
+                  </div>
+                  {readinessScore !== null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-violet-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${readinessScore}%` }} /></div>}
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{Number(readiness.coverage_percentage ?? 0).toFixed(0)}%</p><p className="text-[9px] font-semibold text-slate-500">Topic coverage</p></div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{readiness.assessed_topics ?? 0}/{readiness.total_topics ?? 0}</p><p className="text-[9px] font-semibold text-slate-500">Topics assessed</p></div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{Number(readiness.questions_attempted ?? 0).toLocaleString()}</p><p className="text-[9px] font-semibold text-slate-500">Questions tried</p></div>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-3 rounded-xl border border-violet-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-violet-800">Your practice evidence is still being collected. Complete blueprint-aligned topic quizzes to unlock a meaningful practice-readiness signal.</p>
+              )}
+              <p className="mt-3 text-[10px] leading-5 text-slate-500">This is a blueprint-weighted practice signal, not a prediction or guarantee of your Exit Exam result. Timed mock-exam performance is reviewed separately.</p>
             </div>
           </section>
 
@@ -192,7 +217,7 @@ export default function StudyPlanProgress() {
                 ))}
               </div>
             ) : adaptiveSummary ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No topic currently meets the weak-area threshold. Ofijan flags a topic after at least five questions have been attempted and measured mastery is below 65%.</p> : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">Mastery has not been measured for this plan yet.</p>}
-            <p className="mt-4 text-[10px] leading-5 text-slate-400">This measures learning activity, not an Exit Exam pass probability. Readiness remains unestimated until sufficient blueprint coverage and timed mock-exam evidence are available.</p>
+            <p className="mt-4 text-[10px] leading-5 text-slate-400">These indicators summarize submitted topic practice. They are not an Exit Exam pass probability; use timed mock exams as a separate check of exam-day performance.</p>
           </section>
 
           <section className="flex flex-col gap-4 rounded-[1.75rem] border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
