@@ -93,12 +93,12 @@ export default function BlueprintPage({ departments: initial, children, sponsor 
           <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
             <div>
               <h1 className="font-display max-w-2xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-                Find the blueprint behind your exit exam.
+                Ethiopian University Exit Exam Blueprints by Department
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
-                A blueprint is the plan for your department&apos;s national exit exam: the courses it
-                draws on, the outcomes it tests and, where the plan states them, the number of
-                questions each course carries.
+                Find your department&apos;s exit exam blueprint. Review its courses, chapters, topics,
+                learning outcomes and question weights, then open the department page to read the
+                blueprint or save it as a PDF.
               </p>
             </div>
 
