@@ -48,6 +48,8 @@ export async function POST(request: Request) {
         telegram_username: telegramUsername,
         phone_number: phone,
         role: "student",
+        ...(typeof referral_code === "string" ? { referral_code } : {}),
+        ...(typeof visitor_id === "string" ? { visitor_id } : {}),
         // Only forward ids when actually resolved — a null id is a no-op for
         // the stored column instead of a destructive null write.
         ...(departmentId != null ? { department_id: departmentId } : {}),
