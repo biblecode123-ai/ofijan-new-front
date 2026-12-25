@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { referralsAPI, type MyReferralStats } from "@shared/lib/apiClient";
-import { toast } from "sonner";
 import {
   ArrowRight,
   Check,
@@ -19,6 +18,7 @@ export default function StudentReferralsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const loadStats = useCallback(async () => {
     setLoading(true);
@@ -45,10 +45,13 @@ export default function StudentReferralsPage() {
     try {
       await navigator.clipboard.writeText(stats.referral_link);
       setCopied(true);
-      toast.success("Referral link copied.");
-      window.setTimeout(() => setCopied(false), 1800);
+      setStatusMessage("Your referral link has been copied.");
+      window.setTimeout(() => {
+        setCopied(false);
+        setStatusMessage(null);
+      }, 2200);
     } catch {
-      toast.error("Could not copy the link. Please select and copy it manually.");
+      setStatusMessage("Could not copy automatically. Select the link and copy it manually.");
     }
   };
 
@@ -68,7 +71,7 @@ export default function StudentReferralsPage() {
       }
     } catch (err) {
       if (err instanceof Error && err.name !== "AbortError") {
-        toast.error("Sharing was not completed. You can copy your link instead.");
+        setStatusMessage("Sharing was not completed. You can copy your link instead.");
       }
     }
   };
@@ -165,6 +168,7 @@ export default function StudentReferralsPage() {
             <Share2 className="h-4 w-4" /> Share link
           </button>
         </div>
+        {statusMessage && <p role="status" aria-live="polite" className="mt-3 text-sm text-primary">{statusMessage}</p>}
         <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded-md bg-muted px-2 py-1 font-semibold text-foreground">Your code</span>
           <span className="font-mono font-semibold text-foreground">{stats.referral_code}</span>
