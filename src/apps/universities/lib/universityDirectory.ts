@@ -34,7 +34,7 @@ export function resolveUniversityMediaUrl(value: unknown): string {
   }
 }
 
-/** A profile shorter than this is too thin to ask search engines to index. */
+/** Minimum length for one narrative field to count as substantive profile content. */
 export const MIN_INDEXABLE_DESCRIPTION = 80;
 
 export type Generation = 1 | 2 | 3 | 4;
@@ -67,6 +67,8 @@ export interface DirectoryUniversity {
   campusDetails: Array<{ id: number; name: string; city: string; address: string; description: string; mapUrl: string }>;
   programDetails: Array<{ id: number; name: string; college: string; degreeLevel: string; durationYears: number | null; description: string; admissionRequirements: string; campusId: number | null }>;
   campuses: number;
+  /** Number of academic programmes recorded by the public directory endpoint. */
+  programsCount: number;
   /** Road distance from Addis Ababa in km, as recorded; public universities only, else null. */
   distanceKm: number | null;
   /** Students on Ofijan who chose this university. */
@@ -190,6 +192,7 @@ export function toDirectoryUniversity(raw: unknown): DirectoryUniversity | null 
         }).filter((item) => item.name)
       : [],
     campuses: count(r.campuses_count ?? (Array.isArray(r.campuses) ? r.campuses.length : 0)),
+    programsCount: count(r.programs_count ?? (Array.isArray(r.programs) ? r.programs.length : 0)),
     // Private records currently hold bucket values (5 or 250 km) rather than
     // measured distances, so only public universities show one.
     distanceKm: type === "public" && distance > 0 ? distance : null,
@@ -286,9 +289,61 @@ export function directoryStats(list: DirectoryUniversity[]): DirectoryStats {
   };
 }
 
-/** Only profiles with a real description are offered to search engines. */
-export function isIndexableProfile(uni: Pick<DirectoryUniversity, "description">): boolean {
-  return uni.description.length >= MIN_INDEXABLE_DESCRIPTION;
+/**
+ * Only profiles with enough real, distinct information are indexable.
+ * A long description remains sufficient, but profiles can also qualify with
+ * multiple substantive sections or structured programme/campus data backed
+ * by narrative or verified source records. Generic baseline seeder copy is
+ * explicitly excluded; bare metadata never qualifies.
+ */
+function isSubstantiveProfileNarrative(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.length < MIN_INDEXABLE_DESCRIPTION) return false;
+
+  // UniversitiesProfilesSeeder adds this generic directory boilerplate to
+  // records with no institution-specific description. Length alone must not
+  // make those thin profiles indexable.
+  const generatedDirectoryCopy = [
+    "is listed in the ofijan higher-education directory as a",
+    "this page brings together the institution details currently available in the directory",
+    "directory completeness note:",
+  ];
+  return !generatedDirectoryCopy.some((phrase) => normalized.includes(phrase));
+}
+
+export function isIndexableProfile(
+  uni: Pick<
+    DirectoryUniversity,
+    | "description"
+    | "history"
+    | "mission"
+    | "vision"
+    | "generalNotes"
+    | "campusDetails"
+    | "programDetails"
+    | "programsCount"
+    | "campuses"
+    | "profileSources"
+    | "profileVerifiedAt"
+  >,
+): boolean {
+  const narratives = [uni.description, uni.history, uni.mission, uni.vision, uni.generalNotes]
+    .filter(isSubstantiveProfileNarrative).length;
+  if (isSubstantiveProfileNarrative(uni.description) || narratives >= 2) return true;
+
+  const detailedPrograms = Math.max(uni.programsCount, uni.programDetails.filter((program) =>
+    program.name.trim().length > 0 &&
+    (program.degreeLevel.trim().length > 0 || program.description.trim().length >= 40 ||
+      program.admissionRequirements.trim().length >= 40),
+  ).length);
+  const detailedCampuses = Math.max(uni.campuses, uni.campusDetails.filter((campus) =>
+    campus.name.trim().length > 0 &&
+    (campus.city.trim().length > 0 || campus.address.trim().length > 0 || campus.description.trim().length >= 40),
+  ).length);
+  const hasVerifiedSources = Boolean(uni.profileVerifiedAt && uni.profileSources.length > 0);
+  const hasNarrative = narratives >= 1;
+
+  return (hasNarrative || hasVerifiedSources) && (detailedPrograms >= 2 || detailedCampuses >= 2);
 }
 
 export function latestUpdate(list: DirectoryUniversity[]): Date | null {
@@ -365,7 +420,7 @@ export function directoryFaqs(
   if (stats.total > 0) {
     faqs.push({
       question: "How many universities are listed on Ofijan?",
-      answer: `Ofijan lists ${stats.total} Ethiopian higher education institutions: ${stats.public} public universities and ${stats.private} private universities and colleges. Each one has its own page with its campuses and reviews from students.`,
+      answer: `Ofijan lists ${stats.total} Ethiopian higher education institutions: ${stats.public} public universities and ${stats.private} private universities and colleges. Each listed institution has an individual profile. The details available vary by institution; some profiles include campus information, academic programmes, contact details or student reviews.`,
     });
   }
   faqs.push({
@@ -420,6 +475,7 @@ export function toExplorerRecord(uni: DirectoryUniversity) {
     region: uni.region || null,
     logo: uni.logo || null,
     campuses_count: uni.campuses,
+    programs_count: uni.programsCount,
     distance_from_aa_km: uni.distanceKm,
     students_on_ofijan: uni.ofijanStudents,
     total_reviews: uni.reviews,

@@ -41,12 +41,14 @@ export default function UniversityCard({ university }: UniversityCardProps) {
     : undefined;
   const distance = Number(university.distance_from_addis || 0);
   const campuses = Number(university.campuses_count || 0);
+  const programs = Number(university.programs_count || 0);
   const students = Number(university.students_on_ofijan || 0);
 
   const monogram = universityMonogram(uniName);
   const facts = [
     distance > 0 ? { label: 'From Addis', value: `${Math.round(distance)} km` } : null,
     campuses > 0 ? { label: campuses === 1 ? 'Campus' : 'Campuses', value: String(campuses) } : null,
+    programs > 0 ? { label: programs === 1 ? 'Programme' : 'Programmes', value: String(programs) } : null,
     students > 0 ? { label: 'On Ofijan', value: `${students} student${students === 1 ? '' : 's'}` } : null,
   ].filter((f): f is { label: string; value: string } => f !== null);
 

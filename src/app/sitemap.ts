@@ -72,8 +72,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: item.priority,
   }));
 
-  // Include individual university profiles only when they contain a real description.
-  // This keeps thin profiles out of the index while allowing useful institution pages to be discovered.
+  // Include individual university profiles only when their real CMS content is
+  // substantive enough: narrative sections, structured programmes/campuses,
+  // or verified source records. Thin placeholder profiles stay out of search.
   try {
     const universities = await getUniversityDirectoryServer();
     if (universities.some((university) => university.type === 'public')) {

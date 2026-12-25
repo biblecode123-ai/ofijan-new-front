@@ -89,6 +89,7 @@ export function normalizeUniversity(raw: any): University {
     rating_2_count: raw.rating_2_count,
     rating_1_count: raw.rating_1_count,
     campuses_count: raw.campuses_count || raw.campuses?.length || 0,
+    programs_count: Number(raw.programs_count ?? raw.programs?.length) || 0,
     students_on_ofijan: Number(raw.students_on_ofijan ?? raw.statistics?.students_on_ofijan) || 0,
     study_plans_count: raw.study_plans_count || 0,
     exam_attempts_count: raw.exam_attempts_count || 0,
