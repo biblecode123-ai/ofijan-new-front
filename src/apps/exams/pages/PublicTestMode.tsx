@@ -170,7 +170,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       const q = questions[currentQuestionIndex];
       apiClient.student.getQuestionStats(q.id).then(setQuestionStats);
     }
-  }, [currentQuestionIndex, isStudent]);
+  }, [currentQuestionIndex, isStudent, questions]);
 
   useEffect(() => {
     const fetchExamData = async () => {
@@ -354,6 +354,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       }
     };
     fetchExamData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolvedExamId]);
 
   const isPremiumExam = !!(exam && (exam.audience === 'premium' || exam.audience === 'tutorial' || exam.isPremium === true || exam.is_premium === true));
@@ -425,6 +426,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
       // render's — it sees the latest answers.
       handleSubmit();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, timerRunning]);
 
   // Autosave (test mode only — study mode reveals answers as you go): keyed
@@ -716,7 +718,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     const answer = answers[currentQuestionIndex];
     if (answer === undefined || answer === null) return;
 
-    const alreadySubmitted = !!submittedQuestions[currentQuestionIndex];
     setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
 
     if (isStudyMode) {
@@ -967,7 +968,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                       if (attemptRes?.attempt?.id) {
                         (window as any)._currentAttemptId = attemptRes.attempt.id;
                       }
-                    } catch (e) {
+                    } catch {
                       // Official attempt tracker failed to start
                     }
                   }
@@ -1586,6 +1587,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                         Open shared document: {media.name || "PDF"}
                       </a>
                     ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img key={media.url || mediaIndex} src={mediaUrl} alt={media.name || "Shared exam illustration"} loading="lazy" className="mt-3 max-h-80 max-w-full rounded-lg border border-slate-200 object-contain" />
                     );
                   })}
@@ -1626,6 +1628,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
               <div id={`public-question-${currentQuestionIndex}`} className="text-xl text-gray-800 mb-8 font-normal whitespace-pre-wrap">
                 {currentQuestion.question && <RichMathContent>{String(currentQuestion.question)}</RichMathContent>}
                 {currentQuestion.question_image && (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={resolveQuestionMediaUrl(currentQuestion.question_image) || undefined}
                     alt="Question illustration"
@@ -1636,6 +1639,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                 {Array.isArray(currentQuestion.images) && currentQuestion.images.map((image: any, imageIndex: number) => {
                   const imageUrl = resolveQuestionMediaUrl(image.url || image.image_url);
                   if (!imageUrl || imageUrl === currentQuestion.question_image) return null;
+                  // eslint-disable-next-line @next/next/no-img-element
                   return <img key={image.id || imageIndex} src={imageUrl} alt={image.alt || `Question illustration ${imageIndex + 1}`} loading="lazy" className="mt-4 max-w-full h-auto rounded-lg" />;
                 })}
                 <QuizChart chart={currentQuestion.visualization_data?.chart} className="mt-5 rounded-lg border border-gray-200 bg-white p-3" />
@@ -1727,6 +1731,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                           <div className="flex-1 text-gray-800">
                             <RichMathContent>{String(option)}</RichMathContent>
                             {currentQuestion.optionImages?.[index] && (
+                              // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={resolveQuestionMediaUrl(currentQuestion.optionImages[index]) || undefined}
                                 alt={`Option ${letter} illustration`}
