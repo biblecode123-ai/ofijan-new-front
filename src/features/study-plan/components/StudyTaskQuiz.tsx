@@ -65,6 +65,7 @@ export default function StudyTaskQuiz({
   const [answers, setAnswers] = useState<Record<number, number | null>>({});
   const [result, setResult] = useState<{ quiz: { id: number; score: number; total: number; percentage: number }; details: QuizResultDetail[] } | null>(null);
   const [showReview, setShowReview] = useState(true);
+  const [reviewLoading, setReviewLoading] = useState(false);
 
   const startQuiz = async () => {
     setExpanded(true);
@@ -86,6 +87,20 @@ export default function StudyTaskQuiz({
       setError(err instanceof Error ? err.message : "The topic quiz could not be prepared.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadQuizReview = async () => {
+    if (!quiz) return;
+    setReviewLoading(true);
+    setError("");
+    try {
+      const reviewed = await studyPlanApi.getQuizResult(quiz.id);
+      setResult(reviewed);
+    } catch {
+      setError("Your score is saved, but the detailed answer review is still unavailable. You can retry without submitting again.");
+    } finally {
+      setReviewLoading(false);
     }
   };
 
@@ -118,12 +133,7 @@ export default function StudyTaskQuiz({
       setShowReview(true);
       onCompleted?.();
 
-      try {
-        const reviewed = await studyPlanApi.getQuizResult(quiz.id);
-        setResult(reviewed);
-      } catch {
-        setError("Your score was saved, but the detailed answer review is temporarily unavailable.");
-      }
+      await loadQuizReview();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your answers could not be submitted. Please retry.");
     } finally {
@@ -260,7 +270,14 @@ export default function StudyTaskQuiz({
               </div>
               <div className="mt-4 flex items-center justify-between gap-3">
                 <div><p className="text-sm font-black text-slate-900">Step 3 · Review your answers</p><p className="mt-1 text-[10px] text-slate-500">Understand each correct answer and read the explanation where one is available.</p></div>
-                <button type="button" onClick={() => setShowReview((value) => !value)} className="text-[10px] font-extrabold text-[#594fb6] hover:underline">{showReview ? "Hide review" : "Show review"}</button>
+                <div className="flex items-center gap-3">
+                  {result.details.length === 0 && (
+                    <button type="button" onClick={() => void loadQuizReview()} disabled={reviewLoading} className="text-[10px] font-extrabold text-violet-700 hover:underline disabled:opacity-50">
+                      {reviewLoading ? "Loading…" : "Retry review"}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setShowReview((value) => !value)} className="text-[10px] font-extrabold text-[#594fb6] hover:underline">{showReview ? "Hide review" : "Show review"}</button>
+                </div>
               </div>
               {showReview && (
                 <div className="mt-3 space-y-3">
