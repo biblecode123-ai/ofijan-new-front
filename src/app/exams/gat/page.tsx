@@ -57,12 +57,24 @@ export default async function ExamsGatPage() {
   });
   return (
     <>
-      {/* No spinner fallback: the page renders its heading and intro on the
-          server and only the exam list waits for data. */}
+      <section className="bg-primary text-white">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+          <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+            NGAT (GAT) practice questions and answers
+          </h1>
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
+            Prepare for Ethiopia&apos;s National Graduate Admission Test (NGAT, also called GAT) with verbal,
+            quantitative and analytical reasoning practice, answer explanations and timed tests.
+          </p>
+        </div>
+      </section>
+      {/* Keep interactive exam browsing in Suspense; the page's primary heading
+          and introduction are already present in the server-rendered HTML. */}
       <div id="gat-practice-exams" className="scroll-mt-20">
         <Suspense fallback={null}>
           <CategoryExamsPage
             slug="gat"
+            hideHeading
             title="NGAT (GAT) practice questions and answers"
             intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
             initialExams={initial.exams}
