@@ -65,7 +65,7 @@ export default function RegisterPage() {
       // Attribution is optional and must never block registration.
     }
     return {
-      referral_code: params.get('referral_code') || params.get('ref') || undefined,
+      referral_code: params.get('referral_code') || params.get('ref') || localStorage.getItem('ofijan_referral_code') || undefined,
       visitor_id: visitorId || undefined,
     };
   };
