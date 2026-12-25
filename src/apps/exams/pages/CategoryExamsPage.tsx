@@ -734,7 +734,9 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                     <FileText className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <h2 className="font-bold text-white">\n                      Interactive Quiz Engine\n                    </h2>
+                    <h2 className="font-bold text-white">
+                      Interactive Quiz Engine
+                    </h2>
                     <p className="text-sm text-white/70">
                       Access our new time-bound, interactive quiz engine.
                     </p>
