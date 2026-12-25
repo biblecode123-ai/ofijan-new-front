@@ -98,6 +98,7 @@ export default function RegisterPage() {
       if (res.token && res.user) {
         markProfileSetupPending();
         login(res.token, res.user as unknown as Parameters<typeof login>[1]);
+        clearAcquisitionContext();
         router.replace(afterRegisterPath);
       }
     } catch (e) {
@@ -156,6 +157,7 @@ export default function RegisterPage() {
       } else if (data.token && typeof data.token === 'string') {
         localStorage.setItem('token', data.token);
       }
+      clearAcquisitionContext();
       markProfileSetupPending();
       setJustRegistered(true);
     } catch {
