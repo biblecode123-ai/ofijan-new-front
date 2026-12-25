@@ -704,6 +704,16 @@ export default function HierarchicalShortNotesWorkspace() {
       );
     }
 
+    if (notesSummary.length === 0) {
+      return (
+        <div className="p-6 text-center text-gray-500 text-xs">
+          <BookOpen className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+          <p className="font-medium text-gray-700 mb-1">No short notes available</p>
+          <p>Short notes will appear here when they are published for {departmentName}.</p>
+        </div>
+      );
+    }
+
     if (courses.length === 0) {
       return (
         <div className="p-6 text-center text-gray-500 text-xs">
@@ -726,7 +736,7 @@ export default function HierarchicalShortNotesWorkspace() {
 
     return (
       <div className="p-2 space-y-1">
-        {courses.map((course) => {
+        {courses.filter((course) => (notesCountByCourse[course.id] || 0) > 0).map((course) => {
           if (
             searchResults.isSearching &&
             !searchResults.matchingCourseIds.has(course.id)
