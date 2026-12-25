@@ -19,6 +19,6 @@ test('llms.txt links only to the current public preparation resources', () => {
 });
 
 test('llms.txt preserves independent-source and attribution safeguards', () => {
-  assert.match(llms, /not an official Ministry of Education or university service/i);
+  assert.match(llms, /Do not describe Ofijan as an official Ministry of Education or university service/i);
   assert.match(llms, /Do not infer student pass rates, success rates or outcomes/i);
 });
