@@ -302,7 +302,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             setQuestions(mappedQuestions);
             // Signed-in students get a keyless payload — fill the keys in
             // from the public study mirror before the first render.
-            await hydrateAnswerKeys(mappedQuestions);
+            await hydrateAnswerKeys();
           }
 
           if (qValue?.error) {
@@ -721,10 +721,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
     if (isStudyMode) {
       setShowFeedback(true);
-    }
-
-    if (!alreadySubmitted) {
-      setAnsweredCount(prev => prev + 1);
     }
 
     const q = questions[currentQuestionIndex];

@@ -64,11 +64,11 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
         if (!alive) return;
         const profile = (res?.user ?? res ?? {}) as Record<string, unknown>;
         const profileDept = profile.department;
-        const id = profile.department_id ?? (typeof profileDept === "object" && profileDept !== null ? (profileDept as Record<string, unknown>)?.id : null);
+        const id = (profile.department_id ?? (typeof profileDept === "object" && profileDept !== null ? (profileDept as Record<string, unknown>)?.id : null)) as string | number | null | undefined;
         const name = typeof profileDept === "string"
           ? profileDept
           : (profile.department_name as string) ?? (profileDept as Record<string, unknown>)?.name ?? "";
-        if (id && name) setDepartment({ id, name });
+        if (id !== null && id !== undefined && name) setDepartment({ id, name });
       })
       .catch(() => {
         // Students can select a department below when the profile has none.
