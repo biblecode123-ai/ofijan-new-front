@@ -48,6 +48,8 @@ jobs:
           "src/app/blog/[slug]/page.tsx"
           "src/app/exam/[id]/page.tsx"
           "src/app/layout.tsx"
+          "src/app/llms.txt/route.ts"
+          "src/app/robots.ts"
           "src/apps/exams/pages/DepartmentExamsPage.tsx"
           "src/app/exams/department/[id]/page.tsx"
           "src/app/exams/exit-exam/[slug]/page.tsx"
