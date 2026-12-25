@@ -997,6 +997,10 @@ export interface StudyPlanAdaptiveSummary {
     assessed_topics: number;
     total_topics: number;
     questions_attempted: number;
+    /** Explicit thresholds make the "building evidence" state explainable to students. */
+    evidence_sufficient?: boolean;
+    minimum_questions_required?: number;
+    minimum_assessed_topics_required?: number;
     reason: string;
   };
   learning_pace?: {
