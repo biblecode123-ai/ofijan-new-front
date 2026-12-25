@@ -25,6 +25,8 @@ export async function POST(request: Request) {
       preferredCategories,
       password,
       password_confirmation,
+      referral_code,
+      visitor_id,
       // Optional profile-at-signup fields. Ids are the stable source of truth
       // (survive backend renames); names are kept as a fallback, mirroring the
       // /student/profile update payload.
