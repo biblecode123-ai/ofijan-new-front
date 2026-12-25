@@ -121,6 +121,12 @@ export const initiateGoogleAuth = async (): Promise<GoogleAuthTokenResult> => {
           reject(new Error('Google authentication returned no token.'));
           return;
         }
+        try {
+          localStorage.removeItem('ofijan_referral_code');
+          localStorage.removeItem('ofijan_visitor_id');
+        } catch {
+          // Authentication success must not depend on browser storage.
+        }
         resolve({ token });
       } else if (event.data?.type === 'GOOGLE_AUTH_ERROR') {
         cleanup();
