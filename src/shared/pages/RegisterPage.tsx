@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { markProfileSetupPending } from '../lib/profileNudge';
 import { authAPI } from '../lib/apiClient';
+import { trackSignUp } from '../lib/analytics';
 import {
   RETURN_PARAM,
   REGISTER_PASSWORD_HINT,
@@ -96,6 +97,7 @@ export default function RegisterPage() {
     try {
       const res = await authAPI.telegramRegister(payload, getAcquisitionContext());
       if (res.token && res.user) {
+        trackSignUp('telegram');
         markProfileSetupPending();
         login(res.token, res.user as unknown as Parameters<typeof login>[1]);
         clearAcquisitionContext();
@@ -147,6 +149,9 @@ export default function RegisterPage() {
         }
         return;
       }
+
+      // The API returned success: count the account creation, not the form submit.
+      trackSignUp('email');
 
       // Persist the session so the resend-verification call is authenticated,
       // but do NOT navigate away: the student first sees the "check your
