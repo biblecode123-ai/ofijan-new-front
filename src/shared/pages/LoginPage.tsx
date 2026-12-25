@@ -35,6 +35,15 @@ export default function LoginPage() {
   const [telegramUnknown, setTelegramUnknown] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  const clearAcquisitionContext = () => {
+    try {
+      localStorage.removeItem('ofijan_referral_code');
+      localStorage.removeItem('ofijan_visitor_id');
+    } catch {
+      // Login must never depend on browser storage.
+    }
+  };
+
   /**
    * Telegram login (Phase 8/9): the widget data is re-verified server-side.
    * A linked identity logs straight in; an unknown one does NOT auto-register —
@@ -55,6 +64,7 @@ export default function LoginPage() {
         // raw API shape (role as string|RoleObject). Cast through unknown to
         // bridge the type variance without weakening the context contract.
         auth.login(res.token, res.user as unknown as Parameters<typeof auth.login>[1]);
+        clearAcquisitionContext();
         router.replace(redirectTo || '/');
       }
     } catch (e) {
@@ -126,6 +136,7 @@ export default function LoginPage() {
         }
 
         auth.login(data.token, data.user);
+        clearAcquisitionContext();
 
         const isPremium = Boolean(data.user.is_premium);
 

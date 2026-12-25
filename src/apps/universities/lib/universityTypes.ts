@@ -35,6 +35,7 @@ export interface University {
   rating_2_count?: number;
   rating_1_count?: number;
   campuses_count?: number;
+  programs_count?: number;
   students_on_ofijan?: number;
   study_plans_count?: number;
   exam_attempts_count?: number;

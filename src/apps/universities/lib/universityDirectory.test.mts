@@ -61,14 +61,72 @@ test("stats and FAQ use real counts only", () => {
   const faqs = directoryFaqs(stats, ["Addis Ababa University"]);
   assert.match(faqs[0].answer, /lists 5 Ethiopian higher education institutions: 3 public universities and 2 private/);
   assert.match(faqs[1].answer, /such as Addis Ababa University\./);
+  assert.match(faqs[0].answer, /details available vary by institution/);
+  assert.doesNotMatch(faqs[0].answer, /Each one has its own page with its campuses and reviews/);
   assert.ok(faqs.some((f) => /does not publish pass rates/.test(f.answer)));
   // With no data, the count question is left out rather than saying "0".
   assert.ok(!directoryFaqs(directoryStats([]), []).some((f) => /How many/.test(f.question)));
 });
 
-test("only profiles with a real description are indexable", () => {
+test("indexability requires substantive profile content, not just a name or metadata", () => {
   const list = buildDirectory(api);
   assert.deepEqual(list.filter(isIndexableProfile).map((u) => u.slug), ["adama-science-and-technology-university"]);
+
+  const thin = toDirectoryUniversity({
+    id: 1, name_en: "Thin University", institution_type: "Public", city: "Adama",
+    campuses_count: 4, logo: "/logo.svg",
+  })!;
+  assert.equal(isIndexableProfile(thin), false);
+
+  // The backend's UniversitiesProfilesSeeder adds long generic directory copy
+  // and a generic completeness note. Length must not make that profile indexable.
+  const generatedBaseline = toDirectoryUniversity({
+    id: 5,
+    name_en: "Baseline University",
+    institution_type: "Public",
+    description: "Baseline University is listed in the Ofijan higher-education directory as a public institution in Ethiopia. This page brings together the institution details currently available in the directory, including its location, contact channels, campus information and academic programs where those records have been supplied. Program availability, admission requirements, tuition fees, application dates and accreditation status can change; applicants should confirm these details directly with the institution before applying.",
+    general_notes: "Directory completeness note: this profile is generated from the institution record currently held by Ofijan. Fields not independently verified from an official institutional source are intentionally not guessed. Contact the institution to confirm current programs, admission requirements, tuition, application deadlines and accreditation.",
+    campuses_count: 3,
+    programs_count: 12,
+    profile_sources: [
+      { label: "Ethiopian Ministry of Education — university directory", url: "https://moe.gov.et/about/sector-institutions/universities" },
+      { label: "Ofijan institution record", url: "https://ofijan.com/student/universities/baseline-university" },
+    ],
+  })!;
+  assert.equal(isIndexableProfile(generatedBaseline), false);
+
+  const structured = toDirectoryUniversity({
+    id: 2, name_en: "Structured University", institution_type: "Public", history: "A".repeat(100),
+    programs: [
+      { id: 1, name: "Computer Science", degree_level: "Bachelor" },
+      { id: 2, name: "Information Technology", degree_level: "Bachelor" },
+    ],
+    campuses: [
+      { id: 1, name: "Main Campus", city: "Adama" },
+      { id: 2, name: "Technology Campus", city: "Adama" },
+    ],
+  })!;
+  assert.equal(isIndexableProfile(structured), true);
+
+  // The directory API sends counts, not nested programme/campus records.
+  // Those counts allow the sitemap to apply the same quality rule as detail pages.
+  const directoryCounts = toDirectoryUniversity({
+    id: 4, name_en: "Directory Counts University", institution_type: "Public",
+    history: "A".repeat(100), campuses_count: 2, programs_count: 3,
+  })!;
+  assert.equal(directoryCounts.programsCount, 3);
+  assert.equal(isIndexableProfile(directoryCounts), true);
+
+  const verified = toDirectoryUniversity({
+    id: 3, name_en: "Verified University", institution_type: "Public",
+    profile_verified_at: "2026-12-24T00:00:00Z",
+    profile_sources: [{ label: "Official profile", url: "https://example.edu.et/about" }],
+    programs: [
+      { id: 1, name: "Accounting", description: "A".repeat(50) },
+      { id: 2, name: "Economics", degree_level: "Bachelor" },
+    ],
+  })!;
+  assert.equal(isIndexableProfile(verified), true);
   assert.equal(latestUpdate(list)?.toISOString(), "2026-12-01T08:00:00.000Z");
 });
 
@@ -85,6 +143,7 @@ test("explorer records keep the backend's field names", () => {
     region: null,
     logo: null,
     campuses_count: 2,
+    programs_count: 0,
     distance_from_aa_km: null,
     students_on_ofijan: 0,
     total_reviews: 2,

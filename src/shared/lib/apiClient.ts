@@ -275,7 +275,7 @@ interface AuthAPI {
   login: (credentials: LoginCredentials) => Promise<AuthResponse>;
   register: (userData: RegisterUserData) => Promise<AuthResponse>;
   telegramLogin: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_known?: boolean }>;
-  telegramRegister: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_known?: boolean }>;
+  telegramRegister: (payload: Record<string, string>, acquisition?: { referral_code?: string; visitor_id?: string }) => Promise<AuthResponse & { telegram_known?: boolean }>;
   telegramLink: (payload: Record<string, string>) => Promise<AuthResponse & { telegram_linked?: boolean }>;
   telegramUnlink: () => Promise<{ message?: string }>;
   telegramStatus: () => Promise<{ telegram_linked: boolean; telegram?: TelegramIdentity | null }>;
@@ -351,10 +351,10 @@ export const authAPI: AuthAPI = {
       body: JSON.stringify({ telegram: payload }),
     });
   },
-  telegramRegister: async (payload: Record<string, string>): Promise<AuthResponse & { telegram_known?: boolean }> => {
+  telegramRegister: async (payload: Record<string, string>, acquisition?: { referral_code?: string; visitor_id?: string }): Promise<AuthResponse & { telegram_known?: boolean }> => {
     return fetchAPI('/auth/telegram/register', {
       method: 'POST',
-      body: JSON.stringify({ telegram: payload }),
+      body: JSON.stringify({ telegram: payload, ...acquisition }),
     });
   },
   telegramLink: async (payload: Record<string, string>): Promise<AuthResponse & { telegram_linked?: boolean }> => {
@@ -3211,4 +3211,21 @@ export const performanceAPI = {
 
 export const platformApi = {
   getStats: () => Promise.resolve({ data: null }),
+};
+
+
+// ============================================================================
+// STUDENT REFERRAL PROGRAM
+// ============================================================================
+
+export interface MyReferralStats {
+  total_referrals: number;
+  active_referrals: number;
+  points_from_referrals: number;
+  referral_code: string;
+  referral_link: string;
+}
+
+export const referralsAPI = {
+  getMyStats: () => fetchAPI<{ success: boolean; data: MyReferralStats }>('/referrals/me', { cache: 'no-store' }),
 };

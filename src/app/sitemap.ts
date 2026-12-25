@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/exams/exit-exam', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/best-exam-preparation-platforms-ethiopia', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/exams/gat', priority: 0.9, changeFrequency: 'weekly' as const },
+    { path: '/quiz', priority: 0.7, changeFrequency: 'weekly' as const },
     { path: '/guides', priority: 0.8, changeFrequency: 'weekly' as const },
     { path: '/guides/ethiopian-exit-exam-study-plan', priority: 0.75, changeFrequency: 'monthly' as const },
     { path: '/guides/how-to-use-exit-exam-blueprint', priority: 0.75, changeFrequency: 'monthly' as const },
@@ -72,8 +73,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: item.priority,
   }));
 
-  // Include individual university profiles only when they contain a real description.
-  // This keeps thin profiles out of the index while allowing useful institution pages to be discovered.
+  // Include individual university profiles only when their real CMS content is
+  // substantive enough: narrative sections, structured programmes/campuses,
+  // or verified source records. Thin placeholder profiles stay out of search.
   try {
     const universities = await getUniversityDirectoryServer();
     if (universities.some((university) => university.type === 'public')) {

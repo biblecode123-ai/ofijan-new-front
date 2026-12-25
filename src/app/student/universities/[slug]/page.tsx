@@ -12,7 +12,7 @@ import {
   universityPath,
   type DirectoryUniversity,
 } from "@apps/universities/lib/universityDirectory";
-import { getUniversityServer } from "@apps/universities/lib/universityServer";
+import { getUniversityDirectoryServer, getUniversityServer } from "@apps/universities/lib/universityServer";
 import type { University } from "@apps/universities/lib/universityTypes";
 
 interface PageProps {
@@ -35,13 +35,27 @@ function kindOf(uni: DirectoryUniversity): string {
 
 /** Meta description from real fields only. */
 function describe(uni: DirectoryUniversity): string {
-  if (uni.description) {
-    const clean = uni.description.replace(/\s+/g, " ").trim();
+  const clean = uni.description.replace(/\s+/g, " ").trim();
+  if (clean.length >= 80) {
     return clean.length > 158 ? `${clean.slice(0, 155).replace(/\s+\S*$/, "")}…` : clean;
   }
   const place = [uni.city, uni.region].filter(Boolean).join(", ");
-  const campuses = uni.campuses > 0 ? ` with ${uni.campuses} campus${uni.campuses === 1 ? "" : "es"}` : "";
-  return `${uni.name} is a ${kindOf(uni)} in ${place || "Ethiopia"}${campuses}. See its campuses and student reviews, and prepare for your exit exam on Ofijan.`;
+  const facts = [
+    place ? `located in ${place}` : null,
+    uni.programDetails.length ? `${uni.programDetails.length} academic programme${uni.programDetails.length === 1 ? "" : "s"} recorded` : null,
+    uni.campusDetails.length ? `${uni.campusDetails.length} campus location${uni.campusDetails.length === 1 ? "" : "s"} recorded` : null,
+    uni.establishedYear ? `established in ${uni.establishedYear}` : null,
+  ].filter(Boolean);
+  const detail = facts.length ? facts.join("; ") : kindOf(uni);
+  const availableSections = [
+    uni.programDetails.length ? "recorded academic programmes" : null,
+    uni.campusDetails.length ? "campus information" : null,
+    uni.website || uni.email || uni.phone ? "contact details" : null,
+    uni.reviews > 0 ? "student reviews" : null,
+  ].filter(Boolean);
+  const extras = availableSections.length ? ` View ${availableSections.join(", ")} on Ofijan.` : " View the institution profile on Ofijan.";
+  const generated = `Explore ${uni.name}, a ${kindOf(uni)} in Ethiopia: ${detail}.${extras}`;
+  return generated.length > 158 ? `${generated.slice(0, 155).replace(/\s+\S*$/, "")}…` : generated;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -77,14 +91,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       uni.region,
       "Ethiopia university",
       "Ethiopian college",
-      "campuses",
-      "academic programs",
-      "admission information",
+      ...(uni.programDetails.length ? ["academic programs", ...uni.programDetails.slice(0, 8).map((program) => program.name)] : []),
+      ...(uni.campusDetails.length ? ["university campuses"] : []),
+      ...(uni.website ? ["official university website"] : []),
     ].filter((value): value is string => Boolean(value)),
     // Numeric URLs (/student/universities/231) point at the readable one.
     path: uni.path,
-    // Profiles without a real description stay out of search until they
-    // are filled in, so Google doesn't see dozens of near-empty pages.
+    // Profiles without sufficient substantive content stay out of search,
+    // so Google does not see dozens of near-empty pages.
     noIndex: !isIndexableProfile(uni),
   });
 }
@@ -188,12 +202,27 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         region: uni.region || undefined,
         distance_from_addis: uni.distanceKm ?? undefined,
         campuses_count: uni.campuses,
+        programs_count: uni.programsCount,
         students_on_ofijan: uni.ofijanStudents,
         average_rating: uni.averageRating ?? undefined,
         total_reviews: uni.reviews,
         is_active: true,
       }
     : null;
+
+  const directory = uni ? await getUniversityDirectoryServer() : [];
+  const relatedUniversities = uni
+    ? directory
+        .filter((candidate) => candidate.slug !== uni.slug)
+        .map((candidate) => ({
+          university: candidate,
+          score: (uni.region && candidate.region === uni.region ? 2 : 0) + (candidate.type === uni.type ? 1 : 0),
+        }))
+        .filter((candidate) => candidate.score > 0)
+        .sort((a, b) => b.score - a.score || a.university.name.localeCompare(b.university.name))
+        .slice(0, 6)
+        .map((candidate) => candidate.university)
+    : [];
 
   return (
     <StudentLayout>
@@ -293,6 +322,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                   {uni.address && <div><dt className="text-ink-soft">Address</dt><dd className="mt-1 font-semibold text-ink">{uni.address}</dd></div>}
                   {uni.establishedYear && <div><dt className="text-ink-soft">Established</dt><dd className="mt-1 font-semibold text-ink">{uni.establishedYear}</dd></div>}
                   {uni.campuses > 0 && <div><dt className="text-ink-soft">Recorded campuses</dt><dd className="mt-1 font-semibold text-ink">{uni.campuses}</dd></div>}
+                  {uni.programsCount > 0 && <div><dt className="text-ink-soft">Active programmes recorded</dt><dd className="mt-1 font-semibold text-ink">{uni.programsCount}</dd></div>}
                 </dl>
                 <div className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
                   {uni.website && <a href={uni.website} target="_blank" rel="noopener noreferrer" className="block break-all font-semibold text-[#594fb6]">Official website</a>}
@@ -307,7 +337,14 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                   {uni.profileVerifiedAt && <p className="mt-1 text-xs text-ink-soft">Last checked: {new Date(uni.profileVerifiedAt).toLocaleDateString("en-ET")}</p>}
                   <ul className="mt-3 space-y-2">
                     {uni.profileSources.map((source) => (
-                      <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#594fb6] hover:underline">{source.label}</a></li>
+                      <li key={source.url}>
+                        <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-[#594fb6] hover:underline">{source.label}</a>
+                        {source.supports && source.supports.length > 0 && (
+                          <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                            Supports: {source.supports.join(", ")}
+                          </p>
+                        )}
+                      </li>
                     ))}
                   </ul>
                 </section>
@@ -316,6 +353,31 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
           </div>
         </section>
       )}
+      {uni && relatedUniversities.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="related-universities">
+          <div className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+            <h2 id="related-universities" className="font-display text-xl font-bold text-ink">
+              Explore more universities and colleges
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Related institutions from Ofijan&apos;s directory, selected using recorded location and institution type.
+            </p>
+            <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedUniversities.map((candidate) => (
+                <li key={candidate.slug}>
+                  <Link href={candidate.path} className="font-semibold text-[#594fb6] hover:underline">
+                    {candidate.name}
+                  </Link>
+                  {(candidate.city || candidate.region) && (
+                    <span className="ml-2 text-xs text-ink-soft">{[candidate.city, candidate.region].filter(Boolean).join(", ")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="university-exam-prep">
         <div className="rounded-2xl border border-[#594fb6]/15 bg-[#594fb6]/5 p-5 sm:p-6">
           <h2 id="university-exam-prep" className="text-lg font-bold text-gray-900">

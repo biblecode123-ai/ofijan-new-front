@@ -50,6 +50,35 @@ export default function RegisterPage() {
   // New accounts must finish their profile first (SiteShell sends them to
   // onboarding); the return page rides along so onboarding can use it.
   const afterRegisterPath = withReturnParam('/onboarding/profile', returnPath);
+
+  // Use a random first-party visitor ID, not IP/browser fingerprinting.
+  const getAcquisitionContext = () => {
+    const params = new URLSearchParams(window.location.search);
+    let referralCode = params.get('referral_code') || params.get('ref') || undefined;
+    let visitorId: string | undefined;
+    try {
+      referralCode = referralCode || localStorage.getItem('ofijan_referral_code') || undefined;
+      visitorId = localStorage.getItem('ofijan_visitor_id') || undefined;
+      if (!visitorId && typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        visitorId = crypto.randomUUID();
+        localStorage.setItem('ofijan_visitor_id', visitorId);
+      }
+    } catch {
+      // Storage/attribution is optional and must never block registration.
+    }
+    return {
+      referral_code: referralCode?.slice(0, 100),
+      visitor_id: visitorId,
+    };
+  };
+  const clearAcquisitionContext = () => {
+    try {
+      localStorage.removeItem('ofijan_referral_code');
+      localStorage.removeItem('ofijan_visitor_id');
+    } catch {
+      // Acquisition context cleanup must never affect authentication.
+    }
+  };
   const passwordProblems = registerPasswordProblems(password);
   const passwordInvalid = password.length > 0 && passwordProblems.length > 0;
 
@@ -65,10 +94,11 @@ export default function RegisterPage() {
   const handleTelegramRegister = async (payload: TelegramAuthPayload) => {
     setTelegramError('');
     try {
-      const res = await authAPI.telegramRegister(payload);
+      const res = await authAPI.telegramRegister(payload, getAcquisitionContext());
       if (res.token && res.user) {
         markProfileSetupPending();
         login(res.token, res.user as unknown as Parameters<typeof login>[1]);
+        clearAcquisitionContext();
         router.replace(afterRegisterPath);
       }
     } catch (e) {
@@ -102,6 +132,7 @@ export default function RegisterPage() {
           email: email.trim().toLowerCase(),
           password,
           password_confirmation: confirmPassword,
+          ...getAcquisitionContext(),
         }),
       });
 
@@ -126,6 +157,7 @@ export default function RegisterPage() {
       } else if (data.token && typeof data.token === 'string') {
         localStorage.setItem('token', data.token);
       }
+      clearAcquisitionContext();
       markProfileSetupPending();
       setJustRegistered(true);
     } catch {
