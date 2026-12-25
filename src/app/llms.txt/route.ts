@@ -98,7 +98,7 @@ Ofijan provides study and timed-test experiences where supported by the selected
 - Ofijan is an independent exam-preparation platform, not an official Ministry of Education or university service.
 - Students should confirm exam dates, eligibility, requirements and pass marks with the relevant official authority or university.
 
-${insightsSection}${departments ? `## Exit exam departments\\n\\n${departments}\\n\\n` : ""}${yearsSection}${pastPapers}## Public preparation resources
+${insightsSection}${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${yearsSection}${pastPapers}## Public preparation resources
 
 - [All exams](${SITE_URL}/exams): Exit Exam departments and NGAT/GAT resources.
 - [Exam blueprints](${SITE_URL}/blueprint): Published Exit Exam blueprints, including courses, chapters, topics and learning outcomes where available. Ofijan is not the Ministry of Education.
