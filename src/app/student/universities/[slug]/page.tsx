@@ -38,7 +38,7 @@ function profileTitle(name: string, shortName?: string): string {
   if (short && `${short}${suffix}`.length <= 60) return `${short}${suffix}`;
 
   const maxNameLength = 60 - suffix.length - 1;
-  const shortened = name.slice(0, maxNameLength).replace(/\\s+\\S*$/, "").trim();
+  const shortened = name.slice(0, maxNameLength).replace(/\s+\S*$/, "").trim();
   return `${shortened || name.slice(0, maxNameLength).trim()}…${suffix}`;
 }
 
