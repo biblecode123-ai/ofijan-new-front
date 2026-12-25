@@ -3227,5 +3227,5 @@ export interface MyReferralStats {
 }
 
 export const referralsAPI = {
-  getMyStats: () => fetchAPI<{ success: boolean; data: MyReferralStats }>('/referrals/me'),
+  getMyStats: () => fetchAPI<{ success: boolean; data: MyReferralStats }>('/referrals/me', { cache: 'no-store' }),
 };
