@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, GraduationCap, FileText, ClipboardCheck } from "lucide-react";
+import { ArrowUpRight, BookOpen, GraduationCap, FileText } from "lucide-react";
 
 const FEATURES = [
   {
@@ -19,13 +19,6 @@ const FEATURES = [
     tone: "text-[#55b8c5] bg-[#55b8c5]/10",
   },
   {
-    title: "EUEE",
-    description: "Explore university entrance exam practice and available learning resources.",
-    href: "/exams",
-    icon: ClipboardCheck,
-    tone: "text-[#159f91] bg-[#159f91]/10",
-  },
-  {
     title: "Blueprint",
     description: "Review exam topics and learning outcomes to guide your preparation.",
     href: "/blueprint",
@@ -37,7 +30,7 @@ const FEATURES = [
 export default function HomeFeatureCards() {
   return (
     <section aria-label="Explore Ofijan exam resources" className="mx-auto w-full max-w-[90rem] px-4 pb-14 sm:px-6 lg:px-8">
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {FEATURES.map(({ title, description, href, icon: Icon, tone }) => (
           <Link
             key={title}
