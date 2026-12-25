@@ -91,23 +91,30 @@ export default function StudyPlanProgress() {
   const blueprintCourses = useMemo(() => {
     const weights = adaptiveSummary?.blueprint_course_weights || {};
     const courseReadiness = adaptiveSummary?.course_readiness || {};
-    return (plan?.targets || [])
-      .filter((target) => target.target_type === "course" && target.course?.name)
-      .map((target) => {
-        const id = String(target.course_id ?? target.course?.id ?? "");
-        const measured = courseReadiness[id];
-        return {
-          id,
-          name: target.course?.name || "Course",
-          weight: Number(weights[id] ?? 0),
-          averageMastery: measured?.average_mastery == null ? null : Number(measured.average_mastery),
-          assessedTopics: Number(measured?.assessed_topics ?? 0),
-          totalTopics: Number(measured?.total_topics ?? 0),
-        };
-      })
+    const targets = [
+      ...(plan?.targets || []),
+      ...tasks.map((task) => task.target).filter(Boolean),
+    ];
+    const coursesById = new Map<string, string>();
+    targets.forEach((target: any) => {
+      const id = String(target?.course_id ?? target?.course?.id ?? "");
+      const name = target?.course?.name;
+      if (id && name) coursesById.set(id, name);
+    });
+    return Array.from(coursesById, ([id, name]) => {
+      const measured = courseReadiness[id];
+      return {
+        id,
+        name,
+        weight: Number(weights[id] ?? 0),
+        averageMastery: measured?.average_mastery == null ? null : Number(measured.average_mastery),
+        assessedTopics: Number(measured?.assessed_topics ?? 0),
+        totalTopics: Number(measured?.total_topics ?? 0),
+      };
+    })
       .filter((course) => course.weight > 0)
       .sort((a, b) => b.weight - a.weight);
-  }, [adaptiveSummary, plan]);
+  }, [adaptiveSummary, plan, tasks]);
 
   const recentTasks = useMemo(() => [...tasks]
     .sort((a, b) => String(b.scheduled_date || "").localeCompare(String(a.scheduled_date || "")))
