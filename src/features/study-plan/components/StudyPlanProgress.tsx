@@ -6,7 +6,7 @@ import {
   ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3,
   GraduationCap, Layers3, Target, TrendingUp
 } from "lucide-react";
-import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { StudyPlan, StudyPlanTask, StudyPlanAdaptiveSummary, StudyPlanTarget } from "@shared/lib/apiTypes";
 import { studyPlanApi } from "../studyPlanApi";
 import { daysUntil, formatStudyDate } from "../studyPlanDates";
 
@@ -19,7 +19,7 @@ export default function StudyPlanProgress() {
   const [tasks, setTasks] = useState<StudyPlanTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [adaptiveSummary, setAdaptiveSummary] = useState<any>(null);
+  const [adaptiveSummary, setAdaptiveSummary] = useState<StudyPlanAdaptiveSummary | null>(null);
   const [adaptiveSummaryError, setAdaptiveSummaryError] = useState("");
   const [replanning, setReplanning] = useState(false);
   const [replanMessage, setReplanMessage] = useState("");
@@ -96,7 +96,7 @@ export default function StudyPlanProgress() {
       ...tasks.map((task) => task.target).filter(Boolean),
     ];
     const coursesById = new Map<string, string>();
-    targets.forEach((target: any) => {
+    targets.forEach((target: StudyPlanTarget | null | undefined) => {
       const id = String(target?.course_id ?? target?.course?.id ?? "");
       const name = target?.course?.name;
       if (id && name) coursesById.set(id, name);
@@ -224,7 +224,7 @@ export default function StudyPlanProgress() {
               <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">{adaptiveSummaryError}</p>
             ) : adaptiveSummary?.weak_topics?.length ? (
               <div className="mt-4 space-y-2">
-                {adaptiveSummary.weak_topics.slice(0, 8).map((topic: any) => (
+                {adaptiveSummary.weak_topics.slice(0, 8).map((topic) => (
                   <div key={topic.topic_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/50 px-3.5 py-3">
                     <div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-900">{topic.topic_name}</p><p className="mt-1 truncate text-[10px] text-slate-500">{topic.course_name || topic.chapter_name || "Curriculum topic"} · {topic.questions_attempted} questions attempted</p></div>
                     <span className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-black tabular-nums text-rose-700">{topic.accuracy}% accuracy</span>

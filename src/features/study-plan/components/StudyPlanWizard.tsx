@@ -32,12 +32,13 @@ function minutesBetween(start: string, end: string) {
   return (eh * 60 + em) - (sh * 60 + sm);
 }
 
-function getBlueprintSummary(payload: any) {
-  const list = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
-  const dataObject = payload?.data && !Array.isArray(payload.data) ? payload.data : null;
-  const blueprint = list[0] ?? dataObject?.blueprint ?? (dataObject?.themes ? dataObject : null) ?? payload?.blueprint ?? (payload?.themes ? payload : null);
-  const themes = Array.isArray(blueprint?.themes) ? blueprint.themes : [];
-  const courses = themes.flatMap((theme: any) => Array.isArray(theme?.courses) ? theme.courses : []);
+function getBlueprintSummary(payload: unknown) {
+  const p = payload as Record<string, unknown> | Array<unknown> | null | undefined;
+  const list = Array.isArray(p) ? p : Array.isArray((p as Record<string, unknown>)?.data) ? (p as Record<string, unknown>).data as Array<unknown> : [];
+  const dataObject = (p as Record<string, unknown>)?.data && !Array.isArray((p as Record<string, unknown>).data) ? (p as Record<string, unknown>).data as Record<string, unknown> : null;
+  const blueprint = (list[0] as Record<string, unknown>) ?? dataObject?.blueprint ?? (dataObject?.themes ? dataObject : null) ?? (p as Record<string, unknown>)?.blueprint ?? ((p as Record<string, unknown>)?.themes ? p : null);
+  const themes = Array.isArray((blueprint as Record<string, unknown>)?.themes) ? (blueprint as Record<string, unknown>).themes as Array<unknown> : [];
+  const courses = themes.flatMap((theme) => Array.isArray((theme as Record<string, unknown>)?.courses) ? (theme as Record<string, unknown>).courses as Array<unknown> : []);
   return { available: Boolean(blueprint), themes: themes.length, courses: courses.length };
 }
 
@@ -59,14 +60,14 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
   useEffect(() => {
     let alive = true;
     apiClient.auth.getProfile()
-      .then((res: any) => {
+      .then((res: Record<string, unknown>) => {
         if (!alive) return;
-        const profile = res?.user ?? res ?? {};
+        const profile = (res?.user ?? res ?? {}) as Record<string, unknown>;
         const profileDept = profile.department;
-        const id = profile.department_id ?? (typeof profileDept === "object" ? profileDept?.id : null);
+        const id = profile.department_id ?? (typeof profileDept === "object" && profileDept !== null ? (profileDept as Record<string, unknown>)?.id : null);
         const name = typeof profileDept === "string"
           ? profileDept
-          : profile.department_name ?? profileDept?.name ?? "";
+          : (profile.department_name as string) ?? (profileDept as Record<string, unknown>)?.name ?? "";
         if (id && name) setDepartment({ id, name });
       })
       .catch(() => {
@@ -85,7 +86,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
     setBlueprintLoading(true);
     setBlueprintError("");
     apiClient.blueprint.getDepartmentTree(department.id)
-      .then((res: any) => {
+      .then((res: unknown) => {
         if (alive) setBlueprint(getBlueprintSummary(res));
       })
       .catch(() => {

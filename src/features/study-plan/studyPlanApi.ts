@@ -233,7 +233,7 @@ export const studyPlanApi = {
         apiClient.studyPlan.getMasteryByCourse(),
       ]);
       return [...(topics.data || []), ...(courses.data || [])]
-        .map((item: any, index) => {
+        .map((item: Record<string, unknown>, index) => {
           const accuracy = Number(item.accuracy ?? item.mastery_level);
           if (!Number.isFinite(accuracy)) return null;
           return {
