@@ -8,7 +8,6 @@ import JsonLd from "@/components/SEO/JsonLd";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { categoryPath, getCategorySeo } from "@shared/lib/categorySeo";
-import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 import { getExitExamDepartmentListsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
 import { groupExamsByExitYear, yearHubPath, yearLabel } from "@shared/lib/exitExamYears";
 import { SITE_NAME, absoluteUrl, buildPageMetadata } from "@shared/lib/seo";

@@ -45,7 +45,7 @@ export default function GuidesPage() {
             Practical guides for your next exam
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
-            Clear, student-focused advice for preparing for Ethiopia's university Exit Exam and National Graduate Admission Test. Learn a strategy, practise it and measure your progress.
+            Clear, student-focused advice for preparing for Ethiopia&apos;s university Exit Exam and National Graduate Admission Test. Learn a strategy, practise it and measure your progress.
           </p>
         </div>
       </section>

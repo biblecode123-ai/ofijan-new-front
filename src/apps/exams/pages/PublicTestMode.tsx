@@ -1,10 +1,10 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import ExamQuestionCard from '@shared/components/ExamQuestionCard';
-import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, Check, GraduationCap } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, GraduationCap } from 'lucide-react';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import { apiClient, aiAPI } from '@shared/lib/apiClient';
 import { trackExamComplete, trackExamStart } from '@shared/lib/analytics';
@@ -18,7 +18,7 @@ import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
-import { fetchMirrorAnswerKeys, fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
+import { fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
@@ -68,7 +68,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
-  const hydrateAnswerKeys = async (mapped: { id: number; correctAnswer: number; explanation?: string }[]) => {
+  const hydrateAnswerKeys = async () => {
     const dataById = await fetchMirrorQuestionData(resolvedExamId);
     if (dataById.size === 0) return;
     setQuestions((prev) =>
@@ -139,7 +139,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
   const [premiumAccounts, setPremiumAccounts] = useState<any[]>([]);
   const [premiumLoading, setPremiumLoading] = useState(false);
-  const [answeredCount, setAnsweredCount] = useState(0);
   const [showAdModal, setShowAdModal] = useState(false);
   /** Server-side grading state: the questions payload NEVER carries answer
    *  keys, so study verdicts come from the per-answer endpoint and final
@@ -358,9 +357,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   }, [resolvedExamId]);
 
   const isPremiumExam = !!(exam && (exam.audience === 'premium' || exam.audience === 'tutorial' || exam.isPremium === true || exam.is_premium === true));
-  
-  // A tutorial exam is locked if the user is not a tutorial student
-  const tutorialLocked = exam?.audience === 'tutorial' && !(user?.is_tutorial === true);
   
   const isPremiumUser = user?.is_premium === true || user?.is_tutorial === true;
   const premiumLocked = (exam?.audience === 'premium' || exam?.is_premium === true) && !isPremiumUser;
@@ -669,15 +665,14 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const evaluateStudyAnswer = async (index: number, answer: string | number) => {
     setSubmittedQuestions(prev => ({ ...prev, [index]: true }));
     setShowFeedback(true);
-    setAnsweredCount(prev => prev + 1);
 
     const q = questions[index];
     if (!q) return;
 
     let localCorrect = false;
-    let correctIndex = q.correctAnswer;
-    let explanation = q.explanation;
-    let correctAnswerText = q.correctAnswer >= 0 ? q.options?.[q.correctAnswer] : undefined;
+    const correctIndex = q.correctAnswer;
+    const explanation = q.explanation;
+    const correctAnswerText = q.correctAnswer >= 0 ? q.options?.[q.correctAnswer] : undefined;
 
     if (q.correctAnswer >= 0) {
       localCorrect = typeof answer === 'number'
