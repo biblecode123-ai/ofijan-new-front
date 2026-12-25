@@ -54,19 +54,21 @@ export default function RegisterPage() {
   // Use a random first-party visitor ID, not IP/browser fingerprinting.
   const getAcquisitionContext = () => {
     const params = new URLSearchParams(window.location.search);
-    let visitorId = '';
+    let referralCode = params.get('referral_code') || params.get('ref') || undefined;
+    let visitorId: string | undefined;
     try {
-      visitorId = localStorage.getItem('ofijan_visitor_id') || '';
-      if (!visitorId) {
+      referralCode = referralCode || localStorage.getItem('ofijan_referral_code') || undefined;
+      visitorId = localStorage.getItem('ofijan_visitor_id') || undefined;
+      if (!visitorId && typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
         visitorId = crypto.randomUUID();
         localStorage.setItem('ofijan_visitor_id', visitorId);
       }
     } catch {
-      // Attribution is optional and must never block registration.
+      // Storage/attribution is optional and must never block registration.
     }
     return {
-      referral_code: params.get('referral_code') || params.get('ref') || localStorage.getItem('ofijan_referral_code') || undefined,
-      visitor_id: visitorId || undefined,
+      referral_code: referralCode?.slice(0, 100),
+      visitor_id: visitorId,
     };
   };
   const passwordProblems = registerPasswordProblems(password);
