@@ -1,6 +1,7 @@
 import HomePage from "@apps/home/pages/HomePage";
 import HeroBanner from "@apps/home/components/HeroBanner";
 import HomeFeatureCards from "@apps/home/components/HomeFeatureCards";
+import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
@@ -22,6 +23,7 @@ export default async function Home() {
   return (
     <main>
       <HeroBanner />
+      <TitleSponsor page="home" className="bg-mist pt-6" />
       <HomeFeatureCards />
       {/* Exclusive title sponsor: renders nothing unless one is published
           and turned on for this page in the CMS. */}
