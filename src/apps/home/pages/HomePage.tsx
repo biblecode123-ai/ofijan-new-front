@@ -1,6 +1,5 @@
 import HomeInteractive from "../components/HomeInteractive";
 import AppDownloadPromo from "../components/AppDownloadPromo";
-import HomeFeatureCards from "../components/HomeFeatureCards";
 import HomeStudyTips from "../components/HomeStudyTips";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
 import HomeYearGrid from "../components/home-server/HomeYearGrid";
@@ -48,10 +47,10 @@ export default async function HomePage({ data: initial }: HomePageProps) {
       <AppDownloadPromo />
       {/* Server-rendered links remain crawlable independently of hydration. */}
       <HomeSeoSection departments={homepage.departments} />
-      <HomeStudyTips />
       <div className="w-full px-3 py-8 sm:px-4 sm:py-10 md:px-6 md:py-12 lg:px-8 lg:py-16 xl:px-12 2xl:px-16">
         <HomeTestimonials testimonials={homepage.testimonials} />
       </div>
+      <HomeStudyTips />
     </div>
   );
 }
