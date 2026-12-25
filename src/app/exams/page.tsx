@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BrainCircuit, ChevronRight, GraduationCap } from "lucide-react";
+import { ArrowRight, BrainCircuit, ChevronRight, GraduationCap, Zap } from "lucide-react";
 import ExitExamHub from "@apps/exams/components/ExitExamHub";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import JsonLd from "@/components/SEO/JsonLd";
@@ -62,6 +62,13 @@ export default async function Exams() {
       text: "Verbal, quantitative and analytical reasoning practice for the National Graduate Admission Test.",
       meta: ngatCount > 0 ? `${ngatCount.toLocaleString("en-US")} exams` : null,
     },
+    {
+      href: "/quiz",
+      icon: Zap,
+      title: "Daily quizzes",
+      text: "Build a regular study habit with daily and weekly quizzes, XP, streaks and leagues.",
+      meta: "Short practice challenges",
+    },
   ];
 
   return (
@@ -97,7 +104,7 @@ export default async function Exams() {
             </p>
           </div>
 
-          <ul className="mt-8 grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2">
+          <ul className="mt-8 grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-3">
             {hubs.map(({ href, icon: Icon, title, text, meta }) => (
               <li key={href}>
                 <Link
