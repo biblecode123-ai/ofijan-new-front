@@ -64,6 +64,7 @@ export default function LoginPage() {
         // raw API shape (role as string|RoleObject). Cast through unknown to
         // bridge the type variance without weakening the context contract.
         auth.login(res.token, res.user as unknown as Parameters<typeof auth.login>[1]);
+        clearAcquisitionContext();
         router.replace(redirectTo || '/');
       }
     } catch (e) {
@@ -135,6 +136,7 @@ export default function LoginPage() {
         }
 
         auth.login(data.token, data.user);
+        clearAcquisitionContext();
 
         const isPremium = Boolean(data.user.is_premium);
 
