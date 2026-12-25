@@ -3212,3 +3212,20 @@ export const performanceAPI = {
 export const platformApi = {
   getStats: () => Promise.resolve({ data: null }),
 };
+
+
+// ============================================================================
+// STUDENT REFERRAL PROGRAM
+// ============================================================================
+
+export interface MyReferralStats {
+  total_referrals: number;
+  active_referrals: number;
+  points_from_referrals: number;
+  referral_code: string;
+  referral_link: string;
+}
+
+export const referralsAPI = {
+  getMyStats: () => fetchAPI<{ success: boolean; data: MyReferralStats }>('/referrals/me'),
+};
