@@ -1,7 +1,7 @@
 import { SITE_URL, SOCIAL_PROFILES } from "@shared/lib/seo";
 import { getExitExamDepartmentListsServer, getExitExamIndex } from "@shared/lib/exitExamServer";
 import { gregorianSpan, groupExamsByExitYear, yearHubPath, yearLabel } from "@shared/lib/exitExamYears";
-import { EXIT_EXAM_PASS_MARK, groupByField } from "@shared/lib/exitExamDepartments";
+import { groupByField } from "@shared/lib/exitExamDepartments";
 import { getUniversityDirectoryServer } from "@apps/universities/lib/universityServer";
 import { UNIVERSITIES_PATH, directoryStats, distanceFacts } from "@apps/universities/lib/universityDirectory";
 import { INSIGHTS_PATH, formatRate, hardestCourses, hasPublishableInsights } from "@shared/lib/exitExamInsights";
@@ -93,26 +93,27 @@ Ofijan provides study and timed-test experiences where supported by the selected
 - [Ethiopian University Exit Exam](${SITE_URL}/exams/exit-exam): Department-based past and model exam practice, with links to department pages and exam blueprints.${index.length ? ` ${index.length} departments and ${totalExams} practice exams.` : ""}
 - [Graduate Admission Test (GAT/NGAT)](${SITE_URL}/exams/gat): Practice for verbal, quantitative and analytical reasoning question types.
 
-## Exit exam facts
+## Exam information
 
-- Taken by undergraduate students in Ethiopia before they graduate.
-- Set by the Ministry of Education, one exam per department; students in the same department sit the same exam at every university.
-- Pass mark: ${EXIT_EXAM_PASS_MARK}% (${EXIT_EXAM_PASS_MARK} out of 100).
+- Ofijan is an independent exam-preparation platform, not an official Ministry of Education or university service.
+- Students should confirm exam dates, eligibility, requirements and pass marks with the relevant official authority or university.
 
-${insightsSection}${departments ? `## Exit exam departments\n\n${departments}\n\n` : ""}${yearsSection}${pastPapers}## Study tools
+${insightsSection}${departments ? `## Exit exam departments\\n\\n${departments}\\n\\n` : ""}${yearsSection}${pastPapers}## Public preparation resources
 
-- [All exams](${SITE_URL}/exams): Exit exam departments and NGAT.
-- [Exam blueprints](${SITE_URL}/blueprint): Departments with a published exit exam blueprint on Ofijan: the courses, chapters, topics and learning outcomes each covers, with question weights where the blueprint states them. Ofijan is not the Ministry of Education.
-- [Short notes](${SITE_URL}/short-notes): Revision notes organised by course, chapter and topic.
+- [All exams](${SITE_URL}/exams): Exit Exam departments and NGAT/GAT resources.
+- [Exam blueprints](${SITE_URL}/blueprint): Published Exit Exam blueprints, including courses, chapters, topics and learning outcomes where available. Ofijan is not the Ministry of Education.
+- [Preparation guides](${SITE_URL}/guides): Public guides for Exit Exam study, blueprint use, question practice and NGAT/GAT reasoning.
+- [Exit Exam study plan guide](${SITE_URL}/guides/ethiopian-exit-exam-study-plan): Guidance for organising preparation around the exam date and available study time.
+- [NGAT/GAT reasoning guide](${SITE_URL}/guides/ngat-gat-verbal-quantitative-analytical-preparation): Overview of verbal, quantitative and analytical reasoning preparation.
+- [Study plan](${SITE_URL}/study-plan): Public entry point for planning exam preparation.
+- [Quiz practice](${SITE_URL}/quiz): Public quiz and practice resources.
 - [Universities in Ethiopia](${SITE_URL}${UNIVERSITIES_PATH}): Directory of Ethiopian public universities by generation and private universities and colleges, with Amharic names, campuses, student reviews and, for public universities, recorded road distance from Addis Ababa.${uniStats.total ? ` ${uniStats.total} institutions: ${uniStats.public} public, ${uniStats.private} private.` : ""}${uniDistance.median != null && uniDistance.farthest ? ` Public universities: median recorded road distance from Addis Ababa about ${uniDistance.median} km; farthest ${uniDistance.farthest.name} (${uniDistance.farthest.distanceKm} km).` : ""}
-- [Quiz Hub](${SITE_URL}/quiz-hub): Timed quizzes with XP, streaks and league leaderboards for signed-in students.
 
 ## About
 
 - [About Ofijan](${SITE_URL}/about)
 - [Pricing](${SITE_URL}/pricing)
 - [Contact](${SITE_URL}/contact): support@ofijan.com
-- [Blog](${SITE_URL}/blog)
 
 ## Official profiles
 
