@@ -86,6 +86,11 @@ test("lists course areas for known departments only", () => {
   assert.ok(departmentCourses("Medical Laboratory Science").includes("Clinical chemistry"));
   assert.ok(departmentCourses("Nursing").includes("Fundamentals of nursing"));
   assert.ok(departmentCourses("Agricultural Economics").includes("Farm management"));
+  assert.ok(departmentCourses("Pharmacy").includes("Clinical pharmacy and therapeutics"));
+  assert.ok(departmentCourses("Computer Science").includes("Data structures and algorithms"));
+  assert.ok(departmentCourses("Information Technology").includes("Database administration"));
+  assert.ok(departmentCourses("Management / Business Administration / Business Management").includes("Principles of management"));
+  assert.ok(departmentCourses("Amharic Language and Literature").includes("Amharic literature and literary history"));
   assert.deepEqual(departmentCourses("Some New Program"), []);
 });
 
