@@ -52,10 +52,10 @@ export interface ServerExam {
   id: string;
   title: string;
   year: string | null;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  seoSlug: string | null;
-  courseName: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoSlug?: string | null;
+  courseName?: string | null;
   questions: number | null;
   isPremium: boolean;
   audience: string;
