@@ -40,7 +40,24 @@ export const initiateGoogleAuth = async (): Promise<GoogleAuthTokenResult> => {
     // origin outside the backend's whitelist (only ofijan.com / localhost:3000).
     // Must be the v1 route — the legacy /api/auth/google ignores callback
     // config and sends users through an unregistered redirect URI.
-    const res = await fetch('/api/v1/auth/google', {
+    // Preserve the first-party acquisition context across the popup OAuth
+    // redirect. The backend stores it server-side behind an opaque state token.
+    const acquisition = new URLSearchParams();
+    try {
+      const referralCode = localStorage.getItem('ofijan_referral_code');
+      let visitorId = localStorage.getItem('ofijan_visitor_id');
+      if (!visitorId && typeof crypto !== 'undefined' && crypto.randomUUID) {
+        visitorId = crypto.randomUUID();
+        localStorage.setItem('ofijan_visitor_id', visitorId);
+      }
+      if (referralCode) acquisition.set('referral_code', referralCode.slice(0, 100));
+      if (visitorId) acquisition.set('visitor_id', visitorId);
+    } catch {
+      // Authentication must still work when browser storage is unavailable.
+    }
+    const query = acquisition.toString();
+    const authEndpoint = query ? `/api/v1/auth/google?${query}` : '/api/v1/auth/google';
+    const res = await fetch(authEndpoint, {
       method: 'GET',
       headers: { 'Accept': 'application/json' },
     });
