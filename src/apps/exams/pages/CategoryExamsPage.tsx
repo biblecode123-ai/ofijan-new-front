@@ -66,6 +66,8 @@ interface CategoryExamsPageProps {
   title?: string;
   /** One-line lead under the heading. */
   intro?: string;
+  /** Hide the client-side hero title when a server-rendered heading is supplied. */
+  hideHeading?: boolean;
   /** Public category records fetched on the server for crawler-visible initial HTML. */
   initialExams?: Record<string, unknown>[];
   initialTotal?: number;
@@ -236,6 +238,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
   slug: slugProp,
   title,
   intro,
+  hideHeading,
   initialExams,
   initialTotal,
   initialLastPage,
@@ -680,25 +683,27 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
               Back to Categories
             </Link>
 
-            {/* Category info */}
-            <div className="flex items-center gap-5 mb-8">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg ring-1 ring-white/30">
-                <GraduationCap className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+            {/* Category info: the GAT route supplies its H1 in server HTML. */}
+            {!hideHeading && (
+              <div className="flex items-center gap-5 mb-8">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg ring-1 ring-white/30">
+                  <GraduationCap className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+                </div>
+                <div>
+                  <h1
+                    className={`text-3xl sm:text-4xl font-extrabold text-white leading-tight${title ? "" : " capitalize"}`}
+                  >
+                    {title ?? slugLabel}
+                  </h1>
+                  <p className="text-white/70 text-sm sm:text-base mt-1">
+                    {intro ??
+                      (isDeptCategory
+                        ? "Select a department below to view its exams."
+                        : `Practice and excel in your ${slugLabel} assessments.`)}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1
-                  className={`text-3xl sm:text-4xl font-extrabold text-white leading-tight${title ? "" : " capitalize"}`}
-                >
-                  {title ?? slugLabel}
-                </h1>
-                <p className="text-white/70 text-sm sm:text-base mt-1">
-                  {intro ??
-                    (isDeptCategory
-                      ? "Select a department below to view its exams."
-                      : `Practice and excel in your ${slugLabel} assessments.`)}
-                </p>
-              </div>
-            </div>
+            )}
 
             {/* Quick Stats */}
             <div className="flex flex-wrap gap-3">
