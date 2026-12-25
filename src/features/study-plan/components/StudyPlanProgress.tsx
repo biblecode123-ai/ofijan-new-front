@@ -187,6 +187,7 @@ export default function StudyPlanProgress() {
                     <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{readiness.assessed_topics ?? 0}/{readiness.total_topics ?? 0}</p><p className="text-[9px] font-semibold text-slate-500">Topics assessed</p></div>
                     <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{Number(readiness.questions_attempted ?? 0).toLocaleString()}</p><p className="text-[9px] font-semibold text-slate-500">Questions tried</p></div>
                   </div>
+                  {readinessScore === null && <p className="mt-3 rounded-lg border border-violet-100 bg-white/80 px-3 py-2 text-[10px] leading-5 text-slate-600">To unlock this signal, complete at least {readiness.minimum_questions_required ?? 30} questions and assessments across {readiness.minimum_assessed_topics_required ?? "more"} curriculum topics.</p>}
                 </>
               ) : (
                 <p className="mt-3 rounded-xl border border-violet-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-violet-800">Your practice evidence is still being collected. Complete blueprint-aligned topic quizzes to unlock a meaningful practice-readiness signal.</p>
