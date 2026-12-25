@@ -34,6 +34,7 @@ import {
 import { browserStorage, useAutosaveWriter } from '@apps/exams/hooks/useExamSession';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
 import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
+import { normalizeExamDurationMinutes } from '@shared/lib/examDuration';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -215,14 +216,19 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
           const premiumData = premiumRes.status === 'fulfilled' ? (premiumRes.value as any)?.data : null;
           const premium = Boolean(premiumData?.isPremium ?? examData?.is_premium);
           const audience = premiumData?.audience ?? examData?.audience ?? 'public';
-          
-          setExam(examData ? { 
-            ...examData, 
-            isPremium: premium, 
+          // API records have historically mixed minutes and seconds. Normalize
+          // implausibly large minute values (for example, 7,200 seconds) before
+          // initializing the countdown and storing the exam used for submission.
+          const durationMinutes = normalizeExamDurationMinutes(examData?.duration ?? examData?.total_time);
+          setExam(examData ? {
+            ...examData,
+            ...(durationMinutes != null
+              ? { duration: durationMinutes, total_time: durationMinutes }
+              : {}),
+            isPremium: premium,
             is_premium: premium,
-            audience: audience 
+            audience,
           } : examData);
-          const durationMinutes = examData?.duration || examData?.total_time;
           if (!isStudyMode && hasTimeLimit(durationMinutes)) {
             setTimeLeft(Number(durationMinutes) * 60);
             setDeadlineAt(Date.now() + Number(durationMinutes) * 60_000);

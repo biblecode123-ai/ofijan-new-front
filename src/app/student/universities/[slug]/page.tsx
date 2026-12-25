@@ -28,6 +28,20 @@ function nameFromSlug(slug: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Keep indexed university titles readable and within a practical SERP length. */
+function profileTitle(name: string, shortName?: string): string {
+  const suffix = " | Ofijan";
+  const full = `${name}${suffix}`;
+  if (full.length <= 60) return full;
+
+  const short = shortName?.trim();
+  if (short && `${short}${suffix}`.length <= 60) return `${short}${suffix}`;
+
+  const maxNameLength = 60 - suffix.length - 1;
+  const shortened = name.slice(0, maxNameLength).replace(/\s+\S*$/, "").trim();
+  return `${shortened || name.slice(0, maxNameLength).trim()}…${suffix}`;
+}
+
 function kindOf(uni: DirectoryUniversity): string {
   if (uni.type === "private") return "private higher education institution";
   return uni.generation ? `${generationLabel(uni.generation).toLowerCase()} public university` : "public university";
@@ -80,7 +94,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return buildPageMetadata({
     // Keep profile titles concise and unique; absoluteTitle prevents the
     // site-wide title template from appending the brand a second time.
-    title: `${uni.name} | Ofijan`,
+    title: profileTitle(uni.name, uni.shortName),
     absoluteTitle: true,
     description: describe(uni),
     image: uni.coverImage ? absoluteUrl(uni.coverImage) : undefined,

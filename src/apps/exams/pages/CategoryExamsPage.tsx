@@ -140,7 +140,7 @@ function EmptyState({
       <div className="w-20 h-20 bg-gray-100 rounded-3xl flex items-center justify-center mx-auto mb-5">
         {icon}
       </div>
-      <h3 className="text-xl font-bold text-gray-900 mb-2">{title}</h3>
+      <h2 className="text-xl font-bold text-gray-900 mb-2">{title}</h2>
       <p className="text-gray-500 max-w-md mx-auto mb-6">{description}</p>
       {action}
     </div>
@@ -157,7 +157,7 @@ function ErrorState({
       <div className="w-20 h-20 bg-red-50 rounded-3xl flex items-center justify-center mx-auto mb-5">
         <AlertTriangle className="w-10 h-10 text-red-400" />
       </div>
-      <h3 className="text-xl font-bold text-gray-900 mb-2">Couldn&apos;t load exams</h3>
+      <h2 className="text-xl font-bold text-gray-900 mb-2">Couldn&apos;t load exams</h2>
       <p className="text-gray-500 max-w-md mx-auto mb-6">
         Something went wrong while fetching exams. Check your connection and try again.
       </p>
@@ -734,9 +734,9 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                     <FileText className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white">
+                    <h2 className="font-bold text-white">
                       Interactive Quiz Engine
-                    </h3>
+                    </h2>
                     <p className="text-sm text-white/70">
                       Access our new time-bound, interactive quiz engine.
                     </p>
