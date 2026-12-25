@@ -10,6 +10,7 @@ import {
   ChevronDown,
   AlertTriangle,
   Trophy,
+  Gift,
   Home,
   FileText,
   Ruler,
@@ -187,7 +188,8 @@ function Navbar({ userRole }: NavbarProps) {
   const isUserPage = pathname.includes('/student/profile') ||
                      pathname.includes('/student/dashboard') ||
                      pathname.includes('/student/exam') ||
-                     pathname.includes('/student/leaderboard');
+                     pathname.includes('/student/leaderboard') ||
+                     pathname.includes('/student/referrals');
 
   // Determine navigation items based on user status
   const isPremium = user?.is_premium || false;
@@ -368,6 +370,17 @@ function Navbar({ userRole }: NavbarProps) {
                           </span>
                           <span className="font-medium">Leaderboard</span>
                         </Link>
+                        <Link
+                          href="/student/referrals"
+                          role="menuitem"
+                          className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-colors duration-200 group"
+                          onClick={closeAllMenus}
+                        >
+                          <span className="w-8 h-8 rounded-lg bg-emerald-500/20 group-hover:bg-emerald-500/30 flex items-center justify-center transition-colors">
+                            <Gift className="w-4 h-4 text-emerald-400 group-hover:text-emerald-300" aria-hidden="true" />
+                          </span>
+                          <span className="font-medium">Invite Friends</span>
+                        </Link>
                         <Link href="/quiz-hub" role="menuitem" className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/10 transition-colors duration-200 group" onClick={closeAllMenus}>
                           <span className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center"><ListChecks className="w-4 h-4 text-violet-300" aria-hidden="true" /></span>
                           <span className="font-medium">Quiz Hub</span>
@@ -486,6 +499,10 @@ function Navbar({ userRole }: NavbarProps) {
                     <Link href="/student/leaderboard" className={mobileLinkClass(isNavLinkActive(pathname, '/student/leaderboard'))} onClick={closeAllMenus}>
                       <Trophy className="w-5 h-5 text-amber-400" aria-hidden="true" />
                       Leaderboard
+                    </Link>
+                    <Link href="/student/referrals" className={mobileLinkClass(isNavLinkActive(pathname, '/student/referrals'))} onClick={closeAllMenus}>
+                      <Gift className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                      Invite Friends
                     </Link>
                     <Link href="/quiz-hub" className={mobileLinkClass(isNavLinkActive(pathname, '/quiz-hub'))} onClick={closeAllMenus}>
                       <ListChecks className="w-5 h-5 text-violet-300" aria-hidden="true" />
