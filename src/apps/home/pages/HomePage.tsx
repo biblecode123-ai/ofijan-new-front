@@ -1,5 +1,7 @@
 import HomeInteractive from "../components/HomeInteractive";
 import AppDownloadPromo from "../components/AppDownloadPromo";
+import HomeFeatureCards from "../components/HomeFeatureCards";
+import HomeStudyTips from "../components/HomeStudyTips";
 import HomeDepartmentsGrid from "../components/home-server/HomeDepartmentsGrid";
 import HomeYearGrid from "../components/home-server/HomeYearGrid";
 import HomeTestimonials from "../components/home-server/HomeTestimonials";
@@ -16,11 +18,8 @@ interface HomePageProps {
 export default async function HomePage({ data: initial }: HomePageProps) {
   const homepage = initial ?? (await getHomepageDataServer());
 
-  // No cookies() here: reading the session made the home page render on
-  // every request (so `revalidate` did nothing) and stream behind a spinner.
-  // The page is now the same for everyone and cached; a signed-in student's
-  // own department is picked in the browser from these small per-department
-  // lists, in the same card slots, so nothing moves.
+  // Keep the small, ranked exam lists at the client boundary. The guest
+  // department directory and server-rendered SEO links remain available.
   const byDepartment: Record<string, HomeExam[]> = {};
   for (const exam of homepage.exams) {
     if (exam.department_id == null) continue;
@@ -32,11 +31,7 @@ export default async function HomePage({ data: initial }: HomePageProps) {
 
   return (
     <div className="min-h-screen bg-mist">
-      {/* Sponsorship slots take no space until an ad is served. */}
       <SponsorSlot placement="homepage_top" className="pt-6" />
-      {/* Only the ranked top-5 exams cross the client boundary — the full
-          exam list used to be serialized into the RSC payload for a single
-          five-card grid, inflating every home-page load. */}
       <HomeInteractive
         exams={rankFeaturedExams(homepage.exams, 5)}
         examsByDepartment={byDepartment}
@@ -51,11 +46,10 @@ export default async function HomePage({ data: initial }: HomePageProps) {
       />
       <SponsorSlot placement="homepage_middle" className="py-6" />
       <AppDownloadPromo />
-      {/* These crawlable links and explanations are rendered on the server,
-          independently of the interactive department directory above. */}
+      {/* Server-rendered links remain crawlable independently of hydration. */}
       <HomeSeoSection departments={homepage.departments} />
-      <SponsorSlot placement="homepage_bottom" className="pt-8" />
-      <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 md:py-12 lg:py-16">
+      <HomeStudyTips />
+      <div className="w-full px-3 py-8 sm:px-4 sm:py-10 md:px-6 md:py-12 lg:px-8 lg:py-16 xl:px-12 2xl:px-16">
         <HomeTestimonials testimonials={homepage.testimonials} />
       </div>
     </div>
