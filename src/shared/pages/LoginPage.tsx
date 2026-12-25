@@ -35,6 +35,15 @@ export default function LoginPage() {
   const [telegramUnknown, setTelegramUnknown] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  const clearAcquisitionContext = () => {
+    try {
+      localStorage.removeItem('ofijan_referral_code');
+      localStorage.removeItem('ofijan_visitor_id');
+    } catch {
+      // Login must never depend on browser storage.
+    }
+  };
+
   /**
    * Telegram login (Phase 8/9): the widget data is re-verified server-side.
    * A linked identity logs straight in; an unknown one does NOT auto-register —
