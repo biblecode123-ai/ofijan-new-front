@@ -43,8 +43,12 @@ export const initiateGoogleAuth = async (): Promise<GoogleAuthTokenResult> => {
     // Preserve the first-party acquisition context across the popup OAuth
     // redirect. The backend stores it server-side behind an opaque state token.
     const acquisition = new URLSearchParams();
+    const pageParams = new URLSearchParams(window.location.search);
     try {
-      const referralCode = localStorage.getItem('ofijan_referral_code');
+      const referralCode =
+        localStorage.getItem('ofijan_referral_code') ||
+        pageParams.get('referral_code') ||
+        pageParams.get('ref');
       let visitorId = localStorage.getItem('ofijan_visitor_id');
       if (!visitorId && typeof crypto !== 'undefined' && crypto.randomUUID) {
         visitorId = crypto.randomUUID();
