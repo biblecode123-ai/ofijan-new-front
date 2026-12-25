@@ -90,14 +90,19 @@ export default function StudyPlanProgress() {
 
   const blueprintCourses = useMemo(() => {
     const weights = adaptiveSummary?.blueprint_course_weights || {};
+    const courseReadiness = adaptiveSummary?.course_readiness || {};
     return (plan?.targets || [])
       .filter((target) => target.target_type === "course" && target.course?.name)
       .map((target) => {
         const id = String(target.course_id ?? target.course?.id ?? "");
+        const measured = courseReadiness[id];
         return {
           id,
           name: target.course?.name || "Course",
           weight: Number(weights[id] ?? 0),
+          averageMastery: measured?.average_mastery == null ? null : Number(measured.average_mastery),
+          assessedTopics: Number(measured?.assessed_topics ?? 0),
+          totalTopics: Number(measured?.total_topics ?? 0),
         };
       })
       .filter((course) => course.weight > 0)
@@ -155,9 +160,11 @@ export default function StudyPlanProgress() {
                       <div key={course.id}>
                         <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
                           <span className="truncate font-semibold text-slate-600">{course.name}</span>
-                          <span className="shrink-0 font-black tabular-nums text-violet-800">{course.weight.toFixed(1)}%</span>
+                          <span className="shrink-0 font-black tabular-nums text-violet-800">{course.weight.toFixed(1)}% blueprint</span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-violet-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${Math.min(100, course.weight)}%` }} /></div>
+                        <p className="mt-1 text-[9px] text-slate-500">{course.averageMastery === null ? "No measured practice yet" : `Practice mastery ${course.averageMastery.toFixed(0)}% · ${course.assessedTopics}/${course.totalTopics} topics assessed`}</p>
+                        {course.averageMastery !== null && <div className="mt-1 h-1 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, course.averageMastery))}%` }} /></div>}
                       </div>
                     ))}
                   </div>
