@@ -7,7 +7,7 @@
  * invented, and fields the backend leaves empty stay empty.
  */
 
-import { BACKEND_URL } from "@shared/lib/config";
+import { BACKEND_URL } from "../../../shared/lib/config.ts";
 
 export const UNIVERSITIES_PATH = "/student/universities";
 
