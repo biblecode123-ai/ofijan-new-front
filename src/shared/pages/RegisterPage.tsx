@@ -71,6 +71,14 @@ export default function RegisterPage() {
       visitor_id: visitorId,
     };
   };
+  const clearAcquisitionContext = () => {
+    try {
+      localStorage.removeItem('ofijan_referral_code');
+      localStorage.removeItem('ofijan_visitor_id');
+    } catch {
+      // Acquisition context cleanup must never affect authentication.
+    }
+  };
   const passwordProblems = registerPasswordProblems(password);
   const passwordInvalid = password.length > 0 && passwordProblems.length > 0;
 
