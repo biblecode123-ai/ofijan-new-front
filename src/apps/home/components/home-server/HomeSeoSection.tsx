@@ -23,7 +23,7 @@ export default function HomeSeoSection({ departments }: { departments: HomeDepar
           </h2>
           <p className="mt-2 max-w-4xl text-sm leading-7 text-ink-soft sm:text-base">
             Ofijan&apos;s wider exam library contains more than 70,000 practice questions and covers
-            over 100 departments across its exam categories. Exit Exam and NGAT/GAT preparation
+            over 170 departments across its exam categories. Exit Exam and NGAT/GAT preparation
             are the platform&apos;s main focus; the Exit Exam directory lists its own available
             departments separately.
           </p>

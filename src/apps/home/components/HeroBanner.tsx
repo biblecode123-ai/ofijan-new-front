@@ -5,7 +5,7 @@ import HeroPracticePreview, { type HeroPracticeSample } from "./HeroPracticePrev
 
 const TRUST_METRICS = [
   { value: "70,000+", label: "Practice questions in library" },
-  { value: "100+", label: "Departments across categories" },
+  { value: "170+", label: "Departments across categories" },
   { value: "Study · Timed", label: "Modes with clear explanations" },
 ];
 

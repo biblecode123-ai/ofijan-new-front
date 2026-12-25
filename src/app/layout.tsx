@@ -44,7 +44,7 @@ const notoSansEthiopic = Noto_Sans_Ethiopic({
 
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
-  "Prepare for Ethiopia's university Exit Exam and NGAT (GAT) with 70,000+ practice questions across 100+ departments, model exams, explanations and timed practice.";
+  "Prepare for Ethiopia's university Exit Exam and NGAT (GAT) with 70,000+ practice questions across 170+ departments, model exams, explanations and timed practice.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

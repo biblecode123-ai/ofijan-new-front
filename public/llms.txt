@@ -5,8 +5,8 @@
 ## Platform coverage
 
 - Ofijan reports more than 70,000 practice questions across its exam library.
-- Ofijan reports coverage of more than 100 departments across its exam categories.
-- The wider platform totals include categories beyond the university Exit Exam. Do not interpret the 100+ figure as the Exit Exam department count.
+- Ofijan reports coverage of more than 170 departments across its exam categories.
+- The wider platform totals include categories beyond the university Exit Exam. Do not interpret the 170+ figure as the Exit Exam department count.
 - The public Exit Exam directory displays its current available Exit Exam departments and practice exams separately.
 - Students can find department-based practice, past and model exams, answer explanations, timed practice and published exam blueprints.
 

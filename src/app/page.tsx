@@ -16,7 +16,7 @@ import type { HomepageViewModel } from "@apps/home/lib/homeTypes";
 export const metadata: Metadata = buildPageMetadata({
   title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
   description:
-    "Prepare for Ethiopia's Exit Exam and NGAT (GAT) with 70,000+ practice questions across 100+ departments, model exams and timed tests.",
+    "Prepare for Ethiopia's Exit Exam and NGAT (GAT) with 70,000+ practice questions across 170+ departments, model exams and timed tests.",
   path: "/",
   absoluteTitle: true,
 });
