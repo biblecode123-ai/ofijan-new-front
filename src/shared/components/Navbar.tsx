@@ -412,7 +412,7 @@ function Navbar({ userRole }: NavbarProps) {
           >
             <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
               {isLoggedIn && !isLoading && (
-                <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl">
+                <div className={isHomePage ? "flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3" : "flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3"}>
                   <Avatar
                     src={user?.avatar}
                     name={user?.name}
@@ -422,8 +422,8 @@ function Navbar({ userRole }: NavbarProps) {
                     className="ring-2 ring-primary/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-medium truncate">{user?.name}</p>
-                    <p className="text-gray-400 text-xs truncate">{user?.email}</p>
+                    <p className={isHomePage ? "truncate font-medium text-slate-800" : "truncate font-medium text-white"}>{user?.name}</p>
+                    <p className={isHomePage ? "truncate text-xs text-slate-500" : "truncate text-xs text-gray-400"}>{user?.email}</p>
                   </div>
                   {isPremium && <PremiumPill />}
                 </div>
@@ -448,7 +448,7 @@ function Navbar({ userRole }: NavbarProps) {
 
               <div className="pt-3 border-t border-white/10">
                 {isLoading ? null : !isLoggedIn ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className={isHomePage ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
                     <Link
                       href="/login"
                       className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${isHomePage ? 'hidden' : pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`}
