@@ -463,13 +463,16 @@ export interface DepartmentExamList {
  * can't be loaded is left out.
  */
 export const getExitExamDepartmentListsServer = cache(async (): Promise<DepartmentExamList[]> => {
-  const index = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
+  const index = await getExitExamIndex();
   const out: DepartmentExamList[] = [];
   for (let i = 0; i < index.length; i += 8) {
     const batch = index.slice(i, i + 8);
-    const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
-    lists.forEach((exams, j) => {
-      if (exams.length > 0) out.push({ department: batch[j], exams });
+    const lookups = await Promise.all(batch.map((d) => getDepartmentExamsLookupServer(d.id)));
+    lookups.forEach((lookup, j) => {
+      // An API error is unknown, not an authoritative empty department.
+      if (lookup.status === "ok" && lookup.exams.length > 0) {
+        out.push({ department: batch[j], exams: lookup.exams });
+      }
     });
   }
   return out;
