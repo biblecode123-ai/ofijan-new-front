@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Building2, Search } from "lucide-react";
 import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
-import { EXAM_CATEGORY_LIST, isFocusCategoryId } from "@shared/lib/examCategories";
+import { EXAM_CATEGORY_LIST, gatDepartmentHref, isFocusCategoryId } from "@shared/lib/examCategories";
 import { exitExamHrefMap } from "@shared/lib/exitExamDepartments";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { formatDepartmentName } from "@shared/lib/departmentName";
@@ -262,7 +262,7 @@ export default function HomeDepartmentsGrid({
               return (
                 <Link
                   key={String(dept.id)}
-                  href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
+                  href={exitExamPaths.get(String(dept.id)) ?? gatDepartmentHref(dept) ?? `/exams/department/${dept.id}`}
                   hidden={!onPage}
                   className="group relative overflow-hidden rounded-2xl border border-[#eceaf3] bg-white p-5 text-left shadow-[0_5px_22px_rgba(31,28,68,0.06)] hover:border-[#b8b0e7]"
                 >

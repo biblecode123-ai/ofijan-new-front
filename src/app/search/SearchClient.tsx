@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Search, Building2, BookOpen, Hash, ArrowRight, ChevronRight, FileQuestion } from 'lucide-react';
 import { searchAPI } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
+import { gatDepartmentHref } from '@shared/lib/examCategories';
 
 export default function SearchPage() {
   return (
@@ -79,7 +80,7 @@ function SearchContent() {
               renderItem={(dept) => (
                 <Link
                   key={dept.id}
-                  href={`/exams/department/${dept.id}`}
+                  href={gatDepartmentHref(dept) ?? `/exams/department/${dept.id}`}
                   className="group bg-white rounded-xl p-5 shadow-sm hover:shadow-md border border-gray-100 hover:border-primary transition-all"
                 >
                   <div className="flex items-center gap-4">

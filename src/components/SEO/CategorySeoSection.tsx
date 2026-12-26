@@ -4,6 +4,7 @@ import { getHomepageDataServer } from "@shared/lib/serverApi";
 import { categoryPath, type CategorySeo, type FaqBlock } from "@shared/lib/categorySeo";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, groupByField } from "@shared/lib/exitExamDepartments";
+import { isGatDepartment } from "@shared/lib/examCategories";
 import JsonLd from "./JsonLd";
 
 const MAX_DEPARTMENTS = 60;
@@ -164,7 +165,7 @@ export default async function CategorySeoSection({
     } else departments = data.departments
       .filter((d) => {
         const cat = d.exam_category_id ?? d.category_id;
-        return cat != null && ids.has(String(cat)) && d.exams_count > 0 && d.name;
+        return cat != null && ids.has(String(cat)) && d.exams_count > 0 && d.name && !isGatDepartment(d);
       })
       .sort((a, b) => a.name.localeCompare(b.name))
       .slice(0, MAX_DEPARTMENTS)

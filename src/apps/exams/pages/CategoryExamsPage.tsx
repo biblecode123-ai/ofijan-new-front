@@ -26,7 +26,7 @@ import { mapRawExams } from "@shared/hooks/useDepartmentExams";
 import { useTrafficTracker } from "@shared/hooks/useTraffic";
 import { useExamsByCategory } from "@shared/hooks/useOptimizedApi";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { examCategoryGradient, examCategoryIdForSlug } from "@shared/lib/examCategories";
+import { examCategoryGradient, examCategoryIdForSlug, gatDepartmentHref } from "@shared/lib/examCategories";
 import { examCategoriesStore } from "@shared/hooks/useExamCategories";
 import { apiClient } from "@shared/lib/apiClient";
 import { filterCategoryExamsForStudent } from "@shared/lib/categoryExamVisibility";
@@ -934,7 +934,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                         }}
                       >
                         <Link
-                          href={`/exams/department/${dept.id}`}
+                          href={gatDepartmentHref(dept) ?? `/exams/department/${dept.id}`}
                           className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-100 hover:border-primary/30 relative overflow-hidden block"
                         >
                           <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
