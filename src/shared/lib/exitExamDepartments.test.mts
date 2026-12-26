@@ -101,6 +101,8 @@ test("writes accurate department FAQs without an unsupported national pass mark"
   assert.ok(faqs[0].answer.includes("4 Nursing exit exam practice sets"));
   assert.ok(faqs.some((f) => f.answer.includes("official blueprint")));
   assert.ok(faqs.every((f) => !/50%|pass mark|exam is held twice a year/i.test(f.answer)));
+  const emptyFaqs = departmentFaqs("Nursing", 0);
+  assert.ok(emptyFaqs[0].answer.includes("no Nursing exit exam practice sets published"));
 });
 
 test("FAQs only point to a blueprint the department has", () => {
