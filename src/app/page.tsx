@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     stats.questionCount > 0 ? `${format(stats.questionCount)} practice questions` : null,
     stats.departmentCount > 0 ? `${format(stats.departmentCount)} departments` : null,
     stats.exitExamDepartmentCount > 0
-      ? `${format(stats.exitExamDepartmentCount)} Exit Exam departments`
+      ? `${format(stats.exitExamDepartmentCount)} Exit Exam departments with active exams`
       : null,
   ].filter((value): value is string => Boolean(value));
   const description =
