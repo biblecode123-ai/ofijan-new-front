@@ -11,6 +11,7 @@ import ExitExamYearHub, { yearHubMetadata } from "@/components/SEO/ExitExamYearH
 import { findBySlug } from "@shared/lib/exitExamDepartments";
 import {
   getDepartmentExamsLookupServer,
+  getDepartmentExamsServer,
   getDepartmentPremiumSampleServer,
   getDepartmentSamplesServer,
   getExitExamIndex,
