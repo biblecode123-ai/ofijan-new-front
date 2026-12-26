@@ -5,16 +5,18 @@ import Link from 'next/link';
 import { Crown } from 'lucide-react';
 import QuestionSequence, { type SequenceQuestion } from './QuestionSequence';
 
+type PremiumQuestion = SequenceQuestion & { is_free: boolean };
+
 export default function PremiumQuestions({
   slug,
   departmentId,
   departmentName,
-  numbers,
+  premiumCount,
 }: {
   slug: string;
   departmentId: number;
   departmentName: string | null;
-  numbers: number[];
+  premiumCount: number;
 }) {
   const [unlocked, setUnlocked] = useState<SequenceQuestion[] | null>(null);
   const [state, setState] = useState<'idle' | 'checking' | 'guest' | 'locked'>('idle');
@@ -34,13 +36,13 @@ export default function PremiumQuestions({
       .then((json) => {
         const data = json?.data;
         if (data?.access?.premium) {
-          setUnlocked((data.questions as SequenceQuestion[]).filter((q) => numbers.includes(q.number) && q.images?.length));
+          setUnlocked((data.questions as PremiumQuestion[]).filter((q) => !q.is_free && q.images?.length));
         } else {
           setState('locked');
         }
       })
       .catch(() => setState('locked'));
-  }, [slug, numbers]);
+  }, [slug]);
 
   if (unlocked) {
     return <QuestionSequence questions={unlocked} label="Premium past paper questions" />;
@@ -54,7 +56,7 @@ export default function PremiumQuestions({
         Continue with Ofijan Premium
       </p>
       <p className="mt-1 text-sm text-amber-900/80">
-        Unlock the remaining image questions and all Premium past papers for {departmentName ?? 'your department'}.
+        Unlock the remaining {premiumCount > 0 ? 'image questions' : 'past paper access'} and all Premium past papers for {departmentName ?? 'your department'}.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         {state === 'guest' ? (
