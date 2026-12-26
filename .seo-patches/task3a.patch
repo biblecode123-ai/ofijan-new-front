@@ -1,0 +1,90 @@
+From 69ad4c1ebae7c0e4fd5f2728df0e181f4731b6de Mon Sep 17 00:00:00 2001
+From: Freebuff <noreply@freebuff.com>
+Date: Sat, 26 Dec 2026 09:02:28 +0000
+Subject: [PATCH] fix(seo): redirect duplicate GAT and Water Resources URLs,
+ clean sitemap
+
+Adds single-hop permanent redirects for the old agribusiness-like Water Resources slug and the numeric NGAT/GAT duplicates (/exams/department/57, /889 -> /exams/gat), adds the GAT department helper and keeps NGAT/GAT duplicates out of the sitemap.
+---
+ next.config.ts                   | 10 ++++++++++
+ src/app/sitemap.ts               |  5 ++++-
+ src/shared/lib/examCategories.ts | 26 ++++++++++++++++++++++++++
+ 3 files changed, 40 insertions(+), 1 deletion(-)
+
+diff --git a/next.config.ts b/next.config.ts
+index 0837a2d..d203112 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -81,6 +81,16 @@ const nextConfig: NextConfig = {
+       destination: "/exams/exit-exam/agribusiness-and-value-chain-management/:path*",
+       permanent: true,
+     },
++    // Duplicate department merged into the plural "resources" department
++    // (backend: seo:merge-water-resources-department). Keep the plural URL.
++    {
++      source: "/exams/exit-exam/water-resource-and-irrigation-engineering/:path*",
++      destination: "/exams/exit-exam/water-resources-and-irrigation-engineering/:path*",
++      permanent: true,
++    },
++    // NGAT/GAT has one public page; its numeric department copies redirect there.
++    { source: "/exams/department/57", destination: "/exams/gat", permanent: true },
++    { source: "/exams/department/889", destination: "/exams/gat", permanent: true },
+ 
+     // Categories no longer offered to students, and legacy dashboard URLs.
+     // These used to call redirect() inside the page, which runs after the
+@@ -3,7 +3,7 @@ import { BACKEND_URL } from '@shared/lib/config';
+ import { SITE_URL } from '@shared/lib/seo';
+ import { getHomepageDataServer } from '@shared/lib/serverApi';
+ import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
+-import { isFocusCategoryId } from '@shared/lib/examCategories';
++import { isFocusCategoryId, isGatDepartment } from '@shared/lib/examCategories';
+ import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
+ import { getDepartmentExamsServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
+ import { departmentYearPath, groupExamsByExitYear, yearHubPath } from '@shared/lib/exitExamYears';
+@@ -134,6 +134,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+         const cat = Number(dept.exam_category_id ?? dept.category_id);
+         if (isFocusCategoryId(cat)) focusDepartmentIds.add(String(dept.id));
+         if (cat === EXIT_EXAM_CATEGORY_ID || !isFocusCategoryId(cat) || !(dept.exams_count > 0)) continue;
++        // NGAT/GAT rows duplicate /exams/gat (which redirects them there), so
++        // their numeric URLs never go into the sitemap.
++        if (isGatDepartment(dept)) continue;
+         sitemapEntries.push({ url: `${baseUrl}/exams/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.8 });
+       }
+     } catch {
+diff --git a/src/shared/lib/examCategories.ts b/src/shared/lib/examCategories.ts
+index 0fd009a..b7d948c 100644
+--- a/src/shared/lib/examCategories.ts
++++ b/src/shared/lib/examCategories.ts
+@@ -260,3 +260,29 @@ export function isFocusCategoryId(id: number | string | null | undefined): boole
+   const numId = parseId(id);
+   return numId !== null && FOCUS_CATEGORY_IDS.includes(numId);
+ }
++
++/**
++ * The NGAT/GAT department rows (id 57 "NGAT/GAT", id 889 "GAT/NGAT") duplicate
++ * the single /exams/gat page. Recognise them by category id or name so links
++ * and the sitemap never point at the numeric /exams/department/{id} copies.
++ */
++export function isGatDepartment(dept: {
++  id?: string | number | null;
++  name?: string | null;
++  exam_category_id?: string | number | null;
++  category_id?: string | number | null;
++}): boolean {
++  const cat = parseId(dept?.exam_category_id ?? dept?.category_id);
++  if (cat !== null && (cat === 7 || cat === 18)) return true;
++  return /\b(ngat|gat)\b/i.test(String(dept?.name ?? ""));
++}
++
++/** Public URL for a NGAT/GAT department row: /exams/gat; null for any other row. */
++export function gatDepartmentHref(dept: {
++  id?: string | number | null;
++  name?: string | null;
++  exam_category_id?: string | number | null;
++  category_id?: string | number | null;
++}): string | null {
++  return isGatDepartment(dept) ? "/exams/gat" : null;
++}
+-- 
+2.43.0
+
