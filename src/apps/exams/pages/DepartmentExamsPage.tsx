@@ -511,7 +511,7 @@ function DepartmentExamsPageContent({
         {/* ── Content Area ─────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {sponsor}
-          <DepartmentPastPapersCard departmentId={id} />
+          {sectionTab === "exams" && <DepartmentPastPapersCard departmentId={id} />}
           {/* ── Sticky Filter Bar ─────────────────────────────────────
               Sticks below the fixed navbar (top-16 = 64px). Desktop shows
               inline year pills; mobile collapses them into a dropdown. */}
