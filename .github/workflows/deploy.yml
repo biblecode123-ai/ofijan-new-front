@@ -174,7 +174,13 @@ jobs:
             ok=1
             for path in / /exams/gat /exams/exit-exam; do
               BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
-              STATUS="${BODY##*
+              STATUS="$(tail -n 1 <<< "$BODY")"
+              HTML="$(sed '$d' <<< "$BODY")"
+              if [ "$STATUS" != "200" ] || [[ "$HTML" != *"$BUILD_ID"* ]]; then
+                echo "Attempt $i: $path returned HTTP $STATUS or an older build"
+                ok=0
+                break
+              fi
             done
             if [ "$ok" = "1" ]; then
               echo "Health check passed: /, /exams/gat and /exams/exit-exam serve build $BUILD_ID."
