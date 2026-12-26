@@ -103,7 +103,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   }, [showPremiumBar]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-mist flex flex-col">
       {showNavbar && <Navbar isLoggedIn={isLoggedIn} userRole={user?.role as 'student' | 'admin' | 'encoder'} />}
 
       <main className={showNavbar ? 'flex-1 pt-16' : 'flex-1'}>
