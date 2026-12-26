@@ -37,7 +37,6 @@ export default function AppDownloadPromo({
             className={variant === "compact" ? "h-[52px] w-[52px] shrink-0 rounded-lg" : "h-16 w-16 shrink-0 rounded-xl"}
           />
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-primary">Ofijan for Android</p>
             <h2 id={variant === "compact" ? "ofijan-app-promo-compact" : "ofijan-app-heading"} className="mt-1 text-xl font-bold leading-snug text-ink sm:text-2xl">
               Study and practise with Ofijan on your phone.
             </h2>
