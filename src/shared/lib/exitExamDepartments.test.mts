@@ -94,17 +94,20 @@ test("lists course areas for known departments only", () => {
   assert.deepEqual(departmentCourses("Some New Program"), []);
 });
 
-test("writes department FAQs with the 50% pass mark", () => {
+test("writes accurate department FAQs without an unsupported national pass mark", () => {
   const faqs = departmentFaqs("Nursing", 4);
-  assert.equal(faqs.length, 5);
+  assert.equal(faqs.length, 3);
   assert.ok(faqs[0].question.includes("Nursing"));
-  assert.ok(faqs.some((f) => f.answer.includes("50%")));
+  assert.ok(faqs[0].answer.includes("4 Nursing exit exam practice sets"));
+  assert.ok(faqs.some((f) => f.answer.includes("official blueprint")));
+  assert.ok(faqs.every((f) => !/50%|pass mark|exam is held twice a year/i.test(f.answer)));
 });
 
 test("FAQs only point to a blueprint the department has", () => {
   const without = departmentFaqs("Nursing", 4).find((f) => f.question.includes("cover"))!;
   assert.ok(!/official course list|blueprint page on Ofijan/.test(without.answer));
-  assert.ok(without.answer.includes("Ministry of Education"));
+  assert.ok(without.answer.includes("official blueprint and curriculum"));
+  assert.ok(!without.answer.includes("Ministry of Education"));
   const withBp = departmentFaqs("Nursing", 4, true).find((f) => f.question.includes("cover"))!;
   assert.ok(withBp.answer.includes("blueprint page on Ofijan"));
   assert.ok(withBp.answer.includes("where the blueprint states them"));
