@@ -225,7 +225,7 @@ function ReviewCard({
           </div>
         )}
       </div>
-      <h3 className="font-semibold text-gray-900 mt-3">{review.title}</h3>
+      <h3 className="font-semibold text-gray-900 mt-3">{review.title}</h2>
       <p className="text-gray-600 text-sm mt-1 leading-relaxed">{review.review}</p>
       <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
         <span className="text-xs text-gray-400">
