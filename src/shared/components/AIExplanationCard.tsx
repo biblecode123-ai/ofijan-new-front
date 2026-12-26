@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, ChevronDown, ChevronUp, RefreshCw, AlertTriangle } from "lucide-react";
+import { BookOpenCheck, ChevronDown, ChevronUp, RefreshCw, AlertTriangle } from "lucide-react";
 import type { ExplanationLevel } from "@shared/hooks/useAIExplanation";
 import { sanitizeHtml } from "@shared/lib/sanitize";
 import { renderMathInHtml } from "@shared/components/MathText";
@@ -89,14 +89,14 @@ const AIExplanationCard: React.FC<AIExplanationCardProps> = ({
               width: "36px",
               height: "36px",
               borderRadius: "10px",
-              background: "linear-gradient(135deg, #594fb6, #463c9b)",
+              background: "#efedfa",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 0 12px rgba(89,79,182,0.12)",
+              boxShadow: "none",
             }}
           >
-            <Sparkles style={{ width: "18px", height: "18px", color: "#fff" }} />
+            <BookOpenCheck style={{ width: "18px", height: "18px", color: "#594fb6" }} />
           </div>
           <div>
             <p style={{ margin: 0, fontWeight: 700, color: "#211c46", fontSize: "0.95rem" }}>AI Explanation</p>
@@ -200,13 +200,13 @@ const AIExplanationCard: React.FC<AIExplanationCardProps> = ({
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              boxShadow: "0 4px 16px #e5e3f1",
+              boxShadow: "none",
               transition: "all 0.2s",
             }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-1px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 6px 20px rgba(89,79,182,0.12)"; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 4px 16px #e5e3f1"; }}
           >
-            <Sparkles size={16} />
+            <BookOpenCheck size={16} />
             Get AI Explanation
           </button>
         </div>
