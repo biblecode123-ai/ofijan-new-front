@@ -122,7 +122,6 @@ const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wi
 
 function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
@@ -132,24 +131,7 @@ function Navbar({ userRole }: NavbarProps) {
   const pathname = usePathname() ?? '/';
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const [imagesLoaded, setImagesLoaded] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !!(window as Window & { __bannerImagesLoaded?: boolean }).__bannerImagesLoaded;
-    }
-    return false;
-  });
-
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    window.addEventListener('scroll', handleScroll);
-
-    const handleImagesLoaded = () => {
-      setImagesLoaded(true);
-    };
-    window.addEventListener('banner-images-loaded', handleImagesLoaded);
-
     // Close the desktop menus when clicking outside them
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -169,8 +151,6 @@ function Navbar({ userRole }: NavbarProps) {
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('banner-images-loaded', handleImagesLoaded);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -180,9 +160,6 @@ function Navbar({ userRole }: NavbarProps) {
     setShowUserMenu(false);
     setMobileMenuOpen(false);
   };
-
-  const isHomePage = pathname === '/';
-  const isTransparent = isHomePage && !scrolled && imagesLoaded;
 
   // Account pages light up the profile button
   const isUserPage = pathname.includes('/student/profile') ||
