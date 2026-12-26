@@ -25,9 +25,9 @@ export default function HomeStudyTips() {
   return (
     <section aria-labelledby="home-study-tips-title" className="bg-white px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto max-w-[90rem]">
-        <div className="mb-9 text-center sm:mb-11">
-          <h2 id="home-study-tips-title" className="font-display text-3xl font-extrabold tracking-tight text-primary sm:text-4xl">
-            Expert Study Tips
+        <div className="mb-9 max-w-2xl sm:mb-11">
+          <h2 id="home-study-tips-title" className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            Practical ways to prepare
           </h2>
           <p className="mt-3 text-base text-ink-soft sm:text-lg">
             Maximize your exam preparation with proven strategies
@@ -35,7 +35,7 @@ export default function HomeStudyTips() {
         </div>
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {TIPS.map((tip) => (
-            <article key={tip.number} className="min-h-56 rounded-2xl border border-line bg-white p-6 shadow-[0_12px_34px_-25px_rgba(35,29,83,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_38px_-24px_rgba(35,29,83,0.3)] sm:p-7">
+            <article key={tip.number} className="min-h-48 border-t-2 border-primary bg-white px-1 py-5 sm:py-6">
               <p className="font-display text-3xl font-extrabold tracking-tight text-ink/70">{tip.number}</p>
               <h3 className="mt-5 text-lg font-bold text-ink">{tip.title}</h3>
               <p className="mt-3 text-sm leading-6 text-ink-soft">{tip.description}</p>
