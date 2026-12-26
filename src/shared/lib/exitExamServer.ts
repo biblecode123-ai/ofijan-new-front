@@ -229,9 +229,9 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         departmentId: deptId == null ? null : String(deptId),
         departmentName: deptName || null,
         year: base.year,
-        seoTitle: base.seoTitle,
-        seoDescription: base.seoDescription,
-        courseName: base.courseName,
+        seoTitle: base.seoTitle ?? null,
+        seoDescription: base.seoDescription ?? null,
+        courseName: base.courseName ?? null,
         questions: base.questions,
         durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : null,
         categoryId: (() => {
