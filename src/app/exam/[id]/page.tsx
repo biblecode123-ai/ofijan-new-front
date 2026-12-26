@@ -17,21 +17,21 @@ interface ExamPageProps {
 const MAX_EXAM_TITLE_LENGTH = 50;
 
 function fitExamSeoTitle(value: string, departmentName: string | null, courseName: string | null, year: string | null): string {
-  const normalized = value.replace(/\\s+/g, " ").trim();
+  const normalized = value.replace(/\s+/g, " ").trim();
   if (normalized.length <= MAX_EXAM_TITLE_LENGTH) return normalized;
 
-  const yearInTitle = normalized.match(/\\b(?:19|20)\\d{2}\\b/)?.[0] ?? year ?? "";
-  const kind = normalized.match(/\\b(model|mock|past|practice|sample|final|midterm)\\b/i)?.[0] ?? "Exam";
+  const yearInTitle = normalized.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? year ?? "";
+  const kind = normalized.match(/\b(model|mock|past|practice|sample|final|midterm)\b/i)?.[0] ?? "Exam";
   const fullDepartment = (departmentName ?? "")
     .replace(/^Life Long Learning/i, "Lifelong Learning")
-    .replace(/\\s+and\\s+/gi, " & ")
-    .replace(/\\s*\\/\\s*/g, " & ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+and\s+/gi, " & ")
+    .replace(/\s*\/\s*/g, " & ")
+    .replace(/\s+/g, " ")
     .trim();
   const shortDepartment = fullDepartment.length > 30
     ? fullDepartment.split(" ").slice(0, 2).join(" ")
     : fullDepartment;
-  const course = (courseName ?? "").replace(/\\s+/g, " ").trim();
+  const course = (courseName ?? "").replace(/\s+/g, " ").trim();
 
   const candidates = [
     [shortDepartment, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
@@ -86,7 +86,7 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   // Explicit CMS SEO overrides always take precedence.
   const titleHasDept =
     !!exam.departmentName && exam.title.toLowerCase().includes(exam.departmentName.toLowerCase());
-  const baseTitle = titleHasDept ? exam.title.replace(/\\s*-\\s*$/, '') : `${exam.title}${dept}`;
+  const baseTitle = titleHasDept ? exam.title.replace(/\s*-\s*$/, '') : `${exam.title}${dept}`;
   const titleHasCourse = !!exam.courseName && baseTitle.toLowerCase().includes(exam.courseName.toLowerCase());
   const titleHasYear = !!exam.year && baseTitle.toLowerCase().includes(exam.year.toLowerCase());
   const contextualTitle = [
