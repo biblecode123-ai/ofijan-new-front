@@ -173,7 +173,7 @@ jobs:
           for i in $(seq 1 12); do
             ok=1
             for path in / /exams/gat /exams/exit-exam; do
-              BODY="$(curl -s -L --max-time 20 -w '\\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
+              BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
               STATUS="$(tail -n 1 <<< "$BODY")"
               HTML="$(sed '$d' <<< "$BODY")"
               if [ "$STATUS" != "200" ] || [[ "$HTML" != *"$BUILD_ID"* ]]; then
