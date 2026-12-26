@@ -14,7 +14,7 @@ const FEATURES = [
     titleClass: "text-[#58a9df]",
   },
   {
-    title: "Blue Print",
+    title: "Blueprint",
     description: "Check the topics and learning outcomes covered by your exam before you begin studying.",
     href: "/blueprint",
     titleClass: "text-[#df913b]",
