@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import ExitExamHub from "@apps/exams/components/ExitExamHub";
-import { ExitExamAtAGlance, PassMarkGrid } from "@apps/exams/components/ExitExamGlance";
+import { ExitExamAtAGlance } from "@apps/exams/components/ExitExamGlance";
 import CategorySeoSection from "@/components/SEO/CategorySeoSection";
 import JsonLd from "@/components/SEO/JsonLd";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
@@ -164,7 +164,6 @@ export default async function ExamsExitExamPage() {
               </div>
             </div>
 
-            <PassMarkGrid />
           </div>
         </div>
       </section>

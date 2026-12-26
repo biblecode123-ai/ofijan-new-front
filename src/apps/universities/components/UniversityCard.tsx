@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Star } from 'lucide-react';
@@ -43,6 +44,11 @@ export default function UniversityCard({ university }: UniversityCardProps) {
   const campuses = Number(university.campuses_count || 0);
   const programs = Number(university.programs_count || 0);
   const students = Number(university.students_on_ofijan || 0);
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFailedLogo(null);
+  }, [university.logo]);
 
   const monogram = universityMonogram(uniName);
   const facts = [
@@ -64,8 +70,16 @@ export default function UniversityCard({ university }: UniversityCardProps) {
             isPrivate ? 'bg-gold/15 text-gold-deep' : 'bg-accent text-primary-dark'
           )}
         >
-          {hasImage(university.logo) ? (
-            <Image src={university.logo} alt="" width={48} height={48} className="h-full w-full object-contain p-1" />
+          {hasImage(university.logo) && failedLogo !== university.logo ? (
+            <Image
+              src={university.logo}
+              alt=""
+              width={48}
+              height={48}
+              unoptimized={university.logo.includes('upload.wikimedia.org')}
+              onError={() => setFailedLogo(university.logo ?? null)}
+              className="h-full w-full object-contain p-1"
+            />
           ) : (
             <span
               aria-hidden="true"

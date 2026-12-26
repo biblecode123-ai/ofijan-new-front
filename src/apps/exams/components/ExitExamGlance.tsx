@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
 
 /*
  * Server-rendered parts of /exams/exit-exam that carry facts a student (or a
@@ -7,34 +6,6 @@ import { EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
  * short "at a glance" list. Every statement here is one the site already
  * makes elsewhere (category copy, FAQs); the counts come from the live index.
  */
-
-/** 100 squares, the first {passMark} filled: what 50 out of 100 looks like. */
-export function PassMarkGrid({ passMark = EXIT_EXAM_PASS_MARK }: { passMark?: number }) {
-  return (
-    <figure className="flex w-full max-w-[18rem] items-center gap-5 rounded-2xl bg-white/[0.08] p-4 ring-1 ring-white/15 sm:block sm:p-6">
-      <div aria-hidden="true" className="grid w-28 shrink-0 grid-cols-10 gap-[3px] sm:w-auto sm:gap-[5px]">
-        {Array.from({ length: 100 }, (_, i) => (
-          <span
-            key={i}
-            className={
-              i < passMark
-                ? "aspect-square rounded-[3px] bg-gold"
-                : "aspect-square rounded-[3px] ring-1 ring-inset ring-white/30"
-            }
-          />
-        ))}
-      </div>
-      <figcaption className="sm:mt-4">
-        <span className="block font-display text-2xl font-extrabold leading-none text-white sm:text-3xl">
-          {passMark} of 100
-        </span>
-        <span className="mt-1.5 block text-sm leading-snug text-white/75">
-          marks to pass the national exit exam
-        </span>
-      </figcaption>
-    </figure>
-  );
-}
 
 export interface GlanceCounts {
   departments: number;
@@ -51,10 +22,6 @@ export function ExitExamAtAGlance({ counts }: { counts: GlanceCounts }) {
     {
       term: "Who sets it",
       detail: "The Ministry of Education, one exam per department. Students in the same department sit the same exam, whichever university they attend.",
-    },
-    {
-      term: "Pass mark",
-      detail: `${EXIT_EXAM_PASS_MARK}% (${EXIT_EXAM_PASS_MARK} out of 100).`,
     },
     {
       term: "What it covers",

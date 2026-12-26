@@ -4,7 +4,7 @@ import JsonLd from "@/components/SEO/JsonLd";
 import BlueprintPage from "@shared/pages/BlueprintPage";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import { getBlueprintDirectoryServer, type BlueprintDirectoryEntry } from "@shared/lib/blueprintServer";
-import { EXIT_EXAM_HUB_PATH, EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
+import { EXIT_EXAM_HUB_PATH } from "@shared/lib/exitExamDepartments";
 import { breadcrumbJsonLd, buildPageMetadata, itemListJsonLd } from "@shared/lib/seo";
 import { formatAcademicYear } from "@features/blueprint/publicBlueprint";
 import type { DirectoryDepartment } from "@features/blueprint/departmentDirectory";
@@ -140,7 +140,7 @@ function BlueprintGuide() {
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
               The exam covers several years of courses, and they don&apos;t all carry the same number of questions.
               The blueprint shows where the questions are, so you can give the most time to the heaviest courses and
-              avoid skipping a course that the exam does test. You need {EXIT_EXAM_PASS_MARK}% or more to pass.
+              avoid skipping a course that the exam does test.
             </p>
           </div>
 

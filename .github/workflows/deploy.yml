@@ -67,7 +67,7 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com' }}
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://2019api.ofijan.com/api' }}
           NEXT_PUBLIC_BACKEND_URL: ${{ vars.NEXT_PUBLIC_BACKEND_URL || 'https://2019api.ofijan.com' }}
-          NEXT_PUBLIC_GOOGLE_ANALYTICS_ID: ${{ github.ref == 'refs/heads/main' && (vars.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971') || '' }}
+          NEXT_PUBLIC_GOOGLE_ANALYTICS_ID: ${{ github.ref == 'refs/heads/main' && vars.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || '' }}
           NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444' }}
 
       - name: Prepare deployment package
@@ -174,8 +174,9 @@ jobs:
             ok=1
             for path in / /exams/gat /exams/exit-exam; do
               BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
-              STATUS="$(printf '%s' "$BODY" | tail -n 1)"
-              if [ "$STATUS" != "200" ] || ! printf '%s' "$BODY" | grep -q "$BUILD_ID"; then
+              STATUS="$(tail -n 1 <<< "$BODY")"
+              HTML="$(sed '$d' <<< "$BODY")"
+              if [ "$STATUS" != "200" ] || [[ "$HTML" != *"$BUILD_ID"* ]]; then
                 echo "Attempt $i: $path returned HTTP $STATUS or an older build"
                 ok=0
                 break

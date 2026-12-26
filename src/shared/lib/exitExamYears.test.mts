@@ -110,14 +110,13 @@ test("year FAQs use the real counts and never call a model exam official", () =>
     examCount: 3,
     freeCount: 1,
     otherYears: ["2015", "2016", "2017"],
-    passMark: 50,
   });
   assert.match(faqs[0].answer, /3 Accounting and Finance exams from 2016 E\.C\. \(2023\/24 G\.C\.\)/);
   assert.match(faqs[0].answer, /1 is free to practise/);
   assert.match(faqs[1].answer, /title says what it is/);
   assert.match(faqs[3].answer, /2017 E\.C\., 2015 E\.C\./);
   assert.equal(
-    departmentYearFaqs({ name: "Law", year: "2018", examCount: 1, freeCount: 0, otherYears: ["2018"], passMark: 50 }).length,
+    departmentYearFaqs({ name: "Law", year: "2018", examCount: 1, freeCount: 0, otherYears: ["2018"] }).length,
     3,
   );
 });

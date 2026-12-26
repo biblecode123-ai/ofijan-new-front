@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd from "./JsonLd";
 import { YearHero } from "./ExitExamYearSections";
-import { EXIT_EXAM_HUB_PATH, EXIT_EXAM_PASS_MARK } from "@shared/lib/exitExamDepartments";
+import { EXIT_EXAM_HUB_PATH } from "@shared/lib/exitExamDepartments";
 import { getExitExamDepartmentListsServer } from "@shared/lib/exitExamServer";
 import {
   departmentYearPath,
@@ -93,8 +93,9 @@ export default async function ExitExamYearHub({ year }: { year: string }) {
           </p>
         )}
         <p className="text-sm text-white/75">
-          Each exam&apos;s title says whether it is a national exit exam paper or a university model exam. You need{" "}
-          {EXIT_EXAM_PASS_MARK}% or more to pass.
+          Each exam&apos;s title identifies whether it is a national exit exam paper or a university model exam. Check
+          current examination instructions from your university or the relevant examination authority for pass
+          requirements.
         </p>
       </YearHero>
 

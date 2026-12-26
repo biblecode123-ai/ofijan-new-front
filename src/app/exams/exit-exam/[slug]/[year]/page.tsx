@@ -9,7 +9,7 @@ import {
   YearHero,
   departmentYearJsonLd,
 } from "@/components/SEO/ExitExamYearSections";
-import { EXIT_EXAM_HUB_PATH, EXIT_EXAM_PASS_MARK, findBySlug } from "@shared/lib/exitExamDepartments";
+import { EXIT_EXAM_HUB_PATH, findBySlug } from "@shared/lib/exitExamDepartments";
 import {
   getDepartmentExamsServer,
   getDepartmentSamplesServer,
@@ -101,7 +101,6 @@ export default async function DepartmentYearPage({ params }: Params) {
     examCount: exams.length,
     freeCount,
     otherYears: years,
-    passMark: EXIT_EXAM_PASS_MARK,
   });
 
   return (
@@ -124,8 +123,9 @@ export default async function DepartmentYearPage({ params }: Params) {
           its correct answer, and most have an explanation.
         </p>
         <p className="text-sm text-white/75">
-          Each exam&apos;s title says whether it is a national exit exam paper or a university model exam. You need{" "}
-          {EXIT_EXAM_PASS_MARK}% or more to pass the national exit exam.
+          Each exam&apos;s title identifies whether it is a national exit exam paper or a university model exam. Check
+          current examination instructions from your university or the relevant examination authority for pass
+          requirements.
         </p>
       </YearHero>
 

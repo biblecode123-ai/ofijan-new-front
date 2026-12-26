@@ -82,6 +82,11 @@ test("groups departments by field", () => {
   assert.deepEqual(groups.map((g) => g.field), ["Health sciences", "Business and economics", "Computing and IT"]);
 });
 
+test("biodiversity departments are grouped with natural sciences", () => {
+  assert.equal(departmentField("Accounting"), "Business and economics");
+  assert.equal(departmentField("Biodiversity"), "Natural and computational sciences");
+});
+
 test("lists course areas for known departments only", () => {
   assert.ok(departmentCourses("Medical Laboratory Science").includes("Clinical chemistry"));
   assert.ok(departmentCourses("Nursing").includes("Fundamentals of nursing"));
@@ -94,18 +99,22 @@ test("lists course areas for known departments only", () => {
   assert.deepEqual(departmentCourses("Some New Program"), []);
 });
 
-test("writes accurate department FAQs without inventing a national pass mark", () => {
+test("writes accurate department FAQs without an unsupported national pass mark", () => {
   const faqs = departmentFaqs("Nursing", 4);
   assert.equal(faqs.length, 3);
   assert.ok(faqs[0].question.includes("Nursing"));
   assert.ok(faqs[0].answer.includes("4 Nursing exit exam practice sets"));
-  assert.ok(faqs.every((f) => !/50%|pass mark/i.test(f.answer)));
+  assert.ok(faqs.some((f) => f.answer.includes("official blueprint")));
+  assert.ok(faqs.every((f) => !/50%|pass mark|exam is held twice a year/i.test(f.answer)));
+  const emptyFaqs = departmentFaqs("Nursing", 0);
+  assert.ok(emptyFaqs[0].answer.includes("no Nursing exit exam practice sets published"));
 });
 
 test("FAQs direct students to verified blueprint sources", () => {
   const without = departmentFaqs("Nursing", 4).find((f) => f.question.includes("cover"))!;
   assert.ok(!/official course list|blueprint page on Ofijan/.test(without.answer));
   assert.ok(without.answer.includes("official blueprint and curriculum"));
+  assert.ok(!without.answer.includes("Ministry of Education"));
   const withBp = departmentFaqs("Nursing", 4, true).find((f) => f.question.includes("cover"))!;
   assert.ok(withBp.answer.includes("published Nursing blueprint on Ofijan"));
   assert.ok(withBp.answer.includes("courses, chapters and topics"));
