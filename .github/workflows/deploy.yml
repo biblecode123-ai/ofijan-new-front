@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Never cancel a deploy that is already running: stopping one half way through
 # the server step could leave the site part-updated. Newer pushes wait instead.
 concurrency:
@@ -38,7 +41,7 @@ jobs:
             const pkg = JSON.parse(readFileSync("package.json", "utf8"));
             const server = readFileSync("server.js", "utf8");
 
-            if (pkg.type === "module" && /\brequire\s*\(/.test(server)) {
+            if (pkg.type === "module" && /\\brequire\\s*\\(/.test(server)) {
               throw new Error(
                 "Invalid server configuration: package.json declares ES modules, but server.js uses require()."
               );
@@ -76,15 +79,48 @@ jobs:
           cp package.json deploy/package.json
           cp package-lock.json deploy/package-lock.json
           cp server.js deploy/server.js
-          # Release id, checked on the server before the release goes live.
           echo "${{ github.sha }}" > deploy/RELEASE
 
           npm ci --omit=dev --prefix deploy
-
-          # Build id the health check looks for in the live pages.
           cp .next/BUILD_ID build-id.txt
-
           tar -czf ofijan-frontend-deploy.tar.gz -C deploy .
+
+      # Decode once and use the same validated key for upload, release switch,
+      # and rollback. This avoids passing a Base64 value to an SSH action that
+      # expects a PEM/OpenSSH private key.
+      - name: Prepare and validate cPanel SSH credentials
+        if: github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_SSH_KEY_B64: ${{ secrets.DEPLOY_SSH_KEY_B64 }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          if [ -n "$DEPLOY_SSH_KEY_B64" ]; then
+            printf '%s' "$DEPLOY_SSH_KEY_B64" | base64 --decode > ~/.ssh/deploy_key
+          elif [ -n "$DEPLOY_SSH_KEY" ]; then
+            printf '%s' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          else
+            echo "::error::Add DEPLOY_SSH_KEY_B64 (recommended) or DEPLOY_SSH_KEY to repository Actions secrets."
+            exit 1
+          fi
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::DEPLOY_KNOWN_HOSTS is required. Add the verified cPanel SSH host key."
+            exit 1
+          fi
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null 2>&1; then
+            echo "::error::The configured deploy key is not a valid unencrypted private key. Recreate DEPLOY_SSH_KEY_B64 from the matching private key file."
+            exit 1
+          fi
+          echo "SSH private key format validated; key contents were not printed."
 
       - name: Upload package to cPanel
         if: github.ref == 'refs/heads/main'
@@ -92,50 +128,35 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          set -e
-
-          mkdir -p ~/.ssh
-          printf '%s' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          # Fail closed: deployments must verify the cPanel SSH host key.
-          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
-            echo "::error::DEPLOY_KNOWN_HOSTS is required. Add the verified SSH host key before deploying."
-            exit 1
-          fi
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          HOST_CHECK="-o StrictHostKeyChecking=yes"
-
+          set -euo pipefail
           scp \
             -i ~/.ssh/deploy_key \
             -P "$DEPLOY_PORT" \
             -o IdentitiesOnly=yes \
-            $HOST_CHECK \
+            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o StrictHostKeyChecking=yes \
             ofijan-frontend-deploy.tar.gz \
             scripts/deploy/remote-release.sh \
             "$DEPLOY_USER@$DEPLOY_HOST:/tmp/"
 
-          rm -f ~/.ssh/deploy_key
-
       - name: Unpack release and switch over via SSH
-        id: release
         if: github.ref == 'refs/heads/main'
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || '22' }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          script: |
-            set -e
-            APP="${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}"
-            # Unpacks next to the live site, checks it, then switches over.
-            # If unpacking fails, the live site is left exactly as it was.
-            bash /tmp/remote-release.sh deploy "$APP" /tmp/ofijan-frontend-deploy.tar.gz "${{ github.sha }}"
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}
+        run: |
+          set -euo pipefail
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "$DEPLOY_PORT" \
+            -o IdentitiesOnly=yes \
+            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash /tmp/remote-release.sh deploy '$DEPLOY_PATH' /tmp/ofijan-frontend-deploy.tar.gz '${{ github.sha }}'"
 
       - name: Post-deployment Health Check
         id: health
@@ -143,15 +164,13 @@ jobs:
         env:
           SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com' }}
         run: |
-          # Passes only when the pages are served by the build that was just
-          # deployed (its build id appears in the HTML), not just any 200.
           BUILD_ID="$(cat build-id.txt)"
           echo "Waiting for the new build ($BUILD_ID) to be served..."
           sleep 8
           for i in $(seq 1 12); do
             ok=1
             for path in / /exams/gat /exams/exit-exam; do
-              BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
+              BODY="$(curl -s -L --max-time 20 -w '\\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
               STATUS="$(printf '%s' "$BODY" | tail -n 1)"
               if [ "$STATUS" != "200" ] || ! printf '%s' "$BODY" | grep -q "$BUILD_ID"; then
                 echo "Attempt $i: $path returned HTTP $STATUS or an older build"
@@ -170,16 +189,18 @@ jobs:
 
       - name: Roll back to the previous version
         if: failure() && steps.health.conclusion == 'failure'
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || '22' }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          script: |
-            set -e
-            APP="${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}"
-            SCRIPT="$APP-releases/remote-release.sh"
-            [ -f "$SCRIPT" ] || SCRIPT=/tmp/remote-release.sh
-            bash "$SCRIPT" rollback "$APP"
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}
+        run: |
+          set -euo pipefail
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "$DEPLOY_PORT" \
+            -o IdentitiesOnly=yes \
+            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "SCRIPT='$DEPLOY_PATH-releases/remote-release.sh'; [ -f \"\$SCRIPT\" ] || SCRIPT=/tmp/remote-release.sh; bash \"\$SCRIPT\" rollback '$DEPLOY_PATH'"
