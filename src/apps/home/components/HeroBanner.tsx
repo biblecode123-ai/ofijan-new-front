@@ -27,7 +27,7 @@ export default function HeroBanner() {
             showSubmitButton
             placeholder="Search for exams, questions, study tips, applications or subjects..."
             mobilePlaceholder="Search exams or departments"
-            className="[&_input]:min-h-12 [&_input]:border-0 [&_input]:bg-transparent [&_input]:!pl-12 [&_input]:!pr-4 [&_input]:text-sm [&_input]:text-slate-800 [&_input]:shadow-none [&_input]:focus:border-0 [&_input]:focus:outline-none [&_input]:focus:ring-0 sm:[&_input]:min-h-14 sm:[&_input]:text-base"
+            className="[&_input]:min-h-12 [&_input]:border-0 [&_input]:bg-transparent [&_input]:text-sm [&_input]:text-slate-800 [&_input]:shadow-none [&_input]:focus:border-0 [&_input]:focus:outline-none [&_input]:focus:ring-0 sm:[&_input]:min-h-14 sm:[&_input]:text-base"
           />
         </div>
 
