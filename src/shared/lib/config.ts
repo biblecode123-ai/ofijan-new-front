@@ -18,8 +18,8 @@ const DEFAULT_API_ORIGIN = 'https://2019api.ofijan.com';
 function toApiOrigin(raw: string | undefined, fallback: string): string {
   const value = (raw ?? '')
     .trim()
-    .replace(/\\/+$/, '')
-    .replace(/\\/api$/, '');
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '')
 
   return value || fallback;
 }
