@@ -11,7 +11,7 @@ export default function HeroBanner() {
     >
       <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-8 h-72 w-72 rounded-full bg-[#dedaff]/45 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-20 top-20 h-80 w-80 rounded-full bg-[#dceeff]/55 blur-3xl" />
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-8 pb-12 text-center sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         <h1
           id="home-hero-title"
           className="font-display text-4xl font-bold leading-tight tracking-tight text-primary sm:text-5xl lg:text-6xl"
@@ -26,7 +26,8 @@ export default function HeroBanner() {
           <SearchBar
             showSubmitButton
             placeholder="Search for exams, questions, study tips, applications or subjects..."
-            className="[&_input]:min-h-12 [&_input]:border-0 [&_input]:bg-transparent [&_input]:px-5 [&_input]:text-sm [&_input]:text-slate-800 [&_input]:shadow-none [&_input]:focus:border-0 [&_input]:focus:outline-none [&_input]:focus:ring-0 sm:[&_input]:min-h-14 sm:[&_input]:text-base"
+            mobilePlaceholder="Search exams or departments"
+            className="[&_input]:min-h-12 [&_input]:border-0 [&_input]:bg-transparent [&_input]:text-sm [&_input]:text-slate-800 [&_input]:shadow-none [&_input]:focus:border-0 [&_input]:focus:outline-none [&_input]:focus:ring-0 sm:[&_input]:min-h-14 sm:[&_input]:text-base"
           />
         </div>
 
