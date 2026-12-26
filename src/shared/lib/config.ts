@@ -55,7 +55,11 @@ export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFA
 // Google Analytics ID. Analytics is disabled unless the production (or
 // explicitly configured) environment supplies its own measurement ID. This
 // prevents preview and local builds from silently sending data to production.
-export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || undefined;
+export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || (
+  process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview'
+    ? 'G-EXY9M07971'
+    : undefined
+);
 
 // Google AdSense Client ID
 export const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444';
