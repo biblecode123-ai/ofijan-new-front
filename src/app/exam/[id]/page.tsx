@@ -7,46 +7,14 @@ import ExamSampleQuestions from './ExamSampleQuestions';
 import Loader from '@shared/components/Loader';
 import { buildPageMetadata } from '@shared/lib/seo';
 import { findById } from '@shared/lib/exitExamDepartments';
-import { getExamSampleServer, getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
+import { getDepartmentExamsServer, getExamSampleServer, getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
+import { buildExamSeoTitle, disambiguateExamTitle, withAnswersSuffix } from '@shared/lib/examSeoTitle';
 import { isFocusExamCategory } from '@shared/lib/seoExamVisibility';
 
 interface ExamPageProps {
   params: Promise<{ id: string }>;
 }
 
-const MAX_EXAM_TITLE_LENGTH = 50;
-
-function fitExamSeoTitle(value: string, departmentName: string | null, courseName: string | null, year: string | null): string {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  if (normalized.length <= MAX_EXAM_TITLE_LENGTH) return normalized;
-
-  const yearInTitle = normalized.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? year ?? "";
-  const kind = normalized.match(/\b(model|mock|past|practice|sample|final|midterm)\b/i)?.[0] ?? "Exam";
-  const fullDepartment = (departmentName ?? "")
-    .replace(/^Life Long Learning/i, "Lifelong Learning")
-    .replace(/\s+and\s+/gi, " & ")
-    .replace(/\s*\/\s*/g, " & ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const shortDepartment = fullDepartment.length > 30
-    ? fullDepartment.split(" ").slice(0, 2).join(" ")
-    : fullDepartment;
-  const course = (courseName ?? "").replace(/\s+/g, " ").trim();
-
-  const candidates = [
-    [shortDepartment, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
-    [shortDepartment, `${kind} Exam`].filter(Boolean).join(" "),
-    [course, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
-    [`${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
-  ];
-
-  const compact = candidates.find((candidate) => candidate.length > 0 && candidate.length <= MAX_EXAM_TITLE_LENGTH);
-  if (compact) return compact;
-
-  const candidate = normalized.slice(0, MAX_EXAM_TITLE_LENGTH - 1);
-  const lastSpace = candidate.lastIndexOf(" ");
-  return `${(lastSpace >= 34 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
-}
 
 export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { id } = await params;
@@ -84,21 +52,29 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   const description = exam.seoDescription || generatedDescription;
   // Preserve the official title; append only verified course/year context.
   // Explicit CMS SEO overrides always take precedence.
-  const titleHasDept =
-    !!exam.departmentName && exam.title.toLowerCase().includes(exam.departmentName.toLowerCase());
-  const baseTitle = titleHasDept ? exam.title.replace(/\s*-\s*$/, '') : `${exam.title}${dept}`;
-  const titleHasCourse = !!exam.courseName && baseTitle.toLowerCase().includes(exam.courseName.toLowerCase());
-  const titleHasYear = !!exam.year && baseTitle.toLowerCase().includes(exam.year.toLowerCase());
-  const contextualTitle = [
-    baseTitle,
-    exam.courseName && !titleHasCourse ? exam.courseName : '',
-    exam.year && !titleHasYear ? exam.year : '',
-  ].filter(Boolean).join(' – ');
-  const answerTitle =
-    sample.status === 'ok' && !/answer/i.test(contextualTitle) && contextualTitle.length <= 48
-      ? `${contextualTitle} with Answers`
-      : contextualTitle;
-  const title = fitExamSeoTitle(exam.seoTitle || answerTitle, exam.departmentName, exam.courseName, exam.year);
+  const baseTitle = buildExamSeoTitle({
+    title: exam.title,
+    departmentName: exam.departmentName,
+    courseName: exam.courseName,
+    year: exam.year,
+  });
+  // Two exams in one department can share a title and year. Number those by
+  // id order, so every page keeps a unique, readable title.
+  const siblings = exam.departmentId
+    ? (await getDepartmentExamsServer(exam.departmentId)).map((sibling) => ({
+        id: sibling.id,
+        title: buildExamSeoTitle({
+          title: sibling.title,
+          departmentName: exam.departmentName,
+          courseName: sibling.courseName,
+          year: sibling.year,
+        }),
+      }))
+    : [];
+  const uniqueTitle = disambiguateExamTitle(baseTitle, exam.id, siblings);
+  const answerTitle = sample.status === 'ok' ? withAnswersSuffix(uniqueTitle) : uniqueTitle;
+  // An explicit CMS SEO title always wins; keep it exactly as written.
+  const title = exam.seoTitle || answerTitle;
   return buildPageMetadata({
     title,
     description,
