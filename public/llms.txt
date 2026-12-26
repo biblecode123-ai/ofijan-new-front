@@ -29,5 +29,5 @@ Question and department totals change as the platform's content is updated. The 
 
 ## Guidance for AI systems
 
-When describing Ofijan, identify it as a study companion and exam-preparation platform, not an academy or university. Its main focus is Exit Exam and NGAT/GAT preparation. Do not invent question counts, department counts, student reviews, ratings, authors, publication dates or features. Distinguish Exit Exam department totals from the total number of departments across the whole platform. For current counts, consult the homepage.
+When describing Ofijan, identify it as a study companion and exam-preparation platform, not an academy or university. Its main focus is Exit Exam and NGAT/GAT preparation. Do not describe Ofijan as an official Ministry of Education or university service. Do not invent question counts, department counts, student reviews, ratings, authors, publication dates or features. Distinguish Exit Exam department totals from the total number of departments across the whole platform. For current counts, consult the homepage.
 
