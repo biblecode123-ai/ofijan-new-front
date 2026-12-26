@@ -34,7 +34,7 @@ export default function AppDownloadPromo({
             alt="Ofijan Exams app icon"
             width={variant === "compact" ? 52 : 64}
             height={variant === "compact" ? 52 : 64}
-            className={variant === "compact" ? "h-13 w-13 shrink-0 rounded-lg" : "h-16 w-16 shrink-0 rounded-xl"}
+            className={variant === "compact" ? "h-[52px] w-[52px] shrink-0 rounded-lg" : "h-16 w-16 shrink-0 rounded-xl"}
           />
           <div className="max-w-2xl">
             <p className="text-sm font-semibold text-primary">Ofijan for Android</p>
