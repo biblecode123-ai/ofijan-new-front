@@ -14,14 +14,14 @@ export default function CampusesTab({ campuses }: CampusesTabProps) {
         <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Building2 className="w-8 h-8 text-gray-400" />
         </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No campuses listed</h3>
+        <h2 className="text-lg font-semibold text-gray-900 mb-2">No campuses listed</h2>
         <p className="text-sm text-gray-500">Campus information is not available for this university yet.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4">\n      <h2 className="sr-only">University campuses</h2>
       <p className="text-sm text-gray-500 mb-4">
         {campuses.length} campus{campuses.length !== 1 ? 'es' : ''} found
       </p>
@@ -35,7 +35,7 @@ export default function CampusesTab({ campuses }: CampusesTabProps) {
               <Building2 className="w-6 h-6 text-[#594fb6]" />
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="font-bold text-gray-900 text-lg">{campus.name}</h4>
+              <h3 className="font-bold text-gray-900 text-lg">{campus.name}</h4>
               <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-500">
                 {campus.city && (
                   <span className="flex items-center gap-1">
