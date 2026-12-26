@@ -771,7 +771,8 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
               <div className="relative w-full min-w-0 sm:flex-1 sm:max-w-xl">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                 <input
-                  type="search"
+                  type="text"
+                  role="searchbox"
                   aria-label={isDeptCategory ? "Search departments" : "Search exams"}
                   value={isDeptCategory ? deptSearchInput : searchQuery}
                   onChange={(e) =>
