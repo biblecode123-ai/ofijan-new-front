@@ -225,12 +225,7 @@ function Navbar({ userRole }: NavbarProps) {
               {isHomePage ? (
                 <span><span className="text-primary">Ofijan</span><span className="text-slate-800"> Exams</span></span>
               ) : (
-                <span className="flex items-center gap-1">
-                  <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-md bg-white">
-                    <Image src="/images/olmlnew.png" alt="Ofijan Logo" width={40} height={40} className="h-full w-full object-contain" priority />
-                  </span>
-                  <span className="text-xl font-bold text-white">Ofijan</span>
-                </span>
+<span className="text-xl font-bold text-white">Ofijan</span>
               )}
             </Link>
 
