@@ -1,0 +1,40 @@
+From f58c9176ed306e4bc7a2beab0c201b1e7633b9c2 Mon Sep 17 00:00:00 2001
+From: Freebuff <noreply@freebuff.com>
+Date: Sat, 26 Dec 2026 08:55:22 +0000
+Subject: [PATCH] fix(seo): singular practice exam label in department lists
+
+Show "1 practice exam" instead of "1 practice exams" on the homepage department grid and the exit exam featured tiles.
+---
+ src/apps/exams/components/ExitExamHub.tsx                    | 2 +-
+ src/apps/home/components/home-server/HomeDepartmentsGrid.tsx | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/apps/exams/components/ExitExamHub.tsx b/src/apps/exams/components/ExitExamHub.tsx
+index 2b64a90..06fe356 100644
+--- a/src/apps/exams/components/ExitExamHub.tsx
++++ b/src/apps/exams/components/ExitExamHub.tsx
+@@ -92,7 +92,7 @@ function FeaturedDepartment({ department }: { department: ExitExamDepartment })
+         </span>
+         <span className="flex items-baseline gap-1.5">
+           <span className="font-display text-2xl font-extrabold tabular-nums text-primary sm:text-3xl">{department.examsCount}</span>
+-          <span className="text-xs text-ink-soft sm:text-sm">practice exams</span>
++          <span className="text-xs text-ink-soft sm:text-sm">{department.examsCount === 1 ? "practice exam" : "practice exams"}</span>
+         </span>
+       </Link>
+     </li>
+diff --git a/src/apps/home/components/home-server/HomeDepartmentsGrid.tsx b/src/apps/home/components/home-server/HomeDepartmentsGrid.tsx
+index cf2f6d4..d70eacd 100644
+--- a/src/apps/home/components/home-server/HomeDepartmentsGrid.tsx
++++ b/src/apps/home/components/home-server/HomeDepartmentsGrid.tsx
+@@ -280,7 +280,7 @@ export default function HomeDepartmentsGrid({
+                       </span>
+                     )}
+                     <p className="mt-1 text-sm font-medium text-slate-600">
+-                      {dept.exams_count.toLocaleString("en-US")} practice exams available
++                      {dept.exams_count.toLocaleString("en-US")} practice {dept.exams_count === 1 ? "exam" : "exams"} available
+                     </p>
+                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                       <span className="text-xs font-bold text-[#594fb6]">
+-- 
+2.43.0
+
