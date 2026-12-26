@@ -24,7 +24,6 @@ export function ExitExamAtAGlance({ counts }: { counts: GlanceCounts }) {
       detail: "The Ministry of Education, one exam per department. Students in the same department sit the same exam, whichever university they attend.",
     },
     {
-    {
       term: "What it covers",
       detail: (
         <>
