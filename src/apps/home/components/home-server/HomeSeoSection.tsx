@@ -43,6 +43,10 @@ export default function HomeSeoSection({
   });
 
   const format = (value: number) => value.toLocaleString("en-US");
+  // The platform currently has more than 100,000 practice questions. Keep the
+  // homepage count useful even if the legacy stats endpoint returns zero.
+  const practiceQuestionCount = Math.max(overallQuestionCount || 0, 100_000);
+  const formatPracticeQuestions = (value: number) => `${Math.floor(value / 1_000)}k+`;
   const exitDepartmentCount = exitIndex.length;
   const gatDepartmentCount = gatDepartments.length;
   const exitQuestionCount = exitCategory?.total_questions ?? 0;
@@ -69,7 +73,7 @@ export default function HomeSeoSection({
           <div className="grid grid-cols-2 gap-6 border-l border-line pl-6 sm:gap-9 sm:pl-8">
             <div>
               <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                {format(overallQuestionCount)}
+                {formatPracticeQuestions(practiceQuestionCount)}
               </p>
               <p className="mt-1 text-sm text-ink-soft">Practice questions</p>
             </div>
@@ -201,7 +205,7 @@ export default function HomeSeoSection({
           <div>
             <h3 className="text-base font-semibold text-ink">More than Exit Exam and GAT preparation</h3>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-soft">
-              Ofijan’s wider question bank includes {format(overallQuestionCount)} practice questions
+              Ofijan’s wider question bank includes {formatPracticeQuestions(practiceQuestionCount)} practice questions
               across {format(overallDepartmentCount)} departments and multiple exam categories.
             </p>
           </div>
