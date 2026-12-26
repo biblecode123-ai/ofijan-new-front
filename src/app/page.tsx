@@ -9,7 +9,7 @@ import { getHomepageDataServer } from "@shared/lib/serverApi";
 export const metadata: Metadata = buildPageMetadata({
   title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
   description:
-    "Prepare for Ethiopia's Exit Exam and NGAT (GAT) with 70,000+ practice questions across 170+ departments, model exams and timed tests.",
+    "Prepare for Ethiopia's Exit Exam and NGAT (GAT) with 100,000+ practice questions across 170+ departments, model exams and timed tests.",
   path: "/",
   absoluteTitle: true,
 });

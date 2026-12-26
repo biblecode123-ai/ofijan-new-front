@@ -120,16 +120,6 @@ const ActiveBar = () => (
 
 const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500';
 
-const HOMEPAGE_LINKS: NavLink[] = [
-  { label: 'Home', path: '/', icon: 'home' },
-  { label: 'Model Exams', path: '/model-exam', icon: 'exitExam' },
-  { label: 'MOE Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
-  { label: 'EUEE', path: '/exams', icon: 'gat' },
-  { label: 'Blueprint', path: '/blueprint', icon: 'blueprint' },
-  { label: 'Blog', path: '/blog', icon: 'notes' },
-  { label: 'Scholarship', path: '/scholarships', icon: 'universities' },
-];
-
 function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -139,7 +129,6 @@ function Navbar({ userRole }: NavbarProps) {
   const avatarFailed = !!user?.avatar && failedAvatarSrc === user.avatar;
   const markAvatarFailed = () => setFailedAvatarSrc(user?.avatar ?? null);
   const pathname = usePathname() ?? '/';
-  const isHomePage = pathname === '/';
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -184,17 +173,13 @@ function Navbar({ userRole }: NavbarProps) {
   const isStudent = userRole === 'student';
   const isPremiumStudent = isLoggedIn && isStudent && isPremium;
 
-  const barLinks: NavLink[] = isHomePage ? HOMEPAGE_LINKS : isPremiumStudent ? PREMIUM_PRIMARY_LINKS : PUBLIC_PRIMARY_LINKS;
+  const barLinks: NavLink[] = isPremiumStudent ? PREMIUM_PRIMARY_LINKS : PUBLIC_PRIMARY_LINKS;
 
   const desktopLinkClass = (active: boolean) =>
-    isHomePage
-      ? `relative whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors 2xl:px-3 2xl:text-sm ${active ? 'text-primary' : 'text-slate-700 hover:text-primary'}`
-      : `relative px-3 xl:px-4 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-colors duration-200 ${active ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
+    `relative px-3 xl:px-4 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-colors duration-200 ${active ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
 
   const mobileLinkClass = (active: boolean) =>
-    isHomePage
-      ? `flex items-center rounded-xl px-4 py-3 text-sm font-medium ${active ? 'bg-[#f2efff] text-primary' : 'text-slate-700 hover:bg-slate-50'}`
-      : `flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-colors duration-200 ${active ? 'text-white bg-white/10' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
+    `flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-colors duration-200 ${active ? 'text-white bg-white/10' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
 
   const renderMobileLink = (item: NavLink) => {
     const Icon = NAV_ICONS[item.icon];
@@ -207,9 +192,9 @@ function Navbar({ userRole }: NavbarProps) {
         aria-current={active ? 'page' : undefined}
         onClick={closeAllMenus}
       >
-        {!isHomePage && <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />}
+        <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
         {item.label}
-        {active && !isHomePage && <span className="ml-auto w-2 h-2 bg-gold rounded-full" aria-hidden="true" />}
+        {active && <span className="ml-auto w-2 h-2 bg-gold rounded-full" aria-hidden="true" />}
       </Link>
     );
   };
@@ -217,20 +202,16 @@ function Navbar({ userRole }: NavbarProps) {
   return (
     <>
       {/* Main Navigation */}
-      <nav className={`print:hidden fixed top-0 left-0 right-0 z-50 ${isHomePage ? 'border-b border-[#eeecf7] bg-white shadow-[0_2px_14px_rgba(34,27,76,0.05)]' : 'bg-[#594fb6] shadow-sm'}`}>
+      <nav className={`print:hidden fixed top-0 left-0 right-0 z-50 bg-[#594fb6] shadow-sm`}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className={`flex items-center justify-between gap-3 ${isHomePage ? 'h-[76px]' : 'h-16'}`}>
+          <div className={`flex items-center justify-between gap-3 h-16`}>
             {/* Logo */}
             <Link href="/" className="shrink-0 text-xl font-bold tracking-tight sm:text-2xl">
-              {isHomePage ? (
-                <span><span className="text-primary">Ofijan</span><span className="text-slate-800"> Exams</span></span>
-              ) : (
-<span className="text-xl font-bold text-white">Ofijan</span>
-              )}
+              <span className="text-xl font-bold text-white">Ofijan</span>
             </Link>
 
             {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
-            <div className={`${isHomePage ? 'hidden xl:flex' : 'hidden lg:flex'} items-center gap-0.5 min-w-0`}>
+            <div className={`hidden lg:flex items-center gap-0.5 min-w-0`}>
               {[...barLinks, ...(isPremiumStudent ? PREMIUM_STUDY_LINKS : [])].map((item) => {
                 const active = isNavLinkActive(pathname, item.path);
                 return (
@@ -253,7 +234,7 @@ function Navbar({ userRole }: NavbarProps) {
                 </div>
               ) : !isLoggedIn ? (
                 <div className="flex items-center gap-2 ml-2">
-                  {!isHomePage && (
+                  {(
                     <Link href="/login" className={`px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative ${pathname === '/login' ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`}>
                       Login
                       {pathname === '/login' && <ActiveBar />}
@@ -261,12 +242,10 @@ function Navbar({ userRole }: NavbarProps) {
                   )}
                   <Link
                     href="/register"
-                    className={isHomePage
-                      ? "whitespace-nowrap rounded-full border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-[#f5f2ff]"
-                      : "relative whitespace-nowrap rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-white/90"}
+                    className="relative whitespace-nowrap rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-white/90"
                   >
                     Sign Up
-                    {!isHomePage && pathname === '/register' && <ActiveBar />}
+                    {pathname === '/register' && <ActiveBar />}
                   </Link>
                 </div>
               ) : (
@@ -378,7 +357,7 @@ function Navbar({ userRole }: NavbarProps) {
             </div>
 
             {/* Below 1024px: the avatar stays visible beside the menu button */}
-            <div className={`${isHomePage ? 'flex xl:hidden' : 'flex lg:hidden'} items-center gap-2`}>
+            <div className={`flex lg:hidden items-center gap-2`}>
               {isLoggedIn && !isLoading && (
                 <span className="relative" aria-hidden="true">
                   <Avatar src={user?.avatar} name={user?.name} size={32} failed={avatarFailed} onFail={markAvatarFailed} />
@@ -387,7 +366,7 @@ function Navbar({ userRole }: NavbarProps) {
               )}
               <button
                 type="button"
-                className={`rounded-lg p-2 transition-colors ${isHomePage ? 'text-slate-700 hover:bg-slate-100 hover:text-primary' : 'text-gray-300 hover:bg-white/10 hover:text-white'}`}
+                className={`rounded-lg p-2 transition-colors text-gray-300 hover:bg-white/10 hover:text-white`}
                 aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-primary-navigation"
@@ -403,11 +382,11 @@ function Navbar({ userRole }: NavbarProps) {
         {mobileMenuOpen && (
           <div
             id="mobile-primary-navigation"
-            className={`xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain ${isHomePage ? 'border-t border-[#eeecf7] bg-white' : 'border-t border-white/10 bg-gray-900/95 backdrop-blur-xl'}`}
+            className={`xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-gray-900/95 backdrop-blur-xl`}
           >
             <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
               {isLoggedIn && !isLoading && (
-                <div className={isHomePage ? "flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3" : "flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3"}>
+                <div className="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3">
                   <Avatar
                     src={user?.avatar}
                     name={user?.name}
@@ -417,16 +396,14 @@ function Navbar({ userRole }: NavbarProps) {
                     className="ring-2 ring-primary/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className={isHomePage ? "truncate font-medium text-slate-800" : "truncate font-medium text-white"}>{user?.name}</p>
-                    <p className={isHomePage ? "truncate text-xs text-slate-500" : "truncate text-xs text-gray-400"}>{user?.email}</p>
+                    <p className="truncate font-medium text-white">{user?.name}</p>
+                    <p className="truncate text-xs text-gray-400">{user?.email}</p>
                   </div>
                   {isPremium && <PremiumPill />}
                 </div>
               )}
 
-              {isHomePage ? (
-                <div className="space-y-1">{HOMEPAGE_LINKS.map(renderMobileLink)}</div>
-              ) : isPremiumStudent ? (
+              {isPremiumStudent ? (
                 <>
                   <div>
                     <p className={SECTION_LABEL}>Explore</p>
@@ -443,17 +420,17 @@ function Navbar({ userRole }: NavbarProps) {
 
               <div className="pt-3 border-t border-white/10">
                 {isLoading ? null : !isLoggedIn ? (
-                  <div className={isHomePage ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+                  <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/login"
-                      className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${isHomePage ? 'hidden' : pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`}
+                      className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`}
                       onClick={closeAllMenus}
                     >
                       Login
                     </Link>
                     <Link
                       href="/register"
-                      className={`py-2.5 text-center font-semibold text-sm relative ${isHomePage ? 'rounded-full border border-primary text-primary hover:bg-[#f5f2ff]' : 'rounded-md bg-white text-primary hover:bg-white/90'}`}
+                      className="py-2.5 text-center rounded-md bg-white text-primary hover:bg-white/90 font-semibold text-sm"
                       onClick={closeAllMenus}
                     >
                       Sign Up
