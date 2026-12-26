@@ -8,7 +8,7 @@ type Props = {
   overallDepartmentCount: number;
   exitExamDepartmentCount: number;
   exitExamQuestionCount: number;
-  gatProviderCount: number;
+  gatDepartmentCount: number;
   gatQuestionCount: number;
 };
 
@@ -22,7 +22,7 @@ export default function HomeSeoSection({
   overallDepartmentCount,
   exitExamDepartmentCount,
   exitExamQuestionCount,
-  gatProviderCount,
+  gatDepartmentCount,
   gatQuestionCount,
 }: Props) {
   const exitIndex = buildExitExamDepartmentIndex(departments);
@@ -37,7 +37,7 @@ export default function HomeSeoSection({
 
   const hasOverallStats = overallQuestionCount > 0 || overallDepartmentCount > 0;
   const hasExitExamStats = exitExamDepartmentCount > 0 || exitExamQuestionCount > 0;
-  const hasGatStats = gatProviderCount > 0 || gatQuestionCount > 0;
+  const hasGatStats = gatDepartmentCount > 0 || gatQuestionCount > 0;
 
   return (
     <section aria-labelledby="home-exam-directory-heading" className="border-y border-line bg-[#f7f7fb]">
@@ -162,10 +162,10 @@ export default function HomeSeoSection({
               </p>
               {hasGatStats && (
                 <div className="mt-6 flex gap-7 border-y border-white/20 py-4">
-                  {gatProviderCount > 0 && (
+                  {gatDepartmentCount > 0 && (
                     <div>
-                      <p className="font-display text-2xl font-bold tabular-nums">{format(gatProviderCount)}</p>
-                      <p className="mt-1 text-xs text-white/75">{gatProviderCount === 1 ? "GAT/NGAT provider" : "GAT/NGAT providers"}</p>
+                      <p className="font-display text-2xl font-bold tabular-nums">{format(gatDepartmentCount)}</p>
+                      <p className="mt-1 text-xs text-white/75">{gatDepartmentCount === 1 ? "GAT/NGAT department" : "GAT/NGAT departments"}</p>
                     </div>
                   )}
                   {gatQuestionCount > 0 && (
