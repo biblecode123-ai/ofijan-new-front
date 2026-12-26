@@ -19,7 +19,7 @@ function toApiOrigin(raw: string | undefined, fallback: string): string {
   const value = (raw ?? '')
     .trim()
     .replace(/\/+$/, '')
-    .replace(/\/api$/, '')
+    .replace(/\/api$/, '');
 
   return value || fallback;
 }
@@ -52,8 +52,8 @@ export const API_BASE_URL_WITH_VERSION = `${API_BASE_URL}/${API_VERSION}`;
 // consumers append it themselves (see googleAuth.ts, RegisterPage.tsx).
 export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFAULT_API_ORIGIN);
 
-// Google Analytics ID. Analytics is disabled unless the production (or
-// explicitly configured) environment supplies its own measurement ID. This
+// Use an explicitly configured measurement ID everywhere it is intended;
+// otherwise use the existing ID only on production builds (never previews/local).
 // prevents preview and local builds from silently sending data to production.
 export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || (
   process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview'
