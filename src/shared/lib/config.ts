@@ -56,7 +56,7 @@ export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFA
 // otherwise use the existing ID only on production builds (never previews/local).
 // prevents preview and local builds from silently sending data to production.
 export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || (
-  process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview'
+  process.env.VERCEL_ENV === 'production' || process.env.GITHUB_REF === 'refs/heads/main'
     ? 'G-EXY9M07971'
     : undefined
 );
