@@ -74,6 +74,13 @@ const nextConfig: NextConfig = {
     // avoiding broken redirects for stale aliases and old mock-exam names.
     { source: "/exit-exam", destination: "/exams/exit-exam", permanent: true },
     { source: "/exams/ngat", destination: "/exams/gat", permanent: true },
+    // Renamed department slug: "Agribussiness ..." -> "Agribusiness ..." (run
+    // seo:fix-content-names on the backend first, then deploy this redirect).
+    {
+      source: "/exams/exit-exam/agribussiness-and-value-chain-management/:path*",
+      destination: "/exams/exit-exam/agribusiness-and-value-chain-management/:path*",
+      permanent: true,
+    },
 
     // Categories no longer offered to students, and legacy dashboard URLs.
     // These used to call redirect() inside the page, which runs after the
