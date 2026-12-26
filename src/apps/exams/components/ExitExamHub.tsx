@@ -218,7 +218,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
             </p>
           </div>
           <div className="relative w-full sm:max-w-sm">
-            <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
             <label htmlFor="department-search" className="sr-only">
               Search departments
             </label>
@@ -228,7 +228,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search your department, e.g. Nursing"
-              className="w-full rounded-xl border border-line bg-white py-3 pl-10 pr-10 text-sm text-ink placeholder:text-ink-soft/70 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full min-w-0 appearance-none rounded-xl border border-line bg-white py-3 pl-11 pr-10 text-sm text-ink placeholder:text-ink-soft/70 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
             {query && (
               <button
