@@ -3,7 +3,7 @@ import { BACKEND_URL } from '@shared/lib/config';
 import { SITE_URL } from '@shared/lib/seo';
 import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
-import { isFocusCategoryId } from '@shared/lib/examCategories';
+import { isFocusCategoryId, isGatDepartment } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
 import { getDepartmentExamsServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
 import { departmentYearPath, groupExamsByExitYear, yearHubPath } from '@shared/lib/exitExamYears';
@@ -134,6 +134,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const cat = Number(dept.exam_category_id ?? dept.category_id);
         if (isFocusCategoryId(cat)) focusDepartmentIds.add(String(dept.id));
         if (cat === EXIT_EXAM_CATEGORY_ID || !isFocusCategoryId(cat) || !(dept.exams_count > 0)) continue;
+        // NGAT/GAT rows duplicate /exams/gat (which redirects them there), so
+        // their numeric URLs never go into the sitemap.
+        if (isGatDepartment(dept)) continue;
         sitemapEntries.push({ url: `${baseUrl}/exams/department/${dept.id}`, changeFrequency: 'weekly', priority: 0.8 });
       }
     } catch {

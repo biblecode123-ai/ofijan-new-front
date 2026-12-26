@@ -81,6 +81,16 @@ const nextConfig: NextConfig = {
       destination: "/exams/exit-exam/agribusiness-and-value-chain-management/:path*",
       permanent: true,
     },
+    // Duplicate department merged into the plural "resources" department
+    // (backend: seo:merge-water-resources-department). Keep the plural URL.
+    {
+      source: "/exams/exit-exam/water-resource-and-irrigation-engineering/:path*",
+      destination: "/exams/exit-exam/water-resources-and-irrigation-engineering/:path*",
+      permanent: true,
+    },
+    // NGAT/GAT has one public page; its numeric department copies redirect there.
+    { source: "/exams/department/57", destination: "/exams/gat", permanent: true },
+    { source: "/exams/department/889", destination: "/exams/gat", permanent: true },
 
     // Categories no longer offered to students, and legacy dashboard URLs.
     // These used to call redirect() inside the page, which runs after the

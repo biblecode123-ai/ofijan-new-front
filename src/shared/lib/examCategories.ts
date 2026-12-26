@@ -260,3 +260,29 @@ export function isFocusCategoryId(id: number | string | null | undefined): boole
   const numId = parseId(id);
   return numId !== null && FOCUS_CATEGORY_IDS.includes(numId);
 }
+
+/**
+ * The NGAT/GAT department rows (id 57 "NGAT/GAT", id 889 "GAT/NGAT") duplicate
+ * the single /exams/gat page. Recognise them by category id or name so links
+ * and the sitemap never point at the numeric /exams/department/{id} copies.
+ */
+export function isGatDepartment(dept: {
+  id?: string | number | null;
+  name?: string | null;
+  exam_category_id?: string | number | null;
+  category_id?: string | number | null;
+}): boolean {
+  const cat = parseId(dept?.exam_category_id ?? dept?.category_id);
+  if (cat !== null && (cat === 7 || cat === 18)) return true;
+  return /\b(ngat|gat)\b/i.test(String(dept?.name ?? ""));
+}
+
+/** Public URL for a NGAT/GAT department row: /exams/gat; null for any other row. */
+export function gatDepartmentHref(dept: {
+  id?: string | number | null;
+  name?: string | null;
+  exam_category_id?: string | number | null;
+  category_id?: string | number | null;
+}): string | null {
+  return isGatDepartment(dept) ? "/exams/gat" : null;
+}
