@@ -109,8 +109,8 @@ test("FAQs only point to a blueprint the department has", () => {
   assert.ok(without.answer.includes("official blueprint and curriculum"));
   assert.ok(!without.answer.includes("Ministry of Education"));
   const withBp = departmentFaqs("Nursing", 4, true).find((f) => f.question.includes("cover"))!;
-  assert.ok(withBp.answer.includes("blueprint page on Ofijan"));
-  assert.ok(withBp.answer.includes("where the blueprint states them"));
+  assert.ok(withBp.answer.includes("published Nursing blueprint on Ofijan"));
+  assert.ok(withBp.answer.includes("courses, chapters and topics"));
 });
 
 test("only the exit exam and NGAT categories face students", () => {
