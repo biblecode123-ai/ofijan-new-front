@@ -2,27 +2,22 @@
 
 import Link from "next/link";
 import { useMemo, useEffect, useState } from "react";
-import { FileText, Clock, Lock } from "lucide-react";
 import type { HomeExam } from "../lib/homeTypes";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { apiClient } from "@shared/lib/apiClient";
 
-/**
- * Real Exam grid — highlighted Real Exams for the student's department.
- */
 export default function HomeRealExams({ exams }: { exams: HomeExam[] }) {
   const { user } = useAuth();
   const [attempts, setAttempts] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchAttempts = async () => {
-      if (user) {
-        try {
-          const res = await apiClient.student.getExamAttempts();
-          setAttempts(res.data || []);
-        } catch (e) {
-          console.warn("Failed to fetch attempts for RealExam filter", e);
-        }
+      if (!user) return;
+      try {
+        const res = await apiClient.student.getExamAttempts();
+        setAttempts(res.data || []);
+      } catch (error) {
+        console.warn("Failed to fetch attempts for RealExam filter", error);
       }
     };
     fetchAttempts();
@@ -30,66 +25,34 @@ export default function HomeRealExams({ exams }: { exams: HomeExam[] }) {
 
   const realExams = useMemo(() => {
     if (!user) return [];
-    return exams.filter((e) => {
-      // 1. Is it a Real Exam?
-      const isReal = e.category?.toLowerCase() === 'real-exam' || (e as any).is_real_exam;
+    return exams.filter((exam) => {
+      const isReal = exam.category?.toLowerCase() === "real-exam" || (exam as any).is_real_exam;
       if (!isReal) return false;
-
-      // 2. Is it for the student's department?
-      const matchesDept = !e.department_id || (user.department_id === e.department_id);
+      const matchesDept = !exam.department_id || user.department_id === exam.department_id;
       if (!matchesDept) return false;
-
-      // 3. Has the student already attempted it?
-      const hasAttempted = attempts.some(a => a.exam_id === e.id && a.status !== 'abandoned');
-      return !hasAttempted;
+      return !attempts.some((attempt) => attempt.exam_id === exam.id && attempt.status !== "abandoned");
     });
   }, [exams, user, attempts]);
 
   if (realExams.length === 0) return null;
 
   return (
-    <section className="mb-12 sm:mb-16" aria-label="Real Exams">
-      <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
-        <div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-mist">
-              <Lock className="w-5 h-5 text-red-600" />
-            </span>
-            Real Exams
-          </h2>
-          <p className="text-sm sm:text-base text-ink-soft mt-1.5 ml-[46px]">
-            Official high-stakes practice environments
-          </p>
-        </div>
+    <section className="mb-14 sm:mb-16" aria-label="Real Exams">
+      <div className="mb-6">
+        <h2 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">Real Exams</h2>
+        <p className="mt-2 text-sm text-slate-500 sm:text-base">Official high-stakes practice environments.</p>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {realExams.map((exam) => {
           const id = String(exam.id);
           const name = exam.exam_title || exam.name || exam.title || `Exam #${id}`;
           const duration = exam.total_time || exam.duration || 0;
           return (
-            <Link
-              key={id}
-              href={`/student/exam/${id}/select-mode`}
-              className="block bg-white rounded-md p-5 border border-line transition-colors hover:border-primary/40"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-red-50 text-red-700">
-                  Real Exam
-                </span>
-                <FileText className="w-4 h-4 text-red-400" />
-              </div>
-              <h3 className="text-sm font-bold text-ink mb-2 line-clamp-2 min-h-[2.5rem]">
-                {name}
-              </h3>
-              <div className="flex items-center gap-2 text-xs text-ink-soft">
-                <Clock className="w-3.5 h-3.5" />
-                {duration} minutes
-              </div>
-              <span className="mt-4 block w-full text-center py-2 rounded-lg border border-red-100 text-red-700 text-sm font-semibold hover:bg-red-50 transition-colors">
-                View Exam
-              </span>
+            <Link key={id} href={`/student/exam/${id}/select-mode`} className="block rounded-2xl border border-[#eceaf3] bg-white p-5 text-left shadow-[0_5px_22px_rgba(31,28,68,0.06)] hover:border-primary/40">
+              <span className="text-xs font-semibold text-primary">Real Exam</span>
+              <h3 className="mt-3 min-h-[2.75rem] line-clamp-2 text-left text-sm font-bold text-slate-800 sm:text-base">{name}</h3>
+              <p className="mt-3 text-xs text-slate-500">{duration} minutes</p>
+              <span className="mt-4 block text-sm font-semibold text-primary">View exam</span>
             </Link>
           );
         })}
