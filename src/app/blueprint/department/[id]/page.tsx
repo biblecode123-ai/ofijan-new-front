@@ -13,7 +13,7 @@ import {
   type BlueprintDepartmentInfo,
 } from "@shared/lib/blueprintServer";
 import { departmentCourses, EXIT_EXAM_HUB_PATH } from "@shared/lib/exitExamDepartments";
-import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@shared/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata, faqJsonLd, SITE_URL } from "@shared/lib/seo";
 import type { Blueprint } from "@shared/lib/apiTypes";
 import {
   blueprintDescription,
@@ -209,7 +209,9 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
   const practiceYears = state.kind === "published" ? await loadPracticeYears(dept) : [];
 
   const structuredData: unknown[] = [breadcrumbJsonLd(crumbs)];
+  const blueprintFaqs = state.kind === "published" ? buildBlueprintFaqs(dept.name, state.summary, state.facts, state.outline) : [];
   if (state.kind === "published") {
+    const courses = state.outline.flatMap((t) => t.courses);
     structuredData.push({
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -223,12 +225,27 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
       mainEntity: {
         "@type": "ItemList",
         name: `${dept.name} exit exam blueprint courses`,
-        numberOfItems: state.summary.courses,
-        itemListElement: state.outline
-          .flatMap((t) => t.courses)
-          .map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name })),
+        numberOfItems: courses.length,
+        itemListElement: courses.map((course, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          item: {
+            "@type": "Course",
+            "@id": `${absoluteUrl(path)}#course-${i + 1}`,
+            name: course.name,
+            ...(course.weight != null || course.items != null
+              ? {
+                  description: [
+                    course.weight != null ? `Blueprint weight: ${course.weight}%.` : null,
+                    course.items != null ? `Planned question count: ${course.items}.` : null,
+                  ].filter(Boolean).join(" "),
+                }
+              : {}),
+          },
+        })),
       },
     });
+    structuredData.push(faqJsonLd(blueprintFaqs));
   }
 
   return (
@@ -356,6 +373,7 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
               stats={tileStats(state.outline, state.summary)}
             />
             <CourseOutline department={dept.name} outline={state.outline} />
+            <BlueprintFaqSection faqs={blueprintFaqs} />
             <AboutBlueprint facts={state.facts} practiceHref={practiceHref} practiceLabel={practiceLabel} />
             {practiceYears.length > 0 && dept.practicePath && (
               <PracticeByYear department={dept.name} practicePath={dept.practicePath} years={practiceYears} />
@@ -389,6 +407,63 @@ export default async function DepartmentBlueprintPage({ params }: { params: Para
         </p>
       </div>
     </main>
+  );
+}
+
+
+function buildBlueprintFaqs(
+  department: string,
+  summary: BlueprintSummary,
+  facts: BlueprintFacts,
+  outline: OutlineTheme[],
+): { question: string; answer: string }[] {
+  const courses = outline.flatMap((theme) => theme.courses);
+  const courseNames = courses.slice(0, 7).map((course) => course.name);
+  const remaining = Math.max(0, courses.length - courseNames.length);
+  const courseAnswer = courses.length
+    ? `${courseNames.join(", ")}${remaining ? `, and ${remaining} more course${remaining === 1 ? "" : "s"}` : ""}.`
+    : `The published ${department} blueprint does not list named courses.`;
+
+  const weighted = courses.filter((course) => course.weight != null);
+  const weightAnswer = weighted.length === 0
+    ? `The published ${department} blueprint record does not provide course weights. Ofijan does not estimate missing weights.`
+    : weighted.length === courses.length
+      ? `The record provides a weight for each of its ${courses.length} courses. The weights are shown as recorded in the course table.`
+      : `The record provides weights for ${weighted.length} of ${courses.length} courses. Courses without a recorded weight are left unweighted rather than estimated.`;
+
+  const yearAnswer = facts.academicYear
+    ? `The published record identifies its academic year as ${formatAcademicYear(facts.academicYear)}.`
+    : `The published ${department} blueprint record does not specify an academic year.`;
+
+  return [
+    {
+      question: `Which courses are included in the ${department} exit exam blueprint?`,
+      answer: `The published blueprint lists ${summary.courses} courses. ${courseAnswer}`,
+    },
+    {
+      question: `Does the ${department} exit exam blueprint show course weights?`,
+      answer: weightAnswer,
+    },
+    {
+      question: `Which academic year does the ${department} exit exam blueprint cover?`,
+      answer: yearAnswer,
+    },
+  ];
+}
+
+function BlueprintFaqSection({ faqs }: { faqs: { question: string; answer: string }[] }) {
+  return (
+    <section aria-labelledby="blueprint-faq-heading" className="rounded-2xl border border-gray-200 bg-white p-6">
+      <h2 id="blueprint-faq-heading" className="text-lg font-bold text-gray-900">Frequently asked questions about this blueprint</h2>
+      <div className="mt-3 divide-y divide-gray-100">
+        {faqs.map((faq) => (
+          <details key={faq.question} className="py-3">
+            <summary className="cursor-pointer font-semibold text-gray-800">{faq.question}</summary>
+            <p className="mt-2 text-sm leading-6 text-gray-600">{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }
 
