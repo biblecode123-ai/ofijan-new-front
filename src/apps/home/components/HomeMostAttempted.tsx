@@ -2,19 +2,12 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { TrendingUp, Clock, ChevronRight, CalendarDays, Users } from "lucide-react";
 import type { HomeExam } from "../lib/homeTypes";
 
-/**
- * "Most Attempted" grid — top 5 exams ranked by real completed attempts.
- * Responsive: 1 col mobile → 2 xs → 3 md → 4 lg → 5 xl.
- * Cards use subtle shadows and refined typography for visual hierarchy.
- * Hidden entirely when the backend provides no attempt data.
- */
 export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
   const ranked = useMemo(() => {
     return [...exams]
-      .filter((e) => (e.attempts ?? 0) > 0)
+      .filter((exam) => (exam.attempts ?? 0) > 0)
       .sort((a, b) => (b.attempts ?? 0) - (a.attempts ?? 0))
       .slice(0, 5);
   }, [exams]);
@@ -22,70 +15,27 @@ export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
   if (ranked.length === 0) return null;
 
   return (
-    <section className="mb-12 sm:mb-16" aria-label="Most Attempted Exams">
-      <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
-        <div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-accent">
-              <TrendingUp className="w-5 h-5 text-primary" />
-            </span>
-            Most Attempted
-          </h2>
-          <p className="text-sm sm:text-base text-ink-soft mt-1.5 ml-[46px]">
-            Top {ranked.length} exams — ranked by real student attempts
-          </p>
-        </div>
+    <section className="mb-14 sm:mb-16" aria-label="Most Attempted Exams">
+      <div className="mb-6">
+        <h2 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">Most Attempted</h2>
+        <p className="mt-2 text-sm text-slate-500 sm:text-base">The exams students have attempted most often.</p>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        {ranked.map((exam, idx) => {
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        {ranked.map((exam) => {
           const id = String(exam.id);
           const name = exam.exam_title || exam.name || exam.title || `Exam #${id}`;
           const duration = exam.total_time || exam.duration || 0;
           const attempts = exam.attempts ?? 0;
           return (
-            <Link
-              key={id}
-              href={`/exam/${id}/select-mode`}
-              className="group/card block h-full bg-white rounded-md p-5 border border-line transition-colors hover:border-primary/50"
-            >
-              <div className="flex items-center justify-between mb-3 gap-2">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-mist text-primary text-xs font-semibold truncate min-w-0">
-                  {exam.category}
-                </span>
-                {attempts > 0 && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-md bg-gold/10 text-amber-700 px-1.5 py-0.5 text-xs font-bold shrink-0"
-                    title={`${attempts} completed ${attempts === 1 ? "attempt" : "attempts"}`}
-                  >
-                    <Users className="w-3 h-3" />
-                    <span className="tabular-nums">{attempts}</span>
-                  </span>
-                )}
+            <Link key={id} href={`/exam/${id}/select-mode`} className="group block h-full rounded-2xl border border-[#eceaf3] bg-white p-5 text-left shadow-[0_5px_22px_rgba(31,28,68,0.06)] hover:border-primary/40">
+              <p className="truncate text-xs font-semibold text-primary">{exam.category}</p>
+              <h3 className="mt-3 min-h-[2.75rem] line-clamp-2 text-left text-sm font-bold text-slate-800 group-hover:text-primary sm:text-base">{name}</h3>
+              <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                {duration > 0 && <span>{duration} min</span>}
+                {exam.academicYear && <span>{exam.academicYear}</span>}
+                <span>{attempts.toLocaleString("en-US")} attempts</span>
               </div>
-              <h3 className="text-sm sm:text-base font-bold text-ink mb-3 group-hover/card:text-primary transition-colors line-clamp-2 min-h-[2.5rem]">
-                {name}
-              </h3>
-              <div className="flex items-center gap-2 text-xs text-ink-soft flex-wrap">
-                {duration > 0 && (
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {duration} min
-                  </span>
-                )}
-                {exam.academicYear && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-50 border border-line px-2 py-0.5 text-slate-600 font-medium"
-                    title="Academic year"
-                  >
-                    <CalendarDays className="w-3 h-3 text-slate-400" />
-                    {exam.academicYear}
-                  </span>
-                )}
-                <span className="text-primary font-semibold ml-auto flex items-center gap-1 group-hover/card:gap-2 transition-all">
-                  Practice <ChevronRight className="w-4 h-4" />
-                </span>
-              </div>
+              <span className="mt-4 block text-sm font-semibold text-primary">Practice exam</span>
             </Link>
           );
         })}
