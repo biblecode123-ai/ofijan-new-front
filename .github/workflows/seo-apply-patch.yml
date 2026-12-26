@@ -24,10 +24,7 @@ jobs:
           git fetch origin "$PATCH_BRANCH"
           mkdir -p /tmp/seo-patches
           for f in $(git ls-tree --name-only "origin/$PATCH_BRANCH:.seo-patches"); do
-            case "$f" in
-              *.b64) git show "origin/$PATCH_BRANCH:.seo-patches/$f" | base64 -d | gunzip > "/tmp/seo-patches/${f%.b64}" ;;
-              *) git show "origin/$PATCH_BRANCH:.seo-patches/$f" > "/tmp/seo-patches/$f" ;;
-            esac
+            git show "origin/$PATCH_BRANCH:.seo-patches/$f" > "/tmp/seo-patches/$f"
           done
           git config user.name "Freebuff"
           git config user.email "noreply@freebuff.com"
