@@ -16,9 +16,6 @@ export const EXIT_EXAM_CATEGORY_ID = 5;
 /** Hub page that lists every exit exam department. */
 export const EXIT_EXAM_HUB_PATH = "/exams/exit-exam";
 
-/** National pass mark: 50 out of 100 (Ministry of Education). */
-export const EXIT_EXAM_PASS_MARK = 50;
-
 export interface DepartmentLike {
   id: string | number;
   name?: string | null;
@@ -271,37 +268,27 @@ export function departmentFaqs(name: string, examsCount: number, hasBlueprint = 
   const courses = departmentCourses(name);
   const examCount =
     examsCount > 0
-      ? `Ofijan has ${examsCount} ${name} exit exam practice set${examsCount === 1 ? "" : "s"}, grouped by year, including past and model exams.`
-      : `Ofijan is adding ${name} exit exam practice sets; the list on this page updates as new exams are published.`;
+      ? `Ofijan currently lists ${examsCount} ${name} exit exam practice set${examsCount === 1 ? "" : "s"} on this page.`
+      : `There are no ${name} exit exam practice sets published on this page yet. Check back as new exams are added.`;
   const studyAreas = courses.length
-    ? ` Common core areas to revise include ${courses.slice(0, 5).join(", ").toLowerCase()}.`
+    ? ` Ofijan's general study guide suggests reviewing areas such as ${courses.slice(0, 5).join(", ").toLowerCase()}; use your programme's official curriculum and blueprint to confirm the topics that apply.`
     : "";
   const blueprint = hasBlueprint
-    ? ` The ${name} blueprint page on Ofijan lists the courses, chapters and topics the blueprint covers, with the question weights where the blueprint states them.`
-    : " Check your university and the Ministry of Education for the official blueprint, which sets the courses and their weights.";
+    ? ` You can review the published ${name} blueprint on Ofijan for its listed courses, chapters and topics.`
+    : " Check the official blueprint and curriculum provided by your university or the relevant education authority for the applicable courses and topics.";
 
   return [
     {
-      question: `Where can I find ${name} exit exam past papers and model exams?`,
-      answer: `${examCount} Open any exam in study mode to see each answer and its explanation, or in timed test mode to practise under exam conditions.`,
+      question: `Where can I find ${name} exit exam practice questions?`,
+      answer: `${examCount} Open an available exam to review its questions, answers and explanations. The modes and question access shown on each exam page reflect its current availability.`,
     },
     {
       question: `What does the ${name} exit exam cover?`,
-      answer: `It tests the core courses of the ${name} degree.${studyAreas}${blueprint}`,
+      answer: `The topics depend on the programme's curriculum and the applicable exit exam blueprint.${studyAreas}${blueprint}`,
     },
     {
-      question: `What is the pass mark for the ${name} exit exam?`,
-      answer: `You need ${EXIT_EXAM_PASS_MARK}% or more to pass the national exit exam. Practising full timed tests helps you check whether you are scoring above ${EXIT_EXAM_PASS_MARK}% before the real exam.`,
-    },
-    {
-      question: `When is the exit exam held?`,
-      answer:
-        "The Ministry of Education usually runs the exit exam twice a year, around the middle of the academic year and in June or July. Check your university and the Ministry's official announcements for this year's exact dates.",
-    },
-    {
-      question: `Can I practise the ${name} exit exam for free?`,
-      answer:
-        "Yes. You can start practising for free without paying, and a free account gives you more questions each day. Premium unlocks every exam and every explanation.",
+      question: `How should I prepare for the ${name} exit exam?`,
+      answer: "Start with your programme's official blueprint, organise revision around its listed courses and topics, practise available questions, and review the explanations for questions you miss.",
     },
   ];
 }

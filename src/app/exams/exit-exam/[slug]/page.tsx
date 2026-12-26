@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { department } = found;
   // Same cached request the page body makes below, so this adds no extra call.
   const exams = await getDepartmentExamsServer(String(department.id));
-  const count = exams.length || department.examsCount;
+  const count = exams.length;
   const years = groupExamsByExitYear(exams).map((g) => g.year);
   const range = yearRangeLabel(years);
   return buildPageMetadata({
