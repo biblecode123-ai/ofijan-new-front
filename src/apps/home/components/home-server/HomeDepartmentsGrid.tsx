@@ -166,15 +166,15 @@ export default function HomeDepartmentsGrid({
 
   const renderDepartmentRows = () => {
   return (
-    <section aria-label="Exam discovery" className="mb-16 overflow-hidden rounded-[2rem] border border-[#e8e5f5] bg-gradient-to-br from-white via-white to-[#f7f5ff] p-4 shadow-[0_18px_55px_rgba(45,35,105,0.07)] sm:p-7 lg:p-8">
+    <section aria-label="Exam discovery" className="mb-14 border-y border-[#eceaf3] bg-white py-7">
       {/* Exam category tabs */}
-      <div className="mb-7 flex flex-wrap gap-2 rounded-2xl border border-[#eeecf7] bg-white/80 p-2 shadow-sm">
+      <div className="mb-7 flex flex-wrap gap-2 border-b border-[#eceaf3] bg-white pb-5">
         <button
           onClick={() => handleTabChange(null)}
           aria-pressed={activeCategoryId === null}
           className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition ${
             activeCategoryId === null
-              ? "bg-[#594fb6] text-white border-[#594fb6] shadow-md shadow-[#594fb6]/20"
+              ? "bg-[#594fb6] text-white border-[#594fb6]"
               : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]"
           }`}
         >
@@ -200,7 +200,7 @@ export default function HomeDepartmentsGrid({
 
       <div className="mb-7 flex flex-col gap-5 border-b border-[#eeecf7] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#594fb6]/[0.08] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#594fb6]">Exam discovery</div>
+          <div className="mb-2 text-sm font-semibold text-[#594fb6]">Exam discovery</div>
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {activeCategoryId === 7
               ? "NGAT/GAT exam providers"
@@ -224,7 +224,7 @@ export default function HomeDepartmentsGrid({
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search departments or providers…"
             aria-label="Search departments or NGAT/GAT providers"
-            className="w-full rounded-2xl border border-[#e7e4f1] bg-white py-3.5 pl-12 pr-4 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-4 focus:ring-[#594fb6]/10"
+            className="w-full rounded-full border border-[#e7e4f1] bg-white py-3.5 pl-5 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-2 focus:ring-[#594fb6]/10"
           />
         </div>
       </div>
@@ -264,14 +264,14 @@ export default function HomeDepartmentsGrid({
                   key={String(dept.id)}
                   href={exitExamPaths.get(String(dept.id)) ?? `/exams/department/${dept.id}`}
                   hidden={!onPage}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_5px_20px_rgba(30,25,70,0.035)] transition-all duration-200 hover:-translate-y-1 hover:border-[#b8b0e7] hover:shadow-[0_16px_36px_rgba(45,35,105,0.12)]"
+                  className="group relative overflow-hidden rounded-2xl border border-[#eceaf3] bg-white p-5 text-left shadow-[0_5px_22px_rgba(31,28,68,0.06)] hover:border-[#b8b0e7]"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#594fb6]/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  
                   <div className="relative z-10">
                     <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#594fb6]/15 to-[#594fb6]/[0.04] ring-1 ring-[#594fb6]/10 transition-transform group-hover:scale-105">
                       <Building2 className="w-7 h-7 text-[#594fb6]" />
                     </div>
-                    <h3 className="mb-2 text-base font-bold leading-snug text-slate-900 transition-colors group-hover:text-[#594fb6]">
+                    <h3 className="mb-2 text-left text-base font-bold leading-snug text-slate-900 group-hover:text-[#594fb6]">
                       {formatDepartmentName(dept.name)}
                     </h3>
                     {categoryName && (
@@ -284,7 +284,7 @@ export default function HomeDepartmentsGrid({
                     </p>
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                       <span className="text-xs font-bold text-[#594fb6]">
-                        Discover <ChevronRight className="w-4 h-4" />
+                        Discover
                       </span>
                     </div>
                   </div>
