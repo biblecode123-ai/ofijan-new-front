@@ -125,9 +125,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const { departments } = await getHomepageDataServer();
       const exitIndex = buildExitExamDepartmentIndex(departments);
       for (const dept of exitIndex) {
+        // Build the focus-department set from the complete directory. Do not
+        // use the cached exams_count to decide indexability: it can be stale.
         focusDepartmentIds.add(dept.id);
-        if (dept.examsCount <= 0) continue;
-        sitemapEntries.push({ url: `${baseUrl}${dept.path}`, changeFrequency: 'weekly', priority: 0.8 });
       }
       for (const dept of departments) {
         if (!dept?.id) continue;
@@ -198,37 +198,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // returns only a small subset, so most exam pages were never listed.
     try {
       const { departments } = await getHomepageDataServer();
-      const withExams = buildExitExamDepartmentIndex(departments).filter((d) => d.examsCount > 0);
+      // Fetch every Exit Exam department, not only those whose cached
+      // exams_count is positive. The live department endpoint is authoritative
+      // for whether a landing page has published practice exams.
+      const allExitDepartments = buildExitExamDepartmentIndex(departments);
       const examYears = new Set<string>();
-      for (let i = 0; i < withExams.length; i += 8) {
-        const batch = withExams.slice(i, i + 8);
+      for (let i = 0; i < allExitDepartments.length; i += 8) {
+        const batch = allExitDepartments.slice(i, i + 8);
         const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
         lists.forEach((exams, j) => {
-          // A department page changes when one of its exams does.
-          const newest = exams.reduce<string | null>(
-            (max, exam) => (exam.updatedAt && (!max || exam.updatedAt > max) ? exam.updatedAt : max),
-            null,
-          );
-          const entry = newest ? sitemapEntries.find((e) => e.url === `${baseUrl}${batch[j].path}`) : undefined;
-          if (entry && newest) entry.lastModified = new Date(newest);
+          const department = batch[j];
+          if (exams.length > 0) {
+            const newest = exams.reduce<string | null>(
+              (max, exam) => (exam.updatedAt && (!max || exam.updatedAt > max) ? exam.updatedAt : max),
+              null,
+            );
+            sitemapEntries.push({
+              url: `${baseUrl}${department.path}`,
+              ...(newest ? { lastModified: new Date(newest) } : {}),
+              changeFrequency: 'weekly',
+              priority: 0.8,
+            });
+          }
           for (const exam of exams) {
             if (!isFreeServerExam(exam)) continue;
             if (!isIndexableFocusExam(
-              { id: exam.id, category_id: exam.categoryId, department_id: exam.departmentId ?? batch[j].id },
+              { id: exam.id, category_id: exam.categoryId, department_id: exam.departmentId ?? department.id },
               focusDepartmentIds,
             )) continue;
             addExamCandidate(exam.id, exam.updatedAt);
           }
-          // One page per year the department has exams from
-          // (/exams/exit-exam/{department}/2016), and the all-departments
-          // page for that year (/exams/exit-exam/2016).
+          // Publish year hubs only when real exams from that year exist.
           for (const group of groupExamsByExitYear(exams)) {
             const yearNewest = group.exams.reduce<string | null>(
               (max, exam) => (exam.updatedAt && (!max || exam.updatedAt > max) ? exam.updatedAt : max),
               null,
             );
             sitemapEntries.push({
-              url: `${baseUrl}${departmentYearPath(batch[j].path, group.year)}`,
+              url: `${baseUrl}${departmentYearPath(department.path, group.year)}`,
               ...(yearNewest ? { lastModified: new Date(yearNewest) } : {}),
               changeFrequency: 'weekly',
               priority: 0.7,
