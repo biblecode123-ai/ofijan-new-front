@@ -203,16 +203,16 @@ function Navbar({ userRole }: NavbarProps) {
     <>
       {/* Main Navigation */}
       <nav className={`print:hidden fixed top-0 left-0 right-0 z-50 bg-[#594fb6] shadow-sm`}>
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
           <div className={`flex items-center justify-between gap-3 h-16`}>
-            {/* Logo */}
-            <Link href="/" aria-label="Ofijan Exams home" className="inline-flex min-w-0 shrink-0 items-center gap-2.5">
+            {/* Logo: stays at the left end of the bar */}
+            <Link href="/" aria-label="Ofijan Exams home" className="mr-auto inline-flex min-w-0 shrink-0 items-center gap-2.5">
               <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain brightness-0 invert" />
               <span className="whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg">Ofijan Exams</span>
             </Link>
 
-            {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
-            <div className="hidden xl:flex min-w-0 items-center gap-0.5">
+            {/* Desktop links: grouped at the right end of the bar */}
+            <div className="ml-auto hidden xl:flex min-w-0 items-center justify-end gap-0.5">
               {[...barLinks, ...(isPremiumStudent ? PREMIUM_STUDY_LINKS : [])].map((item) => {
                 const active = isNavLinkActive(pathname, item.path);
                 return (
