@@ -8,10 +8,16 @@ import StudentLayout from "@shared/components/StudentLayout";
 import {
   UNIVERSITIES_PATH,
   generationLabel,
+  isGenericDirectoryText,
   isIndexableProfile,
+  isSubstantiveProfileText,
+  matchProgramsToDepartments,
   universityPath,
   type DirectoryUniversity,
 } from "@apps/universities/lib/universityDirectory";
+import { getHomepageDataServer } from "@shared/lib/serverApi";
+import { buildExitExamDepartmentIndex } from "@shared/lib/exitExamDepartments";
+import { getBlueprintDirectoryServer } from "@shared/lib/blueprintServer";
 import { getUniversityDirectoryServer, getUniversityServer } from "@apps/universities/lib/universityServer";
 import type { University } from "@apps/universities/lib/universityTypes";
 
@@ -47,10 +53,35 @@ function kindOf(uni: DirectoryUniversity): string {
   return uni.generation ? `${generationLabel(uni.generation).toLowerCase()} public university` : "public university";
 }
 
+/**
+ * Exit Exam departments whose name matches a programme recorded for this
+ * university, plus whether Ofijan has a blueprint page for that department.
+ * Empty when the university has no recorded programmes or the directory is
+ * unavailable; the page then keeps its general exit exam links only.
+ */
+async function matchingDepartmentLinks(uni: DirectoryUniversity) {
+  if (uni.programDetails.length === 0) return [];
+  try {
+    const [home, blueprints] = await Promise.all([
+      getHomepageDataServer(),
+      getBlueprintDirectoryServer().catch(() => []),
+    ]);
+    const blueprintIds = new Set(blueprints.map((b) => String(b.id)));
+    const departments = buildExitExamDepartmentIndex(home.departments)
+      .filter((d) => d.examsCount > 0)
+      .map((d) => ({ id: String(d.id), name: d.name, path: d.path }));
+    return matchProgramsToDepartments(uni.programDetails.map((p) => p.name), departments)
+      .slice(0, 12)
+      .map((d) => ({ ...d, blueprintPath: blueprintIds.has(d.id) ? `/blueprint/department/${d.id}` : null }));
+  } catch {
+    return [];
+  }
+}
+
 /** Meta description from real fields only. */
 function describe(uni: DirectoryUniversity): string {
   const clean = uni.description.replace(/\s+/g, " ").trim();
-  if (clean.length >= 80) {
+  if (isSubstantiveProfileText(clean)) {
     return clean.length > 158 ? `${clean.slice(0, 155).replace(/\s+\S*$/, "")}…` : clean;
   }
   const place = [uni.city, uni.region].filter(Boolean).join(", ");
@@ -224,6 +255,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
       }
     : null;
 
+  const departmentLinks = uni ? await matchingDepartmentLinks(uni) : [];
   const directory = uni ? await getUniversityDirectoryServer() : [];
   const relatedUniversities = uni
     ? directory
@@ -261,7 +293,7 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
         <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="institution-profile">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <article className="space-y-5">
-              {uni.description && (
+              {uni.description && !isGenericDirectoryText(uni.description) && (
                 <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
                   <h2 id="institution-profile" className="font-display text-xl font-bold text-ink">About {uni.name}</h2>
                   {uni.nameAm && <p lang="am" className="mt-1 text-sm text-ink-soft">{uni.nameAm}</p>}
@@ -286,10 +318,32 @@ export default async function UniversityDetailRoute({ params }: PageProps) {
                   <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.vision}</p>
                 </section>
               )}
-              {uni.generalNotes && (
+              {uni.generalNotes && !isGenericDirectoryText(uni.generalNotes) && (
                 <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
                   <h2 className="font-display text-lg font-bold text-ink">Additional information</h2>
                   <p className="mt-3 whitespace-pre-line leading-7 text-ink-soft">{uni.generalNotes}</p>
+                </section>
+              )}
+              {departmentLinks.length > 0 && (
+                <section className="rounded-2xl border border-line bg-white p-5 sm:p-7" aria-labelledby="institution-departments">
+                  <h2 id="institution-departments" className="font-display text-lg font-bold text-ink">Departments and exam practice</h2>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Exit Exam departments on Ofijan that match programmes recorded for {uni.name}.
+                  </p>
+                  <ul className="mt-4 divide-y divide-line">
+                    {departmentLinks.map((department) => (
+                      <li key={department.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                        <Link href={department.path} className="font-semibold text-[#594fb6] hover:underline">
+                          {department.name} exit exam practice
+                        </Link>
+                        {department.blueprintPath && (
+                          <Link href={department.blueprintPath} className="text-sm font-semibold text-[#594fb6] hover:underline">
+                            {department.name} blueprint
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </section>
               )}
               {uni.programDetails.length > 0 && (
