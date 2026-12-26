@@ -92,7 +92,7 @@ function FeaturedDepartment({ department }: { department: ExitExamDepartment }) 
         </span>
         <span className="flex items-baseline gap-1.5">
           <span className="font-display text-2xl font-extrabold tabular-nums text-primary sm:text-3xl">{department.examsCount}</span>
-          <span className="text-xs text-ink-soft sm:text-sm">practice exams</span>
+          <span className="text-xs text-ink-soft sm:text-sm">{department.examsCount === 1 ? "practice exam" : "practice exams"}</span>
         </span>
       </Link>
     </li>
