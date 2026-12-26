@@ -161,7 +161,7 @@ export interface HomepageStats {
   departmentCount: number;
   exitExamDepartmentCount: number;
   exitExamQuestionCount: number;
-  gatProviderCount: number;
+  gatDepartmentCount: number;
   gatQuestionCount: number;
 }
 
