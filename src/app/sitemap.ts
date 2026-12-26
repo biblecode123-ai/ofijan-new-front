@@ -5,11 +5,11 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId, isGatDepartment } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
-import { getDepartmentExamsServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
+import { getDepartmentExamsServer, getExamSampleServer, getPublicExamServer, isFreeServerExam } from '@shared/lib/exitExamServer';
 import { departmentYearPath, groupExamsByExitYear, yearHubPath } from '@shared/lib/exitExamYears';
 import { INSIGHTS_PATH, hasPublishableInsights } from '@shared/lib/exitExamInsights';
 import { getExitExamInsightsServer } from '@shared/lib/exitExamInsightsServer';
-import { isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
+import { isFocusExamCategory, isIndexableFocusExam } from '@shared/lib/seoExamVisibility';
 import { getUniversityDirectoryServer } from '@apps/universities/lib/universityServer';
 import { isIndexableProfile } from '@apps/universities/lib/universityDirectory';
 
@@ -255,8 +255,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (let i = 0; i < ids.length; i += 8) {
         const batch = ids.slice(i, i + 8);
         const lookups = await Promise.all(batch.map((id) => getExamSampleServer(id)));
+        // The exam page also marks pages noindex when the exam has an explicit
+        // non-focus category, so mirror that here instead of relying on the
+        // department category alone.
+        const publicLookups = await Promise.all(batch.map((id) => getPublicExamServer(id)));
         lookups.forEach((lookup, j) => {
           if (lookup.status === 'none') return;
+          const publicLookup = publicLookups[j];
+          if (publicLookup?.status === 'ok') {
+            const categoryId = publicLookup.exam.categoryId;
+            const hasExplicitCategory = Boolean(categoryId && categoryId !== '0');
+            const inFocus = hasExplicitCategory
+              ? isFocusExamCategory(categoryId as string)
+              : publicLookup.exam.departmentId != null && focusDepartmentIds.has(String(publicLookup.exam.departmentId));
+            if (!inFocus) return;
+          }
           const updatedAt = examCandidates.get(batch[j]);
           sitemapEntries.push({
             url: `${baseUrl}/exam/${batch[j]}`,
