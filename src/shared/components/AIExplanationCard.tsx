@@ -325,7 +325,7 @@ const AIExplanationCard: React.FC<AIExplanationCardProps> = ({
                   transition: "all 0.2s",
                 }}
               >
-                <Sparkles size={11} /> Try {lvl.label}
+                <BookOpenCheck size={11} /> Try {lvl.label}
               </button>
             ))}
           </div>
