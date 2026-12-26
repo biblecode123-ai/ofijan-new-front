@@ -51,7 +51,7 @@ async function get<T>(path: string): Promise<T | null> {
     const res = await fetch(`${API}${path}`, {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
-      next: { revalidate: 3600, tags: ['past-papers'] },
+      next: { revalidate: 60, tags: ['past-papers'] },
     });
     clearTimeout(timer);
     if (!res.ok) return null;
