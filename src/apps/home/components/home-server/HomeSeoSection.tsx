@@ -1,23 +1,29 @@
 import Link from "next/link";
-import type { HomeCategory, HomeDepartment } from "../../lib/homeTypes";
+import type { HomeDepartment } from "../../lib/homeTypes";
 import { buildExitExamDepartmentIndex } from "@shared/lib/exitExamDepartments";
 
 type Props = {
   departments: HomeDepartment[];
-  categories: HomeCategory[];
   overallQuestionCount: number;
   overallDepartmentCount: number;
+  exitExamDepartmentCount: number;
+  exitExamQuestionCount: number;
+  gatProviderCount: number;
+  gatQuestionCount: number;
 };
 
 /**
  * Search-friendly homepage directory for Ofijan's two primary exam areas.
- * All counts are derived from the live homepage payload; destinations stay unchanged.
+ * Every displayed total comes from the same server-side platform stats source.
  */
 export default function HomeSeoSection({
   departments,
-  categories,
   overallQuestionCount,
   overallDepartmentCount,
+  exitExamDepartmentCount,
+  exitExamQuestionCount,
+  gatProviderCount,
+  gatQuestionCount,
 }: Props) {
   const exitIndex = buildExitExamDepartmentIndex(departments);
   const exitDepartments = exitIndex
@@ -25,32 +31,13 @@ export default function HomeSeoSection({
     .sort((a, b) => b.examsCount - a.examsCount || a.name.localeCompare(b.name))
     .slice(0, 12);
 
-  const exitCategory = categories.find((category) =>
-    /exit[\s-]*exam/.test(`${category.slug} ${category.name}`.toLowerCase()),
-  );
-  const gatCategory = categories.find((category) =>
-    /\b(?:ngat|gat)\b/.test(`${category.slug} ${category.name}`.toLowerCase()),
-  );
-
-  const gatDepartments = departments.filter((department) => {
-    const departmentCategory = String(
-      department.category_slug ?? department.category_name ?? "",
-    ).toLowerCase();
-    const categoryMatches = gatCategory
-      ? String(department.exam_category_id ?? department.category_id ?? "") === String(gatCategory.id)
-      : false;
-    return categoryMatches || /\b(?:ngat|gat)\b/.test(departmentCategory);
-  });
-
   const format = (value: number) => value.toLocaleString("en-US");
-  // The platform currently has more than 100,000 practice questions. Keep the
-  // homepage count useful even if the legacy stats endpoint returns zero.
-  const practiceQuestionCount = Math.max(overallQuestionCount || 0, 100_000);
-  const formatPracticeQuestions = (value: number) => `${Math.floor(value / 1_000)}k+`;
-  const exitDepartmentCount = exitIndex.length;
-  const gatDepartmentCount = gatDepartments.length;
-  const exitQuestionCount = exitCategory?.total_questions ?? 0;
-  const gatQuestionCount = gatCategory?.total_questions ?? 0;
+  const plural = (value: number, singular: string, pluralForm = `${singular}s`) =>
+    `${format(value)} ${value === 1 ? singular : pluralForm}`;
+
+  const hasOverallStats = overallQuestionCount > 0 || overallDepartmentCount > 0;
+  const hasExitExamStats = exitExamDepartmentCount > 0 || exitExamQuestionCount > 0;
+  const hasGatStats = gatProviderCount > 0 || gatQuestionCount > 0;
 
   return (
     <section aria-labelledby="home-exam-directory-heading" className="border-y border-line bg-[#f7f7fb]">
@@ -70,20 +57,26 @@ export default function HomeSeoSection({
             </p>
           </header>
 
-          <div className="grid grid-cols-2 gap-6 border-l border-line pl-6 sm:gap-9 sm:pl-8">
-            <div>
-              <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                {formatPracticeQuestions(practiceQuestionCount)}
-              </p>
-              <p className="mt-1 text-sm text-ink-soft">Practice questions</p>
+          {hasOverallStats && (
+            <div className="grid grid-cols-2 gap-6 border-l border-line pl-6 sm:gap-9 sm:pl-8">
+              {overallQuestionCount > 0 && (
+                <div>
+                  <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                    {format(overallQuestionCount)}
+                  </p>
+                  <p className="mt-1 text-sm text-ink-soft">Practice questions</p>
+                </div>
+              )}
+              {overallDepartmentCount > 0 && (
+                <div>
+                  <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                    {format(overallDepartmentCount)}
+                  </p>
+                  <p className="mt-1 text-sm text-ink-soft">All departments</p>
+                </div>
+              )}
             </div>
-            <div>
-              <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                {format(overallDepartmentCount)}
-              </p>
-              <p className="mt-1 text-sm text-ink-soft">Departments</p>
-            </div>
-          </div>
+          )}
         </div>
 
         <div className="mt-9 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)] lg:gap-7">
@@ -100,23 +93,33 @@ export default function HomeSeoSection({
                     Official blueprints are linked where available.
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-5 sm:gap-6">
-                  <div>
-                    <p className="font-display text-xl font-bold tabular-nums text-ink">{format(exitDepartmentCount)}</p>
-                    <p className="mt-1 text-xs text-ink-soft">Departments</p>
+                {hasExitExamStats && (
+                  <div className="flex shrink-0 gap-5 sm:gap-6">
+                    {exitExamDepartmentCount > 0 && (
+                      <div>
+                        <p className="font-display text-xl font-bold tabular-nums text-ink">{format(exitExamDepartmentCount)}</p>
+                        <p className="mt-1 text-xs text-ink-soft">Exit Exam departments</p>
+                      </div>
+                    )}
+                    {exitExamQuestionCount > 0 && (
+                      <div className="border-l border-line pl-5 sm:pl-6">
+                        <p className="font-display text-xl font-bold tabular-nums text-ink">{format(exitExamQuestionCount)}</p>
+                        <p className="mt-1 text-xs text-ink-soft">Exit Exam questions</p>
+                      </div>
+                    )}
                   </div>
-                  <div className="border-l border-line pl-5 sm:pl-6">
-                    <p className="font-display text-xl font-bold tabular-nums text-ink">{exitQuestionCount ? format(exitQuestionCount) : "—"}</p>
-                    <p className="mt-1 text-xs text-ink-soft">Questions</p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
             <div className="px-5 py-6 sm:px-7 sm:py-7">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <h4 className="text-sm font-semibold text-ink">Explore popular departments</h4>
-                <p className="text-xs text-ink-soft">Showing {format(exitDepartments.length)} of {format(exitDepartmentCount)}</p>
+                {exitExamDepartmentCount > 0 && (
+                  <p className="text-xs text-ink-soft">
+                    Showing {format(exitDepartments.length)} of {plural(exitExamDepartmentCount, "Exit Exam department")}
+                  </p>
+                )}
               </div>
               <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                 {exitDepartments.map((department, index) => (
@@ -157,16 +160,22 @@ export default function HomeSeoSection({
               <p className="mt-3 text-sm leading-6 text-white/80">
                 Practise the core skills tested in the Ethiopian Graduate Admission Test with explanations and timed mock exams.
               </p>
-              <div className="mt-6 flex gap-7 border-y border-white/20 py-4">
-                <div>
-                  <p className="font-display text-2xl font-bold tabular-nums">{gatCategory || gatDepartments.length ? format(gatDepartmentCount) : "—"}</p>
-                  <p className="mt-1 text-xs text-white/75">Departments</p>
+              {hasGatStats && (
+                <div className="mt-6 flex gap-7 border-y border-white/20 py-4">
+                  {gatProviderCount > 0 && (
+                    <div>
+                      <p className="font-display text-2xl font-bold tabular-nums">{format(gatProviderCount)}</p>
+                      <p className="mt-1 text-xs text-white/75">{gatProviderCount === 1 ? "GAT/NGAT provider" : "GAT/NGAT providers"}</p>
+                    </div>
+                  )}
+                  {gatQuestionCount > 0 && (
+                    <div className="border-l border-white/20 pl-7">
+                      <p className="font-display text-2xl font-bold tabular-nums">{format(gatQuestionCount)}</p>
+                      <p className="mt-1 text-xs text-white/75">GAT/NGAT questions</p>
+                    </div>
+                  )}
                 </div>
-                <div className="border-l border-white/20 pl-7">
-                  <p className="font-display text-2xl font-bold tabular-nums">{gatQuestionCount ? format(gatQuestionCount) : "—"}</p>
-                  <p className="mt-1 text-xs text-white/75">Questions</p>
-                </div>
-              </div>
+              )}
             </div>
 
             <div className="flex-1 px-5 pb-6 sm:px-7 sm:pb-7">
@@ -201,16 +210,21 @@ export default function HomeSeoSection({
           </section>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-l-2 border-primary pl-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <div>
-            <h3 className="text-base font-semibold text-ink">More than Exit Exam and GAT preparation</h3>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-soft">
-              Ofijan’s wider question bank includes {formatPracticeQuestions(practiceQuestionCount)} practice questions
-              across {format(overallDepartmentCount)} departments and multiple exam categories.
-            </p>
+        {hasOverallStats && (
+          <div className="mt-8 flex flex-col gap-2 border-l-2 border-primary pl-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div>
+              <h3 className="text-base font-semibold text-ink">More than Exit Exam and GAT preparation</h3>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-soft">
+                {overallQuestionCount > 0 && overallDepartmentCount > 0
+                  ? `Ofijan’s wider question bank includes ${plural(overallQuestionCount, "practice question")} across ${plural(overallDepartmentCount, "department")} and multiple exam categories.`
+                  : overallQuestionCount > 0
+                    ? `Ofijan’s wider question bank includes ${plural(overallQuestionCount, "practice question")} across multiple exam categories.`
+                    : `Ofijan’s wider exam library includes ${plural(overallDepartmentCount, "department")} across multiple exam categories.`}
+              </p>
+            </div>
+            <p className="shrink-0 text-sm font-medium text-primary">One place to keep learning</p>
           </div>
-          <p className="shrink-0 text-sm font-medium text-primary">One place to keep learning</p>
-        </div>
+        )}
       </div>
     </section>
   );
