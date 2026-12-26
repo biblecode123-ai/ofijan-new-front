@@ -7,7 +7,11 @@ import { shellProvidesChrome } from "../lib/shellChrome";
 
 /** True when the component must draw its own Navbar/Footer (the /student area). */
 export function useOwnChrome(): boolean {
-  return !shellProvidesChrome(usePathname());
+  const pathname = usePathname();
+  // StudentLayout owns the chrome for every /student route. Components used
+  // inside it must not render a second navbar or footer.
+  if (pathname?.startsWith("/student")) return false;
+  return !shellProvidesChrome(pathname);
 }
 
 /**
