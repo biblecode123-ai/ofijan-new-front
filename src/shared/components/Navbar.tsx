@@ -207,7 +207,7 @@ function Navbar({ userRole }: NavbarProps) {
           <div className={`flex items-center justify-between gap-3 h-16`}>
             {/* Logo */}
             <Link href="/" aria-label="Ofijan Exams home" className="inline-flex min-w-0 shrink-0 items-center gap-2.5">
-              <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain" />
+              <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain brightness-0 invert" />
               <span className="whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg">Ofijan Exams</span>
             </Link>
 
