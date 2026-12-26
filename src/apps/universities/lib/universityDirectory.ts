@@ -296,7 +296,7 @@ export function directoryStats(list: DirectoryUniversity[]): DirectoryStats {
  * by narrative or verified source records. Generic baseline seeder copy is
  * explicitly excluded; bare metadata never qualifies.
  */
-function isSubstantiveProfileNarrative(value: string): boolean {
+export function isSubstantiveProfileText(value: string): boolean {
   const normalized = value.trim().toLowerCase();
   if (normalized.length < MIN_INDEXABLE_DESCRIPTION) return false;
 
@@ -328,8 +328,8 @@ export function isIndexableProfile(
   >,
 ): boolean {
   const narratives = [uni.description, uni.history, uni.mission, uni.vision, uni.generalNotes]
-    .filter(isSubstantiveProfileNarrative).length;
-  if (isSubstantiveProfileNarrative(uni.description) || narratives >= 2) return true;
+    .filter(isSubstantiveProfileText).length;
+  if (isSubstantiveProfileText(uni.description) || narratives >= 2) return true;
 
   const detailedPrograms = Math.max(uni.programsCount, uni.programDetails.filter((program) =>
     program.name.trim().length > 0 &&
@@ -344,6 +344,75 @@ export function isIndexableProfile(
   const hasNarrative = narratives >= 1;
 
   return (hasNarrative || hasVerifiedSources) && (detailedPrograms >= 2 || detailedCampuses >= 2);
+}
+
+/**
+ * Generic copy the directory seeder writes for records without institution
+ * specific content. It is not shown on the profile and never counts as
+ * unique data for indexing.
+ */
+const GENERATED_COPY = [
+  "is listed in the ofijan higher-education directory as a",
+  "this page brings together the institution details currently available in the directory",
+  "directory completeness note:",
+  "maintain strong study groups during the freshman year",
+  "registration fees and credit hour payments apply",
+];
+
+export function isGenericDirectoryText(value: string): boolean {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (!normalized) return true;
+  return GENERATED_COPY.some((phrase) => normalized.includes(phrase));
+}
+
+const DEGREE_WORDS = new Set([
+  "bsc", "ba", "bs", "b", "msc", "ma", "ms", "mba", "phd", "dvm", "md", "dmd", "llb",
+  "bachelor", "master", "doctor", "degree", "program", "programme", "regular", "extension",
+  "of", "in", "the", "and", "with", "for", "a", "an", "arts", "science", "sciences",
+]);
+
+function normalizeProgramName(value: string): string {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word && !DEGREE_WORDS.has(word))
+    .join(" ");
+}
+
+export interface MatchedDepartment {
+  id: string;
+  name: string;
+  path: string;
+}
+
+/**
+ * Matches a university's recorded programme names to Exit Exam departments by
+ * normalised name (degree prefixes such as "BSc in" are ignored). Only
+ * programmes the backend returned are used; nothing is guessed.
+ */
+export function matchProgramsToDepartments(
+  programNames: string[],
+  departments: MatchedDepartment[],
+): MatchedDepartment[] {
+  const seen = new Set<string>();
+  const matched: MatchedDepartment[] = [];
+  for (const raw of programNames) {
+    const program = normalizeProgramName(raw);
+    if (program.length < 4) continue;
+    for (const department of departments) {
+      if (seen.has(department.id)) continue;
+      const name = normalizeProgramName(department.name);
+      if (name.length < 4) continue;
+      if (program === name || program.includes(name) || name.includes(program)) {
+        seen.add(department.id);
+        matched.push(department);
+      }
+    }
+  }
+  return matched.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function latestUpdate(list: DirectoryUniversity[]): Date | null {
