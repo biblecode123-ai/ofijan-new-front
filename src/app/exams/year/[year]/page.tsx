@@ -18,8 +18,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function YearExams({ params }: Params) {
   const { year } = await params;
+  const label = decodeURIComponent(year);
   return (
-    <Suspense fallback={<Loader />}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <h1 className="font-display text-3xl font-bold text-gray-900">{label} past exams</h1>
+          <p className="mt-2 text-gray-600">Loading past exams for {label}...</p>
+          <Loader />
+        </div>
+      }
+    >
       <YearExamsPage year={year} />
     </Suspense>
   );
