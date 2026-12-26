@@ -254,7 +254,7 @@ export function mapPlatformStats(raw?: PlatformStatsPayload | null): HomepageSta
     departmentCount: Number(raw?.total_departments ?? 0),
     exitExamDepartmentCount: Number(raw?.exit_exam_departments ?? 0),
     exitExamQuestionCount: Number(raw?.exit_exam_questions ?? 0),
-    gatProviderCount: Number(raw?.gat_providers ?? 0),
+    gatDepartmentCount: Number(raw?.gat_providers ?? 0),
     gatQuestionCount: Number(raw?.gat_questions ?? 0),
   };
 }
