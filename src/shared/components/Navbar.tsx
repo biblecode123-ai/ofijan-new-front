@@ -212,7 +212,7 @@ function Navbar({ userRole }: NavbarProps) {
             </Link>
 
             {/* Desktop links: grouped at the right end of the bar */}
-            <div className="ml-auto hidden xl:flex min-w-0 items-center justify-end gap-0.5">
+            <div className="ml-auto hidden shrink-0 xl:flex items-center justify-end gap-0.5">
               {[...barLinks, ...(isPremiumStudent ? PREMIUM_STUDY_LINKS : [])].map((item) => {
                 const active = isNavLinkActive(pathname, item.path);
                 return (
