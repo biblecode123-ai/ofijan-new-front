@@ -8,7 +8,6 @@ import {
   departmentPath,
   fetchPastPaperSet,
   fetchPastPaperSets,
-  type PastPaperQuestion,
 } from '@apps/past-papers/api';
 import PremiumQuestions from '@apps/past-papers/PremiumQuestions';
 import QuestionSequence from '@apps/past-papers/QuestionSequence';
@@ -19,7 +18,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 function describe(set: { title: string; question_count: number; free_count: number; department_name: string | null; year_ec: number; year_gc: string | null }) {
   const dept = set.department_name ?? 'your department';
-  return `${set.question_count} ${dept} exit exam mock questions from ${set.year_ec} E.C.${set.year_gc ? ` (${set.year_gc})` : ''}, as set in the Ministry of Education online exam. Read ${set.free_count} questions free; unlock all with Ofijan Premium.`;
+  return `${set.question_count} ${dept} exit exam mock questions from ${set.year_ec} E.C.${set.year_gc ? ` (${set.year_gc})` : ''}. View the first ${set.free_count} questions free; unlock the complete image-based paper with Ofijan Premium.`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -53,11 +52,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function altText(deptName: string | null, year: number, q: PastPaperQuestion) {
-  const stem = (q.text ?? '').replace(/\s+/g, ' ').slice(0, 110);
-  return `${deptName ?? ''} exit exam ${year} E.C. question ${q.number}${stem ? `: ${stem}` : ''}`.trim();
-}
-
 export default async function PastPaperSetPage({ params }: Props) {
   const { slug } = await params;
   const set = await fetchPastPaperSet(slug);
@@ -68,8 +62,6 @@ export default async function PastPaperSetPage({ params }: Props) {
   const related = ((await fetchPastPaperSets(set.department_id)) ?? []).filter((s) => s.slug !== set.slug);
   const deptHref = departmentPath({ department_id: set.department_id, department_name: set.department_name });
 
-  // Quiz + paywall markup: Google sees the free questions as content and the
-  // locked block as paywalled (not cloaking); AI assistants get clean Q/A text.
   const quizSchema = {
     '@context': 'https://schema.org',
     '@type': 'Quiz',
@@ -119,10 +111,9 @@ export default async function PastPaperSetPage({ params }: Props) {
 
       <h1 className="text-2xl font-bold leading-tight text-gray-900 sm:text-3xl">{set.title}</h1>
       <p className="mt-3 text-gray-600">
-        {set.question_count} multiple-choice questions from the {set.department_name} exit exam mock of{' '}
-        {set.year_ec} E.C.{set.year_gc ? ` (${set.year_gc} G.C.)` : ''}, captured from the Ministry of Education&apos;s
-        online exam system. The first {set.free_count} questions are free to read below. The other{' '}
-        {set.premium_count} are part of Ofijan Premium for {set.department_name}.
+        {set.question_count} image-based questions from the {set.department_name} exit exam mock of{' '}
+        {set.year_ec} E.C.{set.year_gc ? ` (${set.year_gc} G.C.)` : ''}. Each screenshot is one complete question.
+        The first {set.free_count} questions are free to preview; the remaining questions are included with Ofijan Premium.
       </p>
 
       <dl className="mt-5 grid grid-cols-3 gap-3 text-center">
@@ -131,7 +122,7 @@ export default async function PastPaperSetPage({ params }: Props) {
           <dd className="text-xl font-bold text-gray-900">{set.question_count}</dd>
         </div>
         <div className="rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200">
-          <dt className="text-xs text-emerald-700">Free</dt>
+          <dt className="text-xs text-emerald-700">Free preview</dt>
           <dd className="text-xl font-bold text-emerald-700">{set.free_count}</dd>
         </div>
         <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
@@ -142,43 +133,27 @@ export default async function PastPaperSetPage({ params }: Props) {
 
       <section aria-labelledby="free-questions" className="mt-10">
         <h2 id="free-questions" className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
-          <FileText className="h-5 w-5 text-emerald-600" /> Free questions 1–{free.length}
+          <FileText className="h-5 w-5 text-emerald-600" /> Free preview
         </h2>
         <QuestionSequence
           questions={free.filter((q) => q.images.length > 0)}
           label="Free image questions"
         />
-              )}
-              {q.images.map((img, k) => (
-                <details key={img.url} className="mt-3" open={!q.text}>
-                  <summary className="cursor-pointer text-sm text-primary">View original screenshot{q.images.length > 1 ? ` (${k + 1}/${q.images.length})` : ''}</summary>
-                  <Image
-                    src={img.url}
-                    alt={altText(set.department_name, set.year_ec, q)}
-                    width={img.width ?? 900}
-                    height={img.height ?? 240}
-                    sizes="(max-width: 768px) 100vw, 720px"
-                    loading={i < 2 ? 'eager' : 'lazy'}
-                    className="mt-2 h-auto w-full rounded-lg ring-1 ring-gray-200"
-                  />
-                </details>
-              ))}
-            </li>
-          ))}
-        </ol>
       </section>
 
-      <section aria-labelledby="premium-questions" className="premium-locked mt-12">
-        <h2 id="premium-questions" className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900">
-          <Crown className="h-5 w-5 text-amber-600" /> Continue with Premium
-        </h2>
-        <PremiumQuestions
-          slug={set.slug}
-          departmentId={set.department_id}
-          departmentName={set.department_name}
-          premiumCount={set.premium_count}
-        />
-      </section>
+      {set.premium_count > 0 && (
+        <section aria-labelledby="premium-questions" className="premium-locked mt-12">
+          <h2 id="premium-questions" className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900">
+            <Crown className="h-5 w-5 text-amber-600" /> Continue with Premium
+          </h2>
+          <PremiumQuestions
+            slug={set.slug}
+            departmentId={set.department_id}
+            departmentName={set.department_name}
+            premiumCount={set.premium_count}
+          />
+        </section>
+      )}
 
       {related.length > 0 && (
         <section className="mt-12">
