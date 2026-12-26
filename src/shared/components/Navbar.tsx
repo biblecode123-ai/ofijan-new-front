@@ -213,7 +213,7 @@ function Navbar({ userRole }: NavbarProps) {
     <>
       {/* Main Navigation */}
       <nav className="print:hidden fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-[#594fb6]/95 shadow-[0_10px_30px_-18px_rgba(23,18,72,0.9)] backdrop-blur-md">
-        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-6 2xl:px-8">
+        <div className="w-full px-4 sm:px-6 lg:px-8 2xl:px-12">
           <div className="flex h-16 items-center justify-between gap-2 lg:h-[68px]">
             {/* Logo: stays at the left end of the bar */}
             <Link href="/" aria-label="Ofijan Exams home" className="mr-auto inline-flex min-w-0 shrink-0 items-center gap-2.5 rounded-xl py-1 pr-2 transition-opacity hover:opacity-90">
