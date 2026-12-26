@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
+import JsonLd from "@/components/SEO/JsonLd";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
@@ -16,7 +17,7 @@ import {
 } from "@shared/lib/exitExamServer";
 import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
 import { amharicDepartmentKeywords } from "@shared/lib/amharicExitExam";
-import { buildPageMetadata } from "@shared/lib/seo";
+import { breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
 import { groupExamsByExitYear, isExitExamYear, yearRangeLabel } from "@shared/lib/exitExamYears";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -110,6 +111,13 @@ async function DepartmentPageContent({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Exit Exam", path: "/exams/exit-exam" },
+          { name: `${department.name} Exit Exam`, path: department.path },
+        ])}
+      />
       <DepartmentExamsPage
         id={String(department.id)}
         heading={`${department.name} Exit Exam`}
