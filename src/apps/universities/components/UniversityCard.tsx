@@ -77,7 +77,7 @@ export default function UniversityCard({ university }: UniversityCardProps) {
               width={48}
               height={48}
               unoptimized={university.logo.includes('upload.wikimedia.org')}
-              onError={() => setFailedLogo(university.logo)}
+              onError={() => setFailedLogo(university.logo ?? null)}
               className="h-full w-full object-contain p-1"
             />
           ) : (
