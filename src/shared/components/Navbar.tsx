@@ -129,7 +129,6 @@ function Navbar({ userRole }: NavbarProps) {
   const avatarFailed = !!user?.avatar && failedAvatarSrc === user.avatar;
   const markAvatarFailed = () => setFailedAvatarSrc(user?.avatar ?? null);
   const pathname = usePathname() ?? '/';
-  const isHomePage = pathname === '/';
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -246,7 +245,7 @@ function Navbar({ userRole }: NavbarProps) {
                     className="relative whitespace-nowrap rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-white/90"
                   >
                     Sign Up
-                    {!isHomePage && pathname === '/register' && <ActiveBar />}
+                    {pathname === '/register' && <ActiveBar />}
                   </Link>
                 </div>
               ) : (
@@ -387,7 +386,7 @@ function Navbar({ userRole }: NavbarProps) {
           >
             <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
               {isLoggedIn && !isLoading && (
-                <div className={isHomePage ? "flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3" : "flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3"}>
+                <div className="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3">
                   <Avatar
                     src={user?.avatar}
                     name={user?.name}
@@ -397,8 +396,8 @@ function Navbar({ userRole }: NavbarProps) {
                     className="ring-2 ring-primary/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className={isHomePage ? "truncate font-medium text-slate-800" : "truncate font-medium text-white"}>{user?.name}</p>
-                    <p className={isHomePage ? "truncate text-xs text-slate-500" : "truncate text-xs text-gray-400"}>{user?.email}</p>
+                    <p className="truncate font-medium text-white">{user?.name}</p>
+                    <p className="truncate text-xs text-gray-400">{user?.email}</p>
                   </div>
                   {isPremium && <PremiumPill />}
                 </div>
