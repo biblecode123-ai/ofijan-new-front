@@ -45,7 +45,7 @@ const notoSansEthiopic = Noto_Sans_Ethiopic({
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
   "Prepare for Ethiopia's university Exit Exam and NGAT/GAT with department-based practice, model exams, explanations and timed study.";
-const IS_PRODUCTION_BUILD = process.env.VERCEL_ENV === "production";
+const IS_PRODUCTION_BUILD = process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    title: "Ethiopian Exit Exam & NGAT Practice | Ofijan",
     description: SITE_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },
