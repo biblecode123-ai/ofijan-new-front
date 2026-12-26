@@ -187,6 +187,7 @@ export function departmentYearFaqs({
     {
       question: `How can I use the ${label} ${name} exams to prepare?`,
       answer: `Use the available papers to practise under timed conditions, review the answers and explanations, and check your university or the relevant examination authority for the current pass requirements.`,
+    },
   ];
   if (others.length > 0) {
     faqs.push({
