@@ -52,8 +52,12 @@ export const API_BASE_URL_WITH_VERSION = `${API_BASE_URL}/${API_VERSION}`;
 // consumers append it themselves (see googleAuth.ts, RegisterPage.tsx).
 export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFAULT_API_ORIGIN);
 
-// Google Analytics ID
-export const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971';
+// Never send local or preview traffic to the production GA4 property.
+const isProductionAnalyticsBuild =
+  process.env.VERCEL_ENV === 'production' || process.env.GITHUB_REF === 'refs/heads/main';
+export const googleAnalyticsId = isProductionAnalyticsBuild
+  ? (process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971')
+  : undefined;
 
 // Google AdSense Client ID
 export const adsenseClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-8449765590756444';
