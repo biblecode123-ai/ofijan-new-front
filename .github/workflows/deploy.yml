@@ -41,7 +41,7 @@ jobs:
             const pkg = JSON.parse(readFileSync("package.json", "utf8"));
             const server = readFileSync("server.js", "utf8");
 
-            if (pkg.type === "module" && /\\brequire\\s*\\(/.test(server)) {
+            if (pkg.type === "module" && /\brequire\\s*\\(/.test(server)) {
               throw new Error(
                 "Invalid server configuration: package.json declares ES modules, but server.js uses require()."
               );
@@ -134,7 +134,7 @@ jobs:
             -i ~/.ssh/deploy_key \
             -P "$DEPLOY_PORT" \
             -o IdentitiesOnly=yes \
-            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o UserKnownHostsFile=$HOME/.ssh/known_hosts \
             -o StrictHostKeyChecking=yes \
             ofijan-frontend-deploy.tar.gz \
             scripts/deploy/remote-release.sh \
@@ -153,7 +153,7 @@ jobs:
             -i ~/.ssh/deploy_key \
             -p "$DEPLOY_PORT" \
             -o IdentitiesOnly=yes \
-            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o UserKnownHostsFile=$HOME/.ssh/known_hosts \
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "bash /tmp/remote-release.sh deploy '$DEPLOY_PATH' /tmp/ofijan-frontend-deploy.tar.gz '${{ github.sha }}'"
@@ -170,7 +170,7 @@ jobs:
           for i in $(seq 1 12); do
             ok=1
             for path in / /exams/gat /exams/exit-exam; do
-              BODY="$(curl -s -L --max-time 20 -w '\\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
+              BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
               STATUS="$(printf '%s' "$BODY" | tail -n 1)"
               if [ "$STATUS" != "200" ] || ! printf '%s' "$BODY" | grep -q "$BUILD_ID"; then
                 echo "Attempt $i: $path returned HTTP $STATUS or an older build"
@@ -200,7 +200,7 @@ jobs:
             -i ~/.ssh/deploy_key \
             -p "$DEPLOY_PORT" \
             -o IdentitiesOnly=yes \
-            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o UserKnownHostsFile=$HOME/.ssh/known_hosts \
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "SCRIPT='$DEPLOY_PATH-releases/remote-release.sh'; [ -f \"\$SCRIPT\" ] || SCRIPT=/tmp/remote-release.sh; bash \"\$SCRIPT\" rollback '$DEPLOY_PATH'"
