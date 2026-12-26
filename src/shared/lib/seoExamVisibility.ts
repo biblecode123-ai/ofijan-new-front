@@ -62,7 +62,7 @@ export function isIndexableFocusExam(
     nestedCategory?.slug ??
     nestedCategory?.name;
 
-  if (category != null && category !== "") return isFocusExamCategory(category);
+  if (category != null && category !== "" && String(category).trim() !== "0") return isFocusExamCategory(category);
 
   const nestedDepartment =
     exam.department && typeof exam.department === "object"
