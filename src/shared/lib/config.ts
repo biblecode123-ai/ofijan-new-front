@@ -56,7 +56,7 @@ export const BACKEND_URL = toApiOrigin(process.env.NEXT_PUBLIC_BACKEND_URL, DEFA
 const isProductionAnalyticsBuild =
   process.env.VERCEL_ENV === 'production' || process.env.GITHUB_REF === 'refs/heads/main';
 export const googleAnalyticsId = isProductionAnalyticsBuild
-  ? (process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-EXY9M07971')
+  ? (process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || undefined)
   : undefined;
 
 // Google AdSense Client ID
