@@ -165,14 +165,12 @@ export function departmentYearFaqs({
   examCount,
   freeCount,
   otherYears,
-  passMark,
 }: {
   name: string;
   year: string;
   examCount: number;
   freeCount: number;
   otherYears: string[];
-  passMark: number;
 }): YearFaq[] {
   const label = yearLabel(year);
   const others = otherYears.filter((y) => y !== year).sort((a, b) => Number(b) - Number(a));
@@ -187,9 +185,8 @@ export function departmentYearFaqs({
         "Each exam's title says what it is. Some titles name the national exit exam or the Ministry of Education; others name a university or say model, mock or practice. Ofijan lists both under the year they were set for, so check the title before you start.",
     },
     {
-      question: `What is the pass mark for the ${name} exit exam?`,
-      answer: `You need ${passMark}% or more to pass the national exit exam. Take the ${label} exams in timed test mode to check that you are scoring above ${passMark}%.`,
-    },
+      question: `How can I use the ${label} ${name} exams to prepare?`,
+      answer: `Use the available papers to practise under timed conditions, review the answers and explanations, and check your university or the relevant examination authority for the current pass requirements.`,
   ];
   if (others.length > 0) {
     faqs.push({
