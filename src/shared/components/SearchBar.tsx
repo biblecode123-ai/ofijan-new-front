@@ -63,7 +63,7 @@ export default function SearchBar({
         {showSubmitButton && (
           <button
             type="submit"
-            className="min-h-11 shrink-0 rounded-full bg-primary px-3 py-3 text-xs font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-8 sm:text-sm"
+            className="min-h-11 shrink-0 rounded-full bg-primary px-2.5 py-3 text-xs font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-8 sm:text-sm"
           >
             Search
           </button>
