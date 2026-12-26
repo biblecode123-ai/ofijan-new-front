@@ -7,9 +7,15 @@ interface SearchBarProps {
   placeholder?: string;
   className?: string;
   compact?: boolean;
+  showSubmitButton?: boolean;
 }
 
-export default function SearchBar({ placeholder = 'Search exams, departments, topics...', className = '', compact = false }: SearchBarProps) {
+export default function SearchBar({
+  placeholder = 'Search exams, departments, topics...',
+  className = '',
+  compact = false,
+  showSubmitButton = false,
+}: SearchBarProps) {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const router = useRouter();
@@ -23,8 +29,10 @@ export default function SearchBar({ placeholder = 'Search exams, departments, to
 
   return (
     <form onSubmit={handleSubmit} role="search" className={`w-full ${className}`}>
-      <div className="relative">
-        <Search className={`absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 ${compact ? 'w-4 h-4' : 'w-5 h-5'}`} aria-hidden="true" />
+      <div className={showSubmitButton ? "flex w-full items-center gap-2" : "relative w-full"}>
+        {!showSubmitButton && (
+          <Search className={`absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 ${compact ? 'w-4 h-4' : 'w-5 h-5'}`} aria-hidden="true" />
+        )}
         <input
           type="search"
           name="q"
@@ -35,12 +43,22 @@ export default function SearchBar({ placeholder = 'Search exams, departments, to
           onBlur={() => setIsFocused(false)}
           placeholder={placeholder}
           suppressHydrationWarning
-          className={`w-full ${isFocused ? 'bg-white' : 'bg-transparent'} border border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all ${
-            compact
-              ? 'pl-10 pr-4 py-2.5 rounded-xl text-sm'
-              : 'pl-12 pr-5 py-4 rounded-2xl text-base'
-          }`}
+          className={showSubmitButton
+            ? `min-w-0 flex-1 border-0 bg-transparent px-5 py-3 text-sm text-gray-900 placeholder-gray-400 shadow-none focus:outline-none focus:ring-0 sm:text-base ${isFocused ? 'bg-white' : ''}`
+            : `w-full ${isFocused ? 'bg-white' : 'bg-transparent'} border border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all ${
+                compact
+                  ? 'pl-10 pr-4 py-2.5 rounded-xl text-sm'
+                  : 'pl-12 pr-5 py-4 rounded-2xl text-base'
+              }`}
         />
+        {showSubmitButton && (
+          <button
+            type="submit"
+            className="min-h-11 shrink-0 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-8"
+          >
+            Search
+          </button>
+        )}
       </div>
     </form>
   );
