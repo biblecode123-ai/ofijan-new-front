@@ -35,7 +35,7 @@ export default function CampusesTab({ campuses }: CampusesTabProps) {
               <Building2 className="w-6 h-6 text-[#594fb6]" />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-gray-900 text-lg">{campus.name}</h4>
+              <h3 className="font-bold text-gray-900 text-lg">{campus.name}</h3>
               <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-500">
                 {campus.city && (
                   <span className="flex items-center gap-1">
