@@ -64,7 +64,7 @@ export default function HomeSeoSection({
                   <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                     {format(overallQuestionCount)}
                   </p>
-                  <p className="mt-1 text-sm text-ink-soft">Practice questions</p>
+                  <p className="mt-1 text-sm text-ink-soft">{overallQuestionCount === 1 ? "Practice question" : "Practice questions"}</p>
                 </div>
               )}
               {overallDepartmentCount > 0 && (
@@ -72,7 +72,7 @@ export default function HomeSeoSection({
                   <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                     {format(overallDepartmentCount)}
                   </p>
-                  <p className="mt-1 text-sm text-ink-soft">All departments</p>
+                  <p className="mt-1 text-sm text-ink-soft">{overallDepartmentCount === 1 ? "Department" : "All departments"}</p>
                 </div>
               )}
             </div>
@@ -98,13 +98,13 @@ export default function HomeSeoSection({
                     {exitExamDepartmentCount > 0 && (
                       <div>
                         <p className="font-display text-xl font-bold tabular-nums text-ink">{format(exitExamDepartmentCount)}</p>
-                        <p className="mt-1 text-xs text-ink-soft">Exit Exam departments</p>
+                        <p className="mt-1 text-xs text-ink-soft">{exitExamDepartmentCount === 1 ? "Exit Exam department" : "Exit Exam departments"}</p>
                       </div>
                     )}
                     {exitExamQuestionCount > 0 && (
                       <div className="border-l border-line pl-5 sm:pl-6">
                         <p className="font-display text-xl font-bold tabular-nums text-ink">{format(exitExamQuestionCount)}</p>
-                        <p className="mt-1 text-xs text-ink-soft">Exit Exam questions</p>
+                        <p className="mt-1 text-xs text-ink-soft">{exitExamQuestionCount === 1 ? "Exit Exam question" : "Exit Exam questions"}</p>
                       </div>
                     )}
                   </div>
@@ -171,7 +171,7 @@ export default function HomeSeoSection({
                   {gatQuestionCount > 0 && (
                     <div className="border-l border-white/20 pl-7">
                       <p className="font-display text-2xl font-bold tabular-nums">{format(gatQuestionCount)}</p>
-                      <p className="mt-1 text-xs text-white/75">GAT/NGAT questions</p>
+                      <p className="mt-1 text-xs text-white/75">{gatQuestionCount === 1 ? "GAT/NGAT question" : "GAT/NGAT questions"}</p>
                     </div>
                   )}
                 </div>
