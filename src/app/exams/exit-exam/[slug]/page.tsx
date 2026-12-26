@@ -139,11 +139,10 @@ async function DepartmentPageContent({
 function DepartmentPageFallback({ heading }: { heading: string }) {
   return (
     <section
-      aria-label={`Loading ${heading} content`}
+      aria-label={`${heading} page content`}
       aria-busy="true"
       className="min-h-[70vh] bg-gray-50"
     >
-      <span className="sr-only">Loading department exams and study information…</span>
       <div className="bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-700 px-4 py-12 text-white sm:py-16">
         <div className="mx-auto max-w-7xl">
           {/* Not an h1: this placeholder and the streamed page are both in the
