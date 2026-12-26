@@ -35,21 +35,23 @@ export default async function HomePage({ data: initial }: HomePageProps) {
         exams={rankFeaturedExams(homepage.exams, 5)}
         examsByDepartment={byDepartment}
         yearGrid={<HomeYearGrid />}
-        departmentsGrid={<HomeDepartmentsGrid
-          departments={homepage.departments}
-          categories={homepage.categories}
-          exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
-          gatDepartmentCount={homepage.stats.gatDepartmentCount}
-        />}
+        departmentsGrid={
+          <HomeDepartmentsGrid
+            departments={homepage.departments}
+            categories={homepage.categories}
+            exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
+            gatDepartmentCount={homepage.stats.gatDepartmentCount}
+          />
+        }
         departmentsView={
           <>
             <HomeYearGrid />
             <HomeDepartmentsGrid
-          departments={homepage.departments}
-          categories={homepage.categories}
-          exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
-          gatDepartmentCount={homepage.stats.gatDepartmentCount}
-        />
+              departments={homepage.departments}
+              categories={homepage.categories}
+              exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
+              gatDepartmentCount={homepage.stats.gatDepartmentCount}
+            />
           </>
         }
       />
