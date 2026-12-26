@@ -206,12 +206,13 @@ function Navbar({ userRole }: NavbarProps) {
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className={`flex items-center justify-between gap-3 h-16`}>
             {/* Logo */}
-            <Link href="/" className="shrink-0 text-xl font-bold tracking-tight sm:text-2xl">
-              <span className="text-xl font-bold text-white">Ofijan</span>
+            <Link href="/" aria-label="Ofijan Exams home" className="inline-flex min-w-0 shrink-0 items-center gap-2.5">
+              <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain brightness-0 invert" />
+              <span className="whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg">Ofijan Exams</span>
             </Link>
 
             {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
-            <div className={`hidden lg:flex items-center gap-0.5 min-w-0`}>
+            <div className="hidden xl:flex min-w-0 items-center gap-0.5">
               {[...barLinks, ...(isPremiumStudent ? PREMIUM_STUDY_LINKS : [])].map((item) => {
                 const active = isNavLinkActive(pathname, item.path);
                 return (
@@ -357,13 +358,7 @@ function Navbar({ userRole }: NavbarProps) {
             </div>
 
             {/* Below 1024px: the avatar stays visible beside the menu button */}
-            <div className={`flex lg:hidden items-center gap-2`}>
-              {isLoggedIn && !isLoading && (
-                <span className="relative" aria-hidden="true">
-                  <Avatar src={user?.avatar} name={user?.name} size={32} failed={avatarFailed} onFail={markAvatarFailed} />
-                  {isPremium && <PremiumDot />}
-                </span>
-              )}
+            <div className="flex shrink-0 items-center gap-2 xl:hidden">
               <button
                 type="button"
                 className={`rounded-lg p-2 transition-colors text-gray-300 hover:bg-white/10 hover:text-white`}
@@ -382,7 +377,7 @@ function Navbar({ userRole }: NavbarProps) {
         {mobileMenuOpen && (
           <div
             id="mobile-primary-navigation"
-            className={`xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-gray-900/95 backdrop-blur-xl`}
+            className="xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-gray-900/95 backdrop-blur-xl"
           >
             <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
               {isLoggedIn && !isLoading && (

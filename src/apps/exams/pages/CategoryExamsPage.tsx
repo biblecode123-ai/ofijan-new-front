@@ -767,11 +767,12 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
           <>
           {/* Search + View Controls */}
           {(isDeptCategory || exams.length > 0) && (
-            <div className="flex items-center gap-3 mb-8">
-              <div className="relative flex-1 max-w-xl">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <div className="mb-8 flex w-full flex-wrap items-center gap-3">
+              <div className="relative w-full min-w-0 sm:flex-1 sm:max-w-xl">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                 <input
-                  type="search"
+                  type="text"
+                  role="searchbox"
                   aria-label={isDeptCategory ? "Search departments" : "Search exams"}
                   value={isDeptCategory ? deptSearchInput : searchQuery}
                   onChange={(e) =>
@@ -784,7 +785,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                       ? "Search departments..."
                       : "Search exams by name, topic, or department..."
                   }
-                  className="w-full pl-12 pr-10 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm"
+                  className="w-full min-w-0 appearance-none rounded-xl border border-gray-200 bg-white py-3.5 pl-12 pr-10 text-sm text-gray-900 shadow-sm transition-all placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 {(isDeptCategory ? deptSearchInput : searchQuery) && (
                   <button

@@ -217,14 +217,14 @@ export default function HomeDepartmentsGrid({
           </p>
         </div>
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 w-5 h-5" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-600" />
           <input
             type="search"
             value={query}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search departments or providers…"
             aria-label="Search departments or NGAT/GAT providers"
-            className="w-full rounded-full border border-[#e7e4f1] bg-white py-3.5 pl-5 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-2 focus:ring-[#594fb6]/10"
+            className="w-full min-w-0 appearance-none rounded-full border border-[#e7e4f1] bg-white py-3.5 pl-12 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-2 focus:ring-[#594fb6]/10"
           />
         </div>
       </div>
