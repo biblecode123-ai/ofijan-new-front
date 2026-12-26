@@ -209,14 +209,14 @@ export default function HomeDepartmentsGrid({
             {activeCategoryId === 7
               ? "NGAT/GAT department"
               : activeCategoryId === 5
-                ? "Exit Exam departments"
-                : "Exit Exam departments and NGAT/GAT department"}
+                ? "Exit Exam departments with active exams"
+                : "Exit Exam departments with active exams and NGAT/GAT department"}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {activeCategoryId === 7
               ? gatDepartmentCount > 0 ? `${gatDepartmentCount.toLocaleString("en-US")} NGAT/GAT department` : "NGAT/GAT department"
               : activeCategoryId === 5
-                ? exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments` : "Exit Exam departments"
+                ? exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments with active exams` : "Exit Exam departments"
                 : [
                     exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments` : null,
                     gatDepartmentCount > 0 ? `${gatDepartmentCount.toLocaleString("en-US")} NGAT/GAT department` : null,
