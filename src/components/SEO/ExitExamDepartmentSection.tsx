@@ -54,7 +54,7 @@ export default function ExitExamDepartmentSection({
 }) {
   const { name, path } = department;
   const listed = exams.slice(0, MAX_EXAMS);
-  const examCount = exams.length || department.examsCount;
+  const examCount = exams.length;
   const totalQuestions = exams.reduce((sum, e) => sum + (e.questions ?? 0), 0);
   const courses = departmentCourses(name);
   const faqs = departmentFaqs(name, examCount, hasBlueprint);
@@ -94,11 +94,10 @@ export default function ExitExamDepartmentSection({
         </p>
         <div className="mt-4 max-w-3xl space-y-4 text-base leading-relaxed text-ink-soft">
           <p>
-            The {name} exit exam is the national exam that {name} students in Ethiopia sit before they graduate.
-            You need {EXIT_EXAM_PASS_MARK}% or more to pass.{" "}
+            This page brings together the {name} exit exam practice sets currently published on Ofijan.
             {examCount > 0
-              ? `Ofijan has ${examCount} ${name} past and model exam${examCount === 1 ? "" : "s"}${totalQuestions > 0 ? ` with ${totalQuestions.toLocaleString("en-US")} questions` : ""}, each with the correct answer and, for most questions, an explanation.`
-              : `Ofijan is adding ${name} past and model exams; this page lists them as they are published.`}
+              ? `There ${examCount === 1 ? "is" : "are"} ${examCount} ${name} practice exam${examCount === 1 ? "" : "s"}${totalQuestions > 0 ? ` with ${totalQuestions.toLocaleString("en-US")} questions in total` : ""}. Open an exam to review its available questions, answers and explanations.`
+              : `There are no ${name} practice exams published on this page yet. Check back as new sets become available.`}
           </p>
           <p>
             Open an exam in study mode to see the answer and explanation after each question, or take it in timed
@@ -153,7 +152,7 @@ export default function ExitExamDepartmentSection({
               </>
             ) : (
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                The exam tests the core courses of the {name} degree, as set out in the exit exam blueprint for the department.
+                Course coverage varies by programme and blueprint. Use the published department blueprint, where available, as the source for the courses and topics to revise.
               </p>
             )}
             <Link
@@ -184,7 +183,7 @@ export default function ExitExamDepartmentSection({
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft">
               <li>Check the blueprint for your department to see which courses carry the most questions.</li>
               <li>Work through the newest past exam in study mode and read every explanation.</li>
-              <li>Take model exams in timed test mode and aim to score well above {EXIT_EXAM_PASS_MARK}%.</li>
+              <li>Use timed practice to identify topics that need more revision.</li>
               <li>Review the questions you got wrong and repeat the weakest courses before exam week.</li>
             </ol>
           </div>
