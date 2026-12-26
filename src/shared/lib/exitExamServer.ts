@@ -115,7 +115,18 @@ function validDateString(value: unknown): string | null {
  * most departments showed none to crawlers). Uses the same public endpoint
  * the department page already calls in the browser; no new backend API.
  */
-export const getDepartmentExamsServer = cache(async (id: string): Promise<ServerExam[]> => {
+export type DepartmentExamsLookup =
+  | { status: "ok"; exams: ServerExam[] }
+  /** Neither supported endpoint returned a valid department exam list. */
+  | { status: "error"; exams: [] };
+
+/**
+ * Distinguishes a genuinely empty published exam list from an API outage or
+ * malformed response. This matters for SEO: transient backend failures must
+ * not turn valid department pages into noindex pages or erase them from the
+ * sitemap. The legacy array helper below remains for existing app callers.
+ */
+export const getDepartmentExamsLookupServer = cache(async (id: string): Promise<DepartmentExamsLookup> => {
   for (const endpoint of [`/v1/departments/${encodeURIComponent(id)}`, `/departments/${encodeURIComponent(id)}`]) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -129,21 +140,34 @@ export const getDepartmentExamsServer = cache(async (id: string): Promise<Server
       const json = (await res.json()) as Record<string, unknown>;
       const data = (json?.data ?? json) as Record<string, unknown>;
       const dept = (data?.department ?? data) as Record<string, unknown>;
-      const rawExams = (Array.isArray(dept?.exams) ? dept.exams : Array.isArray(data?.exams) ? data.exams : []) as Record<string, unknown>[];
-      const exams = rawExams.map(toServerExam).filter((e): e is ServerExam => e !== null);
-      if (exams.length > 0) {
-        // Newest academic year first, then by title.
-        return exams.sort(
-          (a, b) => String(b.year ?? "").localeCompare(String(a.year ?? "")) || a.title.localeCompare(b.title),
+      const rawExams = Array.isArray(dept?.exams)
+        ? dept.exams
+        : Array.isArray(data?.exams)
+          ? data.exams
+          : null;
+      // A 200 response without the documented list is not proof that there
+      // are zero exams; try the legacy endpoint before reporting an error.
+      if (!rawExams) continue;
+      const exams = (rawExams as Record<string, unknown>[])
+        .map(toServerExam)
+        .filter((exam): exam is ServerExam => exam !== null)
+        .sort((a, b) =>
+          String(b.year ?? "").localeCompare(String(a.year ?? "")) || a.title.localeCompare(b.title),
         );
-      }
+      return { status: "ok", exams };
     } catch {
-      // Try the next endpoint.
+      // Try the next supported endpoint.
     } finally {
       clearTimeout(timeout);
     }
   }
-  return [];
+  return { status: "error", exams: [] };
+});
+
+/** Backwards-compatible array helper for existing non-SEO page consumers. */
+export const getDepartmentExamsServer = cache(async (id: string): Promise<ServerExam[]> => {
+  const result = await getDepartmentExamsLookupServer(id);
+  return result.exams;
 });
 
 /**
@@ -439,13 +463,16 @@ export interface DepartmentExamList {
  * can't be loaded is left out.
  */
 export const getExitExamDepartmentListsServer = cache(async (): Promise<DepartmentExamList[]> => {
-  const index = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
+  const index = await getExitExamIndex();
   const out: DepartmentExamList[] = [];
   for (let i = 0; i < index.length; i += 8) {
     const batch = index.slice(i, i + 8);
-    const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
-    lists.forEach((exams, j) => {
-      if (exams.length > 0) out.push({ department: batch[j], exams });
+    const lookups = await Promise.all(batch.map((d) => getDepartmentExamsLookupServer(d.id)));
+    lookups.forEach((lookup, j) => {
+      // An API error is unknown, not an authoritative empty department.
+      if (lookup.status === "ok" && lookup.exams.length > 0) {
+        out.push({ department: batch[j], exams: lookup.exams });
+      }
     });
   }
   return out;

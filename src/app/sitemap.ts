@@ -5,7 +5,7 @@ import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex } from '@shared/lib/exitExamDepartments';
-import { getDepartmentExamsServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
+import { getDepartmentExamsLookupServer, getExamSampleServer, isFreeServerExam } from '@shared/lib/exitExamServer';
 import { departmentYearPath, groupExamsByExitYear, yearHubPath } from '@shared/lib/exitExamYears';
 import { INSIGHTS_PATH, hasPublishableInsights } from '@shared/lib/exitExamInsights';
 import { getExitExamInsightsServer } from '@shared/lib/exitExamInsightsServer';
@@ -205,8 +205,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const examYears = new Set<string>();
       for (let i = 0; i < allExitDepartments.length; i += 8) {
         const batch = allExitDepartments.slice(i, i + 8);
-        const lists = await Promise.all(batch.map((d) => getDepartmentExamsServer(d.id)));
-        lists.forEach((exams, j) => {
+        const lookups = await Promise.all(batch.map((d) => getDepartmentExamsLookupServer(d.id)));
+        lookups.forEach((lookup, j) => {
+          // Do not interpret an unavailable/malformed API response as an empty
+          // department. Skip only this uncertain batch item; a confirmed empty
+          // list is intentionally excluded from the sitemap.
+          if (lookup.status !== 'ok') return;
+          const exams = lookup.exams;
           const department = batch[j];
           if (exams.length > 0) {
             const newest = exams.reduce<string | null>(
