@@ -36,7 +36,7 @@ export default function HomeSeoSection({ departments, categories, overallQuestio
   const exitQuestionCount = exitCategory?.total_questions ?? 0;
   const gatQuestionCount = gatCategory?.total_questions ?? 0;
   const format = (value: number) => value.toLocaleString("en-US");
-  const hasGatData = Boolean(gatCategory);
+  const hasGatData = Boolean(gatCategory) || gatDepartmentCount > 0;
 
   return (
     <section aria-labelledby="home-seo-heading" className="border-t border-line bg-white">
