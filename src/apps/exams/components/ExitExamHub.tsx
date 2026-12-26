@@ -224,7 +224,8 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
             </label>
             <input
               id="department-search"
-              type="search"
+              type="text"
+              role="searchbox"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search your department, e.g. Nursing"
