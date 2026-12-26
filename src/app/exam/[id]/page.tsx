@@ -14,6 +14,40 @@ interface ExamPageProps {
   params: Promise<{ id: string }>;
 }
 
+const MAX_EXAM_TITLE_LENGTH = 50;
+
+function fitExamSeoTitle(value: string, departmentName: string | null, courseName: string | null, year: string | null): string {
+  const normalized = value.replace(/\\s+/g, " ").trim();
+  if (normalized.length <= MAX_EXAM_TITLE_LENGTH) return normalized;
+
+  const yearInTitle = normalized.match(/\\b(?:19|20)\\d{2}\\b/)?.[0] ?? year ?? "";
+  const kind = normalized.match(/\\b(model|mock|past|practice|sample|final|midterm)\\b/i)?.[0] ?? "Exam";
+  const fullDepartment = (departmentName ?? "")
+    .replace(/^Life Long Learning/i, "Lifelong Learning")
+    .replace(/\\s+and\\s+/gi, " & ")
+    .replace(/\\s*\\/\\s*/g, " & ")
+    .replace(/\\s+/g, " ")
+    .trim();
+  const shortDepartment = fullDepartment.length > 30
+    ? fullDepartment.split(" ").slice(0, 2).join(" ")
+    : fullDepartment;
+  const course = (courseName ?? "").replace(/\\s+/g, " ").trim();
+
+  const candidates = [
+    [shortDepartment, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
+    [shortDepartment, `${kind} Exam`].filter(Boolean).join(" "),
+    [course, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
+    [`${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
+  ];
+
+  const compact = candidates.find((candidate) => candidate.length > 0 && candidate.length <= MAX_EXAM_TITLE_LENGTH);
+  if (compact) return compact;
+
+  const candidate = normalized.slice(0, MAX_EXAM_TITLE_LENGTH - 1);
+  const lastSpace = candidate.lastIndexOf(" ");
+  return `${(lastSpace >= 34 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
+}
+
 export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { id } = await params;
   const found = await getPublicExamServer(id);
@@ -33,7 +67,8 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   const belongsToExitExam = exam.departmentId
     ? exitDepartments.some((department) => department.id === exam.departmentId)
     : false;
-  const isInFocus = exam.categoryId != null
+  const hasExplicitCategory = Boolean(exam.categoryId && exam.categoryId !== "0");
+  const isInFocus = hasExplicitCategory
     ? isFocusExamCategory(exam.categoryId)
     : belongsToExitExam;
   const dept = exam.departmentName ? ` - ${exam.departmentName}` : '';
@@ -63,7 +98,7 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
     sample.status === 'ok' && !/answer/i.test(contextualTitle) && contextualTitle.length <= 48
       ? `${contextualTitle} with Answers`
       : contextualTitle;
-  const title = exam.seoTitle || answerTitle;
+  const title = fitExamSeoTitle(exam.seoTitle || answerTitle, exam.departmentName, exam.courseName, exam.year);
   return buildPageMetadata({
     title,
     description,
