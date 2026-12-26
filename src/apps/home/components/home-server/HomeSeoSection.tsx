@@ -98,7 +98,7 @@ export default function HomeSeoSection({
                     {exitExamDepartmentCount > 0 && (
                       <div>
                         <p className="font-display text-xl font-bold tabular-nums text-ink">{format(exitExamDepartmentCount)}</p>
-                        <p className="mt-1 text-xs text-ink-soft">{exitExamDepartmentCount === 1 ? "Exit Exam department" : "Exit Exam departments"}</p>
+                        <p className="mt-1 text-xs text-ink-soft">{exitExamDepartmentCount === 1 ? "Exit Exam department with active exams" : "Exit Exam departments with active exams"}</p>
                       </div>
                     )}
                     {exitExamQuestionCount > 0 && (
@@ -117,7 +117,7 @@ export default function HomeSeoSection({
                 <h4 className="text-sm font-semibold text-ink">Explore popular departments</h4>
                 {exitExamDepartmentCount > 0 && (
                   <p className="text-xs text-ink-soft">
-                    Showing {format(exitDepartments.length)} of {plural(exitExamDepartmentCount, "Exit Exam department")}
+                    Showing {format(exitDepartments.length)} of {plural(exitExamDepartmentCount, "Exit Exam department with active exams")}
                   </p>
                 )}
               </div>
