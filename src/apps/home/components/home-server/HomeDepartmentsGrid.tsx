@@ -218,7 +218,7 @@ export default function HomeDepartmentsGrid({
               : activeCategoryId === 5
                 ? exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments with active exams` : "Exit Exam departments"
                 : [
-                    exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments` : null,
+                    exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments with active exams` : null,
                     gatDepartmentCount > 0 ? `${gatDepartmentCount.toLocaleString("en-US")} NGAT/GAT department` : null,
                   ].filter(Boolean).join(" · ")}
           </p>
