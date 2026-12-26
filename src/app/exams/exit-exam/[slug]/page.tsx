@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
+import JsonLd from "@/components/SEO/JsonLd";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import ExitExamDepartmentSection from "@/components/SEO/ExitExamDepartmentSection";
@@ -16,7 +17,7 @@ import {
 } from "@shared/lib/exitExamServer";
 import { peekBlueprintDirectory } from "@shared/lib/blueprintServer";
 import { amharicDepartmentKeywords } from "@shared/lib/amharicExitExam";
-import { buildPageMetadata } from "@shared/lib/seo";
+import { breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
 import { groupExamsByExitYear, isExitExamYear, yearRangeLabel } from "@shared/lib/exitExamYears";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -34,9 +35,9 @@ function departmentSeoTitle(name: string): string {
     .replace(/\s+/g, " ")
     .trim();
   const withExam = `${compactName} Exit Exam`;
-  if (withExam.length <= 51) return withExam;
-  if (compactName.length <= 51) return compactName;
-  const candidate = compactName.slice(0, 50);
+  if (withExam.length <= 50) return withExam;
+  if (compactName.length <= 50) return compactName;
+  const candidate = compactName.slice(0, 49);
   const lastSpace = candidate.lastIndexOf(" ");
   return `${(lastSpace > 30 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
 }
@@ -110,6 +111,13 @@ async function DepartmentPageContent({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Exit Exam", path: "/exams/exit-exam" },
+          { name: `${department.name} Exit Exam`, path: department.path },
+        ])}
+      />
       <DepartmentExamsPage
         id={String(department.id)}
         heading={`${department.name} Exit Exam`}

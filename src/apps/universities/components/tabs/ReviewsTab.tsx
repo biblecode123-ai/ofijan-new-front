@@ -225,7 +225,7 @@ function ReviewCard({
           </div>
         )}
       </div>
-      <h4 className="font-semibold text-gray-900 mt-3">{review.title}</h4>
+      <h3 className="font-semibold text-gray-900 mt-3">{review.title}</h3>
       <p className="text-gray-600 text-sm mt-1 leading-relaxed">{review.review}</p>
       <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
         <span className="text-xs text-gray-400">
@@ -285,7 +285,7 @@ export default function ReviewsTab({ university }: ReviewsTabProps) {
   }, [formData, university.id, refetch]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6">\n      <h2 className="sr-only">Student reviews</h2>
       {/* Rating Summary */}
       <div className="bg-white rounded-2xl border border-gray-200 p-6">
         <div className="flex flex-col sm:flex-row gap-6">
@@ -329,7 +329,7 @@ export default function ReviewsTab({ university }: ReviewsTabProps) {
       {showWriteReview && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Write Your Review</h3>
+            <h2 className="text-lg font-bold text-gray-900 mb-4">Write Your Review</h2>
             <div className="mb-4">
               <label className="text-sm font-medium text-gray-700 mb-2 block">Your Rating</label>
               <StarRating

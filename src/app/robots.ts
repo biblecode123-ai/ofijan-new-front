@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@shared/lib/seo";
 
-// Private or per-user areas. /student/universities is public (guests can browse
-// it from the navbar), so it is allowed explicitly; the longer rule wins.
-// Public account utility routes remain crawlable so search engines can read their noindex headers.
+// Private, account and per-user routes. /student/universities is public (guests
+// can browse it from the navbar), so it is allowed explicitly; the longer rule wins.
 const PRIVATE_PATHS = [
   "/api/",
   "/student/",
@@ -11,6 +10,14 @@ const PRIVATE_PATHS = [
   "/auth/",
   "/practice/",
   "/onboarding/",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/payment/",
+  "/checkout/",
+  "/account/",
 ];
 
 const PUBLIC_EXCEPTIONS = ["/student/universities"];

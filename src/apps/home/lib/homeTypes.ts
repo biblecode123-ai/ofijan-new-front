@@ -154,34 +154,29 @@ export interface HomeScholarship {
 
 
 export interface HomepageStats {
-
   examCount: number;
-
   categoryCount: number;
-
   questionCount: number;
-
   studentCount: number;
-
+  departmentCount: number;
+  exitExamDepartmentCount: number;
+  exitExamQuestionCount: number;
+  gatProviderCount: number;
+  gatQuestionCount: number;
 }
 
-
-
-/** Stats block from GET /api/homepage or /api/general/info */
-
+/** Stats block from GET /api/v1/platform-stats */
 export interface PlatformStatsPayload {
-
   total_exams?: number;
-
   total_questions?: number;
-
   total_categories?: number;
-
   total_students?: number;
-
+  total_departments?: number;
+  exit_exam_departments?: number;
+  exit_exam_questions?: number;
+  gat_providers?: number;
+  gat_questions?: number;
 }
-
-
 
 export interface HomepageViewModel {
 

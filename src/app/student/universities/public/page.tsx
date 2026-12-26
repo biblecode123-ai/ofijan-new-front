@@ -7,7 +7,7 @@ import { directoryStats, UNIVERSITIES_PATH } from "@apps/universities/lib/univer
 import { getUniversityDirectoryServer } from "@apps/universities/lib/universityServer";
 
 const PATH = `${UNIVERSITIES_PATH}/public`;
-const TITLE = "Public Universities in Ethiopia: Complete Directory";
+const TITLE = "Public Universities in Ethiopia";
 
 export async function generateMetadata(): Promise<Metadata> {
   const list = (await getUniversityDirectoryServer()).filter((uni) => uni.type === "public");

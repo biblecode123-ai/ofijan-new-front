@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { permanentRedirect } from "next/navigation";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
+import JsonLd from "@/components/SEO/JsonLd";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 import { defaultSeoData, getDepartmentSeo } from "@shared/lib/departmentSeo";
 import { EXAM_CATEGORY_NAMES, isFocusCategoryId } from "@shared/lib/examCategories";
-import { buildPageMetadata } from "@shared/lib/seo";
+import { breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
 import { EXIT_EXAM_CATEGORY_ID, buildExitExamDepartmentIndex, findById } from "@shared/lib/exitExamDepartments";
 import { getDepartmentExamsServer } from "@shared/lib/exitExamServer";
 import type { HomeExam } from "@apps/home/lib/homeTypes";
@@ -95,6 +96,18 @@ export default async function Page({ params, searchParams }: Params) {
   if (found?.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
   return (
     <>
+      {found && (
+        <JsonLd
+          data={breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Exams", path: "/exams" },
+            {
+              name: `${found.department.name} ${found.categoryName ?? "Exams"}`,
+              path: `/exams/department/${id}`,
+            },
+          ])}
+        />
+      )}
       <DepartmentExamsPage id={id} />
       <SponsorSlot placement="department_banner" departmentId={id} className="py-6" />
       {found && (

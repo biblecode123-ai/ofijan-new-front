@@ -17,7 +17,7 @@ export default function TravelTab({ travelRoute, distanceFromAddis }: TravelTabP
         <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Bus className="w-8 h-8 text-gray-400" />
         </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No travel information</h3>
+        <h2 className="text-lg font-semibold text-gray-900 mb-2">No travel information</h2>
         <p className="text-sm text-gray-500">Travel details are not available for this university yet.</p>
       </div>
     );
@@ -89,10 +89,10 @@ export default function TravelTab({ travelRoute, distanceFromAddis }: TravelTabP
       {/* Travel Tips */}
       {info.travel_tips && (
         <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border border-amber-200 p-6">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900 mb-3">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900 mb-3">
             <Lightbulb className="w-5 h-5 text-amber-500" />
             Travel Tips
-          </h3>
+          </h2>
           <p className="text-gray-700 leading-relaxed whitespace-pre-line">{info.travel_tips}</p>
         </div>
       )}

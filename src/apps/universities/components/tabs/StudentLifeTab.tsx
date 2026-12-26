@@ -43,7 +43,7 @@ export default function StudentLifeTab({ university }: StudentLifeTabProps) {
         <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Home className="w-8 h-8 text-gray-400" />
         </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No student life data</h3>
+        <h2 className="text-lg font-semibold text-gray-900 mb-2">No student life data</h2>
         <p className="text-sm text-gray-500">
           Student life information is not available for this university yet.
         </p>
@@ -84,7 +84,7 @@ export default function StudentLifeTab({ university }: StudentLifeTabProps) {
       {/* General Lifestyle Notes */}
       {university.general_notes && (
         <div className="bg-white rounded-2xl border border-gray-200 p-6">
-          <h3 className="text-lg font-bold text-gray-900 mb-3">Lifestyle Notes</h3>
+          <h2 className="text-lg font-bold text-gray-900 mb-3">Lifestyle Notes</h2>
           <p className="text-gray-600 leading-relaxed whitespace-pre-line">
             {university.general_notes}
           </p>

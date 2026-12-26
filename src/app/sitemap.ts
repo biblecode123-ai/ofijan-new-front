@@ -213,6 +213,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           if (entry && newest) entry.lastModified = new Date(newest);
           for (const exam of exams) {
             if (!isFreeServerExam(exam)) continue;
+            if (!isIndexableFocusExam(
+              { id: exam.id, category_id: exam.categoryId, department_id: exam.departmentId ?? batch[j].id },
+              focusDepartmentIds,
+            )) continue;
             addExamCandidate(exam.id, exam.updatedAt);
           }
           // One page per year the department has exams from

@@ -44,12 +44,13 @@ const notoSansEthiopic = Noto_Sans_Ethiopic({
 
 const siteUrl = SITE_URL;
 const SITE_DESCRIPTION =
-  "Prepare for Ethiopia's university Exit Exam and NGAT (GAT) with 70,000+ practice questions across 170+ departments, model exams, explanations and timed practice.";
+  "Prepare for Ethiopia's university Exit Exam and NGAT/GAT with department-based practice, model exams, explanations and timed study.";
+const IS_PRODUCTION_BUILD = process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    default: "Ethiopian Exit Exam & NGAT Practice | Ofijan",
     template: "%s | Ofijan",
   },
   description: SITE_DESCRIPTION,
@@ -61,21 +62,21 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_ET",
     siteName: "Ofijan",
-    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    title: "Ethiopian Exit Exam & NGAT Practice | Ofijan",
     description: SITE_DESCRIPTION,
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "Ofijan Exams – Your Exam Companion" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
+    title: "Ethiopian Exit Exam & NGAT Practice | Ofijan",
     description: SITE_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },
   robots: {
-    index: true,
+    index: IS_PRODUCTION_BUILD,
     follow: true,
     googleBot: {
-      index: true,
+      index: IS_PRODUCTION_BUILD,
       follow: true,
       "max-image-preview": "large",
       "max-video-preview": -1,
@@ -122,7 +123,7 @@ export default function RootLayout({
         inLanguage: "en-ET",
       },
       {
-        "@type": "EducationalOrganization",
+        "@type": ["Organization", "EducationalOrganization"],
         "@id": `${siteUrl}/#organization`,
         name: "Ofijan",
         alternateName: "Ofijan Exams",

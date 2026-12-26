@@ -246,30 +246,20 @@ function enrichCategoriesWithExams(categories: HomeCategory[], exams: HomeExam[]
 
 
 export function mapPlatformStats(raw?: PlatformStatsPayload | null): HomepageStats {
-
-  const exams = Number(raw?.total_exams ?? 0);
-
-  const questions = Number(raw?.total_questions ?? 0);
-
-  const categories = Number(raw?.total_categories ?? 0);
-
-  const students = Number(raw?.total_students ?? 0);
-
-
-
   return {
-
-    examCount: exams,
-
-    categoryCount: categories,
-
-    questionCount: questions,
-
-    studentCount: students,
-
+    examCount: Number(raw?.total_exams ?? 0),
+    categoryCount: Number(raw?.total_categories ?? 0),
+    questionCount: Number(raw?.total_questions ?? 0),
+    studentCount: Number(raw?.total_students ?? 0),
+    departmentCount: Number(raw?.total_departments ?? 0),
+    exitExamDepartmentCount: Number(raw?.exit_exam_departments ?? 0),
+    exitExamQuestionCount: Number(raw?.exit_exam_questions ?? 0),
+    gatProviderCount: Number(raw?.gat_providers ?? 0),
+    gatQuestionCount: Number(raw?.gat_questions ?? 0),
   };
+}
 
-}export function filterCategoriesForDisplay(
+export function filterCategoriesForDisplay(
 
   categories: HomeCategory[],
 

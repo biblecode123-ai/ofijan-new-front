@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = getSeoGuide(slug);
   if (!guide) return { title: "Guide not found", robots: { index: false, follow: true } };
   return buildPageMetadata({
-    title: guide.title,
+    title: guide.metaTitle ?? guide.title,
     description: guide.description,
     path: `/guides/${guide.slug}`,
     type: "article",

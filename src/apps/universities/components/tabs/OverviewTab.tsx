@@ -22,7 +22,7 @@ export default function OverviewTab({ university }: OverviewTabProps) {
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl border border-gray-200 p-6">
-        <h3 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h3>
+        <h2 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {university.website && (
             <a href={university.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-[#594fb6]/5 transition-colors group">

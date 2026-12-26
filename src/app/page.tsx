@@ -6,13 +6,30 @@ import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { getHomepageDataServer } from "@shared/lib/serverApi";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Ofijan: Ethiopian Exit Exam and NGAT (GAT) Practice",
-  description:
-    "Prepare for Ethiopia's Exit Exam and NGAT (GAT) with 100,000+ practice questions across 170+ departments, model exams and timed tests.",
-  path: "/",
-  absoluteTitle: true,
-});
+const HOMEPAGE_TITLE = "Ethiopian Exit Exam & NGAT Practice | Ofijan";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const homepage = await getHomepageDataServer();
+  const stats = homepage.stats;
+  const format = (value: number) => value.toLocaleString("en-US");
+  const facts = [
+    stats.questionCount > 0 ? `${format(stats.questionCount)} practice questions` : null,
+    stats.departmentCount > 0 ? `${format(stats.departmentCount)} departments` : null,
+    stats.exitExamDepartmentCount > 0
+      ? `${format(stats.exitExamDepartmentCount)} Exit Exam departments`
+      : null,
+  ].filter((value): value is string => Boolean(value));
+  const description =
+    "Prepare for Ethiopia's Exit Exam and NGAT/GAT with timed practice, model exams and explanations." +
+    (facts.length ? ` Current totals: ${facts.join(", ")}.` : "");
+
+  return buildPageMetadata({
+    title: HOMEPAGE_TITLE,
+    description,
+    path: "/",
+    absoluteTitle: true,
+  });
+}
 
 // Keep the public landing page cached longer than its API refresh window.
 export const revalidate = 300;

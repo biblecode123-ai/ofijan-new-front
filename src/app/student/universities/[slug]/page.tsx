@@ -32,12 +32,12 @@ function nameFromSlug(slug: string): string {
 function profileTitle(name: string, shortName?: string): string {
   const suffix = " | Ofijan";
   const full = `${name}${suffix}`;
-  if (full.length <= 60) return full;
+  if (full.length < 60) return full;
 
   const short = shortName?.trim();
-  if (short && `${short}${suffix}`.length <= 60) return `${short}${suffix}`;
+  if (short && `${short}${suffix}`.length < 60) return `${short}${suffix}`;
 
-  const maxNameLength = 60 - suffix.length - 1;
+  const maxNameLength = 60 - suffix.length - 2;
   const shortened = name.slice(0, maxNameLength).replace(/\s+\S*$/, "").trim();
   return `${shortened || name.slice(0, maxNameLength).trim()}…${suffix}`;
 }

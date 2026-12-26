@@ -8,7 +8,7 @@ const pagePath = "/best-exam-preparation-platforms-ethiopia";
 const reviewedDate = "24 December 2026";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Best Exam Preparation Platforms in Ethiopia: A Student Comparison",
+  title: "Exam Prep Platforms in Ethiopia",
   description:
     "Compare Ethiopian exam-preparation platforms by Exit Exam coverage, practice tools, explanations, language options, mobile access and study support.",
   path: pagePath,
