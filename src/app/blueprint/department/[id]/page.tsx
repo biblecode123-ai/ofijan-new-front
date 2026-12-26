@@ -90,7 +90,7 @@ function pageTitle(state: PageState): string {
   // Keep the complete department identity in the title. Truncating every
   // name to the first 26 characters caused distinct long department names
   // to collapse into the same title in search results.
-  const name = state.dept.name.replace(/\\s+/g, " ").trim();
+  const name = state.dept.name.replace(/\s+/g, " ").trim();
   const abbreviation = state.dept.abbreviation?.trim();
   const identity = abbreviation ? `${name} (${abbreviation})` : name;
   return `${identity} Exit Exam Blueprint PDF | Ofijan`;
