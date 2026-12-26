@@ -10,7 +10,7 @@ import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestion
 import ExitExamYearHub, { yearHubMetadata } from "@/components/SEO/ExitExamYearHub";
 import { findBySlug } from "@shared/lib/exitExamDepartments";
 import {
-  getDepartmentExamsServer,
+  getDepartmentExamsLookupServer,
   getDepartmentPremiumSampleServer,
   getDepartmentSamplesServer,
   getExitExamIndex,
@@ -64,7 +64,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const { department } = found;
   // Same cached request the page body makes below, so this adds no extra call.
-  const exams = await getDepartmentExamsServer(String(department.id));
+  const lookup = await getDepartmentExamsLookupServer(String(department.id));
+  const exams = lookup.exams;
   const count = exams.length;
   const years = groupExamsByExitYear(exams).map((g) => g.year);
   const range = yearRangeLabel(years);
@@ -86,7 +87,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       ...years.slice(0, 3).map((y) => `${department.name} exit exam ${y}`),
       ...amharicDepartmentKeywords(department.name),
     ],
-    noIndex: count === 0,
+    // Only a confirmed successful empty list is grounds for noindex. An API
+    // outage or malformed response must not deindex a real department page.
+    noIndex: lookup.status === "ok" && count === 0,
   });
 }
 
