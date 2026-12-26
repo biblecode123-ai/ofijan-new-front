@@ -107,7 +107,7 @@ export default function UniversityDetailPage({
           <div className="w-20 h-20 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Building2 className="w-10 h-10 text-red-400" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">University Not Found</h2>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">University Not Found</h1>
           <p className="text-gray-500 mb-6">{error || 'The university you are looking for does not exist.'}</p>
           <Link
             href="/student/universities"
@@ -288,7 +288,7 @@ export default function UniversityDetailPage({
           <div className="w-full lg:w-80 space-y-6">
             {/* Quick Stats */}
             <div className="bg-white rounded-2xl border border-gray-200 p-5">
-              <h3 className="font-bold text-gray-900 mb-4">Quick Facts</h3>
+              <h2 className="font-bold text-gray-900 mb-4">Quick Facts</h2>
               <div className="space-y-3">
                 {university.institution_type && (
                   <div className="flex justify-between text-sm">
@@ -323,7 +323,7 @@ export default function UniversityDetailPage({
             {/* Write Review CTA */}
             <div className="bg-gradient-to-br from-[#594fb6] to-[#7c6fd4] rounded-2xl p-5 text-white">
               <MessageSquare className="w-8 h-8 mb-3 text-white/80" />
-              <h3 className="font-bold mb-1">Share Your Experience</h3>
+              <h2 className="font-bold mb-1">Share Your Experience</h2>
               <p className="text-sm text-white/70 mb-4">
                 Help other students by reviewing this university.
               </p>
