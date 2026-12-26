@@ -82,6 +82,11 @@ test("groups departments by field", () => {
   assert.deepEqual(groups.map((g) => g.field), ["Health sciences", "Business and economics", "Computing and IT"]);
 });
 
+test("biodiversity departments are grouped with natural sciences", () => {
+  assert.equal(departmentField("Accounting"), "Business and economics");
+  assert.equal(departmentField("Biodiversity"), "Natural and computational sciences");
+});
+
 test("lists course areas for known departments only", () => {
   assert.ok(departmentCourses("Medical Laboratory Science").includes("Clinical chemistry"));
   assert.ok(departmentCourses("Nursing").includes("Fundamentals of nursing"));
