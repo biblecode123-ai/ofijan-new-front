@@ -181,7 +181,7 @@ const FIELD_RULES: [DepartmentField, RegExp][] = [
   ["Business and economics", /account|financ|bank|management|economic|marketing|business|procurement|logistic|tourism|hotel|insurance|public administration|cooperative/i],
   ["Law", /\blaw\b|\bllb\b/i],
   ["Education", /education|pedagog|teaching|\bb\.?ed\b|educational/i],
-  ["Natural and computational sciences", /biolog|chemis|physic|math|statistic|geolog|biotech|sport science|meteorolog/i],
+  ["Natural and computational sciences", /biolog|biodivers|environmental science|ecolog|conservation biology|chemis|physic|math|statistic|geolog|biotech|sport science|meteorolog/i],
   ["Social sciences and humanities", /psycholog|sociolog|anthropolog|history|geograph|language|literature|english|amharic|afaan|journalism|communication|civic|political|social work|philosoph|governance|peace/i],
 ];
 
