@@ -87,21 +87,13 @@ async function loadState(id: string): Promise<PageState | null> {
 const pagePath = (id: string) => `/blueprint/department/${id}`;
 
 function pageTitle(state: PageState): string {
-  // Keep the search snippet concise across departments with very long names.
-  // The full department name remains in the H1 and meta description.
-  const name = state.dept.name.replace(/\s+/g, " ").trim();
-  const words = name.split(" ");
-  let compactName = "";
-  for (const word of words) {
-    const next = compactName ? `${compactName} ${word}` : word;
-    if (next.length > 26) break;
-    compactName = next;
-  }
-  if (!compactName) compactName = name.slice(0, 25).trimEnd();
-  if (compactName.length < name.length) compactName = `${compactName}…`;
-
-  // "PDF" matches the page's Save as PDF action and common search intent.
-  return `${compactName} Exit Exam Blueprint PDF`;
+  // Keep the complete department identity in the title. Truncating every
+  // name to the first 26 characters caused distinct long department names
+  // to collapse into the same title in search results.
+  const name = state.dept.name.replace(/\\s+/g, " ").trim();
+  const abbreviation = state.dept.abbreviation?.trim();
+  const identity = abbreviation ? `${name} (${abbreviation})` : name;
+  return `${identity} Exit Exam Blueprint PDF | Ofijan`;
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
