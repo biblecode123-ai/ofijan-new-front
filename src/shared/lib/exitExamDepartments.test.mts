@@ -110,7 +110,7 @@ test("writes accurate department FAQs without an unsupported national pass mark"
   assert.ok(emptyFaqs[0].answer.includes("no Nursing exit exam practice sets published"));
 });
 
-test("FAQs only point to a blueprint the department has", () => {
+test("FAQs direct students to verified blueprint sources", () => {
   const without = departmentFaqs("Nursing", 4).find((f) => f.question.includes("cover"))!;
   assert.ok(!/official course list|blueprint page on Ofijan/.test(without.answer));
   assert.ok(without.answer.includes("official blueprint and curriculum"));
