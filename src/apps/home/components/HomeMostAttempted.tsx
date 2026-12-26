@@ -26,7 +26,7 @@ export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
       <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-accent">
               <TrendingUp className="w-5 h-5 text-primary" />
             </span>
             Most Attempted
@@ -47,10 +47,10 @@ export default function HomeMostAttempted({ exams }: { exams: HomeExam[] }) {
             <Link
               key={id}
               href={`/exam/${id}/select-mode`}
-              className="group/card block h-full bg-white rounded-xl p-5 border border-line shadow-sm hover:shadow-md hover:shadow-primary/8 hover:border-primary/40 transition-all duration-200"
+              className="group/card block h-full bg-white rounded-md p-5 border border-line transition-colors hover:border-primary/50"
             >
               <div className="flex items-center justify-between mb-3 gap-2">
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/8 text-primary text-xs font-semibold truncate min-w-0">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-mist text-primary text-xs font-semibold truncate min-w-0">
                   {exam.category}
                 </span>
                 {attempts > 0 && (

@@ -43,6 +43,7 @@ export default async function HomePage({ data: initial }: HomePageProps) {
           </>
         }
       />
+      <HomeStudyTips />
       <SponsorSlot placement="homepage_middle" className="py-6" />
       <AppDownloadPromo />
       {/* Server-rendered links remain crawlable independently of hydration. */}
@@ -50,7 +51,6 @@ export default async function HomePage({ data: initial }: HomePageProps) {
       <div className="w-full px-3 py-8 sm:px-4 sm:py-10 md:px-6 md:py-12 lg:px-8 lg:py-16 xl:px-12 2xl:px-16">
         <HomeTestimonials testimonials={homepage.testimonials} />
       </div>
-      <HomeStudyTips />
     </div>
   );
 }

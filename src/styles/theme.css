@@ -12,7 +12,7 @@
   --line: #e5e3f1;
   --gold: #f0b429;
   --gold-deep: #b57d0b;
-  --radius-card: 0.75rem;
+  --radius-card: 0.5rem;
   --card: #ffffff;
   --card-foreground: #000000;
   --popover: #ffffff;
@@ -41,7 +41,7 @@
   --chart-3: #60A5FA;
   --chart-4: #93C5FD;
   --chart-5: #DBEAFE;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --sidebar: #1E293B;
   --sidebar-foreground: #ffffff;
   --sidebar-primary: #594fb6;

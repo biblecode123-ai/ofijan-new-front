@@ -122,7 +122,6 @@ const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wi
 
 function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const { logout, user, isLoggedIn, isLoading } = useAuth();
@@ -132,24 +131,7 @@ function Navbar({ userRole }: NavbarProps) {
   const pathname = usePathname() ?? '/';
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const [imagesLoaded, setImagesLoaded] = useState(() => {
-    if (typeof window !== "undefined") {
-      return !!(window as Window & { __bannerImagesLoaded?: boolean }).__bannerImagesLoaded;
-    }
-    return false;
-  });
-
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    window.addEventListener('scroll', handleScroll);
-
-    const handleImagesLoaded = () => {
-      setImagesLoaded(true);
-    };
-    window.addEventListener('banner-images-loaded', handleImagesLoaded);
-
     // Close the desktop menus when clicking outside them
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -169,8 +151,6 @@ function Navbar({ userRole }: NavbarProps) {
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('banner-images-loaded', handleImagesLoaded);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -180,9 +160,6 @@ function Navbar({ userRole }: NavbarProps) {
     setShowUserMenu(false);
     setMobileMenuOpen(false);
   };
-
-  const isHomePage = pathname === '/';
-  const isTransparent = isHomePage && !scrolled && imagesLoaded;
 
   // Account pages light up the profile button
   const isUserPage = pathname.includes('/student/profile') ||
@@ -231,23 +208,13 @@ function Navbar({ userRole }: NavbarProps) {
   return (
     <>
       {/* Main Navigation */}
-      <nav className={`print:hidden
-        fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out
-        ${isTransparent && !mobileMenuOpen
-          ? 'bg-gradient-to-b from-black/60 to-transparent backdrop-blur-none shadow-none'
-          : 'bg-[#594fb6]/90 backdrop-blur-lg shadow-[0_8px_32px_rgba(89,79,182,0.15)]'
-        }
-      `}>
-        {/* Shimmer/Pulse indicator at bottom of navbar during load */}
-        <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-white/40 to-transparent transition-opacity duration-700 pointer-events-none ${!imagesLoaded && isHomePage ? 'opacity-100 animate-pulse' : 'opacity-0'
-          }`} />
-
+      <nav className="print:hidden fixed top-0 left-0 right-0 z-50 bg-[#594fb6] shadow-sm">
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12">
           <div className="flex justify-between items-center gap-4 h-16">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-1 group shrink-0">
               <div className="relative">
-                <div className="w-10 h-10 flex items-center justify-center transform transition-transform group-hover:scale-110 group-hover:rotate-3 overflow-hidden rounded-xl bg-gradient-to-br from-primary/20 to-primary-dark/20 backdrop-blur-sm">
+                <div className="w-10 h-10 flex items-center justify-center overflow-hidden rounded-md bg-white">
                   <Image
                     src="/images/olmlnew.png"
                     alt="Ofijan Logo"
@@ -257,9 +224,8 @@ function Navbar({ userRole }: NavbarProps) {
                     priority
                   />
                 </div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse z-10 shadow-lg shadow-green-500/50"></div>
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-white via-white to-gray-300 bg-clip-text text-transparent group-hover:from-white group-hover:to-white transition-all duration-300">Ofijan</span>
+              <span className="text-xl font-bold text-white">Ofijan</span>
             </Link>
 
             {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
@@ -295,7 +261,7 @@ function Navbar({ userRole }: NavbarProps) {
                   </Link>
                   <Link
                     href="/register"
-                    className="px-5 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl font-bold hover:shadow-lg hover:shadow-primary/30 hover:scale-105 transition-all duration-300 text-sm relative whitespace-nowrap"
+                    className="px-5 py-2.5 bg-white text-primary rounded-md font-semibold hover:bg-white/90 transition-colors text-sm relative whitespace-nowrap"
                   >
                     Sign Up
                     {pathname === '/register' && <ActiveBar />}
@@ -483,7 +449,7 @@ function Navbar({ userRole }: NavbarProps) {
                     </Link>
                     <Link
                       href="/register"
-                      className="py-2.5 text-center bg-gradient-to-r from-primary to-primary-dark rounded-xl font-bold text-white hover:shadow-lg hover:shadow-primary/30 transition text-sm relative"
+                      className="py-2.5 text-center bg-white rounded-md font-semibold text-primary hover:bg-white/90 transition-colors text-sm relative"
                       onClick={closeAllMenus}
                     >
                       Sign Up

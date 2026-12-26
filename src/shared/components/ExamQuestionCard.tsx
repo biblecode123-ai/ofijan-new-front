@@ -40,7 +40,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
   const questionTextId = `question-${question.id}-text`;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+    <div className="bg-white rounded-md border border-line p-5 sm:p-6 mb-6">
       <h3 id={questionTextId} className="text-lg font-semibold text-gray-900 mb-4"><MathText>{question.question ?? ''}</MathText></h3>
       
       {question.type === 'multiple_choice' && question.options && (
@@ -48,7 +48,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
           {question.options.map((option, index) => {
             const isSelected = selectedAnswer === option.toString();
             return (
-              <label key={index} className={`flex items-center p-4 rounded-lg border-2 cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
+              <label key={index} className={`flex items-center p-4 rounded-md border cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
                 <input 
                   type="radio" 
                   name={radioName}
@@ -77,7 +77,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
         </div>
       )}
       {question.type === 'essay' && (
-        <textarea aria-labelledby={questionTextId} value={selectedAnswer || ''} onChange={(e) => onAnswerSelect(question.id, e.target.value)} className="w-full p-4 border-2 border-gray-200 rounded-lg" rows={6} placeholder="Write your answer..." />
+        <textarea aria-labelledby={questionTextId} value={selectedAnswer || ''} onChange={(e) => onAnswerSelect(question.id, e.target.value)} className="w-full p-4 border border-gray-200 rounded-md" rows={6} placeholder="Write your answer..." />
       )}
       
       {isStudyMode && feedback && (

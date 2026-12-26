@@ -52,7 +52,7 @@ export default function HomeRealExams({ exams }: { exams: HomeExam[] }) {
       <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-red-50">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-mist">
               <Lock className="w-5 h-5 text-red-600" />
             </span>
             Real Exams
@@ -72,7 +72,7 @@ export default function HomeRealExams({ exams }: { exams: HomeExam[] }) {
             <Link
               key={id}
               href={`/student/exam/${id}/select-mode`}
-              className="block bg-white rounded-xl p-5 border border-red-100 shadow-sm hover:shadow-md hover:border-red-200 transition-all duration-200"
+              className="block bg-white rounded-md p-5 border border-line transition-colors hover:border-primary/40"
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-red-50 text-red-700">
