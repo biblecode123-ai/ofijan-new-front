@@ -38,6 +38,8 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const pathname = usePathname();
   // Exam pages run in a focused chrome-less mode — no top navbar.
   const hideNavbar = pathname === '/student/exam' || pathname?.startsWith('/student/exam/') || false;
+  // Active exam sessions stay distraction-free and omit the site footer.
+  const hideFooter = pathname === '/student/exam' || pathname?.startsWith('/student/exam/') || false;
   // Outside /student the site shell already draws the Navbar and Footer.
   const ownChrome = !shellProvidesChrome(pathname);
   const showNavbar = ownChrome && !hideNavbar;
@@ -151,7 +153,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
         </aside>
       )}
 
-      {ownChrome && <Footer />}
+      {ownChrome && !hideFooter && <Footer />}
     </div>
   );
 }
