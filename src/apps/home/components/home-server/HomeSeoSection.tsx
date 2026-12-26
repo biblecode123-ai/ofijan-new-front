@@ -6,10 +6,12 @@ import { ArrowRight, BookOpen, GraduationCap } from "lucide-react";
 type Props = {
   departments: HomeDepartment[];
   categories: HomeCategory[];
+  overallQuestionCount: number;
+  overallDepartmentCount: number;
 };
 
 /** Homepage directory counts are calculated from the same live API payload as the exam explorer. */
-export default function HomeSeoSection({ departments, categories }: Props) {
+export default function HomeSeoSection({ departments, categories, overallQuestionCount, overallDepartmentCount }: Props) {
   const exitDepartments = buildExitExamDepartmentIndex(departments)
     .filter((department) => department.examsCount > 0)
     .sort((a, b) => b.examsCount - a.examsCount || a.name.localeCompare(b.name))
@@ -22,16 +24,15 @@ export default function HomeSeoSection({ departments, categories }: Props) {
     /\b(?:ngat|gat)\b/.test(`${category.slug} ${category.name}`.toLowerCase()),
   );
 
-  const gatDepartments = gatCategory
-    ? departments.filter((department) =>
-        String(department.exam_category_id ?? department.category_id ?? "") === String(gatCategory.id),
-      )
-    : [];
+  const gatDepartments = departments.filter((department) => {
+    const departmentCategory = String(department.category_slug ?? department.category_name ?? "").toLowerCase();
+    const categoryMatches = gatCategory
+      ? String(department.exam_category_id ?? department.category_id ?? "") === String(gatCategory.id)
+      : false;
+    return categoryMatches || /\b(?:ngat|gat)\b/.test(departmentCategory);
+  });
   const exitDepartmentCount = buildExitExamDepartmentIndex(departments).length;
-  const exitExamCount = buildExitExamDepartmentIndex(departments)
-    .reduce((sum, department) => sum + department.examsCount, 0);
   const gatDepartmentCount = gatDepartments.length;
-  const gatExamCount = gatCategory?.exam_count ?? 0;
   const exitQuestionCount = exitCategory?.total_questions ?? 0;
   const gatQuestionCount = gatCategory?.total_questions ?? 0;
   const format = (value: number) => value.toLocaleString("en-US");
