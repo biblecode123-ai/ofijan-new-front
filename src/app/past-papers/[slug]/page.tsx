@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Crown, FileText, Lock } from 'lucide-react';
+import { Crown, FileText } from 'lucide-react';
 import StructuredData, { getBreadcrumbSchema } from '@/components/SEO/StructuredData';
 import {
   SITE_URL,
@@ -12,6 +11,7 @@ import {
   type PastPaperQuestion,
 } from '@apps/past-papers/api';
 import PremiumQuestions from '@apps/past-papers/PremiumQuestions';
+import QuestionSequence from '@apps/past-papers/QuestionSequence';
 
 export const revalidate = 3600;
 
@@ -65,7 +65,6 @@ export default async function PastPaperSetPage({ params }: Props) {
 
   const url = `${SITE_URL}/past-papers/${set.slug}`;
   const free = set.questions.filter((q) => q.is_free);
-  const premium = set.questions.filter((q) => !q.is_free);
   const related = ((await fetchPastPaperSets(set.department_id)) ?? []).filter((s) => s.slug !== set.slug);
   const deptHref = departmentPath({ department_id: set.department_id, department_name: set.department_name });
 
@@ -145,20 +144,10 @@ export default async function PastPaperSetPage({ params }: Props) {
         <h2 id="free-questions" className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
           <FileText className="h-5 w-5 text-emerald-600" /> Free questions 1–{free.length}
         </h2>
-        <ol className="space-y-6">
-          {free.map((q, i) => (
-            <li key={q.number} id={`q${q.number}`} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-200">
-              <h3 className="text-sm font-semibold text-gray-500">Question {q.number}</h3>
-              {q.text && <p className="mt-1 font-medium text-gray-900">{q.text}</p>}
-              {q.options && q.options.length > 0 && (
-                <ol className="mt-3 space-y-1.5 text-gray-700">
-                  {q.options.map((o) => (
-                    <li key={o.label} className="flex gap-2">
-                      <span className="font-semibold">{o.label}.</span>
-                      <span>{o.text}</span>
-                    </li>
-                  ))}
-                </ol>
+        <QuestionSequence
+          questions={free.filter((q) => q.images.length > 0)}
+          label="Free image questions"
+        />
               )}
               {q.images.map((img, k) => (
                 <details key={img.url} className="mt-3" open={!q.text}>
@@ -181,13 +170,13 @@ export default async function PastPaperSetPage({ params }: Props) {
 
       <section aria-labelledby="premium-questions" className="premium-locked mt-12">
         <h2 id="premium-questions" className="mb-2 flex items-center gap-2 text-lg font-semibold text-gray-900">
-          <Lock className="h-5 w-5 text-amber-600" /> Premium questions {free.length + 1}–{set.question_count}
+          <Crown className="h-5 w-5 text-amber-600" /> Continue with Premium
         </h2>
         <PremiumQuestions
           slug={set.slug}
           departmentId={set.department_id}
           departmentName={set.department_name}
-          numbers={premium.map((q) => q.number)}
+          premiumCount={set.premium_count}
         />
       </section>
 
