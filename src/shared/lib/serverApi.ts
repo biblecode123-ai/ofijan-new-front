@@ -218,7 +218,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
       };
     }
 
-    const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes] =
+    const [categories, examsRes, postsRes, scholarshipsRes, testimonialsRes, departmentsRes, statsRes] =
       await Promise.all([
         fetchCategories(),
         serverFetch<{ data?: unknown[]; exams?: unknown[] }>("/v1/allexams", PUBLIC_INDEX_REVALIDATE_SECONDS),
@@ -226,6 +226,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
         serverFetch<{ data?: unknown[] }>("/scholarships?status=active&per_page=6", PUBLIC_INDEX_REVALIDATE_SECONDS),
         Promise.resolve(reviewsRes),
         fetchHomepageDepartments(),
+        serverFetch<IndexData["stats"]>("/v1/platform-stats", PUBLIC_INDEX_REVALIDATE_SECONDS),
       ]);
 
     const examsRaw =
@@ -243,6 +244,7 @@ export const getIndexDataServer = cache(async (): Promise<IndexData> => {
       scholarships: scholarshipsRes?.data,
       testimonials: testimonialsRes?.data,
       departments: departmentsRaw,
+      stats: statsRes ?? undefined,
     });
   } catch {
     return EMPTY_INDEX;
