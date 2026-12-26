@@ -14,12 +14,6 @@ const FEATURES = [
     titleClass: "text-[#58a9df]",
   },
   {
-    title: "EUEE",
-    description: "Browse available EUEE exam resources and practice materials.",
-    href: "/exams",
-    titleClass: "text-[#159b91]",
-  },
-  {
     title: "Blue Print",
     description: "Check the topics and learning outcomes covered by your exam before you begin studying.",
     href: "/blueprint",
