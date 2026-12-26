@@ -1,0 +1,35 @@
+name: Apply SEO patch
+
+on:
+  push:
+    branches:
+      - "seo-patch-*"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: seo-fixes
+          fetch-depth: 0
+      - name: Apply patches from the seo-patch branch
+        shell: bash
+        env:
+          PATCH_BRANCH: ${{ github.ref_name }}
+        run: |
+          git fetch origin "$PATCH_BRANCH"
+          mkdir -p /tmp/seo-patches
+          for f in $(git ls-tree --name-only "origin/$PATCH_BRANCH:.seo-patches"); do
+            git show "origin/$PATCH_BRANCH:.seo-patches/$f" > "/tmp/seo-patches/$f"
+          done
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          for f in /tmp/seo-patches/*.patch; do
+            echo "Applying $f"
+            git am --3way "$f"
+          done
+          git push origin HEAD:seo-fixes
