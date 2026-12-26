@@ -35,11 +35,23 @@ export default async function HomePage({ data: initial }: HomePageProps) {
         exams={rankFeaturedExams(homepage.exams, 5)}
         examsByDepartment={byDepartment}
         yearGrid={<HomeYearGrid />}
-        departmentsGrid={<HomeDepartmentsGrid departments={homepage.departments} categories={homepage.categories} />}
+        departmentsGrid={
+          <HomeDepartmentsGrid
+            departments={homepage.departments}
+            categories={homepage.categories}
+            exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
+            gatDepartmentCount={homepage.stats.gatDepartmentCount}
+          />
+        }
         departmentsView={
           <>
             <HomeYearGrid />
-            <HomeDepartmentsGrid departments={homepage.departments} categories={homepage.categories} />
+            <HomeDepartmentsGrid
+              departments={homepage.departments}
+              categories={homepage.categories}
+              exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
+              gatDepartmentCount={homepage.stats.gatDepartmentCount}
+            />
           </>
         }
       />
@@ -53,7 +65,7 @@ export default async function HomePage({ data: initial }: HomePageProps) {
         overallDepartmentCount={homepage.stats.departmentCount}
         exitExamDepartmentCount={homepage.stats.exitExamDepartmentCount}
         exitExamQuestionCount={homepage.stats.exitExamQuestionCount}
-        gatProviderCount={homepage.stats.gatProviderCount}
+        gatDepartmentCount={homepage.stats.gatDepartmentCount}
         gatQuestionCount={homepage.stats.gatQuestionCount}
       />
       <div className="w-full bg-white px-3 py-8 sm:px-4 sm:py-10 md:px-6 md:py-12 lg:px-8 lg:py-16 xl:px-12 2xl:px-16">

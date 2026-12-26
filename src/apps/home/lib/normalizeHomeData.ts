@@ -254,7 +254,7 @@ export function mapPlatformStats(raw?: PlatformStatsPayload | null): HomepageSta
     departmentCount: Number(raw?.total_departments ?? 0),
     exitExamDepartmentCount: Number(raw?.exit_exam_departments ?? 0),
     exitExamQuestionCount: Number(raw?.exit_exam_questions ?? 0),
-    gatProviderCount: Number(raw?.gat_providers ?? 0),
+    gatDepartmentCount: Number(raw?.gat_providers ?? 0),
     gatQuestionCount: Number(raw?.gat_questions ?? 0),
   };
 }
@@ -378,23 +378,10 @@ export function normalizeHomepage(
 
 
 
-  const stats = index.stats
-
-    ? mapPlatformStats(index.stats)
-
-    : mapPlatformStats({
-
-        total_exams: exams.length,
-
-        total_categories: categories.length,
-
-        total_questions: exams.reduce((sum, e) => sum + (e.totalQuestions ?? 0), 0),
-
-        total_students: 0,
-
-      });
-
-
+  // Do not estimate public totals by summing exam-level counts: a question
+  // can belong to multiple exams. If canonical stats are unavailable, the
+  // UI receives zero and omits the unavailable counter.
+  const stats = mapPlatformStats(index.stats);
 
   return {
 

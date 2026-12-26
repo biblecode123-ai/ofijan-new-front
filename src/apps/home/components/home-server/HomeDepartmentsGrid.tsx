@@ -50,9 +50,13 @@ function resolveCategoryName(
 export default function HomeDepartmentsGrid({
   departments,
   categories,
+  exitExamDepartmentCount,
+  gatDepartmentCount,
 }: {
   departments: HomeDepartment[];
   categories: HomeCategory[];
+  exitExamDepartmentCount: number;
+  gatDepartmentCount: number;
 }) {
   const { user } = useAuth();
   const [query, setQuery] = useState("");
@@ -203,17 +207,20 @@ export default function HomeDepartmentsGrid({
           <div className="mb-2 text-sm font-semibold text-[#594fb6]">Exam discovery</div>
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {activeCategoryId === 7
-              ? "NGAT/GAT exam providers"
+              ? "NGAT/GAT department"
               : activeCategoryId === 5
-                ? "Exit Exam departments"
-                : "Exit Exam departments and NGAT/GAT providers"}
+                ? "Exit Exam departments with active exams"
+                : "Exit Exam departments with active exams and NGAT/GAT department"}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {activeCategoryId === 7
-              ? `${filtered.length} NGAT/GAT exam provider${filtered.length === 1 ? "" : "s"}`
+              ? gatDepartmentCount > 0 ? `${gatDepartmentCount.toLocaleString("en-US")} NGAT/GAT department` : "NGAT/GAT department"
               : activeCategoryId === 5
-                ? `${filtered.length} Exit Exam department${filtered.length === 1 ? "" : "s"}`
-                : `${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 5).length} Exit Exam departments · ${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length} NGAT/GAT provider${filtered.filter(({ dept }) => Number(dept.exam_category_id ?? dept.category_id) === 7).length === 1 ? "" : "s"}`}
+                ? exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments with active exams` : "Exit Exam departments"
+                : [
+                    exitExamDepartmentCount > 0 ? `${exitExamDepartmentCount.toLocaleString("en-US")} Exit Exam departments with active exams` : null,
+                    gatDepartmentCount > 0 ? `${gatDepartmentCount.toLocaleString("en-US")} NGAT/GAT department` : null,
+                  ].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="relative w-full sm:w-80">
@@ -222,8 +229,8 @@ export default function HomeDepartmentsGrid({
             type="search"
             value={query}
             onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search departments or providers…"
-            aria-label="Search departments or NGAT/GAT providers"
+            placeholder="Search departments…"
+            aria-label="Search departments"
             className="w-full min-w-0 appearance-none rounded-full border border-[#e7e4f1] bg-white py-3.5 pl-12 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-2 focus:ring-[#594fb6]/10"
           />
         </div>
@@ -297,7 +304,7 @@ export default function HomeDepartmentsGrid({
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-8">
               <p className="text-sm text-gray-700">
                 Showing {start + 1}–{Math.min(end, filtered.length)} of{" "}
-                {filtered.length} departments
+                {filtered.length} results
               </p>
               <div className="flex items-center gap-2">
                 <button
