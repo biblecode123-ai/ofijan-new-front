@@ -42,20 +42,28 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   // stays out of the index; links on it are still followed. Only a definite
   // "no sample" counts: an outage or an older backend leaves pages indexable.
   const sample = await getExamSampleServer(id);
-  const description =
+  const generatedDescription =
     sample.status === 'ok'
       ? `${exam.title}: ${sample.sample.questions.length} sample questions with answers and explanations, then all ${sample.sample.totalQuestions} as a timed test or in study mode.`
       : `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`;
-  // Search Console: exam pages rank ~6 but get ~4% clicks. Don't repeat the
-  // department when the title already names it, and say answers are included
-  // when the page shows them (if it still fits in a search result).
+  const description = exam.seoDescription || generatedDescription;
+  // Preserve the official title; append only verified course/year context.
+  // Explicit CMS SEO overrides always take precedence.
   const titleHasDept =
     !!exam.departmentName && exam.title.toLowerCase().includes(exam.departmentName.toLowerCase());
-  const baseTitle = titleHasDept ? exam.title.replace(/\s*-\s*$/, '') : `${exam.title}${dept}`;
-  const title =
-    sample.status === 'ok' && !/answer/i.test(baseTitle) && baseTitle.length <= 48
-      ? `${baseTitle} with Answers`
-      : baseTitle;
+  const baseTitle = titleHasDept ? exam.title.replace(/\\s*-\\s*$/, '') : `${exam.title}${dept}`;
+  const titleHasCourse = !!exam.courseName && baseTitle.toLowerCase().includes(exam.courseName.toLowerCase());
+  const titleHasYear = !!exam.year && baseTitle.toLowerCase().includes(exam.year.toLowerCase());
+  const contextualTitle = [
+    baseTitle,
+    exam.courseName && !titleHasCourse ? exam.courseName : '',
+    exam.year && !titleHasYear ? exam.year : '',
+  ].filter(Boolean).join(' – ');
+  const answerTitle =
+    sample.status === 'ok' && !/answer/i.test(contextualTitle) && contextualTitle.length <= 48
+      ? `${contextualTitle} with Answers`
+      : contextualTitle;
+  const title = exam.seoTitle || answerTitle;
   return buildPageMetadata({
     title,
     description,

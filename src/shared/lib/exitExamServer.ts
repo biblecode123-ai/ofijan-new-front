@@ -52,6 +52,10 @@ export interface ServerExam {
   id: string;
   title: string;
   year: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoSlug?: string | null;
+  courseName?: string | null;
   questions: number | null;
   isPremium: boolean;
   audience: string;
@@ -64,11 +68,16 @@ function toServerExam(raw: Record<string, unknown>): ServerExam | null {
   const title = String(raw?.exam_title ?? raw?.name ?? raw?.title ?? "").trim();
   if (id == null || !title) return null;
   const year = raw.academic_year ?? raw.year ?? null;
+  const course = raw.course && typeof raw.course === "object" ? raw.course as Record<string, unknown> : null;
   const count = Number(raw.questions_count ?? raw.question_count ?? raw.total_questions ?? NaN);
   return {
     id: String(id),
     title,
     year: year == null || year === "" ? null : String(year),
+    seoTitle: typeof raw.seo_title === "string" && raw.seo_title.trim() ? raw.seo_title.trim() : null,
+    seoDescription: typeof raw.seo_description === "string" && raw.seo_description.trim() ? raw.seo_description.trim() : null,
+    seoSlug: typeof raw.seo_slug === "string" && raw.seo_slug.trim() ? raw.seo_slug.trim() : null,
+    courseName: typeof course?.name === "string" && course.name.trim() ? course.name.trim() : null,
     questions: Number.isFinite(count) && count > 0 ? count : null,
     isPremium: Boolean(raw.is_premium ?? raw.isPremium),
     audience: String(raw.audience ?? ""),
@@ -171,6 +180,9 @@ export interface PublicExamSummary {
   departmentId: string | null;
   departmentName: string | null;
   year: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  courseName: string | null;
   questions: number | null;
   durationMinutes: number | null;
   /** Backend exam category ID; null when the public API omits it. */
@@ -217,6 +229,9 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         departmentId: deptId == null ? null : String(deptId),
         departmentName: deptName || null,
         year: base.year,
+        seoTitle: base.seoTitle,
+        seoDescription: base.seoDescription,
+        courseName: base.courseName,
         questions: base.questions,
         durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : null,
         categoryId: (() => {
