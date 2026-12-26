@@ -41,6 +41,7 @@ function isDepartmentNoteCard(value: unknown): value is DepartmentNoteCard {
   return typeof note.id === "string" || typeof note.id === "number";
 }
 import { useDepartmentNotes } from "@shared/hooks/useDepartmentNotes";
+import DepartmentPastPapersCard from "@apps/past-papers/DepartmentPastPapersCard";
 
 /* ─── Error Boundary ──────────────────────────────────────────────────── */
 
@@ -510,6 +511,7 @@ function DepartmentExamsPageContent({
         {/* ── Content Area ─────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {sponsor}
+          <DepartmentPastPapersCard departmentId={id} />
           {/* ── Sticky Filter Bar ─────────────────────────────────────
               Sticks below the fixed navbar (top-16 = 64px). Desktop shows
               inline year pills; mobile collapses them into a dropdown. */}
