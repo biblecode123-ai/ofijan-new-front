@@ -40,7 +40,7 @@ export default function QuestionSequence({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={image.url}
-              alt={`Question ${question.number}`}
+              alt={`Question ${question?.number ?? active + 1}`}
               width={image.width ?? 1200}
               height={image.height ?? 900}
               loading={active === 0 ? 'eager' : 'lazy'}
