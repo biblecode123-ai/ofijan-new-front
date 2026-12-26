@@ -2,6 +2,7 @@ import Link from "next/link";
 import JsonLd from "./JsonLd";
 import { absoluteUrl } from "@shared/lib/seo";
 import type { DepartmentSampleGroup } from "@shared/lib/exitExamServer";
+import { examLinkTitle } from "@shared/lib/examLinkTitle";
 
 /**
  * Public answered sample questions, rendered on the server so students and
@@ -77,7 +78,7 @@ export default function DepartmentSampleQuestions({
           <div key={exam.id} className="mt-10">
             <h3 className="text-lg font-semibold text-gray-900">
               <Link href={`/exam/${exam.id}`} className="hover:text-primary">
-                {exam.title.replace(/\.+$/, "")}
+                {examLinkTitle(exam, departmentName)}
               </Link>
             </h3>
             <ol className="mt-4 space-y-6">

@@ -8,6 +8,7 @@ import {
   type ExitExamDepartment,
 } from "@shared/lib/exitExamDepartments";
 import type { ServerExam } from "@shared/lib/exitExamServer";
+import { examLinkTitle } from "@shared/lib/examLinkTitle";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 import { departmentYearPath, examYearKey, yearLabel } from "@shared/lib/exitExamYears";
 import { AMHARIC_TEXT_CLASS, amharicDepartmentHeading } from "@shared/lib/amharicExitExam";
@@ -68,7 +69,7 @@ export default function ExitExamDepartmentSection({
     ]),
     faqJsonLd(faqs),
     ...(listed.length > 0
-      ? [itemListJsonLd(`${name} exit exam questions and answers`, path, listed.map((e) => ({ name: e.title, path: `/exam/${e.id}` })))]
+      ? [itemListJsonLd(`${name} exit exam questions and answers`, path, listed.map((e) => ({ name: examLinkTitle(e, name), path: `/exam/${e.id}` })))]
       : []),
   ];
 
@@ -127,7 +128,7 @@ export default function ExitExamDepartmentSection({
                         href={`/exam/${exam.id}`}
                         className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm transition-colors hover:border-primary/40 hover:bg-mist"
                       >
-                        <span className="font-medium text-ink">{exam.title}</span>
+                        <span className="font-medium text-ink">{examLinkTitle(exam, name)}</span>
                         {exam.questions && <span className="shrink-0 text-xs text-ink-soft">{exam.questions} questions</span>}
                       </Link>
                     </li>

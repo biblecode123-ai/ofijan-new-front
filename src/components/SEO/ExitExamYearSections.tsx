@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { EXIT_EXAM_HUB_PATH, type ExitExamDepartment, type Faq } from "@shared/lib/exitExamDepartments";
 import { isFreeServerExam, type ServerExam } from "@shared/lib/exitExamServer";
+import { examLinkTitle } from "@shared/lib/examLinkTitle";
 import {
   departmentYearPath,
   gregorianSpan,
@@ -77,7 +78,7 @@ export function ExamLinkList({ exams }: { exams: ServerExam[] }) {
             href={`/exam/${exam.id}`}
             className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm transition-colors hover:border-primary/40 hover:bg-mist"
           >
-            <span className="font-medium text-ink">{exam.title.replace(/\.+$/, "")}</span>
+            <span className="font-medium text-ink">{examLinkTitle(exam)}</span>
             <span className="shrink-0 text-xs text-ink-soft">
               {[exam.questions ? `${exam.questions} questions` : null, isFreeServerExam(exam) ? "Free" : "Premium"]
                 .filter(Boolean)

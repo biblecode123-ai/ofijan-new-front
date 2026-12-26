@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { API_BASE_URL } from "./config";
 import { buildExitExamDepartmentIndex, type ExitExamDepartment } from "./exitExamDepartments";
+import { cleanExamText } from "./examLinkTitle";
 
 const FETCH_TIMEOUT_MS = 10_000;
 /** Department exam lists change when encoders publish; an hour is fresh enough for crawlers. */
@@ -67,7 +68,7 @@ export interface ServerExam {
 
 function toServerExam(raw: Record<string, unknown>): ServerExam | null {
   const id = raw?.id;
-  const title = String(raw?.exam_title ?? raw?.name ?? raw?.title ?? "").trim();
+  const title = cleanExamText(raw?.exam_title ?? raw?.name ?? raw?.title);
   if (id == null || !title) return null;
   const year = raw.academic_year ?? raw.year ?? null;
   const course = raw.course && typeof raw.course === "object" ? raw.course as Record<string, unknown> : null;
