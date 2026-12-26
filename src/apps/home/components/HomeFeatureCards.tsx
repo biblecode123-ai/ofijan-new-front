@@ -1,50 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, GraduationCap, FileText } from "lucide-react";
+import { BookOpen, GraduationCap, FileText } from "lucide-react";
 
 const FEATURES = [
   {
     title: "Exit Exam",
-    description: "Practice for Ethiopian university Exit Exams with department-based past questions and model exams.",
+    description: "Work through department-based past questions and model exams for your university Exit Exam.",
     href: "/exams/exit-exam",
     icon: BookOpen,
-    tone: "text-primary bg-primary/10",
   },
   {
     title: "NGAT / GAT",
-    description: "Build confidence with verbal, quantitative and analytical reasoning practice.",
+    description: "Practise verbal, quantitative and analytical reasoning for the National Graduate Admission Test.",
     href: "/exams/gat",
     icon: GraduationCap,
-    tone: "text-[#55b8c5] bg-[#55b8c5]/10",
   },
   {
-    title: "Blueprint",
-    description: "Review exam topics and learning outcomes to guide your preparation.",
+    title: "Exam blueprints",
+    description: "Check the topics and learning outcomes covered by your exam before you begin studying.",
     href: "/blueprint",
     icon: FileText,
-    tone: "text-[#d99b22] bg-[#d99b22]/10",
   },
 ];
 
 export default function HomeFeatureCards() {
   return (
-    <section aria-label="Explore Ofijan exam resources" className="mx-auto w-full max-w-[90rem] px-4 pb-14 sm:px-6 lg:px-8">
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {FEATURES.map(({ title, description, href, icon: Icon, tone }) => (
+    <section aria-label="Explore Ofijan exam resources" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="grid gap-4 border-y border-line py-5 sm:grid-cols-2 xl:grid-cols-3">
+        {FEATURES.map(({ title, description, href, icon: Icon }) => (
           <Link
             key={title}
             href={href}
-            className="group flex min-h-52 flex-col rounded-[1.5rem] border border-line bg-white p-6 shadow-[0_10px_32px_-24px_rgba(35,29,83,0.35)] transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_18px_38px_-22px_rgba(35,29,83,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="group flex min-h-40 gap-4 border-b border-line py-5 last:border-b-0 sm:border-b-0 sm:border-r sm:pr-5 sm:last:border-r-0 xl:min-h-36"
           >
-            <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${tone}`}>
-              <Icon className="h-6 w-6" aria-hidden="true" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+              <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="mt-5 flex items-center justify-between gap-3">
-              <span className="font-display text-xl font-bold text-ink">{title}</span>
-              <ArrowUpRight className="h-5 w-5 shrink-0 text-ink-soft transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block text-base font-bold text-ink group-hover:text-primary">{title}</span>
+              <span className="mt-2 block text-sm leading-6 text-ink-soft">{description}</span>
+              <span className="mt-3 inline-block text-sm font-semibold text-primary underline-offset-4 group-hover:underline">View resources</span>
             </span>
-            <span className="mt-2 text-sm leading-6 text-ink-soft">{description}</span>
           </Link>
         ))}
       </div>
