@@ -89,15 +89,15 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         <Navbar isLoggedIn={isLoggedIn} userRole={userRole} />
       )}
       {isLoggedIn && <RealExamPopup />}
-      <div className={showMarketingChrome ? "pt-16" : ""}>
+      <div className={`flex min-h-screen flex-col ${showMarketingChrome ? "pt-16" : ""}`}>
         {/* Account banners sit inside the padded wrapper so the fixed navbar
             never covers them. */}
         {showMarketingChrome && <ProfileSetupBanner />}
         {isLoggedIn && <PasswordNudgeBanner />}
         {isLoggedIn && <ProfileCompletionBanner />}
-        <div id="main-content" tabIndex={-1} className="grow focus:outline-none">
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
-        </div>
+        </main>
         {/* The site's own banner sits after the page content, above the
             footer, so it never pushes the page down. It takes no space until
             the backend returns an ad, then a fixed aspect-ratio box. */}
