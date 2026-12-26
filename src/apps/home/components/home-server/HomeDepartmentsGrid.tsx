@@ -166,16 +166,16 @@ export default function HomeDepartmentsGrid({
 
   const renderDepartmentRows = () => {
   return (
-    <section aria-label="Exam discovery" className="mb-14 border-y border-[#eceaf3] bg-white py-7">
+    <section aria-label="Exam discovery" className="mb-12 sm:mb-16">
       {/* Exam category tabs */}
-      <div className="mb-7 flex flex-wrap gap-2 border-b border-[#eceaf3] bg-white pb-5">
+      <div className="mb-6 flex flex-wrap gap-2">
         <button
           onClick={() => handleTabChange(null)}
           aria-pressed={activeCategoryId === null}
-          className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition ${
+          className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
             activeCategoryId === null
-              ? "bg-[#594fb6] text-white border-[#594fb6]"
-              : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]"
+              ? "border-primary bg-primary text-white"
+              : "border-line bg-white text-ink-soft hover:border-primary/50 hover:text-primary"
           }`}
         >
           All
@@ -186,10 +186,10 @@ export default function HomeDepartmentsGrid({
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
               aria-pressed={activeCategoryId === tab.id}
-              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition ${
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
                 activeCategoryId === tab.id
-                  ? "bg-[#594fb6] text-white border-[#594fb6] shadow-md shadow-[#594fb6]/20"
-                  : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]"
+                  ? "border-primary bg-primary text-white"
+                  : "border-line bg-white text-ink-soft hover:border-primary/50 hover:text-primary"
               }`}
             >
               {tab.name}
@@ -198,17 +198,16 @@ export default function HomeDepartmentsGrid({
         })}
       </div>
 
-      <div className="mb-7 flex flex-col gap-5 border-b border-[#eeecf7] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 text-sm font-semibold text-[#594fb6]">Exam discovery</div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {activeCategoryId === 7
               ? "NGAT/GAT exam providers"
               : activeCategoryId === 5
                 ? "Exit Exam departments"
                 : "Exit Exam departments and NGAT/GAT providers"}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
             {activeCategoryId === 7
               ? `${filtered.length} NGAT/GAT exam provider${filtered.length === 1 ? "" : "s"}`
               : activeCategoryId === 5
@@ -217,22 +216,22 @@ export default function HomeDepartmentsGrid({
           </p>
         </div>
         <div className="relative w-full sm:w-80">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-600" />
+          <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-ink-soft" />
           <input
             type="search"
             value={query}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search departments or providers…"
             aria-label="Search departments or NGAT/GAT providers"
-            className="w-full min-w-0 appearance-none rounded-full border border-[#e7e4f1] bg-white py-3.5 pl-12 pr-4 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#594fb6] focus:ring-2 focus:ring-[#594fb6]/10"
+            className="w-full min-w-0 appearance-none rounded-full border border-line bg-white py-3 pl-11 pr-4 text-sm text-ink outline-none placeholder:text-ink-soft/70 focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 text-center border border-dashed border-gray-200">
-          <Building2 className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-700 font-medium">
+        <div className="rounded-2xl border border-dashed border-line bg-white p-12 text-center">
+          <Building2 className="mx-auto mb-3 h-10 w-10 text-ink-soft/40" />
+          <p className="font-medium text-ink">
             {query
               ? `No departments match “${query}”`
               : activeTab
@@ -245,7 +244,7 @@ export default function HomeDepartmentsGrid({
                 handleSearch("");
                 handleTabChange(null);
               }}
-              className="mt-3 text-sm font-semibold text-[#594fb6] hover:underline"
+              className="mt-3 text-sm font-semibold text-primary hover:underline"
             >
               Clear filters
             </button>
@@ -264,28 +263,23 @@ export default function HomeDepartmentsGrid({
                   key={String(dept.id)}
                   href={exitExamPaths.get(String(dept.id)) ?? gatDepartmentHref(dept) ?? `/exams/department/${dept.id}`}
                   hidden={!onPage}
-                  className="group relative overflow-hidden rounded-2xl border border-[#eceaf3] bg-white p-5 text-left shadow-[0_5px_22px_rgba(31,28,68,0.06)] hover:border-[#b8b0e7]"
+                  className="group flex h-full flex-col rounded-2xl border border-line bg-white p-5 text-left transition-colors hover:border-primary/45"
                 >
-                  
-                  <div className="relative z-10">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#594fb6]/15 to-[#594fb6]/[0.04] ring-1 ring-[#594fb6]/10 transition-transform group-hover:scale-105">
-                      <Building2 className="w-7 h-7 text-[#594fb6]" />
-                    </div>
-                    <h3 className="mb-2 text-left text-base font-bold leading-snug text-slate-900 group-hover:text-[#594fb6]">
-                      {formatDepartmentName(dept.name)}
-                    </h3>
-                    {categoryName && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#594fb6]/10 text-[#594fb6] text-xs font-semibold mb-3">
-                        {categoryName}
-                      </span>
-                    )}
-                    <p className="mt-1 text-sm font-medium text-slate-600">
-                      {dept.exams_count.toLocaleString("en-US")} practice {dept.exams_count === 1 ? "exam" : "exams"} available
-                    </p>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                      <span className="text-xs font-bold text-[#594fb6]">
-                        Discover
-                      </span>
+                  {categoryName ? (
+                    <span className="inline-flex max-w-full self-start truncate rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-primary">
+                      {categoryName}
+                    </span>
+                  ) : null}
+                  <h3 className="mt-3 line-clamp-2 min-h-[2.75rem] text-left text-base font-bold leading-snug text-ink group-hover:text-primary">
+                    {formatDepartmentName(dept.name)}
+                  </h3>
+                  <p className="mt-2 text-sm text-ink-soft">
+                    {dept.exams_count.toLocaleString("en-US")} practice {dept.exams_count === 1 ? "exam" : "exams"} available
+                  </p>
+                  <div className="mt-auto pt-4">
+                    <div className="flex items-center justify-between border-t border-line pt-3">
+                      <span className="text-sm font-semibold text-primary">Discover</span>
+                      <ChevronRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </div>
                   </div>
                 </Link>
@@ -294,8 +288,8 @@ export default function HomeDepartmentsGrid({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-8">
-              <p className="text-sm text-gray-700">
+            <div className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <p className="text-sm text-ink-soft">
                 Showing {start + 1}–{Math.min(end, filtered.length)} of{" "}
                 {filtered.length} departments
               </p>
@@ -304,13 +298,13 @@ export default function HomeDepartmentsGrid({
                   onClick={() => goToPage(safePage - 1)}
                   disabled={safePage <= 1}
                   aria-label="Previous page"
-                  className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-700 hover:border-[#594fb6] hover:text-[#594fb6] disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-gray-700 transition"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-primary hover:text-primary disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 {pageNumbers.map((p, idx) =>
                   p === "..." ? (
-                    <span key={`ellipsis-${idx}`} className="px-1 text-gray-600 text-sm">
+                    <span key={`ellipsis-${idx}`} className="px-1 text-sm text-ink-soft">
                       …
                     </span>
                   ) : (
@@ -318,10 +312,10 @@ export default function HomeDepartmentsGrid({
                       key={p}
                       onClick={() => goToPage(p)}
                       aria-current={p === safePage ? "page" : undefined}
-                      className={`min-w-9 h-9 px-2 rounded-lg text-sm font-semibold border transition ${
+                      className={`h-9 min-w-9 rounded-full border px-2 text-sm font-semibold transition ${
                         p === safePage
-                          ? "bg-[#594fb6] text-white border-[#594fb6]"
-                          : "bg-white text-gray-600 border-gray-200 hover:border-[#594fb6] hover:text-[#594fb6]"
+                          ? "border-primary bg-primary text-white"
+                          : "border-line bg-white text-ink-soft hover:border-primary/50 hover:text-primary"
                       }`}
                     >
                       {p}
@@ -332,7 +326,7 @@ export default function HomeDepartmentsGrid({
                   onClick={() => goToPage(safePage + 1)}
                   disabled={safePage >= totalPages}
                   aria-label="Next page"
-                  className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-gray-700 hover:border-[#594fb6] hover:text-[#594fb6] disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:text-gray-700 transition"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-primary hover:text-primary disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>

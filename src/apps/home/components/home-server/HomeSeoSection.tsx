@@ -40,14 +40,14 @@ export default function HomeSeoSection({
   const hasGatStats = gatProviderCount > 0 || gatQuestionCount > 0;
 
   return (
-    <section aria-labelledby="home-exam-directory-heading" className="border-y border-line bg-[#f7f7fb]">
-      <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <section aria-labelledby="home-exam-directory-heading" className="border-y border-line bg-mist">
+      <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <div className="grid gap-8 border-b border-line pb-9 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-12">
           <header className="max-w-3xl">
             <p className="mb-3 text-sm font-semibold text-primary">Exam preparation</p>
             <h2
               id="home-exam-directory-heading"
-              className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl lg:text-[2.65rem]"
+              className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl"
             >
               Prepare with a clear path to your next exam.
             </h2>
@@ -80,12 +80,12 @@ export default function HomeSeoSection({
         </div>
 
         <div className="mt-9 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)] lg:gap-7">
-          <section aria-labelledby="exit-exam-heading" className="min-w-0 border border-line bg-white">
+          <section aria-labelledby="exit-exam-heading" className="min-w-0 overflow-hidden rounded-2xl border border-line bg-white">
             <div className="border-b border-line px-5 py-6 sm:px-7 sm:py-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-primary">01 / Exit Exam</p>
-                  <h3 id="exit-exam-heading" className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  <span className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">Exit Exam</span>
+                  <h3 id="exit-exam-heading" className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                     Ethiopian University Exit Exam
                   </h3>
                   <p className="mt-3 text-sm leading-6 text-ink-soft sm:text-base">
@@ -143,7 +143,7 @@ export default function HomeSeoSection({
                 </p>
                 <Link
                   href="/exams/exit-exam"
-                  className="inline-flex min-h-11 items-center justify-center bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
                 >
                   Browse all departments
                 </Link>
@@ -151,10 +151,10 @@ export default function HomeSeoSection({
             </div>
           </section>
 
-          <section aria-labelledby="gat-heading" className="flex min-w-0 flex-col bg-[#5147aa] text-white">
+          <section aria-labelledby="gat-heading" className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-primary-dark text-white">
             <div className="px-5 pb-6 pt-6 sm:px-7 sm:pb-7 sm:pt-7">
-              <p className="text-sm font-semibold text-white/75">02 / GAT and NGAT</p>
-              <h3 id="gat-heading" className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">GAT and NGAT</span>
+              <h3 id="gat-heading" className="mt-3 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 Build your reasoning skills.
               </h3>
               <p className="mt-3 text-sm leading-6 text-white/80">
@@ -178,9 +178,9 @@ export default function HomeSeoSection({
               )}
             </div>
 
-            <div className="flex-1 px-5 pb-6 sm:px-7 sm:pb-7">
+            <div className="flex flex-1 flex-col px-5 pb-6 sm:px-7 sm:pb-7">
               <h4 className="mb-3 text-sm font-semibold text-white">Practise by skill</h4>
-              <ul className="divide-y divide-white/20 border-y border-white/20">
+              <ul className="mb-6 divide-y divide-white/20 border-y border-white/20">
                 <li>
                   <Link href="/exams/gat#verbal-reasoning" className="flex min-h-14 items-center justify-between gap-3 py-3 text-sm font-medium text-white transition-colors hover:text-white/75">
                     <span>Verbal reasoning and vocabulary</span>
@@ -202,7 +202,7 @@ export default function HomeSeoSection({
               </ul>
               <Link
                 href="/exams/gat"
-                className="mt-6 inline-flex min-h-11 items-center justify-center bg-white px-5 py-3 text-sm font-semibold text-[#5147aa] transition-colors hover:bg-white/90"
+                className="mt-auto inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-full bg-white px-6 py-3 text-sm font-semibold text-primary-dark transition-colors hover:bg-white/90"
               >
                 Explore GAT / NGAT practice
               </Link>

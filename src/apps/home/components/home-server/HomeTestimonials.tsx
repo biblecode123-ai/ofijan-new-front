@@ -127,10 +127,7 @@ function InviteTile({ first }: { first: boolean }) {
         first ? "sm:p-8" : ""
       }`}
     >
-      <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-gold-deep">
-        <span className="h-px w-6 bg-gold" aria-hidden="true" />
-        Your turn
-      </span>
+      <span className="text-sm font-semibold text-primary">Your turn</span>
       <p className="font-display text-lg font-bold text-ink">
         {first ? "Be the first to share your story" : "Your story could be here"}
       </p>
@@ -154,13 +151,10 @@ export default function HomeTestimonials({ testimonials }: { testimonials: HomeT
       className="relative grid gap-8 lg:grid-cols-12 lg:gap-12"
     >
       <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
-        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold-deep">
-          <span className="h-px w-7 bg-gold" aria-hidden="true" />
-          Student stories
-        </p>
+        <p className="text-sm font-semibold text-primary">Student stories</p>
         <h2
           id="home-reviews-heading"
-          className="mt-4 font-display text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-ink sm:text-4xl"
+          className="mt-2 font-display text-3xl font-bold leading-[1.08] tracking-[-0.02em] text-ink sm:text-4xl"
         >
           What our students say
         </h2>

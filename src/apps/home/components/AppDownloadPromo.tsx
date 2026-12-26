@@ -25,16 +25,16 @@ export default function AppDownloadPromo({
   return (
     <section
       aria-labelledby={variant === "compact" ? "ofijan-app-promo-compact" : "ofijan-app-heading"}
-      className={variant === "compact" ? "mx-auto my-8 max-w-6xl px-4 sm:px-6 lg:px-8" : "bg-white px-4 py-12 sm:px-6 sm:py-14 lg:px-8"}
+      className={variant === "compact" ? "mx-auto my-8 max-w-6xl px-4 sm:px-6 lg:px-8" : "bg-white px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8"}
     >
-      <div className={variant === "compact" ? "flex flex-col gap-5 rounded-2xl border border-[#eceaf3] bg-white p-5 shadow-[0_5px_22px_rgba(31,28,68,0.06)] sm:flex-row sm:items-center sm:justify-between sm:p-6" : "mx-auto grid max-w-7xl gap-6 rounded-2xl border border-[#eceaf3] bg-white p-6 shadow-[0_5px_22px_rgba(31,28,68,0.06)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"}>
+      <div className={variant === "compact" ? "flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" : "mx-auto grid max-w-7xl gap-6 rounded-2xl border border-line bg-mist p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"}>
         <div className="flex items-start gap-4">
           <Image
             src="/images/ofijan_icon.png"
             alt="Ofijan Exams app icon"
             width={variant === "compact" ? 52 : 64}
             height={variant === "compact" ? 52 : 64}
-            className={variant === "compact" ? "h-[52px] w-[52px] shrink-0 rounded-lg" : "h-16 w-16 shrink-0 rounded-xl"}
+            className={variant === "compact" ? "h-[52px] w-[52px] shrink-0 rounded-lg" : "h-16 w-16 shrink-0 rounded-2xl"}
           />
           <div className="max-w-2xl">
             <h2 id={variant === "compact" ? "ofijan-app-promo-compact" : "ofijan-app-heading"} className="mt-1 text-xl font-bold leading-snug text-ink sm:text-2xl">
@@ -53,9 +53,9 @@ export default function AppDownloadPromo({
             aria-label="Get Ofijan Exams on Google Play (opens in a new tab)"
             className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Get the Android app <span aria-hidden="true" className="ml-2">↗</span>
+            Get the Android app
           </a>
-          <span className="text-xs text-ink-soft">Free to download · Google Play</span>
+          <span className="text-xs text-ink-soft">Free on Google Play</span>
         </div>
       </div>
       {variant === "compact" ? (
