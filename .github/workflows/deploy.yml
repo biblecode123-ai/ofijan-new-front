@@ -173,71 +173,9 @@ jobs:
           for i in $(seq 1 12); do
             ok=1
             for path in / /exams/gat /exams/exit-exam; do
-              BODY="$(curl -s -L --max-time 20 -w '\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
+              BODY="$(curl -s -L --max-time 20 -w '\\n%{http_code}' "$SITE_URL$path?release=${{ github.sha }}" || true)"
               STATUS="$(tail -n 1 <<< "$BODY")"
               HTML="$(sed '$d' <<< "$BODY")"
-              if [ "$STATUS" != "200" ] || [[ "$HTML" != *"$BUILD_ID"* ]]; then
-                echo "Attempt $i: $path returned HTTP $STATUS or an older build"
-                ok=0
-                break
-              fi
-            done
-            if [ "$ok" = "1" ]; then
-              echo "Health check passed: /, /exams/gat and /exams/exit-exam serve build $BUILD_ID."
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::The new build is not being served after about 3 minutes."
-          exit 1
-
-      - name: Roll back to the previous version
-        if: failure() && steps.health.conclusion == 'failure'
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}
-        run: |
-          set -euo pipefail
-          ssh \
-            -i ~/.ssh/deploy_key \
-            -p "$DEPLOY_PORT" \
-            -o IdentitiesOnly=yes \
-            -o UserKnownHostsFile=$HOME/.ssh/known_hosts \
-            -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            "SCRIPT='$DEPLOY_PATH-releases/remote-release.sh'; [ -f \"\$SCRIPT\" ] || SCRIPT=/tmp/remote-release.sh; bash \"\$SCRIPT\" rollback '$DEPLOY_PATH'"
-\\n'}"
-              HTML="${BODY%
-            done
-            if [ "$ok" = "1" ]; then
-              echo "Health check passed: /, /exams/gat and /exams/exit-exam serve build $BUILD_ID."
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::The new build is not being served after about 3 minutes."
-          exit 1
-
-      - name: Roll back to the previous version
-        if: failure() && steps.health.conclusion == 'failure'
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/ofijancom/ofijan-new-front' }}
-        run: |
-          set -euo pipefail
-          ssh \
-            -i ~/.ssh/deploy_key \
-            -p "$DEPLOY_PORT" \
-            -o IdentitiesOnly=yes \
-            -o UserKnownHostsFile=$HOME/.ssh/known_hosts \
-            -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            "SCRIPT='$DEPLOY_PATH-releases/remote-release.sh'; [ -f \"\$SCRIPT\" ] || SCRIPT=/tmp/remote-release.sh; bash \"\$SCRIPT\" rollback '$DEPLOY_PATH'"
-\\n'*}"
               if [ "$STATUS" != "200" ] || [[ "$HTML" != *"$BUILD_ID"* ]]; then
                 echo "Attempt $i: $path returned HTTP $STATUS or an older build"
                 ok=0
