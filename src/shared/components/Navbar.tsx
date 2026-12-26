@@ -115,10 +115,10 @@ function PremiumDot() {
 }
 
 const ActiveBar = () => (
-  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-gold rounded-full" aria-hidden="true" />
+  <span className="absolute bottom-1 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full bg-gold" aria-hidden="true" />
 );
 
-const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500';
+const SECTION_LABEL = 'px-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/45';
 
 function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -161,6 +161,16 @@ function Navbar({ userRole }: NavbarProps) {
     setMobileMenuOpen(false);
   };
 
+  // Keep the page behind the mobile menu from scrolling
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileMenuOpen]);
+
   // Account pages light up the profile button
   const isUserPage = pathname.includes('/student/profile') ||
                      pathname.includes('/student/dashboard') ||
@@ -176,10 +186,10 @@ function Navbar({ userRole }: NavbarProps) {
   const barLinks: NavLink[] = isPremiumStudent ? PREMIUM_PRIMARY_LINKS : PUBLIC_PRIMARY_LINKS;
 
   const desktopLinkClass = (active: boolean) =>
-    `relative px-3 xl:px-4 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-colors duration-200 ${active ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
+    `relative flex items-center rounded-full px-2.5 2xl:px-4 py-2 text-[13.5px] xl:text-sm font-medium whitespace-nowrap transition-colors duration-200 ${active ? 'bg-white/15 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]' : 'text-white/80 hover:bg-white/10 hover:text-white'}`;
 
   const mobileLinkClass = (active: boolean) =>
-    `flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-colors duration-200 ${active ? 'text-white bg-white/10' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
+    `flex items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium transition-colors duration-200 ${active ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}`;
 
   const renderMobileLink = (item: NavLink) => {
     const Icon = NAV_ICONS[item.icon];
@@ -202,17 +212,17 @@ function Navbar({ userRole }: NavbarProps) {
   return (
     <>
       {/* Main Navigation */}
-      <nav className={`print:hidden fixed top-0 left-0 right-0 z-50 bg-[#594fb6] shadow-sm`}>
-        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
-          <div className={`flex items-center justify-between gap-3 h-16`}>
+      <nav className="print:hidden fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-[#594fb6]/95 shadow-[0_10px_30px_-18px_rgba(23,18,72,0.9)] backdrop-blur-md">
+        <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-6 2xl:px-8">
+          <div className="flex h-16 items-center justify-between gap-2 lg:h-[68px]">
             {/* Logo: stays at the left end of the bar */}
-            <Link href="/" aria-label="Ofijan Exams home" className="mr-auto inline-flex min-w-0 shrink-0 items-center gap-2.5">
+            <Link href="/" aria-label="Ofijan Exams home" className="mr-auto inline-flex min-w-0 shrink-0 items-center gap-2.5 rounded-xl py-1 pr-2 transition-opacity hover:opacity-90">
               <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain brightness-0 invert" />
-              <span className="whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg">Ofijan Exams</span>
+              <span className="whitespace-nowrap text-[17px] font-bold tracking-tight text-white xl:text-lg">Ofijan Exams</span>
             </Link>
 
             {/* Desktop links: grouped at the right end of the bar */}
-            <div className="ml-auto hidden shrink-0 xl:flex items-center justify-end gap-0.5">
+            <div className="ml-auto hidden shrink-0 items-center justify-end gap-0.5 lg:flex">
               {[...barLinks, ...(isPremiumStudent ? PREMIUM_STUDY_LINKS : [])].map((item) => {
                 const active = isNavLinkActive(pathname, item.path);
                 return (
@@ -357,17 +367,27 @@ function Navbar({ userRole }: NavbarProps) {
               )}
             </div>
 
-            {/* Below 1024px: the avatar stays visible beside the menu button */}
-            <div className="flex shrink-0 items-center gap-2 xl:hidden">
+            {/* Below 1024px: avatar shortcut (signed in) and the menu button */}
+            <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+              {isLoggedIn && !isLoading && (
+                <Link
+                  href="/student/profile"
+                  aria-label="Open my profile"
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-full ring-1 ring-white/25 transition-colors hover:ring-white/50"
+                >
+                  <Avatar src={user?.avatar} name={user?.name} size={32} failed={avatarFailed} onFail={markAvatarFailed} />
+                  {isPremium && <PremiumDot />}
+                </Link>
+              )}
               <button
                 type="button"
-                className={`rounded-lg p-2 transition-colors text-gray-300 hover:bg-white/10 hover:text-white`}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                 aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-primary-navigation"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
               </button>
             </div>
           </div>
@@ -375,11 +395,19 @@ function Navbar({ userRole }: NavbarProps) {
 
         {/* Phone and tablet navigation */}
         {mobileMenuOpen && (
-          <div
-            id="mobile-primary-navigation"
-            className="xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-gray-900/95 backdrop-blur-xl"
-          >
-            <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
+          <>
+            <button
+              type="button"
+              aria-label="Close menu"
+              tabIndex={-1}
+              onClick={closeAllMenus}
+              className="fixed inset-0 top-16 z-40 cursor-default bg-black/45 backdrop-blur-[2px] lg:hidden"
+            />
+            <div
+              id="mobile-primary-navigation"
+              className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-gray-950/95 shadow-2xl backdrop-blur-xl lg:hidden"
+            >
+              <div className="mx-auto w-full max-w-xl space-y-5 px-4 py-5 sm:px-6">
               {isLoggedIn && !isLoading && (
                 <div className="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3">
                   <Avatar
@@ -463,6 +491,7 @@ function Navbar({ userRole }: NavbarProps) {
               </div>
             </div>
           </div>
+          </>
         )}
       </nav>
 
