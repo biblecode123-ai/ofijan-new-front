@@ -59,6 +59,8 @@ export interface ServerExam {
   questions: number | null;
   isPremium: boolean;
   audience: string;
+  categoryId?: string | null;
+  departmentId?: string | null;
   /** Last change the backend reports (ISO string), for sitemap lastmod. */
   updatedAt: string | null;
 }
@@ -81,6 +83,22 @@ function toServerExam(raw: Record<string, unknown>): ServerExam | null {
     questions: Number.isFinite(count) && count > 0 ? count : null,
     isPremium: Boolean(raw.is_premium ?? raw.isPremium),
     audience: String(raw.audience ?? ""),
+    categoryId: (() => {
+      const nested = raw.exam_category && typeof raw.exam_category === "object"
+        ? raw.exam_category as Record<string, unknown>
+        : raw.category && typeof raw.category === "object"
+          ? raw.category as Record<string, unknown>
+          : null;
+      const value = raw.exam_category_id ?? raw.category_id ?? nested?.id ?? nested?.slug ?? null;
+      return value == null || value === "" ? null : String(value);
+    })(),
+    departmentId: (() => {
+      const nested = raw.department && typeof raw.department === "object"
+        ? raw.department as Record<string, unknown>
+        : null;
+      const value = raw.department_id ?? nested?.id ?? null;
+      return value == null || value === "" ? null : String(value);
+    })(),
     updatedAt: validDateString(raw.updated_at ?? raw.updatedAt),
   };
 }
