@@ -180,6 +180,8 @@ export default function UniversityDetailPage({
                     width={80}
                     height={80}
                     sizes="80px"
+                    unoptimized={university.logo.includes('upload.wikimedia.org')}
+                    onError={() => setLogoImageFailed(true)}
                     className="w-full h-full object-contain p-1"
                   />
                 </div>
