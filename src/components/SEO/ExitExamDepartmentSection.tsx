@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import {
   EXIT_EXAM_HUB_PATH,
-  EXIT_EXAM_PASS_MARK,
   departmentCourses,
   departmentFaqs,
   type ExitExamDepartment,
