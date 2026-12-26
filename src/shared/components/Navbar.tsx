@@ -192,7 +192,7 @@ function Navbar({ userRole }: NavbarProps) {
         aria-current={active ? 'page' : undefined}
         onClick={closeAllMenus}
       >
-        {<Icon className="w-5 h-5 shrink-0" aria-hidden="true" />}
+        <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
         {item.label}
         {active && <span className="ml-auto w-2 h-2 bg-gold rounded-full" aria-hidden="true" />}
       </Link>
@@ -420,7 +420,7 @@ function Navbar({ userRole }: NavbarProps) {
 
               <div className="pt-3 border-t border-white/10">
                 {isLoading ? null : !isLoggedIn ? (
-                  <div className=grid grid-cols-2 gap-2>
+                  <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/login"
                       className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`}
