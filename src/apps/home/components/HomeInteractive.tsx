@@ -46,7 +46,7 @@ export default function HomeInteractive({
   return (
     <div className="w-full">
       {/* Sections */}
-      <div className="w-full mt-2 sm:mt-4 md:mt-8 px-2 sm:px-4 md:px-6 lg:px-8 relative z-10">
+      <div className="relative z-10 mx-auto mt-8 w-full max-w-7xl px-4 sm:mt-10 sm:px-6 lg:px-8">
         <div key="most-attempted">
           <HomeMostAttempted exams={exams} />
         </div>
