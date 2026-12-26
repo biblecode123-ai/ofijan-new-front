@@ -115,7 +115,7 @@ export default function HomeYearGrid() {
         <div className={hasShortNotes ? "lg:col-span-8 flex flex-col justify-between" : "w-full"}>
           <div>
             <div className="mb-6">
-              <div aria-hidden="true" className="mb-4 h-1 w-12 bg-gold" />
+              <div aria-hidden="true" className="mb-4 h-px w-12 bg-[#e7e3f4]" />
               <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {userDeptName ? `Explore ${userDeptName} Exams by Year` : "Explore Exams by Year"}
               </h2>
@@ -131,7 +131,7 @@ export default function HomeYearGrid() {
                 <li key={key ?? year} className="h-full">
                   <Link
                     href={`/exams/year/${encodeURIComponent(key ?? year)}`}
-                    className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-white p-5 pl-6 transition-all duration-200 hover:border-primary hover:shadow-[0_18px_38px_-22px_rgba(89,79,182,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#eceaf3] bg-white p-5 text-left shadow-[0_5px_22px_rgba(31,28,68,0.06)] hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span
                       aria-hidden="true"
@@ -151,7 +151,7 @@ export default function HomeYearGrid() {
                     <span className="mt-5 block text-sm font-semibold leading-snug text-ink">
                       Ethiopian Exit Exam &amp; Model Exams
                     </span>
-                    <span className="mt-3 inline-flex w-fit items-center rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-gold-deep tabular-nums">
+                    <span className="mt-3 inline-flex w-fit items-center rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-primary tabular-nums">
                       {count} Exam{count !== 1 ? "s" : ""} available
                     </span>
                   </Link>
@@ -162,7 +162,7 @@ export default function HomeYearGrid() {
                 <li className="h-full">
                   <Link
                     href="/exams/year/unknown"
-                    className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-dashed border-primary/35 bg-mist p-5 pl-6 transition-all duration-200 hover:border-primary hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-dashed border-primary/35 bg-white p-5 text-left hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="flex items-start justify-between gap-3">
                       <span

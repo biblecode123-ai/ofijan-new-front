@@ -25,9 +25,9 @@ export default function AppDownloadPromo({
   return (
     <section
       aria-labelledby={variant === "compact" ? "ofijan-app-promo-compact" : "ofijan-app-heading"}
-      className={variant === "compact" ? "mx-auto my-8 max-w-6xl px-4 sm:px-6 lg:px-8" : "border-y border-line bg-mist px-4 py-12 sm:px-6 sm:py-14 lg:px-8"}
+      className={variant === "compact" ? "mx-auto my-8 max-w-6xl px-4 sm:px-6 lg:px-8" : "bg-white px-4 py-12 sm:px-6 sm:py-14 lg:px-8"}
     >
-      <div className={variant === "compact" ? "flex flex-col gap-5 border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" : "mx-auto grid max-w-6xl gap-6 sm:grid-cols-[1fr_auto] sm:items-center"}>
+      <div className={variant === "compact" ? "flex flex-col gap-5 rounded-2xl border border-[#eceaf3] bg-white p-5 shadow-[0_5px_22px_rgba(31,28,68,0.06)] sm:flex-row sm:items-center sm:justify-between sm:p-6" : "mx-auto grid max-w-7xl gap-6 rounded-2xl border border-[#eceaf3] bg-white p-6 shadow-[0_5px_22px_rgba(31,28,68,0.06)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"}>
         <div className="flex items-start gap-4">
           <Image
             src="/images/ofijan_icon.png"
@@ -52,7 +52,7 @@ export default function AppDownloadPromo({
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Get Ofijan Exams on Google Play (opens in a new tab)"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Get the Android app <span aria-hidden="true" className="ml-2">↗</span>
           </a>
