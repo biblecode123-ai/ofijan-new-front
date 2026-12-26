@@ -47,6 +47,9 @@ const MAPPING_CASES: [string, any, Record<string, unknown>][] = [
   ["is_premium gates", { name: "P", is_premium: true }, { gated: true, isPremium: true }],
   ["tutorial audience gates", { name: "T", audience: "tutorial" }, { gated: true }],
   ["unknown duration maps to 0", { name: "D" }, { duration: 0, hasGamingMode: true }],
+  ["seconds-based category time converts to minutes", { name: "GAT", total_time: 7200, category: { name: "GAT", time_limit_unit_seconds: true } }, { duration: 120 }],
+  ["minute-based category time stays in minutes", { name: "Exit Exam", total_time: 180, category: { name: "Exit Exam", time_limit_unit_seconds: false } }, { duration: 180 }],
+  ["pre-normalized duration is not converted twice", { name: "GAT", duration: 120, total_time: 7200, category: { name: "GAT", time_limit_unit_seconds: true } }, { duration: 120 }],
   ["snake_case count coalesces", { name: "C", question_count: 25 }, { totalQuestions: 25 }],
 ];
 

@@ -86,6 +86,22 @@ export function mapRawExams(
         | undefined;
       const isPremium = Boolean(raw.isPremium || raw.is_premium || false);
       const audience = String(raw.audience || "");
+      const categoryUsesSeconds =
+        categoryData !== null &&
+        typeof categoryData === "object" &&
+        ((categoryData as Record<string, unknown>).time_limit_unit_seconds === true ||
+          (categoryData as Record<string, unknown>).time_limit_unit_seconds === 1 ||
+          (categoryData as Record<string, unknown>).time_limit_unit_seconds === "1");
+      const rawDuration =
+        raw.duration != null ? Number(raw.duration) : Number(raw.total_time ?? 0);
+      // API total_time follows the category's configured unit. ExamCard shows
+      // minutes, so normalize seconds-based categories before rendering.
+      const duration =
+        raw.duration != null
+          ? rawDuration
+          : categoryUsesSeconds
+            ? Math.ceil(rawDuration / 60)
+            : rawDuration;
       const academicYearRaw =
         raw.academic_year != null && String(raw.academic_year).trim() !== ""
           ? String(raw.academic_year).trim()
@@ -104,7 +120,7 @@ export function mapRawExams(
             0,
         ),
         // 0 when unknown — ExamCard renders "—" instead of a fake duration.
-        duration: Number(raw.duration || raw.total_time || 0),
+        duration,
         hasGamingMode: Boolean(raw.hasGamingMode ?? true),
         isPremium,
         audience,

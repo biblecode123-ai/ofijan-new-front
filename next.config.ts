@@ -20,10 +20,9 @@ const nextConfig: NextConfig = {
   // singular pages (same component, same content) — consolidate for SEO and
   // fix the stale top-level links from the home/landing pages while at it.
   redirects: async () => [
-    // Legacy hostnames with duplicate indexed URLs: consolidate to the main
-    // domain while preserving paths. Each hostname must route to this app for
-    // this Next.js redirect to take effect.
-    ...["12.ofijan.com", "mail.ofijan.com", "www.ofijan.com"].map((host) => ({
+    // Confirmed duplicate aliases only. The old 12.ofijan.com host still
+    // serves a separate legacy EUEE site, so do not redirect its paths here.
+    ...["mail.ofijan.com", "www.ofijan.com"].map((host) => ({
       source: "/:path*",
       has: [{ type: "host" as const, value: host }],
       destination: "https://ofijan.com/:path*",
