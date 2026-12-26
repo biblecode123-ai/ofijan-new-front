@@ -35,9 +35,9 @@ function departmentSeoTitle(name: string): string {
     .replace(/\s+/g, " ")
     .trim();
   const withExam = `${compactName} Exit Exam`;
-  if (withExam.length <= 51) return withExam;
-  if (compactName.length <= 51) return compactName;
-  const candidate = compactName.slice(0, 50);
+  if (withExam.length <= 50) return withExam;
+  if (compactName.length <= 50) return compactName;
+  const candidate = compactName.slice(0, 49);
   const lastSpace = candidate.lastIndexOf(" ");
   return `${(lastSpace > 30 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
 }
