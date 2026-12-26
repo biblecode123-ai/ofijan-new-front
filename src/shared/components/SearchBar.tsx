@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 
@@ -8,6 +8,7 @@ interface SearchBarProps {
   className?: string;
   compact?: boolean;
   showSubmitButton?: boolean;
+  mobilePlaceholder?: string;
 }
 
 export default function SearchBar({
@@ -15,9 +16,19 @@ export default function SearchBar({
   className = '',
   compact = false,
   showSubmitButton = false,
+  mobilePlaceholder,
 }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const updateScreenSize = () => setIsSmallScreen(mediaQuery.matches);
+    updateScreenSize();
+    mediaQuery.addEventListener('change', updateScreenSize);
+    return () => mediaQuery.removeEventListener('change', updateScreenSize);
+  }, []);
   const router = useRouter();
 
   const handleSubmit = useCallback((e: React.FormEvent) => {
@@ -29,10 +40,8 @@ export default function SearchBar({
 
   return (
     <form onSubmit={handleSubmit} role="search" className={`w-full ${className}`}>
-      <div className={showSubmitButton ? "flex w-full items-center gap-2" : "relative w-full"}>
-        {!showSubmitButton && (
-          <Search className={`absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 ${compact ? 'w-4 h-4' : 'w-5 h-5'}`} aria-hidden="true" />
-        )}
+      <div className={showSubmitButton ? "relative flex w-full items-center gap-2" : "relative w-full"}>
+        <Search className={`pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-gray-400 ${compact ? 'h-4 w-4' : 'h-5 w-5'}`} aria-hidden="true" />
         <input
           type="search"
           name="q"
@@ -41,10 +50,10 @@ export default function SearchBar({
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          placeholder={placeholder}
+          placeholder={isSmallScreen && mobilePlaceholder ? mobilePlaceholder : placeholder}
           suppressHydrationWarning
           className={showSubmitButton
-            ? `min-w-0 flex-1 border-0 bg-transparent px-5 py-3 text-sm text-gray-900 placeholder-gray-400 shadow-none focus:outline-none focus:ring-0 sm:text-base ${isFocused ? 'bg-white' : ''}`
+            ? `min-w-0 flex-1 border-0 bg-transparent py-3 pl-12 pr-3 text-sm text-gray-900 placeholder-gray-400 shadow-none focus:outline-none focus:ring-0 sm:text-base ${isFocused ? 'bg-white' : ''}`
             : `w-full ${isFocused ? 'bg-white' : 'bg-transparent'} border border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all ${
                 compact
                   ? 'pl-10 pr-4 py-2.5 rounded-xl text-sm'
