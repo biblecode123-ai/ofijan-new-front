@@ -1518,11 +1518,11 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             <Flag className="w-4 h-4" />
             {flagged[currentQuestionIndex] ? 'Unflag Question' : 'Flag Question'}
           </button>
-          {isStudyMode && currentQuestion && (
+          {currentQuestion && (
             <QuestionFeedbackButton
               questionId={Number(currentQuestion.id)}
               variant="link"
-              label="Give Feedback"
+              label="Report question"
               onRequireLogin={() => setShowLoginModal(true)}
             />
           )}
