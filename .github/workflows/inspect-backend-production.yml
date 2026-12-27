@@ -1,0 +1,117 @@
+name: Inspect Backend Production State
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "deploy/backend-inspect.trigger"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inspect-backend-production
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare verified cPanel SSH access
+        env:
+          DEPLOY_SSH_KEY_B64: ${{ secrets.DEPLOY_SSH_KEY_B64 }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_HOST_FINGERPRINT: "SHA256:WBf9Y/o/t+ckBiFVfDI0bjdNvEv4uoMEfnR0HCi77Kg"
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          if [ -n "$DEPLOY_SSH_KEY_B64" ]; then
+            printf '%s' "$DEPLOY_SSH_KEY_B64" | base64 --decode > ~/.ssh/deploy_key
+          elif [ -n "$DEPLOY_SSH_KEY" ]; then
+            printf '%s' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          else
+            echo "::error::No cPanel deploy key is configured."
+            exit 1
+          fi
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$DEPLOY_PORT" -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+          awk 'NF >= 3 {print $2 " " $3}' ~/.ssh/known_hosts > ~/.ssh/host_public_keys
+          ACTUAL_FINGERPRINTS="$(ssh-keygen -lf ~/.ssh/host_public_keys -E sha256 | awk '{print $2}' | sort -u)"
+          if ! grep -Fxq "$DEPLOY_HOST_FINGERPRINT" <<< "$ACTUAL_FINGERPRINTS"; then
+            echo "::error::cPanel SSH host fingerprint verification failed."
+            exit 1
+          fi
+          ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null
+          echo "Verified cPanel SSH access."
+
+      - name: Inspect backend checkout without changing production files
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ofijancom' }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          BACKEND_DIR="/home/ofijancom/2019api.ofijan.com"
+          cd "$BACKEND_DIR"
+
+          TARGETS=(
+            "app/Services/PlatformStatsService.php"
+            "app/Services/HomepageService.php"
+            "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php"
+          )
+
+          echo "=== BACKEND PRODUCTION CHECKOUT ==="
+          printf 'branch: '; git branch --show-current
+          printf 'head: '; git rev-parse HEAD
+          printf 'php: '; php -r 'echo PHP_VERSION, PHP_EOL;'
+          printf 'working tree changed paths: '; git status --short | wc -l
+
+          echo "=== TARGET FILE STATUS ==="
+          git status --short -- "${TARGETS[@]}"
+
+          echo "=== CURRENT FILE SYNTAX ==="
+          for file in "${TARGETS[@]}"; do
+            if [ -f "$file" ]; then
+              php -l "$file"
+            else
+              echo "MISSING: $file"
+            fi
+          done
+
+          echo "=== FETCH MAIN REF (NO WORKTREE CHANGE) ==="
+          git fetch origin main
+          printf 'origin/main: '; git rev-parse origin/main
+          printf 'ahead/behind (local, remote): '
+          git rev-list --left-right --count HEAD...origin/main
+          echo "=== INCOMING COMMITS ==="
+          git log --oneline --max-count=20 HEAD..origin/main
+
+          echo "=== TARGET FILE COMPARISON WITH origin/main ==="
+          for file in "${TARGETS[@]}"; do
+            if [ -f "$file" ] && git cat-file -e "origin/main:$file" 2>/dev/null; then
+              if git show "origin/main:$file" | cmp -s - "$file"; then
+                echo "MATCHES origin/main: $file"
+              else
+                echo "DIFFERS from origin/main: $file"
+              fi
+            else
+              echo "MISSING in current checkout or origin/main: $file"
+            fi
+          done
+          REMOTE
