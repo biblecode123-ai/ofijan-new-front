@@ -57,6 +57,7 @@ jobs:
           "src/apps/exams/pages/ExamModeHandler.tsx"
           "src/shared/pages/LoginPage.tsx"
           "src/shared/lib/analytics.ts"
+          "src/shared/lib/config.ts"
           "src/app/exams/exit-exam/[slug]/[year]/page.tsx"
           "src/app/robots.ts"
           "src/apps/exams/pages/DepartmentExamsPage.tsx"
