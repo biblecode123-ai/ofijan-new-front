@@ -42,8 +42,8 @@ function departmentSeoTitle(name: string): string {
   return `${(lastSpace > 30 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
 }
 
-/** Department exam lists change when encoders publish; refresh hourly. */
-export const revalidate = 3600;
+/** Department exam lists change when encoders publish; refresh with the canonical five-minute inventory window. */
+export const revalidate = 300;
 
 async function resolve(slug: string) {
   const index = await getExitExamIndex();
