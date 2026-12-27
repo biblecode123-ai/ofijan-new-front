@@ -7,7 +7,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import Footer from '@shared/components/Footer';
 import Navbar from '@shared/components/Navbar';
-import { shellProvidesChrome } from '@shared/lib/shellChrome';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import AppDownloadPromo from '@apps/home/components/AppDownloadPromo';
@@ -40,8 +39,10 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const hideNavbar = pathname === '/student/exam' || pathname?.startsWith('/student/exam/') || false;
   // Active exam sessions stay distraction-free and omit the site footer.
   const hideFooter = pathname === '/student/exam' || pathname?.startsWith('/student/exam/') || false;
-  // Outside /student the site shell already draws the Navbar and Footer.
-  const ownChrome = !shellProvidesChrome(pathname);
+  // StudentLayout is used only by /student routes. SiteShell intentionally
+  // suppresses its marketing chrome there, so this component must always own
+  // the student Navbar and Footer (except focused exam sessions).
+  const ownChrome = true;
   const showNavbar = ownChrome && !hideNavbar;
   const isPremium = user?.is_premium || false;
   // Promote the Android app on high-value student destinations without
