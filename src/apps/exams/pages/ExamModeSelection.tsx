@@ -12,6 +12,7 @@ import QuizPremiumModal from '@shared/components/QuizPremiumModal';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { usePremiumOpportunity } from '@shared/hooks/usePremiumOpportunity';
+import { PREMIUM_PREVIEW_QUESTIONS } from '@shared/lib/premiumPreview';
 
 interface Exam {
   id: number;
@@ -291,16 +292,21 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
     }
   }, [isPremiumUser]);
 
+  /** Opens a Premium exam's free questions instead of the upgrade prompt. */
+  const isPreviewMode = (modeId: string) =>
+    variant === 'public' && !isPremiumUser && Boolean(exam?.isPremium) && (modeId === 'study' || modeId === 'test');
+
   /**
    * Client-side premium lock — mirrors the category pages' QuizPremiumModal
    * pattern so non-premium users never see a Start button that the backend
-   * will reject. Gaming Mode is premium-only; premium exams lock every mode.
+   * will reject. Gaming Mode is premium-only; premium exams lock every mode,
+   * except the public Study and Test modes, which open the free preview.
    * The backend re-validates entitlement on attempt start regardless.
    */
   const isModeLocked = (modeId: string) => {
     if (isPremiumUser) return false;
     if (modeId === 'gaming') return true;
-    if (exam?.isPremium) return true;
+    if (exam?.isPremium) return !isPreviewMode(modeId);
     return false;
   };
 
@@ -406,7 +412,7 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
                         : 'bg-primary text-white group-hover:bg-primary-dark'
                     }`}
                   >
-                    {locked ? 'Unlock with Premium' : `Start ${mode.name}`}
+                    {locked ? 'Unlock with Premium' : isPreviewMode(mode.id) ? `Try ${PREMIUM_PREVIEW_QUESTIONS} free questions` : `Start ${mode.name}`}
                   </span>
                 </div>
               </div>
