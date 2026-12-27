@@ -1,6 +1,6 @@
 import "server-only";
 
-import { normalizeExamDurationMinutes } from "@shared/lib/examDuration";
+import { normalizeExamDurationMinutes } from "./examDuration";
 import { cache } from "react";
 import { API_BASE_URL } from "./config";
 import { examAccess } from "./examAccess";
