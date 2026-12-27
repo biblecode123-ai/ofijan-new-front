@@ -113,6 +113,51 @@ export default function LearningInsightsPanel({
         ) : <EmptyNote>No course-level coverage is available yet.</EmptyNote>}
       </section>
 
+      {(mastery.mastered_topics ?? []).length > 0 || (mastery.near_mastery_topics ?? []).length > 0 ? (
+        <section className="grid gap-8 lg:grid-cols-2">
+          <div>
+            <PanelHeading title="Mastered topics" hint="80%+ with at least 10 questions" />
+            {(mastery.mastered_topics ?? []).length ? (
+              <ul className={LEDGER}>
+                {mastery.mastered_topics.map((topic: any) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span></li>)}
+              </ul>
+            ) : <EmptyNote>No topics have reached the mastery threshold yet.</EmptyNote>}
+          </div>
+          <div>
+            <PanelHeading title="Near mastery" hint="70–79% with at least 10 questions" />
+            {(mastery.near_mastery_topics ?? []).length ? (
+              <ul className={LEDGER}>
+                {mastery.near_mastery_topics.map((topic: any) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-ink">{pct(topic.accuracy_percentage)}</span></li>)}
+              </ul>
+            ) : <EmptyNote>No topics are currently in the near-mastery range.</EmptyNote>}
+          </div>
+        </section>
+      ) : null}
+
+      <section>
+        <PanelHeading title="Chapter coverage" />
+        {(coverage.by_chapter ?? []).length ? (
+          <ul className={LEDGER}>
+            {coverage.by_chapter.map((chapter: any) => (
+              <li key={chapter.id} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_12rem_6rem] sm:items-center sm:px-5`}>
+                <span className="font-semibold text-ink">{chapter.name}</span>
+                <div><ProgressBar value={chapter.coverage_percentage ?? 0} /><p className="mt-1 text-xs text-ink-soft">{chapter.attempted_questions}/{chapter.available_questions} practised</p></div>
+                <span className="text-sm font-semibold tabular-nums text-ink sm:text-right">{pct(chapter.coverage_percentage)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <EmptyNote>No chapter coverage is available yet.</EmptyNote>}
+      </section>
+
+      {(coverage.untouched_subtopics ?? []).length > 0 && (
+        <section>
+          <PanelHeading title="Subtopics you have not practised" />
+          <ul className={LEDGER}>
+            {coverage.untouched_subtopics.slice(0, 10).map((item: any) => <li key={item.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{item.name}</span><span className="text-xs text-ink-soft">{item.available_questions} questions available</span></li>)}
+          </ul>
+        </section>
+      )}
+
       {hidden.length > 0 && (
         <section>
           <PanelHeading title="Hidden gaps inside stronger topics" />
@@ -259,6 +304,20 @@ export default function LearningInsightsPanel({
       </section>
 
       <section>
+        <PanelHeading title="Answer timing patterns" hint="Requires at least 10 timed answers for behavioural flags" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <Figure label="Slow but correct" value={time.slow_but_correct_count ?? '—'} detail="Correct answers slower than your median" />
+          <Figure label="Fast but wrong" value={time.fast_but_wrong_count ?? '—'} detail="Wrong answers faster than your median" />
+          <Figure label="Very fast answers" value={time.likely_guess_heuristic_count ?? '—'} detail={`At or below ${time.likely_guess_threshold_seconds ?? 3} seconds; a heuristic, not proof of guessing`} />
+        </div>
+        {(time.time_by_course ?? []).length > 0 && (
+          <ul className={`${LEDGER} mt-4`}>
+            {time.time_by_course.map((course: any) => <li key={course.course_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{course.course_name}</span><span className="text-sm tabular-nums text-ink">{pct(course.time_share_percentage)} · {formatTime(course.seconds)}</span></li>)}
+          </ul>
+        )}
+      </section>
+
+      <section>
         <PanelHeading title="Suggested revision dates" hint="The interval grows after consecutive correct answers" />
         {(data.revision?.topics ?? []).length ? (
           <>
@@ -274,6 +333,31 @@ export default function LearningInsightsPanel({
           </>
         ) : <EmptyNote>Revision dates appear after you have graded answers in tagged topics.</EmptyNote>}
       </section>
+
+      <section>
+        <PanelHeading title="Monthly progress" hint="Accuracy by month, based on distinct questions in each month" />
+        {(progress.monthly_accuracy ?? []).length ? (
+          <ul className={LEDGER}>
+            {progress.monthly_accuracy.slice(-6).map((month: any) => (
+              <li key={month.period_start} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                <span className="text-sm text-ink-soft">{month.period_start}</span>
+                <span className="font-semibold tabular-nums text-ink">{pct(month.accuracy_percentage)} · {month.distinct_questions} questions</span>
+              </li>
+            ))}
+          </ul>
+        ) : <EmptyNote>Monthly trends appear after you practise.</EmptyNote>}
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Figure label="Change since first attempt" value={progress.since_first_attempt_change_percentage_points == null ? '—' : `${progress.since_first_attempt_change_percentage_points > 0 ? '+' : ''}${progress.since_first_attempt_change_percentage_points} pp`} detail="Latest accuracy minus first-attempt accuracy" />
+          <Figure label="Questions not revised in 14 days" value={progress.not_revised_in_14_days_questions ?? 0} />
+        </div>
+      </section>
+
+      {(progress.most_improved_topics ?? []).length > 0 || (progress.declining_topics ?? []).length > 0 ? (
+        <section className="grid gap-8 lg:grid-cols-2">
+          <div><PanelHeading title="Most improved topics" />{(progress.most_improved_topics ?? []).length ? <ul className={LEDGER}>{progress.most_improved_topics.map((topic: any) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-emerald-700">+{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable topic improvements yet.</EmptyNote>}</div>
+          <div><PanelHeading title="Topics losing ground" />{(progress.declining_topics ?? []).length ? <ul className={LEDGER}>{progress.declining_topics.map((topic: any) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-rose-700">{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable declines detected.</EmptyNote>}</div>
+        </section>
+      ) : null}
 
       <section className="grid gap-8 lg:grid-cols-2">
         <div>
