@@ -117,8 +117,10 @@ test("every collection item is an allowlist-shaped object, not a raw row", () =>
 
 test("normalizes legacy GAT duration units and numeric premium flags", () => {
   const raw = buildTestIndexData();
+  const base = raw.exams[0];
   raw.exams = [
     {
+      ...base,
       id: 901,
       exam_title: "NGAT timed practice",
       category_id: 2,
@@ -127,8 +129,9 @@ test("normalizes legacy GAT duration units and numeric premium flags", () => {
       is_premium: 1,
       audience: "premium",
       questions_count: 20,
-    },
+    } as typeof base,
     {
+      ...base,
       id: 902,
       exam_title: "GAT legacy duration",
       category_id: 2,
@@ -137,7 +140,7 @@ test("normalizes legacy GAT duration units and numeric premium flags", () => {
       is_premium: 0,
       audience: "public",
       questions_count: 20,
-    },
+    } as typeof base,
   ];
 
   const normalized = normalizeHomepage(raw);
