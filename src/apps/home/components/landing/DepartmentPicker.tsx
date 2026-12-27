@@ -57,7 +57,7 @@ export default function DepartmentPicker({ departments }: { departments: PickerD
 
   return (
     <form action="/exams/exit-exam" onSubmit={onSubmit} className="max-w-xl">
-      <label htmlFor="home-department" className="block text-lg font-bold text-white">
+      <label htmlFor="home-department" className="block text-lg font-bold text-ink">
         What is your department?
       </label>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row">
@@ -72,7 +72,7 @@ export default function DepartmentPicker({ departments }: { departments: PickerD
             }}
             aria-invalid={missing || undefined}
             aria-describedby={missing ? "home-department-error" : undefined}
-            className="h-[3.75rem] w-full cursor-pointer appearance-none truncate rounded-2xl border-2 border-white bg-white pl-4 pr-12 text-lg text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            className="h-[3.75rem] w-full cursor-pointer appearance-none truncate rounded-2xl border-2 border-primary bg-white pl-4 pr-12 text-lg text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
             <option value="">Choose your department</option>
             {departments.map((d) => (
@@ -88,13 +88,13 @@ export default function DepartmentPicker({ departments }: { departments: PickerD
         </div>
         <button
           type="submit"
-          className="h-[3.75rem] shrink-0 cursor-pointer rounded-2xl bg-gold px-8 font-display text-lg font-semibold text-ink transition-colors hover:bg-[#ffc94d] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="h-[3.75rem] shrink-0 cursor-pointer rounded-2xl bg-primary px-8 font-display text-lg font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
         >
           See my exams
         </button>
       </div>
       {missing && (
-        <p id="home-department-error" role="alert" className="mt-2 inline-block rounded-lg bg-white px-3 py-1 font-semibold text-[#a8321f]">
+        <p id="home-department-error" role="alert" className="mt-2 font-semibold text-[#a8321f]">
           Choose your department first.
         </p>
       )}
