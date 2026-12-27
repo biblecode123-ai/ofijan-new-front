@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizeExamDurationMinutes } from "../lib/examDuration";
+import { normalizeExamDurationMinutes } from "../lib/examDuration.ts";
 import { useEffect, useState, useMemo } from "react";
 import { apiClient } from "@shared/lib/apiClient";
 import {
