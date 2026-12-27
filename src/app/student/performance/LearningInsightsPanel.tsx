@@ -145,6 +145,23 @@ export default function LearningInsightsPanel({
           ) : <EmptyNote>Bloom-level insights need tagged questions and graded answers.</EmptyNote>}
           {bloom.next_level_to_practice && <p className="mt-3 text-sm text-ink-soft">Next thinking level to practise: <span className="font-semibold capitalize text-ink">{bloom.next_level_to_practice}</span>.</p>}
           {bloom.memorizer_pattern && <p className="mt-3 text-sm text-amber-800">Your current pattern suggests Remember is stronger than Analyze. Practise explaining and analysing, not only recalling.</p>}
+          {(bloom.by_course ?? []).length > 0 && (
+            <div className="mt-6">
+              <PanelHeading title="Bloom levels by course" />
+              <ul className={LEDGER}>
+                {bloom.by_course.map((course: any) => (
+                  <li key={course.course_id} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
+                    <p className="font-semibold text-ink">{course.course_name}</p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {course.levels.map((level: any) => (
+                        <span key={level.level} className="text-xs capitalize text-ink-soft">{level.level}: <strong className="text-ink">{pct(level.accuracy_percentage)}</strong> ({level.attempted_questions})</span>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <div>
           <PanelHeading title="Question difficulty" />
@@ -160,6 +177,30 @@ export default function LearningInsightsPanel({
           ) : <EmptyNote>Difficulty insights need tagged questions and graded answers.</EmptyNote>}
           <p className="mt-3 text-sm text-ink-soft">Comfort level: <span className="font-semibold capitalize text-ink">{difficulty.comfort_level ?? 'Not enough data'}</span>. Suggested next level: <span className="font-semibold capitalize text-ink">{difficulty.recommended_next_difficulty ?? 'Not enough data'}</span>.</p>
         </div>
+      </section>
+
+      <section>
+        <PanelHeading title="Weighted mastery readiness" hint="A mastery estimate, not a pass probability" />
+        {data.readiness?.status === 'available' ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <Figure label="Weighted mastery" value={pct(data.readiness.readiness_percentage)} detail="Calculated using validated active blueprint weights" />
+              <Figure label="Coverage of weighted courses" value={pct(data.readiness.coverage?.coverage_percentage)} detail={`${data.readiness.coverage?.attempted_questions ?? 0} of ${data.readiness.coverage?.available_questions ?? 0} questions attempted`} />
+            </div>
+            <ul className={`${LEDGER} mt-4`}>
+              {(data.readiness.course_breakdown ?? []).map((course: any) => (
+                <li key={course.course_id} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] sm:items-center sm:px-5`}>
+                  <div><p className="font-semibold text-ink">{course.course_name}</p><p className="text-xs text-ink-soft">{course.attempted_questions}/{course.available_questions} questions</p></div>
+                  <span className="text-sm tabular-nums text-ink">{course.weight_percentage}% weight</span>
+                  <span className="text-sm tabular-nums text-ink">{pct(course.mastery_percentage)} mastery</span>
+                  <span className="text-sm tabular-nums text-ink">{pct(course.coverage_percentage)} coverage</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <EmptyNote>{data.readiness?.reason ?? 'Weighted readiness is unavailable until a valid active department blueprint is available.'}</EmptyNote>
+        )}
       </section>
 
       <section>
@@ -210,15 +251,15 @@ export default function LearningInsightsPanel({
       </section>
 
       <section>
-        <PanelHeading title="Your next actions" hint="Based on current mastery; blueprint weights are not yet applied" />
+        <PanelHeading title="Your next actions" hint="Prioritized by validated blueprint weights when available" />
         {nextActions.length ? (
           <ol className={LEDGER}>
             {nextActions.map((action: any, index: number) => (
-              <li key={action.topic_id} className={`${LEDGER_ROW} flex gap-4 px-4 py-4 sm:px-5`}>
+              <li key={action.topic_id ?? action.course_id} className={`${LEDGER_ROW} flex gap-4 px-4 py-4 sm:px-5`}>
                 <span className="font-display text-xl font-bold text-ink-soft">{index + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-ink">{action.topic_name}</p>
-                  <p className="mt-1 text-sm text-ink-soft">Mastery {pct(action.mastery_percentage)} · Coverage {pct(action.coverage_percentage)}</p>
+                  <p className="font-semibold text-ink">{action.topic_name ?? action.course_name}</p>
+                  <p className="mt-1 text-sm text-ink-soft">Mastery {pct(action.mastery_percentage)} · Coverage {pct(action.coverage_percentage)}{action.weight_percentage != null ? ` · Weight ${action.weight_percentage}%` : ''}</p>
                   <p className="mt-1 text-xs text-ink-soft">{action.reason}</p>
                 </div>
               </li>
