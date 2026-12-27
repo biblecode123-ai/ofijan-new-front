@@ -39,10 +39,30 @@ export function trackEvent(eventName: string, params?: Record<string, unknown>):
   sendGtagEvent(eventName, params || {});
 }
 
+/** Prevent repeated events when a student reloads or resumes one attempt. */
+function wasExamAttemptEventTracked(eventName: string, attemptId?: string | number): boolean {
+  if (typeof window === 'undefined' || attemptId == null || String(attemptId).trim() === '') return false;
+  const key = `ofijan_ga4_${eventName}_${String(attemptId)}`;
+  try {
+    if (window.localStorage.getItem(key)) return true;
+    window.localStorage.setItem(key, '1');
+  } catch {
+    // Analytics deduplication is optional; it must never interrupt an exam.
+  }
+  return false;
+}
+
 /**
- * Track user starting an exam attempt
+ * Track user starting an exam attempt. attemptId is used only for local
+ * deduplication and is never sent to Google Analytics.
  */
-export function trackExamStart(examId: string | number, title?: string, mode?: string): void {
+export function trackExamStart(
+  examId: string | number,
+  title?: string,
+  mode?: string,
+  attemptId?: string | number,
+): void {
+  if (wasExamAttemptEventTracked('exam_start', attemptId)) return;
   trackEvent('exam_start', {
     exam_id: String(examId),
     exam_title: title || `Exam #${examId}`,
@@ -51,14 +71,17 @@ export function trackExamStart(examId: string | number, title?: string, mode?: s
 }
 
 /**
- * Track user completing an exam attempt
+ * Track user completing an exam attempt. attemptId is used only for local
+ * deduplication and is never sent to Google Analytics.
  */
 export function trackExamComplete(
   examId: string | number,
   score?: number,
   totalQuestions?: number,
-  passed?: boolean
+  passed?: boolean,
+  attemptId?: string | number,
 ): void {
+  if (wasExamAttemptEventTracked('exam_complete', attemptId)) return;
   trackEvent('exam_complete', {
     exam_id: String(examId),
     score: score != null ? Number(score) : undefined,
