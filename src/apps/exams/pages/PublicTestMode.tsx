@@ -437,7 +437,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   useEffect(() => {
     if (examState !== 'testing' || !examRunnable || !exam?.id || examStartTrackedRef.current) return;
     examStartTrackedRef.current = true;
-    trackExamStart(exam.id, exam.name || exam.exam_title || undefined, isStudyMode ? 'study' : 'test');
+    trackExamStart(exam.id, exam.name || exam.exam_title || undefined, isStudyMode ? 'study' : 'test', attempt?.id);
   }, [examState, examRunnable, exam?.id, exam?.name, exam?.exam_title, isStudyMode]);
 
   // Each step replaces the screen, so start it at the top: finishing used to
@@ -453,7 +453,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   useEffect(() => {
     if (examState !== 'results' || !exam?.id || examCompleteTrackedRef.current) return;
     examCompleteTrackedRef.current = true;
-    trackExamComplete(exam.id, undefined, questions.length);
+    trackExamComplete(exam.id, undefined, questions.length, undefined, attempt?.id);
   }, [examState, exam?.id, questions.length]);
 
   useEffect(() => {
