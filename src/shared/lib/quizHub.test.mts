@@ -4,6 +4,8 @@ import {
   answeredCount,
   answeredQuestionCount,
   answerPayload,
+  queueAnswerPayload,
+  removeQueuedAnswerPayload,
   attemptSecondsLeft,
   difficultyLabel,
   finishedQuizIds,
