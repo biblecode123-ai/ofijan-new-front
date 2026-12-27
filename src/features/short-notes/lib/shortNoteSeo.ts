@@ -55,18 +55,22 @@ const LEVEL_FALLBACK: Record<CurriculumLevel, { title: string; description: stri
   course: {
     title: "Course Short Notes by Chapter",
     description: "Exit exam revision short notes for this course on Ofijan, organised by chapter, topic and subtopic.",
+    noIndex: true,
   },
   chapter: {
     title: "Chapter Short Notes by Topic",
     description: "Exit exam revision short notes for this chapter on Ofijan, organised by topic and subtopic.",
+    noIndex: true,
   },
   topic: {
     title: "Topic Short Notes by Subtopic",
     description: "Exit exam revision short notes for this topic on Ofijan, organised by subtopic.",
+    noIndex: true,
   },
   subtopic: {
     title: "Subtopic Short Note",
     description: "A concise exit exam revision note for this subtopic on Ofijan.",
+    noIndex: true,
   },
 };
 
@@ -74,7 +78,7 @@ const LEVEL_FALLBACK: Record<CurriculumLevel, { title: string; description: stri
 export function shortNotePageSeo(
   level: CurriculumLevel,
   names: CurriculumNames | null,
-): { title: string; description: string } {
+): { title: string; description: string; noIndex: true } {
   if (!names) return LEVEL_FALLBACK[level];
   const { name, courseName } = names;
   switch (level) {
@@ -82,11 +86,13 @@ export function shortNotePageSeo(
       return {
         title: `${name} Short Notes`,
         description: `Exit exam revision short notes for ${name} on Ofijan, organised by chapter, topic and subtopic.`,
+        noIndex: true,
       };
     case "chapter":
       return {
         title: courseName ? `${name} - ${courseName} Short Notes` : `${name} Short Notes`,
         description: `Exit exam revision short notes for ${name}${courseName ? ` (${courseName})` : ""} on Ofijan, organised by topic and subtopic.`,
+        noIndex: true,
       };
     case "topic":
       return {
@@ -97,6 +103,7 @@ export function shortNotePageSeo(
       return {
         title: `${name} Short Note`,
         description: `A concise exit exam revision note on ${name} on Ofijan.`,
+        noIndex: true,
       };
   }
 }
