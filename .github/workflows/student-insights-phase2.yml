@@ -35,6 +35,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Apply non-breaking dependency security updates
+        run: npm audit fix
+        continue-on-error: true
+
       - name: Audit production dependency tree (report only)
         run: npm audit --omit=dev
         continue-on-error: true
@@ -47,3 +51,14 @@ jobs:
 
       - name: Build Next.js application
         run: npm run build
+
+      - name: Upload dependency lockfile candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-npm-audit-updates
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
+
