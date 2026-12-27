@@ -138,6 +138,7 @@ type HistoryRow = { id: number; quiz_id?: number | string; status?: string; star
 type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null; answer_pairs?: MatchPair[] | null; time_taken_seconds?: number | null };
 
 type PendingAnswerRef = { current: Record<number, AnswerBody> };
+type CurrentAttemptRef = { current: number | null };
 
 function pendingQueueKey(id: number): string {
   return `ofijan:quiz-hub:pending:${id}`;
@@ -171,7 +172,8 @@ function queuePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody)
   persistPendingAnswers(id, queued);
 }
 
-function removePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody): void {
+function removePendingAnswer(ref: PendingAnswerRef, currentAttempt: CurrentAttemptRef, id: number, body: AnswerBody): void {
+  if (currentAttempt.current !== id) return;
   // Do not remove a newer edit that arrived while an older request was in flight.
   const next = removeQueuedAnswerPayload(ref.current, body);
   if (next === ref.current) return;
@@ -179,7 +181,8 @@ function removePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody
   persistPendingAnswers(id, next);
 }
 
-function clearPendingAnswers(ref: PendingAnswerRef, id: number): void {
+function clearPendingAnswers(ref: PendingAnswerRef, currentAttempt: CurrentAttemptRef, id: number): void {
+  if (currentAttempt.current !== id) return;
   ref.current = {};
   if (typeof window !== "undefined") {
     try { window.localStorage.removeItem(pendingQueueKey(id)); } catch { /* ignore unavailable storage */ }
@@ -236,6 +239,7 @@ export default function QuizHubPage() {
   const [now, setNow] = useState(() => Date.now());
   const submittedRef = useRef(false);
   const pendingAnswersRef = useRef<Record<number, AnswerBody>>({});
+  const currentAttemptRef = useRef<number | null>(null);
   const pendingFlushRef = useRef(false);
 
   const loadBoard = useCallback(async (which: Period, page: number) => {
@@ -394,7 +398,7 @@ export default function QuizHubPage() {
     void fetchAPI(`/standalone-quizzes/attempts/${id}/answers`, {
       method: "POST",
       body: JSON.stringify(body),
-    }).then(() => removePendingAnswer(pendingAnswersRef, id, body)).catch((e) => {
+    }).then(() => removePendingAnswer(pendingAnswersRef, currentAttemptRef, id, body)).catch((e) => {
       setError(e instanceof Error ? e.message : "Answer saved on this device. It will retry when your connection returns.");
     });
   };
@@ -404,13 +408,15 @@ export default function QuizHubPage() {
     if (!id || typeof window === "undefined" || !navigator.onLine || pendingFlushRef.current) return;
     pendingFlushRef.current = true;
     try {
-      for (const body of Object.values(pendingAnswersRef.current)) {
+      const pendingSnapshot = Object.values(pendingAnswersRef.current);
+      for (const body of pendingSnapshot) {
+        if (currentAttemptRef.current !== id) break;
         try {
           await fetchAPI(`/standalone-quizzes/attempts/${id}/answers`, {
             method: "POST",
             body: JSON.stringify(body),
           });
-          removePendingAnswer(pendingAnswersRef, id, body);
+          removePendingAnswer(pendingAnswersRef, currentAttemptRef, id, body);
         } catch {
           break;
         }
@@ -422,6 +428,7 @@ export default function QuizHubPage() {
   }, [attemptId]);
 
   useEffect(() => {
+    currentAttemptRef.current = attemptId;
     if (!attemptId) {
       pendingAnswersRef.current = {};
       return;
@@ -515,7 +522,7 @@ export default function QuizHubPage() {
         method: "POST",
         body: JSON.stringify({ answers }),
       });
-      clearPendingAnswers(pendingAnswersRef, attemptId);
+      clearPendingAnswers(pendingAnswersRef, currentAttemptRef, attemptId);
       const done: QuizResult | null = response?.result ?? null;
       setResult(done);
       const quizId = done?.quiz_id ?? activeQuiz?.id;
