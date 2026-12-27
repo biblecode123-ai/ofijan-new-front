@@ -908,7 +908,7 @@ export default function StudyPlanPage() {
             </div>
             <Link
               href={loginHref}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-sm transition-colors shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold text-sm transition-colors shrink-0"
             >
               <LogIn className="w-4 h-4" /> Sign in
             </Link>
@@ -1349,7 +1349,7 @@ export default function StudyPlanPage() {
               {d.day}
               <span
                 className={`block text-[10px] font-semibold uppercase tracking-wide ${
-                  activeDay === i ? "text-white/80" : "text-gray-400"
+                  activeDay === i ? "text-white/80" : "text-gray-600"
                 }`}
               >
                 {d.focus}
