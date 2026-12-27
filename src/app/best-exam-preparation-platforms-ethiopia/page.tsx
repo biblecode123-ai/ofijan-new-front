@@ -5,10 +5,10 @@ import JsonLd from "@/components/SEO/JsonLd";
 import { absoluteUrl, breadcrumbJsonLd, buildPageMetadata } from "@shared/lib/seo";
 
 const pagePath = "/best-exam-preparation-platforms-ethiopia";
-const reviewedDate = "24 December 2026";
+const reviewedDate = "27 December 2026";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Exam Prep Platforms in Ethiopia",
+  title: "Ethiopian Exit Exam & NGAT/GAT Preparation Platforms",
   description:
     "Compare Ethiopian exam-preparation platforms by Exit Exam coverage, practice tools, explanations, language options, mobile access and study support.",
   path: pagePath,
@@ -47,13 +47,13 @@ const platforms = [
   },
   {
     name: "EthioExit",
-    url: "https://exit.tagcodi.com/",
-    focus: "University Exit Exam, Grade 12 and master's coursework",
+    url: "https://www.ethioexit.com/",
+    focus: "University Exit Exam, EHPLE and NGAT/GAT preparation",
     publishedFeatures:
-      "Department-based Exit Exam practice, timed mock exams, past papers, study planning, progress tools, AI tutor and offline study claims.",
-    language: "The public site advertises tutor explanations in English and Amharic.",
+      "The public homepage advertises 2015–2018 Exit Exam past papers, 2020–2025 NGAT/GAT past exams, university and Ministry model exams, study files, progress tracking and daily question challenges.",
+    language: "The current public homepage reviewed for this comparison does not clearly specify its interface or explanation languages.",
     consider:
-      "Students who value a broader study workspace and the advertised English/Amharic tutor experience.",
+      "Students who want a broader exam archive that also includes EHPLE and NGAT/GAT preparation.",
   },
   {
     name: "Zehulu",
@@ -132,7 +132,7 @@ export default function BestExamPreparationPlatformsPage() {
       headline: "Best Exam Preparation Platforms in Ethiopia: A Student Comparison",
       description:
         "A transparent guide to comparing Ethiopian exam-preparation platforms by coverage, practice tools, explanations, language and access.",
-      dateModified: "2026-12-24",
+      dateModified: "2026-12-27",
       inLanguage: "en",
       mainEntityOfPage: absoluteUrl(pagePath),
       author: { "@type": "Organization", name: "Ofijan", url: absoluteUrl("/") },
