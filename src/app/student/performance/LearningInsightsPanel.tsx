@@ -160,6 +160,7 @@ export type LearningInsightsData = {
     plan_reorder?: PlanTaskMetric[];
   };
   time?: {
+    timed_answer_events?: number;
     average_seconds_per_question?: number | null;
     estimated_exam_duration_seconds?: number | null;
     typical_exam_question_count?: number | null;
@@ -542,6 +543,7 @@ export default function LearningInsightsPanel({
 
       <section>
         <PanelHeading title="Answer timing patterns" hint="Requires at least 10 timed answers for behavioural flags" />
+        <p className="mb-3 text-xs text-ink-soft">Sample size: {time.timed_answer_events ?? 0} timed answers.</p>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Figure label="Slow but correct" value={time.slow_but_correct_count ?? '—'} detail="Correct answers slower than your median" />
           <Figure label="Fast but wrong" value={time.fast_but_wrong_count ?? '—'} detail="Wrong answers faster than your median" />
