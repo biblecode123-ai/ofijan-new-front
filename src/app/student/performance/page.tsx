@@ -16,7 +16,8 @@ import {
   PanelHeading, EmptyNote, ProgressBar, AccuracyRow, MasteryTag,
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
-import StudyPanel from './StudyPanel';\nimport LearningInsightsPanel from './LearningInsightsPanel';
+import StudyPanel from './StudyPanel';
+import LearningInsightsPanel from './LearningInsightsPanel';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 
 interface HeatmapDay { date: string; active_seconds: number }
@@ -43,7 +44,10 @@ const PerformancePage = () => {
     setActiveTab(PERFORMANCE_TABS[next].id);
     tabRefs.current[next]?.focus();
   };
-  const [studyAnalytics, setStudyAnalytics] = useState<any>(null);\n  const [learningInsights, setLearningInsights] = useState<any>(null);\n  const [learningInsightsLoading, setLearningInsightsLoading] = useState(true);\n  const [learningInsightsError, setLearningInsightsError] = useState<string | null>(null);
+  const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
+  const [learningInsights, setLearningInsights] = useState<any>(null);
+  const [learningInsightsLoading, setLearningInsightsLoading] = useState(true);
+  const [learningInsightsError, setLearningInsightsError] = useState<string | null>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
@@ -473,7 +477,15 @@ const PerformancePage = () => {
               </div>
             )}
 
-            {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} />}\n            {activeTab === 'learning_insights' && (\n              <LearningInsightsPanel\n                data={learningInsights}\n                loading={learningInsightsLoading}\n                error={learningInsightsError}\n                onRetry={fetchLearningInsights}\n              />\n            )}
+            {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} />}
+            {activeTab === 'learning_insights' && (
+              <LearningInsightsPanel
+                data={learningInsights}
+                loading={learningInsightsLoading}
+                error={learningInsightsError}
+                onRetry={fetchLearningInsights}
+              />
+            )}
             {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
           </div>
         </div>
