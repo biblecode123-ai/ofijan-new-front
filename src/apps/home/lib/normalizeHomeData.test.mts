@@ -114,3 +114,38 @@ test("every collection item is an allowlist-shaped object, not a raw row", () =>
     );
   }
 });
+
+test("normalizes legacy GAT duration units and numeric premium flags", () => {
+  const raw = buildTestIndexData();
+  raw.exams = [
+    {
+      id: 901,
+      exam_title: "NGAT timed practice",
+      category_id: 2,
+      exam_category: { id: 2, name: "GAT", time_limit_unit_seconds: 1 },
+      total_time: 1200,
+      is_premium: 1,
+      audience: "premium",
+      questions_count: 20,
+    },
+    {
+      id: 902,
+      exam_title: "GAT legacy duration",
+      category_id: 2,
+      category: { id: 2, name: "GAT" },
+      duration: 7200,
+      is_premium: 0,
+      audience: "public",
+      questions_count: 20,
+    },
+  ];
+
+  const normalized = normalizeHomepage(raw);
+  const secondsBased = normalized.exams.find((exam) => exam.id === "901");
+  const legacyDuration = normalized.exams.find((exam) => exam.id === "902");
+
+  assert.equal(secondsBased?.duration, 20);
+  assert.equal(secondsBased?.category, "GAT");
+  assert.equal(secondsBased?.isPremium, true);
+  assert.equal(legacyDuration?.duration, 120);
+});
