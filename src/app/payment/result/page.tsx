@@ -57,6 +57,7 @@ function PaymentResultContent() {
   const [payment, setPayment] = useState<PaymentSummary | null>(null);
   const [checking, setChecking] = useState(false);
   const autoChecks = useRef(0);
+  const purchaseTrackedRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const check = useCallback(
@@ -105,7 +106,8 @@ function PaymentResultContent() {
         // Record revenue only after the backend has verified Chapa's success.
         // sessionStorage prevents repeat purchase events on refresh/re-check.
         const amount = Number(data.payment?.amount);
-        if (txRef && Number.isFinite(amount) && amount > 0) {
+        if (txRef && !purchaseTrackedRef.current && Number.isFinite(amount) && amount > 0) {
+          purchaseTrackedRef.current = true;
           const purchaseKey = `ofijan_ga4_purchase_${txRef}`;
           try {
             if (!sessionStorage.getItem(purchaseKey)) {
