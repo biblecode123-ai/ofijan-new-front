@@ -156,24 +156,26 @@ export function answeredQuestionCount(questions: AnswerableQuestion[], selected:
 
 export interface AnswerBody {
   question_id: number;
+  time_taken_seconds?: number;
   selected_option_ids?: number[];
   answer_text?: string | null;
   pairs?: MatchPair[];
 }
 
 /** What the API wants for one question, for both saving one answer and submitting. */
-export function answerPayload(question: AnswerableQuestion, selected: Record<number, number[]>, typed: Record<number, string>, pairs: PairMap = {}): AnswerBody {
+export function answerPayload(question: AnswerableQuestion, selected: Record<number, number[]>, typed: Record<number, string>, pairs: PairMap = {}, timeTakenSeconds?: number): AnswerBody {
+  const timing = timeTakenSeconds === undefined ? {} : { time_taken_seconds: Math.max(0, Math.floor(timeTakenSeconds)) };
   switch (question.question_type) {
     case "fill_blank": {
       const text = (typed[question.id] ?? "").trim();
-      return { question_id: question.id, selected_option_ids: [], answer_text: text || null };
+      return { question_id: question.id, ...timing, selected_option_ids: [], answer_text: text || null };
     }
     case "ordering":
-      return { question_id: question.id, selected_option_ids: orderFor(question, selected) };
+      return { question_id: question.id, ...timing, selected_option_ids: orderFor(question, selected) };
     case "matching":
-      return { question_id: question.id, pairs: pairsFor(question, pairs) };
+      return { question_id: question.id, ...timing, pairs: pairsFor(question, pairs) };
     default:
-      return { question_id: question.id, selected_option_ids: selected[question.id] ?? [] };
+      return { question_id: question.id, ...timing, selected_option_ids: selected[question.id] ?? [] };
   }
 }
 
