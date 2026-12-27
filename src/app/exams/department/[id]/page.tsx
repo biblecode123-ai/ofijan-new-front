@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { permanentRedirect } from "next/navigation";
+import { getBlueprintDirectoryServer } from "@shared/lib/blueprintServer";
 import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
 import JsonLd from "@/components/SEO/JsonLd";
 import DepartmentSeoSection from "@/components/SEO/DepartmentSeoSection";
@@ -94,6 +95,10 @@ export default async function Page({ params, searchParams }: Params) {
   const { id } = await params;
   const found = await getDepartment(id);
   if (found?.exitExamPath) permanentRedirect(withQuery(found.exitExamPath, await searchParams));
+  // Link the blueprint only when one is published; a failed lookup just drops the link.
+  const hasBlueprint = await getBlueprintDirectoryServer()
+    .then((list) => list.some((d) => String(d.id) === String(id)))
+    .catch(() => false);
   return (
     <>
       {found && (
@@ -123,6 +128,7 @@ export default async function Page({ params, searchParams }: Params) {
           department={found.department}
           categoryName={found.categoryName}
           exams={found.exams}
+          hasBlueprint={hasBlueprint}
         />
       )}
     </>
