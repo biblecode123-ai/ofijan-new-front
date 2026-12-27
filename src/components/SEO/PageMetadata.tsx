@@ -24,7 +24,7 @@ export function generatePageMetadata({
   const keywords = generateMetaKeywords(department);
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
-  const defaultOgImage = '/images/olml.png';
+  const defaultOgImage = '/images/ofijan-share.png';
 
   return {
     title: pageTitle,
