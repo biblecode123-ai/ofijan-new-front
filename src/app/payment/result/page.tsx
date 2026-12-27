@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { paymentApi } from "@/shared/lib/apiClient";
 import { useAuth } from "@/shared/contexts/AuthContext";
+import { trackPurchase } from "@/shared/lib/analytics";
 
 /**
  * Chapa return page — the `return_url` every checkout is opened with, and the
@@ -101,6 +102,21 @@ function PaymentResultContent() {
       if (status === "success") {
         setState("success");
         setMessage("Payment confirmed — Premium is now active on your account.");
+        // Record revenue only after the backend has verified Chapa's success.
+        // sessionStorage prevents repeat purchase events on refresh/re-check.
+        const amount = Number(data.payment?.amount);
+        if (txRef && Number.isFinite(amount) && amount > 0) {
+          const purchaseKey = `ofijan_ga4_purchase_${txRef}`;
+          try {
+            if (!sessionStorage.getItem(purchaseKey)) {
+              trackPurchase(txRef, amount, data.payment?.plan_name);
+              sessionStorage.setItem(purchaseKey, "1");
+            }
+          } catch {
+            // Analytics storage is optional and must never block payment confirmation.
+            trackPurchase(txRef, amount, data.payment?.plan_name);
+          }
+        }
         // Pull the fresh is_premium flag so the rest of the site unlocks now.
         void refreshUserRef.current().catch(() => undefined);
         return;
