@@ -619,7 +619,7 @@ export default function LearningInsightsPanel({
               <p className="mt-2 text-sm text-ink-soft">{plan.completed_tasks} of {plan.total_tasks} tasks complete · {plan.overdue_tasks} overdue</p>
               <p className="mt-3 text-sm text-ink-soft">Daily target: <span className="font-semibold text-ink">{plan.daily_target_tasks ?? '—'} tasks</span>. Finish estimate: <span className="font-semibold text-ink">{plan.estimated_finish_date ?? 'Not enough recent activity'}</span>.</p>
               {plan.peer_plan_pace?.status === 'available' ? (
-                <p className="mt-3 text-sm text-ink-soft">Department plan pace: <strong className="text-ink">{plan.peer_plan_pace.difference_percentage_points > 0 ? '+' : ''}{plan.peer_plan_pace.difference_percentage_points} percentage points</strong> vs the average of {plan.peer_plan_pace.cohort_size} students with active plans.</p>
+                <p className="mt-3 text-sm text-ink-soft">Department plan pace: <strong className="text-ink">{(plan.peer_plan_pace.difference_percentage_points ?? 0) > 0 ? '+' : ''}{plan.peer_plan_pace.difference_percentage_points ?? 0} percentage points</strong> vs the average of {plan.peer_plan_pace.cohort_size ?? 20} students with active plans.</p>
               ) : null}
             </div>
           ) : <EmptyNote>Create or activate a study plan to see your schedule progress here.</EmptyNote>}
