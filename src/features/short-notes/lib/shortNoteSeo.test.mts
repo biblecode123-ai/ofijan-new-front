@@ -30,3 +30,10 @@ test("shortNotePageSeo builds titles from names and falls back without them", ()
   assert.equal(shortNotePageSeo("subtopic", { name: "Errors", courseName: null }).title, "Errors Short Note");
   assert.equal(shortNotePageSeo("topic", null).title, "Topic Short Notes by Subtopic");
 });
+
+test("all short-note route metadata is noindex until the feature is published", () => {
+  for (const level of ["course", "chapter", "topic", "subtopic"] as const) {
+    assert.equal(shortNotePageSeo(level, { name: "Sample", courseName: null }).noIndex, true);
+    assert.equal(shortNotePageSeo(level, null).noIndex, true);
+  }
+});
