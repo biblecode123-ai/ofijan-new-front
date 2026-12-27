@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizeExamDurationMinutes } from "@shared/lib/examDuration";
 import { cache } from "react";
 import { API_BASE_URL } from "./config";
 import { examAccess } from "./examAccess";
@@ -266,7 +267,21 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
     const dept = (raw.department ?? null) as Record<string, unknown> | null;
     const deptName = typeof dept?.name === "string" ? dept.name.trim() : "";
     const deptId = dept?.id ?? raw.department_id ?? null;
-    const duration = Number(raw.duration ?? raw.duration_minutes ?? raw.time_limit ?? NaN);
+    const categoryData = raw.exam_category ?? raw.category;
+    const nestedCategory =
+      categoryData && typeof categoryData === "object"
+        ? categoryData as Record<string, unknown>
+        : null;
+    const unitFlag = raw.time_limit_unit_seconds ?? nestedCategory?.time_limit_unit_seconds;
+    const categoryUsesSeconds = unitFlag === true || unitFlag === 1 || unitFlag === "1";
+    const durationValue = raw.duration ?? raw.duration_minutes ?? raw.total_time ?? raw.time_limit;
+    const rawDuration = Number(durationValue ?? NaN);
+    const durationMinutes =
+      Number.isFinite(rawDuration) && rawDuration > 0
+        ? raw.duration == null && categoryUsesSeconds
+          ? Math.ceil(rawDuration / 60)
+          : normalizeExamDurationMinutes(rawDuration)
+        : null;
     return {
       status: "ok",
       exam: {
@@ -279,7 +294,7 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         seoDescription: base.seoDescription ?? null,
         courseName: base.courseName ?? null,
         questions: base.questions,
-        durationMinutes: Number.isFinite(duration) && duration > 0 ? duration : null,
+        durationMinutes,
         categoryId: (() => {
           const category = raw.exam_category ?? raw.category ?? null;
           const nestedCategory = category && typeof category === "object" ? category as Record<string, unknown> : null;
