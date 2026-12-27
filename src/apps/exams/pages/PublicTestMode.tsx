@@ -124,6 +124,41 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
       : 'details'
   );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const questionElapsedMsRef = useRef<Record<number, number>>({});
+  const questionTimerRef = useRef<{ examId: string; index: number | null; startedAt: number | null }>({
+    examId: "",
+    index: null,
+    startedAt: null,
+  });
+  const elapsedSecondsForIndex = (index: number, at = Date.now()) => {
+    const key = String(examId ?? "");
+    const prior = questionElapsedMsRef.current[index] ?? 0;
+    const active = questionTimerRef.current.examId === key
+      && questionTimerRef.current.index === index
+      && questionTimerRef.current.startedAt !== null
+      ? Math.max(0, at - questionTimerRef.current.startedAt)
+      : 0;
+    return Math.floor((prior + active) / 1000);
+  };
+
+  useEffect(() => {
+    const key = String(examId ?? "");
+    if (questions.length === 0) {
+      questionElapsedMsRef.current = {};
+      questionTimerRef.current = { examId: key, index: null, startedAt: null };
+      return;
+    }
+    const now = Date.now();
+    const previous = questionTimerRef.current;
+    if (previous.examId === key && previous.index !== null && previous.startedAt !== null) {
+      questionElapsedMsRef.current[previous.index] =
+        (questionElapsedMsRef.current[previous.index] ?? 0) + Math.max(0, now - previous.startedAt);
+    } else {
+      questionElapsedMsRef.current = {};
+    }
+    questionTimerRef.current = { examId: key, index: currentQuestionIndex, startedAt: now };
+  }, [currentQuestionIndex, questions.length, examId]);
+
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
   const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
@@ -809,6 +844,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
         ...(optIndex >= 0 ? { selected_option: q.options?.[optIndex] } : {}),
         answer_text: typeof answer === 'string' ? answer : undefined,
+        time_taken_seconds: elapsedSecondsForIndex(currentQuestionIndex),
       });
       const fb = res?.feedback || res?.data?.feedback;
       if (fb) {
@@ -843,6 +879,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     if (isStudent && exam?.id) {
       setIsSubmittingResult(true);
       try {
+        const submitAt = Date.now();
         const formattedAnswers = Object.entries(answers)
           .filter(([, value]) => value !== undefined && value !== null)
           .map(([index, value]) => {
@@ -858,7 +895,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
           return {
             question_id: question.id,
             selected_option_id: selectedOptionId,
-            answer_text: typeof value === 'string' ? value : undefined
+            answer_text: typeof value === 'string' ? value : undefined,
+            time_taken_seconds: elapsedSecondsForIndex(Number(index), submitAt),
           };
         });
 
