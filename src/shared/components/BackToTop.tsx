@@ -40,7 +40,7 @@ export default function BackToTop({ targetRef }: BackToTopProps) {
         onClick={scrollToTop}
         aria-label="Back to top"
         title="Back to top"
-        className="back-to-top-enter fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/30 flex items-center justify-center transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
+        className="back-to-top-enter fixed bottom-[calc(1.5rem+var(--tab-bar-height,0px))] right-6 z-40 w-11 h-11 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/30 flex items-center justify-center transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
       >
         <ArrowUp className="w-5 h-5" />
       </button>

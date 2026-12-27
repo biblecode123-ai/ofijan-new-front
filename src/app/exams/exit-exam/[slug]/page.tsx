@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import DepartmentExamsPage from "@apps/exams/pages/DepartmentExamsPage";
+import DepartmentLanding from "@apps/exams/components/DepartmentLanding";
 import JsonLd from "@/components/SEO/JsonLd";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
@@ -122,44 +121,15 @@ async function DepartmentPageContent({
           { name: `${department.name} Exit Exam`, path: department.path },
         ])}
       />
-      <DepartmentExamsPage
-        id={String(department.id)}
-        heading={`${department.name} Exit Exam`}
-        departmentName={department.name}
-        initialExams={exams.length > 0 ? exams : undefined}
-        sponsor={<TitleSponsor page="exit_exam_department" className="mb-6" innerClassName="" />}
+      <DepartmentLanding
+        department={department}
+        exams={exams}
+        sponsor={<TitleSponsor page="exit_exam_department" innerClassName="" />}
       />
       <DepartmentSampleQuestions departmentName={department.name} departmentPath={department.path} groups={samples} />
       <SponsorSlot placement="exit_exam_banner" category="exit-exam" departmentId={department.id} className="py-6" />
       <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
-  );
-}
-
-function DepartmentPageFallback({ heading }: { heading: string }) {
-  return (
-    <section
-      aria-label={`${heading} page content`}
-      aria-busy="true"
-      className="min-h-[70vh] bg-gray-50"
-    >
-      <div className="bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-700 px-4 py-12 text-white sm:py-16">
-        <div className="mx-auto max-w-7xl">
-          {/* Not an h1: this placeholder and the streamed page are both in the
-              server HTML, and the page's own heading is the h1. */}
-          <p className="text-3xl font-extrabold sm:text-4xl">{heading}</p>
-          <p className="mt-2 text-white">Browse exams and study materials for this department.</p>
-        </div>
-      </div>
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="h-10 w-48 animate-pulse rounded-xl bg-gray-200" />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((item) => (
-            <div key={item} className="h-44 animate-pulse rounded-2xl border border-gray-200 bg-white" />
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -170,14 +140,12 @@ export default async function Page({ params }: Params) {
   if (!found) notFound();
 
   const { department, index } = found;
-  // This cache lookup never waits. The department hero can stream while the
-  // public exam list is fetched, instead of making every visitor wait for it.
+  // This cache lookup never waits.
   const hasBlueprint = (peekBlueprintDirectory() ?? []).some((d) => String(d.id) === String(department.id));
-  const heading = `${department.name} Exit Exam`;
 
-  return (
-    <Suspense fallback={<DepartmentPageFallback heading={heading} />}>
-      <DepartmentPageContent department={department} index={index} hasBlueprint={hasBlueprint} />
-    </Suspense>
-  );
+  // Deliberately not wrapped in <Suspense>: a streamed boundary puts the exams,
+  // questions and h1 in a hidden block outside <main> that only JavaScript
+  // moves into place, so AI crawlers and no-JS readers miss them. The exam data
+  // is cached, so waiting for it costs almost nothing.
+  return <DepartmentPageContent department={department} index={index} hasBlueprint={hasBlueprint} />;
 }

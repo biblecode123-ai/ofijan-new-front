@@ -57,6 +57,16 @@ export function isAdFreeRoute(pathname: string | null | undefined): boolean {
   );
 }
 
+/**
+ * The first pages a new student sees: the homepage and the exit exam
+ * department pages. No ads, sticky bars or auto-opening popups here. Sold
+ * sponsor blocks placed in the page itself are not affected.
+ */
+export function isCalmRoute(pathname: string | null | undefined): boolean {
+  const path = (pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  return path === "/" || path === "/exams/exit-exam" || path.startsWith("/exams/exit-exam/");
+}
+
 export interface PremiumLike {
   is_premium?: unknown;
   isPremium?: unknown;

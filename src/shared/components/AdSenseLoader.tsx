@@ -1,9 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { adsenseClientId } from "../lib/config";
 import { useAdFree } from "../hooks/useAdFree";
+import { isCalmRoute } from "../lib/adPolicy";
 
 const SRC_PREFIX = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js";
 
@@ -16,7 +18,8 @@ type AdsQueue = unknown[] & { pauseAdRequests?: number };
  * out of the critical first-render path. Ad-free routes still pause requests.
  */
 export default function AdSenseLoader() {
-  const adFree = useAdFree();
+  const pathname = usePathname();
+  const adFree = useAdFree() || isCalmRoute(pathname);
 
   useEffect(() => {
     if (!adsenseClientId) return;

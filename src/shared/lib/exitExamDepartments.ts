@@ -264,7 +264,7 @@ export interface Faq {
  * distinct. `hasBlueprint` is true only when the department has a published
  * blueprint record on Ofijan, so the answer never points to one that isn't there.
  */
-export function departmentFaqs(name: string, examsCount: number, hasBlueprint = false): Faq[] {
+export function departmentFaqs(name: string, examsCount: number, hasBlueprint = false, freeExamsCount = 0): Faq[] {
   const courses = departmentCourses(name);
   const examCount =
     examsCount > 0
@@ -276,6 +276,24 @@ export function departmentFaqs(name: string, examsCount: number, hasBlueprint = 
   const blueprint = hasBlueprint
     ? ` You can review the published ${name} blueprint on Ofijan for its listed courses, chapters and topics.`
     : " Check the official blueprint and curriculum provided by your university or the relevant education authority for the applicable courses and topics.";
+
+  // Only answered when there is a free exam to point to.
+  const freeFaqs: Faq[] =
+    freeExamsCount > 0
+      ? [
+          {
+            question: `Is ${name} exit exam practice free on Ofijan?`,
+            answer:
+              freeExamsCount >= examsCount
+                ? `Yes. Every ${name} exam on this page is free.`
+                : `${freeExamsCount} of the ${examsCount} ${name} exams on this page ${freeExamsCount === 1 ? "is" : "are"} free. The others are part of Ofijan Premium.`,
+          },
+          {
+            question: "Do I need an account to start?",
+            answer: "No. You can open a free exam without an account. An account keeps your scores and progress.",
+          },
+        ]
+      : [];
 
   return [
     {
@@ -290,6 +308,7 @@ export function departmentFaqs(name: string, examsCount: number, hasBlueprint = 
       question: `How should I prepare for the ${name} exit exam?`,
       answer: "Start with your programme's official blueprint, organise revision around its listed courses and topics, practise available questions, and review the explanations for questions you miss.",
     },
+    ...freeFaqs,
   ];
 }
 

@@ -6,9 +6,8 @@ import {
   departmentFaqs,
   type ExitExamDepartment,
 } from "@shared/lib/exitExamDepartments";
-import type { ServerExam } from "@shared/lib/exitExamServer";
+import { isFreeServerExam, type ServerExam } from "@shared/lib/exitExamServer";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
-import { departmentYearPath, examYearKey, yearLabel } from "@shared/lib/exitExamYears";
 import { AMHARIC_TEXT_CLASS, amharicDepartmentHeading } from "@shared/lib/amharicExitExam";
 import JsonLd from "./JsonLd";
 
@@ -16,28 +15,9 @@ const MAX_EXAMS = 80;
 const MAX_RELATED = 10;
 
 /**
- * Exams grouped by year, newest first. "2016" and "2016 E.C." are one year,
- * and an exit exam year links to its own page. Exams with no usable year
- * (or a year outside the exit exam range) go under "Other exams", last.
- */
-function groupByYear(exams: ServerExam[]): { key: string | null; label: string; exams: ServerExam[] }[] {
-  const groups = new Map<string, ServerExam[]>();
-  const other: ServerExam[] = [];
-  for (const exam of exams) {
-    const key = examYearKey(exam.year);
-    if (key === null) other.push(exam);
-    else groups.set(key, [...(groups.get(key) ?? []), exam]);
-  }
-  const years = [...groups.entries()]
-    .sort(([a], [b]) => Number(b) - Number(a))
-    .map(([key, list]) => ({ key: key as string | null, label: yearLabel(key), exams: list }));
-  return other.length > 0 ? [...years, { key: null, label: "Other exams", exams: other }] : years;
-}
-
-/**
- * Server-rendered content for one exit exam department page: the exam list
- * (so every exam is linked in the first HTML), what the exam covers, how to
- * prepare, FAQs, and links to related departments, plus matching JSON-LD.
+ * Server-rendered content for one exit exam department page, below
+ * the exam list (DepartmentLanding): what the exam covers, how to prepare,
+ * FAQs, and links to related departments, plus matching JSON-LD.
  */
 export default function ExitExamDepartmentSection({
   department,
@@ -56,7 +36,7 @@ export default function ExitExamDepartmentSection({
   const examCount = exams.length;
   const totalQuestions = exams.reduce((sum, e) => sum + (e.questions ?? 0), 0);
   const courses = departmentCourses(name);
-  const faqs = departmentFaqs(name, examCount, hasBlueprint);
+  const faqs = departmentFaqs(name, examCount, hasBlueprint, exams.filter(isFreeServerExam).length);
   const relatedLinks = related.filter((d) => d.id !== department.id && d.examsCount > 0).slice(0, MAX_RELATED);
 
   const structuredData = [
@@ -86,14 +66,14 @@ export default function ExitExamDepartmentSection({
         </nav>
 
         <h2 id="exit-dept-heading" className="font-display text-2xl font-bold text-ink sm:text-3xl">
-          {name} exit exam questions and answers
+          About the {name} exit exam
         </h2>
         <p lang="am" className={`mt-2 text-lg text-ink-soft ${AMHARIC_TEXT_CLASS}`}>
           {amharicDepartmentHeading(name)}
         </p>
         <div className="mt-4 max-w-3xl space-y-4 text-base leading-relaxed text-ink-soft">
           <p>
-            This page brings together the {name} exit exam practice sets currently published on Ofijan.
+            This page brings together the {name} exit exam practice sets currently published on Ofijan.{" "}
             {examCount > 0
               ? `There ${examCount === 1 ? "is" : "are"} ${examCount} ${name} practice exam${examCount === 1 ? "" : "s"}${totalQuestions > 0 ? ` with ${totalQuestions.toLocaleString("en-US")} questions in total` : ""}. Open an exam to review its available questions, answers and explanations.`
               : `There are no ${name} practice exams published on this page yet. Check back as new sets become available.`}
@@ -104,59 +84,27 @@ export default function ExitExamDepartmentSection({
           </p>
         </div>
 
-        {listed.length > 0 && (
-          <div className="mt-10">
-            <h3 className="font-display text-xl font-bold text-ink">{name} past and model exams</h3>
-            {groupByYear(listed).map((group) => (
-              <div key={group.label} className="mt-5">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-ink-soft">
-                  {group.key ? (
-                    <Link href={departmentYearPath(path, group.key)} className="hover:text-primary">
-                      {name} exit exam {group.label}
-                    </Link>
-                  ) : (
-                    group.label
-                  )}
-                </h4>
-                <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.exams.map((exam) => (
-                    <li key={exam.id}>
-                      <Link
-                        href={`/exam/${exam.id}`}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm transition-colors hover:border-primary/40 hover:bg-mist"
-                      >
-                        <span className="font-medium text-ink">{exam.title}</span>
-                        {exam.questions && <span className="shrink-0 text-xs text-ink-soft">{exam.questions} questions</span>}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-
         <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div>
             <h3 className="font-display text-xl font-bold text-ink">What the {name} exit exam covers</h3>
             {courses.length > 0 ? (
               <>
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                <p className="mt-3 text-base leading-relaxed text-ink-soft">
                   The exam tests the core courses of the {name} degree. Ofijan&apos;s study guide suggests starting with
                   these areas (a general guide, not the official blueprint):
                 </p>
-                <ul className="mt-3 grid list-disc gap-1 pl-5 text-sm text-ink-soft sm:grid-cols-2">
+                <ul className="mt-3 grid list-disc gap-1 pl-5 text-base text-ink-soft sm:grid-cols-2">
                   {courses.map((course) => <li key={course}>{course}</li>)}
                 </ul>
               </>
             ) : (
-              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+              <p className="mt-3 text-base leading-relaxed text-ink-soft">
                 Course coverage varies by programme and blueprint. Use the published department blueprint, where available, as the source for the courses and topics to revise.
               </p>
             )}
             <Link
               href={hasBlueprint ? `/blueprint/department/${department.id}` : "/blueprint"}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark"
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark"
             >
               {hasBlueprint ? `See the ${name} exit exam blueprint` : "See the exit exam blueprints by department"}
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
@@ -164,7 +112,7 @@ export default function ExitExamDepartmentSection({
 
             <div className="mt-7 rounded-2xl border border-line bg-mist/60 p-5">
               <h4 className="font-display text-lg font-bold text-ink">Plan course-by-course revision</h4>
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              <p className="mt-2 text-base leading-relaxed text-ink-soft">
                 Use the published blueprint, where available, to identify the courses and topics for your programme.
                 Organise revision around those areas, then use the department exam sets above for question practice.
               </p>
@@ -179,7 +127,7 @@ export default function ExitExamDepartmentSection({
             </div>
 
             <h3 className="mt-10 font-display text-xl font-bold text-ink">How to prepare</h3>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft">
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-base leading-relaxed text-ink-soft">
               <li>Check the blueprint for your department to see which courses carry the most questions.</li>
               <li>Work through the newest past exam in study mode and read every explanation.</li>
               <li>Use timed practice to identify topics that need more revision.</li>
@@ -196,7 +144,7 @@ export default function ExitExamDepartmentSection({
                     <span>{faq.question}</span>
                     <ChevronRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary transition-transform group-open:rotate-90" />
                   </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">{faq.answer}</p>
+                  <p className="mt-3 text-base leading-relaxed text-ink-soft">{faq.answer}</p>
                 </details>
               ))}
             </div>

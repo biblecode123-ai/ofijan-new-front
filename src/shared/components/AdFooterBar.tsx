@@ -85,7 +85,7 @@ export default function AdFooterBar() {
     <aside
       ref={barRef}
       aria-label="Sponsored"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+      className="fixed inset-x-0 bottom-[var(--tab-bar-height,0px)] z-50 border-t border-gray-200 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
     >
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-2 py-1.5 sm:gap-3 sm:px-4 sm:py-2">
         <span className="hidden max-w-[9rem] shrink-0 truncate text-[10px] font-bold uppercase tracking-widest text-primary/70 md:block">

@@ -1,6 +1,17 @@
 @import '../styles/tailwind.css';
 @import '../styles/theme.css';
 
+/* Room for the phone tab bar (MobileTabBar), and for bars that sit above it. */
+@media (max-width: 767px) {
+  :root:has([data-mobile-tab-bar]) {
+    --tab-bar-height: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  footer[data-site-footer] {
+    margin-bottom: var(--tab-bar-height, 0px);
+  }
+}
+
 /* Printing (e.g. "Save as PDF" on a blueprint): only the page content, no
    ads, embedded frames or floating widgets. */
 @media print {

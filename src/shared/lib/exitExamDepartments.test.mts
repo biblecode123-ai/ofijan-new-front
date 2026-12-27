@@ -110,6 +110,13 @@ test("writes accurate department FAQs without an unsupported national pass mark"
   assert.ok(emptyFaqs[0].answer.includes("no Nursing exit exam practice sets published"));
 });
 
+test("FAQs say what is free only when something is", () => {
+  const some = departmentFaqs("Nursing", 4, false, 1);
+  assert.equal(some.length, 5);
+  assert.ok(some.some((f) => f.answer.includes("1 of the 4 Nursing exams on this page is free")));
+  assert.ok(departmentFaqs("Nursing", 4, false, 4).some((f) => f.answer.includes("Every Nursing exam")));
+});
+
 test("FAQs direct students to verified blueprint sources", () => {
   const without = departmentFaqs("Nursing", 4).find((f) => f.question.includes("cover"))!;
   assert.ok(!/official course list|blueprint page on Ofijan/.test(without.answer));
