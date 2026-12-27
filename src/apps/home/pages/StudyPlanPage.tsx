@@ -133,7 +133,7 @@ const EXTRAS = [
   {
     icon: LayoutGrid,
     title: "Blueprint-aligned",
-    description: "Every session maps to official exam blueprint themes so you never study off-target.",
+    description: "Uses your department’s published blueprint themes where available; otherwise it organises sessions around available courses and exams.",
   },
   {
     icon: Trophy,
