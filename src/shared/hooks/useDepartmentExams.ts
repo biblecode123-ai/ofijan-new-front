@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeExamDurationMinutes } from "../lib/examDuration";
 import { useEffect, useState, useMemo } from "react";
 import { apiClient } from "@shared/lib/apiClient";
 import {
@@ -68,7 +69,7 @@ export function mapRawExams(
         exam !== null && typeof exam === "object",
     )
     .map((raw, index) => {
-      const categoryData = raw.category as
+      const categoryData = (raw.category ?? raw.exam_category ?? raw.examCategory ?? raw.category_data) as
         | Record<string, unknown>
         | string
         | undefined;
@@ -86,22 +87,20 @@ export function mapRawExams(
         | undefined;
       const isPremium = Boolean(raw.isPremium || raw.is_premium || false);
       const audience = String(raw.audience || "");
-      const categoryUsesSeconds =
-        categoryData !== null &&
-        typeof categoryData === "object" &&
-        ((categoryData as Record<string, unknown>).time_limit_unit_seconds === true ||
-          (categoryData as Record<string, unknown>).time_limit_unit_seconds === 1 ||
-          (categoryData as Record<string, unknown>).time_limit_unit_seconds === "1");
+      const categoryUnitData = [raw.category, raw.exam_category, raw.examCategory, raw.category_data]
+        .find((value) => value !== null && typeof value === "object") as Record<string, unknown> | undefined;
+      const unitFlag = raw.time_limit_unit_seconds ?? categoryUnitData?.time_limit_unit_seconds;
+      const categoryUsesSeconds = unitFlag === true || unitFlag === 1 || unitFlag === "1";
       const rawDuration =
-        raw.duration != null ? Number(raw.duration) : Number(raw.total_time ?? 0);
-      // API total_time follows the category's configured unit. ExamCard shows
-      // minutes, so normalize seconds-based categories before rendering.
+        raw.duration != null ? Number(raw.duration) : Number(raw.total_time ?? raw.duration_minutes ?? raw.time_limit ?? 0);
+      // The API has legacy duration fields: total_time follows the category
+      // unit, while some duration values are already minutes and others are
+      // seconds. Convert configured seconds and guard against implausible
+      // 7,200-minute outliers (7,200 seconds = 120 minutes).
       const duration =
-        raw.duration != null
-          ? rawDuration
-          : categoryUsesSeconds
-            ? Math.ceil(rawDuration / 60)
-            : rawDuration;
+        raw.duration == null && categoryUsesSeconds
+          ? Math.ceil(rawDuration / 60)
+          : normalizeExamDurationMinutes(rawDuration) ?? 0;
       const academicYearRaw =
         raw.academic_year != null && String(raw.academic_year).trim() !== ""
           ? String(raw.academic_year).trim()

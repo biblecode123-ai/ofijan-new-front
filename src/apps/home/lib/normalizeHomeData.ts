@@ -1,3 +1,4 @@
+import { normalizeExamDurationMinutes } from "@shared/lib/examDuration";
 import type { IndexData } from "@shared/lib/indexData";
 import { isStudentFacingCategory } from "@shared/lib/examCategories";
 import { toPublicTestimonials } from "@shared/lib/publicTestimonials";
@@ -31,7 +32,7 @@ export function getCategoryIconKey(name: string): CategoryIconKey {
 }
 
 function examCategoryName(exam: Record<string, unknown>): string {
-  const cat = exam.category;
+  const cat = exam.category ?? exam.exam_category;
   if (typeof cat === "object" && cat !== null) {
     const o = cat as Record<string, unknown>;
     return String(o.name || o.category_name || "General");
@@ -144,56 +145,48 @@ function mapRawCategories(raw: unknown[]): HomeCategory[] {
 
 
 function mapRawExams(raw: unknown[]): HomeExam[] {
-
   return raw.map((item) => {
-
     const exam = item as Record<string, unknown>;
-
     const category = examCategoryName(exam);
+    const categoryUnitData = [exam.category, exam.exam_category]
+      .find((value) => value !== null && typeof value === "object") as Record<string, unknown> | undefined;
+    const unitFlag = exam.time_limit_unit_seconds ?? categoryUnitData?.time_limit_unit_seconds;
+    const categoryUsesSeconds = unitFlag === true || unitFlag === 1 || unitFlag === "1";
+    const hasDuration = Number(exam.duration) > 0;
+    const hasTotalTime = Number(exam.total_time) > 0;
+    const durationValue = hasDuration
+      ? exam.duration
+      : hasTotalTime
+        ? exam.total_time
+        : exam.average_time ?? 60;
+    const duration =
+      !hasDuration && hasTotalTime && categoryUsesSeconds
+        ? Math.ceil(Number(durationValue) / 60)
+        : normalizeExamDurationMinutes(durationValue) ?? 60;
+    const premiumValue = exam.isPremium ?? exam.is_premium;
+    const isPremium = premiumValue === true || premiumValue === 1 || premiumValue === "1";
 
     return {
-
       id: String(exam.id),
-
       name: String(exam.name || exam.exam_title || exam.title || `Exam #${exam.id}`),
-
       category,
-
-      category_id: exam.category_id as string | number | undefined,
-
+      category_id: (exam.category_id ?? exam.exam_category_id) as string | number | undefined,
       topic: String(exam.topic || exam.exam_type || "General"),
-
       totalQuestions: questionCount(exam),
-
-      duration: Number(exam.duration || exam.total_time || exam.average_time || 60),
-
+      duration,
       hasGamingMode:
-
         Boolean(exam.hasGamingMode || exam.has_gaming_mode) &&
-
         category.toLowerCase().includes("quiz"),
-
-      isPremium: exam.isPremium === true || exam.is_premium === true,
-
+      isPremium,
       academicYear:
-
         exam.academic_year != null && String(exam.academic_year).trim() !== ""
-
           ? String(exam.academic_year).trim()
-
           : null,
-
       department_id: exam.department_id as string | number | undefined,
-
       attempts: examAttemptCount(exam),
-
     };
-
   });
-
 }
-
-
 
 function enrichCategoriesWithExams(categories: HomeCategory[], exams: HomeExam[]): HomeCategory[] {
 
