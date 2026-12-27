@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Play, RotateCcw, Flag, UserPlus, LogIn } from 'lucide-react';
 import { StartAttemptRequest, StartAttemptResponse, ExamAttempt } from "@shared/lib/apiTypes";
 import { apiClient } from "@shared/lib/apiClient";
+import { trackExamComplete, trackExamStart } from "@shared/lib/analytics";
 import StudentLayout from '@shared/components/StudentLayout';
 import MathText from '@shared/components/MathText';
 import Loader from '@shared/components/Loader';
