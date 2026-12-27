@@ -309,7 +309,7 @@ export default function LearningInsightsPanel({
         {data.comparisons?.hard_for_everyone?.status === 'available' && data.comparisons.hard_for_everyone.question_count > 0 && (
           <div className="mt-5 border border-line bg-white p-4 sm:p-5">
             <PanelHeading title="Questions many students find difficult" hint="At least 20 students per question; below 40% correct" />
-            <p className="text-sm text-ink-soft"><strong className="text-ink">{data.comparisons.hard_for_everyone.question_count}</strong> questions in your department's published bank meet this cohort threshold. This is a cohort signal, not proof that a question is unfair.</p>
+            <p className="text-sm text-ink-soft"><strong className="text-ink">{data.comparisons.hard_for_everyone.question_count}</strong> questions in the published question bank for your current insights scope meet this cohort threshold. This is a cohort signal, not proof that a question is unfair.</p>
           </div>
         )}
       </section>
