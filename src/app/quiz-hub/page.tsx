@@ -402,7 +402,7 @@ export default function QuizHubPage() {
     if (!question || result || submittedRef.current || expired[question.id]) return;
     if (questionSecondsLeft(question.time_limit_seconds, usedMs[question.id] ?? 0, enteredAt, t) !== 0) return;
     setExpired((previous) => ({ ...previous, [question.id]: true }));
-    if (isAnswered(question, selected, typed, pairs)) saveAnswer(answerPayload(question, selected, typed, pairs));
+    if (isAnswered(question, selected, typed, pairs)) saveAnswer(answerPayload(question, selected, typed, pairs, elapsedSecondsFor(question.id, t)));
     if (current < questions.length - 1) goTo(current + 1);
   });
 
