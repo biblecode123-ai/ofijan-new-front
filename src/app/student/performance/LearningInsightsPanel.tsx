@@ -56,7 +56,7 @@ export default function LearningInsightsPanel({
     <div className="space-y-10">
       <section>
         <PanelHeading title="Your learning picture" hint="Based on graded questions and your latest answer per question" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <Figure label="Question-bank coverage" value={pct(coverage.question_bank?.coverage_percentage)} detail={`${coverage.question_bank?.attempted_questions ?? 0} of ${coverage.question_bank?.available_questions ?? 0} available questions`} />
           <Figure label="Questions attempted" value={quality.distinct_questions_attempted ?? 0} detail="Distinct questions, not retries" />
           <Figure label="Current study streak" value={`${data.habits?.current_streak_days ?? 0} days`} detail={`${data.habits?.active_days_last_7_days ?? 0} active days in the last 7`} />
@@ -221,6 +221,40 @@ export default function LearningInsightsPanel({
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section>
+        <PanelHeading title="How you compare" hint="Cohort results are hidden unless at least 20 eligible students are included" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Figure
+            label="Overall percentile"
+            value={data.comparisons?.overall_percentile?.value == null ? '—' : `${data.comparisons.overall_percentile.value}th`}
+            detail={data.comparisons?.overall_percentile?.cohort_size ? `Among ${data.comparisons.overall_percentile.cohort_size} eligible students` : (data.comparisons?.overall_percentile?.reason ?? 'Not enough data')}
+          />
+          <Figure
+            label="Department average"
+            value={pct(data.comparisons?.department_average?.accuracy_percentage)}
+            detail={data.comparisons?.department_average?.cohort_size ? `${data.comparisons.department_average.cohort_size} eligible students` : (data.comparisons?.department_average?.reason ?? 'Not enough data')}
+          />
+          <Figure
+            label="University average"
+            value={pct(data.comparisons?.university_average?.accuracy_percentage)}
+            detail={data.comparisons?.university_average?.cohort_size ? `${data.comparisons.university_average.cohort_size} students in your department` : (data.comparisons?.university_average?.reason ?? 'Not enough data')}
+          />
+        </div>
+        {(data.comparisons?.hard_for_everyone ?? []).length > 0 && (
+          <div className="mt-5">
+            <PanelHeading title="Questions many students find difficult" hint="At least 20 students per question; below 40% correct" />
+            <ul className={LEDGER}>
+              {data.comparisons.hard_for_everyone.map((topic: any) => (
+                <li key={topic.topic_id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
+                  <span className="font-semibold text-ink">{topic.topic_name}</span>
+                  <span className="text-xs text-ink-soft">{topic.hard_question_count} difficult questions · {pct(topic.average_correct_percentage)} correct on average</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 
