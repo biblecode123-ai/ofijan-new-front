@@ -184,6 +184,8 @@ export default function QuizHubPage() {
   const [submitting, setSubmitting] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const submittedRef = useRef(false);
+  const pendingAnswersRef = useRef<Record<number, AnswerBody>>({});
+  const pendingFlushRef = useRef(false);
 
   const loadBoard = useCallback(async (which: Period, page: number) => {
     setBoardBusy(true);
@@ -333,14 +335,84 @@ export default function QuizHubPage() {
     return Math.floor((prior + currentInterval) / 1000);
   };
 
-  /** Keep one answer on the server so a reload or another device picks it up. */
+  const pendingQueueKey = (id: number) => `ofijan:quiz-hub:pending:${id}`;
+
+  const persistPendingAnswers = (id: number, queue: Record<number, AnswerBody>) => {
+    if (typeof window === "undefined") return;
+    const key = pendingQueueKey(id);
+    if (Object.keys(queue).length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(queue));
+  };
+
+  const removePendingAnswer = (id: number, body: AnswerBody) => {
+    const current = pendingAnswersRef.current[body.question_id];
+    // Do not remove a newer edit that arrived while an older request was in flight.
+    if (!current || JSON.stringify(current) !== JSON.stringify(body)) return;
+    const next = { ...pendingAnswersRef.current };
+    delete next[body.question_id];
+    pendingAnswersRef.current = next;
+    persistPendingAnswers(id, next);
+  };
+
+  const clearPendingAnswers = (id: number) => {
+    pendingAnswersRef.current = {};
+    if (typeof window !== "undefined") window.localStorage.removeItem(pendingQueueKey(id));
+  };
+
+  /** Queue locally first; the attempt/question unique key makes retries idempotent. */
   const saveAnswer = (body: AnswerBody) => {
     if (!attemptId) return;
-    void fetchAPI(`/standalone-quizzes/attempts/${attemptId}/answers`, {
+    const id = attemptId;
+    const queued = { ...pendingAnswersRef.current, [body.question_id]: body };
+    pendingAnswersRef.current = queued;
+    persistPendingAnswers(id, queued);
+    void fetchAPI(`/standalone-quizzes/attempts/${id}/answers`, {
       method: "POST",
       body: JSON.stringify(body),
-    }).catch((e) => setError(e instanceof Error ? e.message : "Your answer could not be saved. Check your connection."));
+    }).then(() => removePendingAnswer(id, body)).catch((e) => {
+      setError(e instanceof Error ? e.message : "Answer saved on this device. It will retry when your connection returns.");
+    });
   };
+
+  const flushPendingAnswers = useCallback(async () => {
+    const id = attemptId;
+    if (!id || typeof window === "undefined" || !navigator.onLine || pendingFlushRef.current) return;
+    pendingFlushRef.current = true;
+    try {
+      for (const body of Object.values(pendingAnswersRef.current)) {
+        try {
+          await fetchAPI(`/standalone-quizzes/attempts/${id}/answers`, {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+          removePendingAnswer(id, body);
+        } catch {
+          break;
+        }
+      }
+      if (Object.keys(pendingAnswersRef.current).length === 0) setError("");
+    } finally {
+      pendingFlushRef.current = false;
+    }
+  }, [attemptId]);
+
+  useEffect(() => {
+    if (!attemptId) {
+      pendingAnswersRef.current = {};
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(pendingQueueKey(attemptId));
+      const parsed = raw ? JSON.parse(raw) as Record<number, AnswerBody> : {};
+      pendingAnswersRef.current = parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      pendingAnswersRef.current = {};
+    }
+    const retryWhenOnline = () => { void flushPendingAnswers(); };
+    window.addEventListener("online", retryWhenOnline);
+    if (navigator.onLine) void flushPendingAnswers();
+    return () => window.removeEventListener("online", retryWhenOnline);
+  }, [attemptId, flushPendingAnswers]);
 
   const pick = (question: QuizQuestion, optionId: number) => {
     if (expired[question.id]) return;
@@ -424,6 +496,7 @@ export default function QuizHubPage() {
         method: "POST",
         body: JSON.stringify({ answers }),
       });
+      clearPendingAnswers(attemptId);
       const done: QuizResult | null = response?.result ?? null;
       setResult(done);
       const quizId = done?.quiz_id ?? activeQuiz?.id;
