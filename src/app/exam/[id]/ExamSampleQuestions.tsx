@@ -28,7 +28,6 @@ export default function ExamSampleQuestions({
       "@type": "Question",
       eduQuestionType: "Multiple choice",
       text: q.question,
-      suggestedAnswer: q.options.map((o) => ({ "@type": "Answer", text: o.text })),
     })),
   };
 
