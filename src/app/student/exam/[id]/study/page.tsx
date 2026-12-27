@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, AlertCircle, Lock, GraduationCap } from 'lucide-react';
@@ -15,6 +15,7 @@ import MathText from '@shared/components/MathText';
 import { parseCorrectAnswerIndex, optionText } from '@shared/lib/answerKey';
 import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
+import { queueStudentAnswer, removeQueuedStudentAnswer, type StudentAnswerPayload, type StudentAnswerQueue } from '@shared/lib/studentAnswerQueue';
 
 // Premium Modal Component
 const PremiumModal = ({ onClose }: { onClose: () => void }) => (
@@ -73,6 +74,37 @@ interface ExamAttempt {
   status: 'started' | 'completed' | 'expired';
 }
 
+type PendingStudyQueueRef = { current: StudentAnswerQueue };
+
+function studyQueueKey(attemptId: number): string {
+  return `ofijan:exam-study:pending:${attemptId}`;
+}
+
+function loadPendingStudyAnswers(attemptId: number): StudentAnswerQueue {
+  try {
+    const raw = window.localStorage.getItem(studyQueueKey(attemptId));
+    const parsed = raw ? JSON.parse(raw) as StudentAnswerQueue : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistPendingStudyAnswers(attemptId: number, queue: StudentAnswerQueue): void {
+  try {
+    const key = studyQueueKey(attemptId);
+    if (Object.keys(queue).length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(queue));
+  } catch {
+    // A browser storage restriction must not prevent the live request.
+  }
+}
+
+function clearPendingStudyAnswers(ref: PendingStudyQueueRef, attemptId: number): void {
+  ref.current = {};
+  try { window.localStorage.removeItem(studyQueueKey(attemptId)); } catch { /* storage may be unavailable */ }
+}
+
 const StudyMode: React.FC = () => {
   const params = useParams();
   const router = useRouter();
@@ -127,7 +159,60 @@ const StudyMode: React.FC = () => {
     total_points?: number;
   }>>({});
   const [answerSubmitErrors, setAnswerSubmitErrors] = useState<Record<number, string>>({});
+  const pendingStudyAnswersRef = useRef<StudentAnswerQueue>({});
+  const activeStudyAttemptRef = useRef<number | null>(null);
+  const flushingStudyAnswersRef = useRef(false);
   const [answerSubmitting, setAnswerSubmitting] = useState(false);
+  const submitQueuedStudyAnswer = useCallback(async (payload: StudentAnswerPayload) => {
+    if (activeStudyAttemptRef.current !== payload.attempt_id) return;
+    const response = await apiClient.student.submitAnswer(payload as any);
+    if (!response?.success) {
+      throw new Error(response?.message || response?.error || 'Answer submission failed.');
+    }
+    const feedback = response.data?.feedback;
+    setAnswerFeedback((previous) => ({ ...previous, [payload.question_id]: feedback || {} }));
+    setSubmittedQuestions((previous) => ({ ...previous, [payload.question_id]: true }));
+    setAnswerSubmitErrors((previous) => ({ ...previous, [payload.question_id]: '' }));
+    const next = removeQueuedStudentAnswer(pendingStudyAnswersRef.current, payload);
+    if (next !== pendingStudyAnswersRef.current) {
+      pendingStudyAnswersRef.current = next;
+      persistPendingStudyAnswers(payload.attempt_id, next);
+    }
+  }, []);
+
+  const flushPendingStudyAnswers = useCallback(async () => {
+    const attemptId = attempt?.id;
+    if (!attemptId || typeof window === 'undefined' || !navigator.onLine || flushingStudyAnswersRef.current) return;
+    flushingStudyAnswersRef.current = true;
+    try {
+      const snapshot = Object.values(pendingStudyAnswersRef.current);
+      for (const payload of snapshot) {
+        if (activeStudyAttemptRef.current !== attemptId) break;
+        try {
+          await submitQueuedStudyAnswer(payload);
+        } catch {
+          break;
+        }
+      }
+    } finally {
+      flushingStudyAnswersRef.current = false;
+    }
+  }, [attempt?.id, submitQueuedStudyAnswer]);
+
+  useEffect(() => {
+    const attemptId = attempt?.id ?? null;
+    activeStudyAttemptRef.current = attemptId;
+    if (!attemptId) {
+      pendingStudyAnswersRef.current = {};
+      return;
+    }
+    pendingStudyAnswersRef.current = loadPendingStudyAnswers(attemptId);
+    const retryWhenOnline = () => { void flushPendingStudyAnswers(); };
+    window.addEventListener('online', retryWhenOnline);
+    if (navigator.onLine) void flushPendingStudyAnswers();
+    return () => window.removeEventListener('online', retryWhenOnline);
+  }, [attempt?.id, flushPendingStudyAnswers]);
+
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [pendingComplete, setPendingComplete] = useState(false);
   const [expandedPassages, setExpandedPassages] = useState<{ [key: number]: boolean }>({});
@@ -273,29 +358,17 @@ const StudyMode: React.FC = () => {
       const selectedOptionId =
         optIndex >= 0 ? currentQuestion.optionIds?.[optIndex] : undefined;
 
-      const response = await apiClient.student.submitAnswer({
+      const payload: StudentAnswerPayload = {
         attempt_id: Number(attempt!.id),
         question_id: questionId,
         answer_text: answer,
-        ...(selectedOptionId !== undefined
-          ? { selected_option_id: selectedOptionId }
-          : {}),
+        ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
         time_taken_seconds: elapsedSecondsForIndex(currentQuestionIndex),
-      } as any);
-
-      if (!response?.success) {
-        throw new Error(response?.message || response?.error || 'Answer submission failed.');
-      }
-
-      const feedback = response.data?.feedback;
-
-      setAnswerFeedback(prev => ({
-        ...prev,
-        [questionId]: feedback || {},
-      }));
-
-      // Mark submitted only after the server confirms success.
-      setSubmittedQuestions(prev => ({ ...prev, [questionId]: true }));
+      };
+      const queued = queueStudentAnswer(pendingStudyAnswersRef.current, payload);
+      pendingStudyAnswersRef.current = queued;
+      persistPendingStudyAnswers(payload.attempt_id, queued);
+      await submitQueuedStudyAnswer(payload);
     } catch (err: any) {
       setAnswerSubmitErrors(prev => ({
         ...prev,
@@ -338,6 +411,7 @@ const StudyMode: React.FC = () => {
         }),
         time_taken: answerTimes.reduce((total, seconds) => total + seconds, 0)
       });
+      clearPendingStudyAnswers(pendingStudyAnswersRef, attempt.id);
       trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setPendingComplete(true);
       setShowPremiumModal(true);
