@@ -50,6 +50,9 @@ const MAPPING_CASES: [string, any, Record<string, unknown>][] = [
   ["seconds-based category time converts to minutes", { name: "GAT", total_time: 7200, category: { name: "GAT", time_limit_unit_seconds: true } }, { duration: 120 }],
   ["minute-based category time stays in minutes", { name: "Exit Exam", total_time: 180, category: { name: "Exit Exam", time_limit_unit_seconds: false } }, { duration: 180 }],
   ["pre-normalized duration is not converted twice", { name: "GAT", duration: 120, total_time: 7200, category: { name: "GAT", time_limit_unit_seconds: true } }, { duration: 120 }],
+  ["exam_category relation supplies the seconds flag", { name: "GAT", total_time: 1200, exam_category: { name: "GAT", time_limit_unit_seconds: 1 } }, { duration: 20 }],
+  ["large duration field is normalized from seconds", { name: "GAT", duration: 7200 }, { duration: 120 }],
+  ["top-level seconds flag is honored", { name: "GAT", total_time: 5400, time_limit_unit_seconds: "1" }, { duration: 90 }],
   ["snake_case count coalesces", { name: "C", question_count: 25 }, { totalQuestions: 25 }],
 ];
 
