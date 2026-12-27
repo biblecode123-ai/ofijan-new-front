@@ -85,7 +85,7 @@ export function rankFeaturedExams(exams: HomeExam[], limit = 10): HomeExam[] {
 }
 
 function examsMatchCategory(exam: Record<string, unknown>, cat: HomeCategory): boolean {
-  let examCat = examCategoryName(exam).toLowerCase().trim();
+  const examCat = examCategoryName(exam).toLowerCase().trim();
   const catName = cat.name.toLowerCase().trim();
   const hasNatural = examCat.includes("natural");
   const hasSocial = examCat.includes("social");
