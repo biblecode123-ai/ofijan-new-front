@@ -131,7 +131,7 @@ const nextConfig: NextConfig = {
       "/login",
       "/register",
       "/forgot-password",
-      "/short-notes",
+      "/short-notes/:path*",
       "/verify-email",
       "/reset-password",
     ].map((source) => ({
