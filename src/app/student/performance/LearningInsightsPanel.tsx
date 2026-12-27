@@ -257,7 +257,7 @@ export default function LearningInsightsPanel({
                 <li key={topic.id} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold text-ink">{topic.name}</span>
-                    <span className={`font-display text-lg font-bold tabular-nums ${accuracyText(topic.accuracy_percentage)}`}>{pct(topic.accuracy_percentage)}</span>
+                    <span className={`font-display text-lg font-bold tabular-nums ${accuracyText(topic.accuracy_percentage ?? 0)}`}>{pct(topic.accuracy_percentage)}</span>
                   </div>
                   <div className="mt-2"><ProgressBar value={topic.accuracy_percentage ?? 0} /></div>
                   <p className="mt-1 text-xs text-ink-soft">{topic.attempted_questions} of {topic.available_questions} available questions practised</p>
