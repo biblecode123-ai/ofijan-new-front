@@ -12,6 +12,7 @@ import AuthShell from '../components/auth/AuthShell';
 import AuthField, { AuthDivider, AuthSubmit, PasswordToggle } from '../components/auth/AuthField';
 import type { TelegramAuthPayload } from '../hooks/useTelegramLogin';
 import { RETURN_PARAM, safeReturnPath, withReturnParam } from '../lib/authRedirect';
+import { trackLogin } from '../lib/analytics';
 
 export default function LoginPage() {
   const router = useRouter();
