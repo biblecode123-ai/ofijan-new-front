@@ -1,0 +1,235 @@
+"use client";
+
+import React from 'react';
+import {
+  PanelHeading, EmptyNote, PanelLoading, LEDGER, LEDGER_ROW, ProgressBar, accuracyText, formatTime,
+} from './performanceParts';
+
+function pct(value: unknown): string {
+  return typeof value === 'number' ? `${value}%` : 'Not enough data';
+}
+
+function Figure({ label, value, detail }: { label: string; value: React.ReactNode; detail?: string }) {
+  return (
+    <div className="border border-line bg-white p-4 sm:p-5">
+      <p className="text-xs text-ink-soft">{label}</p>
+      <p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{value}</p>
+      {detail && <p className="mt-1 text-xs leading-relaxed text-ink-soft">{detail}</p>}
+    </div>
+  );
+}
+
+export default function LearningInsightsPanel({
+  data, loading, error, onRetry,
+}: {
+  data: any;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  if (loading && !data) return <PanelLoading>Calculating your learning insights…</PanelLoading>;
+  if (error && !data) {
+    return (
+      <div className="border border-line bg-white p-5" role="alert">
+        <p className="text-sm text-rose-700">{error}</p>
+        <button type="button" onClick={onRetry} className="mt-3 border-b border-primary text-sm font-semibold text-primary">Try again</button>
+      </div>
+    );
+  }
+  if (!data) return <EmptyNote>Your learning insights are not available yet.</EmptyNote>;
+
+  const mastery = data.mastery ?? {};
+  const coverage = data.coverage ?? {};
+  const bloom = data.bloom ?? {};
+  const difficulty = data.difficulty ?? {};
+  const mistakes = data.mistakes ?? {};
+  const progress = data.progress ?? {};
+  const plan = data.study_plan ?? {};
+  const time = data.time ?? {};
+  const quality = data.data_quality ?? {};
+  const strongest = mastery.strongest_topics ?? [];
+  const weakest = mastery.weakest_topics ?? [];
+  const hidden = mastery.hidden_weak_subtopics ?? [];
+  const nextActions = data.next_actions ?? [];
+
+  return (
+    <div className="space-y-10">
+      <section>
+        <PanelHeading title="Your learning picture" hint="Based on graded questions and your latest answer per question" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Figure label="Question-bank coverage" value={pct(coverage.question_bank?.coverage_percentage)} detail={`${coverage.question_bank?.attempted_questions ?? 0} of ${coverage.question_bank?.available_questions ?? 0} available questions`} />
+          <Figure label="Questions attempted" value={quality.distinct_questions_attempted ?? 0} detail="Distinct questions, not retries" />
+          <Figure label="Current study streak" value={`${data.habits?.current_streak_days ?? 0} days`} detail={`${data.habits?.active_days_last_7_days ?? 0} active days in the last 7`} />
+          <Figure label="Average time per question" value={time.average_seconds_per_question == null ? '—' : formatTime(Math.round(time.average_seconds_per_question))} detail={`${quality.timing_coverage_percentage ?? 0}% of graded answers have timing data`} />
+        </div>
+      </section>
+
+      <section className="grid gap-8 lg:grid-cols-2">
+        <div>
+          <PanelHeading title="Topics to strengthen" hint="At least 10 distinct questions" />
+          {weakest.length ? (
+            <ul className={LEDGER}>
+              {weakest.map((topic: any) => (
+                <li key={topic.id} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold text-ink">{topic.name}</span>
+                    <span className={`font-display text-lg font-bold tabular-nums ${accuracyText(topic.accuracy_percentage)}`}>{pct(topic.accuracy_percentage)}</span>
+                  </div>
+                  <div className="mt-2"><ProgressBar value={topic.accuracy_percentage ?? 0} /></div>
+                  <p className="mt-1 text-xs text-ink-soft">{topic.attempted_questions} of {topic.available_questions} available questions practised</p>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyNote>Not enough topic-level answers yet to identify reliable weak areas.</EmptyNote>}
+        </div>
+        <div>
+          <PanelHeading title="Strongest topics" />
+          {strongest.length ? (
+            <ul className={LEDGER}>
+              {strongest.map((topic: any) => (
+                <li key={topic.id} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                  <span className="font-semibold text-ink">{topic.name}</span>
+                  <span className="font-display text-lg font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyNote>Strong topics appear after at least 10 distinct graded questions in a topic.</EmptyNote>}
+        </div>
+      </section>
+
+      <section>
+        <PanelHeading title="Coverage by course" hint="Coverage is shown beside mastery" />
+        {(coverage.by_course ?? []).length ? (
+          <ul className={LEDGER}>
+            {(coverage.by_course ?? []).map((course: any) => (
+              <li key={course.id} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_12rem_6rem] sm:items-center sm:px-5`}>
+                <span className="font-semibold text-ink">{course.name}</span>
+                <div><ProgressBar value={course.coverage_percentage ?? 0} /><p className="mt-1 text-xs text-ink-soft">{course.attempted_questions}/{course.available_questions} practised</p></div>
+                <span className="text-sm font-semibold tabular-nums text-ink sm:text-right">{pct(course.coverage_percentage)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <EmptyNote>No course-level coverage is available yet.</EmptyNote>}
+      </section>
+
+      {hidden.length > 0 && (
+        <section>
+          <PanelHeading title="Hidden gaps inside stronger topics" />
+          <ul className={LEDGER}>
+            {hidden.map((item: any) => (
+              <li key={item.id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
+                <span className="font-semibold text-ink">{item.name}</span>
+                <span className="text-sm text-rose-700">{pct(item.accuracy_percentage)} accuracy · {item.attempted_questions} questions</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="grid gap-8 lg:grid-cols-2">
+        <div>
+          <PanelHeading title="Thinking skills" hint="Bloom's taxonomy" />
+          {(bloom.by_level ?? []).length ? (
+            <ul className={LEDGER}>
+              {bloom.by_level.map((level: any) => (
+                <li key={level.level} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold capitalize text-ink">{level.level}</span>
+                    <span className="text-sm font-bold tabular-nums text-ink">{pct(level.accuracy_percentage)}</span>
+                  </div>
+                  <div className="mt-2"><ProgressBar value={level.accuracy_percentage ?? 0} /></div>
+                  <p className="mt-1 text-xs text-ink-soft">{level.attempted_questions} distinct questions · {level.sample_status.replace('_', ' ')}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyNote>Bloom-level insights need tagged questions and graded answers.</EmptyNote>}
+          {bloom.next_level_to_practice && <p className="mt-3 text-sm text-ink-soft">Next thinking level to practise: <span className="font-semibold capitalize text-ink">{bloom.next_level_to_practice}</span>.</p>}
+          {bloom.memorizer_pattern && <p className="mt-3 text-sm text-amber-800">Your current pattern suggests Remember is stronger than Analyze. Practise explaining and analysing, not only recalling.</p>}
+        </div>
+        <div>
+          <PanelHeading title="Question difficulty" />
+          {(difficulty.by_level ?? []).length ? (
+            <ul className={LEDGER}>
+              {difficulty.by_level.map((level: any) => (
+                <li key={level.level} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                  <div><p className="font-semibold capitalize text-ink">{level.level}</p><p className="text-xs text-ink-soft">{level.attempted_questions} distinct questions</p></div>
+                  <span className="font-display text-lg font-bold tabular-nums text-ink">{pct(level.accuracy_percentage)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyNote>Difficulty insights need tagged questions and graded answers.</EmptyNote>}
+          <p className="mt-3 text-sm text-ink-soft">Comfort level: <span className="font-semibold capitalize text-ink">{difficulty.comfort_level ?? 'Not enough data'}</span>. Suggested next level: <span className="font-semibold capitalize text-ink">{difficulty.recommended_next_difficulty ?? 'Not enough data'}</span>.</p>
+        </div>
+      </section>
+
+      <section>
+        <PanelHeading title="Mistake patterns" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Figure label="Fixed mistakes" value={mistakes.fixed_mistake_questions ?? 0} />
+          <Figure label="Repeated misses" value={mistakes.repeated_miss_questions ?? 0} />
+          <Figure label="Not retried" value={mistakes.not_retried_questions ?? 0} />
+          <Figure label="Forgotten answers" value={mistakes.forgotten_questions ?? 0} />
+        </div>
+        {(mistakes.mistake_hotspots ?? []).length > 0 && (
+          <ul className={`${LEDGER} mt-4`}>
+            {mistakes.mistake_hotspots.map((topic: any) => (
+              <li key={topic.topic_id} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                <span className="font-semibold text-ink">{topic.topic_name}</span>
+                <span className="text-sm text-ink-soft">{topic.latest_wrong_questions} latest wrong</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="grid gap-8 lg:grid-cols-2">
+        <div>
+          <PanelHeading title="Progress over time" />
+          {(progress.weekly_accuracy ?? []).length ? (
+            <ul className={LEDGER}>
+              {progress.weekly_accuracy.slice(-8).map((week: any) => (
+                <li key={week.period_start} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
+                  <span className="text-sm text-ink-soft">{week.period_start}</span>
+                  <span className="font-semibold tabular-nums text-ink">{pct(week.accuracy_percentage)} · {week.distinct_questions} questions</span>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyNote>Weekly trends appear after you practise.</EmptyNote>}
+        </div>
+        <div>
+          <PanelHeading title="Study plan progress" />
+          {plan.status === 'active' ? (
+            <div className="border border-line bg-white p-5">
+              <div className="flex items-center justify-between gap-3"><span className="font-semibold text-ink">Plan completion</span><span className="font-bold tabular-nums text-ink">{pct(plan.completion_percentage)}</span></div>
+              <div className="mt-2"><ProgressBar value={plan.completion_percentage ?? 0} /></div>
+              <p className="mt-2 text-sm text-ink-soft">{plan.completed_tasks} of {plan.total_tasks} tasks complete · {plan.overdue_tasks} overdue</p>
+              <p className="mt-3 text-sm text-ink-soft">Daily target: <span className="font-semibold text-ink">{plan.daily_target_tasks ?? '—'} tasks</span>. Finish estimate: <span className="font-semibold text-ink">{plan.estimated_finish_in_days == null ? 'Not enough recent activity' : `about ${plan.estimated_finish_in_days} days`}</span>.</p>
+            </div>
+          ) : <EmptyNote>Create or activate a study plan to see your schedule progress here.</EmptyNote>}
+        </div>
+      </section>
+
+      <section>
+        <PanelHeading title="Your next actions" hint="Based on current mastery; blueprint weights are not yet applied" />
+        {nextActions.length ? (
+          <ol className={LEDGER}>
+            {nextActions.map((action: any, index: number) => (
+              <li key={action.topic_id} className={`${LEDGER_ROW} flex gap-4 px-4 py-4 sm:px-5`}>
+                <span className="font-display text-xl font-bold text-ink-soft">{index + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink">{action.topic_name}</p>
+                  <p className="mt-1 text-sm text-ink-soft">Mastery {pct(action.mastery_percentage)} · Coverage {pct(action.coverage_percentage)}</p>
+                  <p className="mt-1 text-xs text-ink-soft">{action.reason}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : <EmptyNote>No priority topic is ready to recommend yet.</EmptyNote>}
+      </section>
+
+      <p className="text-xs leading-relaxed text-ink-soft">These insights describe your recorded practice; they do not predict a pass result. Some comparisons remain hidden until there is enough reliable, de-identified cohort data.</p>
+      {error && <p className="text-sm text-rose-700" role="status">{error}</p>}
+      <button type="button" onClick={onRetry} className="border-b border-primary text-sm font-semibold text-primary">Refresh insights</button>
+    </div>
+  );
+}
