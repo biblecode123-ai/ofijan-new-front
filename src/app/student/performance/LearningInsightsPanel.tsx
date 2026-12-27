@@ -229,18 +229,18 @@ export default function LearningInsightsPanel({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Figure
             label="Overall percentile"
-            value={data.comparisons?.overall_percentile?.value == null ? '—' : `${data.comparisons.overall_percentile.value}th`}
-            detail={data.comparisons?.overall_percentile?.cohort_size ? `Among ${data.comparisons.overall_percentile.cohort_size} eligible students` : (data.comparisons?.overall_percentile?.reason ?? 'Not enough data')}
+            value={data.comparisons?.overall_percentile?.value == null ? '—' : `${data.comparisons.overall_percentile.value}%`}
+            detail={data.comparisons?.overall_percentile?.cohort_size ? `Same question bank · ${data.comparisons.overall_percentile.cohort_size} eligible students` : (data.comparisons?.overall_percentile?.reason ?? 'Not enough data')}
           />
           <Figure
             label="Department average"
             value={pct(data.comparisons?.department_average?.accuracy_percentage)}
-            detail={data.comparisons?.department_average?.cohort_size ? `${data.comparisons.department_average.cohort_size} eligible students` : (data.comparisons?.department_average?.reason ?? 'Not enough data')}
+            detail={data.comparisons?.department_average?.cohort_size ? `You: ${data.comparisons.department_average.student_accuracy}% · ${data.comparisons.department_average.cohort_size} eligible students` : (data.comparisons?.department_average?.reason ?? 'Not enough data')}
           />
           <Figure
             label="University average"
             value={pct(data.comparisons?.university_average?.accuracy_percentage)}
-            detail={data.comparisons?.university_average?.cohort_size ? `${data.comparisons.university_average.cohort_size} students in your department` : (data.comparisons?.university_average?.reason ?? 'Not enough data')}
+            detail={data.comparisons?.university_average?.cohort_size ? `You: ${data.comparisons.university_average.student_accuracy}% · ${data.comparisons.university_average.cohort_size} eligible students` : (data.comparisons?.university_average?.reason ?? 'Not enough data')}
           />
         </div>
         {(data.comparisons?.hard_for_everyone ?? []).length > 0 && (
