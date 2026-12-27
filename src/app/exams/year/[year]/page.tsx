@@ -1,26 +1,18 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 import YearExamsPage from "@apps/exams/pages/YearExamsPage";
-import Loader from "@shared/components/Loader";
-import { buildPageMetadata } from "@shared/lib/seo";
+import { noIndexMetadata } from "@shared/lib/seo";
+import { isExitExamYear, yearHubPath } from "@shared/lib/exitExamYears";
 
 type Params = { params: Promise<{ year: string }> };
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { year } = await params;
-  const label = decodeURIComponent(year);
-  return buildPageMetadata({
-    title: `${label} Past Exams`,
-    description: `Practise past exam papers from the ${label} academic year on Ofijan, with answers, explanations and timed mock tests.`,
-    path: `/exams/year/${year}`,
-  });
-}
+// This legacy page loads a student-scoped, client-side exam list and is not a
+// public SEO landing page. Valid Exit Exam years now have a crawlable public
+// server-rendered destination under /exams/exit-exam/{year}.
+export const metadata: Metadata = noIndexMetadata("Exams by Year");
 
 export default async function YearExams({ params }: Params) {
   const { year } = await params;
-  return (
-    <Suspense fallback={<Loader />}>
-      <YearExamsPage year={year} />
-    </Suspense>
-  );
+  if (isExitExamYear(year)) permanentRedirect(yearHubPath(year));
+  return <YearExamsPage year={year} />;
 }
