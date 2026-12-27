@@ -295,6 +295,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       const submitRes = await apiClient.student.submitAnswers(Number(attemptId), payload);
       
       if (submitRes.success) {
+        trackExamComplete(examId, undefined, questions.length, undefined, attemptId ?? undefined);
         setShowFinishDialog(false);
         setExamState('completed');
         setShowResults(true);
