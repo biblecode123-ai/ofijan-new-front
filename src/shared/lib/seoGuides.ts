@@ -6,6 +6,10 @@ export interface SeoGuideSection {
 
 export interface SeoGuide {
   slug: string;
+  /** First day the guide was on the site (ISO date). */
+  published: string;
+  /** Last day its advice changed. Change it when you change the text, not the layout. */
+  updated: string;
   title: string;
   metaTitle?: string;
   description: string;
@@ -19,6 +23,8 @@ export interface SeoGuide {
 export const SEO_GUIDES: SeoGuide[] = [
   {
     slug: "ethiopian-exit-exam-study-plan",
+    published: "2026-12-22",
+    updated: "2026-12-22",
     title: "How to Prepare for the Ethiopian University Exit Exam",
     metaTitle: "Ethiopian Exit Exam Study Plan",
     description: "A practical, department-focused approach to planning revision, practising questions, reviewing mistakes and preparing for the Ethiopian university Exit Exam.",
@@ -81,6 +87,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "how-to-use-exit-exam-blueprint",
+    published: "2026-12-22",
+    updated: "2026-12-22",
     title: "How to Use an Exit Exam Blueprint for Effective Revision",
     metaTitle: "Use an Exit Exam Blueprint",
     description: "Learn how to read an Ethiopian university Exit Exam blueprint and turn its course and topic information into a practical revision plan.",
@@ -132,6 +140,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "ethiopian-exit-exam-questions-and-answers-practice",
+    published: "2026-12-22",
+    updated: "2026-12-22",
     title: "Ethiopian Exit Exam Questions and Answers: How to Practise Effectively",
     metaTitle: "Ethiopian Exit Exam Practice Questions",
     description: "Learn how to use Ethiopian university Exit Exam questions, answer explanations and timed practice to identify knowledge gaps and improve exam readiness.",
@@ -198,6 +208,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "ngat-gat-verbal-quantitative-analytical-preparation",
+    published: "2026-12-22",
+    updated: "2026-12-24",
     title: "How to Prepare for NGAT: Reasoning and Field-Related Topics",
     metaTitle: "NGAT Reasoning and Subject Preparation",
     description: "A structured NGAT (GAT) preparation guide covering verbal, quantitative and analytical reasoning, historical field-related guidance and timed practice.",
@@ -273,6 +285,8 @@ export const SEO_GUIDES: SeoGuide[] = [
 
   {
     slug: "ngat-verbal-reasoning-preparation",
+    published: "2026-12-23",
+    updated: "2026-12-24",
     title: "NGAT Verbal Reasoning: Reading Comprehension, Vocabulary and Logic",
     metaTitle: "NGAT Verbal Reasoning Prep",
     description: "Prepare for NGAT verbal reasoning with practical methods for reading comprehension, inference, vocabulary, sentence completion and evaluating arguments.",
@@ -364,6 +378,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "ngat-quantitative-reasoning-preparation",
+    published: "2026-12-23",
+    updated: "2026-12-24",
     title: "NGAT Quantitative Reasoning: Maths Topics and Problem-Solving Strategy",
     metaTitle: "NGAT Quantitative Reasoning Prep",
     description: "Prepare for NGAT quantitative reasoning with a structured approach to arithmetic, percentages, ratios, algebra, geometry, statistics and data interpretation.",
@@ -455,6 +471,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "ngat-analytical-reasoning-preparation",
+    published: "2026-12-23",
+    updated: "2026-12-24",
     title: "NGAT Analytical Reasoning: Logic, Patterns and Deduction",
     metaTitle: "NGAT Analytical Reasoning Prep",
     description: "Learn a structured method for NGAT analytical reasoning questions involving conditions, logical relationships, patterns, ordering and valid conclusions.",
@@ -548,6 +566,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "how-to-practise-exit-exam-questions-with-answers",
+    published: "2026-12-22",
+    updated: "2026-12-25",
     title: "How to Practise Ethiopian Exit Exam Questions with Answers",
     metaTitle: "Exit Exam Questions: How to Practise",
     description: "A practical method for using Exit Exam past and model questions, checking explanations, tracking weak topics and improving timed-test performance.",
@@ -607,6 +627,8 @@ export const SEO_GUIDES: SeoGuide[] = [
   },
   {
     slug: "find-and-save-exit-exam-blueprint-pdf",
+    published: "2026-12-22",
+    updated: "2026-12-23",
     title: "How to Find and Save an Ethiopian Exit Exam Blueprint as a PDF",
     metaTitle: "Find an Exit Exam Blueprint PDF",
     description: "Find your Ethiopian university Exit Exam department blueprint on Ofijan, check its academic year and source, and save the published blueprint as a PDF for revision.",
@@ -672,4 +694,19 @@ export const SEO_GUIDES: SeoGuide[] = [
 
 export function getSeoGuide(slug: string): SeoGuide | undefined {
   return SEO_GUIDES.find((guide) => guide.slug === slug);
+}
+
+/** "24 December 2026", the same on the server and in every browser. */
+export function guideDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Official pages the guide relies on, kept apart from Ofijan's own pages. */
+export function guideSources(guide: SeoGuide): SeoGuide["relatedLinks"] {
+  return guide.relatedLinks.filter((link) => /^https?:/.test(link.href));
 }
