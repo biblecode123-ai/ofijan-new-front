@@ -79,7 +79,7 @@ type NextActionMetric = {
   reason: string;
 };
 
-type LearningInsightsData = {
+export type LearningInsightsData = {
   mastery?: {
     strongest_topics?: TopicMetric[];
     weakest_topics?: TopicMetric[];
