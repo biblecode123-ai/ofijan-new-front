@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -37,6 +37,7 @@ import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 import { normalizeExamDurationMinutes } from '@shared/lib/examDuration';
 import { withReturnParam } from '@shared/lib/authRedirect';
 import { applyPremiumPreview, type LimitInfo } from '@shared/lib/premiumPreview';
+import { queueStudentAnswer, removeQueuedStudentAnswer, loadStudentAnswerQueue, persistStudentAnswerQueue, clearStudentAnswerQueue, type StudentAnswerPayload, type StudentAnswerQueue } from '@shared/lib/studentAnswerQueue';
 
 interface PublicTestModeProps {
   examId?: string;
@@ -162,6 +163,10 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
   const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
+  const [activeAttemptId, setActiveAttemptId] = useState<number | null>(null);
+  const pendingPublicAnswersRef = useRef<StudentAnswerQueue>({});
+  const activePublicAttemptRef = useRef<number | null>(null);
+  const flushingPublicAnswersRef = useRef(false);
   /** The answer each submission verdict was issued for — lets students change
    *  their mind mid-way: editing afterwards marks the question dirty (stale
    *  verdict hidden) and re-submitting re-checks the new choice. */
@@ -180,6 +185,70 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
    *  keys, so study verdicts come from the per-answer endpoint and final
    *  results from the attempt-result endpoint (null = not available). */
   const [studyFeedback, setStudyFeedback] = useState<{ [key: number]: { correct: boolean; correctIndex: number; correct_answer?: string; explanation?: string } }>({});
+  const submitQueuedPublicAnswer = useCallback(async (payload: StudentAnswerPayload) => {
+    if (activePublicAttemptRef.current !== payload.attempt_id) return;
+    const questionIndex = questions.findIndex((question) => Number(question.id) === payload.question_id);
+    const question = questions[questionIndex];
+    if (!question) throw new Error('The question is no longer available in this attempt.');
+
+    const response: any = await apiClient.student.submitAnswer(payload as any);
+    if (!response?.success) throw new Error(response?.message || response?.error || 'Answer submission failed.');
+
+    const current = pendingPublicAnswersRef.current[payload.question_id];
+    if (!current || JSON.stringify(current) !== JSON.stringify(payload)) return;
+    const next = removeQueuedStudentAnswer(pendingPublicAnswersRef.current, payload);
+    pendingPublicAnswersRef.current = next;
+    persistStudentAnswerQueue(payload.attempt_id, next);
+
+    const feedback = response.feedback || response.data?.feedback;
+    const correctText = typeof feedback?.correct_answer === 'string' ? feedback.correct_answer : undefined;
+    if (feedback) {
+      setStudyFeedback((previous) => ({
+        ...previous,
+        [questionIndex]: {
+          correct: Boolean(feedback.is_correct),
+          correctIndex: correctText !== undefined ? parseCorrectAnswerIndex(correctText, question.options) : -1,
+          correct_answer: correctText,
+          explanation: feedback.explanation || undefined,
+        },
+      }));
+    }
+    setSubmittedQuestions((previous) => ({ ...previous, [questionIndex]: true }));
+  }, [questions]);
+
+  const flushPendingPublicAnswers = useCallback(async () => {
+    const attemptId = activeAttemptId;
+    if (!attemptId || typeof window === 'undefined' || !navigator.onLine || flushingPublicAnswersRef.current) return;
+    flushingPublicAnswersRef.current = true;
+    try {
+      const snapshot = Object.values(pendingPublicAnswersRef.current);
+      for (const payload of snapshot) {
+        if (activePublicAttemptRef.current !== attemptId) break;
+        try {
+          await submitQueuedPublicAnswer(payload);
+        } catch {
+          break;
+        }
+      }
+    } finally {
+      flushingPublicAnswersRef.current = false;
+    }
+  }, [activeAttemptId, submitQueuedPublicAnswer]);
+
+  useEffect(() => {
+    const attemptId = activeAttemptId;
+    activePublicAttemptRef.current = attemptId;
+    if (!attemptId) {
+      pendingPublicAnswersRef.current = {};
+      return;
+    }
+    pendingPublicAnswersRef.current = loadStudentAnswerQueue(attemptId);
+    const retryWhenOnline = () => { void flushPendingPublicAnswers(); };
+    window.addEventListener('online', retryWhenOnline);
+    if (navigator.onLine) void flushPendingPublicAnswers();
+    return () => window.removeEventListener('online', retryWhenOnline);
+  }, [activeAttemptId, flushPendingPublicAnswers]);
+
   const [serverResult, setServerResult] = useState<any>(null);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   /** Sync double-submit guard (state updates are async). */
@@ -804,8 +873,6 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     const answer = answers[currentQuestionIndex];
     if (answer === undefined || answer === null) return;
 
-    setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
-
     if (isStudyMode) {
       setShowFeedback(true);
     }
@@ -826,6 +893,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         ...prev,
         [currentQuestionIndex]: { correct: localCorrect, correctIndex: q.correctAnswer },
       }));
+      setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
       return;
     }
 
@@ -834,37 +902,32 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     if (!isStudent) return;
     const attempt = await ensureAttempt();
     if (!attempt) return;
+    if (!isStudent) {
+      toast.info('Sign in to submit an answer and receive feedback.');
+      return;
+    }
+    const optIndex = typeof answer === 'number' ? answer : -1;
+    const selectedOptionId =
+      optIndex >= 0 && Array.isArray(q.optionIds) ? q.optionIds[optIndex] : undefined;
+    const payload: StudentAnswerPayload = {
+      attempt_id: attempt,
+      question_id: Number(q.id),
+      ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+      ...(optIndex >= 0 ? { selected_option: q.options?.[optIndex] } : {}),
+      answer_text: typeof answer === 'string' ? answer : undefined,
+      time_taken_seconds: elapsedSecondsForIndex(currentQuestionIndex),
+    };
+    const queued = queueStudentAnswer(pendingPublicAnswersRef.current, payload);
+    pendingPublicAnswersRef.current = queued;
+    persistStudentAnswerQueue(attempt, queued);
+    setActiveAttemptId(attempt);
+    activePublicAttemptRef.current = attempt;
     try {
-      const optIndex = typeof answer === 'number' ? answer : -1;
-      const selectedOptionId =
-        optIndex >= 0 && Array.isArray(q.optionIds) ? q.optionIds[optIndex] : undefined;
-      const res: any = await apiClient.student.submitAnswer({
-        attempt_id: attempt,
-        question_id: Number(q.id),
-        ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
-        ...(optIndex >= 0 ? { selected_option: q.options?.[optIndex] } : {}),
-        answer_text: typeof answer === 'string' ? answer : undefined,
-        time_taken_seconds: elapsedSecondsForIndex(currentQuestionIndex),
-      });
-      const fb = res?.feedback || res?.data?.feedback;
-      if (fb) {
-        const correctText = typeof fb.correct_answer === 'string' ? fb.correct_answer : undefined;
-        setStudyFeedback(prev => ({
-          ...prev,
-          [currentQuestionIndex]: {
-            correct: Boolean(fb.is_correct),
-            // The server may send a bare letter ("D"), a labelled option
-            // ("D. text") or the exact option text — resolve them all instead
-            // of a plain indexOf, which silently returns -1 for the first two.
-            correctIndex: correctText !== undefined ? parseCorrectAnswerIndex(correctText, q.options) : -1,
-            correct_answer: correctText,
-            explanation: fb.explanation || undefined,
-          },
-        }));
-      }
+      await submitQueuedPublicAnswer(payload);
     } catch {
-      // No verdict available (offline, finished attempt...): the UI shows
-      // no mark instead of a fabricated one.
+      toast.error('Answer queued for retry', {
+        description: 'Your answer is saved on this device and will be sent when your connection returns.',
+      });
     }
   };
 
@@ -909,6 +972,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
 
           try {
             const finishRes = await apiClient.student.finishExamAttempt(attempt, submissionPayload);
+            clearStudentAnswerQueue(attempt);
+            if (activePublicAttemptRef.current === attempt) pendingPublicAnswersRef.current = {};
             const rejection = submitRejectionMessage(finishRes);
             if (rejection) throw new Error(rejection);
           } catch (submitErr) {
@@ -966,7 +1031,12 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
    *  started on the details screen when present; otherwise start one. */
   const ensureAttempt = async (): Promise<number | null> => {
     const existing = Number((window as any)._currentAttemptId || 0);
-    if (existing > 0) return existing;
+    if (existing > 0) {
+      setActiveAttemptId(existing);
+      activePublicAttemptRef.current = existing;
+      pendingPublicAnswersRef.current = loadStudentAnswerQueue(existing);
+      return existing;
+    }
     if (!isStudent || !exam?.id) return null;
     try {
       const res: any = await apiClient.student.startExamAttempt(exam.id, {
@@ -976,6 +1046,9 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
       const id = res?.attempt?.id ?? res?.data?.attempt?.id ?? res?.existing_attempt?.id;
       if (id) {
         (window as any)._currentAttemptId = Number(id);
+        setActiveAttemptId(Number(id));
+        activePublicAttemptRef.current = Number(id);
+        pendingPublicAnswersRef.current = loadStudentAnswerQueue(Number(id));
         return Number(id);
       }
     } catch {
