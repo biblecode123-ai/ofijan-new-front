@@ -27,10 +27,7 @@ function sendGtagEvent(eventName: string, params: Record<string, unknown>): void
   // gtag.js consumes queued command arguments from dataLayer once it loads.
   // Keep the command tuple so the first page view/event is not lost to a race.
   const dataLayer = window.dataLayer ?? (window.dataLayer = []);
-  const queueCommand = function (..._args: unknown[]) {
-    dataLayer.push(arguments as unknown as unknown[]);
-  };
-  queueCommand('event', eventName, params);
+  dataLayer.push(['event', eventName, params]);
 }
 
 export function trackPageView(pagePath: string): void {
