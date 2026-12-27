@@ -122,8 +122,8 @@ export function compactDepartmentName(name: string): string {
     .trim();
 }
 
-/** Longest title that fits about 55 characters, before " | Ofijan" is added. */
-const MAX_TITLE = 55;
+/** With " | Ofijan" added, titles stay within 60 characters. */
+const MAX_TITLE = 51;
 
 /** "Accounting & Finance Exit Exam 2016 E.C. Questions" (as much as fits). */
 export function departmentYearTitle(name: string, year: string): string {
