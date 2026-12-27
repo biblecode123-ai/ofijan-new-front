@@ -45,7 +45,8 @@ export const PERFORMANCE_TABS: { id: PerformanceTabId; label: string; icon: type
   { id: 'cognitive', label: 'Skills and difficulty', icon: Brain },
   { id: 'trends', label: 'Trends', icon: TrendingUp },
   { id: 'study', label: 'Study time', icon: Activity },
-  { id: 'insights', label: 'What to work on', icon: AlertCircle },\n  { id: 'learning_insights', label: 'Learning insights', icon: Brain },
+  { id: 'insights', label: 'What to work on', icon: AlertCircle },
+  { id: 'learning_insights', label: 'Learning insights', icon: Brain },
 ];
 
 /** A plain white panel with a hairline border, square like the Quiz Hub. */
