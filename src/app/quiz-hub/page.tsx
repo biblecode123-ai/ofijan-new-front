@@ -17,6 +17,8 @@ import type { QuizMedia } from "@shared/lib/quizChart";
 import {
   answeredQuestionCount,
   answerPayload,
+  queueAnswerPayload,
+  removeQueuedAnswerPayload,
   attemptSecondsLeft,
   difficultyLabel,
   finishedQuizIds,
