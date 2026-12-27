@@ -57,6 +57,7 @@ jobs:
           "src/app/ofijan_exam_plate/[mode]/[id]/page.tsx"
           "next.config.ts"
           "src/app/exams/page.tsx"
+          "src/app/exams/year/[year]/page.tsx"
           "src/app/exams/exit-exam/page.tsx"
           "src/app/exams/gat/page.tsx"
           "src/app/guides/page.tsx"
