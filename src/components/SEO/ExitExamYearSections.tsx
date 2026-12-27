@@ -20,7 +20,7 @@ import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 
 function Breadcrumb({ items }: { items: { name: string; path?: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-sm text-white/70">
+    <nav aria-label="Breadcrumb" className="text-sm text-white/90">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, i) => (
           <li key={item.name} className="flex items-center gap-1.5">

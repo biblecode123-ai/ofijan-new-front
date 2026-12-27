@@ -200,7 +200,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
         }`}
       >
         {label}
-        <span className={`text-xs ${active ? "text-white/80" : "text-ink-soft/70"}`}>{count}</span>
+        <span className={`text-xs ${active ? "text-white/80" : "text-ink-soft"}`}>{count}</span>
       </button>
     );
   };
@@ -229,7 +229,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search your department, e.g. Nursing"
-              className="w-full min-w-0 appearance-none rounded-xl border border-line bg-white py-3 pl-11 pr-10 text-sm text-ink placeholder:text-ink-soft/70 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full min-w-0 appearance-none rounded-xl border border-line bg-white py-3 pl-11 pr-10 text-sm text-ink placeholder:text-ink-soft shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
             {query && (
               <button

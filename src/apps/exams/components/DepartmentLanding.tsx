@@ -94,10 +94,9 @@ export default function DepartmentLanding({
               </div>
               <Link
                 href={`/exam/${start.id}/select-mode`}
-                aria-label={`Start ${start.title}`}
-                className="mt-4 flex h-14 shrink-0 items-center justify-center rounded-xl bg-primary px-12 font-display text-lg font-semibold text-white hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold sm:mt-0"
+                className="mt-4 flex h-14 shrink-0 items-center justify-center rounded-xl bg-primary px-10 font-display text-lg font-semibold text-white hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold sm:mt-0"
               >
-                Start
+                Start this exam
               </Link>
             </div>
           </section>

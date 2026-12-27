@@ -44,7 +44,7 @@ export default function AuthField({
       <div className="relative">
         <Icon
           className={`pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 ${
-            invalid ? "text-destructive/70" : "text-ink-soft/70"
+            invalid ? "text-destructive/70" : "text-ink-soft"
           }`}
           aria-hidden="true"
         />
@@ -96,7 +96,7 @@ export function PasswordToggle({
 /** Thin "or" rule between the email form and Telegram sign-in. */
 export function AuthDivider({ label = "or" }: { label?: string }) {
   return (
-    <div className="relative my-1 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft/70">
+    <div className="relative my-1 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">
       <span className="h-px flex-1 bg-line" />
       {label}
       <span className="h-px flex-1 bg-line" />

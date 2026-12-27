@@ -122,7 +122,7 @@ export default async function DepartmentYearPage({ params }: Params) {
           {totalQuestions > 0 ? ` with ${totalQuestions.toLocaleString("en-US")} questions` : ""}. Each question has
           its correct answer, and most have an explanation.
         </p>
-        <p className="text-sm text-white/75">
+        <p className="text-sm text-white/90">
           Each exam&apos;s title identifies whether it is a national exit exam paper or a university model exam. Check
           current examination instructions from your university or the relevant examination authority for pass
           requirements.

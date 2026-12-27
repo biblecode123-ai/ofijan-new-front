@@ -67,7 +67,7 @@ export default function UniversityCard({ university }: UniversityCardProps) {
         <div
           className={cn(
             'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl',
-            isPrivate ? 'bg-gold/15 text-gold-deep' : 'bg-accent text-primary-dark'
+            isPrivate ? 'bg-gold/15 text-[#7a5200]' : 'bg-accent text-primary-dark'
           )}
         >
           {hasImage(university.logo) && failedLogo !== university.logo ? (
@@ -103,7 +103,7 @@ export default function UniversityCard({ university }: UniversityCardProps) {
       </div>
 
       <p className="mt-3 text-sm text-ink-soft">
-        <span className={cn('font-medium', isPrivate ? 'text-gold-deep' : 'text-primary')}>
+        <span className={cn('font-medium', isPrivate ? 'text-[#7a5200]' : 'text-primary')}>
           {isPrivate ? 'Private' : 'Public'}
         </span>
         {generation && <>, {generation}</>}

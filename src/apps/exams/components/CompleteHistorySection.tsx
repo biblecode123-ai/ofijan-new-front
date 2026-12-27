@@ -180,7 +180,7 @@ export default function CompleteHistorySection() {
             <div className="text-2xl font-bold text-ink mt-1">
               {overview.total_attempted}
             </div>
-            <span className="text-xs text-ink-soft/70 mt-0.5 block">
+            <span className="text-xs text-ink-soft mt-0.5 block">
               {overview.total_completed} Completed
             </span>
           </div>
@@ -226,7 +226,7 @@ export default function CompleteHistorySection() {
                 {overview.total_unanswered} —
               </span>
             </div>
-            <span className="text-xs text-ink-soft/70 mt-0.5 block">
+            <span className="text-xs text-ink-soft mt-0.5 block">
               Correct / Wrong / Missed
             </span>
           </div>
@@ -271,7 +271,7 @@ export default function CompleteHistorySection() {
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-[200px] flex-1 sm:flex-none">
-              <Search className="w-4 h-4 text-ink-soft/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search exam title..."
@@ -285,7 +285,7 @@ export default function CompleteHistorySection() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-ink-soft/70 shrink-0" />
+              <Filter className="w-4 h-4 text-ink-soft shrink-0" />
               <select
                 value={typeFilter}
                 onChange={(e) => {
@@ -542,25 +542,25 @@ export default function CompleteHistorySection() {
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                       <div>
-                        <span className="text-ink-soft/70 block">Attempt Type</span>
+                        <span className="text-ink-soft block">Attempt Type</span>
                         <span className="font-semibold text-ink">
                           {typeLabel(detailedReport.attempt_type)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">Exam ID</span>
+                        <span className="text-ink-soft block">Exam ID</span>
                         <span className="font-semibold text-ink">
                           {detailedReport.exam_id || '—'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">Attempt Date</span>
+                        <span className="text-ink-soft block">Attempt Date</span>
                         <span className="font-semibold text-ink">
                           {new Date(detailedReport.attempt_date || Date.now()).toLocaleDateString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">Duration</span>
+                        <span className="text-ink-soft block">Duration</span>
                         <span className="font-semibold text-ink">
                           {formatDuration(detailedReport.actual_duration_seconds)} /{' '}
                           {detailedReport.allowed_duration_minutes}m
@@ -568,7 +568,7 @@ export default function CompleteHistorySection() {
                       </div>
                       {detailedReport.department && (
                         <div>
-                          <span className="text-ink-soft/70 block">Department</span>
+                          <span className="text-ink-soft block">Department</span>
                           <span className="font-semibold text-ink">
                             {detailedReport.department}
                           </span>
@@ -576,20 +576,20 @@ export default function CompleteHistorySection() {
                       )}
                       {detailedReport.university && (
                         <div>
-                          <span className="text-ink-soft/70 block">University</span>
+                          <span className="text-ink-soft block">University</span>
                           <span className="font-semibold text-ink">
                             {detailedReport.university}
                           </span>
                         </div>
                       )}
                       <div>
-                        <span className="text-ink-soft/70 block">Status</span>
+                        <span className="text-ink-soft block">Status</span>
                         <span className="font-bold text-ink uppercase">
                           {detailedReport.status}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">Pass Mark</span>
+                        <span className="text-ink-soft block">Pass Mark</span>
                         <span className="font-bold text-primary">
                           {detailedReport.pass_mark}%
                         </span>
@@ -670,7 +670,7 @@ export default function CompleteHistorySection() {
                       <Award className="w-3.5 h-3.5" /> Question-by-Question Review
                     </h4>
                     {detailedReport.questions.length === 0 ? (
-                      <p className="text-xs text-ink-soft/70 italic">
+                      <p className="text-xs text-ink-soft italic">
                         No questions stored for this attempt.
                       </p>
                     ) : (
@@ -777,7 +777,7 @@ export default function CompleteHistorySection() {
                             )}
 
                             {(q.topic || q.course) && (
-                              <div className="mt-2 text-[11px] text-ink-soft/70 flex items-center gap-2">
+                              <div className="mt-2 text-[11px] text-ink-soft flex items-center gap-2">
                                 {q.course && <span>Course: {q.course}</span>}
                                 {q.topic && <span>• Topic: {q.topic}</span>}
                               </div>

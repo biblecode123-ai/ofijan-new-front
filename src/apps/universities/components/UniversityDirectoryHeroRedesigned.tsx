@@ -70,7 +70,7 @@ export default function UniversityDirectoryHeroRedesigned({
               <div className="col-span-2 rounded-2xl bg-primary p-4 text-white">
                 <p className="text-sm font-medium text-white/80">Institutions listed</p>
                 <p className="mt-1 font-display text-4xl font-extrabold tabular-nums">{stats.total}</p>
-                <p className="mt-1 text-xs text-white/75">Public and private universities and colleges</p>
+                <p className="mt-1 text-xs text-white/90">Public and private universities and colleges</p>
               </div>
               <div className="rounded-2xl bg-[#f2f1ff] p-4">
                 <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
