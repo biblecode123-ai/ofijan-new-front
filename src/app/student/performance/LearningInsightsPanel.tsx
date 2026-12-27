@@ -306,17 +306,10 @@ export default function LearningInsightsPanel({
             detail={data.comparisons?.university_average?.cohort_size ? `You: ${data.comparisons.university_average.student_accuracy}% · ${data.comparisons.university_average.cohort_size} eligible students` : (data.comparisons?.university_average?.reason ?? 'Not enough data')}
           />
         </div>
-        {(data.comparisons?.hard_for_everyone ?? []).length > 0 && (
-          <div className="mt-5">
+        {data.comparisons?.hard_for_everyone?.status === 'available' && data.comparisons.hard_for_everyone.question_count > 0 && (
+          <div className="mt-5 border border-line bg-white p-4 sm:p-5">
             <PanelHeading title="Questions many students find difficult" hint="At least 20 students per question; below 40% correct" />
-            <ul className={LEDGER}>
-              {data.comparisons.hard_for_everyone.map((topic: any) => (
-                <li key={topic.topic_id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
-                  <span className="font-semibold text-ink">{topic.topic_name}</span>
-                  <span className="text-xs text-ink-soft">{topic.hard_question_count} difficult questions · {pct(topic.average_correct_percentage)} correct on average</span>
-                </li>
-              ))}
-            </ul>
+            <p className="text-sm text-ink-soft"><strong className="text-ink">{data.comparisons.hard_for_everyone.question_count}</strong> questions in your department's published bank meet this cohort threshold. This is a cohort signal, not proof that a question is unfair.</p>
           </div>
         )}
       </section>
@@ -399,6 +392,9 @@ export default function LearningInsightsPanel({
               <div className="mt-2"><ProgressBar value={plan.completion_percentage ?? 0} /></div>
               <p className="mt-2 text-sm text-ink-soft">{plan.completed_tasks} of {plan.total_tasks} tasks complete · {plan.overdue_tasks} overdue</p>
               <p className="mt-3 text-sm text-ink-soft">Daily target: <span className="font-semibold text-ink">{plan.daily_target_tasks ?? '—'} tasks</span>. Finish estimate: <span className="font-semibold text-ink">{plan.estimated_finish_date ?? 'Not enough recent activity'}</span>.</p>
+              {plan.peer_plan_pace?.status === 'available' ? (
+                <p className="mt-3 text-sm text-ink-soft">Department plan pace: <strong className="text-ink">{plan.peer_plan_pace.difference_percentage_points > 0 ? '+' : ''}{plan.peer_plan_pace.difference_percentage_points} percentage points</strong> vs the average of {plan.peer_plan_pace.cohort_size} students with active plans.</p>
+              ) : null}
             </div>
           ) : <EmptyNote>Create or activate a study plan to see your schedule progress here.</EmptyNote>}
         </div>
