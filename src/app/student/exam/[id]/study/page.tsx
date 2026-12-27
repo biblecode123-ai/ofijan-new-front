@@ -397,7 +397,7 @@ const StudyMode: React.FC = () => {
       setSubmitting(true);
       const submitAt = Date.now();
       const answerTimes = questions.map((_, index) => elapsedSecondsForIndex(index, submitAt));
-      const finishResult = await apiClient.student.finishExamAttempt(attempt.id, {
+      const finishResult: any = await apiClient.student.finishExamAttempt(attempt.id, {
         answers: questions.map((q, index) => {
           const answer = answers[q.id];
           const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
