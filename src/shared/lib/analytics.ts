@@ -104,3 +104,20 @@ export function trackPremiumIntent(plan?: string, source?: string): void {
     source: source || 'unknown',
   });
 }
+
+
+/**
+ * Track a purchase only after the backend confirms payment success.
+ * transactionId is a payment reference, never student-identifying data.
+ */
+export function trackPurchase(transactionId: string, value: number, itemName?: string): void {
+  const amount = Number(value);
+  if (!transactionId.trim() || !Number.isFinite(amount) || amount <= 0) return;
+
+  trackEvent('purchase', {
+    transaction_id: transactionId,
+    value: amount,
+    currency: 'ETB',
+    ...(itemName ? { items: [{ item_name: itemName, price: amount, quantity: 1 }] } : {}),
+  });
+}
