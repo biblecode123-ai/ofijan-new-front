@@ -166,7 +166,8 @@ function loadPendingAnswers(id: number): Record<number, AnswerBody> {
   }
 }
 
-function queuePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody): void {
+function queuePendingAnswer(ref: PendingAnswerRef, currentAttempt: CurrentAttemptRef, id: number, body: AnswerBody): void {
+  if (currentAttempt.current !== id) return;
   const queued = queueAnswerPayload(ref.current, body);
   ref.current = queued;
   persistPendingAnswers(id, queued);
@@ -326,6 +327,7 @@ export default function QuizHubPage() {
         const restored = restoreSaved(response.saved_answers);
         submittedRef.current = false;
         setActiveQuiz(quiz);
+        currentAttemptRef.current = Number(inProgress.id);
         setAttemptId(Number(inProgress.id));
         setStartedAt(inProgress.started_at ?? response?.attempt?.started_at ?? null);
         setQuestions(response.questions);
@@ -363,6 +365,7 @@ export default function QuizHubPage() {
       const restored = restoreSaved(response?.saved_answers);
       submittedRef.current = false;
       setActiveQuiz({ ...quiz, duration_seconds: response?.quiz?.duration_seconds ?? quiz.duration_seconds });
+      currentAttemptRef.current = response?.attempt?.id ?? null;
       setAttemptId(response?.attempt?.id ?? null);
       setStartedAt(response?.attempt?.started_at ?? new Date().toISOString());
       setQuestions(response?.questions ?? []);
@@ -394,7 +397,8 @@ export default function QuizHubPage() {
   const saveAnswer = (body: AnswerBody) => {
     if (!attemptId) return;
     const id = attemptId;
-    queuePendingAnswer(pendingAnswersRef, id, body);
+    if (currentAttemptRef.current !== id) return;
+    queuePendingAnswer(pendingAnswersRef, currentAttemptRef, id, body);
     void fetchAPI(`/standalone-quizzes/attempts/${id}/answers`, {
       method: "POST",
       body: JSON.stringify(body),
@@ -547,6 +551,7 @@ export default function QuizHubPage() {
 
   const backToHub = () => {
     setActiveQuiz(null);
+    currentAttemptRef.current = null;
     setAttemptId(null);
     setQuestions([]);
     setResult(null);
