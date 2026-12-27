@@ -41,7 +41,7 @@ export default function ExamSampleQuestions({
         </h2>
         <p className="mt-2 text-ink-soft">
           The first {sample.questions.length} of {sample.totalQuestions.toLocaleString("en-US")} questions in{" "}
-          {exam.title.replace(/\\.+$/, "")}. Use these to preview the question style before opening the exam.
+          {exam.title.replace(/\.+$/, "")}. Use these to preview the question style before opening the exam.
         </p>
 
         <ol className="mt-8 space-y-6">
