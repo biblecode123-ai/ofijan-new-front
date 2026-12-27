@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { EXAM_ACCESS_LABEL, type ExamAccess } from "@shared/lib/examAccess";
 
 export interface DepartmentExamRow {
   id: string;
@@ -10,21 +11,27 @@ export interface DepartmentExamRow {
   questions: number | null;
   /** Year key ("2016") when the exam belongs to an exit exam year. */
   year: string | null;
-  free: boolean;
+  access: ExamAccess;
 }
 
 const FIRST_ROWS = 12;
 /** Below this many exams, filters are more work than reading the list. */
 const FILTER_FROM = 8;
 
-export function AccessBadge({ free, solid = false }: { free: boolean; solid?: boolean }) {
+const BADGE_COLORS: Record<ExamAccess, string> = {
+  free: "bg-[#dff3ea] text-[#0b5a43]",
+  premium: "bg-[#ffedbd] text-[#6b4800]",
+  password: "bg-mist text-ink ring-1 ring-line",
+};
+
+export function AccessBadge({ access, solid = false }: { access: ExamAccess; solid?: boolean }) {
   return (
     <span
       className={`shrink-0 rounded-full px-3 py-0.5 text-[0.95rem] font-bold ${
-        free ? (solid ? "bg-[#0b6b4f] text-white" : "bg-[#dff3ea] text-[#0b5a43]") : "bg-[#ffedbd] text-[#6b4800]"
+        solid && access === "free" ? "bg-[#0b6b4f] text-white" : BADGE_COLORS[access]
       }`}
     >
-      {free ? "Free" : "Premium"}
+      {EXAM_ACCESS_LABEL[access]}
     </span>
   );
 }
@@ -42,7 +49,7 @@ export default function DepartmentExamList({ exams }: { exams: DepartmentExamRow
     () => [...new Set(exams.flatMap((e) => (e.year ? [e.year] : [])))].sort((a, b) => Number(b) - Number(a)),
     [exams],
   );
-  const hasBoth = exams.some((e) => e.free) && exams.some((e) => !e.free);
+  const hasBoth = exams.some((e) => e.access === "free") && exams.some((e) => e.access !== "free");
   const showFilters = exams.length >= FILTER_FROM;
   const filters = [
     { key: "all", label: "All" },
@@ -53,7 +60,7 @@ export default function DepartmentExamList({ exams }: { exams: DepartmentExamRow
   const q = query.trim().toLowerCase();
   const matches = exams.filter(
     (e) =>
-      (filter === "all" || (filter === "free" ? e.free : e.year === filter)) && (!q || e.title.toLowerCase().includes(q)),
+      (filter === "all" || (filter === "free" ? e.access === "free" : e.year === filter)) && (!q || e.title.toLowerCase().includes(q)),
   );
   const filtering = filter !== "all" || q !== "";
   const visible = new Set((expanded || filtering ? matches : matches.slice(0, FIRST_ROWS)).map((e) => e.id));
@@ -110,7 +117,7 @@ export default function DepartmentExamList({ exams }: { exams: DepartmentExamRow
                   </span>
                 )}
               </span>
-              <AccessBadge free={exam.free} />
+              <AccessBadge access={exam.access} />
             </Link>
           </li>
         ))}

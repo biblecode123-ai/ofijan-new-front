@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { EXIT_EXAM_HUB_PATH, type ExitExamDepartment, type Faq } from "@shared/lib/exitExamDepartments";
-import { isFreeServerExam, type ServerExam } from "@shared/lib/exitExamServer";
+import { EXAM_ACCESS_LABEL, examAccess } from "@shared/lib/examAccess";
+import type { ServerExam } from "@shared/lib/exitExamServer";
 import {
   departmentYearPath,
   gregorianSpan,
@@ -79,7 +80,7 @@ export function ExamLinkList({ exams }: { exams: ServerExam[] }) {
           >
             <span className="font-medium text-ink">{exam.title.replace(/\.+$/, "")}</span>
             <span className="shrink-0 text-xs text-ink-soft">
-              {[exam.questions ? `${exam.questions} questions` : null, isFreeServerExam(exam) ? "Free" : "Premium"]
+              {[exam.questions ? `${exam.questions} questions` : null, EXAM_ACCESS_LABEL[examAccess(exam)]]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
