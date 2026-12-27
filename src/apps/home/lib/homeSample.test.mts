@@ -1,12 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { homeExplanation, pickHomeQuestion } from "./homeSample.ts";
+import { pickHomeQuestion } from "./homeSample.ts";
 
-const options = (texts: string[], correct = 1) =>
-  texts.map((text, i) => ({ label: "ABCDE"[i], text, isCorrect: i === correct }));
-const good = { question: "When is revenue recorded?", options: options(["Now", "When earned", "Never"]), explanation: null };
+const options = (texts: string[]) => texts.map((text, i) => ({ label: "ABCDE"[i], text }));
+const good = { question: "When is revenue recorded?", options: options(["Now", "When earned", "Never"]) };
 
-test("picks the first short, plain question", () => {
+test("picks the first short, plain keyless question", () => {
   assert.equal(pickHomeQuestion([good]), good);
   assert.equal(pickHomeQuestion([]), null);
 });
@@ -18,14 +17,7 @@ test("skips questions that need formulas, markup or a picture", () => {
   assert.equal(pickHomeQuestion([{ ...good, options: options(["$a$", "b", "c"]) }]), null);
 });
 
-test("needs three to five options and exactly one right answer", () => {
+test("requires three to five plain-text options", () => {
   assert.equal(pickHomeQuestion([{ ...good, options: options(["a", "b"]) }]), null);
-  assert.equal(pickHomeQuestion([{ ...good, options: options(["a", "b", "c"], 9) }]), null);
-});
-
-test("shows only short, plain explanations", () => {
-  assert.equal(homeExplanation("Because it is earned."), "Because it is earned.");
-  assert.equal(homeExplanation("<p>x</p>"), null);
-  assert.equal(homeExplanation("x".repeat(400)), null);
-  assert.equal(homeExplanation(null), null);
+  assert.equal(pickHomeQuestion([{ ...good, options: options(["a", "b", "c", "d", "e", "f"]) }]), null);
 });
