@@ -345,7 +345,7 @@ export default function LearningInsightsPanel({
         <section>
           <PanelHeading title="Hidden gaps inside stronger topics" />
           <ul className={LEDGER}>
-            {hidden.map((item: any) => (
+            {hidden.map((item: TopicMetric) => (
               <li key={item.id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
                 <span className="font-semibold text-ink">{item.name}</span>
                 <span className="text-sm text-rose-700">{pct(item.accuracy_percentage)} accuracy · {item.attempted_questions} questions</span>
@@ -411,7 +411,7 @@ export default function LearningInsightsPanel({
               <>
                 <p className="mb-3 text-xs text-ink-soft">{difficulty.empirical_student_accuracy.questions_with_sufficient_data} questions have enough student results.</p>
                 <ul className={LEDGER}>
-                  {difficulty.empirical_student_accuracy.by_level.map((level: any) => (
+                  {difficulty.empirical_student_accuracy.by_level.map((level: EmpiricalDifficultyMetric) => (
                     <li key={level.level} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3`}>
                       <span className="font-semibold capitalize text-ink">{level.level}</span>
                       <span className="text-sm text-ink-soft">{level.questions} questions · {pct(level.average_correct_rate)} average correct</span>
@@ -460,7 +460,7 @@ export default function LearningInsightsPanel({
         </div>
         {(mistakes.mistake_hotspots ?? []).length > 0 && (
           <ul className={`${LEDGER} mt-4`}>
-            {mistakes.mistake_hotspots.map((topic: any) => (
+            {mistakes.mistake_hotspots.map((topic: { topic_id: number; topic_name: string; wrong_answer_events: number }) => (
               <li key={topic.topic_id} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                 <span className="font-semibold text-ink">{topic.topic_name}</span>
                 <span className="text-sm text-ink-soft">{topic.wrong_answer_events} wrong answer events</span>
@@ -516,7 +516,7 @@ export default function LearningInsightsPanel({
         {(data.revision?.topics ?? []).length ? (
           <>
             <ul className={LEDGER}>
-              {data.revision.topics.slice(0, 8).map((topic: any) => (
+              {data.revision.topics.slice(0, 8).map((topic: RevisionTopicMetric) => (
                 <li key={topic.topic_id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
                   <div><p className="font-semibold text-ink">{topic.topic_name}</p><p className="text-xs text-ink-soft">{topic.questions_tracked} questions tracked · {topic.questions_due} due</p></div>
                   <span className="text-sm font-semibold tabular-nums text-ink">{topic.next_revision_date}</span>
@@ -548,7 +548,7 @@ export default function LearningInsightsPanel({
 
       {(progress.most_improved_topics ?? []).length > 0 || (progress.declining_topics ?? []).length > 0 ? (
         <section className="grid gap-8 lg:grid-cols-2">
-          <div><PanelHeading title="Most improved topics" />{(progress.most_improved_topics ?? []).length ? <ul className={LEDGER}>{progress.most_improved_topics.map((topic: any) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-emerald-700">+{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable topic improvements yet.</EmptyNote>}</div>
+          <div><PanelHeading title="Most improved topics" />{(progress.most_improved_topics ?? []).length ? <ul className={LEDGER}>{progress.most_improved_topics.map((topic: { topic_id: number; topic_name: string; change_percentage_points: number }) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-emerald-700">+{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable topic improvements yet.</EmptyNote>}</div>
           <div><PanelHeading title="Topics losing ground" />{(progress.declining_topics ?? []).length ? <ul className={LEDGER}>{progress.declining_topics.map((topic: any) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-rose-700">{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable declines detected.</EmptyNote>}</div>
         </section>
       ) : null}
