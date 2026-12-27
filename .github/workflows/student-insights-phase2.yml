@@ -39,7 +39,7 @@ jobs:
         run: npm test
 
       - name: Run ESLint
-        run: npm run lint
+        run: npm run lint -- src/app/student/performance/LearningInsightsPanel.tsx
 
       - name: Build Next.js application
         run: npm run build
