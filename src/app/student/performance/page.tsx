@@ -17,7 +17,7 @@ import {
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
-import LearningInsightsPanel from './LearningInsightsPanel';
+import LearningInsightsPanel, { type LearningInsightsData } from './LearningInsightsPanel';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 
 interface HeatmapDay { date: string; active_seconds: number }
@@ -45,7 +45,7 @@ const PerformancePage = () => {
     tabRefs.current[next]?.focus();
   };
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
-  const [learningInsights, setLearningInsights] = useState<any>(null);
+  const [learningInsights, setLearningInsights] = useState<LearningInsightsData | null>(null);
   const [learningInsightsLoading, setLearningInsightsLoading] = useState(true);
   const [learningInsightsError, setLearningInsightsError] = useState<string | null>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
@@ -74,12 +74,11 @@ const PerformancePage = () => {
     try {
       setLearningInsightsLoading(true);
       setLearningInsightsError(null);
-      const response = await fetchAPI<any>('/student/learning-insights');
-      if (response?.success && response?.data) setLearningInsights(response.data);
-      else if (response?.data) setLearningInsights(response.data);
-      else setLearningInsights(response);
-    } catch (e: any) {
-      setLearningInsightsError(e?.message || 'Your learning insights could not be loaded.');
+      const response = await fetchAPI<{ success?: boolean; data?: LearningInsightsData }>('/student/learning-insights');
+      const insights = response?.data ?? (response as LearningInsightsData);
+      setLearningInsights(insights);
+    } catch (e: unknown) {
+      setLearningInsightsError(e instanceof Error ? e.message : 'Your learning insights could not be loaded.');
     } finally {
       setLearningInsightsLoading(false);
     }
