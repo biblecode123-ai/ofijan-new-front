@@ -5,6 +5,189 @@ import {
   PanelHeading, EmptyNote, PanelLoading, LEDGER, LEDGER_ROW, ProgressBar, accuracyText, formatTime,
 } from './performanceParts';
 
+type Percentage = number | null;
+
+type TopicMetric = {
+  id: number;
+  name: string;
+  accuracy_percentage: Percentage;
+  attempted_questions: number;
+  available_questions: number;
+  coverage_percentage?: Percentage;
+};
+
+type CoverageMetric = {
+  id: number;
+  name: string;
+  coverage_percentage: Percentage;
+  attempted_questions: number;
+  available_questions: number;
+};
+
+type BloomLevelMetric = {
+  level: string;
+  accuracy_percentage: Percentage;
+  attempted_questions: number;
+  sample_status: string;
+};
+
+type DifficultyLevelMetric = {
+  level: string;
+  accuracy_percentage: Percentage;
+  attempted_questions: number;
+};
+
+type CourseBloomMetric = {
+  course_id: number;
+  course_name: string;
+  levels: BloomLevelMetric[];
+};
+
+type EmpiricalDifficultyMetric = {
+  level: string;
+  questions: number;
+  average_correct_rate: Percentage;
+};
+
+type RevisionTopicMetric = {
+  topic_id: number;
+  topic_name: string;
+  questions_tracked: number;
+  questions_due: number;
+  next_revision_date: string;
+};
+
+type PlanTaskMetric = {
+  task_id: number;
+  title: string;
+  target_type: string | null;
+  status: string;
+  overdue: boolean;
+  mastery_percentage: number;
+  weight: number;
+  priority_score: number;
+};
+
+type NextActionMetric = {
+  topic_id?: number;
+  course_id?: number;
+  topic_name?: string;
+  course_name?: string;
+  mastery_percentage: number;
+  coverage_percentage: Percentage;
+  weight_percentage?: number;
+  reason: string;
+};
+
+type LearningInsightsData = {
+  mastery?: {
+    strongest_topics?: TopicMetric[];
+    weakest_topics?: TopicMetric[];
+    mastered_topics?: TopicMetric[];
+    near_mastery_topics?: TopicMetric[];
+    hidden_weak_subtopics?: TopicMetric[];
+  };
+  coverage?: {
+    question_bank?: {
+      coverage_percentage: Percentage;
+      attempted_questions: number;
+      available_questions: number;
+    };
+    by_course?: CoverageMetric[];
+    by_chapter?: CoverageMetric[];
+    untouched_subtopics?: Array<{ id: number; name: string; available_questions: number }>;
+  };
+  bloom?: {
+    by_level?: BloomLevelMetric[];
+    by_course?: CourseBloomMetric[];
+    next_level_to_practice?: string | null;
+    memorizer_pattern?: boolean;
+  };
+  difficulty?: {
+    by_level?: DifficultyLevelMetric[];
+    comfort_level?: string | null;
+    recommended_next_difficulty?: string | null;
+    empirical_student_accuracy?: {
+      status: string;
+      questions_with_sufficient_data: number;
+      by_level: EmpiricalDifficultyMetric[];
+    };
+  };
+  mistakes?: {
+    fixed_mistake_questions?: number;
+    repeated_miss_questions?: number;
+    not_retried_questions?: number;
+    forgotten_questions?: number;
+    mistake_hotspots?: Array<{ topic_id: number; topic_name: string; wrong_answer_events: number }>;
+  };
+  progress?: {
+    monthly_accuracy?: Array<{ period_start: string; accuracy_percentage: Percentage; distinct_questions: number }>;
+    weekly_accuracy?: Array<{ period_start: string; accuracy_percentage: Percentage; distinct_questions: number }>;
+    since_first_attempt_change_percentage_points?: Percentage;
+    not_revised_in_14_days_questions?: number;
+    most_improved_topics?: Array<{ topic_id: number; topic_name: string; change_percentage_points: number }>;
+    declining_topics?: Array<{ topic_id: number; topic_name: string; change_percentage_points: number }>;
+  };
+  readiness?: {
+    status: string;
+    reason?: string;
+    readiness_percentage?: Percentage;
+    coverage?: { coverage_percentage: Percentage; attempted_questions: number; available_questions: number };
+    course_breakdown?: Array<{
+      course_id: number;
+      course_name: string;
+      attempted_questions: number;
+      available_questions: number;
+      weight_percentage: number;
+      mastery_percentage: Percentage;
+      coverage_percentage: Percentage;
+    }>;
+  };
+  study_plan?: {
+    status: string;
+    completion_percentage?: Percentage;
+    completed_tasks?: number;
+    total_tasks?: number;
+    overdue_tasks?: number;
+    daily_target_tasks?: number | null;
+    estimated_finish_date?: string | null;
+    peer_plan_pace?: {
+      status: string;
+      difference_percentage_points?: number;
+      cohort_size?: number;
+    };
+    last_week_plan?: PlanTaskMetric[];
+    plan_reorder?: PlanTaskMetric[];
+  };
+  time?: {
+    average_seconds_per_question?: number | null;
+    estimated_exam_duration_seconds?: number | null;
+    typical_exam_question_count?: number | null;
+    timing_coverage_percentage?: number;
+    slow_but_correct_count?: number | null;
+    fast_but_wrong_count?: number | null;
+    likely_guess_heuristic_count?: number | null;
+    likely_guess_threshold_seconds?: number;
+    time_by_course?: Array<{ course_id: number; course_name: string; time_share_percentage: Percentage; seconds: number }>;
+  };
+  habits?: {
+    current_streak_days?: number;
+    active_days_last_7_days?: number;
+  };
+  data_quality?: {
+    distinct_questions_attempted?: number;
+    timing_coverage_percentage?: number;
+  };
+  comparisons?: {
+    overall_percentile?: { value?: number | null; cohort_size?: number; reason?: string };
+    department_average?: { accuracy_percentage?: Percentage; student_accuracy?: number; cohort_size?: number; reason?: string };
+    university_average?: { accuracy_percentage?: Percentage; student_accuracy?: number; cohort_size?: number; reason?: string };
+    hard_for_everyone?: { status: string; question_count: number };
+  };
+  revision?: { topics?: RevisionTopicMetric[] };
+  next_actions?: NextActionMetric[];
+};
+
 function pct(value: unknown): string {
   return typeof value === 'number' ? `${value}%` : 'Not enough data';
 }
@@ -22,7 +205,7 @@ function Figure({ label, value, detail }: { label: string; value: React.ReactNod
 export default function LearningInsightsPanel({
   data, loading, error, onRetry,
 }: {
-  data: any;
+  data: LearningInsightsData | null;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -70,7 +253,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Topics to strengthen" hint="At least 10 distinct questions" />
           {weakest.length ? (
             <ul className={LEDGER}>
-              {weakest.map((topic: any) => (
+              {weakest.map((topic: TopicMetric) => (
                 <li key={topic.id} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold text-ink">{topic.name}</span>
@@ -87,7 +270,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Strongest topics" />
           {strongest.length ? (
             <ul className={LEDGER}>
-              {strongest.map((topic: any) => (
+              {strongest.map((topic: { topic_id: number; topic_name: string; wrong_answer_events: number }) => (
                 <li key={topic.id} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                   <span className="font-semibold text-ink">{topic.name}</span>
                   <span className="font-display text-lg font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span>
@@ -102,7 +285,7 @@ export default function LearningInsightsPanel({
         <PanelHeading title="Coverage by course" hint="Coverage is shown beside mastery" />
         {(coverage.by_course ?? []).length ? (
           <ul className={LEDGER}>
-            {(coverage.by_course ?? []).map((course: any) => (
+            {(coverage.by_course ?? []).map((course: CoverageMetric) => (
               <li key={course.id} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_12rem_6rem] sm:items-center sm:px-5`}>
                 <span className="font-semibold text-ink">{course.name}</span>
                 <div><ProgressBar value={course.coverage_percentage ?? 0} /><p className="mt-1 text-xs text-ink-soft">{course.attempted_questions}/{course.available_questions} practised</p></div>
@@ -119,7 +302,7 @@ export default function LearningInsightsPanel({
             <PanelHeading title="Mastered topics" hint="80%+ with at least 10 questions" />
             {(mastery.mastered_topics ?? []).length ? (
               <ul className={LEDGER}>
-                {mastery.mastered_topics.map((topic: any) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span></li>)}
+                {mastery.mastered_topics.map((topic: RevisionTopicMetric) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span></li>)}
               </ul>
             ) : <EmptyNote>No topics have reached the mastery threshold yet.</EmptyNote>}
           </div>
@@ -127,7 +310,7 @@ export default function LearningInsightsPanel({
             <PanelHeading title="Near mastery" hint="70–79% with at least 10 questions" />
             {(mastery.near_mastery_topics ?? []).length ? (
               <ul className={LEDGER}>
-                {mastery.near_mastery_topics.map((topic: any) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-ink">{pct(topic.accuracy_percentage)}</span></li>)}
+                {mastery.near_mastery_topics.map((topic: { topic_id: number; topic_name: string; change_percentage_points: number }) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-ink">{pct(topic.accuracy_percentage)}</span></li>)}
               </ul>
             ) : <EmptyNote>No topics are currently in the near-mastery range.</EmptyNote>}
           </div>
@@ -138,7 +321,7 @@ export default function LearningInsightsPanel({
         <PanelHeading title="Chapter coverage" />
         {(coverage.by_chapter ?? []).length ? (
           <ul className={LEDGER}>
-            {coverage.by_chapter.map((chapter: any) => (
+            {coverage.by_chapter.map((chapter: CoverageMetric) => (
               <li key={chapter.id} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_12rem_6rem] sm:items-center sm:px-5`}>
                 <span className="font-semibold text-ink">{chapter.name}</span>
                 <div><ProgressBar value={chapter.coverage_percentage ?? 0} /><p className="mt-1 text-xs text-ink-soft">{chapter.attempted_questions}/{chapter.available_questions} practised</p></div>
@@ -153,7 +336,7 @@ export default function LearningInsightsPanel({
         <section>
           <PanelHeading title="Subtopics you have not practised" />
           <ul className={LEDGER}>
-            {coverage.untouched_subtopics.slice(0, 10).map((item: any) => <li key={item.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{item.name}</span><span className="text-xs text-ink-soft">{item.available_questions} questions available</span></li>)}
+            {coverage.untouched_subtopics.slice(0, 10).map((item: { id: number; name: string; available_questions: number }) => <li key={item.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{item.name}</span><span className="text-xs text-ink-soft">{item.available_questions} questions available</span></li>)}
           </ul>
         </section>
       )}
@@ -177,7 +360,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Thinking skills" hint="Bloom's taxonomy" />
           {(bloom.by_level ?? []).length ? (
             <ul className={LEDGER}>
-              {bloom.by_level.map((level: any) => (
+              {bloom.by_level.map((level: BloomLevelMetric) => (
                 <li key={level.level} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold capitalize text-ink">{level.level}</span>
@@ -195,11 +378,11 @@ export default function LearningInsightsPanel({
             <div className="mt-6">
               <PanelHeading title="Bloom levels by course" />
               <ul className={LEDGER}>
-                {bloom.by_course.map((course: any) => (
+                {bloom.by_course.map((course: CourseBloomMetric) => (
                   <li key={course.course_id} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
                     <p className="font-semibold text-ink">{course.course_name}</p>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                      {course.levels.map((level: any) => (
+                      {course.levels.map((level: DifficultyLevelMetric) => (
                         <span key={level.level} className="text-xs capitalize text-ink-soft">{level.level}: <strong className="text-ink">{pct(level.accuracy_percentage)}</strong> ({level.attempted_questions})</span>
                       ))}
                     </div>
@@ -213,7 +396,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Question difficulty" />
           {(difficulty.by_level ?? []).length ? (
             <ul className={LEDGER}>
-              {difficulty.by_level.map((level: any) => (
+              {difficulty.by_level.map((level: EmpiricalDifficultyMetric) => (
                 <li key={level.level} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                   <div><p className="font-semibold capitalize text-ink">{level.level}</p><p className="text-xs text-ink-soft">{level.attempted_questions} distinct questions</p></div>
                   <span className="font-display text-lg font-bold tabular-nums text-ink">{pct(level.accuracy_percentage)}</span>
@@ -252,7 +435,7 @@ export default function LearningInsightsPanel({
               <Figure label="Coverage of weighted courses" value={pct(data.readiness.coverage?.coverage_percentage)} detail={`${data.readiness.coverage?.attempted_questions ?? 0} of ${data.readiness.coverage?.available_questions ?? 0} questions attempted`} />
             </div>
             <ul className={`${LEDGER} mt-4`}>
-              {(data.readiness.course_breakdown ?? []).map((course: any) => (
+              {(data.readiness.course_breakdown ?? []).map((course: { course_id: number; course_name: string; attempted_questions: number; available_questions: number; weight_percentage: number; mastery_percentage: Percentage; coverage_percentage: Percentage }) => (
                 <li key={course.course_id} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] sm:items-center sm:px-5`}>
                   <div><p className="font-semibold text-ink">{course.course_name}</p><p className="text-xs text-ink-soft">{course.attempted_questions}/{course.available_questions} questions</p></div>
                   <span className="text-sm tabular-nums text-ink">{course.weight_percentage}% weight</span>
@@ -323,7 +506,7 @@ export default function LearningInsightsPanel({
         </div>
         {(time.time_by_course ?? []).length > 0 && (
           <ul className={`${LEDGER} mt-4`}>
-            {time.time_by_course.map((course: any) => <li key={course.course_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{course.course_name}</span><span className="text-sm tabular-nums text-ink">{pct(course.time_share_percentage)} · {formatTime(course.seconds)}</span></li>)}
+            {time.time_by_course.map((course: { course_id: number; course_name: string; time_share_percentage: Percentage; seconds: number }) => <li key={course.course_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{course.course_name}</span><span className="text-sm tabular-nums text-ink">{pct(course.time_share_percentage)} · {formatTime(course.seconds)}</span></li>)}
           </ul>
         )}
       </section>
@@ -349,7 +532,7 @@ export default function LearningInsightsPanel({
         <PanelHeading title="Monthly progress" hint="Accuracy by month, based on distinct questions in each month" />
         {(progress.monthly_accuracy ?? []).length ? (
           <ul className={LEDGER}>
-            {progress.monthly_accuracy.slice(-6).map((month: any) => (
+            {progress.monthly_accuracy.slice(-6).map((month: { period_start: string; accuracy_percentage: Percentage; distinct_questions: number }) => (
               <li key={month.period_start} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                 <span className="text-sm text-ink-soft">{month.period_start}</span>
                 <span className="font-semibold tabular-nums text-ink">{pct(month.accuracy_percentage)} · {month.distinct_questions} questions</span>
@@ -375,7 +558,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Progress over time" />
           {(progress.weekly_accuracy ?? []).length ? (
             <ul className={LEDGER}>
-              {progress.weekly_accuracy.slice(-8).map((week: any) => (
+              {progress.weekly_accuracy.slice(-8).map((week: { period_start: string; accuracy_percentage: Percentage; distinct_questions: number }) => (
                 <li key={week.period_start} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                   <span className="text-sm text-ink-soft">{week.period_start}</span>
                   <span className="font-semibold tabular-nums text-ink">{pct(week.accuracy_percentage)} · {week.distinct_questions} questions</span>
@@ -404,7 +587,7 @@ export default function LearningInsightsPanel({
         <section>
           <PanelHeading title="Your next 7 study tasks" hint="Overdue and higher-gap tasks appear first" />
           <ol className={LEDGER}>
-            {plan.last_week_plan.map((task: any, index: number) => (
+            {plan.last_week_plan.map((task: PlanTaskMetric, index: number) => (
               <li key={task.task_id} className={`${LEDGER_ROW} flex items-start gap-4 px-4 py-3.5 sm:px-5`}>
                 <span className="font-display text-lg font-bold text-ink-soft">{index + 1}</span>
                 <div className="min-w-0 flex-1">
@@ -422,7 +605,7 @@ export default function LearningInsightsPanel({
         <PanelHeading title="Your next actions" hint="Prioritized by validated blueprint weights when available" />
         {nextActions.length ? (
           <ol className={LEDGER}>
-            {nextActions.map((action: any, index: number) => (
+            {nextActions.map((action: NextActionMetric, index: number) => (
               <li key={action.topic_id ?? action.course_id} className={`${LEDGER_ROW} flex gap-4 px-4 py-4 sm:px-5`}>
                 <span className="font-display text-xl font-bold text-ink-soft">{index + 1}</span>
                 <div className="min-w-0 flex-1">
