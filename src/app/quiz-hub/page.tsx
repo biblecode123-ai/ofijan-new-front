@@ -133,7 +133,7 @@ const PERIODS: { key: Period; label: string }[] = [
 ];
 
 type HistoryRow = { id: number; quiz_id?: number | string; status?: string; started_at?: string | null; total_questions?: number; quiz?: { title?: string } | null };
-type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null; answer_pairs?: MatchPair[] | null };
+type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null; answer_pairs?: MatchPair[] | null; time_taken_seconds?: number | null };
 type AttemptResponse = {
   attempt?: { id: number; started_at?: string | null };
   quiz?: { duration_seconds?: number | null };
@@ -276,7 +276,7 @@ export default function QuizHubPage() {
         setTyped(restored.typed);
         setPairs(restored.pairs);
         setCurrent(0);
-        setUsedMs({});
+        setUsedMs(restored.usedMs);
         setExpired({});
         setEnteredAt(Date.now());
       } catch {
@@ -313,7 +313,7 @@ export default function QuizHubPage() {
       setTyped(restored.typed);
       setPairs(restored.pairs);
       setCurrent(0);
-      setUsedMs({});
+      setUsedMs(restored.usedMs);
       setExpired({});
       setEnteredAt(Date.now());
       setNow(Date.now());
@@ -439,7 +439,7 @@ export default function QuizHubPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [attemptId, questions, selected, typed, pairs, activeQuiz, loadBoard, period, boardPage]);
+  }, [attemptId, questions, selected, typed, pairs, activeQuiz, loadBoard, period, boardPage, usedMs, current, enteredAt]);
 
   // Time's up: hand in what the student has.
   useEffect(() => {
