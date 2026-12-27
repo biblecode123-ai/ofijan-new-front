@@ -61,7 +61,7 @@ export function ExamContent({ id, summary }: { id: string; summary?: React.React
           id: q.id || idx,
           text: q.question_text || q.question || 'No question text',
           options: q.options || [],
-          correctAnswer: q.correct_answer || q.correctAnswer || 0
+          correctAnswer: q.correct_answer ?? q.correctAnswer ?? -1
         }));
         
         setQuestions(formattedQuestions);
