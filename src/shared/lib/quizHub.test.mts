@@ -125,6 +125,16 @@ test("answer payload includes optional elapsed seconds and resume restores elaps
   assert.deepEqual(restored.usedMs, { 1: 34_000 });
 });
 
+test("pending answer queue keeps the newest edit and ignores stale retry completions", () => {
+  const first = { question_id: 7, selected_option_ids: [11] };
+  const newer = { question_id: 7, selected_option_ids: [12] };
+  const queued = queueAnswerPayload({}, first);
+  const updated = queueAnswerPayload(queued, newer);
+  assert.deepEqual(updated, { 7: newer });
+  assert.equal(removeQueuedAnswerPayload(updated, first), updated);
+  assert.deepEqual(removeQueuedAnswerPayload(updated, newer), {});
+});
+
 test("quiz images always load from the configured backend", () => {
   const api = "https://2019api.ofijan.com";
   assert.equal(quizImageUrl("standalone-quizzes/ab-12.png", api), "https://2019api.ofijan.com/storage/standalone-quizzes/ab-12.png");
