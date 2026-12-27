@@ -7,7 +7,7 @@ import { buildExitExamDepartmentIndex, type ExitExamDepartment } from "./exitExa
 
 const FETCH_TIMEOUT_MS = 10_000;
 /** Department exam lists change when encoders publish; an hour is fresh enough for crawlers. */
-const REVALIDATE_SECONDS = 3600;
+const REVALIDATE_SECONDS = 300;
 
 /**
  * Every exit exam department with its readable slug, from the same cached
