@@ -134,6 +134,51 @@ const PERIODS: { key: Period; label: string }[] = [
 
 type HistoryRow = { id: number; quiz_id?: number | string; status?: string; started_at?: string | null; total_questions?: number; quiz?: { title?: string } | null };
 type SavedAnswer = { question_id: number | string; selected_option_ids?: number[]; answer_text?: string | null; answer_pairs?: MatchPair[] | null; time_taken_seconds?: number | null };
+
+type PendingAnswerRef = { current: Record<number, AnswerBody> };
+
+function pendingQueueKey(id: number): string {
+  return `ofijan:quiz-hub:pending:${id}`;
+}
+
+function persistPendingAnswers(id: number, queue: Record<number, AnswerBody>): void {
+  if (typeof window === "undefined") return;
+  const key = pendingQueueKey(id);
+  if (Object.keys(queue).length === 0) window.localStorage.removeItem(key);
+  else window.localStorage.setItem(key, JSON.stringify(queue));
+}
+
+function loadPendingAnswers(id: number): Record<number, AnswerBody> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(pendingQueueKey(id));
+    const parsed = raw ? JSON.parse(raw) as Record<number, AnswerBody> : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function queuePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody): void {
+  const queued = { ...ref.current, [body.question_id]: body };
+  ref.current = queued;
+  persistPendingAnswers(id, queued);
+}
+
+function removePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody): void {
+  const current = ref.current[body.question_id];
+  // Do not remove a newer edit that arrived while an older request was in flight.
+  if (!current || JSON.stringify(current) !== JSON.stringify(body)) return;
+  const next = { ...ref.current };
+  delete next[body.question_id];
+  ref.current = next;
+  persistPendingAnswers(id, next);
+}
+
+function clearPendingAnswers(ref: PendingAnswerRef, id: number): void {
+  ref.current = {};
+  if (typeof window !== "undefined") window.localStorage.removeItem(pendingQueueKey(id));
+}
 type AttemptResponse = {
   attempt?: { id: number; started_at?: string | null };
   quiz?: { duration_seconds?: number | null };
@@ -335,41 +380,15 @@ export default function QuizHubPage() {
     return Math.floor((prior + currentInterval) / 1000);
   };
 
-  const pendingQueueKey = (id: number) => `ofijan:quiz-hub:pending:${id}`;
-
-  const persistPendingAnswers = (id: number, queue: Record<number, AnswerBody>) => {
-    if (typeof window === "undefined") return;
-    const key = pendingQueueKey(id);
-    if (Object.keys(queue).length === 0) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, JSON.stringify(queue));
-  };
-
-  const removePendingAnswer = (id: number, body: AnswerBody) => {
-    const current = pendingAnswersRef.current[body.question_id];
-    // Do not remove a newer edit that arrived while an older request was in flight.
-    if (!current || JSON.stringify(current) !== JSON.stringify(body)) return;
-    const next = { ...pendingAnswersRef.current };
-    delete next[body.question_id];
-    pendingAnswersRef.current = next;
-    persistPendingAnswers(id, next);
-  };
-
-  const clearPendingAnswers = (id: number) => {
-    pendingAnswersRef.current = {};
-    if (typeof window !== "undefined") window.localStorage.removeItem(pendingQueueKey(id));
-  };
-
   /** Queue locally first; the attempt/question unique key makes retries idempotent. */
   const saveAnswer = (body: AnswerBody) => {
     if (!attemptId) return;
     const id = attemptId;
-    const queued = { ...pendingAnswersRef.current, [body.question_id]: body };
-    pendingAnswersRef.current = queued;
-    persistPendingAnswers(id, queued);
+    queuePendingAnswer(pendingAnswersRef, id, body);
     void fetchAPI(`/standalone-quizzes/attempts/${id}/answers`, {
       method: "POST",
       body: JSON.stringify(body),
-    }).then(() => removePendingAnswer(id, body)).catch((e) => {
+    }).then(() => removePendingAnswer(pendingAnswersRef, id, body)).catch((e) => {
       setError(e instanceof Error ? e.message : "Answer saved on this device. It will retry when your connection returns.");
     });
   };
@@ -385,7 +404,7 @@ export default function QuizHubPage() {
             method: "POST",
             body: JSON.stringify(body),
           });
-          removePendingAnswer(id, body);
+          removePendingAnswer(pendingAnswersRef, id, body);
         } catch {
           break;
         }
@@ -401,13 +420,7 @@ export default function QuizHubPage() {
       pendingAnswersRef.current = {};
       return;
     }
-    try {
-      const raw = window.localStorage.getItem(pendingQueueKey(attemptId));
-      const parsed = raw ? JSON.parse(raw) as Record<number, AnswerBody> : {};
-      pendingAnswersRef.current = parsed && typeof parsed === "object" ? parsed : {};
-    } catch {
-      pendingAnswersRef.current = {};
-    }
+    pendingAnswersRef.current = loadPendingAnswers(attemptId);
     const retryWhenOnline = () => { void flushPendingAnswers(); };
     window.addEventListener("online", retryWhenOnline);
     if (navigator.onLine) void flushPendingAnswers();
@@ -496,7 +509,7 @@ export default function QuizHubPage() {
         method: "POST",
         body: JSON.stringify({ answers }),
       });
-      clearPendingAnswers(attemptId);
+      clearPendingAnswers(pendingAnswersRef, attemptId);
       const done: QuizResult | null = response?.result ?? null;
       setResult(done);
       const quizId = done?.quiz_id ?? activeQuiz?.id;
