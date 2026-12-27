@@ -99,12 +99,14 @@ export type LearningInsightsData = {
   };
   bloom?: {
     by_level?: BloomLevelMetric[];
+    unclassified_questions?: number;
     by_course?: CourseBloomMetric[];
     next_level_to_practice?: string | null;
     memorizer_pattern?: boolean;
   };
   difficulty?: {
     by_level?: DifficultyLevelMetric[];
+    unclassified_questions?: number;
     comfort_level?: string | null;
     recommended_next_difficulty?: string | null;
     empirical_student_accuracy?: {
@@ -237,12 +239,14 @@ export default function LearningInsightsPanel({
   };
   const bloom = {
     by_level: data.bloom?.by_level ?? [],
+    unclassified_questions: data.bloom?.unclassified_questions ?? 0,
     by_course: data.bloom?.by_course ?? [],
     next_level_to_practice: data.bloom?.next_level_to_practice,
     memorizer_pattern: data.bloom?.memorizer_pattern,
   };
   const difficulty = {
     by_level: data.difficulty?.by_level ?? [],
+    unclassified_questions: data.difficulty?.unclassified_questions ?? 0,
     comfort_level: data.difficulty?.comfort_level,
     recommended_next_difficulty: data.difficulty?.recommended_next_difficulty,
     empirical_student_accuracy: data.difficulty?.empirical_student_accuracy,
@@ -416,6 +420,7 @@ export default function LearningInsightsPanel({
               ))}
             </ul>
           ) : <EmptyNote>Bloom-level insights need tagged questions and graded answers.</EmptyNote>}
+          <p className="mt-2 text-xs text-ink-soft">{bloom.unclassified_questions} graded questions have no recognized Bloom label.</p>
           {bloom.next_level_to_practice && <p className="mt-3 text-sm text-ink-soft">Next thinking level to practise: <span className="font-semibold capitalize text-ink">{bloom.next_level_to_practice}</span>.</p>}
           {bloom.memorizer_pattern && <p className="mt-3 text-sm text-amber-800">Your current pattern suggests Remember is stronger than Analyze. Practise explaining and analysing, not only recalling.</p>}
           {(bloom.by_course ?? []).length > 0 && (
@@ -448,6 +453,7 @@ export default function LearningInsightsPanel({
               ))}
             </ul>
           ) : <EmptyNote>Difficulty insights need tagged questions and graded answers.</EmptyNote>}
+          <p className="mt-2 text-xs text-ink-soft">{difficulty.unclassified_questions} graded questions have no recognized difficulty label.</p>
           <p className="mt-3 text-sm text-ink-soft">Comfort level: <span className="font-semibold capitalize text-ink">{difficulty.comfort_level ?? 'Not enough data'}</span>. Suggested next level: <span className="font-semibold capitalize text-ink">{difficulty.recommended_next_difficulty ?? 'Not enough data'}</span>.</p>
           <div className="mt-5">
             <PanelHeading title="Empirical difficulty from student results" hint="First graded exam attempt per student; at least 30 students per question" />
