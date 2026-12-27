@@ -8,7 +8,7 @@ const pagePath = "/best-exam-preparation-platforms-ethiopia";
 const reviewedDate = "27 December 2026";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Ethiopian Exit Exam & NGAT/GAT Preparation Platforms",
+  title: "Ethiopian Exit Exam & NGAT Preparation Platforms",
   description:
     "Compare Ethiopian exam-preparation platforms by Exit Exam coverage, practice tools, explanations, language options, mobile access and study support.",
   path: pagePath,
