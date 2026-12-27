@@ -97,6 +97,9 @@ jobs:
           DEPLOY_SSH_KEY_B64: ${{ secrets.DEPLOY_SSH_KEY_B64 }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_HOST_FINGERPRINT: "SHA256:WBf9Y/o/t+ckBiFVfDI0bjdNvEv4uoMEfnR0HCi77Kg"
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
@@ -112,12 +115,23 @@ jobs:
           fi
           chmod 600 ~/.ssh/deploy_key
 
-          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
-            echo "::error::DEPLOY_KNOWN_HOSTS is required. Add the verified cPanel SSH host key."
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            if [ -z "$DEPLOY_HOST" ]; then
+              echo "::error::DEPLOY_HOST is required to verify the cPanel SSH host."
+              exit 1
+            fi
+            ssh-keyscan -p "$DEPLOY_PORT" -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+          ACTUAL_FINGERPRINTS="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}' | sort -u)"
+          if ! grep -Fxq "$DEPLOY_HOST_FINGERPRINT" <<< "$ACTUAL_FINGERPRINTS"; then
+            echo "::error::The cPanel SSH host key does not match the previously verified fingerprint. Update DEPLOY_KNOWN_HOSTS only after verifying the new host key."
             exit 1
           fi
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+          echo "Verified the cPanel SSH host fingerprint."
 
           if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null 2>&1; then
             echo "::error::The configured deploy key is not a valid unencrypted private key. Recreate DEPLOY_SSH_KEY_B64 from the matching private key file."
