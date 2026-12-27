@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isAdFreeRoute, isPremiumUser, readStoredUser } from "./adPolicy.ts";
+import { isAdFreeRoute, isCalmRoute, isPremiumUser, readStoredUser } from "./adPolicy.ts";
 import { autoPopupTaken, claimAutoPopup } from "./popupBudget.ts";
 
 test("exam-taking, sign-in and student routes are ad-free", () => {
@@ -84,4 +84,11 @@ test("study, planning, pricing and payment pages are ad-free", () => {
   assert.equal(isAdFreeRoute("/past-papers/department"), false);
   // Prefixes match whole segments only.
   assert.equal(isAdFreeRoute("/pricing-faq"), false);
+});
+
+test("the homepage and exit exam department pages stay free of ads and popups", () => {
+  for (const p of ["/", "/?ref=x", "/exams/exit-exam", "/exams/exit-exam/nursing", "/exams/exit-exam/nursing/2016"]) {
+    assert.equal(isCalmRoute(p), true, p);
+  }
+  for (const p of ["/exams/gat", "/exams/exit-examx", "/blog"]) assert.equal(isCalmRoute(p), false, p);
 });

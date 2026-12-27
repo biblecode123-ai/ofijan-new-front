@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import { AccessGateProvider } from "./AccessGate";
 import Footer from "./Footer";
+import MobileTabBar from "./MobileTabBar";
 import Navbar from "./Navbar";
 import ProfileSetupBanner from "./ProfileSetupBanner";
 import ProfileCompletionBanner from "./ProfileCompletionBanner";
@@ -15,6 +16,7 @@ import RealExamPopup from "./RealExamPopup";
 import { usePaymentPopup } from "../hooks/usePaymentPopup";
 import { usePremiumAvailability } from "../hooks/usePremiumAvailability";
 import { shouldShowProfileSetup } from "../lib/profileNudge";
+import { isAdFreeRoute, isCalmRoute } from "../lib/adPolicy";
 import { shellProvidesChrome } from "../lib/shellChrome";
 import { useNewExamNotifier } from "../hooks/useNewExamNotifier";
 import { useAdFree } from "../hooks/useAdFree";
@@ -50,11 +52,16 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   // Premium members, and everyone on exam, sign-in, payment and student
   // pages, get no ads and no auto-opening popups.
-  const adFree = useAdFree();
+  const visitorAdFree = useAdFree();
+  // The homepage and exit exam department pages stay quiet for everyone.
+  const calm = isCalmRoute(pathname);
+  const adFree = visitorAdFree || calm;
 
   const isStudentRoute = !shellProvidesChrome(pathname);
   const userRole = user?.role as "student" | "admin" | "encoder" | undefined;
   const showMarketingChrome = !isStudentRoute;
+  // Not while a student is taking an exam, signing in or paying.
+  const showTabBar = showMarketingChrome && !isAdFreeRoute(pathname);
 
   // Redirect to profile completion if needed
   useEffect(() => {
@@ -104,12 +111,13 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         {showMarketingChrome && !adFree && <AdBanner position="top" />}
         {showMarketingChrome && <Footer />}
       </div>
+      {showTabBar && <MobileTabBar />}
       <AdSenseLoader />
       {showMarketingChrome && !adFree && <AdPopup />}
       {showMarketingChrome && !adFree && <AdFooterBar />}
       {isLoggedIn && !isStudentRoute && !adFree && <FloatingOpportunity />}
       {showPopup && !premiumIneligible && !adFree && <PaymentPlanPopup onClose={dismissPopup} />}
-      <TestimonialPopup />
+      {!calm && <TestimonialPopup />}
     </>
   );
 }

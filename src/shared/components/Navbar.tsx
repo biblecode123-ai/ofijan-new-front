@@ -99,7 +99,7 @@ function Avatar({ src, name, size, failed, onFail, className = '' }: AvatarProps
 
 function PremiumPill() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold ring-1 ring-gold/30">
+    <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-ink">
       <Crown className="h-3 w-3" aria-hidden="true" />
       Premium
     </span>
@@ -108,17 +108,17 @@ function PremiumPill() {
 
 function PremiumDot() {
   return (
-    <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-gold flex items-center justify-center ring-2 ring-[#594fb6]" aria-hidden="true">
+    <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-gold flex items-center justify-center ring-2 ring-white" aria-hidden="true">
       <Crown className="w-2.5 h-2.5 text-gray-900" />
     </span>
   );
 }
 
 const ActiveBar = () => (
-  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-gold rounded-full" aria-hidden="true" />
+  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-primary rounded-full" aria-hidden="true" />
 );
 
-const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500';
+const SECTION_LABEL = 'px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft';
 
 function Navbar({ userRole }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -176,10 +176,10 @@ function Navbar({ userRole }: NavbarProps) {
   const barLinks: NavLink[] = isPremiumStudent ? PREMIUM_PRIMARY_LINKS : PUBLIC_PRIMARY_LINKS;
 
   const desktopLinkClass = (active: boolean) =>
-    `relative px-3 xl:px-4 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-colors duration-200 ${active ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
+    `relative px-3 xl:px-4 py-2 font-semibold rounded-xl whitespace-nowrap transition-colors duration-200 ${active ? 'text-primary' : 'text-ink hover:text-primary hover:bg-mist'}`;
 
   const mobileLinkClass = (active: boolean) =>
-    `flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-colors duration-200 ${active ? 'text-white bg-white/10' : 'text-gray-300 hover:text-white hover:bg-white/10'}`;
+    `flex items-center gap-3 px-4 py-3 font-medium rounded-xl transition-colors duration-200 ${active ? 'text-primary-dark bg-accent' : 'text-ink hover:bg-mist'}`;
 
   const renderMobileLink = (item: NavLink) => {
     const Icon = NAV_ICONS[item.icon];
@@ -194,7 +194,7 @@ function Navbar({ userRole }: NavbarProps) {
       >
         <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
         {item.label}
-        {active && <span className="ml-auto w-2 h-2 bg-gold rounded-full" aria-hidden="true" />}
+        {active && <span className="ml-auto w-2 h-2 bg-primary rounded-full" aria-hidden="true" />}
       </Link>
     );
   };
@@ -202,13 +202,13 @@ function Navbar({ userRole }: NavbarProps) {
   return (
     <>
       {/* Main Navigation */}
-      <nav className={`print:hidden fixed top-0 left-0 right-0 z-50 bg-[#594fb6] shadow-sm`}>
+      <nav className={`print:hidden fixed top-0 left-0 right-0 z-50 border-b border-line bg-white`}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className={`flex items-center justify-between gap-3 h-16`}>
             {/* Logo */}
-            <Link href="/" aria-label="Ofijan Exams home" className="inline-flex min-w-0 shrink-0 items-center gap-2.5">
-              <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain brightness-0 invert" />
-              <span className="whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg">Ofijan Exams</span>
+            <Link href="/" aria-label="Ofijan home" className="inline-flex min-w-0 shrink-0 items-center gap-2.5">
+              <Image src="/images/olml.png" alt="" width={38} height={38} priority className="h-9 w-9 shrink-0 object-contain" />
+              <span className="whitespace-nowrap font-display text-xl font-bold text-primary">Ofijan</span>
             </Link>
 
             {/* Desktop links (1024px and wider; narrower screens use the menu button) */}
@@ -230,30 +230,30 @@ function Navbar({ userRole }: NavbarProps) {
 
               {isLoading ? (
                 <div className="flex items-center gap-2 ml-2">
-                  <div className="w-16 h-8 bg-white/10 rounded-lg animate-pulse"></div>
-                  <div className="w-20 h-8 bg-white/10 rounded-xl animate-pulse"></div>
+                  <div className="w-16 h-8 bg-mist rounded-lg animate-pulse"></div>
+                  <div className="w-20 h-8 bg-mist rounded-xl animate-pulse"></div>
                 </div>
               ) : !isLoggedIn ? (
                 <div className="flex items-center gap-2 ml-2">
                   {(
-                    <Link href="/login" className={`px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 relative ${pathname === '/login' ? 'text-white' : 'text-gray-300 hover:text-white hover:bg-white/10'}`}>
-                      Login
+                    <Link href="/login" className={`px-5 py-2 font-semibold rounded-xl transition-colors relative ${pathname === '/login' ? 'text-primary' : 'text-ink hover:text-primary hover:bg-mist'}`}>
+                      Sign in
                       {pathname === '/login' && <ActiveBar />}
                     </Link>
                   )}
                   <Link
                     href="/register"
-                    className="relative whitespace-nowrap rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-white/90"
+                    className="relative whitespace-nowrap rounded-xl bg-primary px-5 py-2.5 font-semibold text-white transition-colors hover:bg-primary-dark"
                   >
-                    Sign Up
+                    Sign up
                     {pathname === '/register' && <ActiveBar />}
                   </Link>
                 </div>
               ) : (
-                <div className="relative ml-2 pl-3 border-l border-white/15" ref={userMenuRef}>
+                <div className="relative ml-2 pl-3 border-l border-line" ref={userMenuRef}>
                   <button
                     type="button"
-                    className={`relative flex items-center gap-2 pl-1 pr-2 py-1 bg-white/10 rounded-full hover:bg-white/15 transition-colors ${isUserPage ? 'ring-1 ring-gold/60' : ''}`}
+                    className={`relative flex items-center gap-2 pl-1 pr-2 py-1 bg-mist rounded-full hover:bg-accent transition-colors ${isUserPage ? 'ring-1 ring-primary' : ''}`}
                     aria-haspopup="menu"
                     aria-expanded={showUserMenu}
                     aria-controls="navbar-account-menu"
@@ -266,8 +266,8 @@ function Navbar({ userRole }: NavbarProps) {
                       <Avatar src={user?.avatar} name={user?.name} size={32} failed={avatarFailed} onFail={markAvatarFailed} />
                       {isPremium && <PremiumDot />}
                     </span>
-                    <span className="hidden xl:block max-w-[8rem] truncate text-sm font-medium text-white">{firstName(user?.name)}</span>
-                    <ChevronDown className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    <span className="hidden xl:block max-w-[8rem] truncate text-sm font-medium text-ink">{firstName(user?.name)}</span>
+                    <ChevronDown className={`w-4 h-4 text-ink transition-transform ${showUserMenu ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </button>
 
                   {/* Account menu */}
@@ -357,11 +357,16 @@ function Navbar({ userRole }: NavbarProps) {
               )}
             </div>
 
-            {/* Below 1024px: the avatar stays visible beside the menu button */}
-            <div className="flex shrink-0 items-center gap-2 xl:hidden">
+            {/* Narrower screens: Sign in stays visible beside the menu button */}
+            <div className="flex shrink-0 items-center gap-1 xl:hidden">
+              {!isLoading && !isLoggedIn && pathname !== '/login' && (
+                <Link href="/login" className="inline-flex min-h-11 items-center px-2 font-bold text-primary-dark">
+                  Sign in
+                </Link>
+              )}
               <button
                 type="button"
-                className={`rounded-lg p-2 transition-colors text-gray-300 hover:bg-white/10 hover:text-white`}
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors hover:bg-mist"
                 aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-primary-navigation"
@@ -377,11 +382,11 @@ function Navbar({ userRole }: NavbarProps) {
         {mobileMenuOpen && (
           <div
             id="mobile-primary-navigation"
-            className="xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-white/10 bg-gray-900/95 backdrop-blur-xl"
+            className="xl:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-line bg-white shadow-lg"
           >
             <div className="mx-auto max-w-xl space-y-4 px-4 py-4">
               {isLoggedIn && !isLoading && (
-                <div className="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3">
+                <div className="flex items-center gap-3 rounded-xl bg-mist px-4 py-3">
                   <Avatar
                     src={user?.avatar}
                     name={user?.name}
@@ -391,8 +396,8 @@ function Navbar({ userRole }: NavbarProps) {
                     className="ring-2 ring-primary/50 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="truncate font-medium text-white">{user?.name}</p>
-                    <p className="truncate text-xs text-gray-400">{user?.email}</p>
+                    <p className="truncate font-medium text-ink">{user?.name}</p>
+                    <p className="truncate text-xs text-ink-soft">{user?.email}</p>
                   </div>
                   {isPremium && <PremiumPill />}
                 </div>
@@ -413,22 +418,22 @@ function Navbar({ userRole }: NavbarProps) {
                 <div className="space-y-1">{PUBLIC_PRIMARY_LINKS.map(renderMobileLink)}</div>
               )}
 
-              <div className="pt-3 border-t border-white/10">
+              <div className="pt-3 border-t border-line">
                 {isLoading ? null : !isLoggedIn ? (
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/login"
-                      className={`py-2.5 text-center border border-white/20 rounded-xl font-medium transition text-sm relative ${pathname === '/login' ? 'text-white border-yellow-500/50' : 'text-gray-300 hover:bg-white/5 hover:border-white/30'}`}
+                      className={`py-2.5 text-center border-2 border-primary rounded-xl font-semibold transition-colors relative text-primary hover:bg-mist`}
                       onClick={closeAllMenus}
                     >
-                      Login
+                      Sign in
                     </Link>
                     <Link
                       href="/register"
-                      className="py-2.5 text-center rounded-md bg-white text-primary hover:bg-white/90 font-semibold text-sm"
+                      className="py-2.5 text-center rounded-xl bg-primary text-white hover:bg-primary-dark font-semibold"
                       onClick={closeAllMenus}
                     >
-                      Sign Up
+                      Sign up
                     </Link>
                   </div>
                 ) : (
@@ -439,21 +444,21 @@ function Navbar({ userRole }: NavbarProps) {
                       My Profile
                     </Link>
                     <Link href="/student/leaderboard" className={mobileLinkClass(isNavLinkActive(pathname, '/student/leaderboard'))} onClick={closeAllMenus}>
-                      <Trophy className="w-5 h-5 text-amber-400" aria-hidden="true" />
+                      <Trophy className="w-5 h-5 text-gold-deep" aria-hidden="true" />
                       Leaderboard
                     </Link>
                     <Link href="/student/referrals" className={mobileLinkClass(isNavLinkActive(pathname, '/student/referrals'))} onClick={closeAllMenus}>
-                      <Gift className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                      <Gift className="w-5 h-5 text-emerald-700" aria-hidden="true" />
                       Invite Friends
                     </Link>
                     <Link href="/quiz-hub" className={mobileLinkClass(isNavLinkActive(pathname, '/quiz-hub'))} onClick={closeAllMenus}>
-                      <ListChecks className="w-5 h-5 text-violet-300" aria-hidden="true" />
+                      <ListChecks className="w-5 h-5 text-primary" aria-hidden="true" />
                       Quiz Hub
                     </Link>
                     <button
                       type="button"
                       onClick={() => { setMobileMenuOpen(false); setShowLogoutModal(true); }}
-                      className="w-full mt-2 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 font-medium hover:bg-red-500/20 transition text-sm flex items-center justify-center gap-3"
+                      className="w-full mt-2 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-700 font-medium hover:bg-red-500/20 transition text-sm flex items-center justify-center gap-3"
                     >
                       <LogOut className="w-4 h-4" aria-hidden="true" />
                       Logout

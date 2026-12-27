@@ -26,7 +26,7 @@ export interface NavLink {
 export const PREMIUM_PRIMARY_LINKS: NavLink[] = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
-  { label: 'GAT', path: '/exams/gat', icon: 'gat' },
+  { label: 'NGAT', path: '/exams/gat', icon: 'gat' },
   { label: 'Universities', path: '/student/universities', icon: 'universities' },
   { label: 'Quizzes', path: '/quiz-hub', icon: 'quizzes' },
 ];
@@ -43,7 +43,7 @@ export const PUBLIC_PRIMARY_LINKS: NavLink[] = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Blueprint', path: '/blueprint', icon: 'blueprint' },
   { label: 'Exit Exam', path: '/exams/exit-exam', icon: 'exitExam' },
-  { label: 'GAT', path: '/exams/gat', icon: 'gat' },
+  { label: 'NGAT', path: '/exams/gat', icon: 'gat' },
   { label: 'Universities', path: '/student/universities', icon: 'universities' },
   { label: 'Quizzes', path: '/quiz-hub', icon: 'quizzes' },
 ];
