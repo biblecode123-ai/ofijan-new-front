@@ -26,7 +26,7 @@ export interface PerformanceData {
   recommendations: Array<{ type: string; priority: string; message: string; metric: number; target: string; target_name: string }>;
 }
 
-export type PerformanceTabId = 'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study';
+export type PerformanceTabId = 'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'cognitive' | 'insights' | 'trends' | 'study' | 'learning_insights';
 export type StudyPeriod = '7d' | '30d' | '90d';
 
 export const STUDY_PERIODS: Array<{ value: StudyPeriod; label: string }> = [
@@ -45,7 +45,7 @@ export const PERFORMANCE_TABS: { id: PerformanceTabId; label: string; icon: type
   { id: 'cognitive', label: 'Skills and difficulty', icon: Brain },
   { id: 'trends', label: 'Trends', icon: TrendingUp },
   { id: 'study', label: 'Study time', icon: Activity },
-  { id: 'insights', label: 'What to work on', icon: AlertCircle },
+  { id: 'insights', label: 'What to work on', icon: AlertCircle },\n  { id: 'learning_insights', label: 'Learning insights', icon: Brain },
 ];
 
 /** A plain white panel with a hairline border, square like the Quiz Hub. */
