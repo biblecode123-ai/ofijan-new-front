@@ -428,9 +428,9 @@ export function isFreeServerExam(exam: Pick<ServerExam, "isPremium" | "audience"
 }
 
 /**
- * For a department with no free exam sample: up to 10 answered questions
+ * For a department with no free exam sample: up to 10 keyless sample questions
  * from one premium exam, from GET /v1/departments/{id}/sample-questions.
- * The backend decides eligibility and answers 404 when the department has a
+ * The backend decides eligibility and returns 404 when the department has a
  * free sample or no premium exam to preview. Null on any failure, so the
  * page simply shows no sample section.
  */
