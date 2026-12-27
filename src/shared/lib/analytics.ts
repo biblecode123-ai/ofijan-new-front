@@ -16,6 +16,8 @@ declare global {
  */
 function sendGtagEvent(eventName: string, params: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  const hostname = window.location.hostname.toLowerCase();
+  if (hostname !== 'ofijan.com' && hostname !== 'www.ofijan.com') return;
 
   if (typeof window.gtag === 'function') {
     window.gtag('event', eventName, params);
