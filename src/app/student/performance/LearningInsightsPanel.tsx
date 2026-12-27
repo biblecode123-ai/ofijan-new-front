@@ -118,6 +118,8 @@ export type LearningInsightsData = {
     by_level?: BloomLevelMetric[];
     unclassified_questions?: number;
     by_course?: CourseBloomMetric[];
+    strongest_level?: BloomLevelMetric | null;
+    weakest_level?: BloomLevelMetric | null;
     next_level_to_practice?: string | null;
     memorizer_pattern?: boolean;
   };
@@ -142,6 +144,7 @@ export type LearningInsightsData = {
   progress?: {
     monthly_accuracy?: Array<{ period_start: string; accuracy_percentage: Percentage; distinct_questions: number }>;
     weekly_accuracy?: Array<{ period_start: string; accuracy_percentage: Percentage; distinct_questions: number }>;
+    questions_per_week?: Array<{ week_start: string; answer_events: number }>;
     since_first_attempt_change_percentage_points?: Percentage;
     not_revised_in_14_days_questions?: number;
     most_improved_topics?: Array<{ topic_id: number; topic_name: string; change_percentage_points: number }>;
@@ -259,6 +262,8 @@ export default function LearningInsightsPanel({
     by_level: data.bloom?.by_level ?? [],
     unclassified_questions: data.bloom?.unclassified_questions ?? 0,
     by_course: data.bloom?.by_course ?? [],
+    strongest_level: data.bloom?.strongest_level,
+    weakest_level: data.bloom?.weakest_level,
     next_level_to_practice: data.bloom?.next_level_to_practice,
     memorizer_pattern: data.bloom?.memorizer_pattern,
   };
@@ -279,6 +284,7 @@ export default function LearningInsightsPanel({
   const progress = {
     monthly_accuracy: data.progress?.monthly_accuracy ?? [],
     weekly_accuracy: data.progress?.weekly_accuracy ?? [],
+    questions_per_week: data.progress?.questions_per_week ?? [],
     since_first_attempt_change_percentage_points: data.progress?.since_first_attempt_change_percentage_points,
     not_revised_in_14_days_questions: data.progress?.not_revised_in_14_days_questions ?? 0,
     most_improved_topics: data.progress?.most_improved_topics ?? [],
@@ -425,6 +431,9 @@ export default function LearningInsightsPanel({
       <section className="grid gap-8 lg:grid-cols-2">
         <div>
           <PanelHeading title="Thinking skills" hint="Bloom's taxonomy" />
+          {bloom.strongest_level && (
+            <Figure label="Strongest Bloom level" value={bloom.strongest_level.level} detail={`${pct(bloom.strongest_level.accuracy_percentage)} correct · ${bloom.strongest_level.attempted_questions} distinct questions`} />
+          )}
           {(bloom.by_level ?? []).length ? (
             <ul className={LEDGER}>
               {bloom.by_level.map((level: BloomLevelMetric) => (
@@ -680,6 +689,19 @@ export default function LearningInsightsPanel({
               ))}
             </ul>
           ) : <EmptyNote>Weekly trends appear after you practise.</EmptyNote>}
+          {(progress.questions_per_week ?? []).length > 0 && (
+            <div className="mt-5">
+              <PanelHeading title="Practice answers per week" />
+              <ul className={LEDGER}>
+                {progress.questions_per_week.slice(-8).map((week: { week_start: string; answer_events: number }) => (
+                  <li key={week.week_start} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3`}>
+                    <span className="text-sm text-ink-soft">{week.week_start}</span>
+                    <strong className="tabular-nums text-ink">{week.answer_events} graded answers</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <div>
           <PanelHeading title="Study plan progress" />
