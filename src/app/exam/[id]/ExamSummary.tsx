@@ -26,7 +26,7 @@ export default function ExamSummary({
   ].filter((f): f is { icon: typeof Clock; text: string } => f !== null);
 
   return (
-    <section className="min-h-[60vh] bg-gray-50">
+    <section className="bg-mist">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500">
           <ol className="flex flex-wrap items-center gap-1.5">
