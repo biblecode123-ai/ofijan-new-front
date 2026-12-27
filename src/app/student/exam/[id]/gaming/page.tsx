@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useParams, useRouter } from 'next/navigation';
 import { apiClient } from '@shared/lib/apiClient';
+import { trackExamComplete, trackExamStart } from '@shared/lib/analytics';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -165,6 +166,10 @@ const GamingMode: React.FC = () => {
           setQuestions((questionsRes.data as Question[]) || []);
           setLimitInfo((questionsRes as any)?.limit_info || null);
           setAttempt(attemptRes.attempt as ExamAttempt);
+          const loadedQuestions = (questionsRes.data as Question[]) || [];
+          if (loadedQuestions.length > 0) {
+            trackExamStart(examId, examData.name, 'gaming', attemptRes.attempt.id);
+          }
         } else {
           const startErr = attemptRes?.error;
           const startMsg = startErr instanceof Error ? startErr.message : String(startErr?.message || startErr || '');
@@ -430,6 +435,7 @@ const GamingMode: React.FC = () => {
       });
       const rejection = submitRejectionMessage(finishRes);
       if (rejection) throw new Error(rejection);
+      trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setCompleted(true);
       clearExamAutosave(browserStorage(), { examId, mode: AUTOSAVE_MODE, userId });
 
