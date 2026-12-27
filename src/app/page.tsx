@@ -1,4 +1,5 @@
 import HomeLanding from "@apps/home/components/landing/HomeLanding";
+import type { FreeExamLink } from "@apps/home/components/landing/FreeExams";
 import type { TryQuestionProps } from "@apps/home/components/landing/TryQuestion";
 import { homeExplanation, pickHomeQuestion } from "@apps/home/lib/homeSample";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
@@ -44,10 +45,14 @@ export const revalidate = 300;
 
 const POPULAR_DEPARTMENTS = 12;
 const YEARS_SHOWN = 4;
-/** Free exams tried before giving up on showing a question. */
-const MAX_SAMPLE_LOOKUPS = 6;
+/** Free exams checked for a question to show, eight at a time. */
+const MAX_SAMPLE_LOOKUPS = 24;
+const FREE_EXAMS_SHOWN = 4;
 
-/** A real question from a free exam of one of the popular departments. */
+/**
+ * A real question from a free exam, popular departments first. Only a question
+ * with a written explanation is used: this is the first one a visitor sees.
+ */
 async function findSample(lists: DepartmentExamList[]): Promise<TryQuestionProps | null> {
   const candidates = lists
     .flatMap(({ department, exams }) => {
@@ -55,36 +60,53 @@ async function findSample(lists: DepartmentExamList[]): Promise<TryQuestionProps
       return exam ? [{ department, exam }] : [];
     })
     .slice(0, MAX_SAMPLE_LOOKUPS);
-  const lookups = await Promise.all(candidates.map(({ exam }) => getExamSampleServer(exam.id)));
-  for (const [i, lookup] of lookups.entries()) {
-    const question = lookup.status === "ok" ? pickHomeQuestion(lookup.sample.questions) : null;
-    if (!question) continue;
-    return {
-      question: question.question,
-      options: question.options,
-      explanation: homeExplanation(question.explanation),
-      departmentName: candidates[i].department.name,
-      examPath: `/exam/${candidates[i].exam.id}`,
-    };
+  for (let start = 0; start < candidates.length; start += 8) {
+    const batch = candidates.slice(start, start + 8);
+    const lookups = await Promise.all(batch.map(({ exam }) => getExamSampleServer(exam.id)));
+    for (const [i, lookup] of lookups.entries()) {
+      if (lookup.status !== "ok") continue;
+      const question = pickHomeQuestion(lookup.sample.questions.filter((q) => homeExplanation(q.explanation)));
+      if (!question) continue;
+      return {
+        question: question.question,
+        options: question.options,
+        explanation: homeExplanation(question.explanation),
+        departmentName: batch[i].department.name,
+        examPath: `/exam/${batch[i].exam.id}`,
+      };
+    }
   }
   return null;
+}
+
+/** One free exam from each of the most popular departments that has one. */
+function pickFreeExams(lists: DepartmentExamList[]): FreeExamLink[] {
+  return lists
+    .flatMap(({ department, exams }) => {
+      const exam = exams.find((e) => isFreeServerExam(e) && (e.questions ?? 0) > 0);
+      return exam ? [{ id: exam.id, title: exam.title, departmentName: department.name, questions: exam.questions }] : [];
+    })
+    .slice(0, FREE_EXAMS_SHOWN);
 }
 
 export default async function Home() {
   // The same cached department lists the exit exam hub and year pages use.
   const [lists, homepage] = await Promise.all([getExitExamDepartmentListsServer(), getHomepageDataServer()]);
-  const popularLists = [...lists]
-    .sort((a, b) => b.exams.length - a.exams.length || a.department.name.localeCompare(b.department.name))
-    .slice(0, POPULAR_DEPARTMENTS);
+  const byPopularity = [...lists].sort(
+    (a, b) => b.exams.length - a.exams.length || a.department.name.localeCompare(b.department.name),
+  );
+  const popularLists = byPopularity.slice(0, POPULAR_DEPARTMENTS);
+  const sample = await findSample(byPopularity);
   const years = groupExamsByExitYear(lists.flatMap((l) => l.exams)).map((g) => g.year);
 
   return (
     <>
       <HomeLanding
         departments={lists.map((l) => l.department)}
-        popular={popularLists.map((l) => l.department)}
+        popular={popularLists.map((l) => ({ ...l.department, examCount: l.exams.length }))}
         years={years.slice(0, YEARS_SHOWN)}
-        sample={await findSample(popularLists)}
+        sample={sample}
+        freeExams={sample ? [] : pickFreeExams(byPopularity)}
         stats={homepage.stats}
         testimonials={homepage.testimonials}
       />

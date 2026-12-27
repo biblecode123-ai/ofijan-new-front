@@ -70,3 +70,21 @@
     page-break-inside: avoid;
   }
 }
+
+/* Homepage hero: answer bubbles being filled in (AnswerSheet.tsx). */
+.answer-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .answer-bubble {
+    animation: fill-answer 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+
+  @keyframes fill-answer {
+    from {
+      transform: scale(0);
+    }
+  }
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, X } from "lucide-react";
+import SpotlightCard from "@shared/components/react-bits/SpotlightCard";
 import type { HomeSampleQuestion } from "../../lib/homeSample";
 
 export interface TryQuestionProps extends HomeSampleQuestion {
@@ -17,18 +18,21 @@ export default function TryQuestion({ question, options, explanation, department
   const answered = picked !== null;
 
   return (
-    <section
+    <SpotlightCard
+      theme="light"
+      spotlightColor="#594fb6"
+      role="region"
       aria-labelledby="home-try-question"
-      className="-mx-4 bg-ink px-4 py-8 text-white sm:mx-0 sm:rounded-3xl sm:px-9 sm:py-9"
+      className="p-5 text-ink sm:p-8"
     >
       <h2 id="home-try-question" className="font-display text-2xl font-semibold">
         Try one question now
       </h2>
-      <p className="mt-1 text-[#dcd8f7]">{departmentName}</p>
-      <p id="home-question-text" className="mt-4 text-lg leading-relaxed sm:text-xl">
+      <p className="mt-1 text-ink-soft">{departmentName}</p>
+      <p id="home-question-text" className="mt-4 text-lg font-semibold leading-relaxed sm:text-xl">
         {question}
       </p>
-      <div role="group" aria-labelledby="home-question-text" className="mt-3">
+      <div role="group" aria-labelledby="home-question-text" className="-mx-2 mt-3">
         {options.map((option, i) => {
           const right = answered && i === correctIndex;
           const wrong = picked === i && !right;
@@ -38,15 +42,15 @@ export default function TryQuestion({ question, options, explanation, department
               type="button"
               aria-pressed={picked === i}
               onClick={() => setPicked(i)}
-              className="flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl py-1.5 text-left text-lg focus-visible:outline-3 focus-visible:outline-gold"
+              className="flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl px-2 py-1.5 text-left text-lg hover:bg-mist focus-visible:outline-3 focus-visible:outline-gold"
             >
               <span
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 font-display font-semibold ${
                   right
-                    ? "border-gold bg-gold text-ink"
+                    ? "border-[#0b6b4f] bg-[#0b6b4f] text-white"
                     : wrong
-                      ? "border-white bg-white text-ink"
-                      : "border-[#a9a2e6]"
+                      ? "border-[#a8321f] bg-[#a8321f] text-white"
+                      : "border-[#8f87cf] text-primary"
                 }`}
               >
                 {right ? (
@@ -66,14 +70,14 @@ export default function TryQuestion({ question, options, explanation, department
           );
         })}
       </div>
-      <div aria-live="polite" className="mt-4 min-h-14 text-[#dcd8f7]">
+      <div aria-live="polite" className="mt-3 min-h-14 border-t border-line pt-3 text-ink-soft">
         {answered ? (
           <p>
-            <strong className="text-white">
+            <strong className="text-ink">
               {picked === correctIndex ? "Correct." : `The answer is ${options[correctIndex].label}.`}
             </strong>{" "}
             {explanation}{" "}
-            <Link href={examPath} className="font-semibold text-white underline underline-offset-4 hover:text-gold">
+            <Link href={examPath} className="font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
               Continue this exam
             </Link>
           </p>
@@ -81,6 +85,6 @@ export default function TryQuestion({ question, options, explanation, department
           <p>Tap an answer to check it.</p>
         )}
       </div>
-    </section>
+    </SpotlightCard>
   );
 }
