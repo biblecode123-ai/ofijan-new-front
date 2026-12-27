@@ -15,8 +15,8 @@ import { AMHARIC_TEXT_CLASS, EXIT_EXAM_AM, QUESTIONS_AND_ANSWERS_AM, amharicYear
 
 const seo = getCategorySeo("exit-exam");
 
-/** Department exam counts change when encoders publish; refresh hourly. */
-export const revalidate = 3600;
+/** Department exam counts change when encoders publish; refresh with the canonical five-minute inventory window. */
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const departments = (await getExitExamIndex()).filter((d) => d.examsCount > 0);
