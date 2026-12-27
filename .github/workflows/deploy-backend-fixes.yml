@@ -1,0 +1,200 @@
+name: Deploy Targeted Backend SEO Fixes
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "deploy/backend-deploy.trigger"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-targeted-backend-seo-fixes
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare verified cPanel SSH access
+        env:
+          DEPLOY_SSH_KEY_B64: ${{ secrets.DEPLOY_SSH_KEY_B64 }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_HOST_FINGERPRINT: "SHA256:WBf9Y/o/t+ckBiFVfDI0bjdNvEv4uoMEfnR0HCi77Kg"
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          if [ -n "$DEPLOY_SSH_KEY_B64" ]; then
+            printf '%s' "$DEPLOY_SSH_KEY_B64" | base64 --decode > ~/.ssh/deploy_key
+          elif [ -n "$DEPLOY_SSH_KEY" ]; then
+            printf '%s' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          else
+            echo "::error::No cPanel deploy key is configured."
+            exit 1
+          fi
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$DEPLOY_PORT" -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+          awk 'NF >= 3 {print $2 " " $3}' ~/.ssh/known_hosts > ~/.ssh/host_public_keys
+          ACTUAL_FINGERPRINTS="$(ssh-keygen -lf ~/.ssh/host_public_keys -E sha256 | awk '{print $2}' | sort -u)"
+          if ! grep -Fxq "$DEPLOY_HOST_FINGERPRINT" <<< "$ACTUAL_FINGERPRINTS"; then
+            echo "::error::cPanel SSH host fingerprint verification failed."
+            exit 1
+          fi
+          ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null
+          echo "Verified cPanel SSH access."
+
+      - name: Back up and deploy only the three reviewed backend files
+        id: deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ofijancom' }}
+          RELEASE_ID: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          OUTPUT="$(ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$RELEASE_ID'" <<'REMOTE'
+          set -euo pipefail
+          RELEASE_ID="$1"
+          BACKEND_DIR="/home/ofijancom/2019api.ofijan.com"
+          cd "$BACKEND_DIR"
+
+          TARGETS=(
+            "app/Services/PlatformStatsService.php"
+            "app/Services/HomepageService.php"
+            "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php"
+          )
+
+          if [ -n "$(git status --porcelain -- "${TARGETS[@]}")" ]; then
+            echo "ERROR: A target backend file has local edits. No production files were changed."
+            git status --short -- "${TARGETS[@]}"
+            exit 2
+          fi
+
+          git fetch origin main
+          BACKEND_SHA="$(git rev-parse origin/main)"
+          BACKUP_DIR="/home/ofijancom/backups/ofijan-backend-seo-${BACKEND_SHA:0:12}-${RELEASE_ID:0:8}"
+          TEMP_DIR="/tmp/ofijan-backend-seo-${RELEASE_ID:0:8}"
+          mkdir -p "$BACKUP_DIR" "$TEMP_DIR"
+
+          for file in "${TARGETS[@]}"; do
+            name="$(basename "$file")"
+            cp -p "$file" "$BACKUP_DIR/$name.before"
+            git show "$BACKEND_SHA:$file" > "$TEMP_DIR/$name"
+            php -l "$TEMP_DIR/$name"
+          done
+
+          restore_on_error() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              echo "Deployment failed; restoring original backend files."
+              for file in "${TARGETS[@]}"; do
+                name="$(basename "$file")"
+                if [ -f "$BACKUP_DIR/$name.before" ]; then
+                  cp -p "$BACKUP_DIR/$name.before" "$file"
+                fi
+              done
+            fi
+            exit "$status"
+          }
+          trap restore_on_error ERR
+
+          for file in "${TARGETS[@]}"; do
+            name="$(basename "$file")"
+            cp -p "$TEMP_DIR/$name" "$file"
+            php -l "$file"
+          done
+
+          # Invalidate only the caches affected by these code changes.
+          php artisan cache:forget api_platform_stats_v3
+          php artisan cache:forget api_visible_exam_counts_by_department_v1
+          php artisan cache:forget homepage_public_department_records_v1
+          php artisan cache:forget api_homepage_bundle
+          php artisan cache:forget homepage_public_departments_v1
+
+          trap - ERR
+          echo "BACKEND_SHA=$BACKEND_SHA"
+          echo "BACKUP_DIR=$BACKUP_DIR"
+          echo "DEPLOYED_TARGET_FILES=${#TARGETS[@]}"
+          REMOTE
+          )"
+
+          printf '%s\n' "$OUTPUT"
+          BACKEND_SHA="$(printf '%s\n' "$OUTPUT" | sed -n 's/^BACKEND_SHA=//p' | tail -1)"
+          BACKUP_DIR="$(printf '%s\n' "$OUTPUT" | sed -n 's/^BACKUP_DIR=//p' | tail -1)"
+          if [ -z "$BACKEND_SHA" ] || [ -z "$BACKUP_DIR" ]; then
+            echo "::error::The backend deploy did not return its backup metadata."
+            exit 1
+          fi
+          echo "backend_sha=$BACKEND_SHA" >> "$GITHUB_OUTPUT"
+          echo "backup_dir=$BACKUP_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Verify live backend health and matching department counts
+        id: verify
+        run: |
+          set -euo pipefail
+          BASE="https://2019api.ofijan.com/api/v1"
+          curl --retry 5 --retry-delay 3 --retry-all-errors -fsS \
+            -H "Cache-Control: no-cache" "$BASE/health?release=$GITHUB_SHA" -o /tmp/ofijan-health.json
+          curl --retry 5 --retry-delay 3 --retry-all-errors -fsS \
+            -H "Cache-Control: no-cache" "$BASE/platform-stats?release=$GITHUB_SHA" -o /tmp/ofijan-stats.json
+          curl --retry 5 --retry-delay 3 --retry-all-errors -fsS \
+            -H "Cache-Control: no-cache" "$BASE/homepage/departments?release=$GITHUB_SHA" -o /tmp/ofijan-departments.json
+
+          jq -e '.status == "ok"' /tmp/ofijan-health.json >/dev/null
+          STATS_COUNT="$(jq -r '.exit_exam_departments // empty' /tmp/ofijan-stats.json)"
+          DIRECTORY_COUNT="$(jq -r '[.data[]? | select(((.exam_category_id // .category_id // 0) | tonumber) == 5 and ((.exams_count // 0) | tonumber) > 0)] | length' /tmp/ofijan-departments.json)"
+          if [ -z "$STATS_COUNT" ] || [ "$STATS_COUNT" -ne "$DIRECTORY_COUNT" ]; then
+            echo "::error::Backend count verification failed: stats=$STATS_COUNT directory=$DIRECTORY_COUNT"
+            exit 1
+          fi
+          echo "API health: OK"
+          echo "Exit Exam departments in platform stats: $STATS_COUNT"
+          echo "Visible Exit Exam departments in homepage directory: $DIRECTORY_COUNT"
+          echo "Count consistency: PASS"
+
+      - name: Roll back backend files if live verification fails
+        if: failure() && steps.deploy.outputs.backup_dir != ''
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ofijancom' }}
+          BACKUP_DIR: ${{ steps.deploy.outputs.backup_dir }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$BACKUP_DIR'" <<'REMOTE'
+          set -euo pipefail
+          BACKUP_DIR="$1"
+          BACKEND_DIR="/home/ofijancom/2019api.ofijan.com"
+          cd "$BACKEND_DIR"
+          for file in \
+            "app/Services/PlatformStatsService.php" \
+            "app/Services/HomepageService.php" \
+            "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php"; do
+            name="$(basename "$file")"
+            cp -p "$BACKUP_DIR/$name.before" "$file"
+            php -l "$file"
+          done
+          php artisan cache:forget api_platform_stats_v3
+          php artisan cache:forget api_visible_exam_counts_by_department_v1
+          php artisan cache:forget homepage_public_department_records_v1
+          php artisan cache:forget api_homepage_bundle
+          php artisan cache:forget homepage_public_departments_v1
+          echo "Backend files restored from backup."
+          REMOTE
