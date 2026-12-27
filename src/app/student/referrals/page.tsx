@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import StudentLayout from "@shared/components/StudentLayout";
 import { referralsAPI, type MyReferralStats } from "@shared/lib/apiClient";
 import {
   ArrowRight,
@@ -13,7 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 
-export default function StudentReferralsPage() {
+function StudentReferralsContent() {
   const [stats, setStats] = useState<MyReferralStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -199,5 +200,15 @@ export default function StudentReferralsPage() {
         </a>
       </section>
     </main>
+  );
+}
+
+
+/** Use the shared student shell so referrals has the same navigation as every student page. */
+export default function StudentReferralsPage() {
+  return (
+    <StudentLayout>
+      <StudentReferralsContent />
+    </StudentLayout>
   );
 }
