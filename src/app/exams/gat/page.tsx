@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import CategoryExamsPage from "@apps/exams/pages/CategoryExamsPage";
@@ -68,21 +67,19 @@ export default async function ExamsGatPage() {
           </p>
         </div>
       </section>
-      {/* Keep interactive exam browsing in Suspense; the page's primary heading
-          and introduction are already present in the server-rendered HTML. */}
+      {/* No Suspense here: React would send this long list after the page, behind
+          an empty space, and push everything below it down. */}
       <div id="gat-practice-exams" className="scroll-mt-20">
-        <Suspense fallback={null}>
-          <CategoryExamsPage
-            slug="gat"
-            hideHeading
-            title="NGAT (GAT) practice questions and answers"
-            intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
-            initialExams={initial.exams}
-            initialTotal={initial.total}
-            initialLastPage={initial.lastPage}
-            sponsor={<TitleSponsor page="gat" className="mb-6" innerClassName="" />}
-          />
-        </Suspense>
+        <CategoryExamsPage
+          slug="gat"
+          hideHeading
+          title="NGAT (GAT) practice questions and answers"
+          intro="Practise for Ethiopia's National Graduate Admission Test (NGAT, also called GAT) with verbal, quantitative and analytical reasoning questions, in study mode or as a timed test."
+          initialExams={initial.exams}
+          initialTotal={initial.total}
+          initialLastPage={initial.lastPage}
+          sponsor={<TitleSponsor page="gat" className="mb-6" innerClassName="" />}
+        />
       </div>
       <DepartmentSampleQuestions
         departmentName="NGAT / GAT"
