@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, GraduationCap } from 'lucide-react';
@@ -35,12 +35,21 @@ import { browserStorage, useAutosaveWriter } from '@apps/exams/hooks/useExamSess
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
 import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 import { normalizeExamDurationMinutes } from '@shared/lib/examDuration';
+import { withReturnParam } from '@shared/lib/authRedirect';
+import { applyPremiumPreview, type LimitInfo } from '@shared/lib/premiumPreview';
 
 interface PublicTestModeProps {
   examId?: string;
 }
 
-export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
+/** Remounts when ?mode= changes, so "Study" from the start card gets a clean
+ *  session instead of inheriting the timed test's timer and answers. */
+export default function PublicTestMode(props: PublicTestModeProps) {
+  const mode = useSearchParams()?.get?.('mode') || '';
+  return <PublicTestSession key={mode} {...props} />;
+}
+
+function PublicTestSession({ examId = "" }: PublicTestModeProps) {
   const propExamId = examId;
   const router = useRouter();
   const pathname = usePathname();
@@ -54,7 +63,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
   const basePath = isStudent ? "/student/exam" : "/exams";
   
   const [exam, setExam] = useState<any>(null);
-  const [questions, setQuestions] = useState<any[]>([]);
+  /** Exactly what the API sent; render from `questions` below, which is capped. */
+  const [loadedQuestions, setQuestions] = useState<any[]>([]);
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
   const [examSections, setExamSections] = useState<any[]>([]);
   const [questionGroups, setQuestionGroups] = useState<any[]>([]);
@@ -103,18 +113,21 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
    *  questions available for this exam yet." even when questions HAD loaded. */
   const [examError, setExamError] = useState<string | null>(null);
   const [limitExceeded, setLimitExceeded] = useState(false);
-  const [limitInfo, setLimitInfo] = useState<{
-    question_limit?: number;
-    total_questions?: number;
-    showing_questions?: number;
-    has_limit?: boolean;
-    /** Lock reason from the backend: 'guest' (10-question budget) or 'premium' (question 11+). */
-    lock?: 'guest' | 'premium' | null;
-    requires_auth?: boolean;
-    requires_upgrade?: boolean;
-    /** Authoritative backend wording for the lock. */
-    message?: string;
-  } | null>(null);
+  const [apiLimitInfo, setLimitInfo] = useState<LimitInfo | null>(null);
+
+  const isPremiumUser = user?.is_premium === true || user?.is_tutorial === true;
+  /** Premium exam without Premium: open the free questions, lock the rest. */
+  const isPreview = (exam?.audience === 'premium' || exam?.is_premium === true) && !isPremiumUser;
+  const { questions, limitInfo } = useMemo(
+    () => applyPremiumPreview({
+      questions: loadedQuestions,
+      limitInfo: apiLimitInfo,
+      isPremiumExam: isPreview,
+      hasPremium: isPremiumUser,
+      examQuestionCount: exam?.questions_count ?? exam?.totalQuestions,
+    }),
+    [loadedQuestions, apiLimitInfo, isPreview, isPremiumUser, exam?.questions_count, exam?.totalQuestions],
+  );
   const [showFeedback, setShowFeedback] = useState(false);
 
   const [examState, setExamState] = useState<'details' | 'testing' | 'results'>(
@@ -250,7 +263,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
           if (Array.isArray(questionsData) && questionsData.length > 0) {
             const mappedQuestions = questionsData.map((qItem: any, index: number) => {
-              const q = qItem.question || qItem;
+              // `question` is a nested record on some routes and the plain text on others.
+              const q = qItem.question && typeof qItem.question === 'object' ? qItem.question : qItem;
               const rawOptions = q.options || qItem.options || [];
               const normalizedOptions = Array.isArray(rawOptions)
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
@@ -300,6 +314,20 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             });
 
             setQuestions(mappedQuestions);
+            // The exam record can be Premium-only while its free questions are
+            // served: show the preview instead of the upgrade screen.
+            if (examRes.status === 'rejected' && Number((examRes.reason as any)?.status) === 403) {
+              const record = premiumRes.status === 'fulfilled' ? (premiumRes.value as any)?.data : null;
+              setExam({
+                ...record,
+                id: Number(resolvedExamId),
+                name: record?.name || qValue?.exam_title || qValue?.data?.exam_title || 'Premium exam',
+                audience: 'premium',
+                isPremium: true,
+                is_premium: true,
+              });
+              setEntitlementDenied(false);
+            }
             // Signed-in students get a keyless payload — fill the keys in
             // from the public study mirror before the first render.
             await hydrateAnswerKeys();
@@ -359,10 +387,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
   const isPremiumExam = !!(exam && (exam.audience === 'premium' || exam.audience === 'tutorial' || exam.isPremium === true || exam.is_premium === true));
   
-  const isPremiumUser = user?.is_premium === true || user?.is_tutorial === true;
-  const premiumLocked = (exam?.audience === 'premium' || exam?.is_premium === true) && !isPremiumUser;
   const isGuestLimited = (limitInfo?.has_limit === true) || limitExceeded;
-  /** The API capped this Premium exam at its free preview (question 6 onward). */
+  /** The API capped this Premium exam at its free preview . */
   const premiumPreviewLimited = limitInfo?.lock === 'premium';
   const realTotalQuestions =
     Number(limitInfo?.total_questions) > 0
@@ -378,6 +404,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     : isStudent
       ? Math.max(realTotalQuestions, LOGGED_IN_QUESTION_LIMIT)
       : realTotalQuestions;
+
+  const premiumHref = isStudent ? '/student/premium' : '/pricing';
 
   const navigateToQuestion = (targetIndex: number) => {
     if (isGuestLimited && targetIndex >= guestQuestionLimit) {
@@ -397,7 +425,6 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     !isLoading &&
     !!exam &&
     questions.length > 0 &&
-    !premiumLocked &&
     !entitlementDenied &&
     accessDenial !== 'WRONG_DEPARTMENT' &&
     accessDenial !== 'DEPARTMENT_ACCESS_DENIED';
@@ -409,6 +436,15 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     examStartTrackedRef.current = true;
     trackExamStart(exam.id, exam.name || exam.exam_title || undefined, isStudyMode ? 'study' : 'test');
   }, [examState, examRunnable, exam?.id, exam?.name, exam?.exam_title, isStudyMode]);
+
+  // Each step replaces the screen, so start it at the top: finishing used to
+  // leave students scrolled past their score.
+  const previousStateRef = useRef(examState);
+  useEffect(() => {
+    if (previousStateRef.current === examState) return;
+    previousStateRef.current = examState;
+    window.scrollTo(0, 0);
+  }, [examState]);
 
   // Results state is reached only after the local practice is finished or the server accepts submission.
   useEffect(() => {
@@ -460,7 +496,8 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     { answers, currentIndex: currentQuestionIndex, deadline: timeLimited ? deadlineAt : null },
   );
 
-  if (isLoading) {
+  // Wait for the account too, so a Premium student never sees the free preview.
+  if (isLoading || authLoading) {
     return (
       <div className="flex flex-col bg-gray-50 flex-1 min-h-screen pt-16">
         <div className="flex-1 flex items-center justify-center py-20">
@@ -486,7 +523,35 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
     );
   }
 
-  if (premiumLocked || entitlementDenied) {
+  // The API refused even the free questions. Say so here: the upgrade modal
+  // sends guests to the sign-in page without telling them why.
+  if (entitlementDenied && !user) {
+    return (
+      <div className="bg-mist px-4 py-8 text-ink sm:py-14">
+        <div className="mx-auto max-w-xl rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
+          <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">
+            {exam?.name || exam?.exam_title || 'This exam is Premium'}
+          </h1>
+          <p className="mt-2 text-lg text-ink-soft">
+            You need Premium to open this exam. Already have it? Sign in to continue.
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Link href="/pricing" className="flex min-h-14 items-center justify-center rounded-xl bg-primary px-6 text-lg font-bold text-white hover:bg-primary-dark">
+              See Premium
+            </Link>
+            <Link
+              href={withReturnParam('/login', `/exam/${resolvedExamId}`)}
+              className="flex min-h-14 items-center justify-center rounded-xl border-2 border-line px-6 text-lg font-bold hover:border-primary"
+            >
+              Sign in
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (entitlementDenied) {
     return (
       <div className="flex flex-col bg-gray-50 min-h-screen py-10 px-4 sm:px-6">
         <PremiumUpgradeModal
@@ -942,48 +1007,47 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
 
   if (examState === 'details') {
     return (
-      <div className="flex flex-col bg-gray-50">
-        <div className="flex-1 flex px-4 py-12 justify-center items-start">
-          <div className="bg-card-bg rounded-xl shadow-sm border border-gray-200 p-8 max-w-3xl w-full mt-10">
-            <h2 className="text-2xl font-bold text-center text-black mb-8">{exam.name}</h2>
-
-            <div className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden mb-8">
-              <div className="bg-gray-100 py-4 px-6 border-b border-gray-200 text-center font-semibold text-gray-700">
-                Number of Questions
-              </div>
-              <div className="py-8 text-center text-3xl font-bold text-black">
-                {realTotalQuestions}
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <button
-                onClick={async () => {
-                  // The countdown starts now, so the saved deadline does too.
-                  if (timeLimited) setDeadlineAt(Date.now() + timeLeft * 1000);
-                  setExamState('testing');
-                  if (isStudent && exam?.id) {
-                    try {
-                      const attemptRes = await apiClient.student.startExamAttempt(exam.id, { mode: 'test' });
-                      if (attemptRes?.attempt?.id) {
-                        (window as any)._currentAttemptId = attemptRes.attempt.id;
-                      }
-                    } catch {
-                      // Official attempt tracker failed to start
+      <div className="bg-mist px-4 py-8 text-ink sm:py-14">
+        <div className="mx-auto max-w-xl rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
+          <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">{exam.name || exam.exam_title}</h1>
+          <p className="mt-2 text-lg text-ink-soft">
+            {premiumPreviewLimited
+              ? `Try ${questions.length} of ${realTotalQuestions} questions free. Premium opens the rest.`
+              : `${realTotalQuestions} question${realTotalQuestions === 1 ? '' : 's'}`}
+          </p>
+          <div className="mt-6 grid gap-3">
+            <button
+              type="button"
+              onClick={() => router.push(`${pathname}?mode=study`)}
+              className="min-h-16 rounded-xl bg-primary px-5 py-3 text-left text-white hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <span className="block text-xl font-bold">Study</span>
+              <span className="block">See the answer after each question</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                // The countdown starts now, so the saved deadline does too.
+                if (timeLimited) setDeadlineAt(Date.now() + timeLeft * 1000);
+                setExamState('testing');
+                if (isStudent && exam?.id) {
+                  try {
+                    const attemptRes = await apiClient.student.startExamAttempt(exam.id, { mode: 'test' });
+                    if (attemptRes?.attempt?.id) {
+                      (window as any)._currentAttemptId = attemptRes.attempt.id;
                     }
+                  } catch {
+                    // Official attempt tracker failed to start
                   }
-                }}
-                className="flex-1 py-4 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition text-lg"
-              >
-                Test Myself
-              </button>
-              <button
-                onClick={() => router.push('/login')}
-                className="flex-1 py-4 bg-card-bg border-2 border-primary text-primary hover:bg-gray-50 font-bold rounded-lg transition text-lg"
-              >
-                Study More
-              </button>
-            </div>
+                }
+              }}
+              className="min-h-16 rounded-xl border-2 border-primary px-5 py-3 text-left hover:bg-mist focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <span className="block text-xl font-bold text-primary">Test myself</span>
+              <span className="block text-ink-soft">
+                {timeLimited ? `${Math.round(timeLeft / 60)} minutes, score at the end` : 'No time limit, score at the end'}
+              </span>
+            </button>
           </div>
         </div>
       </div>
@@ -1117,22 +1181,26 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
             </div>
           )}
 
-          {/* Upgrade CTA for non-premium */}
+          {/* Next step for guests */}
           {!isStudent && (
-            <div className="bg-gradient-to-r from-primary/10 to-blue-50 border border-primary/20 rounded-xl p-6 mb-8">
-              <div className="flex items-center gap-3 mb-3">
-                <Crown className="w-6 h-6 text-amber-500" />
-                <h3 className="font-bold text-gray-900">Unlock Full Exam Access</h3>
-              </div>
-              <p className="text-gray-600 text-sm mb-4">
-                You only saw {questions.length} of many questions. Upgrade to Premium for unlimited questions, detailed explanations, and progress tracking.
+            <div className="mb-8 rounded-2xl bg-white p-6 text-ink ring-1 ring-line">
+              <h3 className="font-display text-xl font-semibold">
+                {premiumPreviewLimited ? `Want all ${realTotalQuestions} questions?` : 'Save your progress'}
+              </h3>
+              <p className="mt-1 text-lg text-ink-soft">
+                {premiumPreviewLimited
+                  ? `You finished the ${questions.length} free questions. Premium opens the rest of this exam.`
+                  : 'Create a free account to keep your scores and see what to study next.'}
               </p>
-              <div className="flex gap-3">
-                <Link href="/register" className="px-5 py-2.5 bg-primary text-white font-bold rounded-lg text-sm hover:bg-primary-dark transition">
-                  Create Free Account
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link
+                  href={premiumPreviewLimited ? premiumHref : '/register'}
+                  className="inline-flex min-h-12 items-center rounded-xl bg-primary px-6 font-bold text-white hover:bg-primary-dark"
+                >
+                  {premiumPreviewLimited ? 'See Premium' : 'Create free account'}
                 </Link>
-                <Link href="/login" className="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold rounded-lg text-sm hover:bg-gray-50 transition">
-                  Sign In
+                <Link href="/login" className="inline-flex min-h-12 items-center rounded-xl border-2 border-line px-6 font-bold hover:border-primary">
+                  Sign in
                 </Link>
               </div>
             </div>
@@ -1310,29 +1378,45 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
         </div>
       )}
 
-      {/* Login Modal Overlay */}
+      {/* A locked question was tapped */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}></div>
-          <div className="relative z-10 w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 shadow-2xl text-center flex flex-col items-center">
-            <h3 className="text-xl text-gray-700 mb-8 whitespace-pre-line">
-              {isStudent
-                ? premiumIneligible
-                  ? (premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions))
-                  : "Upgrade to get unlimited access to all questions!"
-                : "Login to get the rest of the questions!"}
-            </h3>
-            <div className="flex gap-4 w-full max-w-xs justify-center mx-auto">
-              {isStudent && premiumIneligible ? null : (
-                <Link href={isStudent ? "/student/premium" : "/login"} className="flex-1 py-3 px-6 bg-primary-light hover:bg-primary text-white font-bold rounded-lg transition text-[15px]">
-                  {isStudent ? "Upgrade Now" : "Login Now"}
+        <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setShowLoginModal(false)}></div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="locked-question-title"
+            onKeyDown={(e) => { if (e.key === 'Escape') setShowLoginModal(false); }}
+            className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 text-ink sm:p-8"
+          >
+            <h2 id="locked-question-title" className="font-display text-2xl font-semibold">
+              {premiumPreviewLimited ? 'This question is Premium' : isStudent ? 'This question is locked' : 'Sign in to continue'}
+            </h2>
+            <p className="mt-2 text-lg leading-relaxed text-ink-soft">
+              {isStudent && premiumIneligible
+                ? (premiumAvailability?.message || premiumUnavailableMessage(premiumAvailability?.min_questions))
+                : premiumPreviewLimited
+                  ? `The first ${guestQuestionLimit} questions are free. Premium opens all ${realTotalQuestions}.`
+                  : isStudent
+                    ? 'Premium opens every question.'
+                    : 'Sign in to open the rest of the questions.'}
+            </p>
+            <div className="mt-6 grid gap-3">
+              {!(isStudent && premiumIneligible) && (
+                <Link
+                  href={premiumPreviewLimited || isStudent ? premiumHref : '/login'}
+                  className="flex min-h-14 items-center justify-center rounded-xl bg-primary px-6 text-lg font-bold text-white hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  {premiumPreviewLimited || isStudent ? 'See Premium' : 'Sign in'}
                 </Link>
               )}
               <button
+                type="button"
+                autoFocus
                 onClick={() => setShowLoginModal(false)}
-                className="flex-1 py-3 px-6 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded-lg transition text-[15px]"
+                className="min-h-14 rounded-xl border-2 border-line px-6 text-lg font-bold hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
-                Cancel
+                {premiumPreviewLimited ? 'Keep practising' : 'Not now'}
               </button>
             </div>
           </div>
@@ -1957,9 +2041,7 @@ export default function PublicTestMode({ examId = "" }: PublicTestModeProps) {
                   key={idx}
                   onClick={() =>
                     isLocked
-                      ? premiumPreviewLimited
-                        ? setShowPremiumModal(true)
-                        : setShowLoginModal(true)
+                      ? setShowLoginModal(true)
                       : navigateToQuestion(idx)
                   }
                   className={btnClass}
