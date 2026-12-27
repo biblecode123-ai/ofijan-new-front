@@ -78,6 +78,7 @@ jobs:
           "src/app/sitemap.ts"
           "src/app/short-notes/page.tsx"
           "src/app/study-plan/page.tsx"
+          "src/apps/home/pages/StudyPlanPage.tsx"
           "src/features/short-notes/lib/shortNoteSeo.ts"
           "src/features/short-notes/lib/shortNoteSeo.test.mts"
           "src/features/study-plan/components/StudyPlanWizard.tsx"
