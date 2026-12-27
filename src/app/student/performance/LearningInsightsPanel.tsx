@@ -222,6 +222,24 @@ export default function LearningInsightsPanel({
             </ul>
           ) : <EmptyNote>Difficulty insights need tagged questions and graded answers.</EmptyNote>}
           <p className="mt-3 text-sm text-ink-soft">Comfort level: <span className="font-semibold capitalize text-ink">{difficulty.comfort_level ?? 'Not enough data'}</span>. Suggested next level: <span className="font-semibold capitalize text-ink">{difficulty.recommended_next_difficulty ?? 'Not enough data'}</span>.</p>
+          <div className="mt-5">
+            <PanelHeading title="Empirical difficulty from student results" hint="First graded exam attempt per student; at least 30 students per question" />
+            {difficulty.empirical_student_accuracy?.status === 'available' ? (
+              <>
+                <p className="mb-3 text-xs text-ink-soft">{difficulty.empirical_student_accuracy.questions_with_sufficient_data} questions have enough student results.</p>
+                <ul className={LEDGER}>
+                  {difficulty.empirical_student_accuracy.by_level.map((level: any) => (
+                    <li key={level.level} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3`}>
+                      <span className="font-semibold capitalize text-ink">{level.level}</span>
+                      <span className="text-sm text-ink-soft">{level.questions} questions · {pct(level.average_correct_rate)} average correct</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <EmptyNote>Empirical difficulty will appear when at least 30 students have answered the same questions.</EmptyNote>
+            )}
+          </div>
         </div>
       </section>
 
@@ -262,7 +280,7 @@ export default function LearningInsightsPanel({
             {mistakes.mistake_hotspots.map((topic: any) => (
               <li key={topic.topic_id} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                 <span className="font-semibold text-ink">{topic.topic_name}</span>
-                <span className="text-sm text-ink-soft">{topic.latest_wrong_questions} latest wrong</span>
+                <span className="text-sm text-ink-soft">{topic.wrong_answer_events} wrong answer events</span>
               </li>
             ))}
           </ul>
