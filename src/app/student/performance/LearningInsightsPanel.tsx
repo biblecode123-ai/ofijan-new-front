@@ -69,6 +69,22 @@ type PlanTaskMetric = {
   priority_score: number;
 };
 
+type MockAttemptMetric = {
+  attempt_id: number;
+  exam_title: string;
+  completed_date: string | null;
+  attempted_questions: number;
+  total_questions: number | null;
+  correct_questions: number;
+  accuracy_percentage: Percentage;
+  by_course: Array<{ course_id: number; course_name: string; attempted_questions: number; accuracy_percentage: Percentage }>;
+  by_course_and_bloom: Array<{
+    course_id: number;
+    course_name: string;
+    levels: Array<{ level: string; attempted_questions: number; accuracy_percentage: Percentage }>;
+  }>;
+};
+
 type NextActionMetric = {
   topic_id?: number;
   course_id?: number;
@@ -189,6 +205,7 @@ export type LearningInsightsData = {
     hard_for_everyone?: { status: string; question_count: number };
   };
   revision?: { topics?: RevisionTopicMetric[] };
+  mock_exams?: { status: string; attempts_count: number; attempts: MockAttemptMetric[] };
   next_actions?: NextActionMetric[];
 };
 
@@ -279,6 +296,7 @@ export default function LearningInsightsPanel({
   };
   const quality = data.data_quality ?? {};
   const revisionTopics = data.revision?.topics ?? [];
+  const mockAttempts = data.mock_exams?.attempts ?? [];
   const strongest = mastery.strongest_topics;
   const weakest = mastery.weakest_topics;
   const hidden = mastery.hidden_weak_subtopics;
@@ -604,6 +622,50 @@ export default function LearningInsightsPanel({
           <div><PanelHeading title="Topics losing ground" />{(progress.declining_topics ?? []).length ? <ul className={LEDGER}>{progress.declining_topics.map((topic: { topic_id: number; topic_name: string; change_percentage_points: number }) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-rose-700">{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable declines detected.</EmptyNote>}</div>
         </section>
       ) : null}
+
+      <section>
+        <PanelHeading title="Mock test breakdown" hint="Completed test-mode attempts from non-real-exam categories" />
+        {mockAttempts.length ? (
+          <ul className={LEDGER}>
+            {mockAttempts.map((attempt: MockAttemptMetric) => (
+              <li key={attempt.attempt_id} className={`${LEDGER_ROW} px-4 py-4 sm:px-5`}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div><p className="font-semibold text-ink">{attempt.exam_title}</p><p className="text-xs text-ink-soft">{attempt.completed_date ?? 'Completion date unavailable'} · {attempt.attempted_questions}/{attempt.total_questions ?? attempt.attempted_questions} questions graded</p></div>
+                  <span className="font-display text-lg font-bold tabular-nums text-ink">{pct(attempt.accuracy_percentage)}</span>
+                </div>
+                {attempt.by_course.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">By course</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {attempt.by_course.map((course) => (
+                        <div key={course.course_id} className="flex items-center justify-between gap-2 text-sm">
+                          <span className="text-ink">{course.course_name} <span className="text-xs text-ink-soft">({course.attempted_questions})</span></span>
+                          <strong className="tabular-nums text-ink">{pct(course.accuracy_percentage)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {attempt.by_course_and_bloom.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Bloom levels by course</p>
+                    <div className="mt-2 space-y-2">
+                      {attempt.by_course_and_bloom.map((course) => (
+                        <div key={course.course_id}>
+                          <p className="text-sm font-medium text-ink">{course.course_name}</p>
+                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                            {course.levels.map((level) => <span key={level.level} className="text-xs capitalize text-ink-soft">{level.level}: <strong className="text-ink">{pct(level.accuracy_percentage)}</strong> ({level.attempted_questions})</span>)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : <EmptyNote>No completed mock tests are available yet. Complete a timed test-mode mock to see course and Bloom breakdowns.</EmptyNote>}
+      </section>
 
       <section className="grid gap-8 lg:grid-cols-2">
         <div>
