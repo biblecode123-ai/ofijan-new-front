@@ -140,7 +140,7 @@ test("normalizes legacy GAT duration units and numeric premium flags", () => {
       is_premium: 0,
       audience: "public",
       questions_count: 20,
-    } as typeof base,
+    } as unknown as typeof base,
   ];
 
   const normalized = normalizeHomepage(raw);
