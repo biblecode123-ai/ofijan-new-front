@@ -8,6 +8,7 @@ on:
       - ".github/workflows/**"
       - "docs/**"
       - "*.md"
+      - "deploy/**"
   pull_request:
     branches:
       - main
