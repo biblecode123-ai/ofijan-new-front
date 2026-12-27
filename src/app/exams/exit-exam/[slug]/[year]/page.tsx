@@ -32,8 +32,8 @@ import { amharicDepartmentYearHeading, amharicDepartmentYearKeywords } from "@sh
 
 type Params = { params: Promise<{ slug: string; year: string }> };
 
-/** Department exam lists change when encoders publish; refresh hourly. */
-export const revalidate = 3600;
+/** Department exam lists change when encoders publish; refresh with the canonical five-minute inventory window. */
+export const revalidate = 300;
 
 /**
  * One department's exit exams from one academic year, for searches such as
