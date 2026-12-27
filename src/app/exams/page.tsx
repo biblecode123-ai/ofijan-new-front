@@ -15,8 +15,8 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/exams",
 });
 
-/** Exam counts change when encoders publish; refresh hourly. */
-export const revalidate = 3600;
+/** Exam counts change when encoders publish; refresh with the canonical five-minute inventory window. */
+export const revalidate = 300;
 
 const exitSeo = getCategorySeo("exit-exam");
 const gatSeo = getCategorySeo("gat");
