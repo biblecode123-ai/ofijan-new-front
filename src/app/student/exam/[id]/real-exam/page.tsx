@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { FileText, Clock, AlertTriangle, CheckCircle, Lock } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import { trackExamComplete, trackExamStart } from '@shared/lib/analytics';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
@@ -253,6 +254,7 @@ const RealExamMode: React.FC = () => {
   };
 
   const handleStartExam = () => {
+    trackExamStart(examId, exam?.name, 'real-exam', attempt?.id);
     setExamStarted(true);
   };
 
@@ -305,6 +307,7 @@ const RealExamMode: React.FC = () => {
       });
       const rejection = submitRejectionMessage(finishRes);
       if (rejection) throw new Error(rejection);
+      trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setCompleted(true);
       setShowFinishDialog(false);
       clearExamAutosave(browserStorage(), { examId, mode: AUTOSAVE_MODE, userId });
