@@ -78,7 +78,7 @@ interface Post {
   status: 'published' | 'draft';
 }
 interface SubmitExamRequest {
-  answers: { question_id: number; selected_option_id?: number; answer_text?: string }[];
+  answers: { question_id: number; selected_option_id?: number; answer_text?: string; time_taken_seconds?: number }[];
   time_taken?: number;
 }
 interface SubmitExamResponse {
@@ -98,6 +98,7 @@ interface SubmitAnswerRequest {
   question_id: number;
   selected_option_id?: number;
   answer_text?: string;
+  time_taken_seconds?: number;
 }
 interface SubmitAnswerResponse {
   success: boolean;
