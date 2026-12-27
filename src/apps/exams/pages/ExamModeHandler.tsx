@@ -222,6 +222,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   );
 
   const handleStartExam = () => {
+    trackExamStart(examId, exam?.name, mode, attemptId);
     setDeadline(mode === 'study' ? null : resolveExamDeadline({ durationMinutes: exam?.duration, now: Date.now() }));
     setExamState('active');
   };
