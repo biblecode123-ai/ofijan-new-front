@@ -108,7 +108,15 @@ export default async function Page({ params, searchParams }: Params) {
           ])}
         />
       )}
-      <DepartmentExamsPage id={id} />
+      <DepartmentExamsPage
+        id={id}
+        {...(found
+          ? {
+              heading: `${[found.department.name, found.categoryName].filter(Boolean).join(" ")} Questions and Answers`,
+              departmentName: found.department.name,
+            }
+          : {})}
+      />
       <SponsorSlot placement="department_banner" departmentId={id} className="py-6" />
       {found && (
         <DepartmentSeoSection
