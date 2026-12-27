@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { trackLogin, trackSignUp } from '@shared/lib/analytics';
 
 function AuthSuccessContent() {
   const router = useRouter();
@@ -19,6 +20,7 @@ function AuthSuccessContent() {
 
     const token = searchParams.get('token');
     const error = searchParams.get('error');
+    const authAction = searchParams.get('auth_action');
 
     // The sign-in token must not stay in the address bar or browser history:
     // drop the query as soon as it is read.
@@ -44,11 +46,16 @@ function AuthSuccessContent() {
     }
 
     if (token) {
+      // The backend distinguishes existing-account login from first-time Google signup.
+      if (authAction === 'sign_up') trackSignUp('google');
+      else trackLogin('google');
+
       // Send token to opener and close
       if (window.opener) {
         window.opener.postMessage({
           type: 'GOOGLE_AUTH_SUCCESS',
-          token: token
+          token: token,
+          auth_action: authAction || 'login'
         }, window.location.origin);
       }
       
