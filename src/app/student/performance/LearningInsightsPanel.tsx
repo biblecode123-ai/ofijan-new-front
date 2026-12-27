@@ -221,18 +221,61 @@ export default function LearningInsightsPanel({
   }
   if (!data) return <EmptyNote>Your learning insights are not available yet.</EmptyNote>;
 
-  const mastery = data.mastery ?? {};
-  const coverage = data.coverage ?? {};
-  const bloom = data.bloom ?? {};
-  const difficulty = data.difficulty ?? {};
-  const mistakes = data.mistakes ?? {};
-  const progress = data.progress ?? {};
-  const plan = data.study_plan ?? {};
-  const time = data.time ?? {};
+  const mastery = {
+    strongest_topics: data.mastery?.strongest_topics ?? [],
+    weakest_topics: data.mastery?.weakest_topics ?? [],
+    mastered_topics: data.mastery?.mastered_topics ?? [],
+    near_mastery_topics: data.mastery?.near_mastery_topics ?? [],
+    hidden_weak_subtopics: data.mastery?.hidden_weak_subtopics ?? [],
+  };
+  const coverage = {
+    question_bank: data.coverage?.question_bank,
+    by_course: data.coverage?.by_course ?? [],
+    by_chapter: data.coverage?.by_chapter ?? [],
+    untouched_subtopics: data.coverage?.untouched_subtopics ?? [],
+  };
+  const bloom = {
+    by_level: data.bloom?.by_level ?? [],
+    by_course: data.bloom?.by_course ?? [],
+    next_level_to_practice: data.bloom?.next_level_to_practice,
+    memorizer_pattern: data.bloom?.memorizer_pattern,
+  };
+  const difficulty = {
+    by_level: data.difficulty?.by_level ?? [],
+    comfort_level: data.difficulty?.comfort_level,
+    recommended_next_difficulty: data.difficulty?.recommended_next_difficulty,
+    empirical_student_accuracy: data.difficulty?.empirical_student_accuracy,
+  };
+  const mistakes = {
+    fixed_mistake_questions: data.mistakes?.fixed_mistake_questions ?? 0,
+    repeated_miss_questions: data.mistakes?.repeated_miss_questions ?? 0,
+    not_retried_questions: data.mistakes?.not_retried_questions ?? 0,
+    forgotten_questions: data.mistakes?.forgotten_questions ?? 0,
+    mistake_hotspots: data.mistakes?.mistake_hotspots ?? [],
+  };
+  const progress = {
+    monthly_accuracy: data.progress?.monthly_accuracy ?? [],
+    weekly_accuracy: data.progress?.weekly_accuracy ?? [],
+    since_first_attempt_change_percentage_points: data.progress?.since_first_attempt_change_percentage_points,
+    not_revised_in_14_days_questions: data.progress?.not_revised_in_14_days_questions ?? 0,
+    most_improved_topics: data.progress?.most_improved_topics ?? [],
+    declining_topics: data.progress?.declining_topics ?? [],
+  };
+  const plan = {
+    ...data.study_plan,
+    status: data.study_plan?.status ?? 'no_active_plan',
+    plan_reorder: data.study_plan?.plan_reorder ?? [],
+    last_week_plan: data.study_plan?.last_week_plan ?? [],
+  };
+  const time = {
+    ...data.time,
+    time_by_course: data.time?.time_by_course ?? [],
+  };
   const quality = data.data_quality ?? {};
-  const strongest = mastery.strongest_topics ?? [];
-  const weakest = mastery.weakest_topics ?? [];
-  const hidden = mastery.hidden_weak_subtopics ?? [];
+  const revisionTopics = revisionTopics;
+  const strongest = mastery.strongest_topics;
+  const weakest = mastery.weakest_topics;
+  const hidden = mastery.hidden_weak_subtopics;
   const nextActions = data.next_actions ?? [];
 
   return (
@@ -270,7 +313,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Strongest topics" />
           {strongest.length ? (
             <ul className={LEDGER}>
-              {strongest.map((topic: { topic_id: number; topic_name: string; wrong_answer_events: number }) => (
+              {strongest.map((topic: TopicMetric) => (
                 <li key={topic.id} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                   <span className="font-semibold text-ink">{topic.name}</span>
                   <span className="font-display text-lg font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span>
@@ -302,7 +345,7 @@ export default function LearningInsightsPanel({
             <PanelHeading title="Mastered topics" hint="80%+ with at least 10 questions" />
             {(mastery.mastered_topics ?? []).length ? (
               <ul className={LEDGER}>
-                {mastery.mastered_topics.map((topic: RevisionTopicMetric) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span></li>)}
+                {mastery.mastered_topics.map((topic: TopicMetric) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.name}</span><span className="font-bold tabular-nums text-emerald-700">{pct(topic.accuracy_percentage)}</span></li>)}
               </ul>
             ) : <EmptyNote>No topics have reached the mastery threshold yet.</EmptyNote>}
           </div>
@@ -382,7 +425,7 @@ export default function LearningInsightsPanel({
                   <li key={course.course_id} className={`${LEDGER_ROW} px-4 py-3.5 sm:px-5`}>
                     <p className="font-semibold text-ink">{course.course_name}</p>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                      {course.levels.map((level: DifficultyLevelMetric) => (
+                      {course.levels.map((level: BloomLevelMetric) => (
                         <span key={level.level} className="text-xs capitalize text-ink-soft">{level.level}: <strong className="text-ink">{pct(level.accuracy_percentage)}</strong> ({level.attempted_questions})</span>
                       ))}
                     </div>
@@ -396,7 +439,7 @@ export default function LearningInsightsPanel({
           <PanelHeading title="Question difficulty" />
           {(difficulty.by_level ?? []).length ? (
             <ul className={LEDGER}>
-              {difficulty.by_level.map((level: EmpiricalDifficultyMetric) => (
+              {difficulty.by_level.map((level: DifficultyLevelMetric) => (
                 <li key={level.level} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
                   <div><p className="font-semibold capitalize text-ink">{level.level}</p><p className="text-xs text-ink-soft">{level.attempted_questions} distinct questions</p></div>
                   <span className="font-display text-lg font-bold tabular-nums text-ink">{pct(level.accuracy_percentage)}</span>
@@ -516,7 +559,7 @@ export default function LearningInsightsPanel({
         {(data.revision?.topics ?? []).length ? (
           <>
             <ul className={LEDGER}>
-              {data.revision.topics.slice(0, 8).map((topic: RevisionTopicMetric) => (
+              {revisionTopics.slice(0, 8).map((topic: RevisionTopicMetric) => (
                 <li key={topic.topic_id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
                   <div><p className="font-semibold text-ink">{topic.topic_name}</p><p className="text-xs text-ink-soft">{topic.questions_tracked} questions tracked · {topic.questions_due} due</p></div>
                   <span className="text-sm font-semibold tabular-nums text-ink">{topic.next_revision_date}</span>
@@ -548,7 +591,7 @@ export default function LearningInsightsPanel({
 
       {(progress.most_improved_topics ?? []).length > 0 || (progress.declining_topics ?? []).length > 0 ? (
         <section className="grid gap-8 lg:grid-cols-2">
-          <div><PanelHeading title="Most improved topics" />{(progress.most_improved_topics ?? []).length ? <ul className={LEDGER}>{progress.most_improved_topics.map((topic: { topic_id: number; topic_name: string; change_percentage_points: number }) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-emerald-700">+{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable topic improvements yet.</EmptyNote>}</div>
+          <div><PanelHeading title="Most improved topics" />{(progress.most_improved_topics ?? []).length ? <ul className={LEDGER}>{progress.most_improved_topics.map((topic: TopicMetric) => <li key={topic.id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-emerald-700">+{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable topic improvements yet.</EmptyNote>}</div>
           <div><PanelHeading title="Topics losing ground" />{(progress.declining_topics ?? []).length ? <ul className={LEDGER}>{progress.declining_topics.map((topic: { topic_id: number; topic_name: string; change_percentage_points: number }) => <li key={topic.topic_id} className={`${LEDGER_ROW} flex justify-between gap-3 px-4 py-3.5`}><span className="font-semibold text-ink">{topic.topic_name}</span><span className="font-semibold text-rose-700">{topic.change_percentage_points} pp</span></li>)}</ul> : <EmptyNote>No reliable declines detected.</EmptyNote>}</div>
         </section>
       ) : null}
