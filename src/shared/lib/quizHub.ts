@@ -163,6 +163,18 @@ export interface AnswerBody {
 }
 
 /** What the API wants for one question, for both saving one answer and submitting. */
+export function queueAnswerPayload(queue: Record<number, AnswerBody>, body: AnswerBody): Record<number, AnswerBody> {
+  return { ...queue, [body.question_id]: body };
+}
+
+export function removeQueuedAnswerPayload(queue: Record<number, AnswerBody>, body: AnswerBody): Record<number, AnswerBody> {
+  const current = queue[body.question_id];
+  if (!current || JSON.stringify(current) !== JSON.stringify(body)) return queue;
+  const next = { ...queue };
+  delete next[body.question_id];
+  return next;
+}
+
 export function answerPayload(question: AnswerableQuestion, selected: Record<number, number[]>, typed: Record<number, string>, pairs: PairMap = {}, timeTakenSeconds?: number): AnswerBody {
   const timing = timeTakenSeconds === undefined ? {} : { time_taken_seconds: Math.max(0, Math.floor(timeTakenSeconds)) };
   switch (question.question_type) {
