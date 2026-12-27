@@ -35,6 +35,7 @@ type DifficultyLevelMetric = {
   level: string;
   accuracy_percentage: Percentage;
   attempted_questions: number;
+  sample_status: string;
 };
 
 type CourseBloomMetric = {
@@ -447,7 +448,7 @@ export default function LearningInsightsPanel({
             <ul className={LEDGER}>
               {difficulty.by_level.map((level: DifficultyLevelMetric) => (
                 <li key={level.level} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
-                  <div><p className="font-semibold capitalize text-ink">{level.level}</p><p className="text-xs text-ink-soft">{level.attempted_questions} distinct questions</p></div>
+                  <div><p className="font-semibold capitalize text-ink">{level.level}</p><p className="text-xs text-ink-soft">{level.attempted_questions} distinct questions · {level.sample_status.replace('_', ' ')}</p></div>
                   <span className="font-display text-lg font-bold tabular-nums text-ink">{pct(level.accuracy_percentage)}</span>
                 </li>
               ))}
