@@ -899,13 +899,12 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
 
     // No key in the payload: ask the designed source, the per-answer
     // endpoint (requires a signed-in student with an open attempt).
-    if (!isStudent) return;
-    const attempt = await ensureAttempt();
-    if (!attempt) return;
     if (!isStudent) {
       toast.info('Sign in to submit an answer and receive feedback.');
       return;
     }
+    const attempt = await ensureAttempt();
+    if (!attempt) return;
     const optIndex = typeof answer === 'number' ? answer : -1;
     const selectedOptionId =
       optIndex >= 0 && Array.isArray(q.optionIds) ? q.optionIds[optIndex] : undefined;
@@ -972,10 +971,10 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
 
           try {
             const finishRes = await apiClient.student.finishExamAttempt(attempt, submissionPayload);
-            clearStudentAnswerQueue(attempt);
-            if (activePublicAttemptRef.current === attempt) pendingPublicAnswersRef.current = {};
             const rejection = submitRejectionMessage(finishRes);
             if (rejection) throw new Error(rejection);
+            clearStudentAnswerQueue(attempt);
+            if (activePublicAttemptRef.current === attempt) pendingPublicAnswersRef.current = {};
           } catch (submitErr) {
             // The attempt was NOT submitted: say so and keep every answer
             // (in memory and on this device) so the student can retry,
