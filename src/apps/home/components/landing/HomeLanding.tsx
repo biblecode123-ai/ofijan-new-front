@@ -3,6 +3,8 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ExitExamDepartment } from "@shared/lib/exitExamDepartments";
 import { yearHubPath } from "@shared/lib/exitExamYears";
 import DepartmentPicker from "./DepartmentPicker";
+import HomeAbout from "./HomeAbout";
+import type { HomepageStats, HomeTestimonial } from "@apps/home/lib/homeTypes";
 import TryQuestion, { type TryQuestionProps } from "./TryQuestion";
 
 const POPULAR_ON_PHONES = 6;
@@ -16,6 +18,8 @@ export default function HomeLanding({
   popular,
   years,
   sample,
+  stats,
+  testimonials,
 }: {
   /** Every exit exam department with published exams, A to Z. */
   departments: ExitExamDepartment[];
@@ -23,6 +27,9 @@ export default function HomeLanding({
   /** Years Ofijan has exit exams for, newest first. */
   years: string[];
   sample: TryQuestionProps | null;
+  stats: HomepageStats;
+  /** Published student reviews only; the section is hidden without any. */
+  testimonials: HomeTestimonial[];
 }) {
   const popularIds = new Set(popular.map((d) => d.id));
   const others = departments.filter((d) => !popularIds.has(d.id));
@@ -116,6 +123,8 @@ export default function HomeLanding({
           )}
         </div>
       </section>
+
+      <HomeAbout stats={stats} testimonials={testimonials} />
     </div>
   );
 }

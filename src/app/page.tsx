@@ -72,7 +72,7 @@ async function findSample(lists: DepartmentExamList[]): Promise<TryQuestionProps
 
 export default async function Home() {
   // The same cached department lists the exit exam hub and year pages use.
-  const lists = await getExitExamDepartmentListsServer();
+  const [lists, homepage] = await Promise.all([getExitExamDepartmentListsServer(), getHomepageDataServer()]);
   const popularLists = [...lists]
     .sort((a, b) => b.exams.length - a.exams.length || a.department.name.localeCompare(b.department.name))
     .slice(0, POPULAR_DEPARTMENTS);
@@ -85,6 +85,8 @@ export default async function Home() {
         popular={popularLists.map((l) => l.department)}
         years={years.slice(0, YEARS_SHOWN)}
         sample={await findSample(popularLists)}
+        stats={homepage.stats}
+        testimonials={homepage.testimonials}
       />
       {/* Sold sponsorships only: these render nothing unless one is published
           for this page in the CMS. */}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentLanding from "@apps/exams/components/DepartmentLanding";
 import JsonLd from "@/components/SEO/JsonLd";
@@ -134,23 +133,6 @@ async function DepartmentPageContent({
   );
 }
 
-function DepartmentPageFallback({ heading }: { heading: string }) {
-  return (
-    <div aria-label={`${heading} page content`} aria-busy="true" className="min-h-[70vh] bg-white">
-      <div className="bg-primary px-4 py-12 text-white sm:px-6 lg:px-8">
-        {/* Not an h1: this placeholder and the streamed page are both in the
-            server HTML, and the page's own heading is the h1. */}
-        <p className="mx-auto max-w-7xl font-display text-[1.75rem] font-bold leading-tight sm:text-5xl">{heading}</p>
-      </div>
-      <div className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
-        {[0, 1, 2, 3].map((item) => (
-          <div key={item} className="h-20 rounded-2xl bg-mist motion-safe:animate-pulse" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default async function Page({ params }: Params) {
   const { slug } = await params;
   if (isExitExamYear(slug)) return <ExitExamYearHub year={slug} />;
@@ -158,14 +140,12 @@ export default async function Page({ params }: Params) {
   if (!found) notFound();
 
   const { department, index } = found;
-  // This cache lookup never waits. The department hero can stream while the
-  // public exam list is fetched, instead of making every visitor wait for it.
+  // This cache lookup never waits.
   const hasBlueprint = (peekBlueprintDirectory() ?? []).some((d) => String(d.id) === String(department.id));
-  const heading = `${department.name} Exit Exam Questions and Answers`;
 
-  return (
-    <Suspense fallback={<DepartmentPageFallback heading={heading} />}>
-      <DepartmentPageContent department={department} index={index} hasBlueprint={hasBlueprint} />
-    </Suspense>
-  );
+  // Deliberately not wrapped in <Suspense>: a streamed boundary puts the exams,
+  // questions and h1 in a hidden block outside <main> that only JavaScript
+  // moves into place, so AI crawlers and no-JS readers miss them. The exam data
+  // is cached, so waiting for it costs almost nothing.
+  return <DepartmentPageContent department={department} index={index} hasBlueprint={hasBlueprint} />;
 }
