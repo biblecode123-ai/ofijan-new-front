@@ -143,9 +143,13 @@ function pendingQueueKey(id: number): string {
 
 function persistPendingAnswers(id: number, queue: Record<number, AnswerBody>): void {
   if (typeof window === "undefined") return;
-  const key = pendingQueueKey(id);
-  if (Object.keys(queue).length === 0) window.localStorage.removeItem(key);
-  else window.localStorage.setItem(key, JSON.stringify(queue));
+  try {
+    const key = pendingQueueKey(id);
+    if (Object.keys(queue).length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(queue));
+  } catch {
+    // A storage restriction must not prevent the live network save.
+  }
 }
 
 function loadPendingAnswers(id: number): Record<number, AnswerBody> {
@@ -177,7 +181,9 @@ function removePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody
 
 function clearPendingAnswers(ref: PendingAnswerRef, id: number): void {
   ref.current = {};
-  if (typeof window !== "undefined") window.localStorage.removeItem(pendingQueueKey(id));
+  if (typeof window !== "undefined") {
+    try { window.localStorage.removeItem(pendingQueueKey(id)); } catch { /* ignore unavailable storage */ }
+  }
 }
 type AttemptResponse = {
   attempt?: { id: number; started_at?: string | null };
