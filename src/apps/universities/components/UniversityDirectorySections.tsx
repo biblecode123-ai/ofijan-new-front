@@ -259,7 +259,7 @@ export function UniversityExamPrepLinks() {
               >
                 <Icon className="h-5 w-5 text-gold" aria-hidden="true" />
                 <span className="mt-3 font-semibold">{title}</span>
-                <span className="mt-1 text-sm leading-relaxed text-white/80">{text}</span>
+                <span className="mt-1 text-sm leading-relaxed text-white">{text}</span>
               </Link>
             </li>
           ))}

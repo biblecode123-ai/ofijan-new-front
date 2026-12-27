@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import DepartmentPastPapersCard from "@apps/past-papers/DepartmentPastPapersCard";
 import { EXIT_EXAM_HUB_PATH, type ExitExamDepartment } from "@shared/lib/exitExamDepartments";
+import { examAccess } from "@shared/lib/examAccess";
 import { isFreeServerExam, type ServerExam } from "@shared/lib/exitExamServer";
 import { departmentYearPath, examYearKey, groupExamsByExitYear, yearRangeLabel } from "@shared/lib/exitExamYears";
 import DepartmentExamList, { AccessBadge } from "./DepartmentExamList";
@@ -59,7 +60,7 @@ export default function DepartmentLanding({
               {[
                 { label: "questions", value: total },
                 { label: "free", value: freeTotal },
-                { label: "Premium", value: total - freeTotal },
+                { label: "Premium", value: questionTotal(exams.filter((e) => examAccess(e) === "premium")) },
               ]
                 .filter((s) => s.value > 0)
                 .map((s) => (
@@ -85,7 +86,7 @@ export default function DepartmentLanding({
               <div>
                 <div className="flex items-start justify-between gap-3 sm:justify-start">
                   <h3 className="text-xl font-bold leading-snug">{start.title}</h3>
-                  <AccessBadge free solid />
+                  <AccessBadge access="free" solid />
                 </div>
                 {start.questions !== null && (
                   <p className="mt-1 text-lg text-ink-soft">{format(start.questions)} questions</p>
@@ -93,10 +94,9 @@ export default function DepartmentLanding({
               </div>
               <Link
                 href={`/exam/${start.id}/select-mode`}
-                aria-label={`Start ${start.title}`}
-                className="mt-4 flex h-14 shrink-0 items-center justify-center rounded-xl bg-primary px-12 font-display text-lg font-semibold text-white hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold sm:mt-0"
+                className="mt-4 flex h-14 shrink-0 items-center justify-center rounded-xl bg-primary px-10 font-display text-lg font-semibold text-white hover:bg-primary-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold sm:mt-0"
               >
-                Start
+                Start this exam
               </Link>
             </div>
           </section>
@@ -115,7 +115,7 @@ export default function DepartmentLanding({
                 title: e.title,
                 questions: e.questions,
                 year: examYearKey(e.year),
-                free: isFreeServerExam(e),
+                access: examAccess(e),
               }))}
             />
             {years.length > 0 && (

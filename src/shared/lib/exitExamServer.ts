@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { API_BASE_URL } from "./config";
+import { examAccess } from "./examAccess";
 import { buildExitExamDepartmentIndex, type ExitExamDepartment } from "./exitExamDepartments";
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -59,6 +60,8 @@ export interface ServerExam {
   questions: number | null;
   isPremium: boolean;
   audience: string;
+  /** The backend asks for a password to open it. */
+  hasPassword?: boolean;
   categoryId?: string | null;
   departmentId?: string | null;
   /** Last change the backend reports (ISO string), for sitemap lastmod. */
@@ -83,6 +86,7 @@ function toServerExam(raw: Record<string, unknown>): ServerExam | null {
     questions: Number.isFinite(count) && count > 0 ? count : null,
     isPremium: Boolean(raw.is_premium ?? raw.isPremium),
     audience: String(raw.audience ?? ""),
+    hasPassword: raw.has_password === true || raw.has_password === 1,
     categoryId: (() => {
       const nested = raw.exam_category && typeof raw.exam_category === "object"
         ? raw.exam_category as Record<string, unknown>
@@ -408,8 +412,8 @@ export async function getDepartmentSamplesServer(
 }
 
 /** Exams a guest can open for free (the ones the backend may offer a sample for). */
-export function isFreeServerExam(exam: Pick<ServerExam, "isPremium" | "audience">): boolean {
-  return !exam.isPremium && (exam.audience === "" || exam.audience === "public");
+export function isFreeServerExam(exam: Pick<ServerExam, "isPremium" | "audience" | "hasPassword">): boolean {
+  return examAccess(exam) === "free";
 }
 
 /**

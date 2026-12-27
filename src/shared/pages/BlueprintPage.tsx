@@ -148,7 +148,7 @@ export default function BlueprintPage({ departments: initial, children, sponsor 
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search your department, e.g. Computer Science"
               autoComplete="off"
-              className="w-full border-0 bg-transparent py-4 pl-12 pr-12 text-base text-ink placeholder:text-ink-soft/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-lg"
+              className="w-full border-0 bg-transparent py-4 pl-12 pr-12 text-base text-ink placeholder:text-ink-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-lg"
             />
             {query && (
               <button
@@ -222,11 +222,11 @@ export default function BlueprintPage({ departments: initial, children, sponsor 
           <div className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <div className="flex min-w-max gap-6 border-b border-line" role="group" aria-label="Filter by field">
               <FilterTab active={group === null} onClick={() => setGroup(null)}>
-                All fields <span className="text-ink-soft/70 tabular-nums">{departments.length}</span>
+                All fields <span className="text-ink-soft tabular-nums">{departments.length}</span>
               </FilterTab>
               {groupCounts.map((g) => (
                 <FilterTab key={g.name} active={group === g.name} onClick={() => setGroup(g.name)}>
-                  {g.name} <span className="text-ink-soft/70 tabular-nums">{g.count}</span>
+                  {g.name} <span className="text-ink-soft tabular-nums">{g.count}</span>
                 </FilterTab>
               ))}
             </div>
@@ -378,7 +378,7 @@ function DepartmentRow({ dept }: { dept: DirectoryDepartment }) {
         <span className="block">
           {examCount > 0 ? `${examCount} ${examCount === 1 ? "exam" : "exams"}` : "Exams coming soon"}
         </span>
-        {dept.academic_year && <span className="block text-ink-soft/70">{dept.academic_year}</span>}
+        {dept.academic_year && <span className="block text-ink-soft">{dept.academic_year}</span>}
       </span>
     </Link>
   );

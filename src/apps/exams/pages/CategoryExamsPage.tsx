@@ -219,7 +219,7 @@ function Pagination({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
-      <p className="text-sm text-gray-400">
+      <p className="text-sm text-gray-600">
         Page <span className="font-semibold text-gray-600">{page}</span> of{" "}
         <span className="font-semibold text-gray-600">{lastPage}</span>
         {total > 0 && (
@@ -918,7 +918,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                     <span className="text-gray-700 font-medium">
                       Departments
                     </span>
-                    <span className="text-sm text-gray-400">
+                    <span className="text-sm text-gray-600">
                       ({total} found)
                     </span>
                   </div>
@@ -1041,7 +1041,7 @@ const CategoryExamsPage: React.FC<CategoryExamsPageProps> = ({
                   )}
 
                   <div className="mt-8 text-center">
-                    <p className="text-sm text-gray-400">
+                    <p className="text-sm text-gray-600">
                       Showing{" "}
                       <span className="font-semibold text-gray-600">
                         {filteredExams.length}

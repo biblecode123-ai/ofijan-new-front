@@ -59,7 +59,7 @@ export function StudyTimeSparkline({ days, formatValue }: { days: StudyDay[]; fo
           />
         )}
       </div>
-      <div className="flex justify-between text-xs text-ink-soft/70 mt-2">
+      <div className="flex justify-between text-xs text-ink-soft mt-2">
         <span>{days[0] ? formatDayLabel(days[0].date) : ''}</span>
         <span>{days.length > 0 ? formatDayLabel(days[days.length - 1].date) : ''}</span>
       </div>
@@ -185,7 +185,7 @@ export function StudyHeatmap({ days, formatValue }: { days: HeatmapDay[]; format
           <span className="mx-2 text-line">•</span>
           Active days: <span className="font-semibold text-ink">{activeDays}/{cells.length}</span>
         </p>
-        <div className="flex items-center gap-1 text-[10px] text-ink-soft/70">
+        <div className="flex items-center gap-1 text-[10px] text-ink-soft">
           Less
           {HEATMAP_COLORS.map((color) => <span key={color} className="w-3 h-3 rounded-[2px] inline-block" style={{ backgroundColor: color }} />)}
           More

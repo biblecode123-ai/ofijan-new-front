@@ -6,6 +6,7 @@ import ExamSummary from './ExamSummary';
 import ExamSampleQuestions from './ExamSampleQuestions';
 import Loader from '@shared/components/Loader';
 import { buildPageMetadata } from '@shared/lib/seo';
+import { examSeoTitle } from '@shared/lib/examSeoTitle';
 import { findById } from '@shared/lib/exitExamDepartments';
 import { getExamSampleServer, getExitExamIndex, getPublicExamServer } from '@shared/lib/exitExamServer';
 import { isFocusExamCategory } from '@shared/lib/seoExamVisibility';
@@ -14,51 +15,19 @@ interface ExamPageProps {
   params: Promise<{ id: string }>;
 }
 
-const MAX_EXAM_TITLE_LENGTH = 50;
-
-function fitExamSeoTitle(value: string, departmentName: string | null, courseName: string | null, year: string | null): string {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  if (normalized.length <= MAX_EXAM_TITLE_LENGTH) return normalized;
-
-  const yearInTitle = normalized.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? year ?? "";
-  const kind = normalized.match(/\b(model|mock|past|practice|sample|final|midterm)\b/i)?.[0] ?? "Exam";
-  const fullDepartment = (departmentName ?? "")
-    .replace(/^Life Long Learning/i, "Lifelong Learning")
-    .replace(/\s+and\s+/gi, " & ")
-    .replace(/\s*\/\s*/g, " & ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const shortDepartment = fullDepartment.length > 30
-    ? fullDepartment.split(" ").slice(0, 2).join(" ")
-    : fullDepartment;
-  const course = (courseName ?? "").replace(/\s+/g, " ").trim();
-
-  const candidates = [
-    [shortDepartment, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
-    [shortDepartment, `${kind} Exam`].filter(Boolean).join(" "),
-    [course, `${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
-    [`${kind} Exam`, yearInTitle].filter(Boolean).join(" "),
-  ];
-
-  const compact = candidates.find((candidate) => candidate.length > 0 && candidate.length <= MAX_EXAM_TITLE_LENGTH);
-  if (compact) return compact;
-
-  const candidate = normalized.slice(0, MAX_EXAM_TITLE_LENGTH - 1);
-  const lastSpace = candidate.lastIndexOf(" ");
-  return `${(lastSpace >= 34 ? candidate.slice(0, lastSpace) : candidate).trim()}…`;
-}
-
 export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { id } = await params;
   const found = await getPublicExamServer(id);
   if (found.status === 'missing') notFound();
 
   if (found.status !== 'ok') {
+    // The backend is down, which says nothing about this exam. "noindex" here
+    // would drop good pages from Google during a short outage, so the page
+    // keeps its address and only its details are missing.
     return buildPageMetadata({
-      title: 'Exam temporarily unavailable',
-      description: 'This exam could not be verified right now. Please return to the relevant Exit Exam or NGAT preparation page.',
+      title: 'Practice Exam',
+      description: 'Practise this exam on Ofijan in study mode or as a timed test. Its details could not be loaded just now.',
       path: `/exam/${id}`,
-      noIndex: true,
     });
   }
 
@@ -82,23 +51,15 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
       ? `${exam.title}: ${sample.sample.questions.length} sample questions with answers and explanations, then all ${sample.sample.totalQuestions} as a timed test or in study mode.`
       : `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`;
   const description = exam.seoDescription || generatedDescription;
-  // Preserve the official title; append only verified course/year context.
-  // Explicit CMS SEO overrides always take precedence.
-  const titleHasDept =
-    !!exam.departmentName && exam.title.toLowerCase().includes(exam.departmentName.toLowerCase());
-  const baseTitle = titleHasDept ? exam.title.replace(/\s*-\s*$/, '') : `${exam.title}${dept}`;
-  const titleHasCourse = !!exam.courseName && baseTitle.toLowerCase().includes(exam.courseName.toLowerCase());
-  const titleHasYear = !!exam.year && baseTitle.toLowerCase().includes(exam.year.toLowerCase());
-  const contextualTitle = [
-    baseTitle,
-    exam.courseName && !titleHasCourse ? exam.courseName : '',
-    exam.year && !titleHasYear ? exam.year : '',
-  ].filter(Boolean).join(' – ');
-  const answerTitle =
-    sample.status === 'ok' && !/answer/i.test(contextualTitle) && contextualTitle.length <= 48
-      ? `${contextualTitle} with Answers`
-      : contextualTitle;
-  const title = fitExamSeoTitle(exam.seoTitle || answerTitle, exam.departmentName, exam.courseName, exam.year);
+  // The exam's own name, plus the year and department when they fit. An
+  // explicit CMS SEO title takes precedence.
+  const title = examSeoTitle({
+    title: exam.seoTitle || exam.title,
+    departmentName: exam.departmentName,
+    courseName: exam.courseName,
+    year: exam.year,
+    hasAnswers: sample.status === 'ok',
+  });
   return buildPageMetadata({
     title,
     description,

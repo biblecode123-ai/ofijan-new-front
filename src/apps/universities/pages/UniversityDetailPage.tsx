@@ -213,7 +213,7 @@ export default function UniversityDetailPage({
                   <div className="flex items-center gap-1.5">
                     <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
                     <span className="text-white font-semibold">{rating > 0 ? rating.toFixed(1) : 'N/A'}</span>
-                    <span className="text-white/60 text-sm">({university.total_reviews || 0} reviews)</span>
+                    <span className="text-white/90 text-sm">({university.total_reviews || 0} reviews)</span>
                   </div>
                   {university.city && (
                     <div className="flex items-center gap-1 text-white/80 text-sm">
@@ -326,7 +326,7 @@ export default function UniversityDetailPage({
             <div className="bg-gradient-to-br from-[#594fb6] to-[#7c6fd4] rounded-2xl p-5 text-white">
               <MessageSquare className="w-8 h-8 mb-3 text-white/80" />
               <h2 className="font-bold mb-1">Share Your Experience</h2>
-              <p className="text-sm text-white/70 mb-4">
+              <p className="text-sm text-white/90 mb-4">
                 Help other students by reviewing this university.
               </p>
               <button

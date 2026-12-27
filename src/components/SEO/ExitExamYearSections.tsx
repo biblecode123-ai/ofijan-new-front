@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { EXIT_EXAM_HUB_PATH, type ExitExamDepartment, type Faq } from "@shared/lib/exitExamDepartments";
-import { isFreeServerExam, type ServerExam } from "@shared/lib/exitExamServer";
+import { EXAM_ACCESS_LABEL, examAccess } from "@shared/lib/examAccess";
+import type { ServerExam } from "@shared/lib/exitExamServer";
 import {
   departmentYearPath,
   gregorianSpan,
@@ -19,7 +20,7 @@ import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from "@shared/lib/seo";
 
 function Breadcrumb({ items }: { items: { name: string; path?: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-sm text-white/70">
+    <nav aria-label="Breadcrumb" className="text-sm text-white/90">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, i) => (
           <li key={item.name} className="flex items-center gap-1.5">
@@ -79,7 +80,7 @@ export function ExamLinkList({ exams }: { exams: ServerExam[] }) {
           >
             <span className="font-medium text-ink">{exam.title.replace(/\.+$/, "")}</span>
             <span className="shrink-0 text-xs text-ink-soft">
-              {[exam.questions ? `${exam.questions} questions` : null, isFreeServerExam(exam) ? "Free" : "Premium"]
+              {[exam.questions ? `${exam.questions} questions` : null, EXAM_ACCESS_LABEL[examAccess(exam)]]
                 .filter(Boolean)
                 .join(" · ")}
             </span>

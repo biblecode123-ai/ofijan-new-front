@@ -92,7 +92,7 @@ export default async function ExitExamYearHub({ year }: { year: string }) {
             Ofijan has no exams from {label} yet. Pick your department from the full list to practise other years.
           </p>
         )}
-        <p className="text-sm text-white/75">
+        <p className="text-sm text-white/90">
           Each exam&apos;s title identifies whether it is a national exit exam paper or a university model exam. Check
           current examination instructions from your university or the relevant examination authority for pass
           requirements.

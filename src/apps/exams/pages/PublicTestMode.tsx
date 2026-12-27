@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { Clock, CheckCircle, XCircle, Flag, AlertCircle, BookOpen, X, AlertTriangle, Crown, Lock, Gauge, ArrowLeft, GraduationCap } from 'lucide-react';
@@ -40,6 +41,8 @@ import { applyPremiumPreview, type LimitInfo } from '@shared/lib/premiumPreview'
 
 interface PublicTestModeProps {
   examId?: string;
+  /** Shown until the exam and the student's account have loaded. */
+  loading?: ReactNode;
 }
 
 /** Remounts when ?mode= changes, so "Study" from the start card gets a clean
@@ -49,7 +52,7 @@ export default function PublicTestMode(props: PublicTestModeProps) {
   return <PublicTestSession key={mode} {...props} />;
 }
 
-function PublicTestSession({ examId = "" }: PublicTestModeProps) {
+function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   const propExamId = examId;
   const router = useRouter();
   const pathname = usePathname();
@@ -498,6 +501,7 @@ function PublicTestSession({ examId = "" }: PublicTestModeProps) {
 
   // Wait for the account too, so a Premium student never sees the free preview.
   if (isLoading || authLoading) {
+    if (loading) return <>{loading}</>;
     return (
       <div className="flex flex-col bg-gray-50 flex-1 min-h-screen pt-16">
         <div className="flex-1 flex items-center justify-center py-20">

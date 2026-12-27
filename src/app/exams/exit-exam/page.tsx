@@ -101,7 +101,7 @@ export default async function ExamsExitExamPage() {
 
       <section className="bg-primary text-white">
         <div className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
-          <nav aria-label="Breadcrumb" className="text-sm text-white/70">
+          <nav aria-label="Breadcrumb" className="text-sm text-white/90">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
                 <Link href="/" className="hover:text-white">Home</Link>
@@ -129,7 +129,7 @@ export default async function ExamsExitExamPage() {
               </p>
 
               {departments.length > 0 && (
-                <p className="mt-5 text-sm text-white/75">
+                <p className="mt-5 text-sm text-white/90">
                   <strong className="font-semibold text-white">{departments.length}</strong> departments,{" "}
                   <strong className="font-semibold text-white">{totalExams.toLocaleString("en-US")}</strong> practice
                   exams, updated as new papers are added.

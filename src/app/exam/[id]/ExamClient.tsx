@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, Suspense, use, useSyncExternalStore } from 'react';
+import React, { lazy, useEffect, useState, Suspense, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { apiClient } from '@shared/lib/apiClient';
@@ -9,7 +9,8 @@ import { useAuth } from '@shared/contexts/AuthContext';
 
 // Lazy-load heavy exam mode components to keep initial bundle small
 const RealExamMode = dynamic(() => import('@shared/components/RealExamMode'), { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div> });
-const PublicTestMode = dynamic(() => import('@/apps/exams/pages/PublicTestMode'), { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div> });
+// Rendered only after hydration, so it never runs on the server.
+const PublicTestMode = lazy(() => import('@/apps/exams/pages/PublicTestMode'));
 const PremiumExamGate = dynamic(() => import('@shared/components/PremiumExamGate'), { ssr: false });
 
 const noopSubscribe = () => () => {};
@@ -99,6 +100,22 @@ export function ExamContent({ id, summary }: { id: string; summary?: React.React
     );
   }
 
-  if (!hydrated && summary) return <>{summary}</>;
-  return <PublicTestMode examId={id} />;
+  // The summary stays until the exam is ready to start. The space is reserved,
+  // so the sample questions below don't jump when one replaces the other.
+  const waiting = summary ?? (
+    <div role="status" className="flex min-h-[32rem] items-center justify-center text-lg text-ink-soft">
+      Loading exam…
+    </div>
+  );
+  return (
+    <div className="min-h-[32rem] bg-mist">
+      {hydrated ? (
+        <Suspense fallback={waiting}>
+          <PublicTestMode examId={id} loading={waiting} />
+        </Suspense>
+      ) : (
+        waiting
+      )}
+    </div>
+  );
 }

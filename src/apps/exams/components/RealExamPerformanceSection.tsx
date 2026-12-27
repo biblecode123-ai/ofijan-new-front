@@ -159,7 +159,7 @@ export default function RealExamPerformanceSection() {
               Total Attempted
             </span>
             <div className="text-2xl font-bold text-ink mt-1">{overview.total_attempted}</div>
-            <span className="text-xs text-ink-soft/70 mt-0.5 block">
+            <span className="text-xs text-ink-soft mt-0.5 block">
               {overview.total_completed} Completed
             </span>
           </div>
@@ -201,7 +201,7 @@ export default function RealExamPerformanceSection() {
                 {overview.total_unanswered} —
               </span>
             </div>
-            <span className="text-xs text-ink-soft/70 mt-0.5 block">Correct / Wrong / Missed</span>
+            <span className="text-xs text-ink-soft mt-0.5 block">Correct / Wrong / Missed</span>
           </div>
         </div>
       </div>
@@ -220,7 +220,7 @@ export default function RealExamPerformanceSection() {
           {/* Filters & Search */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-[200px] flex-1 sm:flex-none">
-              <Search className="w-4 h-4 text-ink-soft/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-soft absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search exam title..."
@@ -234,7 +234,7 @@ export default function RealExamPerformanceSection() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-ink-soft/70 shrink-0" />
+              <Filter className="w-4 h-4 text-ink-soft shrink-0" />
               <select
                 value={statusFilter}
                 onChange={(e) => {
@@ -316,7 +316,7 @@ export default function RealExamPerformanceSection() {
 
                     <td className="py-3.5 px-3">
                       <div className="text-ink font-medium">{row.department || '—'}</div>
-                      <div className="text-[11px] text-ink-soft/70">{row.university || 'General'}</div>
+                      <div className="text-[11px] text-ink-soft">{row.university || 'General'}</div>
                     </td>
 
                     <td className="py-3.5 px-3">
@@ -324,7 +324,7 @@ export default function RealExamPerformanceSection() {
                         {new Date(row.start_time).toLocaleDateString()}
                       </div>
                       <div className="text-[11px] text-ink-soft flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-ink-soft/70" />
+                        <Clock className="w-3 h-3 text-ink-soft" />
                         {formatDuration(row.duration_seconds)}
                       </div>
                     </td>
@@ -474,25 +474,25 @@ export default function RealExamPerformanceSection() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                       <div>
-                        <span className="text-ink-soft/70 block">Department</span>
+                        <span className="text-ink-soft block">Department</span>
                         <span className="font-semibold text-ink">
                           {detailedReport.department || 'Not specified'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">University</span>
+                        <span className="text-ink-soft block">University</span>
                         <span className="font-semibold text-ink">
                           {detailedReport.university || 'Not specified'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">Attempt Date</span>
+                        <span className="text-ink-soft block">Attempt Date</span>
                         <span className="font-semibold text-ink">
                           {new Date(detailedReport.attempt_date).toLocaleDateString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-ink-soft/70 block">Duration Spent</span>
+                        <span className="text-ink-soft block">Duration Spent</span>
                         <span className="font-semibold text-ink">
                           {formatDuration(detailedReport.actual_duration_seconds)} /{' '}
                           {detailedReport.allowed_duration_minutes}m allowed
@@ -602,7 +602,7 @@ export default function RealExamPerformanceSection() {
                     </h4>
 
                     {detailedReport.questions.length === 0 ? (
-                      <p className="text-xs text-ink-soft/70 italic">No questions stored for this attempt.</p>
+                      <p className="text-xs text-ink-soft italic">No questions stored for this attempt.</p>
                     ) : (
                       <div className="space-y-4">
                         {detailedReport.questions.map((q) => (
@@ -713,7 +713,7 @@ export default function RealExamPerformanceSection() {
 
                             {/* Topic / Course Metadata */}
                             {(q.topic || q.course) && (
-                              <div className="mt-2 text-[11px] text-ink-soft/70 flex items-center gap-2">
+                              <div className="mt-2 text-[11px] text-ink-soft flex items-center gap-2">
                                 {q.course && <span>Course: {q.course}</span>}
                                 {q.topic && <span>• Topic: {q.topic}</span>}
                               </div>

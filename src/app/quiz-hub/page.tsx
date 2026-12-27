@@ -829,7 +829,7 @@ function BoardCard({
               }`}
             >
               <span
-                className={`font-display w-7 text-center text-lg font-bold tabular-nums ${row.rank === 1 ? "text-gold-deep" : "text-ink-soft/70"}`}
+                className={`font-display w-7 text-center text-lg font-bold tabular-nums ${row.rank === 1 ? "text-gold-deep" : "text-ink-soft"}`}
               >
                 {row.rank}
               </span>
@@ -1372,7 +1372,7 @@ function ResultView({ result, quiz, podium, onBack }: { result: QuizResult; quiz
                 key={row.user_id}
                 className={`flex items-center gap-3 border-b border-line px-2 py-2.5 text-sm last:border-b-0 ${row.is_current_user ? "border-l-2 border-l-primary font-semibold" : ""}`}
               >
-                <span className={`font-display w-7 text-center text-lg font-bold tabular-nums ${row.rank === 1 ? "text-gold-deep" : "text-ink-soft/70"}`}>
+                <span className={`font-display w-7 text-center text-lg font-bold tabular-nums ${row.rank === 1 ? "text-gold-deep" : "text-ink-soft"}`}>
                   {row.rank}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-ink">{row.is_current_user ? "You" : row.name}</span>
