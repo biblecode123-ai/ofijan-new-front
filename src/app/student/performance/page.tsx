@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
-import { apiClient } from '@shared/lib/apiClient';
+import { apiClient, fetchAPI } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import RealExamPerformanceSection from '@apps/exams/components/RealExamPerformanceSection';
@@ -16,7 +16,7 @@ import {
   PanelHeading, EmptyNote, ProgressBar, AccuracyRow, MasteryTag,
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
-import StudyPanel from './StudyPanel';
+import StudyPanel from './StudyPanel';\nimport LearningInsightsPanel from './LearningInsightsPanel';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 
 interface HeatmapDay { date: string; active_seconds: number }
@@ -43,12 +43,12 @@ const PerformancePage = () => {
     setActiveTab(PERFORMANCE_TABS[next].id);
     tabRefs.current[next]?.focus();
   };
-  const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
+  const [studyAnalytics, setStudyAnalytics] = useState<any>(null);\n  const [learningInsights, setLearningInsights] = useState<any>(null);\n  const [learningInsightsLoading, setLearningInsightsLoading] = useState(true);\n  const [learningInsightsError, setLearningInsightsError] = useState<string | null>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
 
-  useEffect(() => { fetchPerformance(); fetchTrends(); fetchHeatmap(); }, []);
+  useEffect(() => { fetchPerformance(); fetchTrends(); fetchHeatmap(); fetchLearningInsights(); }, []);
   useEffect(() => { fetchStudyAnalytics(studyPeriod); }, [studyPeriod]);
 
   const fetchPerformance = async () => {
@@ -63,6 +63,21 @@ const PerformancePage = () => {
       setError('Your results could not be loaded.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchLearningInsights = async () => {
+    try {
+      setLearningInsightsLoading(true);
+      setLearningInsightsError(null);
+      const response = await fetchAPI<any>('/student/learning-insights');
+      if (response?.success && response?.data) setLearningInsights(response.data);
+      else if (response?.data) setLearningInsights(response.data);
+      else setLearningInsights(response);
+    } catch (e: any) {
+      setLearningInsightsError(e?.message || 'Your learning insights could not be loaded.');
+    } finally {
+      setLearningInsightsLoading(false);
     }
   };
 
@@ -458,7 +473,7 @@ const PerformancePage = () => {
               </div>
             )}
 
-            {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} />}
+            {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} />}\n            {activeTab === 'learning_insights' && (\n              <LearningInsightsPanel\n                data={learningInsights}\n                loading={learningInsightsLoading}\n                error={learningInsightsError}\n                onRetry={fetchLearningInsights}\n              />\n            )}
             {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
           </div>
         </div>
