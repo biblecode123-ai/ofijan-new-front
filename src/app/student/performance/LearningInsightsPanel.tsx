@@ -61,6 +61,7 @@ export default function LearningInsightsPanel({
           <Figure label="Questions attempted" value={quality.distinct_questions_attempted ?? 0} detail="Distinct questions, not retries" />
           <Figure label="Current study streak" value={`${data.habits?.current_streak_days ?? 0} days`} detail={`${data.habits?.active_days_last_7_days ?? 0} active days in the last 7`} />
           <Figure label="Average time per question" value={time.average_seconds_per_question == null ? '—' : formatTime(Math.round(time.average_seconds_per_question))} detail={`${quality.timing_coverage_percentage ?? 0}% of graded answers have timing data`} />
+          <Figure label="Estimated exam duration" value={time.estimated_exam_duration_seconds == null ? '—' : formatTime(time.estimated_exam_duration_seconds)} detail={time.typical_exam_question_count == null ? 'Needs timed answers and completed exam history' : `Based on about ${time.typical_exam_question_count} questions`} />
         </div>
       </section>
 
@@ -221,6 +222,23 @@ export default function LearningInsightsPanel({
             ))}
           </ul>
         )}
+      </section>
+
+      <section>
+        <PanelHeading title="Suggested revision dates" hint="The interval grows after consecutive correct answers" />
+        {(data.revision?.topics ?? []).length ? (
+          <>
+            <ul className={LEDGER}>
+              {data.revision.topics.slice(0, 8).map((topic: any) => (
+                <li key={topic.topic_id} className={`${LEDGER_ROW} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5`}>
+                  <div><p className="font-semibold text-ink">{topic.topic_name}</p><p className="text-xs text-ink-soft">{topic.questions_tracked} questions tracked · {topic.questions_due} due</p></div>
+                  <span className="text-sm font-semibold tabular-nums text-ink">{topic.next_revision_date}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-ink-soft">Initial schedule: 1, 3, 7, 14, then 30 days after consecutive correct answers. An incorrect latest answer makes that question due today.</p>
+          </>
+        ) : <EmptyNote>Revision dates appear after you have graded answers in tagged topics.</EmptyNote>}
       </section>
 
       <section className="grid gap-8 lg:grid-cols-2">
