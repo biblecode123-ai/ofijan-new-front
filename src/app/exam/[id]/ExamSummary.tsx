@@ -66,8 +66,8 @@ export default function ExamSummary({
         ) : null}
 
         <p className="mt-6 text-base leading-relaxed text-gray-600">
-          Practise this exam on Ofijan in study mode, where you see the answer and explanation after each
-          question, or as a timed test that works like the real exam and gives you a score at the end.
+          Practise this exam on Ofijan in study mode, where you receive the answer and explanation after
+          submitting each question, or as a timed test that works like the real exam and gives you a score at the end.
         </p>
       </div>
     </section>
