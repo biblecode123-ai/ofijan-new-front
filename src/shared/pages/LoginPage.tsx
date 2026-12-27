@@ -61,6 +61,7 @@ export default function LoginPage() {
         return;
       }
       if (res.token && res.user) {
+        trackLogin('telegram');
         // AuthResponse.user is the broader User type; auth.login expects the
         // raw API shape (role as string|RoleObject). Cast through unknown to
         // bridge the type variance without weakening the context contract.
@@ -130,6 +131,7 @@ export default function LoginPage() {
       }
 
       if (data.token && data.user) {
+        trackLogin('email');
         if (rememberMe) {
           localStorage.setItem('remembered_email', email);
         } else {
