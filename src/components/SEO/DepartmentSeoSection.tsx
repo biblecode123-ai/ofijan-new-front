@@ -19,10 +19,12 @@ export default function DepartmentSeoSection({
   department,
   categoryName,
   exams,
+  hasBlueprint = false,
 }: {
   department: HomeDepartment;
   categoryName: string | null;
   exams: HomeExam[];
+  hasBlueprint?: boolean;
 }) {
   const path = `/exams/department/${department.id}`;
   const label = categoryName ? `${department.name} ${categoryName}` : department.name;
@@ -50,20 +52,40 @@ export default function DepartmentSeoSection({
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-soft">
           <ol className="flex flex-wrap items-center gap-1.5">
-            <li><Link href="/" className="hover:text-primary">Home</Link></li>
-            <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
-            <li><Link href="/exams" className="hover:text-primary">Exams</Link></li>
-            <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
-            <li aria-current="page" className="font-medium text-ink">{department.name}</li>
+            <li>
+              <Link href="/" className="hover:text-primary">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </li>
+            <li>
+              <Link href="/exams" className="hover:text-primary">
+                Exams
+              </Link>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </li>
+            <li aria-current="page" className="font-medium text-ink">
+              {department.name}
+            </li>
           </ol>
         </nav>
-        <h2 id="department-about-heading" className="font-display text-2xl font-bold text-ink sm:text-3xl">
+        <h2
+          id="department-about-heading"
+          className="font-display text-2xl font-bold text-ink sm:text-3xl"
+        >
           {label} practice exams
         </h2>
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-soft">
           Practise past and model {label} questions on Ofijan. Open any exam in study mode to see
           answers and explanations as you go, or in timed test mode to practise under real exam
-          conditions. The department blueprint shows which courses and topics the exam covers.
+          conditions.
+          {hasBlueprint
+            ? " The department blueprint shows which courses and topics the exam covers."
+            : ""}
         </p>
         {listed.length > 0 && (
           <ul className="mt-8 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -80,13 +102,15 @@ export default function DepartmentSeoSection({
             ))}
           </ul>
         )}
-        <Link
-          href={`/blueprint/department/${department.id}`}
-          className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark"
-        >
-          See the {department.name} exam blueprint
-          <ChevronRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
+        {hasBlueprint && (
+          <Link
+            href={`/blueprint/department/${department.id}`}
+            className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark"
+          >
+            See the {department.name} exam blueprint
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        )}
       </div>
     </section>
   );

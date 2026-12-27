@@ -7,7 +7,8 @@ import type { Metadata } from "next";
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://ofijan.com").replace(/\/+$/, "");
 export const SITE_NAME = "Ofijan";
-export const DEFAULT_OG_IMAGE = "/images/olml.png";
+/** 1200 x 630, the size Facebook, Telegram and LinkedIn show in full. */
+export const DEFAULT_OG_IMAGE = "/images/ofijan-share.png";
 
 /** Official profiles. Keep these aligned with the public social accounts. */
 export const SOCIAL_PROFILES = [

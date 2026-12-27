@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url,
       siteName: 'Ofijan',
       type: 'article',
-      images: firstImage ? [{ url: firstImage, alt: `${set.title} — question 1` }] : [{ url: `${SITE_URL}/images/olml.png` }],
+      images: firstImage ? [{ url: firstImage, alt: `${set.title} — question 1` }] : [{ url: `${SITE_URL}/images/ofijan-share.png`, width: 1200, height: 630 }],
     },
     twitter: { card: 'summary_large_image', title: set.title, description },
   };

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Facebook, Linkedin, Music, Send, Youtube, type LucideIcon } from "lucide-react";
+import { Facebook, Music, Send, Youtube, type LucideIcon } from "lucide-react";
 
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.eluzay.ofijanexams";
 
@@ -18,7 +18,6 @@ const LINKS: { label: string; href: string }[] = [
 const SOCIAL: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Ofijan on Telegram", href: "https://t.me/ofijanexams", icon: Send },
   { label: "Ofijan on YouTube", href: "https://youtube.com/@OfijanExams", icon: Youtube },
-  { label: "Find Ofijan on LinkedIn", href: "https://www.linkedin.com/search/results/companies/?keywords=Ofijan", icon: Linkedin },
   { label: "Ofijan on TikTok", href: "https://www.tiktok.com/@ofijan_exams", icon: Music },
   { label: "Ofijan on Facebook", href: "https://web.facebook.com/ofijanexitexams", icon: Facebook },
 ];

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { BACKEND_URL } from '@shared/lib/config';
 import { SITE_URL } from '@shared/lib/seo';
+import { SEO_GUIDES } from '@shared/lib/seoGuides';
 import { getHomepageDataServer } from '@shared/lib/serverApi';
 import { getBlueprintDirectoryServer } from '@shared/lib/blueprintServer';
 import { isFocusCategoryId } from '@shared/lib/examCategories';
@@ -67,8 +68,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!examCandidates.has(id) || (updatedAt && (!known || updatedAt > known))) examCandidates.set(id, updatedAt);
   };
 
+  const guideUpdated = new Map(SEO_GUIDES.map((guide) => [`/guides/${guide.slug}`, guide.updated]));
   const sitemapEntries: MetadataRoute.Sitemap = staticPaths.map((item) => ({
     url: `${baseUrl}${item.path}`,
+    ...(guideUpdated.has(item.path) ? { lastModified: new Date(guideUpdated.get(item.path)!) } : {}),
     changeFrequency: item.changeFrequency,
     priority: item.priority,
   }));

@@ -67,7 +67,14 @@ export default function GuidesPage() {
             </article>
           ))}
         </div>
-        <div className="mt-12 rounded-2xl bg-mist p-6 sm:p-8">
+        <p className="mt-10 text-lg text-ink-soft">
+          Choosing where to practise?{" "}
+          <Link href="/best-exam-preparation-platforms-ethiopia" className="font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
+            Compare exam preparation platforms in Ethiopia
+          </Link>
+          .
+        </p>
+        <div className="mt-8 rounded-2xl bg-mist p-6 sm:p-8">
           <div className="flex items-start gap-4">
             <BookOpen className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
             <div>
