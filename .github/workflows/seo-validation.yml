@@ -8,6 +8,11 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - ".github/workflows/**"
+      - "docs/**"
+      - "*.md"
+      - "deploy/**"
       - seo-geo-exit-exam-ngat-hardening
 
 permissions:
