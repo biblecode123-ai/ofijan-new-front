@@ -10,32 +10,30 @@ declare global {
   }
 }
 
-export function trackPageView(pagePath: string): void {
+/** Queue a real gtag command even when the external script is still loading.
+ * A GTM-style { event: ... } object is not a gtag.js command and was silently
+ * ignored by this site's direct GA4 installation.
+ */
+function sendGtagEvent(eventName: string, params: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
 
   if (typeof window.gtag === 'function') {
-    window.gtag('event', 'page_view', {
-      page_path: pagePath,
-    });
-  } else if (Array.isArray(window.dataLayer)) {
-    window.dataLayer.push({
-      event: 'page_view',
-      page_path: pagePath,
-    });
+    window.gtag('event', eventName, params);
+    return;
   }
+
+  // gtag.js consumes queued command arguments from dataLayer once it loads.
+  // Keep the command tuple so the first page view/event is not lost to a race.
+  const dataLayer = window.dataLayer ?? (window.dataLayer = []);
+  dataLayer.push(['event', eventName, params]);
+}
+
+export function trackPageView(pagePath: string): void {
+  sendGtagEvent('page_view', { page_path: pagePath });
 }
 
 export function trackEvent(eventName: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined') return;
-
-  if (typeof window.gtag === 'function') {
-    window.gtag('event', eventName, params || {});
-  } else if (Array.isArray(window.dataLayer)) {
-    window.dataLayer.push({
-      event: eventName,
-      ...params,
-    });
-  }
+  sendGtagEvent(eventName, params || {});
 }
 
 /**
