@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Clock, FileText, AlertCircle, CheckCircle, Lock, ChevronLeft, ChevronRight, List, GraduationCap, X } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import { trackExamComplete, trackExamStart } from '@shared/lib/analytics';
 import { SubmitAnswerRequest } from '@shared/lib/apiTypes';
 import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
@@ -275,6 +276,7 @@ const TestMode: React.FC = () => {
         now: Date.now(),
       }),
     );
+    trackExamStart(examId, exam?.name, 'test', attempt?.id);
     setExamStarted(true);
   };
 
@@ -325,6 +327,7 @@ const TestMode: React.FC = () => {
       });
       const rejection = submitRejectionMessage(finishRes);
       if (rejection) throw new Error(rejection);
+      trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setCompleted(true);
       setShowFinishDialog(false);
       clearExamAutosave(browserStorage(), { examId, mode: AUTOSAVE_MODE, userId });
