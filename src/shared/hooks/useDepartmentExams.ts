@@ -69,7 +69,7 @@ export function mapRawExams(
         exam !== null && typeof exam === "object",
     )
     .map((raw, index) => {
-      const categoryData = (raw.exam_category ?? raw.category ?? raw.examCategory ?? raw.category_data) as
+      const categoryData = (raw.category ?? raw.exam_category ?? raw.examCategory ?? raw.category_data) as
         | Record<string, unknown>
         | string
         | undefined;
@@ -87,11 +87,9 @@ export function mapRawExams(
         | undefined;
       const isPremium = Boolean(raw.isPremium || raw.is_premium || false);
       const audience = String(raw.audience || "");
-      const nestedCategory =
-        categoryData !== null && typeof categoryData === "object"
-          ? categoryData as Record<string, unknown>
-          : null;
-      const unitFlag = raw.time_limit_unit_seconds ?? nestedCategory?.time_limit_unit_seconds;
+      const categoryUnitData = [raw.category, raw.exam_category, raw.examCategory, raw.category_data]
+        .find((value) => value !== null && typeof value === "object") as Record<string, unknown> | undefined;
+      const unitFlag = raw.time_limit_unit_seconds ?? categoryUnitData?.time_limit_unit_seconds;
       const categoryUsesSeconds = unitFlag === true || unitFlag === 1 || unitFlag === "1";
       const rawDuration =
         raw.duration != null ? Number(raw.duration) : Number(raw.total_time ?? raw.duration_minutes ?? raw.time_limit ?? 0);
