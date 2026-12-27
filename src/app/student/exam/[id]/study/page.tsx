@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, AlertCircle, Lock, GraduationCap } from 'lucide-react';
@@ -82,6 +82,41 @@ const StudyMode: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const questionElapsedMsRef = useRef<Record<number, number>>({});
+  const questionTimerRef = useRef<{ examId: string; index: number | null; startedAt: number | null }>({
+    examId: "",
+    index: null,
+    startedAt: null,
+  });
+  const elapsedSecondsForIndex = (index: number, at = Date.now()) => {
+    const key = String(examId ?? "");
+    const prior = questionElapsedMsRef.current[index] ?? 0;
+    const active = questionTimerRef.current.examId === key
+      && questionTimerRef.current.index === index
+      && questionTimerRef.current.startedAt !== null
+      ? Math.max(0, at - questionTimerRef.current.startedAt)
+      : 0;
+    return Math.floor((prior + active) / 1000);
+  };
+
+  useEffect(() => {
+    const key = String(examId ?? "");
+    if (questions.length === 0) {
+      questionElapsedMsRef.current = {};
+      questionTimerRef.current = { examId: key, index: null, startedAt: null };
+      return;
+    }
+    const now = Date.now();
+    const previous = questionTimerRef.current;
+    if (previous.examId === key && previous.index !== null && previous.startedAt !== null) {
+      questionElapsedMsRef.current[previous.index] =
+        (questionElapsedMsRef.current[previous.index] ?? 0) + Math.max(0, now - previous.startedAt);
+    } else {
+      questionElapsedMsRef.current = {};
+    }
+    questionTimerRef.current = { examId: key, index: currentQuestionIndex, startedAt: now };
+  }, [currentQuestionIndex, questions.length, examId]);
+
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<Record<number, boolean>>({});
   const [answerFeedback, setAnswerFeedback] = useState<Record<number, {
@@ -245,6 +280,7 @@ const StudyMode: React.FC = () => {
         ...(selectedOptionId !== undefined
           ? { selected_option_id: selectedOptionId }
           : {}),
+        time_taken_seconds: elapsedSecondsForIndex(currentQuestionIndex),
       } as any);
 
       if (!response?.success) {
@@ -286,8 +322,10 @@ const StudyMode: React.FC = () => {
     if (!attempt || submitting) return;
     try {
       setSubmitting(true);
+      const submitAt = Date.now();
+      const answerTimes = questions.map((_, index) => elapsedSecondsForIndex(index, submitAt));
       await apiClient.student.finishExamAttempt(attempt.id, {
-        answers: questions.map((q) => {
+        answers: questions.map((q, index) => {
           const answer = answers[q.id];
           const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
           const selectedOptionId = optIndex >= 0 ? q.optionIds?.[optIndex] : undefined;
@@ -295,9 +333,10 @@ const StudyMode: React.FC = () => {
             question_id: q.id,
             answer_text: answer,
             ...(selectedOptionId !== undefined ? { selected_option_id: selectedOptionId } : {}),
+            time_taken_seconds: answerTimes[index],
           };
         }),
-        time_taken: 0
+        time_taken: answerTimes.reduce((total, seconds) => total + seconds, 0)
       });
       trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setPendingComplete(true);
