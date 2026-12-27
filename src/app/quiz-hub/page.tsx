@@ -164,17 +164,15 @@ function loadPendingAnswers(id: number): Record<number, AnswerBody> {
 }
 
 function queuePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody): void {
-  const queued = { ...ref.current, [body.question_id]: body };
+  const queued = queueAnswerPayload(ref.current, body);
   ref.current = queued;
   persistPendingAnswers(id, queued);
 }
 
 function removePendingAnswer(ref: PendingAnswerRef, id: number, body: AnswerBody): void {
-  const current = ref.current[body.question_id];
   // Do not remove a newer edit that arrived while an older request was in flight.
-  if (!current || JSON.stringify(current) !== JSON.stringify(body)) return;
-  const next = { ...ref.current };
-  delete next[body.question_id];
+  const next = removeQueuedAnswerPayload(ref.current, body);
+  if (next === ref.current) return;
   ref.current = next;
   persistPendingAnswers(id, next);
 }
