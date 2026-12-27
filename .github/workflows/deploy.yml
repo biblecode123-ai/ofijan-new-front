@@ -126,7 +126,8 @@ jobs:
           fi
           chmod 600 ~/.ssh/known_hosts
 
-          ACTUAL_FINGERPRINTS="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}' | sort -u)"
+          awk 'NF >= 3 {print $2 " " $3}' ~/.ssh/known_hosts > ~/.ssh/host_public_keys
+          ACTUAL_FINGERPRINTS="$(ssh-keygen -lf ~/.ssh/host_public_keys -E sha256 | awk '{print $2}' | sort -u)"
           if ! grep -Fxq "$DEPLOY_HOST_FINGERPRINT" <<< "$ACTUAL_FINGERPRINTS"; then
             echo "::error::The cPanel SSH host key does not match the previously verified fingerprint. Update DEPLOY_KNOWN_HOSTS only after verifying the new host key."
             exit 1
