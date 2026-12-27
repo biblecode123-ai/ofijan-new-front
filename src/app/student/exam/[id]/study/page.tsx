@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, CheckCircle, AlertCircle, Lock, GraduationCap } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
+import { trackExamComplete, trackExamStart } from '@shared/lib/analytics';
 import ExamQuestionCard from '@shared/components/ExamQuestionCard';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
 import PremiumExamGate from '@shared/components/PremiumExamGate';
@@ -186,7 +187,11 @@ const StudyMode: React.FC = () => {
           setAttempt(attemptRes.attempt as ExamAttempt);
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           const loaded = (Array.isArray(questionsRes.data) ? questionsRes.data : []) as Question[];
-          setQuestions(await withResolvedAnswerKeys(loaded));
+          const resolvedQuestions = await withResolvedAnswerKeys(loaded);
+          setQuestions(resolvedQuestions);
+          if (resolvedQuestions.length > 0) {
+            trackExamStart(examId, examData.name, 'study', attemptRes.attempt.id);
+          }
           setLimitInfo((questionsRes as any)?.limit_info || null);
         }
       } catch (error) {
@@ -307,6 +312,7 @@ const StudyMode: React.FC = () => {
         }),
         time_taken: 0
       });
+      trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setPendingComplete(true);
       setShowPremiumModal(true);
     } catch {
