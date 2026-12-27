@@ -244,11 +244,29 @@ export default function LearningInsightsPanel({
               <div className="flex items-center justify-between gap-3"><span className="font-semibold text-ink">Plan completion</span><span className="font-bold tabular-nums text-ink">{pct(plan.completion_percentage)}</span></div>
               <div className="mt-2"><ProgressBar value={plan.completion_percentage ?? 0} /></div>
               <p className="mt-2 text-sm text-ink-soft">{plan.completed_tasks} of {plan.total_tasks} tasks complete · {plan.overdue_tasks} overdue</p>
-              <p className="mt-3 text-sm text-ink-soft">Daily target: <span className="font-semibold text-ink">{plan.daily_target_tasks ?? '—'} tasks</span>. Finish estimate: <span className="font-semibold text-ink">{plan.estimated_finish_in_days == null ? 'Not enough recent activity' : `about ${plan.estimated_finish_in_days} days`}</span>.</p>
+              <p className="mt-3 text-sm text-ink-soft">Daily target: <span className="font-semibold text-ink">{plan.daily_target_tasks ?? '—'} tasks</span>. Finish estimate: <span className="font-semibold text-ink">{plan.estimated_finish_date ?? 'Not enough recent activity'}</span>.</p>
             </div>
           ) : <EmptyNote>Create or activate a study plan to see your schedule progress here.</EmptyNote>}
         </div>
       </section>
+
+      {plan.status === 'active' && (plan.plan_reorder ?? []).length > 0 && (
+        <section>
+          <PanelHeading title="Your next 7 study tasks" hint="Overdue and higher-gap tasks appear first" />
+          <ol className={LEDGER}>
+            {plan.last_week_plan.map((task: any, index: number) => (
+              <li key={task.task_id} className={`${LEDGER_ROW} flex items-start gap-4 px-4 py-3.5 sm:px-5`}>
+                <span className="font-display text-lg font-bold text-ink-soft">{index + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink">{task.title}</p>
+                  <p className="mt-1 text-xs text-ink-soft">{task.target_type ?? 'Study task'} · {task.status.replace('_', ' ')}{task.overdue ? ' · overdue' : ''}</p>
+                  <p className="mt-1 text-xs text-ink-soft">Mastery {pct(task.mastery_percentage)} · Weight {task.weight} · Priority score {task.priority_score}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section>
         <PanelHeading title="Your next actions" hint="Prioritized by validated blueprint weights when available" />
