@@ -26,7 +26,7 @@ function sendGtagEvent(eventName: string, params: Record<string, unknown>): void
   // Keep the command tuple so the first page view/event is not lost to a race.
   const dataLayer = window.dataLayer ?? (window.dataLayer = []);
   const queueCommand = function (..._args: unknown[]) {
-    dataLayer.push(arguments);
+    dataLayer.push(arguments as unknown as unknown[]);
   };
   queueCommand('event', eventName, params);
 }
