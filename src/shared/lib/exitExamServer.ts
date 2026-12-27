@@ -314,14 +314,12 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
 export interface SampleOption {
   label: string;
   text: string;
-  isCorrect: boolean;
 }
 
 export interface SampleQuestion {
   number: number;
   question: string;
   options: SampleOption[];
-  explanation: string | null;
 }
 
 export interface ExamSample {
@@ -348,23 +346,21 @@ function parseSamplePayload(data: Record<string, unknown> | null): ExamSample | 
         .map((o, j) => ({
           label: String(o.label ?? "").trim() || String.fromCharCode(65 + j),
           text: String(o.text ?? "").trim(),
-          isCorrect: o.is_correct === true,
         }))
         .filter((o) => o.text);
       return {
         number: Number(q.number) || i + 1,
         question: String(q.question ?? "").trim(),
         options,
-        explanation: typeof q.explanation === "string" && q.explanation.trim() ? q.explanation.trim() : null,
       };
     })
-    .filter((q) => q.question && q.options.length >= 2 && q.options.filter((o) => o.isCorrect).length === 1);
+    .filter((q) => q.question && q.options.length >= 2);
   if (questions.length === 0) return null;
   return { totalQuestions: Number(data?.total_questions) || questions.length, questions };
 }
 
 /**
- * First questions of a free exam, with answers and explanations, from
+ * Keyless sample questions of a free exam, from
  * GET /v1/exams/{id}/sample-questions. "none" only when that endpoint itself
  * says so; anything else is "error", so a backend that hasn't deployed the
  * endpoint yet never makes exam pages look empty.
@@ -373,7 +369,7 @@ export const getExamSampleServer = cache(async (id: string): Promise<ExamSampleL
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/exams/${encodeURIComponent(id)}/sample-questions`, {
+    const res = await fetch(`${API_BASE_URL}/v1/exams/${encodeURIComponent(id)}/sample-questions?version=2`, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
       // Samples can become unavailable when an exam is locked or upgraded.
@@ -402,7 +398,7 @@ export interface DepartmentSampleGroup {
 }
 
 /**
- * Answered sample questions for a department page, taken only from exams that
+ * Keyless sample questions for a department page, taken only from exams that
  * are already free to everyone: the same questions each free exam's own page
  * shows. Nothing premium or locked is ever included (the backend refuses a
  * sample for those). Stops once `maxQuestions` are collected.
@@ -444,7 +440,7 @@ export const getDepartmentPremiumSampleServer = cache(
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
       const res = await fetch(
-        `${API_BASE_URL}/v1/departments/${encodeURIComponent(departmentId)}/sample-questions`,
+        `${API_BASE_URL}/v1/departments/${encodeURIComponent(departmentId)}/sample-questions?version=2`,
         {
           signal: controller.signal,
           headers: { Accept: "application/json" },
