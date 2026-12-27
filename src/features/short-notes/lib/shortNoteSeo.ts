@@ -51,7 +51,7 @@ export function curriculumNamesFrom(level: CurriculumLevel, json: unknown): Curr
   return { name, courseName: level === "chapter" ? course : null };
 }
 
-const LEVEL_FALLBACK: Record<CurriculumLevel, { title: string; description: string }> = {
+const LEVEL_FALLBACK: Record<CurriculumLevel, { title: string; description: string; noIndex: true }> = {
   course: {
     title: "Course Short Notes by Chapter",
     description: "Exit exam revision short notes for this course on Ofijan, organised by chapter, topic and subtopic.",
@@ -98,6 +98,7 @@ export function shortNotePageSeo(
       return {
         title: `${name} Short Notes`,
         description: `Exit exam revision short notes for ${name} on Ofijan, organised by subtopic.`,
+        noIndex: true,
       };
     case "subtopic":
       return {
