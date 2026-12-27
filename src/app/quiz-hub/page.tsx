@@ -324,6 +324,15 @@ export default function QuizHubPage() {
     }
   };
 
+  /** Elapsed time for this question, including the currently open interval. */
+  const elapsedSecondsFor = (questionId: number, at = Date.now()) => {
+    const prior = usedMs[questionId] ?? 0;
+    const currentInterval = questions[current]?.id === questionId && enteredAt !== null
+      ? Math.max(0, at - enteredAt)
+      : 0;
+    return Math.floor((prior + currentInterval) / 1000);
+  };
+
   /** Keep one answer on the server so a reload or another device picks it up. */
   const saveAnswer = (body: AnswerBody) => {
     if (!attemptId) return;
@@ -337,7 +346,7 @@ export default function QuizHubPage() {
     if (expired[question.id]) return;
     const next = toggleSelection(question.question_type, selected[question.id] ?? [], optionId);
     setSelected((previous) => ({ ...previous, [question.id]: next }));
-    saveAnswer({ question_id: question.id, selected_option_ids: next });
+    saveAnswer({ question_id: question.id, selected_option_ids: next, time_taken_seconds: elapsedSecondsFor(question.id) });
   };
 
   const type = (question: QuizQuestion, text: string) => {
@@ -348,7 +357,7 @@ export default function QuizHubPage() {
   /** Save a typed answer when the student leaves the box, so a reload keeps it. */
   const saveTyped = (question: QuizQuestion) => {
     if (expired[question.id]) return;
-    saveAnswer(answerPayload(question, selected, typed, pairs));
+    saveAnswer(answerPayload(question, selected, typed, pairs, elapsedSecondsFor(question.id)));
   };
 
   /** Move an item of an ordering question and save the whole new order. */
@@ -356,7 +365,7 @@ export default function QuizHubPage() {
     if (expired[question.id]) return;
     const nextSelected = { ...selected, [question.id]: moveItemTo(orderFor(question, selected), from, to) };
     setSelected(nextSelected);
-    saveAnswer(answerPayload(question, nextSelected, typed, pairs));
+    saveAnswer(answerPayload(question, nextSelected, typed, pairs, elapsedSecondsFor(question.id)));
   };
 
   /** Match a left item to a right-hand choice ("" clears it) and save the pairs. */
@@ -364,7 +373,7 @@ export default function QuizHubPage() {
     if (expired[question.id]) return;
     const nextPairs = setPair(pairs, question.id, optionId, value);
     setPairs(nextPairs);
-    saveAnswer(answerPayload(question, selected, typed, nextPairs));
+    saveAnswer(answerPayload(question, selected, typed, nextPairs, elapsedSecondsFor(question.id)));
   };
 
   /** Open another question, counting the time spent on the one being left. */
@@ -375,6 +384,9 @@ export default function QuizHubPage() {
     const leaving = questions[current];
     if (leaving && enteredAt !== null) {
       const spent = Math.max(0, t - enteredAt);
+      if (isAnswered(leaving, selected, typed, pairs)) {
+        saveAnswer(answerPayload(leaving, selected, typed, pairs, elapsedSecondsFor(leaving.id, t)));
+      }
       setUsedMs((previous) => ({ ...previous, [leaving.id]: (previous[leaving.id] ?? 0) + spent }));
     }
     setEnteredAt(t);
@@ -406,7 +418,8 @@ export default function QuizHubPage() {
     setSubmitting(true);
     setError("");
     try {
-      const answers = questions.map((question) => answerPayload(question, selected, typed, pairs));
+      const submitAt = Date.now();
+      const answers = questions.map((question) => answerPayload(question, selected, typed, pairs, elapsedSecondsFor(question.id, submitAt)));
       const response = await fetchAPI<{ result?: QuizResult }>(`/standalone-quizzes/attempts/${attemptId}/submit`, {
         method: "POST",
         body: JSON.stringify({ answers }),
