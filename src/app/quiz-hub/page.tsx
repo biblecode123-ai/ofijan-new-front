@@ -328,6 +328,7 @@ export default function QuizHubPage() {
         submittedRef.current = false;
         setActiveQuiz(quiz);
         currentAttemptRef.current = Number(inProgress.id);
+        pendingAnswersRef.current = loadPendingAnswers(Number(inProgress.id));
         setAttemptId(Number(inProgress.id));
         setStartedAt(inProgress.started_at ?? response?.attempt?.started_at ?? null);
         setQuestions(response.questions);
@@ -366,6 +367,7 @@ export default function QuizHubPage() {
       submittedRef.current = false;
       setActiveQuiz({ ...quiz, duration_seconds: response?.quiz?.duration_seconds ?? quiz.duration_seconds });
       currentAttemptRef.current = response?.attempt?.id ?? null;
+      pendingAnswersRef.current = response?.attempt?.id ? loadPendingAnswers(response.attempt.id) : {};
       setAttemptId(response?.attempt?.id ?? null);
       setStartedAt(response?.attempt?.started_at ?? new Date().toISOString());
       setQuestions(response?.questions ?? []);
@@ -552,6 +554,7 @@ export default function QuizHubPage() {
   const backToHub = () => {
     setActiveQuiz(null);
     currentAttemptRef.current = null;
+    pendingAnswersRef.current = {};
     setAttemptId(null);
     setQuestions([]);
     setResult(null);
