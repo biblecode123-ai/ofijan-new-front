@@ -18,8 +18,7 @@ import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
-import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
-import { fetchMirrorQuestionData } from '@shared/lib/mirrorAnswerKeys';
+import { parseCorrectAnswerIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
@@ -81,21 +80,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   const routerExamId = params?.id || params?.examId;
   const resolvedExamId = routerExamId || propExamId;
 
-  const hydrateAnswerKeys = async () => {
-    const dataById = await fetchMirrorQuestionData(resolvedExamId);
-    if (dataById.size === 0) return;
-    setQuestions((prev) =>
-      prev.map((q) => {
-        const mirror = dataById.get(Number(q.id));
-        if (!mirror) return q;
-        return {
-          ...q,
-          correctAnswer: q.correctAnswer >= 0 ? q.correctAnswer : (mirror.correctIndex >= 0 ? mirror.correctIndex : q.correctAnswer),
-          explanation: (q.explanation && String(q.explanation).trim() !== '') ? q.explanation : (mirror.explanation || q.explanation),
-        };
-      })
-    );
-  };
+
 
   // Restriction check
   useEffect(() => {
@@ -276,7 +261,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
               // -1 means "this payload carries no answer key" (the
               // authenticated endpoint strips them). It must never fall back
               // to 0 — that is what made every key read as option A.
-              const correctIndex = resolveCorrectIndex(q, qItem, normalizedOptions);
+              // Answer keys are never part of question-delivery payloads.
+              // Grading feedback arrives only after a student submits.
               const rawInstructions = q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [];
               const normalizedInstructions = Array.isArray(rawInstructions)
                 ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("\n")
@@ -304,12 +290,11 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                   ? rawOptions.map((opt: any) => Number(opt.id))
                   : undefined,
                 // -1 = answer key unknown (stripped server-side).
-                correctAnswer: correctIndex,
-                explanation: q.explanation || qItem.explanation || '',
+                correctAnswer: -1,
+                explanation: '',
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
                 topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null,
-                multiple_correct: Boolean(q.multiple_correct || qItem.multiple_correct),
                 media: q.media || qItem.media || null,
                 matching_data: q.matching_data || qItem.matching_data || null,
                 group: q.group || qItem.group || null
@@ -331,9 +316,6 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
               });
               setEntitlementDenied(false);
             }
-            // Signed-in students get a keyless payload — fill the keys in
-            // from the public study mirror before the first render.
-            await hydrateAnswerKeys();
           }
 
           if (qValue?.error) {

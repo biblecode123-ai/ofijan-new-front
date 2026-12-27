@@ -48,11 +48,11 @@ export default function DepartmentLanding({
             Change department
           </Link>
           <h1 className="mt-2 max-w-4xl font-display text-[1.75rem] font-bold leading-tight tracking-tight [text-wrap:balance] sm:text-5xl sm:leading-[1.12]">
-            {name} Exit Exam Questions and Answers
+            {name} Exit Exam Practice Questions
           </h1>
           <p className="mt-3 max-w-2xl text-lg leading-relaxed">
             {exams.length > 0
-              ? `Practise ${exams.length === 1 ? "this exam" : `${exams.length} past and model exams`}${range ? `, including exams from ${range}` : ""}, with answers and explanations.`
+              ? `Practise ${exams.length === 1 ? "this exam" : `${exams.length} past and model exams`}${range ? `, including exams from ${range}` : ""}, with feedback after submission in study mode.`
               : "New exams will appear here as soon as they are added."}
           </p>
           {total > 0 && (

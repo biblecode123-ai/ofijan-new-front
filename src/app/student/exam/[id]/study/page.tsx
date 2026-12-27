@@ -12,10 +12,9 @@ import PremiumExamGate from '@shared/components/PremiumExamGate';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
 import MathText from '@shared/components/MathText';
-import { parseCorrectAnswerIndex, resolveCorrectIndex, optionText } from '@shared/lib/answerKey';
+import { parseCorrectAnswerIndex, optionText } from '@shared/lib/answerKey';
 import { isAttemptLimitError, premiumUnavailableMessage } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
-import { fetchMirrorAnswerKeys } from '@shared/lib/mirrorAnswerKeys';
 
 // Premium Modal Component
 const PremiumModal = ({ onClose }: { onClose: () => void }) => (
@@ -124,32 +123,7 @@ const StudyMode: React.FC = () => {
 
   useEffect(() => {
     const initializeExam = async () => {
-      const withResolvedAnswerKeys = async (loaded: Question[]): Promise<Question[]> => {
-        const resolved = loaded.map((q) => {
-          const options = (Array.isArray(q.options) && q.options.length > 0
-            ? q.options
-            : q.type === 'true_false'
-              ? ['true', 'false']
-              : []
-          ).map(optionText);
-          const idx = resolveCorrectIndex(q, undefined, options);
-          return {
-            ...q,
-            options,
-            correctIndex: idx,
-            ...(idx >= 0 ? { correct_answer: options[idx] } : {}),
-          };
-        });
-        if (!resolved.some((q) => (q.correctIndex ?? -1) < 0)) return resolved;
 
-        const keysById = await fetchMirrorAnswerKeys(examId);
-        if (keysById.size === 0) return resolved;
-        return resolved.map((q) => {
-          if ((q.correctIndex ?? -1) >= 0 || !keysById.has(Number(q.id))) return q;
-          const idx = keysById.get(Number(q.id)) as number;
-          return { ...q, correctIndex: idx, correct_answer: q.options?.[idx] };
-        });
-      };
 
       try {
         setLoading(true);
@@ -187,9 +161,22 @@ const StudyMode: React.FC = () => {
           setAttempt(attemptRes.attempt as ExamAttempt);
           const questionsRes = await apiClient.student.getExamQuestions(examId);
           const loaded = (Array.isArray(questionsRes.data) ? questionsRes.data : []) as Question[];
-          const resolvedQuestions = await withResolvedAnswerKeys(loaded);
-          setQuestions(resolvedQuestions);
-          if (resolvedQuestions.length > 0) {
+          // Student question delivery is keyless. Correctness and explanations
+          // are supplied by the server only after each answer is submitted.
+          const safeQuestions = loaded.map((q) => ({
+            ...q,
+            options: (Array.isArray(q.options) && q.options.length > 0
+              ? q.options
+              : q.type === 'true_false'
+                ? ['true', 'false']
+                : []
+            ).map(optionText),
+            correctIndex: -1,
+            correct_answer: undefined,
+            explanation: undefined,
+          }));
+          setQuestions(safeQuestions);
+          if (safeQuestions.length > 0) {
             trackExamStart(examId, examData.name, 'study', attemptRes.attempt.id);
           }
           setLimitInfo((questionsRes as any)?.limit_info || null);

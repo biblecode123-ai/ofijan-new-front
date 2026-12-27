@@ -9,7 +9,6 @@ const openCount = (groupIndex: number) => (groupIndex === 0 ? OPEN_QUESTIONS : 0
 const moreLabel = (n: number) => `Show ${n} more ${n === 1 ? "question" : "questions"}`;
 
 function SampleItem({ q, number }: { q: SampleQuestion; number: number }) {
-  const correct = q.options.find((o) => o.isCorrect)!;
   return (
     <li className="rounded-2xl bg-white p-5 ring-1 ring-line sm:p-6">
       <p className="text-lg font-bold leading-relaxed">
@@ -27,30 +26,15 @@ function SampleItem({ q, number }: { q: SampleQuestion; number: number }) {
           </li>
         ))}
       </ul>
-      <details className="group mt-4">
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg px-1 text-lg font-bold text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
-          <span className="group-open:hidden">Show answer</span>
-          <span className="hidden group-open:inline">Hide answer</span>
-        </summary>
-        <div className="mt-2 rounded-xl bg-[#e6f5ee] px-4 py-3">
-          <p className="text-lg">
-            <span className="font-semibold">Answer: {correct.label}.</span> {correct.text}
-          </p>
-          {q.explanation && (
-            <p className="mt-2 leading-relaxed text-ink">{q.explanation}</p>
-          )}
-        </div>
-      </details>
+
     </li>
   );
 }
 
 /**
- * Public answered sample questions, rendered on the server so students and
- * search crawlers can see real practice content. The assessment label and
- * educational level are configurable so this shared section can serve both
- * department Exit Exam pages and category pages such as NGAT/GAT. Answers
- * sit in a closed "Show answer" disclosure.
+ * Public keyless sample questions, rendered on the server so students and
+ * search crawlers can see real practice content. Feedback is available after
+ * a student submits an answer in study mode.
  */
 export default function DepartmentSampleQuestions({
   departmentName,
@@ -77,26 +61,18 @@ export default function DepartmentSampleQuestions({
     "@context": "https://schema.org",
     "@type": "Quiz",
     "@id": `${absoluteUrl(departmentPath)}#sample-questions`,
-    name: heading ? `${heading}: free sample questions` : `${departmentName} ${assessmentLabel}: free sample questions with answers`,
+    name: heading ? `${heading}: free sample questions` : `${departmentName} ${assessmentLabel}: free sample questions`,
     url: absoluteUrl(departmentPath),
     inLanguage: "en",
     educationalLevel,
     about: { "@type": "Thing", name: `${departmentName} ${assessmentLabel}` },
     hasPart: groups.flatMap(({ sample }) =>
-      sample.questions.map((q) => {
-        const correct = q.options.find((o) => o.isCorrect)!;
-        return {
-          "@type": "Question",
-          eduQuestionType: "Multiple choice",
-          text: q.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: correct.text,
-            ...(q.explanation ? { answerExplanation: { "@type": "Comment", text: q.explanation } } : {}),
-          },
-          suggestedAnswer: q.options.filter((o) => !o.isCorrect).map((o) => ({ "@type": "Answer", text: o.text })),
-        };
-      }),
+      sample.questions.map((q) => ({
+        "@type": "Question",
+        eduQuestionType: "Multiple choice",
+        text: q.question,
+        suggestedAnswer: q.options.map((o) => ({ "@type": "Answer", text: o.text })),
+      })),
     ),
   };
 
@@ -109,10 +85,10 @@ export default function DepartmentSampleQuestions({
       <JsonLd data={structuredData} />
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <h2 id="department-sample-questions" className="font-display text-2xl font-semibold sm:text-3xl">
-          {heading ?? `${departmentName} ${assessmentLabel} questions and answers`}
+          {heading ?? `${departmentName} ${assessmentLabel} practice questions`}
         </h2>
         <p className="mt-2 text-lg text-ink-soft">
-          {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} practice exams. Try each one, then open the answer and explanation.
+          {total} free sample {total === 1 ? "question" : "questions"} from Ofijan&apos;s {departmentName} practice exams. Submit your answers in study mode to receive feedback.
         </p>
 
         {groups.map(({ exam, sample, premium }, groupIndex) => (

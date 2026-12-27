@@ -48,8 +48,8 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   const sample = await getExamSampleServer(id);
   const generatedDescription =
     sample.status === 'ok'
-      ? `${exam.title}: ${sample.sample.questions.length} sample questions with answers and explanations, then all ${sample.sample.totalQuestions} as a timed test or in study mode.`
-      : `Practice ${exam.title}${dept} on Ofijan: ${count}timed test and study modes with answers and explanations.`;
+      ? `${exam.title}: ${sample.sample.questions.length} sample questions, with the full question set available in study mode or as a timed test.`
+      : `Practice ${exam.title}${dept} on Ofijan: ${count}study mode with feedback after submission and a timed test with a score.`;
   const description = exam.seoDescription || generatedDescription;
   // The exam's own name, plus the year and department when they fit. An
   // explicit CMS SEO title takes precedence.
@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
     departmentName: exam.departmentName,
     courseName: exam.courseName,
     year: exam.year,
-    hasAnswers: sample.status === 'ok',
+    hasAnswers: false,
   });
   return buildPageMetadata({
     title,

@@ -110,9 +110,19 @@ test("saved answers come back as picks and typed text", () => {
       { question_id: "1", selected_option_ids: [5] },
       { question_id: 2, selected_option_ids: [], answer_text: "42" },
     ]),
-    { selected: { 1: [5], 2: [] }, typed: { 2: "42" }, pairs: {} }
+    { selected: { 1: [5], 2: [] }, typed: { 2: "42" }, pairs: {}, usedMs: {} }
   );
-  assert.deepEqual(restoreSaved(undefined), { selected: {}, typed: {}, pairs: {} });
+  assert.deepEqual(restoreSaved(undefined), { selected: {}, typed: {}, pairs: {}, usedMs: {} });
+});
+
+test("answer payload includes optional elapsed seconds and resume restores elapsed time", () => {
+  assert.deepEqual(answerPayload({ id: 1, question_type: "single_choice" }, { 1: [5] }, {}, {}, 12.9), {
+    question_id: 1,
+    time_taken_seconds: 12,
+    selected_option_ids: [5],
+  });
+  const restored = restoreSaved([{ question_id: 1, selected_option_ids: [5], time_taken_seconds: 34 }]);
+  assert.deepEqual(restored.usedMs, { 1: 34_000 });
 });
 
 test("quiz images always load from the configured backend", () => {
@@ -182,6 +192,7 @@ test("resume brings back a saved order and saved pairs", () => {
   ]);
   assert.deepEqual(restored.selected[7], [20, 30, 10]);
   assert.deepEqual(restored.pairs, { 8: { 2: "Nairobi" } });
+  assert.deepEqual(restored.usedMs, {});
   assert.deepEqual(orderFor(ordering, restored.selected), [20, 30, 10]);
 });
 
