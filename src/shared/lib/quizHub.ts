@@ -184,6 +184,7 @@ type SavedRow = {
   selected_option_ids?: number[] | null;
   answer_text?: string | null;
   answer_pairs?: Array<{ option_id?: number | string; match?: string | null }> | null;
+  time_taken_seconds?: number | string | null;
 };
 
 /** Answers the server kept for an attempt in progress: picks (or the saved order), typed text and matching pairs. */
@@ -191,13 +192,17 @@ export function restoreSaved(saved: SavedRow[] | undefined): {
   selected: Record<number, number[]>;
   typed: Record<number, string>;
   pairs: PairMap;
+  usedMs: Record<number, number>;
 } {
   const selected: Record<number, number[]> = {};
   const typed: Record<number, string> = {};
   const pairs: PairMap = {};
+  const usedMs: Record<number, number> = {};
   (saved ?? []).forEach((answer) => {
     const id = Number(answer.question_id);
     selected[id] = (answer.selected_option_ids ?? []).map(Number);
+    const seconds = Number(answer.time_taken_seconds ?? 0);
+    if (Number.isFinite(seconds) && seconds > 0) usedMs[id] = Math.floor(seconds * 1000);
     if (answer.answer_text) typed[id] = answer.answer_text;
     if (Array.isArray(answer.answer_pairs) && answer.answer_pairs.length > 0) {
       const map: Record<number, string> = {};
@@ -208,7 +213,7 @@ export function restoreSaved(saved: SavedRow[] | undefined): {
       pairs[id] = map;
     }
   });
-  return { selected, typed, pairs };
+  return { selected, typed, pairs, usedMs };
 }
 
 /** Seconds left on a question's own time limit; null when it has none. */
