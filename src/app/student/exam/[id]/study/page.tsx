@@ -397,7 +397,7 @@ const StudyMode: React.FC = () => {
       setSubmitting(true);
       const submitAt = Date.now();
       const answerTimes = questions.map((_, index) => elapsedSecondsForIndex(index, submitAt));
-      await apiClient.student.finishExamAttempt(attempt.id, {
+      const finishResult = await apiClient.student.finishExamAttempt(attempt.id, {
         answers: questions.map((q, index) => {
           const answer = answers[q.id];
           const optIndex = q.options && answer !== undefined ? q.options.indexOf(answer) : -1;
@@ -411,6 +411,7 @@ const StudyMode: React.FC = () => {
         }),
         time_taken: answerTimes.reduce((total, seconds) => total + seconds, 0)
       });
+      if (finishResult?.success === false) throw new Error(finishResult.message || 'Could not complete this attempt.');
       clearPendingStudyAnswers(pendingStudyAnswersRef, attempt.id);
       trackExamComplete(examId, undefined, questions.length, undefined, attempt.id);
       setPendingComplete(true);
