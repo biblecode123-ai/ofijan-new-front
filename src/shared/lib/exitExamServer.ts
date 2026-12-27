@@ -7,7 +7,7 @@ import { examAccess } from "./examAccess";
 import { buildExitExamDepartmentIndex, type ExitExamDepartment } from "./exitExamDepartments";
 
 const FETCH_TIMEOUT_MS = 10_000;
-/** Department exam lists change when encoders publish; an hour is fresh enough for crawlers. */
+/** Department exam lists change when encoders publish; refresh with the five-minute inventory window. */
 const REVALIDATE_SECONDS = 300;
 
 /**
