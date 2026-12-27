@@ -673,7 +673,7 @@ export default function LearningInsightsPanel({
               </li>
             ))}
           </ul>
-        ) : <EmptyNote>No completed mock tests are available yet. Complete a timed test-mode mock to see course and Bloom breakdowns.</EmptyNote>}
+        ) : <EmptyNote>No completed mock tests are available yet. Complete a test-mode mock to see course and Bloom breakdowns.</EmptyNote>}
       </section>
 
       <section className="grid gap-8 lg:grid-cols-2">
