@@ -1,15 +1,15 @@
 import HomeLanding from "@apps/home/components/landing/HomeLanding";
 import type { FreeExamLink } from "@apps/home/components/landing/FreeExams";
 import type { TryQuestionProps } from "@apps/home/components/landing/TryQuestion";
-import { homeExplanation, pickHomeQuestion } from "@apps/home/lib/homeSample";
+import { pickHomeQuestion } from "@apps/home/lib/homeSample";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { groupExamsByExitYear } from "@shared/lib/exitExamYears";
 import {
-  getExamSampleServer,
   getExitExamDepartmentListsServer,
+  getExamSampleServer,
   isFreeServerExam,
   type DepartmentExamList,
 } from "@shared/lib/exitExamServer";
@@ -50,8 +50,9 @@ const MAX_SAMPLE_LOOKUPS = 24;
 const FREE_EXAMS_SHOWN = 4;
 
 /**
- * A real question from a free exam, popular departments first. Only a question
- * with a written explanation is used: this is the first one a visitor sees.
+ * A real, keyless question from a free exam, popular departments first.
+ * The homepage never grades this preview; students receive feedback only
+ * after submitting an answer through the authenticated exam flow.
  */
 async function findSample(lists: DepartmentExamList[]): Promise<TryQuestionProps | null> {
   const candidates = lists
@@ -65,12 +66,11 @@ async function findSample(lists: DepartmentExamList[]): Promise<TryQuestionProps
     const lookups = await Promise.all(batch.map(({ exam }) => getExamSampleServer(exam.id)));
     for (const [i, lookup] of lookups.entries()) {
       if (lookup.status !== "ok") continue;
-      const question = pickHomeQuestion(lookup.sample.questions.filter((q) => homeExplanation(q.explanation)));
+      const question = pickHomeQuestion(lookup.sample.questions);
       if (!question) continue;
       return {
         question: question.question,
         options: question.options,
-        explanation: homeExplanation(question.explanation),
         departmentName: batch[i].department.name,
         examPath: `/exam/${batch[i].exam.id}`,
       };
