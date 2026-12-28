@@ -18,7 +18,7 @@ import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
-import { parseCorrectAnswerIndex, extractQuestionsArray } from '@shared/lib/answerKey';
+import { parseCorrectAnswerIndex, resolveCorrectIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
 import DepartmentRestrictionCard from '@shared/components/DepartmentRestrictionCard';
@@ -116,7 +116,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     }),
     [loadedQuestions, apiLimitInfo, isPreview, isPremiumUser, exam?.questions_count, exam?.totalQuestions],
   );
-  const [showFeedback, setShowFeedback] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(isStudyMode);
 
   const [examState, setExamState] = useState<'details' | 'testing' | 'results'>(
     mode === 'test' || mode === 'study' || mode === 'game'
@@ -186,9 +186,27 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         setQuestionsError(null);
         setExamError(null);
 
+        // Study mode reveals answers only while an active study attempt
+        // exists, so start/resume that attempt before fetching questions.
+        if (isStudyMode && isStudent && resolvedExamId) {
+          const existingAttempt = Number((window as any)._currentAttemptId || 0);
+          if (!existingAttempt) {
+            try {
+              const attemptRes: any = await apiClient.student.startExamAttempt(resolvedExamId, {
+                exam_id: Number(resolvedExamId),
+                mode: 'study',
+              });
+              const attemptId = attemptRes?.attempt?.id ?? attemptRes?.data?.attempt?.id;
+              if (attemptId) (window as any)._currentAttemptId = Number(attemptId);
+            } catch {
+              // No attempt: questions stay keyless and feedback waits for submit.
+            }
+          }
+        }
+
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
           apiClient.exam.getById(resolvedExamId),
-          apiClient.exam.getQuestions(resolvedExamId, 'study'),
+          apiClient.exam.getQuestions(resolvedExamId, isStudyMode ? 'study' : undefined),
           // Full exam payload — unlike the public detail endpoint, /exams/{id}
           // includes is_premium, so we can lock premium exams for non-premium users.
           apiClient.student.getExam(resolvedExamId)
@@ -258,11 +276,9 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 ? rawOptions.map((opt: any) => typeof opt === 'object' ? (opt.option_text || opt.text || '') : String(opt))
                 : ['Option A', 'Option B', 'Option C', 'Option D'];
 
-              // -1 means "this payload carries no answer key" (the
-              // authenticated endpoint strips them). It must never fall back
-              // to 0 — that is what made every key read as option A.
-              // Answer keys are never part of question-delivery payloads.
-              // Grading feedback arrives only after a student submits.
+              // Study mode with an active study attempt receives the answer
+              // key and explanation. Test mode stays keyless so the public
+              // runner never shows or scores with a key before submission.
               const rawInstructions = q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [];
               const normalizedInstructions = Array.isArray(rawInstructions)
                 ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("\n")
@@ -289,9 +305,14 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 optionIds: Array.isArray(rawOptions) && rawOptions.every((opt: any) => opt && typeof opt === 'object' && Number.isFinite(Number(opt.id)))
                   ? rawOptions.map((opt: any) => Number(opt.id))
                   : undefined,
-                // -1 = answer key unknown (stripped server-side).
-                correctAnswer: -1,
-                explanation: '',
+                // -1 = answer key unknown (test mode / no study attempt).
+                correctAnswer: isStudyMode ? resolveCorrectIndex(q, qItem, normalizedOptions) : -1,
+                multiple_correct: isStudyMode ? Boolean(q.multiple_correct ?? qItem.multiple_correct) : false,
+                explanation: isStudyMode
+                  ? (typeof q.explanation === 'string' && q.explanation.trim()
+                    ? q.explanation
+                    : (typeof qItem.explanation === 'string' && qItem.explanation.trim() ? qItem.explanation : ''))
+                  : '',
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
                 topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null,
@@ -400,7 +421,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     if (targetIndex < 0 || targetIndex >= questions.length) return;
     setCurrentQuestionIndex(targetIndex);
     if (isStudyMode) {
-      setShowFeedback(answers[targetIndex] !== undefined);
+      // Study mode shows the answer and explanation as soon as a question opens.
+      setShowFeedback(true);
     }
   };
 
@@ -984,6 +1006,9 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     ? Math.round(serverResult?.performance?.percentage ?? (totalPoints > 0 ? (score / totalPoints) * 100 : 0))
     : totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
   const currentFeedback = studyFeedback[currentQuestionIndex];
+  const studyCorrectAnswerText = isStudyMode && currentQuestion && currentQuestion.correctAnswer >= 0
+    ? currentQuestion.options?.[currentQuestion.correctAnswer]
+    : undefined;
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -1819,12 +1844,12 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 )}
 
 
-              {/* Correct answer from the per-answer verdict (the questions
-                  payload never carries answer keys). */}
-              {isStudyMode && showFeedback && currentFeedback?.correct_answer && (
+              {/* Correct answer: shown on open from the study payload, or
+                  from the per-answer verdict after submission. */}
+              {isStudyMode && showFeedback && (currentFeedback?.correct_answer || studyCorrectAnswerText) && (
                 <div className="mt-6 bg-green-50 border border-green-200 p-4 rounded-xl">
                   <p className="text-sm font-medium text-green-800">
-                    Correct answer: <MathText as="span">{currentFeedback.correct_answer}</MathText>
+                    Correct answer: <MathText as="span">{currentFeedback?.correct_answer || studyCorrectAnswerText}</MathText>
                   </p>
                 </div>
               )}

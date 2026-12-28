@@ -1037,6 +1037,22 @@ export const leaderboardAPI = {
 const QUESTION_CACHE_TTL_MS = 30 * 60 * 1000;
 const questionCacheKey = (id: number | string, mode?: string) => `ofijan:examq:${id}:${mode || ''}`;
 
+/** True when any question in the payload carries a study answer key. */
+function payloadHasAnswerKey(payload: unknown): boolean {
+  const questions = extractQuestionsArray(payload);
+  if (!Array.isArray(questions)) return false;
+  return questions.some((item: any) => {
+    const q = item?.question && typeof item.question === 'object' ? item.question : item;
+    if (typeof q?.explanation === 'string' && q.explanation.trim()) return true;
+    if (q?.answer !== undefined && q?.answer !== null && String(q.answer).trim() !== '') return true;
+    const opts = q?.options ?? item?.options;
+    return Array.isArray(opts) && opts.some((opt: any) =>
+      opt && typeof opt === 'object' &&
+      (opt.is_correct === true || opt.is_correct === 1 || opt.is_correct === '1' || String(opt.is_correct).toLowerCase() === 'true')
+    );
+  });
+}
+
 function readCachedQuestions(id: number | string, mode?: string): unknown | null {
   if (typeof window === 'undefined') return null;
   const key = questionCacheKey(id, mode);
@@ -1045,6 +1061,12 @@ function readCachedQuestions(id: number | string, mode?: string): unknown | null
     if (!raw) return null;
     const entry = JSON.parse(raw);
     if (!entry?.t || Date.now() - entry.t > QUESTION_CACHE_TTL_MS) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    // A keyless study payload (cached before a study attempt existed) must
+    // not hide the answer key once the student opens study mode.
+    if (mode === 'study' && !payloadHasAnswerKey(entry.p)) {
       sessionStorage.removeItem(key);
       return null;
     }
