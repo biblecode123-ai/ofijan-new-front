@@ -4,6 +4,7 @@ import type { TryQuestionProps } from "@apps/home/components/landing/TryQuestion
 import { pickHomeQuestion } from "@apps/home/lib/homeSample";
 import SponsorSlot from "@shared/components/ads/SponsorSlot";
 import TitleSponsor from "@shared/components/ads/TitleSponsor";
+import { fetchPastPaperSets } from "@apps/past-papers/api";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@shared/lib/seo";
 import { groupExamsByExitYear } from "@shared/lib/exitExamYears";
@@ -91,7 +92,11 @@ function pickFreeExams(lists: DepartmentExamList[]): FreeExamLink[] {
 
 export default async function Home() {
   // The same cached department lists the exit exam hub and year pages use.
-  const [lists, homepage] = await Promise.all([getExitExamDepartmentListsServer(), getHomepageDataServer()]);
+  const [lists, homepage, pastPapers] = await Promise.all([
+    getExitExamDepartmentListsServer(),
+    getHomepageDataServer(),
+    fetchPastPaperSets(undefined, revalidate),
+  ]);
   const byPopularity = [...lists].sort(
     (a, b) => b.exams.length - a.exams.length || a.department.name.localeCompare(b.department.name),
   );
@@ -107,6 +112,7 @@ export default async function Home() {
         years={years.slice(0, YEARS_SHOWN)}
         sample={sample}
         freeExams={sample ? [] : pickFreeExams(byPopularity)}
+        pastPapers={(pastPapers ?? []).map(({ slug, year_ec }) => ({ slug, year: year_ec }))}
         stats={homepage.stats}
         testimonials={homepage.testimonials}
       />
