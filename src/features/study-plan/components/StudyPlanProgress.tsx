@@ -235,6 +235,59 @@ export default function StudyPlanProgress() {
             <p className="mt-4 text-[10px] leading-5 text-slate-400">These indicators summarize submitted topic practice. They are not an Exit Exam pass probability; use timed mock exams as a separate check of exam-day performance.</p>
           </section>
 
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Your next study actions</p>
+                <h3 className="mt-1 text-lg font-black text-slate-950">Topics ready for revision</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Recommendations use your completed Study Coach quizzes and the review intervals calculated by Ofijan.</p>
+              </div>
+              {adaptiveSummary?.revision_insights && (
+                <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">
+                  {adaptiveSummary.revision_insights.topics_due} due now
+                </span>
+              )}
+            </div>
+            {adaptiveSummaryError ? (
+              <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">Revision recommendations could not be loaded. Refresh the page to try again.</p>
+            ) : adaptiveSummary?.revision_insights?.status === "insufficient_evidence" || !adaptiveSummary?.revision_insights?.recommendations?.length ? (
+              <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5">
+                <p className="text-sm font-bold text-slate-700">More practice evidence is needed</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Complete topic quizzes in your Study Coach. Ofijan will recommend review intervals after it has enough recorded answers; it will not guess which topics you have forgotten.</p>
+                <Link href="/student/study-plan/today" className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#594fb6] hover:underline">Open today&apos;s plan <ArrowRight className="h-3.5 w-3.5" /></Link>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 space-y-2">
+                  {adaptiveSummary.revision_insights.recommendations
+                    .filter((item) => item.due)
+                    .slice(0, 5)
+                    .map((item) => (
+                      <div key={item.topic_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/60 px-3.5 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-extrabold text-slate-900">{item.topic_name}</p>
+                          <p className="mt-1 text-[10px] text-slate-500">{item.questions_attempted} questions · {item.days_since_practice ?? 0} days since practice · {item.confidence === "higher" ? "stronger evidence" : item.confidence === "limited" ? "limited evidence" : "early evidence"}</p>
+                          <p className="mt-1 text-[10px] leading-4 text-slate-600">{item.reason}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-black tabular-nums text-amber-800">{Math.round(item.interval_accuracy ?? item.latest_accuracy)}%</p>
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Recent accuracy</p>
+                        </div>
+                      </div>
+                    ))}
+                  {adaptiveSummary.revision_insights.topics_due === 0 && (
+                    <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-4">
+                      <p className="text-sm font-bold text-emerald-900">No topic is due for revision right now</p>
+                      <p className="mt-1 text-xs leading-5 text-emerald-800">Keep following your scheduled sessions. Ofijan will update this list as you complete more topic quizzes and review intervals become due.</p>
+                    </div>
+                  )}
+                </div>
+                <p className="mt-3 text-[10px] leading-5 text-slate-400">{adaptiveSummary.revision_insights.method} This is a transparent review heuristic, not a prediction of forgetting.</p>
+                <Link href="/student/study-plan/today" className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#594fb6] hover:underline">Open today&apos;s plan <ArrowRight className="h-3.5 w-3.5" /></Link>
+              </>
+            )}
+          </section>
+
           <section className="flex flex-col gap-4 rounded-[1.75rem] border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
               <div className="flex items-center gap-2"><CalendarDays className="h-5 w-5 text-amber-700" /><h3 className="text-base font-black text-amber-950">Adapt your remaining schedule</h3></div>
