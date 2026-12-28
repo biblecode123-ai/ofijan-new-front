@@ -19,8 +19,7 @@ jobs:
       - name: Apply patch and remove helper files
         shell: bash
         run: |
-          base64 -d .public-study-fix/change.patch.b64 > /tmp/change.patch
-          git apply --whitespace=nowarn /tmp/change.patch
+          git apply --whitespace=nowarn .public-study-fix/change.patch.b64
           git config user.name "Freebuff"
           git config user.email "noreply@freebuff.com"
           git rm -r .public-study-fix
