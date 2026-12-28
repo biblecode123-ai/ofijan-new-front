@@ -44,14 +44,14 @@ export type PastPaperSet = PastPaperSetSummary & {
 const API = `${BACKEND_URL}/api/v1`;
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ofijan.com';
 
-async function get<T>(path: string): Promise<T | null> {
+async function get<T>(path: string, revalidate = 60): Promise<T | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     const res = await fetch(`${API}${path}`, {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
-      next: { revalidate: 60, tags: ['past-papers'] },
+      next: { revalidate, tags: ['past-papers'] },
     });
     clearTimeout(timer);
     if (!res.ok) return null;
@@ -63,8 +63,8 @@ async function get<T>(path: string): Promise<T | null> {
 }
 
 export const fetchPastPaperDepartments = () => get<PastPaperDepartment[]>('/past-papers/departments');
-export const fetchPastPaperSets = (departmentId?: number) =>
-  get<PastPaperSetSummary[]>(`/past-papers${departmentId ? `?department_id=${departmentId}` : ''}`);
+export const fetchPastPaperSets = (departmentId?: number, revalidate?: number) =>
+  get<PastPaperSetSummary[]>(`/past-papers${departmentId ? `?department_id=${departmentId}` : ''}`, revalidate);
 export const fetchPastPaperSet = (slug: string) => get<PastPaperSet>(`/past-papers/${encodeURIComponent(slug)}`);
 
 export const departmentPath = (d: { department_id: number; department_slug?: string; department_name?: string | null }) =>

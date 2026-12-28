@@ -6,6 +6,7 @@ import { HOME_HEADING, HOME_ROW } from "./homeLayout";
 import AnswerSheet from "./AnswerSheet";
 import DepartmentPicker from "./DepartmentPicker";
 import FreeExams, { type FreeExamLink } from "./FreeExams";
+import PastPapersShowcase, { type PublishedPaper } from "./PastPapersShowcase";
 import HomeAbout from "./HomeAbout";
 import type { HomepageStats, HomeTestimonial } from "@apps/home/lib/homeTypes";
 import PracticeWays from "./PracticeWays";
@@ -23,6 +24,7 @@ export default function HomeLanding({
   years,
   sample,
   freeExams,
+  pastPapers,
   stats,
   testimonials,
 }: {
@@ -34,6 +36,8 @@ export default function HomeLanding({
   sample: TryQuestionProps | null;
   /** Shown in the question's place when there is no sample. */
   freeExams: FreeExamLink[];
+  /** Published past papers; the section is hidden without any. */
+  pastPapers: PublishedPaper[];
   stats: HomepageStats;
   /** Published student reviews only; the section is hidden without any. */
   testimonials: HomeTestimonial[];
@@ -67,6 +71,8 @@ export default function HomeLanding({
           {side}
         </div>
       </div>
+
+      <PastPapersShowcase papers={pastPapers} />
 
       {popular.length > 0 && (
         <section aria-labelledby="home-departments" className={HOME_ROW}>
@@ -129,7 +135,9 @@ export default function HomeLanding({
               Exit Exams by year
             </h2>
             <p className="mt-2 max-w-sm text-lg leading-relaxed text-ink-soft">
-              Ofijan has helped students since the first national Exit Exam in 2015 E.C.
+              {pastPapers.length > 0
+                ? "Choose a year to see its exams."
+                : "Ofijan has helped students since the first national Exit Exam in 2015 E.C."}
             </p>
           </div>
           <ul className="grid grid-cols-2 gap-3 self-start sm:grid-cols-4 sm:gap-4">
