@@ -1,0 +1,30 @@
+name: Apply public study mode fix
+
+on:
+  push:
+    branches:
+      - fix/public-study-mode-answer
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/public-study-mode-answer
+          fetch-depth: 0
+      - name: Apply patch and remove helper files
+        shell: bash
+        run: |
+          base64 -d .public-study-fix/change.patch.b64 > /tmp/change.patch
+          git apply --whitespace=nowarn /tmp/change.patch
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git rm -r .public-study-fix
+          git rm .github/workflows/apply-public-study-fix.yml
+          git add src/apps/exams/pages/PublicTestMode.tsx src/shared/lib/apiClient.ts
+          git commit -m "Show study answer and explanation on the public study page"
+          git push origin HEAD:fix/public-study-mode-answer
