@@ -122,6 +122,7 @@ export default function StudyPlanProgress() {
   const readiness = adaptiveSummary?.readiness;
   const readinessHasScore = readiness?.score !== null && readiness?.score !== undefined && Number.isFinite(Number(readiness.score));
   const readinessScore = readinessHasScore ? Math.max(0, Math.min(100, Number(readiness.score))) : null;
+  const revisionInsights = adaptiveSummary?.revision_insights;
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-200 border-t-[#594fb6]" /></div>;
 
@@ -242,15 +243,15 @@ export default function StudyPlanProgress() {
                 <h3 className="mt-1 text-lg font-black text-slate-950">Topics ready for revision</h3>
                 <p className="mt-1 text-xs leading-5 text-slate-500">Recommendations use your completed Study Coach quizzes and the review intervals calculated by Ofijan.</p>
               </div>
-              {adaptiveSummary?.revision_insights && (
+              {revisionInsights && (
                 <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">
-                  {adaptiveSummary.revision_insights.topics_due} due now
+                  {revisionInsights.topics_due} due now
                 </span>
               )}
             </div>
             {adaptiveSummaryError ? (
               <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">Revision recommendations could not be loaded. Refresh the page to try again.</p>
-            ) : adaptiveSummary?.revision_insights?.status === "insufficient_evidence" || !adaptiveSummary?.revision_insights?.recommendations?.length ? (
+            ) : revisionInsights?.status === "insufficient_evidence" || !revisionInsights?.recommendations?.length ? (
               <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5">
                 <p className="text-sm font-bold text-slate-700">More practice evidence is needed</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">Complete topic quizzes in your Study Coach. Ofijan will recommend review intervals after it has enough recorded answers; it will not guess which topics you have forgotten.</p>
@@ -259,7 +260,7 @@ export default function StudyPlanProgress() {
             ) : (
               <>
                 <div className="mt-4 space-y-2">
-                  {adaptiveSummary.revision_insights.recommendations
+                  {revisionInsights.recommendations
                     .filter((item) => item.due)
                     .slice(0, 5)
                     .map((item) => (
@@ -275,14 +276,14 @@ export default function StudyPlanProgress() {
                         </div>
                       </div>
                     ))}
-                  {adaptiveSummary.revision_insights.topics_due === 0 && (
+                  {revisionInsights.topics_due === 0 && (
                     <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-4">
                       <p className="text-sm font-bold text-emerald-900">No topic is due for revision right now</p>
                       <p className="mt-1 text-xs leading-5 text-emerald-800">Keep following your scheduled sessions. Ofijan will update this list as you complete more topic quizzes and review intervals become due.</p>
                     </div>
                   )}
                 </div>
-                <p className="mt-3 text-[10px] leading-5 text-slate-400">{adaptiveSummary.revision_insights.method} This is a transparent review heuristic, not a prediction of forgetting.</p>
+                <p className="mt-3 text-[10px] leading-5 text-slate-400">{revisionInsights.method} This is a transparent review heuristic, not a prediction of forgetting.</p>
                 <Link href="/student/study-plan/today" className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#594fb6] hover:underline">Open today&apos;s plan <ArrowRight className="h-3.5 w-3.5" /></Link>
               </>
             )}
