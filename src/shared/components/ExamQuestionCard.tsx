@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import MathText from '@shared/components/MathText';
+import { fetchAPI } from '@shared/lib/apiClient';
+import { extractQuestionsArray, optionText, resolveCorrectIndex } from '@shared/lib/answerKey';
 
 interface Question {
   id: number;
@@ -32,12 +34,74 @@ interface ExamQuestionCardProps {
   };
 }
 
+interface StudySolution {
+  correct?: boolean;
+  correct_answer?: string;
+  explanation?: string;
+}
+
+/** One question payload per exam for this tab, shared across card mounts. */
+const studyQuestionsCache = new Map<string, Promise<any[]>>();
+
+function loadStudyQuestions(examId: string): Promise<any[]> {
+  let pending = studyQuestionsCache.get(examId);
+  if (!pending) {
+    pending = fetchAPI(`/exams/${examId}/questions`)
+      .then((payload: any) => extractQuestionsArray(payload))
+      .catch(() => {
+        studyQuestionsCache.delete(examId);
+        return [];
+      });
+    studyQuestionsCache.set(examId, pending);
+  }
+  return pending;
+}
+
+function solutionFromItem(item: any, questionId: number): StudySolution | null {
+  const itemId = Number(item?.id ?? item?.question?.id);
+  if (!item || itemId !== Number(questionId)) return null;
+  const q = item.question && typeof item.question === 'object' ? item.question : item;
+  const rawOptions = Array.isArray(q.options) ? q.options : (Array.isArray(item.options) ? item.options : []);
+  const options = rawOptions.map(optionText);
+  const correctIndex = resolveCorrectIndex(q, item, options);
+  const correctAnswer = correctIndex >= 0 ? options[correctIndex] : undefined;
+  const explanation = typeof q.explanation === 'string' && q.explanation.trim()
+    ? q.explanation
+    : (typeof item.explanation === 'string' && item.explanation.trim() ? item.explanation : undefined);
+  if (!correctAnswer && !explanation) return null;
+  return { correct_answer: correctAnswer, explanation };
+}
+
 const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, onAnswerSelect, isStudyMode, feedback }) => {
   const selectedAnswer = answers[question.id];
   // Shared per-question name: native radios then form one group, so arrow
   // keys move between options and only one can be checked.
   const radioName = `question-${question.id}`;
   const questionTextId = `question-${question.id}-text`;
+  const examId = (question as any).examId;
+  const [autoSolution, setAutoSolution] = useState<StudySolution | null>(null);
+
+  // Study mode: show the correct answer and explanation as soon as the
+  // question opens, without waiting for a Submit click. The API returns the
+  // key only while an active study-mode attempt exists.
+  useEffect(() => {
+    setAutoSolution(null);
+    if (!isStudyMode || feedback || !examId || !question.id) return;
+    let active = true;
+    (async () => {
+      try {
+        const items = await loadStudyQuestions(String(examId));
+        const item = items.find((it: any) => Number(it?.id ?? it?.question?.id) === Number(question.id));
+        const solution = item ? solutionFromItem(item, question.id) : null;
+        if (active && solution) setAutoSolution(solution);
+      } catch {
+        // No key revealed (for example, no active study attempt): stay hidden.
+      }
+    })();
+    return () => { active = false; };
+  }, [isStudyMode, feedback, examId, question.id]);
+
+  const shownFeedback: StudySolution | undefined = feedback ?? autoSolution ?? undefined;
 
   return (
     <div className="bg-white rounded-md border border-line p-5 sm:p-6 mb-6">
@@ -51,8 +115,8 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
               <label key={index} className={`flex items-center p-4 rounded-md border cursor-pointer ${isSelected ? 'border-primary bg-primary/5' : 'border-gray-200'}`}>
                 <input 
                   type="radio" 
-                  name={radioName}
-                  value={option.toString()}
+                  name={radioName} 
+                  value={option.toString()} 
                   checked={isSelected} 
                   onChange={() => onAnswerSelect(question.id, option.toString())} 
                   className="mr-3" 
@@ -80,11 +144,21 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
         <textarea aria-labelledby={questionTextId} value={selectedAnswer || ''} onChange={(e) => onAnswerSelect(question.id, e.target.value)} className="w-full p-4 border border-gray-200 rounded-md" rows={6} placeholder="Write your answer..." />
       )}
       
-      {isStudyMode && feedback && (
-        <div className={`mt-6 p-4 rounded-lg ${feedback.correct === true ? 'bg-green-50 border border-green-200' : feedback.correct === false ? 'bg-red-50 border border-red-200' : 'bg-blue-50 border border-blue-200'}`}>
+      {isStudyMode && shownFeedback && (
+        <div className={`mt-6 p-4 rounded-lg ${shownFeedback.correct === true ? 'bg-green-50 border border-green-200' : shownFeedback.correct === false ? 'bg-red-50 border border-red-200' : 'bg-blue-50 border border-blue-200'}`}>
           {/* No verdict (answer key unavailable) is not "Incorrect". */}
-          <p className="font-semibold">{feedback.correct === true ? 'Correct!' : feedback.correct === false ? 'Incorrect.' : 'Answer recorded.'}</p>
-          {feedback.explanation && <p className="text-sm mt-1">{feedback.explanation}</p>}
+          {feedback && (
+            <p className="font-semibold">{feedback.correct === true ? 'Correct!' : feedback.correct === false ? 'Incorrect.' : 'Answer recorded.'}</p>
+          )}
+          {shownFeedback.correct_answer && (
+            <p className={`text-sm ${feedback ? 'mt-1' : ''}`}>
+              <span className="font-semibold">Correct answer: </span>
+              <MathText as="span">{shownFeedback.correct_answer}</MathText>
+            </p>
+          )}
+          {shownFeedback.explanation && (
+            <p className="text-sm mt-1 whitespace-pre-wrap">{shownFeedback.explanation}</p>
+          )}
         </div>
       )}
     </div>
