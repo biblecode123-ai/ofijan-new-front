@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, X } from "lucide-react";
 import SpotlightCard from "@shared/components/react-bits/SpotlightCard";
 import type { HomeSampleQuestion } from "../../lib/homeSample";
 
@@ -11,11 +10,12 @@ export interface TryQuestionProps extends HomeSampleQuestion {
   examPath: string;
 }
 
-/** One real question from a free exam, answered in place on the homepage. */
-export default function TryQuestion({ question, options, explanation, departmentName, examPath }: TryQuestionProps) {
+/**
+ * A keyless question preview. Selecting an option never grades it in the
+ * browser; the student must open the exam and submit through the server.
+ */
+export default function TryQuestion({ question, options, departmentName, examPath }: TryQuestionProps) {
   const [picked, setPicked] = useState<number | null>(null);
-  const correctIndex = options.findIndex((o) => o.isCorrect);
-  const answered = picked !== null;
 
   return (
     <SpotlightCard
@@ -33,56 +33,31 @@ export default function TryQuestion({ question, options, explanation, department
         {question}
       </p>
       <div role="group" aria-labelledby="home-question-text" className="-mx-2 mt-3">
-        {options.map((option, i) => {
-          const right = answered && i === correctIndex;
-          const wrong = picked === i && !right;
-          return (
-            <button
-              key={option.label + option.text}
-              type="button"
-              aria-pressed={picked === i}
-              onClick={() => setPicked(i)}
-              className="flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl px-2 py-1.5 text-left text-lg hover:bg-mist focus-visible:outline-3 focus-visible:outline-gold"
-            >
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 font-display font-semibold ${
-                  right
-                    ? "border-[#0b6b4f] bg-[#0b6b4f] text-white"
-                    : wrong
-                      ? "border-[#a8321f] bg-[#a8321f] text-white"
-                      : "border-[#8f87cf] text-primary"
-                }`}
-              >
-                {right ? (
-                  <Check aria-hidden="true" className="h-5 w-5" strokeWidth={3} />
-                ) : wrong ? (
-                  <X aria-hidden="true" className="h-5 w-5" strokeWidth={3} />
-                ) : (
-                  option.label
-                )}
-              </span>
-              <span className="min-w-0">
-                {option.text}
-                {right && <span className="sr-only"> (right answer)</span>}
-                {wrong && <span className="sr-only"> (not right)</span>}
-              </span>
-            </button>
-          );
-        })}
+        {options.map((option, i) => (
+          <button
+            key={option.label + option.text}
+            type="button"
+            aria-pressed={picked === i}
+            onClick={() => setPicked(i)}
+            className={`flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl px-2 py-1.5 text-left text-lg hover:bg-mist focus-visible:outline-3 focus-visible:outline-primary ${picked === i ? "bg-mist" : ""}`}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#8f87cf] font-display font-semibold text-primary">
+              {option.label}
+            </span>
+            <span className="min-w-0">{option.text}</span>
+          </button>
+        ))}
       </div>
       <div aria-live="polite" className="mt-3 min-h-14 border-t border-line pt-3 text-ink-soft">
-        {answered ? (
+        {picked !== null ? (
           <p>
-            <strong className="text-ink">
-              {picked === correctIndex ? "Correct." : `The answer is ${options[correctIndex].label}.`}
-            </strong>{" "}
-            {explanation}{" "}
+            Your choice is ready. Open the exam to submit it and receive your feedback.{" "}
             <Link href={examPath} className="font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
               Continue this exam
             </Link>
           </p>
         ) : (
-          <p>Tap an answer to check it.</p>
+          <p>Select an option, then open the exam to submit your answer.</p>
         )}
       </div>
     </SpotlightCard>
