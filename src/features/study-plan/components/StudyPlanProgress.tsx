@@ -259,6 +259,19 @@ export default function StudyPlanProgress() {
               </div>
             ) : (
               <>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50/60 px-3.5 py-3">
+                  <div>
+                    <p className="text-xs font-extrabold text-violet-950">Turn recommendations into practice</p>
+                    <p className="mt-1 text-[10px] leading-4 text-violet-800">Schedule due topics into your saved study timetable, then open each revision session to answer approved topic questions.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => void replan()} disabled={replanning || revisionInsights.topics_due === 0} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#594fb6] px-3 py-2 text-[10px] font-extrabold text-white transition hover:bg-[#483e9d] disabled:cursor-not-allowed disabled:opacity-50">
+                      {replanning ? "Scheduling…" : "Schedule due reviews"}
+                    </button>
+                    <Link href="/student/study-plan/today" className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-2 text-[10px] font-extrabold text-[#594fb6] hover:bg-violet-50">Open practice plan <ArrowRight className="h-3 w-3" /></Link>
+                  </div>
+                </div>
+                {replanMessage && <p role="status" className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[10px] leading-5 text-emerald-800">{replanMessage}</p>}
                 <div className="mt-4 space-y-2">
                   {revisionInsights.recommendations
                     .filter((item) => item.due)
