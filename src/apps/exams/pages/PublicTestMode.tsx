@@ -2000,7 +2000,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
             <div className="mt-6 border-t border-gray-200 pt-5">
               <QuestionDiscussion
                 questionId={Number(currentQuestion.id)}
-                canParticipate={Boolean(submittedQuestions[currentQuestionIndex])}
+                canParticipate={true}
               />
             </div>
           )}
