@@ -13,8 +13,10 @@ interface LazyMathTextProps {
   id?: string;
 }
 
+// KaTeX (+ its CSS) is only downloaded when the text actually contains math.
 const MathText = dynamic(() => import("@shared/components/MathText"), { ssr: false });
 
+/** `$…$`, `$$…$$`, `\(` or `\[` — the delimiters MathText renders. */
 const MATH_PATTERN = /\$[^$]+\$|\\\(|\\\[/;
 
 const LazyMathText: React.FC<LazyMathTextProps> = ({ children, className, as: Component = "span", id }) => {
@@ -29,11 +31,7 @@ const LazyMathText: React.FC<LazyMathTextProps> = ({ children, className, as: Co
       </Component>
     );
   }
-  return (
-    <Component id={id} className={className}>
-      <MathText>{text}</MathText>
-    </Component>
-  );
+  return <MathText as={Component} id={id} className={className}>{text}</MathText>;
 };
 
 export default LazyMathText;
