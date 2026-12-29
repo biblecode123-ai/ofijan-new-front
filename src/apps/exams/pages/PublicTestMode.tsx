@@ -1903,7 +1903,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 </div>
               )}
               {isStudyMode && isStudent && currentQuestion?.id && (
-                <QuestionDiscussion questionId={Number(currentQuestion.id)} canParticipate={Boolean(submittedQuestions[currentQuestionIndex])} />
+                <QuestionDiscussion questionId={Number(currentQuestion.id)} />
               )}
             </div>
           ) : (
