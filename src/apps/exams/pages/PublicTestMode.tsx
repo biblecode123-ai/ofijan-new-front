@@ -144,7 +144,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   /** Server-side grading state: the questions payload NEVER carries answer
    *  keys, so study verdicts come from the per-answer endpoint and final
    *  results from the attempt-result endpoint (null = not available). */
-  const [studyFeedback, setStudyFeedback] = useState<{ [key: number]: { correct: boolean; correctIndex: number; correct_answer?: string; explanation?: string } }>({});
+  const [studyFeedback, setStudyFeedback] = useState<{ [key: number]: { correct: boolean | null; correctIndex: number; correct_answer?: string; explanation?: string } }>({});
   const [serverResult, setServerResult] = useState<any>(null);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   /** Sync double-submit guard (state updates are async). */
@@ -765,7 +765,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
       setStudyFeedback(prev => ({
         ...prev,
         [currentQuestionIndex]: {
-          correct: fb.is_correct === true,
+          correct: fb.is_correct === true ? true : fb.is_correct === false ? false : null,
           correctIndex: correctText ? parseCorrectAnswerIndex(correctText, q.options || []) : -1,
           correct_answer: correctText,
           explanation: fb.explanation || undefined,
@@ -1837,8 +1837,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                       </button>
                     )}
                     {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
-                      <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                        {currentFeedback.correct ? 'Correct' : 'Incorrect'}
+                      <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct === true ? 'bg-green-100 text-green-700' : currentFeedback.correct === false ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
+                        {currentFeedback.correct === true ? 'Correct' : currentFeedback.correct === false ? 'Incorrect' : 'Answer recorded'}
                       </div>
                     )}
                   </div>
