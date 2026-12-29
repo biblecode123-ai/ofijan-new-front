@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentSampleQuestions from "@/components/SEO/DepartmentSampleQuestions";
 import JsonLd from "@/components/SEO/JsonLd";
@@ -80,6 +81,28 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
+async function DepartmentYearSamples({
+  department,
+  exams,
+  path,
+  year,
+}: {
+  department: NonNullable<Awaited<ReturnType<typeof resolve>>>["department"];
+  exams: NonNullable<Awaited<ReturnType<typeof resolve>>>["exams"];
+  path: string;
+  year: string;
+}) {
+  const samples = await getDepartmentSamplesServer(exams, { maxQuestions: 10, maxExams: 3 });
+  return (
+    <DepartmentSampleQuestions
+      departmentName={department.name}
+      departmentPath={path}
+      groups={samples}
+      heading={`${department.name} exit exam ${year} sample questions and answers`}
+    />
+  );
+}
+
 export default async function DepartmentYearPage({ params }: Params) {
   const { slug, year } = await params;
   const found = await resolve(slug, year);
@@ -89,8 +112,6 @@ export default async function DepartmentYearPage({ params }: Params) {
   const label = yearLabel(year);
   const freeCount = exams.filter(isFreeServerExam).length;
   const totalQuestions = exams.reduce((sum, e) => sum + (e.questions ?? 0), 0);
-  // Free answered questions from this year's free exams only (never premium).
-  const samples = await getDepartmentSamplesServer(exams, { maxQuestions: 10, maxExams: 3 });
   // Link the blueprint only when one is published; a failed lookup just drops the link.
   const hasBlueprint = await getBlueprintDirectoryServer()
     .then((list) => list.some((d) => String(d.id) === String(department.id)))
@@ -143,12 +164,9 @@ export default async function DepartmentYearPage({ params }: Params) {
         </div>
       </section>
 
-      <DepartmentSampleQuestions
-        departmentName={department.name}
-        departmentPath={path}
-        groups={samples}
-        heading={`${department.name} exit exam ${year} sample questions and answers`}
-      />
+      <Suspense fallback={null}>
+        <DepartmentYearSamples department={department} exams={exams} path={path} year={year} />
+      </Suspense>
 
       <section className="border-t border-line bg-white">
         <div className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
