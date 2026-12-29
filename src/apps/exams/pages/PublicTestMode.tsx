@@ -762,12 +762,37 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         answer_text: typeof answer === 'string' ? answer : undefined,
       });
 
-      const fb = res?.feedback || res?.data?.feedback || res?.data?.data?.feedback;
-      if (!fb) throw new Error(res?.message || 'The answer was not graded. Please try again.');
+      // Laravel success responses can be returned directly or wrapped in
+      // one or more { data: ... } envelopes by the API/proxy layer. Resolve
+      // the actual feedback object without treating a successful answer save
+      // as a failed submission just because the envelope differs.
+      const findFeedback = (value: any, depth = 0): any => {
+        if (!value || typeof value !== 'object' || depth > 5) return null;
+        if (value.feedback && typeof value.feedback === 'object') return value.feedback;
+        if (value.data) {
+          const nested = findFeedback(value.data, depth + 1);
+          if (nested) return nested;
+        }
+        if (value.result) {
+          const nested = findFeedback(value.result, depth + 1);
+          if (nested) return nested;
+        }
+        return null;
+      };
+      const fb = findFeedback(res);
+      if (!fb) {
+        throw new Error(
+          res?.message ||
+          res?.data?.message ||
+          'Your answer may have been saved, but the Study Mode feedback was not returned. Please retry this question.'
+        );
+      }
 
       const correctText = Array.isArray(fb.correct_answer)
         ? fb.correct_answer.join(', ')
-        : (typeof fb.correct_answer === 'string' ? fb.correct_answer : undefined);
+        : (typeof fb.correct_answer === 'string'
+          ? fb.correct_answer
+          : (typeof fb.correct_answer?.option_text === 'string' ? fb.correct_answer.option_text : undefined));
       setStudyFeedback(prev => ({
         ...prev,
         [currentQuestionIndex]: {
@@ -893,7 +918,13 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         exam_id: Number(exam.id),
         mode: isStudyMode ? 'study' : 'test',
       });
-      const id = res?.attempt?.id ?? res?.data?.attempt?.id ?? res?.existing_attempt?.id;
+      const id =
+        res?.attempt?.id ??
+        res?.data?.attempt?.id ??
+        res?.data?.data?.attempt?.id ??
+        res?.existing_attempt?.id ??
+        res?.data?.existing_attempt?.id ??
+        (res?.attempt_id ? Number(res.attempt_id) : null);
       if (id) {
         (window as any)._currentAttemptId = Number(id);
         return Number(id);
