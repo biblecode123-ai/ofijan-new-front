@@ -7,7 +7,6 @@ import {
   GraduationCap, Loader2, Sparkles, WandSparkles
 } from "lucide-react";
 import { apiClient } from "@shared/lib/apiClient";
-import DepartmentSelector from "@shared/components/student/blueprint/DepartmentSelector";
 import { studyPlanApi } from "../studyPlanApi";
 import { localDateKey, formatStudyDate, daysUntil } from "../studyPlanDates";
 
@@ -47,7 +46,6 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
   const [step, setStep] = useState(1);
   const [profileLoading, setProfileLoading] = useState(true);
   const [department, setDepartment] = useState<Department | null>(null);
-  const [showDepartmentPicker, setShowDepartmentPicker] = useState(false);
   const [dateMode, setDateMode] = useState<"known" | "estimate">("estimate");
   const [examDate, setExamDate] = useState("");
   const [schedule, setSchedule] = useState<Record<DayName, Slot>>(DEFAULT_SCHEDULE);
@@ -71,7 +69,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
         if (id !== null && id !== undefined && name) setDepartment({ id, name });
       })
       .catch(() => {
-        // Students can select a department below when the profile has none.
+        // A missing profile department must be corrected in the student profile.
       })
       .finally(() => { if (alive) setProfileLoading(false); });
     return () => { alive = false; };
@@ -157,7 +155,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
               <Sparkles className="h-3.5 w-3.5 text-amber-300" /> Ofijan Study Coach
             </div>
             <h1 className="mt-4 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">Build a plan that gets you ready for Exit Exam day.</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100/75">Tell us your department, exam timeline and available study hours. Ofijan will turn that into a daily curriculum roadmap.</p>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100/75">Your registered department, exam timeline and available study hours. Ofijan will turn that into a daily curriculum roadmap.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.07] p-2">
             {stepLabels.map((label, index) => (
@@ -178,25 +176,25 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
           <div className="space-y-8">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#594fb6]">01 / Exam details</p>
-              <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950">Which department are you preparing for?</h2>
-              <p className="mt-2 text-sm text-slate-500">We use your department to find the relevant Exit Exam blueprint and curriculum.</p>
+              <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950">Your registered department</h2>
+              <p className="mt-2 text-sm text-slate-500">Your registered department is used automatically. Study plans cannot be created for another department.</p>
             </div>
             {profileLoading ? (
               <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-5 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-[#594fb6]" /> Checking your student profile…</div>
-            ) : department && !showDepartmentPicker ? (
+            ) : department ? (
               <div className="flex flex-col gap-4 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-white p-5 sm:flex-row sm:items-center">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#594fb6] text-white shadow-lg shadow-violet-900/15"><GraduationCap className="h-7 w-7" /></div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-violet-700">Department from your profile</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-violet-700">Your registered department</p>
                   <p className="mt-1 text-lg font-extrabold text-slate-950">{department.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">Confirm this programme or choose another one.</p>
+                  <p className="mt-1 text-xs text-slate-500">This is the only department available for your student study plan.</p>
                 </div>
-                <button type="button" onClick={() => setShowDepartmentPicker(true)} className="rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-bold text-violet-800 transition hover:border-violet-400 hover:bg-violet-50">Change department</button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {department && <button type="button" onClick={() => setShowDepartmentPicker(false)} className="text-sm font-bold text-[#594fb6] hover:underline">← Use {department.name}</button>}
-                <DepartmentSelector selectedId={department?.id ?? null} onSelect={(value) => { setDepartment(value); setShowDepartmentPicker(false); }} />
+              <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <p className="font-bold text-amber-900">Your department is missing from your profile.</p>
+                <p className="mt-1 text-sm leading-6 text-amber-800">Update your student profile with your correct department before creating an Exit Exam study plan.</p>
+                <a href="/student/profile" className="mt-3 inline-flex text-sm font-bold text-amber-900 underline underline-offset-4">Update my profile</a>
               </div>
             )}
 
@@ -275,11 +273,11 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
               <p className="mt-2 text-sm text-slate-500">Check the details below. You can change any setting before creating your plan.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 p-5"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><GraduationCap className="h-4 w-4 text-[#594fb6]" /> Department</div><p className="mt-3 text-lg font-extrabold text-slate-950">{department?.name}</p><button type="button" onClick={() => { setStep(1); setShowDepartmentPicker(true); }} className="mt-2 text-xs font-bold text-[#594fb6] hover:underline">Change department</button></div>
+              <div className="rounded-2xl border border-slate-200 p-5"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><GraduationCap className="h-4 w-4 text-[#594fb6]" /> Department</div><p className="mt-3 text-lg font-extrabold text-slate-950">{department?.name}</p></div>
               <div className="rounded-2xl border border-slate-200 p-5"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><CalendarDays className="h-4 w-4 text-[#594fb6]" /> Exam timeline</div><p className="mt-3 text-lg font-extrabold text-slate-950">{dateMode === "known" ? formatStudyDate(examDate, { day: "numeric", month: "long", year: "numeric" }) : "30-day starter plan"}</p><p className="mt-1 text-xs text-slate-500">{dateMode === "known" ? `${estimatedDays} days remaining` : estimatedDate ? `Starting today · estimated end ${formatStudyDate(localDateKey(estimatedDate))}` : "You can add your exact exam date later."}</p><button type="button" onClick={() => setStep(1)} className="mt-2 text-xs font-bold text-[#594fb6] hover:underline">Change timeline</button></div>
               <div className="rounded-2xl border border-slate-200 p-5 sm:col-span-2">
                 <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><WandSparkles className="h-4 w-4 text-[#594fb6]" /> Blueprint & curriculum</div>{blueprintLoading ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking</span> : blueprint?.available ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Blueprint found</span> : <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Not verified</span>}</div>
-                {blueprint?.available ? <p className="mt-3 text-sm font-semibold text-slate-800">{blueprint.courses} courses across {blueprint.themes} blueprint areas were returned for this department.</p> : <p className="mt-3 text-sm leading-6 text-slate-600">Ofijan will use the department curriculum mappings currently available to the study-plan service. If no course mapping exists, the generated timetable may need review.</p>}
+                {blueprint?.available ? <p className="mt-3 text-sm font-semibold text-slate-800">{blueprint.courses} courses across {blueprint.themes} blueprint areas were returned for this department.</p> : <p className="mt-3 text-sm leading-6 text-slate-600">A verified active blueprint and usable curriculum are required before a plan can be created. If either is unavailable, Ofijan will stop rather than create an empty timetable.</p>}
                 {blueprintError && <p className="mt-2 text-xs text-amber-700">{blueprintError}</p>}
                 <p className="mt-2 text-xs leading-5 text-slate-400">The current planner schedules available course and chapter units. Topic-level recommendations and exam-readiness estimates are shown only when verified learning data exists.</p>
               </div>
@@ -298,7 +296,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
             {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div>}
             <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <button type="button" onClick={() => setStep(2)} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"><ArrowLeft className="h-4 w-4" /> Back</button>
-              <button type="button" onClick={createPlan} disabled={saving || !department || !scheduleValid || !dateValid} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#594fb6] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-violet-900/20 transition hover:-translate-y-0.5 hover:bg-[#483e9d] disabled:cursor-wait disabled:opacity-60">{saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating your plan…</> : <><Sparkles className="h-4 w-4 text-amber-300" /> Create my Study Coach plan</>}</button>
+              <button type="button" onClick={createPlan} disabled={saving || !department || !blueprint?.available || blueprint.courses === 0 || blueprintLoading || !scheduleValid || !dateValid} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#594fb6] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-violet-900/20 transition hover:-translate-y-0.5 hover:bg-[#483e9d] disabled:cursor-wait disabled:opacity-60">{saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating your plan…</> : <><Sparkles className="h-4 w-4 text-amber-300" /> Create my Study Coach plan</>}</button>
             </div>
           </div>
         )}
