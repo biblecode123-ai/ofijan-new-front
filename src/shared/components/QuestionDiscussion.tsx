@@ -38,11 +38,11 @@ function DiscussionFeed(props: {
   loading: boolean;
   error: string | null;
   draft: string;
-  category: string;
   posting: boolean;
   sort: SortMode;
   onDraftChange: (value: string) => void;
-  onCategoryChange: (value: string) => void;
+  composerOpen: boolean;
+  onComposerOpenChange: (value: boolean) => void;
   onSortChange: (value: SortMode) => void;
   onPost: () => void;
   onLike: (comment: QuestionDiscussionItem) => void;
@@ -69,8 +69,8 @@ function DiscussionFeed(props: {
   onRetry: () => void;
 }) {
   const {
-    comments, currentUserId, loading, error, draft, category, posting, sort,
-    onDraftChange, onCategoryChange, onSortChange, onPost, onLike, onReply,
+    comments, currentUserId, loading, error, draft, posting, sort, composerOpen, onComposerOpenChange,
+    onDraftChange, onSortChange, onPost, onLike, onReply,
     onEdit, onDelete, onReport, onShowReplies, expandedReplies, replies,
     replyDrafts, replyPosting, replyTarget, onReplyDraftChange, onSubmitReply,
     editingId, editDraft, onEditDraftChange, onSaveEdit, onCancelEdit,
@@ -79,32 +79,45 @@ function DiscussionFeed(props: {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-[#f0f2f5] p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold text-gray-800">Share your understanding</span>
-          <select disabled={Boolean(error)} value={category} onChange={(event) => onCategoryChange(event.target.value)} className="max-w-[48%] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">
-            <option value="discussion">Discussion</option>
-            <option value="question">Question</option>
-            <option value="explanation">Explanation</option>
-            <option value="alternative_solution">Alternative solution</option>
-            <option value="clarification">Clarification</option>
-          </select>
-        </div>
-        <textarea
-          value={draft}
+      <div className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
+        <button
+          type="button"
+          onClick={() => onComposerOpenChange(!composerOpen)}
           disabled={Boolean(error) || loading}
-          onChange={(event) => onDraftChange(event.target.value)}
-          maxLength={3000}
-          rows={3}
-          placeholder="Ask a question, explain your reasoning, or share another way to solve it..."
-          className="w-full resize-y rounded-2xl border-0 bg-white p-3 text-sm text-gray-800 outline-none ring-1 ring-gray-200 transition focus:ring-2 focus:ring-[#594fb6]/40"
-        />
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-xs text-gray-400">{draft.length}/3000</span>
-          <button type="button" onClick={onPost} disabled={posting || loading || Boolean(error) || draft.trim().length < 2} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#49409c] disabled:cursor-not-allowed disabled:opacity-50">
-            <Send className="h-4 w-4" /> {posting ? 'Posting...' : 'Post'}
-          </button>
-        </div>
+          aria-expanded={composerOpen}
+          className="flex w-full items-center gap-3 text-left disabled:opacity-50"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#594fb6]/10 text-[#594fb6]">
+            <MessageCircle className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1 truncate rounded-full bg-gray-50 px-4 py-2.5 text-sm text-gray-500 ring-1 ring-gray-100">
+            Write a comment or ask a question...
+          </span>
+          <span className="hidden rounded-full bg-[#594fb6] px-4 py-2 text-xs font-semibold text-white sm:inline-flex">Comment</span>
+        </button>
+        {composerOpen && (
+          <div className="mt-3 border-t border-gray-100 pt-3">
+            <textarea
+              autoFocus
+              value={draft}
+              disabled={Boolean(error) || loading}
+              onChange={(event) => onDraftChange(event.target.value)}
+              maxLength={3000}
+              rows={3}
+              placeholder="Share your explanation or ask fellow students..."
+              className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800 outline-none transition focus:border-[#594fb6] focus:bg-white focus:ring-2 focus:ring-[#594fb6]/10"
+            />
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="text-xs text-gray-400">{draft.length}/3000</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => { onDraftChange(''); onComposerOpenChange(false); }} className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-500 hover:bg-gray-100">Cancel</button>
+                <button type="button" onClick={onPost} disabled={posting || loading || Boolean(error) || draft.trim().length < 2} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#49409c] disabled:cursor-not-allowed disabled:opacity-50">
+                  <Send className="h-4 w-4" /> {posting ? 'Posting...' : 'Post comment'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -121,8 +134,8 @@ function DiscussionFeed(props: {
       {!loading && !error && comments.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center">
           <MessagesSquare className="mx-auto mb-2 h-8 w-8 text-gray-300" />
-          <p className="text-sm font-medium text-gray-700">Start the first discussion</p>
-          <p className="mt-1 text-xs text-gray-500">Your explanation may help another student understand this question.</p>
+          <p className="text-sm font-medium text-gray-700">No comments yet</p>
+          <p className="mt-1 text-xs text-gray-500">Be the first to share a helpful explanation.</p>
         </div>
       )}
 
@@ -224,7 +237,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   const [replyTarget, setReplyTarget] = useState<number | null>(null);
   const [replyPosting, setReplyPosting] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
-  const [category, setCategory] = useState('discussion');
+  const [composerOpen, setComposerOpen] = useState(false);
   const [sort, setSort] = useState<SortMode>('helpful');
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
@@ -272,9 +285,9 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     if (draft.trim().length < 2) return;
     setPosting(true);
     try {
-      await questionDiscussionAPI.create(questionId, draft.trim(), category);
+      await questionDiscussionAPI.create(questionId, draft.trim(), 'discussion');
       setDraft('');
-      setCategory('discussion');
+      setComposerOpen(false);
       await loadDiscussions();
       toast.success('Your discussion was posted.');
     } catch (err) {
@@ -376,8 +389,8 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   };
 
   const feedProps = {
-    comments, currentUserId, loading, error, draft, category, posting, sort,
-    onDraftChange: setDraft, onCategoryChange: setCategory, onSortChange: setSort,
+    comments, currentUserId, loading, error, draft, posting, sort, composerOpen,
+    onDraftChange: setDraft, onComposerOpenChange: setComposerOpen, onSortChange: setSort,
     onPost: postComment, onLike: toggleLike, onReply: startReply, onEdit: editComment,
     onDelete: deleteComment, onReport: reportComment, onShowReplies: showReplies,
     expandedReplies, replies, replyDrafts, replyPosting, replyTarget,
@@ -397,7 +410,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
             <h3 className="flex items-center gap-2 text-base font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> Comments</h3>
             <p className="mt-1 text-xs text-gray-500">Discuss the question and reply to fellow students.</p>
           </div>
-          <span className="shrink-0 text-xs font-semibold text-gray-500">{total} comments</span>
+          <span className="shrink-0 text-xs font-semibold text-gray-500">{total} {total === 1 ? 'comment' : 'comments'}</span>
         </div>
         <DiscussionFeed {...feedProps} />
       </section>
