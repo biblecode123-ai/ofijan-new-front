@@ -35,7 +35,12 @@ export default function QuestionSequence({
 
       <div className="flex min-h-[260px] items-center justify-center bg-gray-50 p-3 sm:min-h-[420px] sm:p-5">
         {image ? (
-          <a href={image.url} target="_blank" rel="noreferrer" aria-label="Open question image full size" className="block w-full">
+          <div
+            className="block w-full select-none"
+            onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
+            aria-label="Protected past-paper question image"
+          >
             {/* Use a plain img for signed Premium URLs; preserve the screenshot without cropping. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -45,9 +50,13 @@ export default function QuestionSequence({
               height={image.height ?? 900}
               loading={active === 0 ? 'eager' : 'lazy'}
               decoding="async"
-              className="mx-auto h-auto max-h-[72vh] w-auto max-w-full rounded-lg object-contain"
+              draggable={false}
+              onContextMenu={(event) => event.preventDefault()}
+              onDragStart={(event) => event.preventDefault()}
+              className="pointer-events-none mx-auto h-auto max-h-[72vh] w-auto max-w-full rounded-lg object-contain"
+              style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
             />
-          </a>
+          </div>
         ) : (
           <p className="text-sm text-gray-500">Question image is not available.</p>
         )}
