@@ -216,7 +216,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
               </div>
             ) : profileError ? (
               <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
-                <p className="font-bold text-rose-900">We couldn't verify your student profile.</p>
+                <p className="font-bold text-rose-900">We couldn&apos;t verify your student profile.</p>
                 <p className="mt-1 text-sm leading-6 text-rose-800">{profileError}</p>
                 <a href="/student/profile" className="mt-3 inline-flex text-sm font-bold text-rose-900 underline underline-offset-4">Open my profile</a>
               </div>
