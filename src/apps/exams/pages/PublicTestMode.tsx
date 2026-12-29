@@ -1955,26 +1955,29 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 Previous
               </button>
 
-              {isStudyMode && !submittedQuestions[currentQuestionIndex] ? (
-                <button
-                  onClick={handleSubmitAnswer}
-                  disabled={answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
-                  className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Submit Answer
-                </button>
-              ) : currentQuestionIndex === questions.length - 1 ? (
-                <button onClick={() => setShowFinishDialog(true)} disabled={isSubmittingResult} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-60">
-                  {isSubmittingResult ? 'Submitting...' : 'Finish Exam'}
-                </button>
-              ) : (
-                <button
-                  onClick={() => navigateToQuestion(Math.min(questions.length - 1, currentQuestionIndex + 1))}
-                  className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md"
-                >
-                  Next
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
+                  <button
+                    onClick={handleSubmitAnswer}
+                    disabled={answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
+                    className="px-5 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Submit Answer
+                  </button>
+                )}
+                {currentQuestionIndex === questions.length - 1 ? (
+                  <button onClick={() => setShowFinishDialog(true)} disabled={isSubmittingResult} className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-60">
+                    {isSubmittingResult ? 'Submitting...' : 'Finish Exam'}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => navigateToQuestion(Math.min(questions.length - 1, currentQuestionIndex + 1))}
+                    className="px-6 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md"
+                  >
+                    Next
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
