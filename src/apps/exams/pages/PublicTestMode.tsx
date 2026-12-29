@@ -50,7 +50,8 @@ interface PublicTestModeProps {
 /** Read attempt IDs from Laravel/API proxy response envelopes without
  *  ever reusing a different exam or mode's window-global attempt. */
 function extractAttemptId(value: any, depth = 0): number | null {
-  if (!value || typeof value !== 'object' || depth > 6) return null;
+  if (!value || typeof value !== 'object' || depth > 6 || value.success === false || value.error_code) return null;
+  if (value.active_mode && String(value.active_mode).toLowerCase().replace(/[ -]/g, '_') !== 'study') return null;
   for (const key of ['attempt', 'existing_attempt']) {
     const candidate = value[key];
     const id = Number(candidate?.id ?? candidate?.attempt_id ?? 0);
@@ -1364,7 +1365,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
                 ))}
               </select>
               {questions[currentQuestionIndex]?.id && (
-                <QuestionDiscussion key={questions[currentQuestionIndex].id} questionId={Number(questions[currentQuestionIndex].id)} canParticipate={isStudent} />
+                <QuestionDiscussion key={questions[currentQuestionIndex].id} examId={Number(resolvedExamId)} questionId={Number(questions[currentQuestionIndex].id)} canParticipate={isStudent} />
               )}
             </section>
           )}
