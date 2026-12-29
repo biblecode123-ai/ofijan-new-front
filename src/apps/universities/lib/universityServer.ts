@@ -50,10 +50,26 @@ export const getUniversityDirectoryServer = cache(async (): Promise<DirectoryUni
 
   const records = [...extractUniversityRecords(first.json)];
   const lastPage = lastPageOf(first.json);
-  for (let page = 2; page <= lastPage; page += 1) {
-    const result = await fetchJson(`/v1/universities?per_page=${UNIVERSITY_DIRECTORY_PAGE_SIZE}&page=${page}`);
-    if (!result?.json) break;
-    records.push(...extractUniversityRecords(result.json));
+  // Keep backend pressure bounded while avoiding a long serial chain of requests.
+  // If a page in a batch fails, retain successful records and stop later batches.
+  const pageConcurrency = 5;
+  for (let start = 2; start <= lastPage; start += pageConcurrency) {
+    const pages = Array.from(
+      { length: Math.min(pageConcurrency, lastPage - start + 1) },
+      (_, index) => start + index,
+    );
+    const results = await Promise.all(
+      pages.map((page) => fetchJson(`/v1/universities?per_page=${UNIVERSITY_DIRECTORY_PAGE_SIZE}&page=${page}`)),
+    );
+    let batchComplete = true;
+    for (const result of results) {
+      if (!result?.json) {
+        batchComplete = false;
+        continue;
+      }
+      records.push(...extractUniversityRecords(result.json));
+    }
+    if (!batchComplete) break;
   }
 
   return buildDirectory(records);
