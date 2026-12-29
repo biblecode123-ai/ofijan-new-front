@@ -37,8 +37,8 @@ export interface QuestionDiscussionPage {
 }
 
 export const questionDiscussionAPI = {
-  list: (questionId: number, sort: 'helpful' | 'newest' | 'popular' = 'helpful') =>
-    fetchAPI<QuestionDiscussionPage>(`/questions/${questionId}/discussions?sort=${sort}`),
+  list: (questionId: number, sort: 'helpful' | 'newest' | 'popular' = 'helpful', page = 1) =>
+    fetchAPI<QuestionDiscussionPage>(`/questions/${questionId}/discussions?sort=${sort}&page=${page}`),
 
   replies: (discussionId: number) =>
     fetchAPI<QuestionDiscussionPage>(`/question-discussions/${discussionId}/replies`),
