@@ -384,7 +384,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     onReplyDraftChange: (id: number, value: string) => setReplyDrafts((prev) => ({ ...prev, [id]: value })),
     onSubmitReply: submitReply, editingId, editDraft, onEditDraftChange: setEditDraft,
     onSaveEdit: saveEdit, onCancelEdit: () => setEditingId(null),
-    hasMore: currentPage < lastPage, loadingMore
+    hasMore: currentPage < lastPage, loadingMore,
     onLoadMore: () => void loadDiscussions(currentPage + 1, true),
     onRetry: () => void loadDiscussions(1, false),
   };
