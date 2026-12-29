@@ -20,8 +20,7 @@ export function ImageWithFallback(
         style={style}
       >
         <div className="flex items-center justify-center w-full h-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={ERROR_IMG_SRC} alt={alt || "Image unavailable"} {...rest} />
+          <Image src={ERROR_IMG_SRC} alt={alt || "Image unavailable"} width={88} height={88} unoptimized {...rest} />
         </div>
       </div>
     );
