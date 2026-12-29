@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DepartmentLanding from "@apps/exams/components/DepartmentLanding";
 import JsonLd from "@/components/SEO/JsonLd";
@@ -93,6 +94,30 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
+async function DepartmentSamplesContent({
+  department,
+  exams,
+}: {
+  department: NonNullable<Awaited<ReturnType<typeof resolve>>>["department"];
+  exams: Awaited<ReturnType<typeof getDepartmentExamsServer>>;
+}) {
+  // Sample questions are useful supporting content, but must not hold the
+  // department exam list and first screen hostage to up to eight extra API
+  // requests. Stream this section after the primary exam content is ready.
+  const freeSamples = await getDepartmentSamplesServer(exams);
+  const premiumSample =
+    freeSamples.length === 0
+      ? await getDepartmentPremiumSampleServer(String(department.id), exams)
+      : null;
+  return (
+    <DepartmentSampleQuestions
+      departmentName={department.name}
+      departmentPath={department.path}
+      groups={premiumSample ? [premiumSample] : freeSamples}
+    />
+  );
+}
+
 async function DepartmentPageContent({
   department,
   index,
@@ -103,13 +128,6 @@ async function DepartmentPageContent({
   hasBlueprint: boolean;
 }) {
   const exams = await getDepartmentExamsServer(String(department.id));
-  // Answered questions from this department's free exams. A department with
-  // no free sample gets up to 10 questions from one premium exam instead
-  // (owner-approved, Dec 2026); the backend enforces which exam and how many.
-  const freeSamples = await getDepartmentSamplesServer(exams);
-  const premiumSample =
-    freeSamples.length === 0 ? await getDepartmentPremiumSampleServer(String(department.id), exams) : null;
-  const samples = premiumSample ? [premiumSample] : freeSamples;
   const related = index.filter((d) => d.field === department.field && d.id !== department.id);
 
   return (
@@ -126,7 +144,9 @@ async function DepartmentPageContent({
         exams={exams}
         sponsor={<TitleSponsor page="exit_exam_department" innerClassName="" />}
       />
-      <DepartmentSampleQuestions departmentName={department.name} departmentPath={department.path} groups={samples} />
+      <Suspense fallback={null}>
+        <DepartmentSamplesContent department={department} exams={exams} />
+      </Suspense>
       <SponsorSlot placement="exit_exam_banner" category="exit-exam" departmentId={department.id} className="py-6" />
       <ExitExamDepartmentSection department={department} exams={exams} related={related} hasBlueprint={hasBlueprint} />
     </>
