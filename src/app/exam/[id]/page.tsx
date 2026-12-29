@@ -17,7 +17,13 @@ interface ExamPageProps {
 
 export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
   const { id } = await params;
-  const found = await getPublicExamServer(id);
+  // These lookups are independent. Run them together instead of making
+  // metadata wait through three sequential backend round trips.
+  const [found, exitDepartments, sample] = await Promise.all([
+    getPublicExamServer(id),
+    getExitExamIndex(),
+    getExamSampleServer(id),
+  ]);
   if (found.status === 'missing') notFound();
 
   if (found.status !== 'ok') {
@@ -32,7 +38,6 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   }
 
   const { exam } = found;
-  const exitDepartments = await getExitExamIndex();
   const belongsToExitExam = exam.departmentId
     ? exitDepartments.some((department) => department.id === exam.departmentId)
     : false;
@@ -45,7 +50,6 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
   // A page with no question content (premium or locked exams) is thin, so it
   // stays out of the index; links on it are still followed. Only a definite
   // "no sample" counts: an outage or an older backend leaves pages indexable.
-  const sample = await getExamSampleServer(id);
   const generatedDescription =
     sample.status === 'ok'
       ? `${exam.title}: ${sample.sample.questions.length} sample questions, with the full question set available in study mode or as a timed test.`
@@ -70,7 +74,12 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
 
 export default async function PublicExamPage({ params }: ExamPageProps) {
   const { id } = await params;
-  const found = await getPublicExamServer(id);
+  // Start the independent server lookups together to avoid a request waterfall.
+  const [found, index, sample] = await Promise.all([
+    getPublicExamServer(id),
+    getExitExamIndex(),
+    getExamSampleServer(id),
+  ]);
   // Only a definite 404 from the backend; an outage still renders the player.
   if (found.status === 'missing') notFound();
 
@@ -78,7 +87,6 @@ export default async function PublicExamPage({ params }: ExamPageProps) {
   let placeholder: React.ReactNode = null;
   let samples: React.ReactNode = null;
   if (found.status === 'ok') {
-    const [index, sample] = await Promise.all([getExitExamIndex(), getExamSampleServer(id)]);
     const department = found.exam.departmentId ? findById(index, found.exam.departmentId) : undefined;
     summary = <ExamSummary exam={found.exam} department={department} />;
     // The placeholder and the streamed player are both in the server HTML;
