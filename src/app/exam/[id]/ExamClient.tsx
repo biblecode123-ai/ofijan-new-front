@@ -20,7 +20,7 @@ const noopSubscribe = () => () => {};
  * It is what crawlers and the first paint see; the interactive test, which
  * only runs in the browser, replaces it once the page has hydrated.
  */
-export function ExamContent({ id, summary }: { id: string; summary?: React.ReactNode }) {
+export function ExamContent({ id, summary, initialExam }: { id: string; summary?: React.ReactNode; initialExam?: { id: string; title: string; departmentId: string | null; departmentName: string | null; durationMinutes: number | null; isPremium: boolean; hasPassword: boolean } }) {
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const searchParams = useSearchParams();
   const mode = searchParams?.get('mode');
@@ -111,7 +111,7 @@ export function ExamContent({ id, summary }: { id: string; summary?: React.React
     <div className="min-h-[32rem] bg-mist">
       {hydrated ? (
         <Suspense fallback={waiting}>
-          <PublicTestMode examId={id} loading={waiting} />
+          <PublicTestMode examId={id} loading={waiting} initialExam={initialExam} />
         </Suspense>
       ) : (
         waiting
