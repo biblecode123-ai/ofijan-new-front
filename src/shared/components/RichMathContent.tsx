@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import DOMPurify from "dompurify";
 import { renderMathInHtml } from "@shared/components/MathText";
 import { resolveQuestionMediaUrl } from "@shared/lib/questionContent";
+import { cleanInstructionForDisplay, hasRepeatedInstructionText } from "@shared/lib/instructionText";
 
 interface RichMathContentProps {
   children: string | null | undefined;
@@ -18,7 +19,13 @@ interface RichMathContentProps {
  */
 export default function RichMathContent({ children, className }: RichMathContentProps) {
   const html = useMemo(() => {
-    const converted = renderMathInHtml(String(children ?? "")).replace(
+    const raw = String(children ?? "");
+    // Old imports stored each instruction sentence many times. Clean only when
+    // a sentence really repeats, so normal question text keeps its spacing.
+    const source = hasRepeatedInstructionText(raw)
+      ? (cleanInstructionForDisplay(raw) ?? raw)
+      : raw;
+    const converted = renderMathInHtml(source).replace(
       /(<img\b[^>]*\bsrc=["'])([^"']+)(["'])/gi,
       (_match, prefix: string, src: string, suffix: string) => {
         if (/^(?:https?:|data:|blob:|\/\/)/i.test(src)) return `${prefix}${src}${suffix}`;

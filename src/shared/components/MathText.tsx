@@ -3,15 +3,16 @@
 import React, { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { dedupeInstructionContent, hasRepeatedInstructionText } from "@shared/lib/instructionText";
 
 /**
  * Renders text that may contain LaTeX math delimiters into formatted math.
  *
  * Supported delimiters (matching what the CMS encoders store):
  *   $$...$$   -> display (block) math
- *   \[...\]   -> display (block) math
+ *   \\[...\\]   -> display (block) math
  *   $...$     -> inline math
- *   \(...\)   -> inline math
+ *   \\(...\\)   -> inline math
  *
  * Everything outside math delimiters is HTML-escaped, so content stays inert;
  * math segments are rendered by KaTeX with throwOnError:false so a malformed
@@ -51,7 +52,7 @@ function renderLatex(latex: string, display: boolean, fallback: string): string 
   }
 }
 
-/** Convert `$...$` / `$$...$$` / `\(...\)` / `\[...\]` in plain text to KaTeX HTML. */
+/** Convert `$...$` / `$$...$$` / `\\(...\\)` / `\\[...\\]` in plain text to KaTeX HTML. */
 export function renderMathText(text: string): string {
   if (!text) return "";
   let out = "";
@@ -103,7 +104,12 @@ interface MathTextProps {
 }
 
 const MathText: React.FC<MathTextProps> = ({ children, className, as: Tag = "span" }) => {
-  const html = useMemo(() => renderMathText(String(children ?? "")), [children]);
+  const html = useMemo(() => {
+    const raw = String(children ?? "");
+    if (!hasRepeatedInstructionText(raw)) return renderMathText(raw);
+    const cleaned = dedupeInstructionContent(raw).replace(/\n+/g, " ");
+    return renderMathText(cleaned);
+  }, [children]);
   return <Tag className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 };
 
