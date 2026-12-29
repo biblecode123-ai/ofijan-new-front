@@ -846,13 +846,20 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         }
         return null;
       };
-      const fb = findFeedback(res) || (
-        res && typeof res === 'object' && (
-          Object.prototype.hasOwnProperty.call(res, 'is_correct') ||
-          Object.prototype.hasOwnProperty.call(res, 'correct_answer') ||
-          Object.prototype.hasOwnProperty.call(res, 'explanation')
-        ) ? res : null
-      );
+      const findFeedbackPayload = (value: any, depth = 0): any => {
+        if (!value || typeof value !== 'object' || depth > 5) return null;
+        if (
+          Object.prototype.hasOwnProperty.call(value, 'is_correct') ||
+          Object.prototype.hasOwnProperty.call(value, 'correct_answer') ||
+          Object.prototype.hasOwnProperty.call(value, 'explanation')
+        ) return value;
+        for (const key of ['data', 'result', 'feedback', 'answer']) {
+          const nested = findFeedbackPayload(value[key], depth + 1);
+          if (nested) return nested;
+        }
+        return null;
+      };
+      const fb = findFeedback(res) || findFeedbackPayload(res);
       if (!fb) {
         throw new Error(
           res?.message ||
