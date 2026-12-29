@@ -1999,6 +1999,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
           {isStudyMode && isStudent && currentQuestion?.id && (
             <div className="mt-6 border-t border-gray-200 pt-5">
               <QuestionDiscussion
+                key={Number(currentQuestion.id)}
                 questionId={Number(currentQuestion.id)}
                 canParticipate={true}
               />
