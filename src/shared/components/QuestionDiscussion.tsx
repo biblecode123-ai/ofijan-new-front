@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Flag, Heart, MessageCircle, MessagesSquare, Pin, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@shared/contexts/AuthContext';
+import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import {
   questionDiscussionAPI,
   type QuestionDiscussionItem,
@@ -20,7 +21,7 @@ function displayName(comment: QuestionDiscussionItem): string {
 }
 
 function DiscussionAvatar({ comment }: { comment: QuestionDiscussionItem }) {
-  const avatar = comment.author?.avatar;
+  const avatar = resolveQuestionMediaUrl(comment.author?.avatar);
   if (avatar) {
     return <img src={avatar} alt="" className="h-9 w-9 rounded-full object-cover bg-gray-100" />;
   }
@@ -200,6 +201,7 @@ function DiscussionFeed(props: {
 export default function QuestionDiscussion({ questionId }: QuestionDiscussionProps) {
   const { user } = useAuth();
   const [comments, setComments] = useState<QuestionDiscussionItem[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [replies, setReplies] = useState<Record<number, QuestionDiscussionItem[]>>({});
   const [expandedReplies, setExpandedReplies] = useState<Record<number, boolean>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
@@ -221,6 +223,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     try {
       const response = await questionDiscussionAPI.list(questionId, sort);
       setComments(response.data || []);
+      setTotalCount(response.meta?.total_comments ?? response.meta?.total ?? 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load discussions.');
     } finally {
@@ -236,7 +239,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     void loadDiscussions();
   }, [loadDiscussions]);
 
-  const total = useMemo(() => comments.reduce((sum, comment) => sum + 1 + comment.replies_count, 0), [comments]);
+  const total = totalCount;
   const currentUserId = Number(user?.id || 0) || undefined;
 
   const postComment = async () => {
@@ -281,6 +284,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     try {
       const response = await questionDiscussionAPI.create(questionId, text, 'discussion', parentId);
       setReplies((prev) => ({ ...prev, [parentId]: [...(prev[parentId] || []), response.data] }));
+      setTotalCount((prev) => prev + 1);
       setComments((prev) => prev.map((item) => item.id === parentId ? { ...item, replies_count: item.replies_count + 1 } : item));
       setReplyDrafts((prev) => ({ ...prev, [parentId]: '' }));
       setReplyTarget(null);
@@ -323,6 +327,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     if (!window.confirm('Delete your discussion?')) return;
     try {
       await questionDiscussionAPI.remove(comment.id);
+      setTotalCount((prev) => Math.max(0, prev - 1));
       if (comment.replies_count > 0) {
         setComments((prev) => prev.map((item) => item.id === comment.id ? { ...item, body: null, is_deleted: true } : item));
       } else {
@@ -368,7 +373,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
         <DiscussionFeed {...feedProps} />
       </section>
 
-      <button type="button" onClick={() => setPanelOpen(true)} aria-label="Open question discussion" className="fixed bottom-6 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#594fb6] px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-[#49409c] focus:outline-none focus:ring-4 focus:ring-[#594fb6]/25">
+      <button type="button" onClick={() => setPanelOpen(true)} aria-label="Open question discussion" className="fixed bottom-24 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#594fb6] px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-[#49409c] focus:outline-none focus:ring-4 focus:ring-[#594fb6]/25">
         <MessagesSquare className="h-5 w-5" /> Discuss <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{total}</span>
       </button>
 
