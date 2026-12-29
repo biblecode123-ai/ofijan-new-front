@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Lock, Trophy, XCircle } from "lucide-react";
-import MathText from "@shared/components/MathText";
+import LazyMathText from "@shared/components/LazyMathText";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { liveShowApi } from "@shared/lib/apiClient";
 import { countdownSeconds, msUntil, optionStyle, phaseKey, type LiveShowMe } from "@shared/lib/liveShow";
@@ -138,7 +138,7 @@ export default function PlayClient({ code }: { code: string }) {
           <div className="text-xs font-bold text-[#1a1442]/60 mb-1">
             Question {state.question_index + 1} of {state.question_count} · {left}s
           </div>
-          <MathText as="div" className="text-lg font-extrabold leading-snug">{question.text}</MathText>
+          <LazyMathText as="div" className="text-lg font-extrabold leading-snug">{question.text}</LazyMathText>
         </div>
         {locked && lockedOption ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-3">
@@ -166,7 +166,7 @@ export default function PlayClient({ code }: { code: string }) {
                 >
                   <span className="text-3xl font-black leading-none">{o.letter}</span>
                   <span className="text-xs opacity-80">{style.shape}</span>
-                  <MathText as="span" className="text-sm font-bold leading-tight break-words line-clamp-3">{o.text}</MathText>
+                  <LazyMathText as="span" className="text-sm font-bold leading-tight break-words line-clamp-3">{o.text}</LazyMathText>
                 </button>
               );
             })}
