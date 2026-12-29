@@ -79,7 +79,7 @@ function DiscussionFeed(props: {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-[#e7e4f4] bg-[#faf9ff] p-3">
+      <div className="rounded-2xl bg-[#f0f2f5] p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-gray-800">Share your understanding</span>
           <select disabled={Boolean(error)} value={category} onChange={(event) => onCategoryChange(event.target.value)} className="max-w-[48%] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">
@@ -97,7 +97,7 @@ function DiscussionFeed(props: {
           maxLength={3000}
           rows={3}
           placeholder="Ask a question, explain your reasoning, or share another way to solve it..."
-          className="w-full resize-y rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-800 outline-none transition focus:border-[#594fb6] focus:ring-2 focus:ring-[#594fb6]/10"
+          className="w-full resize-y rounded-2xl border-0 bg-white p-3 text-sm text-gray-800 outline-none ring-1 ring-gray-200 transition focus:ring-2 focus:ring-[#594fb6]/40"
         />
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-xs text-gray-400">{draft.length}/3000</span>
@@ -131,7 +131,7 @@ function DiscussionFeed(props: {
         const isExpanded = Boolean(expandedReplies[comment.id]);
         const childReplies = replies[comment.id] || [];
         return (
-          <article key={comment.id} className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+          <article key={comment.id} className="rounded-2xl bg-[#f0f2f5] p-3 sm:p-4">
             <div className="flex items-start gap-3">
               <DiscussionAvatar comment={comment} />
               <div className="min-w-0 flex-1">
@@ -150,7 +150,7 @@ function DiscussionFeed(props: {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">{comment.is_deleted ? 'This comment was deleted by its author.' : comment.body}</p>
+                  <p className="mt-2 inline-block max-w-full rounded-2xl bg-white px-3 py-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700 shadow-sm">{comment.is_deleted ? 'This comment was deleted by its author.' : comment.body}</p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                   <button type="button" onClick={() => onLike(comment)} disabled={isOwner || comment.is_deleted} className={`inline-flex items-center gap-1 transition ${comment.is_liked ? 'font-semibold text-[#594fb6]' : 'text-gray-500 hover:text-[#594fb6]'} disabled:cursor-not-allowed disabled:opacity-50`}>
@@ -173,7 +173,7 @@ function DiscussionFeed(props: {
                 </div>
 
                 {replyTarget === comment.id && (
-                  <div className="mt-3 rounded-lg bg-gray-50 p-2">
+                  <div className="mt-3 ml-1 rounded-xl bg-white/80 p-2">
                     <textarea value={replyDrafts[comment.id] || ''} onChange={(event) => onReplyDraftChange(comment.id, event.target.value)} rows={2} maxLength={3000} placeholder="Write a reply..." className="w-full rounded-lg border border-gray-200 bg-white p-2 text-sm outline-none focus:border-[#594fb6]" />
                     <div className="mt-2 flex justify-end gap-2">
                       <button type="button" onClick={() => onReply(comment)} className="rounded-lg px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-200">Cancel</button>
@@ -183,13 +183,13 @@ function DiscussionFeed(props: {
                 )}
 
                 {isExpanded && (
-                  <div className="mt-3 space-y-3 border-l-2 border-violet-100 pl-3">
+                  <div className="mt-3 ml-5 space-y-3 border-l-2 border-[#c9c5e8] pl-3 sm:ml-8">
                     {childReplies.map((reply) => (
-                      <div key={reply.id} className="flex items-start gap-2">
+                      <div key={reply.id} className="flex items-start gap-2 rounded-xl bg-white/70 p-2">
                         <DiscussionAvatar comment={reply} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-gray-800">{reply.is_deleted ? 'Deleted comment' : displayName(reply)}</span><span className="text-[10px] text-gray-400">{reply.created_at ? new Date(reply.created_at).toLocaleDateString() : ''}</span></div>
-                          <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-gray-600">{reply.is_deleted ? 'This reply was deleted by its author.' : reply.body}</p>
+                          <p className="mt-1 inline-block max-w-full rounded-2xl bg-[#f0f2f5] px-3 py-2 whitespace-pre-wrap break-words text-xs leading-5 text-gray-700">{reply.is_deleted ? 'This reply was deleted by its author.' : reply.body}</p>
                         </div>
                       </div>
                     ))}
@@ -229,7 +229,6 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
 
@@ -392,35 +391,18 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
 
   return (
     <>
-      <section className="mt-8 border-t border-gray-200 pt-6" aria-label="Question discussion">
+      <section className="mt-8 border-t border-gray-200 pt-5" aria-label="Question discussion">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> Discuss this question</h3>
-            <p className="mt-1 text-xs text-gray-500">Learn together. Share explanations and ask fellow students.</p>
+            <h3 className="flex items-center gap-2 text-base font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> Comments</h3>
+            <p className="mt-1 text-xs text-gray-500">Discuss the question and reply to fellow students.</p>
           </div>
-          <span className="shrink-0 rounded-full bg-[#594fb6]/10 px-3 py-1 text-xs font-semibold text-[#594fb6]">{total} comments</span>
+          <span className="shrink-0 text-xs font-semibold text-gray-500">{total} comments</span>
         </div>
         <DiscussionFeed {...feedProps} />
       </section>
 
-      <button type="button" onClick={() => setPanelOpen(true)} aria-label="Open question discussion" className="fixed bottom-24 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#594fb6] px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-[#49409c] focus:outline-none focus:ring-4 focus:ring-[#594fb6]/25">
-        <MessagesSquare className="h-5 w-5" /> Discuss <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{total}</span>
-      </button>
 
-      {panelOpen && (
-        <div className="fixed inset-0 z-[80]">
-          <button type="button" aria-label="Close discussion panel" onClick={() => setPanelOpen(false)} className="absolute inset-0 bg-black/35" />
-          <aside className="absolute bottom-0 right-0 flex h-[88vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:inset-y-0 sm:h-full sm:max-w-[460px] sm:rounded-none">
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-4">
-              <div><h3 className="font-bold text-gray-900">Question discussion</h3><p className="text-xs text-gray-500">{total} comments · Most helpful first</p></div>
-              <button type="button" onClick={() => setPanelOpen(false)} aria-label="Close" className="rounded-full p-2 text-gray-500 hover:bg-gray-100"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <DiscussionFeed {...feedProps} />
-            </div>
-          </aside>
-        </div>
-      )}
     </>
   );
 }
