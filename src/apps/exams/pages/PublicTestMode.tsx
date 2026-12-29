@@ -54,6 +54,8 @@ function extractAttemptId(value: any, depth = 0): number | null {
   if (value.active_mode && String(value.active_mode).toLowerCase().replace(/[ -]/g, '_') !== 'study') return null;
   for (const key of ['attempt', 'existing_attempt']) {
     const candidate = value[key];
+    const candidateMode = candidate?.exam_mode?.name ?? candidate?.mode;
+    if (candidateMode && String(candidateMode).toLowerCase().replace(/[ -]/g, '_') !== 'study') continue;
     const id = Number(candidate?.id ?? candidate?.attempt_id ?? 0);
     if (id > 0) return id;
   }
@@ -70,7 +72,7 @@ function extractAttemptId(value: any, depth = 0): number | null {
  *  session instead of inheriting the timed test's timer and answers. */
 export default function PublicTestMode(props: PublicTestModeProps) {
   const mode = useSearchParams()?.get?.('mode') || '';
-  return <PublicTestSession key={mode} {...props} />;
+  return <PublicTestSession key={`${mode}:${props.examId ?? ''}`} {...props} />;
 }
 
 function PublicTestSession({ examId = "", loading, initialExam }: PublicTestModeProps) {
@@ -2080,7 +2082,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
               <QuestionDiscussion
                 examId={Number(resolvedExamId)}
                 questionId={Number(currentQuestion.id)}
-                canParticipate={true}
+                canParticipate={isStudent}
               />
             </div>
           )}
