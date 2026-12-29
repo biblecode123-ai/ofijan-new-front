@@ -260,8 +260,15 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
     }
     try {
       const response = await questionDiscussionAPI.list(questionId, sort, page);
-      const next = response.data || [];
-      setComments((previous) => append ? [...previous, ...next] : next);
+      // Never render a discussion unless it belongs to the question
+      // currently displayed. The API also scopes by question_id; this is a
+      // client-side guard against stale or incorrectly scoped responses.
+      const next = (response.data || []).filter(
+        (item) => Number(item.question_id) === Number(questionId),
+      );
+      setComments((previous) => append
+        ? [...previous.filter((item) => Number(item.question_id) === Number(questionId)), ...next]
+        : next);
       setCurrentPage(response.meta?.current_page || page);
       setLastPage(response.meta?.last_page || 1);
       setTotalCount(response.meta?.total_comments ?? response.meta?.total ?? 0);
