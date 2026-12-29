@@ -12,6 +12,10 @@ interface StudyPanelProps {
   setStudyPeriod: (period: StudyPeriod) => void;
   studyAnalyticsLoading: boolean;
   heatmapData: HeatmapDay[] | null;
+  studyAnalyticsError: string | null;
+  heatmapError: string | null;
+  onRetryStudy: () => void;
+  onRetryHeatmap: () => void;
 }
 
 export default function StudyPanel({
@@ -65,6 +69,8 @@ export default function StudyPanel({
         <div className="mt-6 border border-line bg-white p-5 sm:p-6">
           {studyAnalyticsLoading ? (
             <PanelLoading>Loading this period…</PanelLoading>
+          ) : studyAnalyticsError ? (
+            <div className="py-8 text-sm text-rose-700" role="alert">{studyAnalyticsError} <button type="button" onClick={onRetryStudy} className="ml-2 font-semibold underline underline-offset-4">Retry</button></div>
           ) : daily.length > 0 ? (
             <StudyTimeSparkline days={daily} formatValue={formatTime} />
           ) : (
@@ -88,9 +94,11 @@ export default function StudyPanel({
 
       <section>
         <PanelHeading title="The last 12 weeks" hint="Each square is one day" />
-        {heatmapData === null ? (
+        {heatmapData === null && !heatmapError ? (
           <PanelLoading>Loading your activity…</PanelLoading>
-        ) : heatmapData.length > 0 ? (
+        ) : heatmapError ? (
+          <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{heatmapError} <button type="button" onClick={onRetryHeatmap} className="ml-2 font-semibold underline underline-offset-4">Retry</button></div>
+        ) : heatmapData && heatmapData.length > 0 ? (
           <div className={`${LEDGER} p-5 sm:p-6`}>
             <StudyHeatmap days={heatmapData} formatValue={formatTime} />
           </div>
