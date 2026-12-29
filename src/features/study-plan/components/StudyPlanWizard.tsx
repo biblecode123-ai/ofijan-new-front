@@ -45,6 +45,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
   const [department, setDepartment] = useState<Department | null>(null);
   const [dateMode, setDateMode] = useState<"known" | "estimate">("estimate");
   const [examDate, setExamDate] = useState("");
@@ -60,16 +61,39 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
     apiClient.auth.getProfile()
       .then((res: Record<string, unknown>) => {
         if (!alive) return;
-        const profile = (res?.user ?? res ?? {}) as Record<string, unknown>;
-        const profileDept = profile.department;
-        const id = (profile.department_id ?? (typeof profileDept === "object" && profileDept !== null ? (profileDept as Record<string, unknown>)?.id : null)) as string | number | null | undefined;
-        const name = typeof profileDept === "string"
-          ? profileDept
-          : (profile.department_name as string) ?? (profileDept as Record<string, unknown>)?.name ?? "";
-        if (id !== null && id !== undefined && name) setDepartment({ id, name });
+
+        // The v1 API may wrap the resource in { success, data: { user } },
+        // while older deployments return { user } directly. Normalize both
+        // envelopes before reading the student's department.
+        const data = (res?.data && typeof res.data === "object"
+          ? res.data
+          : res) as Record<string, unknown>;
+        const profile = (data?.user && typeof data.user === "object"
+          ? data.user
+          : data) as Record<string, unknown>;
+
+        const departmentValue = profile.department ?? profile.department_detail;
+        const departmentObject = departmentValue && typeof departmentValue === "object"
+          ? departmentValue as Record<string, unknown>
+          : null;
+        const id = profile.department_id
+          ?? profile.dept_id
+          ?? departmentObject?.id;
+        const name = typeof departmentValue === "string"
+          ? departmentValue
+          : (departmentObject?.name
+            ?? profile.department_name
+            ?? "");
+
+        if (id !== null && id !== undefined && String(name).trim()) {
+          setDepartment({ id: id as string | number, name: String(name).trim() });
+          setProfileError("");
+        }
       })
       .catch(() => {
-        // A missing profile department must be corrected in the student profile.
+        if (alive) {
+          setProfileError("We couldn't load your student profile. Please refresh the page and try again. If the problem continues, open your profile to check your department.");
+        }
       })
       .finally(() => { if (alive) setProfileLoading(false); });
     return () => { alive = false; };
@@ -190,10 +214,16 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
                   <p className="mt-1 text-xs text-slate-500">This is the only department available for your student study plan.</p>
                 </div>
               </div>
+            ) : profileError ? (
+              <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
+                <p className="font-bold text-rose-900">We couldn&apos;t verify your student profile.</p>
+                <p className="mt-1 text-sm leading-6 text-rose-800">{profileError}</p>
+                <a href="/student/profile" className="mt-3 inline-flex text-sm font-bold text-rose-900 underline underline-offset-4">Open my profile</a>
+              </div>
             ) : (
               <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
                 <p className="font-bold text-amber-900">Your department is missing from your profile.</p>
-                <p className="mt-1 text-sm leading-6 text-amber-800">Update your student profile with your correct department before creating an Exit Exam study plan.</p>
+                <p className="mt-1 text-sm leading-6 text-amber-800">Add your registered department to your student profile before creating an Exit Exam study plan.</p>
                 <a href="/student/profile" className="mt-3 inline-flex text-sm font-bold text-amber-900 underline underline-offset-4">Update my profile</a>
               </div>
             )}
