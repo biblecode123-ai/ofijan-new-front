@@ -116,7 +116,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     }),
     [loadedQuestions, apiLimitInfo, isPreview, isPremiumUser, exam?.questions_count, exam?.totalQuestions],
   );
-  const [showFeedback, setShowFeedback] = useState(isStudyMode);
+  const [showFeedback, setShowFeedback] = useState(false);
 
   const [examState, setExamState] = useState<'details' | 'testing' | 'results'>(
     mode === 'test' || mode === 'study' || mode === 'game'
@@ -420,10 +420,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     }
     if (targetIndex < 0 || targetIndex >= questions.length) return;
     setCurrentQuestionIndex(targetIndex);
-    if (isStudyMode) {
-      // Study mode shows the answer and explanation as soon as a question opens.
-      setShowFeedback(true);
-    }
+    // Reveal feedback only for questions the student has already submitted.
+    if (isStudyMode) setShowFeedback(Boolean(submittedQuestions[targetIndex]));
   };
 
   /** The exam screen (and handleSubmit) is actually rendered — mirrors the
@@ -714,12 +712,8 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   const handleAnswer = (answer: string | number) => {
     if (submittedQuestions[currentQuestionIndex]) return;
     setAnswers(prev => ({ ...prev, [currentQuestionIndex]: answer }));
-    // Student APIs intentionally omit answer keys. Only evaluate locally when
-    // this payload genuinely contains one; otherwise wait for Submit Answer so
-    // the backend can grade the response without exposing the key.
-    if (isStudyMode && questions[currentQuestionIndex]?.correctAnswer >= 0) {
-      evaluateStudyAnswer(currentQuestionIndex, answer);
-    }
+    // Selecting an option is only a draft. Do not grade or reveal feedback
+    // until the student explicitly presses Check Answer / Submit Answer.
   };
 
   const handleMatchingAnswer = (leftId: number, rightText: string) => {
