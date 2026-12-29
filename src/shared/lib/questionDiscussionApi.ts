@@ -31,6 +31,7 @@ export interface QuestionDiscussionPage {
     last_page: number;
     per_page: number;
     total: number;
+    total_comments?: number;
     sort?: string;
   };
 }
