@@ -38,39 +38,42 @@ export async function GET(req: NextRequest) {
   let rawAttempts: Record<string, unknown>[] = [];
 
   try {
-    // 1. Fetch student attempts from backend versioned endpoint
-    const backendRes = await fetch(`${BACKEND_URL}/api/v1/student/exam-attempts?per_page=100`, {
-      headers: {
-        Authorization: authHeader,
-        Accept: 'application/json',
-      },
+    const requestAttempts = async (endpoint: string) => fetch(`${BACKEND_URL}${endpoint}?per_page=100`, {
+      headers: { Authorization: authHeader!, Accept: 'application/json' },
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     });
 
-    if (backendRes.ok) {
-      const json = await backendRes.json();
-      rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
-    } else if (backendRes.status === 401 || backendRes.status === 403 || backendRes.status === 404) {
-      try {
-        const fallbackRes = await fetch(`${BACKEND_URL}/api/student/exam-attempts?per_page=100`, {
-          headers: {
-            Authorization: authHeader,
-            Accept: 'application/json',
-          },
-          cache: 'no-store',
-          signal: AbortSignal.timeout(5000),
-        });
-        if (fallbackRes.ok) {
-          const json = await fallbackRes.json();
-          rawAttempts = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
-        }
-      } catch {
-        /* fallback failed, keep rawAttempts as [] */
-      }
+    let backendRes = await requestAttempts('/api/v1/student/exam-attempts');
+    // The legacy endpoint is a compatibility fallback only when the versioned route is absent.
+    if (backendRes.status === 404) {
+      backendRes = await requestAttempts('/api/student/exam-attempts');
     }
+
+    if (!backendRes.ok) {
+      const status = backendRes.status === 401 || backendRes.status === 403 ? backendRes.status : 502;
+      return NextResponse.json(
+        { success: false, message: status === 401 ? 'Your session has expired. Please sign in again.' : status === 403 ? 'You do not have permission to view these results.' : 'Student exam history is temporarily unavailable.' },
+        { status }
+      );
+    }
+
+    const json = await backendRes.json();
+    const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : null;
+    if (!rows) {
+      console.error('Unexpected student exam-attempts response shape.');
+      return NextResponse.json(
+        { success: false, message: 'The exam history response was invalid. Please try again later.' },
+        { status: 502 }
+      );
+    }
+    rawAttempts = rows;
   } catch (err) {
     console.error('Error fetching student attempts from backend:', err);
+    return NextResponse.json(
+      { success: false, message: 'Student exam history is temporarily unavailable. Please try again.' },
+      { status: 502 }
+    );
   }
 
   // 2. Normalize ALL attempts (not just Real Exams)
