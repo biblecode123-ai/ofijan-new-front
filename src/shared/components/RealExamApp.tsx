@@ -244,27 +244,6 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     }
   };
 
-  // ── Server-authoritative timer ───────────────────────────────────────
-  useEffect(() => {
-    if (phase !== "exam" || !attempt) return;
-
-    timerRef.current = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          // Auto-submit on expiry
-          handleSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [phase, attempt, handleSubmit]);
-
   // ── Heartbeat (sync with server every 30s) ───────────────────────────
   useEffect(() => {
     if (phase !== "exam" || !attempt) return;
@@ -368,6 +347,28 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     },
     [attempt, phase]
   );
+
+  // ── Server-authoritative timer ───────────────────────────────────────
+  useEffect(() => {
+    if (phase !== "exam" || !attempt) return;
+
+    timerRef.current = setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          if (timerRef.current) clearInterval(timerRef.current);
+          // Auto-submit on expiry
+          handleSubmit();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [phase, attempt, handleSubmit]);
+
 
   // ── Reauthorize after escalation lock ────────────────────────────────
   const handleReauthorize = async (e: React.FormEvent) => {
