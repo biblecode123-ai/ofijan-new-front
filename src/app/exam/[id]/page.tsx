@@ -1,7 +1,6 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
 import { ExamContent } from './ExamClient';
 import ExamSummary from './ExamSummary';
 import ExamSampleQuestions from './ExamSampleQuestions';
