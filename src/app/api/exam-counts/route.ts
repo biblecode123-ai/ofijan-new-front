@@ -2,22 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { API_BASE_URL } from "@shared/lib/config";
 
 /**
- * Server-side cache of true per-exam question counts.
- *
- * Why this exists: the backend metadata endpoints (`/exams/public/{id}`,
- * `/v1/allexams`) report `questions_count: null` for exams that actually have
- * questions. The authoritative per-exam source is the questions endpoint
- * (`/exams/public/{id}/questions`), which returns the real question array.
- * `/exams/statistics` has accurate counts but only for a curated subset.
- *
- * This route resolves the true count once per exam id, caches it in memory
- * with a TTL, and serves it to the client — so category/exam pages never
- * hammer the questions endpoint for every exam on every visit.
+ * Server-side fallback cache for exam counts missing from catalogue metadata.
+ * The fallback uses only the lightweight public exam detail endpoint; it must
+ * never download question content just to render a catalogue count.
  */
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const MAX_IDS_PER_REQUEST = 30;
-const FETCH_TIMEOUT_MS = 12_000;
+const FETCH_TIMEOUT_MS = 6_000;
 
 /** In-memory cache keyed by exam id → { count, fetchedAt }. */
 const countCache = new Map<string, { count: number; fetchedAt: number }>();
