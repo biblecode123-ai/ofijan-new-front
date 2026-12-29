@@ -114,6 +114,17 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
       try {
         setLoading(true);
 
+        // These depend only on the exam id, so start them with the detail
+        // request instead of waiting in a second and third round trip.
+        const categoriesPromise = examCategoriesStore.load().catch(() => null);
+        const allowedModesPromise = variant === 'student'
+          ? fetchAPI<AllowedModesResponse | { data: AllowedModesResponse }>(
+              `/exams/${examId}/allowed-modes`,
+            )
+              .then((payload: any) => (payload as any)?.data ?? payload)
+              .catch(() => null)
+          : Promise.resolve(null);
+
         let examData: any = null;
         let publicRes: any = null;
         let studentFallback: any = null;
@@ -210,11 +221,13 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         // Fetch category details for the heuristic fallback below (shared
         // runtime store — module-cached, deduplicated with every other surface).
         try {
-          const categories = await examCategoriesStore.load();
-          const examCategory = categories.find(cat =>
-            cat.name?.toLowerCase() === normalizedExam.category?.toLowerCase()
-          );
-          setCategory(examCategory ? { id: examCategory.id, name: examCategory.name, slug: examCategory.slug || "" } : null);
+          const categories = await categoriesPromise;
+          if (categories) {
+            const examCategory = categories.find(cat =>
+              cat.name?.toLowerCase() === normalizedExam.category?.toLowerCase()
+            );
+            setCategory(examCategory ? { id: examCategory.id, name: examCategory.name, slug: examCategory.slug || "" } : null);
+          }
         } catch {
           // Categories are optional
         }
@@ -223,16 +236,9 @@ const ExamModeSelection: React.FC<ExamModeSelectionProps> = ({ examId, variant }
         // category defaults). Requires auth — the public variant falls back
         // to the category heuristic, and the backend re-validates on start.
         if (variant === 'student') {
-          try {
-            const payload = await fetchAPI<AllowedModesResponse | { data: AllowedModesResponse }>(
-              `/exams/${examId}/allowed-modes`,
-            );
-            const resolved = (payload as any)?.data ?? payload;
-            if (Array.isArray(resolved?.allowed_modes) && resolved.allowed_modes.length > 0) {
-              setAllowedModes(resolved.allowed_modes);
-            }
-          } catch {
-            // Backend unavailable — fall back to category-based derivation
+          const resolved = (await allowedModesPromise) as AllowedModesResponse | null;
+          if (Array.isArray(resolved?.allowed_modes) && resolved.allowed_modes.length > 0) {
+            setAllowedModes(resolved.allowed_modes);
           }
         }
 
