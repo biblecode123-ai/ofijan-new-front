@@ -1941,9 +1941,14 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
           {/* Action Links & Footer Navigation Buttons */}
           <div>
             <div className="flex justify-between text-sm text-gray-500 mb-6 px-2 font-medium">
-              <button onClick={() => setAnswers({ ...answers, [currentQuestionIndex]: undefined as any })} className="hover:text-gray-700">
-                Clear Choice
-              </button>
+              {answers[currentQuestionIndex] !== undefined && !submittedQuestions[currentQuestionIndex] && (
+                <button
+                  onClick={() => setAnswers({ ...answers, [currentQuestionIndex]: undefined as any })}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
+                >
+                  Clear selected answer
+                </button>
+              )}
             </div>
 
             <div className="flex justify-between items-center pt-4 border-t border-teal-200/40">
