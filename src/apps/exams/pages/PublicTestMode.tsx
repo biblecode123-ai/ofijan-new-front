@@ -1231,6 +1231,29 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
               <p className="font-semibold text-green-800">Perfect score! You got all questions correct.</p>
             </div>
           )}
+
+          {isStudent && questions.length > 0 && (
+            <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5">
+              <div className="mb-4">
+                <h3 className="text-lg font-bold text-gray-900">Discuss questions from this exam</h3>
+                <p className="mt-1 text-sm text-gray-500">Your test is submitted. Choose a question to read and join its discussion.</p>
+              </div>
+              <label htmlFor="completed-discussion-question" className="mb-2 block text-sm font-medium text-gray-700">Choose a question</label>
+              <select
+                id="completed-discussion-question"
+                value={currentQuestionIndex}
+                onChange={(event) => setCurrentQuestionIndex(Number(event.target.value))}
+                className="mb-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+              >
+                {questions.map((question: any, index: number) => (
+                  <option key={question.id || index} value={index}>Question {index + 1}</option>
+                ))}
+              </select>
+              {questions[currentQuestionIndex]?.id && (
+                <QuestionDiscussion key={questions[currentQuestionIndex].id} questionId={Number(questions[currentQuestionIndex].id)} />
+              )}
+            </section>
+          )}
         </div>
       </div>
     );
