@@ -26,6 +26,7 @@ import {
   type ExitExamDepartment,
 } from "@shared/lib/exitExamDepartments";
 import { useTrafficTracker } from "@shared/hooks/useTraffic";
+import { apiClient } from "@shared/lib/apiClient";
 
 const FIELD_ICONS: Record<DepartmentField, LucideIcon> = {
   "Health sciences": Stethoscope,
@@ -55,7 +56,7 @@ function examLabel(count: number): string {
  * One department as a row: full name (never cut off), exam count, and a thin
  * bar showing how much practice it has next to the best-covered department.
  */
-function DepartmentRow({ department, max }: { department: ExitExamDepartment; max: number }) {
+function DepartmentRow({ department, max, isYourDepartment = false }: { department: ExitExamDepartment; max: number; isYourDepartment?: boolean }) {
   const share = max > 0 ? Math.max(4, Math.round((department.examsCount / max) * 100)) : 0;
   return (
     <li>
@@ -64,7 +65,10 @@ function DepartmentRow({ department, max }: { department: ExitExamDepartment; ma
         className="group block rounded-lg px-3 py-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         <span className="flex items-baseline justify-between gap-4">
-          <span className="font-semibold leading-snug text-ink group-hover:text-primary-dark">{department.name}</span>
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="font-semibold leading-snug text-ink group-hover:text-primary-dark">{department.name}</span>
+            {isYourDepartment && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800"><GraduationCap aria-hidden="true" className="h-3 w-3" /> Your department</span>}
+          </span>
           <span className="shrink-0 text-sm tabular-nums text-ink-soft">{examLabel(department.examsCount)}</span>
         </span>
         <span aria-hidden="true" className="mt-2 block h-1 overflow-hidden rounded-full bg-line/70">
@@ -124,6 +128,34 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [field, setField] = useState<FieldFilter>("all");
+  const [myDepartmentId, setMyDepartmentId] = useState<string | null>(null);
+
+  // Read the logged-in student's department from the profile. Guests retain
+  // the public directory experience without a highlighted department.
+  useEffect(() => {
+    let cancelled = false;
+    apiClient.auth.getProfile()
+      .then((response) => {
+        if (cancelled) return;
+        const profile = (response?.user ?? response ?? {}) as Record<string, unknown>;
+        const department = profile.department;
+        const id = profile.department_id ?? (
+          department && typeof department === "object"
+            ? (department as Record<string, unknown>).id
+            : null
+        );
+        if (id !== null && id !== undefined) setMyDepartmentId(String(id));
+      })
+      .catch(() => {
+        // Guests and expired sessions simply see the public directory.
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const myDepartment = useMemo(
+    () => myDepartmentId ? departments.find((department) => String(department.id) === myDepartmentId) ?? null : null,
+    [departments, myDepartmentId],
+  );
 
   // Same page-view tracking the old category page sent.
   useTrafficTracker("exam", "exit-exam");
@@ -171,18 +203,18 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
   // Grouped by field, in the shared field order, empty groups left out.
   const groups = useMemo(
     () =>
-      DEPARTMENT_FIELDS.map((f) => ({ field: f, items: visible.filter((d) => d.field === f) })).filter(
+      DEPARTMENT_FIELDS.map((f) => ({ field: f, items: visible.filter((d) => d.field === f && String(d.id) !== myDepartmentId) })).filter(
         (g) => g.items.length > 0,
       ),
-    [visible],
+    [visible, myDepartmentId],
   );
 
   const filtering = field !== "all" || q.length > 0;
   const maxExams = useMemo(() => departments.reduce((m, d) => Math.max(m, d.examsCount), 0), [departments]);
   // The six departments with the most practice, shown first when not filtering.
   const featured = useMemo(
-    () => [...departments].sort((a, b) => b.examsCount - a.examsCount || a.name.localeCompare(b.name)).slice(0, 6),
-    [departments],
+    () => [...departments].filter((department) => String(department.id) !== myDepartmentId).sort((a, b) => b.examsCount - a.examsCount || a.name.localeCompare(b.name)).slice(0, 6),
+    [departments, myDepartmentId],
   );
 
   const chip = (value: FieldFilter, label: string, count: number) => {
@@ -251,6 +283,18 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
           </div>
         )}
 
+        {!filtering && myDepartment && (
+          <div className="mt-7 rounded-2xl border border-violet-200 bg-violet-50/70 p-4 sm:p-5">
+            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-violet-900">
+              <GraduationCap aria-hidden="true" className="h-5 w-5" />
+              Your department
+            </div>
+            <ul className="rounded-xl bg-white p-1 ring-1 ring-violet-200">
+              <DepartmentRow department={myDepartment} max={maxExams} isYourDepartment />
+            </ul>
+          </div>
+        )}
+
         <div className="mt-8">
           {loading ? (
             <RowSkeleton />
@@ -284,7 +328,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
               </p>
               <ul className="grid gap-x-10 gap-y-1 rounded-2xl bg-white p-2 ring-1 ring-line md:grid-cols-2">
                 {visible.map((d) => (
-                  <DepartmentRow key={d.id} department={d} max={maxExams} />
+                  <DepartmentRow key={d.id} department={d} max={maxExams} isYourDepartment={String(d.id) === myDepartmentId} />
                 ))}
               </ul>
             </>
