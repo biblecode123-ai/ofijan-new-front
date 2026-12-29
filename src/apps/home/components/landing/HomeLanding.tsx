@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ExitExamDepartment } from "@shared/lib/exitExamDepartments";
 import { yearHubPath } from "@shared/lib/exitExamYears";
@@ -13,6 +14,19 @@ import PracticeWays from "./PracticeWays";
 import TryQuestion, { type TryQuestionProps } from "./TryQuestion";
 
 const POPULAR_ON_PHONES = 6;
+
+/** Resolve the interactive sample independently from the homepage's main HTML. */
+async function DeferredHomeSample({
+  sample,
+  freeExams,
+}: {
+  sample: Promise<TryQuestionProps | null>;
+  freeExams: FreeExamLink[];
+}) {
+  const question = await sample;
+  if (question) return <TryQuestion {...question} />;
+  return freeExams.length > 0 ? <FreeExams exams={freeExams} /> : null;
+}
 
 /**
  * The homepage: choose a department, or answer a question right away. All
@@ -33,7 +47,8 @@ export default function HomeLanding({
   popular: (ExitExamDepartment & { examCount: number })[];
   /** Years Ofijan has exit exams for, newest first. */
   years: string[];
-  sample: TryQuestionProps | null;
+  /** Deferred sample lookup; this must not block the primary page stream. */
+  sample: Promise<TryQuestionProps | null>;
   /** Shown in the question's place when there is no sample. */
   freeExams: FreeExamLink[];
   /** Published past papers; the section is hidden without any. */
@@ -44,7 +59,11 @@ export default function HomeLanding({
 }) {
   const popularIds = new Set(popular.map((d) => d.id));
   const others = departments.filter((d) => !popularIds.has(d.id));
-  const side = sample ? <TryQuestion {...sample} /> : freeExams.length > 0 ? <FreeExams exams={freeExams} /> : null;
+  const side = (
+    <Suspense fallback={freeExams.length > 0 ? <FreeExams exams={freeExams} /> : null}>
+      <DeferredHomeSample sample={sample} freeExams={freeExams} />
+    </Suspense>
+  );
 
   return (
     <div className="bg-white text-ink">
