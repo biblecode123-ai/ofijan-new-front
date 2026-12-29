@@ -155,7 +155,7 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
               <Sparkles className="h-3.5 w-3.5 text-amber-300" /> Ofijan Study Coach
             </div>
             <h1 className="mt-4 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">Build a plan that gets you ready for Exit Exam day.</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100/75">Your registered department, exam timeline and available study hours. Ofijan will turn that into a daily curriculum roadmap.</p>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100/75">Your registered department, exam timeline and available study hours help Ofijan build a daily curriculum roadmap.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.07] p-2">
             {stepLabels.map((label, index) => (
@@ -196,6 +196,11 @@ export default function StudyPlanWizard({ onCompleted }: { onCompleted?: () => v
                 <p className="mt-1 text-sm leading-6 text-amber-800">Update your student profile with your correct department before creating an Exit Exam study plan.</p>
                 <a href="/student/profile" className="mt-3 inline-flex text-sm font-bold text-amber-900 underline underline-offset-4">Update my profile</a>
               </div>
+            )}
+            {department && !blueprintLoading && (!blueprint?.available || blueprint.courses === 0) && (
+              <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
+                Study-plan creation is not available yet because an active blueprint with mapped courses has not been verified for this department.
+              </p>
             )}
 
             <div className="border-t border-slate-100 pt-7">
