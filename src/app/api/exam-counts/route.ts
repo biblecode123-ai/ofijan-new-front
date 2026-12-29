@@ -2,22 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { API_BASE_URL } from "@shared/lib/config";
 
 /**
- * Server-side cache of true per-exam question counts.
- *
- * Why this exists: the backend metadata endpoints (`/exams/public/{id}`,
- * `/v1/allexams`) report `questions_count: null` for exams that actually have
- * questions. The authoritative per-exam source is the questions endpoint
- * (`/exams/public/{id}/questions`), which returns the real question array.
- * `/exams/statistics` has accurate counts but only for a curated subset.
- *
- * This route resolves the true count once per exam id, caches it in memory
- * with a TTL, and serves it to the client — so category/exam pages never
- * hammer the questions endpoint for every exam on every visit.
+ * Server-side fallback cache for exam counts missing from catalogue metadata.
+ * The fallback uses only the lightweight public exam detail endpoint; it must
+ * never download question content just to render a catalogue count.
  */
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const MAX_IDS_PER_REQUEST = 30;
-const FETCH_TIMEOUT_MS = 12_000;
+const FETCH_TIMEOUT_MS = 6_000;
 
 /** In-memory cache keyed by exam id → { count, fetchedAt }. */
 const countCache = new Map<string, { count: number; fetchedAt: number }>();
@@ -56,87 +48,44 @@ function evictStaleCache() {
 }
 
 /**
- * Extract the questions array from any plausible response shape.
- *
- * Known API shapes (from /exams/public/{id}/questions):
- * 1. Bare array:            [{ id: 1 }, { id: 2 }]
- * 2. { questions: [...] }
- * 3. { data: [...] }
- * 4. { data: { questions: [...] } }
- * 5. { data: { data: [...] } }  (nested — rare, seen in dept-list)
- *
- * Any other shape returns an empty array (count = 0).
+ * Resolve counts from lightweight public exam metadata. Never request the
+ * /questions endpoint here: catalogue badges do not need question content.
  */
-function extractQuestionsArray(json: unknown): unknown[] {
-  if (Array.isArray(json)) return json;
-  if (!json || typeof json !== "object") return [];
-  const obj = json as Record<string, unknown>;
-  // Shape 2: top-level questions array
-  if (Array.isArray(obj.questions)) return obj.questions;
-  // Shapes 3-5: data may be an array or a nested object
-  const data = obj.data;
-  if (Array.isArray(data)) return data;
-  if (data && typeof data === "object") {
-    const d = data as Record<string, unknown>;
-    // Shape 4: data.questions
-    if (Array.isArray(d.questions)) return d.questions;
-    // Shape 5: data.data (nested)
-    if (Array.isArray(d.data)) return d.data;
-  }
-  return [];
-}
-
 async function fetchTrueCount(examId: string, authToken?: string): Promise<number> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    // Try public endpoint first (works for public exams and guests)
     const headers: Record<string, string> = { Accept: "application/json" };
     if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
 
-    let res = await fetch(`${API_BASE_URL}/exams/public/${examId}/questions`, {
+    const res = await fetch(`${API_BASE_URL}/exams/public/${examId}`, {
       headers,
       signal: controller.signal,
       cache: "no-store",
     });
-
-    // 403 on public endpoint means premium-gated — fall back to authed endpoint
-    // so logged-in plan-holders get their real counts. Use a fresh controller
-    // so the second fetch gets the full timeout rather than sharing with the first.
-    if (res.status === 403 && authToken) {
-      clearTimeout(timeout);
-      const ctrl2 = new AbortController();
-      const t2 = setTimeout(() => ctrl2.abort(), FETCH_TIMEOUT_MS);
-      try {
-        res = await fetch(`${API_BASE_URL}/exams/${examId}/questions`, {
-          headers,
-          signal: ctrl2.signal,
-          cache: "no-store",
-        });
-      } finally {
-        clearTimeout(t2);
-      }
-    }
-
     if (!res.ok) return 0;
-    // The backend BOM-prefixes some responses (e.g. /dept-list), which makes
-    // res.json() throw. Read the text and strip a leading UTF-8 BOM first.
-    const text = await res.text();
-    const json = JSON.parse(text.replace(/^\uFEFF/, ""));
 
-    // The guest questions payload carries limit_info with the REAL total
-    // question count (e.g. total_questions: 24, question_limit: 10 for
-    // guests). The returned array is capped at question_limit, so prefer
-    // limit_info.total_questions over the array length — otherwise we
-    // under-report every exam guests can only partially access.
-    const obj = json as Record<string, unknown> | null;
-    const data = obj?.data as Record<string, unknown> | undefined;
-    const limitInfo = (data?.limit_info ?? obj?.limit_info) as
-      | Record<string, unknown>
-      | undefined;
-    const total = Number(limitInfo?.total_questions);
-    if (Number.isFinite(total) && total > 0) return total;
-    return extractQuestionsArray(json).length;
+    const text = await res.text();
+    const json = JSON.parse(text.replace(/^\\uFEFF/, "")) as Record<string, unknown>;
+    const data = json?.data && typeof json.data === "object"
+      ? json.data as Record<string, unknown>
+      : json;
+    const candidates = [
+      data?.questions_count,
+      data?.total_questions_count,
+      data?.question_count,
+      data?.total_questions,
+      json?.questions_count,
+      json?.total_questions_count,
+      json?.question_count,
+      json?.total_questions,
+    ];
+    for (const candidate of candidates) {
+      if (candidate == null || candidate === "") continue;
+      const count = Number(candidate);
+      if (Number.isFinite(count) && count >= 0) return Math.floor(count);
+    }
+    return 0;
   } catch {
     return 0;
   } finally {

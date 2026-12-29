@@ -4,7 +4,7 @@ import { normalizeExamDurationMinutes } from "./examDuration.ts";
 import { cache } from "react";
 import { API_BASE_URL } from "./config";
 import { examAccess } from "./examAccess";
-import { buildExitExamDepartmentIndex, type ExitExamDepartment } from "./exitExamDepartments";
+import { buildExitExamDepartmentIndex, EXIT_EXAM_CATEGORY_ID, type ExitExamDepartment } from "./exitExamDepartments";
 
 const FETCH_TIMEOUT_MS = 10_000;
 /** Department exam lists change when encoders publish; refresh with the five-minute inventory window. */
@@ -473,18 +473,101 @@ export interface DepartmentExamList {
 
 /**
  * Every exit exam department that has published exams, with its exam list,
- * for the by-year pages. Uses the same cached per-department request as the
- * department pages and the sitemap, eight at a time. A department whose list
- * can't be loaded is left out.
+ * for the by-year pages. The preferred path fetches the public Exit Exam
+ * category in a few paginated requests and groups records by department.
+ * Per-department requests remain as a compatibility fallback.
+ */
+async function fetchExitExamCategoryPage(page: number): Promise<{
+  exams: Record<string, unknown>[];
+  lastPage: number;
+} | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const url = `${API_BASE_URL}/v1/exams/public/category/${EXIT_EXAM_CATEGORY_ID}?page=${page}&per_page=200`;
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as Record<string, unknown>;
+    const raw = Array.isArray(json?.data)
+      ? json.data
+      : Array.isArray(json?.exams)
+        ? json.exams
+        : null;
+    if (!raw) return null;
+    const pagination = (json.pagination ?? json.meta ?? {}) as Record<string, unknown>;
+    const reportedLastPage = Number(pagination.last_page ?? json.last_page ?? 1);
+    if (!Number.isInteger(reportedLastPage) || reportedLastPage < 1 || reportedLastPage > 100) return null;
+    return { exams: raw as Record<string, unknown>[], lastPage: reportedLastPage };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Fetch the Exit Exam catalogue in category-wide pages rather than making one
+ * or two HTTP requests for every department. The public category endpoint
+ * applies the same audience rules and includes question counts. The old
+ * per-department path remains a safe fallback during backend/API outages.
  */
 export const getExitExamDepartmentListsServer = cache(async (): Promise<DepartmentExamList[]> => {
   const index = await getExitExamIndex();
+  if (index.length === 0) return [];
+
+  const firstPage = await fetchExitExamCategoryPage(1);
+  if (firstPage) {
+    const allRaw = [...firstPage.exams];
+    let complete = true;
+    const pageConcurrency = 4;
+    for (let start = 2; start <= firstPage.lastPage; start += pageConcurrency) {
+      const pages = Array.from(
+        { length: Math.min(pageConcurrency, firstPage.lastPage - start + 1) },
+        (_, offset) => start + offset,
+      );
+      const results = await Promise.all(pages.map(fetchExitExamCategoryPage));
+      if (results.some((result) => result === null)) {
+        complete = false;
+        break;
+      }
+      for (const result of results) {
+        if (result) allRaw.push(...result.exams);
+      }
+    }
+
+    if (complete) {
+      const departmentsById = new Map(index.map((department) => [department.id, department]));
+      const examsByDepartment = new Map<string, ServerExam[]>();
+      for (const raw of allRaw) {
+        const exam = toServerExam(raw);
+        if (!exam?.departmentId || !departmentsById.has(exam.departmentId)) continue;
+        const list = examsByDepartment.get(exam.departmentId) ?? [];
+        list.push(exam);
+        examsByDepartment.set(exam.departmentId, list);
+      }
+
+      return [...examsByDepartment.entries()]
+        .map(([id, exams]) => ({
+          department: departmentsById.get(id)!,
+          exams: exams.sort((a, b) =>
+            String(b.year ?? "").localeCompare(String(a.year ?? "")) || a.title.localeCompare(b.title),
+          ),
+        }))
+        .sort((a, b) => a.department.name.localeCompare(b.department.name));
+    }
+  }
+
+  // Fallback retains the previous per-department contract if the bulk
+  // catalogue endpoint is unavailable or returns incomplete pagination.
   const out: DepartmentExamList[] = [];
   for (let i = 0; i < index.length; i += 8) {
     const batch = index.slice(i, i + 8);
-    const lookups = await Promise.all(batch.map((d) => getDepartmentExamsLookupServer(d.id)));
+    const lookups = await Promise.all(batch.map((department) => getDepartmentExamsLookupServer(department.id)));
     lookups.forEach((lookup, j) => {
-      // An API error is unknown, not an authoritative empty department.
       if (lookup.status === "ok" && lookup.exams.length > 0) {
         out.push({ department: batch[j], exams: lookup.exams });
       }

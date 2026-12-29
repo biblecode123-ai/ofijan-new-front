@@ -101,7 +101,8 @@ export default async function Home() {
     (a, b) => b.exams.length - a.exams.length || a.department.name.localeCompare(b.department.name),
   );
   const popularLists = byPopularity.slice(0, POPULAR_DEPARTMENTS);
-  const sample = await findSample(byPopularity);
+  // Let the question preview resolve after the primary homepage shell can stream.
+  const sample = findSample(byPopularity);
   const years = groupExamsByExitYear(lists.flatMap((l) => l.exams)).map((g) => g.year);
 
   return (
@@ -111,7 +112,7 @@ export default async function Home() {
         popular={popularLists.map((l) => ({ ...l.department, examCount: l.exams.length }))}
         years={years.slice(0, YEARS_SHOWN)}
         sample={sample}
-        freeExams={sample ? [] : pickFreeExams(byPopularity)}
+        freeExams={pickFreeExams(byPopularity)}
         pastPapers={(pastPapers ?? []).map(({ slug, year_ec }) => ({ slug, year: year_ec }))}
         stats={homepage.stats}
         testimonials={homepage.testimonials}
