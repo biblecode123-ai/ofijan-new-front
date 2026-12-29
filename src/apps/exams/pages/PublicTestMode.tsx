@@ -1255,7 +1255,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 ))}
               </select>
               {questions[currentQuestionIndex]?.id && (
-                <QuestionDiscussion key={questions[currentQuestionIndex].id} questionId={Number(questions[currentQuestionIndex].id)} />
+                <QuestionDiscussion key={questions[currentQuestionIndex].id} questionId={Number(questions[currentQuestionIndex].id)} canParticipate={false} />
               )}
             </section>
           )}
@@ -1903,7 +1903,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 </div>
               )}
               {isStudyMode && isStudent && currentQuestion?.id && (
-                <QuestionDiscussion questionId={Number(currentQuestion.id)} />
+                <QuestionDiscussion questionId={Number(currentQuestion.id)} canParticipate={Boolean(submittedQuestions[currentQuestionIndex])} />
               )}
             </div>
           ) : (
