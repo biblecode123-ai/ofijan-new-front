@@ -54,7 +54,7 @@ export default function PublicTestMode(props: PublicTestModeProps) {
   return <PublicTestSession key={mode} {...props} />;
 }
 
-function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
+function PublicTestSession({ examId = "", loading, initialExam }: PublicTestModeProps) {
   const propExamId = examId;
   const router = useRouter();
   const pathname = usePathname();
@@ -182,11 +182,16 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
 
   // Fetch question stats when question changes (only for authenticated users)
   useEffect(() => {
-    if (isStudent && questions[currentQuestionIndex]) {
+    setQuestionStats(null);
+    // Supporting statistics should not compete with the initial question load.
+    // Fetch them only after the student reveals feedback for an answer.
+    if (isStudent && showFeedback && questions[currentQuestionIndex]) {
       const q = questions[currentQuestionIndex];
-      apiClient.student.getQuestionStats(q.id).then(setQuestionStats);
+      apiClient.student.getQuestionStats(q.id)
+        .then(setQuestionStats)
+        .catch(() => setQuestionStats(null));
     }
-  }, [currentQuestionIndex, isStudent, questions]);
+  }, [currentQuestionIndex, isStudent, questions, showFeedback]);
 
   useEffect(() => {
     const fetchExamData = async () => {
@@ -201,11 +206,26 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         setQuestionsError(null);
         setExamError(null);
 
-        // Exam metadata and entitlement checks do not expose question answers.
-        // Start them while the Study attempt is being created to avoid making
-        // those independent requests wait behind the attempt round trip.
-        const examPromise = apiClient.exam.getById(resolvedExamId);
-        const premiumPromise = apiClient.student.getExam(resolvedExamId);
+        // /exam/[id] already fetched public metadata on the server. Reuse it
+        // instead of repeating the exam-detail and Premium-status requests.
+        const initialExamData = initialExam ? {
+          id: Number(initialExam.id),
+          name: initialExam.title,
+          exam_title: initialExam.title,
+          duration: initialExam.durationMinutes ?? undefined,
+          total_time: initialExam.durationMinutes ?? undefined,
+          departmentId: initialExam.departmentId,
+          department_name: initialExam.departmentName,
+          is_premium: initialExam.isPremium,
+          audience: initialExam.isPremium ? "premium" : "public",
+          has_password: initialExam.hasPassword,
+        } : null;
+        const examPromise = initialExamData
+          ? Promise.resolve(initialExamData)
+          : apiClient.exam.getById(resolvedExamId);
+        const premiumPromise = initialExamData
+          ? Promise.resolve({ data: initialExamData })
+          : apiClient.student.getExam(resolvedExamId);
 
         // Study mode reveals answers only while an active study attempt
         // exists, so the question payload must still wait for this attempt.
