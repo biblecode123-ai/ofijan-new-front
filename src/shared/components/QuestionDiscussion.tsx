@@ -81,7 +81,7 @@ function DiscussionFeed(props: {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
+      <div className="rounded-xl bg-white">
         <button
           type="button"
           onClick={() => onComposerOpenChange(!composerOpen)}
@@ -92,7 +92,7 @@ function DiscussionFeed(props: {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#594fb6]/10 text-[#594fb6]">
             <MessageCircle className="h-4 w-4" />
           </span>
-          <span className="min-w-0 flex-1 truncate rounded-full bg-gray-50 px-4 py-2.5 text-sm text-gray-500 ring-1 ring-gray-100">
+          <span className="min-w-0 flex-1 truncate rounded-full bg-[#f0f2f5] px-4 py-2.5 text-sm text-gray-500">
             Write a comment or ask a question...
           </span>
           <span className="hidden rounded-full bg-[#594fb6] px-4 py-2 text-xs font-semibold text-white sm:inline-flex">Comment</span>
@@ -139,7 +139,7 @@ function DiscussionFeed(props: {
       {loading && <div className="py-6 text-center text-sm text-gray-500">Loading discussions...</div>}
       {!loading && error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"><p>{error}</p><button type="button" onClick={onRetry} className="mt-2 text-xs font-semibold underline">Try again</button></div>}
       {!loading && !error && comments.length === 0 && (
-        <div className="rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center">
+        <div className="rounded-xl bg-[#f7f7f8] px-4 py-7 text-center">
           <MessagesSquare className="mx-auto mb-2 h-8 w-8 text-gray-300" />
           <p className="text-sm font-medium text-gray-700">No comments yet</p>
           <p className="mt-1 text-xs text-gray-500">Be the first to share a helpful explanation.</p>
@@ -151,7 +151,7 @@ function DiscussionFeed(props: {
         const isExpanded = Boolean(expandedReplies[comment.id]);
         const childReplies = replies[comment.id] || [];
         return (
-          <article key={comment.id} className="rounded-2xl bg-[#f0f2f5] p-3 sm:p-4">
+          <article key={comment.id} className="rounded-xl bg-white py-2">
             <div className="flex items-start gap-3">
               <DiscussionAvatar comment={comment} />
               <div className="min-w-0 flex-1">
@@ -170,9 +170,9 @@ function DiscussionFeed(props: {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-2 inline-block max-w-full rounded-2xl bg-white px-3 py-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700 shadow-sm">{comment.is_deleted ? 'This comment was deleted by its author.' : comment.body}</p>
+                  <p className="mt-1 inline-block max-w-full rounded-2xl bg-[#f0f2f5] px-3 py-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-800">{comment.is_deleted ? 'This comment was deleted by its author.' : comment.body}</p>
                 )}
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <div className="ml-1 mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                   <button type="button" onClick={() => onLike(comment)} disabled={isOwner || comment.is_deleted} className={`inline-flex items-center gap-1 transition ${comment.is_liked ? 'font-semibold text-[#594fb6]' : 'text-gray-500 hover:text-[#594fb6]'} disabled:cursor-not-allowed disabled:opacity-50`}>
                     <Heart className={`h-3.5 w-3.5 ${comment.is_liked ? 'fill-current' : ''}`} /> Helpful {comment.helpful_count}
                   </button>
@@ -203,13 +203,13 @@ function DiscussionFeed(props: {
                 )}
 
                 {isExpanded && (
-                  <div className="mt-3 ml-5 space-y-3 border-l-2 border-[#c9c5e8] pl-3 sm:ml-8">
+                  <div className="mt-2 ml-5 space-y-3 border-l-2 border-gray-200 pl-3 sm:ml-8">
                     {childReplies.map((reply) => (
-                      <div key={reply.id} className="flex items-start gap-2 rounded-xl bg-white/70 p-2">
+                      <div key={reply.id} className="flex items-start gap-2">
                         <DiscussionAvatar comment={reply} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-gray-800">{reply.is_deleted ? 'Deleted comment' : displayName(reply)}</span><span className="text-[10px] text-gray-400">{reply.created_at ? new Date(reply.created_at).toLocaleDateString() : ''}</span></div>
-                          <p className="mt-1 inline-block max-w-full rounded-2xl bg-[#f0f2f5] px-3 py-2 whitespace-pre-wrap break-words text-xs leading-5 text-gray-700">{reply.is_deleted ? 'This reply was deleted by its author.' : reply.body}</p>
+                          <p className="mt-1 inline-block max-w-full rounded-2xl bg-[#f0f2f5] px-3 py-2 whitespace-pre-wrap break-words text-xs leading-5 text-gray-800">{reply.is_deleted ? 'This reply was deleted by its author.' : reply.body}</p>
                         </div>
                       </div>
                     ))}
@@ -406,18 +406,18 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
     onReplyDraftChange: (id: number, value: string) => setReplyDrafts((prev) => ({ ...prev, [id]: value })),
     onSubmitReply: submitReply, editingId, editDraft, onEditDraftChange: setEditDraft,
     onSaveEdit: saveEdit, onCancelEdit: () => setEditingId(null),
-    hasMore: currentPage < lastPage, loadingMore,
+    hasMore: currentPage < lastPage, loadingMore, canParticipate,
     onLoadMore: () => void loadDiscussions(currentPage + 1, true),
     onRetry: () => void loadDiscussions(1, false),
   };
 
   return (
     <>
-      <section className="mt-8 border-t border-gray-200 pt-5" aria-label="Question discussion">
+      <section className="mt-7 border-t border-gray-100 pt-5" aria-label="Question discussion">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-base font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> Comments</h3>
-            <p className="mt-1 text-xs text-gray-500">Discuss the question and reply to fellow students.</p>
+            <h3 className="flex items-center gap-2 text-base font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> Discussion</h3>
+            <p className="mt-1 text-xs text-gray-500">Share ideas and help each other understand.</p>
           </div>
           <span className="shrink-0 text-xs font-semibold text-gray-500">{total} {total === 1 ? 'comment' : 'comments'}</span>
         </div>
