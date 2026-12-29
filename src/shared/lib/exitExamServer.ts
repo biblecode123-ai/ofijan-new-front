@@ -232,6 +232,8 @@ export interface PublicExamSummary {
   courseName: string | null;
   questions: number | null;
   durationMinutes: number | null;
+  isPremium: boolean;
+  hasPassword: boolean;
   /** Backend exam category ID; null when the public API omits it. */
   categoryId: string | null;
 }
@@ -295,6 +297,8 @@ export const getPublicExamServer = cache(async (id: string): Promise<PublicExamL
         courseName: base.courseName ?? null,
         questions: base.questions,
         durationMinutes,
+        isPremium: base.isPremium,
+        hasPassword: base.hasPassword === true,
         categoryId: (() => {
           const category = raw.exam_category ?? raw.category ?? null;
           const nestedCategory = category && typeof category === "object" ? category as Record<string, unknown> : null;
