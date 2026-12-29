@@ -1797,7 +1797,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
               )}
 
               {/* Explanation Block for Study Mode */}
-              {isStudyMode && (showFeedback || submittedQuestions[currentQuestionIndex]) && (currentFeedback?.explanation || currentQuestion.explanation) && (
+              {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback?.explanation && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
@@ -1805,7 +1805,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
                     <div className="text-blue-900 leading-relaxed text-lg">
-                      <RichMathContent>{currentFeedback?.explanation || currentQuestion.explanation}</RichMathContent>
+                      <RichMathContent>{currentFeedback.explanation}</RichMathContent>
                     </div>
                   </div>
                 </div>
@@ -1813,20 +1813,6 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
 
                 {currentQuestion.question_type !== 'image' && (
                   <div className="mt-6 flex gap-3">
-                    {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
-                      <button
-                        type="button"
-                        onClick={() => currentQuestion.correctAnswer >= 0
-                          && !currentQuestion.multiple_correct
-                          && !["matching", "blank", "essay"].includes(currentQuestion.question_type)
-                          ? evaluateStudyAnswer(currentQuestionIndex, answers[currentQuestionIndex] ?? -1)
-                          : handleSubmitAnswer()}
-                        className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-semibold text-sm transition flex items-center gap-1.5"
-                      >
-                        <BookOpen className="w-4 h-4" />
-                        <span>Show Answer & Explanation</span>
-                      </button>
-                    )}
                     {isStudyMode && (
                       <button
                         onClick={handleSubmitAnswer}
