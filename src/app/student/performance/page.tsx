@@ -46,7 +46,10 @@ const PerformancePage = () => {
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
+  const [studyAnalyticsError, setStudyAnalyticsError] = useState<string | null>(null);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
+  const [heatmapError, setHeatmapError] = useState<string | null>(null);
+  const [trendsError, setTrendsError] = useState<string | null>(null);
 
   useEffect(() => { fetchPerformance(); fetchTrends(); fetchHeatmap(); }, []);
   useEffect(() => { fetchStudyAnalytics(studyPeriod); }, [studyPeriod]);
@@ -69,10 +72,16 @@ const PerformancePage = () => {
   const fetchStudyAnalytics = async (period: StudyPeriod) => {
     try {
       setStudyAnalyticsLoading(true);
+      setStudyAnalyticsError(null);
       const res = await apiClient.student.getStudyAnalytics(period);
-      if (res.success && res.data) setStudyAnalytics(res.data);
+      if (res.success && res.data) {
+        setStudyAnalytics(res.data);
+      } else {
+        setStudyAnalyticsError('Study activity could not be loaded. Please try again.');
+      }
     } catch (e) {
       console.error('Study analytics fetch error:', e);
+      setStudyAnalyticsError('Study activity could not be loaded. Check your connection and try again.');
     } finally {
       setStudyAnalyticsLoading(false);
     }
@@ -82,19 +91,32 @@ const PerformancePage = () => {
   const fetchHeatmap = async () => {
     try {
       const res = await apiClient.student.getStudyAnalytics('90d');
-      setHeatmapData(res.success && Array.isArray(res.data?.daily) ? res.data.daily : []);
+      if (res.success && Array.isArray(res.data?.daily)) {
+        setHeatmapData(res.data.daily);
+        setHeatmapError(null);
+      } else {
+        setHeatmapData(null);
+        setHeatmapError('Your activity heatmap could not be loaded.');
+      }
     } catch (e) {
       console.error('Study heatmap fetch error:', e);
-      setHeatmapData([]);
+      setHeatmapData(null);
+      setHeatmapError('Your activity heatmap could not be loaded. Check your connection and try again.');
     }
   };
 
   const fetchTrends = async () => {
     try {
       const res = await apiClient.student.getPerformanceTrends();
-      if (res.success && res.data) setTrendsData(res.data);
+      if (res.success && res.data) {
+        setTrendsData(res.data);
+        setTrendsError(null);
+      } else {
+        setTrendsError('Performance trends could not be loaded. Please try again.');
+      }
     } catch (e) {
       console.error('Trends fetch error:', e);
+      setTrendsError('Performance trends could not be loaded. Check your connection and try again.');
     }
   };
 
@@ -364,6 +386,10 @@ const PerformancePage = () => {
                 setStudyPeriod={setStudyPeriod}
                 studyAnalyticsLoading={studyAnalyticsLoading}
                 heatmapData={heatmapData}
+                studyAnalyticsError={studyAnalyticsError}
+                heatmapError={heatmapError}
+                onRetryStudy={() => fetchStudyAnalytics(studyPeriod)}
+                onRetryHeatmap={fetchHeatmap}
               />
             )}
 
@@ -458,7 +484,7 @@ const PerformancePage = () => {
               </div>
             )}
 
-            {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} />}
+            {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
             {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
           </div>
         </div>
