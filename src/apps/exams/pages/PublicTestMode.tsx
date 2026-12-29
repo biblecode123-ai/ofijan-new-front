@@ -181,7 +181,9 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
   const [serverResult, setServerResult] = useState<any>(null);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   /** Sync double-submit guard (state updates are async). */
-  const submittingRef = useRef(false);\n  const attemptIdRef = useRef<number | null>(null);\n  const [submittingAnswer, setSubmittingAnswer] = useState(false);
+  const submittingRef = useRef(false);
+  const attemptIdRef = useRef<number | null>(null);
+  const [submittingAnswer, setSubmittingAnswer] = useState(false);
   // Event guards prevent duplicate GA4 conversions across rerenders and retries.
   const examStartTrackedRef = useRef(false);
   const examCompleteTrackedRef = useRef(false);
@@ -349,7 +351,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
               // runner never shows or scores with a key before submission.
               const rawInstructions = q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [];
               const normalizedInstructions = Array.isArray(rawInstructions)
-                ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("\n")
+                ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("
+")
                 : typeof rawInstructions === "string" ? rawInstructions : "";
 
               return {
@@ -843,7 +846,13 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         }
         return null;
       };
-      const fb = findFeedback(res) || (\n        res && typeof res === 'object' && (\n          Object.prototype.hasOwnProperty.call(res, 'is_correct') ||\n          Object.prototype.hasOwnProperty.call(res, 'correct_answer') ||\n          Object.prototype.hasOwnProperty.call(res, 'explanation')\n        ) ? res : null\n      );
+      const fb = findFeedback(res) || (
+        res && typeof res === 'object' && (
+          Object.prototype.hasOwnProperty.call(res, 'is_correct') ||
+          Object.prototype.hasOwnProperty.call(res, 'correct_answer') ||
+          Object.prototype.hasOwnProperty.call(res, 'explanation')
+        ) ? res : null
+      );
       if (!fb) {
         throw new Error(
           res?.message ||
@@ -857,7 +866,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         : (typeof fb.correct_answer === 'string'
           ? fb.correct_answer
           : (typeof fb.correct_answer?.option_text === 'string' ? fb.correct_answer.option_text : undefined));
-      setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));\n      setStudyFeedback(prev => ({
+      setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
+      setStudyFeedback(prev => ({
         ...prev,
         [currentQuestionIndex]: {
           correct: fb.is_correct === true ? true : fb.is_correct === false ? false : null,
