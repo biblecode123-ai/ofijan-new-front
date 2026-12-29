@@ -24,7 +24,10 @@ interface HeatmapDay { date: string; active_seconds: number }
 const PerformancePage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'real_exams' ? 'real_exams' : 'overview';
+  const requestedTab = searchParams.get('tab');
+  const initialTab: PerformanceTabId = PERFORMANCE_TABS.some((tab) => tab.id === requestedTab)
+    ? requestedTab as PerformanceTabId
+    : 'overview';
   const [data, setData] = useState<PerformanceData | null>(null);
   const [trendsData, setTrendsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +49,7 @@ const PerformancePage = () => {
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
   const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
+  const studyRequestId = React.useRef(0);
   const [studyAnalyticsError, setStudyAnalyticsError] = useState<string | null>(null);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
@@ -70,20 +74,23 @@ const PerformancePage = () => {
   };
 
   const fetchStudyAnalytics = async (period: StudyPeriod) => {
+    const requestId = ++studyRequestId.current;
     try {
       setStudyAnalyticsLoading(true);
       setStudyAnalyticsError(null);
       const res = await apiClient.student.getStudyAnalytics(period);
+      if (requestId !== studyRequestId.current) return;
       if (res.success && res.data) {
         setStudyAnalytics(res.data);
       } else {
         setStudyAnalyticsError('Study activity could not be loaded. Please try again.');
       }
     } catch (e) {
+      if (requestId !== studyRequestId.current) return;
       console.error('Study analytics fetch error:', e);
       setStudyAnalyticsError('Study activity could not be loaded. Check your connection and try again.');
     } finally {
-      setStudyAnalyticsLoading(false);
+      if (requestId === studyRequestId.current) setStudyAnalyticsLoading(false);
     }
   };
 
