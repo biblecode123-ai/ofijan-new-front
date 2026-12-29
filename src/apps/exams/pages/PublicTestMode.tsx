@@ -199,8 +199,13 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
               });
               const attemptId = attemptRes?.attempt?.id ?? attemptRes?.data?.attempt?.id;
               if (attemptId) (window as any)._currentAttemptId = Number(attemptId);
-            } catch {
-              // No attempt: questions stay keyless and feedback waits for submit.
+            } catch (error: any) {
+              // Never silently continue when Study mode could not obtain an
+              // authorized attempt: answer submission and server-side feedback
+              // depend on this attempt. The API message distinguishes a real
+              // active Test attempt from a transient start failure.
+              const message = error?.message || 'Could not start your Study attempt. Please refresh and try again.';
+              toast.error(message, { duration: 7000 });
             }
           }
         }
