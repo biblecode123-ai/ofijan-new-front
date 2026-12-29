@@ -68,7 +68,7 @@ function DiscussionFeed(props: {
   loadingMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
-  canParticipate: boolean;
+  canParticipate?: boolean;
 }) {
   const {
     comments, currentUserId, loading, error, draft, posting, sort, composerOpen, onComposerOpenChange,
@@ -76,7 +76,7 @@ function DiscussionFeed(props: {
     onEdit, onDelete, onReport, onShowReplies, expandedReplies, replies,
     replyDrafts, replyPosting, replyTarget, onReplyDraftChange, onSubmitReply,
     editingId, editDraft, onEditDraftChange, onSaveEdit, onCancelEdit,
-    hasMore, loadingMore, onLoadMore, onRetry, canParticipate
+    hasMore, loadingMore, onLoadMore, onRetry, canParticipate = false
   } = props;
 
   return (
