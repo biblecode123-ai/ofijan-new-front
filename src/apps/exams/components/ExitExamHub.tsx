@@ -206,7 +206,7 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
       DEPARTMENT_FIELDS.map((f) => ({ field: f, items: visible.filter((d) => d.field === f && String(d.id) !== myDepartmentId) })).filter(
         (g) => g.items.length > 0,
       ),
-    [visible],
+    [visible, myDepartmentId],
   );
 
   const filtering = field !== "all" || q.length > 0;
