@@ -336,7 +336,9 @@ export default function QuestionDiscussion({ questionId, examId, canParticipate 
     if (text.length < 2) return;
     setReplyPosting(parentId);
     try {
-      const response = await questionDiscussionAPI.create(questionId, text, 'discussion', parentId);
+      const parentComment = comments.find((item) => item.id === parentId);
+      if (!parentComment) throw new Error('The original discussion could not be found. Please refresh and try again.');
+      const response = await questionDiscussionAPI.create(parentComment.question_id, text, 'discussion', parentId);
       setReplies((prev) => ({ ...prev, [parentId]: [...(prev[parentId] || []), response.data] }));
       setTotalCount((prev) => prev + 1);
       setComments((prev) => prev.map((item) => item.id === parentId ? { ...item, replies_count: item.replies_count + 1 } : item));
