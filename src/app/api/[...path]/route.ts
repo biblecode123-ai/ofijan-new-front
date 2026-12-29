@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BACKEND_URL } from '@shared/lib/config';
-import { checkDepartmentAccess } from '@shared/lib/auth/department';
 
 /**
  * Same-origin proxy for backend API calls.
@@ -50,42 +49,12 @@ function clientIp(h: Headers): string | null {
 async function proxy(method: string, req: NextRequest, pathParam: string | string[]): Promise<NextResponse> {
   const path = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
   
-  // DEPARTMENT ISOLATION: Check for specific exam paths with numeric exam ID (e.g., exams/123/questions)
-  const pathParts = path.split('/');
-  const examIndex = pathParts.indexOf('exams');
-  if (examIndex !== -1 && examIndex + 1 < pathParts.length) {
-    const examId = pathParts[examIndex + 1];
-    // ONLY check if examId is a pure numeric ID (skip non-numeric routes like exams/public, exams/counts, etc.)
-    if (/^\d+$/.test(examId)) {
-      const authHeader = req.headers.get('authorization');
-      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
-      try {
-        const examRes = await fetch(`${BACKEND_URL}/api/exams/${examId}`, {
-          headers: {
-            'Authorization': authHeader || '',
-            'Content-Type': 'application/json',
-          },
-          cache: 'no-store',
-        });
-
-        if (examRes.ok) {
-          const examData = await examRes.json();
-          const examDepartmentId = examData.department_id ?? examData.data?.department_id ?? examData.department?.id;
-          
-          const access = await checkDepartmentAccess(token, examDepartmentId);
-          if (!access.allowed) {
-            return NextResponse.json(
-              { success: false, message: 'Unauthorized: Department mismatch', error_code: access.reason },
-              { status: 403 }
-            );
-          }
-        }
-      } catch (err) {
-        console.error('Failed to verify department access:', err);
-      }
-    }
-  }
-
+  // Authorization is enforced by Laravel's route middleware (auth:sanctum,
+  // department, and exam.access) on protected exam-content endpoints. Do not
+  // perform a second exam lookup and profile lookup here: that duplicates the
+  // backend's checks and adds one or two serial network round trips to every
+  // exam question request. The proxy forwards the request; Laravel remains
+  // the source of truth for department and entitlement decisions.
   const incoming = new URL(req.url);
   const target = `${BACKEND_URL}/api/${path}${incoming.search}`;
 
