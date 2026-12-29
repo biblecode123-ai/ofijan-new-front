@@ -306,13 +306,9 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                   ? rawOptions.map((opt: any) => Number(opt.id))
                   : undefined,
                 // -1 = answer key unknown (test mode / no study attempt).
-                correctAnswer: isStudyMode ? resolveCorrectIndex(q, qItem, normalizedOptions) : -1,
-                multiple_correct: isStudyMode ? Boolean(q.multiple_correct ?? qItem.multiple_correct) : false,
-                explanation: isStudyMode
-                  ? (typeof q.explanation === 'string' && q.explanation.trim()
-                    ? q.explanation
-                    : (typeof qItem.explanation === 'string' && qItem.explanation.trim() ? qItem.explanation : ''))
-                  : '',
+                correctAnswer: -1,
+                multiple_correct: false,
+                explanation: '',
                 points: Number(q.points || qItem.points || 1),
                 topic: q.topic || qItem.question?.topic || null,
                 topic_name: q.topic?.topic_name || qItem.question?.topic?.topic_name || null,
@@ -731,91 +727,24 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
     setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: JSON.stringify(answerMap) }));
   };
 
-  const evaluateStudyAnswer = async (index: number, answer: string | number) => {
-    setSubmittedQuestions(prev => ({ ...prev, [index]: true }));
-    setShowFeedback(true);
-
-    const q = questions[index];
-    if (!q) return;
-
-    let localCorrect = false;
-    const correctIndex = q.correctAnswer;
-    const explanation = q.explanation;
-    const correctAnswerText = q.correctAnswer >= 0 ? q.options?.[q.correctAnswer] : undefined;
-
-    if (q.correctAnswer >= 0) {
-      localCorrect = typeof answer === 'number'
-        ? answer === q.correctAnswer
-        : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
-    }
-
-    setStudyFeedback(prev => ({
-      ...prev,
-      [index]: {
-        correct: localCorrect,
-        correctIndex,
-        correct_answer: correctAnswerText,
-        explanation: explanation || undefined,
-      },
-    }));
-
-    if (!explanation || String(explanation).trim() === '') {
-      try {
-        const selectedOptionText = typeof answer === 'number' ? q.options?.[answer] : String(answer);
-        const aiRes = await aiAPI.explainQuestion({
-          question_id: Number(q.id),
-          student_answer: selectedOptionText || '',
-        });
-        if (aiRes?.ai_explanation) {
-          setStudyFeedback(prev => ({
-            ...prev,
-            [index]: {
-              ...(prev[index] || { correct: localCorrect, correctIndex }),
-              explanation: aiRes.ai_explanation,
-            },
-          }));
-        }
-      } catch {
-        // Silently keep default
-      }
-    }
-  };
-
   const handleSubmitAnswer = async () => {
     const answer = answers[currentQuestionIndex];
     if (answer === undefined || answer === null) return;
 
-    setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
-
-    if (isStudyMode) {
-      setShowFeedback(true);
-    }
-
     const q = questions[currentQuestionIndex];
     if (!q) return;
 
-    // Optimistic local verdict: only when the payload actually carried an
-    // answer key (it usually does not - keys are stripped server-side).
-    const canGradeLocally = q.correctAnswer >= 0
-      && !q.multiple_correct
-      && !["matching", "blank", "essay"].includes(q.question_type);
-    if (canGradeLocally) {
-      const localCorrect = typeof answer === 'number'
-        ? answer === q.correctAnswer
-        : String(answer) === String(q.options?.[q.correctAnswer] ?? '');
-      setStudyFeedback(prev => ({
-        ...prev,
-        [currentQuestionIndex]: { correct: localCorrect, correctIndex: q.correctAnswer },
-      }));
+    if (!isStudyMode) return;
+    if (!isStudent) {
+      toast.error('Sign in to submit answers and see explanations.');
       return;
     }
 
-    // No key in the payload: ask the designed source, the per-answer
-    // endpoint (requires a signed-in student with an open attempt).
-    if (!isStudent) return;
-    const attempt = await ensureAttempt();
-    if (!attempt) return;
+    setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
     try {
+      const attempt = await ensureAttempt();
+      if (!attempt) throw new Error('Could not start your study attempt. Please sign in and try again.');
+
       const optIndex = typeof answer === 'number' ? answer : -1;
       const selectedOptionId =
         optIndex >= 0 && Array.isArray(q.optionIds) ? q.optionIds[optIndex] : undefined;
@@ -826,25 +755,32 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         ...(optIndex >= 0 ? { selected_option: q.options?.[optIndex] } : {}),
         answer_text: typeof answer === 'string' ? answer : undefined,
       });
-      const fb = res?.feedback || res?.data?.feedback;
-      if (fb) {
-        const correctText = typeof fb.correct_answer === 'string' ? fb.correct_answer : undefined;
-        setStudyFeedback(prev => ({
-          ...prev,
-          [currentQuestionIndex]: {
-            correct: Boolean(fb.is_correct),
-            // The server may send a bare letter ("D"), a labelled option
-            // ("D. text") or the exact option text — resolve them all instead
-            // of a plain indexOf, which silently returns -1 for the first two.
-            correctIndex: correctText !== undefined ? parseCorrectAnswerIndex(correctText, q.options) : -1,
-            correct_answer: correctText,
-            explanation: fb.explanation || undefined,
-          },
-        }));
-      }
-    } catch {
-      // No verdict available (offline, finished attempt...): the UI shows
-      // no mark instead of a fabricated one.
+
+      const fb = res?.feedback || res?.data?.feedback || res?.data?.data?.feedback;
+      if (!fb) throw new Error(res?.message || 'The answer was not graded. Please try again.');
+
+      const correctText = Array.isArray(fb.correct_answer)
+        ? fb.correct_answer.join(', ')
+        : (typeof fb.correct_answer === 'string' ? fb.correct_answer : undefined);
+      setStudyFeedback(prev => ({
+        ...prev,
+        [currentQuestionIndex]: {
+          correct: fb.is_correct === true,
+          correctIndex: correctText ? parseCorrectAnswerIndex(correctText, q.options || []) : -1,
+          correct_answer: correctText,
+          explanation: fb.explanation || undefined,
+        },
+      }));
+      setShowFeedback(true);
+    } catch (error: any) {
+      setSubmittedQuestions(prev => {
+        const next = { ...prev };
+        delete next[currentQuestionIndex];
+        return next;
+      });
+      toast.error('Could not submit this answer', {
+        description: String(error?.message || 'Check your connection and try again.'),
+      });
     }
   };
 
