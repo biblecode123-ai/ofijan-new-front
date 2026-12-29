@@ -14,6 +14,7 @@ type SortMode = 'helpful' | 'newest' | 'popular';
 
 interface QuestionDiscussionProps {
   questionId: number;
+  examId?: number;
   canParticipate: boolean;
 }
 
@@ -106,7 +107,7 @@ function DiscussionFeed(props: {
               onChange={(event) => onDraftChange(event.target.value)}
               maxLength={3000}
               rows={3}
-              placeholder={canParticipate ? "Share your explanation or ask fellow students..." : "Submit your answer to this question before commenting."}
+              placeholder={canParticipate ? "Share your explanation or ask fellow students..." : "Discussion is unavailable in this exam mode."}
               className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800 outline-none transition focus:border-[#594fb6] focus:bg-white focus:ring-2 focus:ring-[#594fb6]/10"
             />
             <div className="mt-2 flex items-center justify-between gap-2">
@@ -123,7 +124,7 @@ function DiscussionFeed(props: {
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-semibold text-gray-800">Student comments</span>
+        <span className="text-sm font-semibold text-gray-800">{examId ? 'Discussion across this exam' : 'Student comments'}</span>
         {comments.length > 1 && (
           <label className="flex items-center gap-2 text-xs text-gray-500">
             <span>Sort by</span>
@@ -156,6 +157,7 @@ function DiscussionFeed(props: {
               <DiscussionAvatar comment={comment} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  {examId && <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-[#594fb6]">Question {comment.question_number ?? '—'}</span>}
                   <span className="text-sm font-semibold text-gray-900">{comment.is_deleted ? 'Deleted comment' : displayName(comment)}</span>
                   {comment.is_official_answer && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"><ShieldCheck className="h-3 w-3" /> Official answer</span>}
                   {comment.is_pinned && <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700"><Pin className="h-3 w-3" /> Pinned</span>}
@@ -231,7 +233,7 @@ function DiscussionFeed(props: {
   );
 }
 
-export default function QuestionDiscussion({ questionId, canParticipate }: QuestionDiscussionProps) {
+export default function QuestionDiscussion({ questionId, examId, canParticipate }: QuestionDiscussionProps) {
   const { user } = useAuth();
   const [comments, setComments] = useState<QuestionDiscussionItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -259,16 +261,13 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
       setError(null);
     }
     try {
-      const response = await questionDiscussionAPI.list(questionId, sort, page);
-      // Never render a discussion unless it belongs to the question
-      // currently displayed. The API also scopes by question_id; this is a
-      // client-side guard against stale or incorrectly scoped responses.
-      const next = (response.data || []).filter(
-        (item) => Number(item.question_id) === Number(questionId),
-      );
-      setComments((previous) => append
-        ? [...previous.filter((item) => Number(item.question_id) === Number(questionId)), ...next]
-        : next);
+      const response = examId
+        ? await questionDiscussionAPI.listExam(examId, sort, page)
+        : await questionDiscussionAPI.list(questionId, sort, page);
+      const next = examId
+        ? (response.data || [])
+        : (response.data || []).filter((item) => Number(item.question_id) === Number(questionId));
+      setComments((previous) => append ? [...previous, ...next] : next);
       setCurrentPage(response.meta?.current_page || page);
       setLastPage(response.meta?.last_page || 1);
       setTotalCount(response.meta?.total_comments ?? response.meta?.total ?? 0);
@@ -279,7 +278,7 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
       if (append) setLoadingMore(false);
       else setLoading(false);
     }
-  }, [questionId, sort]);
+  }, [examId, questionId, sort]);
 
   useEffect(() => {
     setComments([]);
@@ -296,7 +295,7 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
   const currentUserId = Number(user?.id || 0) || undefined;
 
   const postComment = async () => {
-    if (!canParticipate) { toast.error('Submit your answer before commenting.'); return; }
+    if (!canParticipate) { toast.error('Discussion is unavailable in this exam mode.'); return; }
     if (draft.trim().length < 2) return;
     setPosting(true);
     try {
@@ -332,7 +331,7 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
   };
 
   const submitReply = async (parentId: number) => {
-    if (!canParticipate) { toast.error('Submit your answer before replying.'); return; }
+    if (!canParticipate) { toast.error('Discussion is unavailable in this exam mode.'); return; }
     const text = (replyDrafts[parentId] || '').trim();
     if (text.length < 2) return;
     setReplyPosting(parentId);
@@ -423,8 +422,8 @@ export default function QuestionDiscussion({ questionId, canParticipate }: Quest
       <section className="mt-7 border-t border-gray-100 pt-5" aria-label="Question discussion">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 text-base font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> Discussion</h3>
-            <p className="mt-1 text-xs text-gray-500">Share ideas and help each other understand.</p>
+            <h3 className="flex items-center gap-2 text-base font-bold text-gray-900"><MessagesSquare className="h-5 w-5 text-[#594fb6]" /> {examId ? 'Exam discussion' : 'Discussion'}</h3>
+            <p className="mt-1 text-xs text-gray-500">{examId ? 'Comments from every question in this exam. Each comment stays linked to its original question.' : 'Share ideas and help each other understand.'}</p>
           </div>
           <span className="shrink-0 text-xs font-semibold text-gray-500">{total} {total === 1 ? 'comment' : 'comments'}</span>
         </div>
