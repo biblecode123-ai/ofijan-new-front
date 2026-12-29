@@ -1848,24 +1848,7 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 </div>
               )}
 
-                {currentQuestion.question_type !== 'image' && (
-                  <div className="mt-6 flex gap-3">
-                    {isStudyMode && (
-                      <button
-                        onClick={handleSubmitAnswer}
-                        disabled={submittedQuestions[currentQuestionIndex] || (answers[currentQuestionIndex] === undefined && !isStudyMode)}
-                        className="px-6 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition disabled:opacity-50"
-                      >
-                        {submittedQuestions[currentQuestionIndex] ? 'Submitted' : 'Submit Answer'}
-                      </button>
-                    )}
-                    {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
-                      <div className={`px-4 py-2 rounded-lg font-medium ${currentFeedback.correct === true ? 'bg-green-100 text-green-700' : currentFeedback.correct === false ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
-                        {currentFeedback.correct === true ? 'Correct' : currentFeedback.correct === false ? 'Incorrect' : 'Answer recorded'}
-                      </div>
-                    )}
-                  </div>
-                )}
+
 
               {/* Option Selection Stats - show after answer revealed */}
               {isStudyMode && showFeedback && questionStats?.option_breakdown && questionStats.option_breakdown.length > 0 && (
@@ -1901,9 +1884,6 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                     })}
                   </div>
                 </div>
-              )}
-              {isStudyMode && isStudent && currentQuestion?.id && (
-                <QuestionDiscussion questionId={Number(currentQuestion.id)} canParticipate={Boolean(submittedQuestions[currentQuestionIndex])} />
               )}
             </div>
           ) : (
@@ -1985,6 +1965,14 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
               </div>
             </div>
           </div>
+          {isStudyMode && isStudent && currentQuestion?.id && (
+            <div className="mt-6 border-t border-gray-200 pt-5">
+              <QuestionDiscussion
+                questionId={Number(currentQuestion.id)}
+                canParticipate={Boolean(submittedQuestions[currentQuestionIndex])}
+              />
+            </div>
+          )}
         </div>
 
         {/* Right Col - Exam Navigation Grid Panel */}
