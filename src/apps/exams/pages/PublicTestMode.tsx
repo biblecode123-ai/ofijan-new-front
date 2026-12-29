@@ -808,7 +808,9 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
       return;
     }
 
-    setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));
+    if (submittingAnswer) return;
+    setSubmittingAnswer(true);
+    setShowFeedback(false);
     try {
       const attempt = await ensureAttempt();
       if (!attempt) throw new Error('Could not start your study attempt. Please sign in and try again.');
@@ -874,6 +876,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
       toast.error('Could not submit this answer', {
         description: String(error?.message || 'Check your connection and try again.'),
       });
+    } finally {
+      setSubmittingAnswer(false);
     }
   };
 
