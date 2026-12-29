@@ -47,6 +47,24 @@ interface PublicTestModeProps {
   initialExam?: { id: string; title: string; departmentId: string | null; departmentName: string | null; durationMinutes: number | null; isPremium: boolean; hasPassword: boolean };
 }
 
+/** Read attempt IDs from Laravel/API proxy response envelopes without
+ *  ever reusing a different exam or mode's window-global attempt. */
+function extractAttemptId(value: any, depth = 0): number | null {
+  if (!value || typeof value !== 'object' || depth > 6) return null;
+  for (const key of ['attempt', 'existing_attempt']) {
+    const candidate = value[key];
+    const id = Number(candidate?.id ?? candidate?.attempt_id ?? 0);
+    if (id > 0) return id;
+  }
+  const directId = Number(value.attempt_id ?? 0);
+  if (directId > 0) return directId;
+  for (const key of ['data', 'result']) {
+    const nested = extractAttemptId(value[key], depth + 1);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 /** Remounts when ?mode= changes, so "Study" from the start card gets a clean
  *  session instead of inheriting the timed test's timer and answers. */
 export default function PublicTestMode(props: PublicTestModeProps) {
@@ -163,7 +181,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
   const [serverResult, setServerResult] = useState<any>(null);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   /** Sync double-submit guard (state updates are async). */
-  const submittingRef = useRef(false);
+  const submittingRef = useRef(false);\n  const attemptIdRef = useRef<number | null>(null);\n  const [submittingAnswer, setSubmittingAnswer] = useState(false);
   // Event guards prevent duplicate GA4 conversions across rerenders and retries.
   const examStartTrackedRef = useRef(false);
   const examCompleteTrackedRef = useRef(false);
@@ -230,7 +248,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         // Study mode reveals answers only while an active study attempt
         // exists, so the question payload must still wait for this attempt.
         if (isStudyMode && isStudent && resolvedExamId) {
-          const existingAttempt = Number((window as any)._currentAttemptId || 0);
+          const existingAttempt = Number(attemptIdRef.current || 0);
           if (!existingAttempt) {
             try {
               const attemptRes: any = await apiClient.student.startExamAttempt(resolvedExamId, {
@@ -823,7 +841,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         }
         return null;
       };
-      const fb = findFeedback(res);
+      const fb = findFeedback(res) || (\n        res && typeof res === 'object' && (\n          Object.prototype.hasOwnProperty.call(res, 'is_correct') ||\n          Object.prototype.hasOwnProperty.call(res, 'correct_answer') ||\n          Object.prototype.hasOwnProperty.call(res, 'explanation')\n        ) ? res : null\n      );
       if (!fb) {
         throw new Error(
           res?.message ||
@@ -837,7 +855,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         : (typeof fb.correct_answer === 'string'
           ? fb.correct_answer
           : (typeof fb.correct_answer?.option_text === 'string' ? fb.correct_answer.option_text : undefined));
-      setStudyFeedback(prev => ({
+      setSubmittedQuestions(prev => ({ ...prev, [currentQuestionIndex]: true }));\n      setStudyFeedback(prev => ({
         ...prev,
         [currentQuestionIndex]: {
           correct: fb.is_correct === true ? true : fb.is_correct === false ? false : null,
@@ -962,16 +980,11 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         exam_id: Number(exam.id),
         mode: isStudyMode ? 'study' : 'test',
       });
-      const id =
-        res?.attempt?.id ??
-        res?.data?.attempt?.id ??
-        res?.data?.data?.attempt?.id ??
-        res?.existing_attempt?.id ??
-        res?.data?.existing_attempt?.id ??
-        (res?.attempt_id ? Number(res.attempt_id) : null);
+      const id = extractAttemptId(res);
       if (id) {
-        (window as any)._currentAttemptId = Number(id);
-        return Number(id);
+        attemptIdRef.current = id;
+        (window as any)._currentAttemptId = id;
+        return id;
       }
     } catch {
       // Entitlement/attempt-limit blocks simply mean no server verdict here.
@@ -1316,7 +1329,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
             <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5">
               <div className="mb-4">
                 <h3 className="text-lg font-bold text-gray-900">Discuss questions from this exam</h3>
-                <p className="mt-1 text-sm text-gray-500">Your test is submitted. Choose a question to read and join its discussion.</p>
+                <p className="mt-1 text-sm text-gray-500">Join the discussion at any time. Choose a question to see its comments.</p>
               </div>
               <label htmlFor="completed-discussion-question" className="mb-2 block text-sm font-medium text-gray-700">Choose a question</label>
               <select
@@ -1330,7 +1343,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
                 ))}
               </select>
               {questions[currentQuestionIndex]?.id && (
-                <QuestionDiscussion key={questions[currentQuestionIndex].id} questionId={Number(questions[currentQuestionIndex].id)} canParticipate={false} />
+                <QuestionDiscussion key={questions[currentQuestionIndex].id} questionId={Number(questions[currentQuestionIndex].id)} canParticipate={isStudent} />
               )}
             </section>
           )}
@@ -2019,10 +2032,10 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
                 {isStudyMode && !submittedQuestions[currentQuestionIndex] && (
                   <button
                     onClick={handleSubmitAnswer}
-                    disabled={answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
+                    disabled={submittingAnswer || answers[currentQuestionIndex] === undefined || answers[currentQuestionIndex] === null}
                     className="px-5 py-2.5 rounded-lg font-bold bg-[#5c4b99] hover:bg-[#4b4276] text-white transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Submit Answer
+                    {submittingAnswer ? 'Submitting...' : 'Submit Answer'}
                   </button>
                 )}
                 {currentQuestionIndex === questions.length - 1 ? (
@@ -2040,7 +2053,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
               </div>
             </div>
           </div>
-          {isStudyMode && isStudent && currentQuestion?.id && (
+          {isStudent && currentQuestion?.id && (
             <div className="mt-6 border-t border-gray-200 pt-5">
               <QuestionDiscussion
                 examId={Number(resolvedExamId)}
