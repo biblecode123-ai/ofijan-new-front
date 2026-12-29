@@ -11,7 +11,6 @@ import {
   EyeOff,
   ArrowRight,
   ArrowLeft,
-  LogOut,
   Loader2,
 } from "lucide-react";
 import { realExamApi } from "@shared/lib/apiClient";
@@ -41,6 +40,30 @@ interface ExamQuestion {
   matching_data?: { left_items: { id: number; text: string }[]; right_options: { id: number; text: string }[] } | null;
   group?: { id: number; title?: string | null; description?: string | null; passage_content?: string | null } | null;
   options: { id: number; option_text: string; image_url?: string | null }[];
+}
+
+interface ExamSectionMedia {
+  url?: string | null;
+  path?: string | null;
+  mime?: string | null;
+  name?: string | null;
+}
+
+interface ExamSection {
+  id?: number;
+  question_ids: number[];
+  formatted_heading?: string | null;
+  title?: string | null;
+  instructions?: string | string[] | null;
+  shared_material_content?: string | null;
+  media_references?: ExamSectionMedia[] | null;
+}
+
+interface RealExamResult {
+  score?: number | null;
+  passed?: boolean | null;
+  pass_mark?: number | null;
+  result_visibility?: string | null;
 }
 
 interface AttemptState {
@@ -98,13 +121,12 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   const [error, setError] = useState("");
   const [examPassword, setExamPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordLoading, setPasswordLoading] = useState(false);
 
   // Attempt state (server-authoritative)
   const [attempt, setAttempt] = useState<AttemptState | null>(null);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
-  const [sections, setSections] = useState<any[]>([]);
+  const [sections, setSections] = useState<ExamSection[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number | null | string>>({});
   const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
@@ -122,14 +144,14 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   const [reauthLoading, setReauthLoading] = useState(false);
 
   // Submission result
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<RealExamResult | null>(null);
 
   // Debounce ref for event reporting
   const eventDebounce = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
   // ── Event reporter (debounced to avoid flooding) ──────────────────────
   const reportEvent = useCallback(
-    async (eventType: string, metadata?: Record<string, any>) => {
+    async (eventType: string, metadata?: Record<string, unknown>) => {
       if (!attempt) return;
 
       // Debounce same event type within 2 seconds
@@ -168,7 +190,6 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     e.preventDefault();
     if (!examPassword.trim()) return;
 
-    setPasswordLoading(true);
     setError("");
 
     try {
@@ -199,8 +220,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       if (data.settings?.fullscreen_required) {
         setTimeout(() => requestFullscreen(), 500);
       }
-    } catch (err: any) {
-      const msg = err?.message || "Failed to start exam.";
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to start exam.";
       if (msg.includes("locked") || msg.includes("active session")) {
         // Try to resume existing session
         try {
@@ -220,7 +241,6 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       setError(msg);
       setPhase("password");
     } finally {
-      setPasswordLoading(false);
     }
   };
 
@@ -233,7 +253,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
         if (prev <= 1) {
           if (timerRef.current) clearInterval(timerRef.current);
           // Auto-submit on expiry
-          handleSubmit(true);
+          handleSubmit();
           return 0;
         }
         return prev - 1;
@@ -243,7 +263,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [phase, attempt]);
+  }, [phase, attempt, handleSubmit]);
 
   // ── Heartbeat (sync with server every 30s) ───────────────────────────
   useEffect(() => {
@@ -331,7 +351,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
 
   // ── Submission ───────────────────────────────────────────────────────
   const handleSubmit = useCallback(
-    async (auto = false) => {
+    async () => {
       if (!attempt) return;
       if (phase === "submitting" || phase === "submitted") return;
 
@@ -365,8 +385,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       } else {
         setError("Incorrect password. Please try again.");
       }
-    } catch (err: any) {
-      setError(err?.message || "Reauthorization failed.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Reauthorization failed.");
     } finally {
       setReauthLoading(false);
     }
@@ -731,7 +751,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
                 {activeSection.shared_material_content && (
                   <RichMathContent className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-800">{String(activeSection.shared_material_content)}</RichMathContent>
                 )}
-                {activeSection.media_references?.map((media: any, mediaIndex: number) => {
+                {activeSection.media_references?.map((media, mediaIndex) => {
                   const mediaUrl = resolveQuestionMediaUrl(media.url || media.path);
                   if (!mediaUrl) return null;
                   const isPdf = media.mime === "application/pdf" || /\.pdf(?:$|\?)/i.test(mediaUrl);
