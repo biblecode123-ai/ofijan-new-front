@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Flag, Heart, MessageCircle, MessagesSquare, Pin, Send, ShieldCheck, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Flag, Heart, MessageCircle, MessagesSquare, Pin, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
