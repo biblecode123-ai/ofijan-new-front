@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Flag, Heart, MessageCircle, MessagesSquare, Pin, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@shared/contexts/AuthContext';
@@ -63,6 +63,9 @@ function DiscussionFeed(props: {
   onEditDraftChange: (value: string) => void;
   onSaveEdit: (comment: QuestionDiscussionItem) => void;
   onCancelEdit: () => void;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
 }) {
   const {
     comments, currentUserId, loading, error, draft, category, posting, sort,
@@ -70,6 +73,7 @@ function DiscussionFeed(props: {
     onEdit, onDelete, onReport, onShowReplies, expandedReplies, replies,
     replyDrafts, replyPosting, replyTarget, onReplyDraftChange, onSubmitReply,
     editingId, editDraft, onEditDraftChange, onSaveEdit, onCancelEdit,
+    hasMore, loadingMore, onLoadMore,
   } = props;
 
   return (
@@ -194,6 +198,13 @@ function DiscussionFeed(props: {
           </article>
         );
       })}
+      {!loading && !error && hasMore && (
+        <div className="pt-2 text-center">
+          <button type="button" onClick={onLoadMore} disabled={loadingMore} className="rounded-lg border border-gray-200 px-4 py-2 text-xs font-semibold text-[#594fb6] hover:bg-violet-50 disabled:opacity-50">
+            {loadingMore ? 'Loading...' : 'Load more discussions'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -202,6 +213,9 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   const { user } = useAuth();
   const [comments, setComments] = useState<QuestionDiscussionItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [replies, setReplies] = useState<Record<number, QuestionDiscussionItem[]>>({});
   const [expandedReplies, setExpandedReplies] = useState<Record<number, boolean>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
@@ -217,26 +231,37 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
 
-  const loadDiscussions = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const loadDiscussions = useCallback(async (page = 1, append = false) => {
+    if (append) setLoadingMore(true);
+    else {
+      setLoading(true);
+      setError(null);
+    }
     try {
-      const response = await questionDiscussionAPI.list(questionId, sort);
-      setComments(response.data || []);
+      const response = await questionDiscussionAPI.list(questionId, sort, page);
+      const next = response.data || [];
+      setComments((previous) => append ? [...previous, ...next] : next);
+      setCurrentPage(response.meta?.current_page || page);
+      setLastPage(response.meta?.last_page || 1);
       setTotalCount(response.meta?.total_comments ?? response.meta?.total ?? 0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load discussions.');
+      if (append) toast.error(err instanceof Error ? err.message : 'Unable to load more discussions.');
+      else setError(err instanceof Error ? err.message : 'Unable to load discussions.');
     } finally {
-      setLoading(false);
+      if (append) setLoadingMore(false);
+      else setLoading(false);
     }
   }, [questionId, sort]);
 
   useEffect(() => {
     setComments([]);
+    setTotalCount(0);
+    setCurrentPage(1);
+    setLastPage(1);
     setReplies({});
     setExpandedReplies({});
     setReplyTarget(null);
-    void loadDiscussions();
+    void loadDiscussions(1, false);
   }, [loadDiscussions]);
 
   const total = totalCount;
@@ -358,6 +383,8 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     onReplyDraftChange: (id: number, value: string) => setReplyDrafts((prev) => ({ ...prev, [id]: value })),
     onSubmitReply: submitReply, editingId, editDraft, onEditDraftChange: setEditDraft,
     onSaveEdit: saveEdit, onCancelEdit: () => setEditingId(null),
+    hasMore: currentPage < lastPage, loadingMore,
+    onLoadMore: () => void loadDiscussions(currentPage + 1, true),
   };
 
   return (
