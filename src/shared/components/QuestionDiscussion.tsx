@@ -121,12 +121,17 @@ function DiscussionFeed(props: {
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-semibold text-gray-800">Student discussions</span>
-        <select value={sort} onChange={(event) => onSortChange(event.target.value as SortMode)} className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-600">
-          <option value="helpful">Most helpful</option>
-          <option value="newest">Newest</option>
-          <option value="popular">Most liked</option>
-        </select>
+        <span className="text-sm font-semibold text-gray-800">Student comments</span>
+        {comments.length > 1 && (
+          <label className="flex items-center gap-2 text-xs text-gray-500">
+            <span>Sort by</span>
+            <select aria-label="Sort comments" value={sort} onChange={(event) => onSortChange(event.target.value as SortMode)} className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-600">
+              <option value="helpful">Most helpful</option>
+              <option value="newest">Newest</option>
+              <option value="popular">Most liked</option>
+            </select>
+          </label>
+        )}
       </div>
 
       {loading && <div className="py-6 text-center text-sm text-gray-500">Loading discussions...</div>}
