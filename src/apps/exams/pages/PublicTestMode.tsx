@@ -187,8 +187,14 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
         setQuestionsError(null);
         setExamError(null);
 
+        // Exam metadata and entitlement checks do not expose question answers.
+        // Start them while the Study attempt is being created to avoid making
+        // those independent requests wait behind the attempt round trip.
+        const examPromise = apiClient.exam.getById(resolvedExamId);
+        const premiumPromise = apiClient.student.getExam(resolvedExamId);
+
         // Study mode reveals answers only while an active study attempt
-        // exists, so start/resume that attempt before fetching questions.
+        // exists, so the question payload must still wait for this attempt.
         if (isStudyMode && isStudent && resolvedExamId) {
           const existingAttempt = Number((window as any)._currentAttemptId || 0);
           if (!existingAttempt) {
@@ -210,12 +216,16 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
           }
         }
 
+        const questionsPromise = apiClient.exam.getQuestions(
+          resolvedExamId,
+          isStudyMode ? 'study' : undefined,
+        );
         const [examRes, questionsRes, premiumRes] = await Promise.allSettled([
-          apiClient.exam.getById(resolvedExamId),
-          apiClient.exam.getQuestions(resolvedExamId, isStudyMode ? 'study' : undefined),
+          examPromise,
+          questionsPromise,
           // Full exam payload — unlike the public detail endpoint, /exams/{id}
           // includes is_premium, so we can lock premium exams for non-premium users.
-          apiClient.student.getExam(resolvedExamId)
+          premiumPromise,
         ]);
 
         if (examRes.status === 'rejected' && (examRes.reason as any)?.status === 404) {
