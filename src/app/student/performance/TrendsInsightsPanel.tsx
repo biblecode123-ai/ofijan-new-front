@@ -6,11 +6,16 @@ import {
   type PerformanceData, type PerformanceTabId
 } from './performanceParts';
 
-export function TrendsPanel({ trendsData }: { trendsData: any }) {
-  if (!trendsData) {
-    return <PanelLoading>Loading your trends…</PanelLoading>;
+export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; error: string | null; onRetry: () => void }) {
+  if (!trendsData && error) {
+    return <div className="border border-line bg-white p-5 text-sm" role="alert"><p className="text-rose-700">{error}</p><button type="button" onClick={onRetry} className="mt-3 font-semibold text-primary underline underline-offset-4">Try again</button></div>;
   }
+  if (!trendsData) return <PanelLoading>Loading your trends…</PanelLoading>;
 
+  const hasTrendHistory = Array.isArray(trendsData.trends) && trendsData.trends.length > 0;
+  if (!hasTrendHistory && !(Array.isArray(trendsData.weekly_trends) && trendsData.weekly_trends.length > 0)) {
+    return <EmptyNote>There is not enough practice history to calculate trends yet. Complete more practice exams and your progress will appear here.</EmptyNote>;
+  }
   const change = Number(trendsData.summary?.overall_change) || 0;
   const figures = [
     { value: trendsData.summary?.total_months || 0, label: 'Months with practice' },
