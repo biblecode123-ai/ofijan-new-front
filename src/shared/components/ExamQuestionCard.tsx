@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import LazyMathText from "@shared/components/LazyMathText";
-import { fetchAPI } from '@shared/lib/apiClient';
-import { extractQuestionsArray, optionText, resolveCorrectIndex } from '@shared/lib/answerKey';
 
 interface Question {
   id: number;
@@ -40,37 +38,6 @@ interface StudySolution {
   explanation?: string;
 }
 
-/** One question payload per exam for this tab, shared across card mounts. */
-const studyQuestionsCache = new Map<string, Promise<any[]>>();
-
-function loadStudyQuestions(examId: string): Promise<any[]> {
-  let pending = studyQuestionsCache.get(examId);
-  if (!pending) {
-    pending = fetchAPI(`/exams/${examId}/questions`)
-      .then((payload: any) => extractQuestionsArray(payload))
-      .catch(() => {
-        studyQuestionsCache.delete(examId);
-        return [];
-      });
-    studyQuestionsCache.set(examId, pending);
-  }
-  return pending;
-}
-
-function solutionFromItem(item: any, questionId: number): StudySolution | null {
-  const itemId = Number(item?.id ?? item?.question?.id);
-  if (!item || itemId !== Number(questionId)) return null;
-  const q = item.question && typeof item.question === 'object' ? item.question : item;
-  const rawOptions = Array.isArray(q.options) ? q.options : (Array.isArray(item.options) ? item.options : []);
-  const options = rawOptions.map(optionText);
-  const correctIndex = resolveCorrectIndex(q, item, options);
-  const correctAnswer = correctIndex >= 0 ? options[correctIndex] : undefined;
-  const explanation = typeof q.explanation === 'string' && q.explanation.trim()
-    ? q.explanation
-    : (typeof item.explanation === 'string' && item.explanation.trim() ? item.explanation : undefined);
-  if (!correctAnswer && !explanation) return null;
-  return { correct_answer: correctAnswer, explanation };
-}
 
 const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, onAnswerSelect, isStudyMode, feedback }) => {
   const selectedAnswer = answers[question.id];
@@ -78,30 +45,8 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
   // keys move between options and only one can be checked.
   const radioName = `question-${question.id}`;
   const questionTextId = `question-${question.id}-text`;
-  const examId = (question as any).examId;
-  const [autoSolution, setAutoSolution] = useState<StudySolution | null>(null);
-
-  // Study mode: show the correct answer and explanation as soon as the
-  // question opens, without waiting for a Submit click. The API returns the
-  // key only while an active study-mode attempt exists.
-  useEffect(() => {
-    setAutoSolution(null);
-    if (!isStudyMode || feedback || !examId || !question.id) return;
-    let active = true;
-    (async () => {
-      try {
-        const items = await loadStudyQuestions(String(examId));
-        const item = items.find((it: any) => Number(it?.id ?? it?.question?.id) === Number(question.id));
-        const solution = item ? solutionFromItem(item, question.id) : null;
-        if (active && solution) setAutoSolution(solution);
-      } catch {
-        // No key revealed (for example, no active study attempt): stay hidden.
-      }
-    })();
-    return () => { active = false; };
-  }, [isStudyMode, feedback, examId, question.id]);
-
-  const shownFeedback: StudySolution | undefined = feedback ?? autoSolution ?? undefined;
+  // Study feedback is supplied only after the student submits this question.
+  const shownFeedback: StudySolution | undefined = feedback;
 
   return (
     <div className="bg-white rounded-md border border-line p-5 sm:p-6 mb-6">
