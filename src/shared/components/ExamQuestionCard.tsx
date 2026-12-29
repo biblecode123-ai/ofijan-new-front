@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import MathText from '@shared/components/MathText';
+import LazyMathText from "@shared/components/LazyMathText";
 import { fetchAPI } from '@shared/lib/apiClient';
 import { extractQuestionsArray, optionText, resolveCorrectIndex } from '@shared/lib/answerKey';
 
@@ -105,7 +105,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
 
   return (
     <div className="bg-white rounded-md border border-line p-5 sm:p-6 mb-6">
-      <h3 id={questionTextId} className="text-lg font-semibold text-gray-900 mb-4"><MathText>{question.question ?? ''}</MathText></h3>
+      <h3 id={questionTextId} className="text-lg font-semibold text-gray-900 mb-4"><LazyMathText>{question.question ?? ''}</LazyMathText></h3>
       
       {question.type === 'multiple_choice' && question.options && (
         <div className="space-y-3" role="radiogroup" aria-labelledby={questionTextId}>
@@ -121,7 +121,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
                   onChange={() => onAnswerSelect(question.id, option.toString())} 
                   className="mr-3" 
                 />
-                <span><MathText>{option}</MathText></span>
+                <span><LazyMathText>{option}</LazyMathText></span>
               </label>
             );
           })}
@@ -153,7 +153,7 @@ const ExamQuestionCard: React.FC<ExamQuestionCardProps> = ({ question, answers, 
           {shownFeedback.correct_answer && (
             <p className={`text-sm ${feedback ? 'mt-1' : ''}`}>
               <span className="font-semibold">Correct answer: </span>
-              <MathText as="span">{shownFeedback.correct_answer}</MathText>
+              <LazyMathText as="span">{shownFeedback.correct_answer}</LazyMathText>
             </p>
           )}
           {shownFeedback.explanation && (
