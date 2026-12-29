@@ -14,6 +14,7 @@ type SortMode = 'helpful' | 'newest' | 'popular';
 
 interface QuestionDiscussionProps {
   questionId: number;
+  canParticipate: boolean;
 }
 
 function displayName(comment: QuestionDiscussionItem): string {
@@ -67,6 +68,7 @@ function DiscussionFeed(props: {
   loadingMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
+  canParticipate: boolean;
 }) {
   const {
     comments, currentUserId, loading, error, draft, posting, sort, composerOpen, onComposerOpenChange,
@@ -74,7 +76,7 @@ function DiscussionFeed(props: {
     onEdit, onDelete, onReport, onShowReplies, expandedReplies, replies,
     replyDrafts, replyPosting, replyTarget, onReplyDraftChange, onSubmitReply,
     editingId, editDraft, onEditDraftChange, onSaveEdit, onCancelEdit,
-    hasMore, loadingMore, onLoadMore, onRetry
+    hasMore, loadingMore, onLoadMore, onRetry, canParticipate
   } = props;
 
   return (
@@ -100,18 +102,18 @@ function DiscussionFeed(props: {
             <textarea
               autoFocus
               value={draft}
-              disabled={Boolean(error) || loading}
+              disabled={Boolean(error) || loading || !canParticipate}
               onChange={(event) => onDraftChange(event.target.value)}
               maxLength={3000}
               rows={3}
-              placeholder="Share your explanation or ask fellow students..."
+              placeholder={canParticipate ? "Share your explanation or ask fellow students..." : "Submit your answer to this question before commenting."}
               className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800 outline-none transition focus:border-[#594fb6] focus:bg-white focus:ring-2 focus:ring-[#594fb6]/10"
             />
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-xs text-gray-400">{draft.length}/3000</span>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => { onDraftChange(''); onComposerOpenChange(false); }} className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-500 hover:bg-gray-100">Cancel</button>
-                <button type="button" onClick={onPost} disabled={posting || loading || Boolean(error) || draft.trim().length < 2} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#49409c] disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="button" onClick={onPost} disabled={posting || loading || Boolean(error) || !canParticipate || draft.trim().length < 2} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#49409c] disabled:cursor-not-allowed disabled:opacity-50">
                   <Send className="h-4 w-4" /> {posting ? 'Posting...' : 'Post comment'}
                 </button>
               </div>
@@ -174,7 +176,7 @@ function DiscussionFeed(props: {
                   <button type="button" onClick={() => onLike(comment)} disabled={isOwner || comment.is_deleted} className={`inline-flex items-center gap-1 transition ${comment.is_liked ? 'font-semibold text-[#594fb6]' : 'text-gray-500 hover:text-[#594fb6]'} disabled:cursor-not-allowed disabled:opacity-50`}>
                     <Heart className={`h-3.5 w-3.5 ${comment.is_liked ? 'fill-current' : ''}`} /> Helpful {comment.helpful_count}
                   </button>
-                  <button type="button" onClick={() => onReply(comment)} disabled={comment.is_deleted} className="inline-flex items-center gap-1 text-gray-500 hover:text-[#594fb6] disabled:opacity-50"><MessageCircle className="h-3.5 w-3.5" /> Reply</button>
+                  <button type="button" onClick={() => onReply(comment)} disabled={comment.is_deleted || !canParticipate} className="inline-flex items-center gap-1 text-gray-500 hover:text-[#594fb6] disabled:opacity-50"><MessageCircle className="h-3.5 w-3.5" /> Reply</button>
                   {comment.replies_count > 0 && (
                     <button type="button" onClick={() => onShowReplies(comment)} className="inline-flex items-center gap-1 text-gray-500 hover:text-[#594fb6]">
                       {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -190,7 +192,7 @@ function DiscussionFeed(props: {
                   {!isOwner && !comment.is_deleted && <button type="button" onClick={() => onReport(comment)} className="inline-flex items-center gap-1 text-gray-400 hover:text-red-600"><Flag className="h-3.5 w-3.5" /> Report</button>}
                 </div>
 
-                {replyTarget === comment.id && (
+                {replyTarget === comment.id && canParticipate && (
                   <div className="mt-3 ml-1 rounded-xl bg-white/80 p-2">
                     <textarea value={replyDrafts[comment.id] || ''} onChange={(event) => onReplyDraftChange(comment.id, event.target.value)} rows={2} maxLength={3000} placeholder="Write a reply..." className="w-full rounded-lg border border-gray-200 bg-white p-2 text-sm outline-none focus:border-[#594fb6]" />
                     <div className="mt-2 flex justify-end gap-2">
@@ -229,7 +231,7 @@ function DiscussionFeed(props: {
   );
 }
 
-export default function QuestionDiscussion({ questionId }: QuestionDiscussionProps) {
+export default function QuestionDiscussion({ questionId, canParticipate }: QuestionDiscussionProps) {
   const { user } = useAuth();
   const [comments, setComments] = useState<QuestionDiscussionItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -287,6 +289,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   const currentUserId = Number(user?.id || 0) || undefined;
 
   const postComment = async () => {
+    if (!canParticipate) { toast.error('Submit your answer before commenting.'); return; }
     if (draft.trim().length < 2) return;
     setPosting(true);
     try {
@@ -322,6 +325,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
   };
 
   const submitReply = async (parentId: number) => {
+    if (!canParticipate) { toast.error('Submit your answer before replying.'); return; }
     const text = (replyDrafts[parentId] || '').trim();
     if (text.length < 2) return;
     setReplyPosting(parentId);
