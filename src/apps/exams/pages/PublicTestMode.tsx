@@ -354,8 +354,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
               // runner never shows or scores with a key before submission.
               const rawInstructions = q.merged_instructions || q.instructions || qItem.merged_instructions || qItem.instructions || [];
               const normalizedInstructions = Array.isArray(rawInstructions)
-                ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("
-")
+                ? rawInstructions.map((item: any) => typeof item === "string" ? item : String(item?.content || item?.instruction || "")).filter(Boolean).join("\n")
                 : typeof rawInstructions === "string" ? rawInstructions : "";
 
               return {
