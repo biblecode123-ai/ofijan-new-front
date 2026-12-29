@@ -473,9 +473,9 @@ export interface DepartmentExamList {
 
 /**
  * Every exit exam department that has published exams, with its exam list,
- * for the by-year pages. Uses the same cached per-department request as the
- * department pages and the sitemap, eight at a time. A department whose list
- * can't be loaded is left out.
+ * for the by-year pages. The preferred path fetches the public Exit Exam
+ * category in a few paginated requests and groups records by department.
+ * Per-department requests remain as a compatibility fallback.
  */
 async function fetchExitExamCategoryPage(page: number): Promise<{
   exams: Record<string, unknown>[];
