@@ -90,7 +90,18 @@ async function proxy(method: string, req: NextRequest, pathParam: string | strin
   const target = `${BACKEND_URL}/api/${path}${incoming.search}`;
 
   const headers: Record<string, string> = {};
+  // The app stores its session in an HttpOnly cookie. Browser JavaScript
+  // cannot read that cookie, so translate it to the Bearer auth expected by
+  // the Laravel API at this trusted same-origin proxy boundary.
+  const sessionToken = req.cookies.get('ofijan_token')?.value;
+  const incomingAuthorization = req.headers.get('authorization');
+  if (incomingAuthorization) {
+    headers['authorization'] = incomingAuthorization;
+  } else if (sessionToken) {
+    headers['authorization'] = `Bearer ${sessionToken}`;
+  }
   for (const name of REQUEST_HEADERS) {
+    if (name === 'authorization' && headers['authorization']) continue;
     const value = req.headers.get(name);
     if (value) headers[name] = value;
   }
