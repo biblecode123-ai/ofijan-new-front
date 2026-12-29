@@ -1825,17 +1825,25 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                 </div>
               )}
 
-              {/* Explanation Block for Study Mode */}
-              {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback?.explanation && (
+              {/* Explanation is revealed only after the backend has graded
+                  the submitted Study answer. Do not expose question payload
+                  explanations before submission. */}
+              {isStudyMode && submittedQuestions[currentQuestionIndex] && currentFeedback && (
                 <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="bg-white/80 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
                     <div className="flex items-center gap-2 mb-3 text-blue-800">
                       <BookOpen className="w-5 h-5" />
                       <h4 className="font-bold text-lg">Explanation</h4>
                     </div>
-                    <div className="text-blue-900 leading-relaxed text-lg">
-                      <RichMathContent>{currentFeedback.explanation}</RichMathContent>
-                    </div>
+                    {currentFeedback.explanation ? (
+                      <div className="text-blue-900 leading-relaxed text-lg">
+                        <RichMathContent>{currentFeedback.explanation}</RichMathContent>
+                      </div>
+                    ) : (
+                      <p className="text-gray-600 text-sm">
+                        No explanation is available for this question yet.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
