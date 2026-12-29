@@ -66,6 +66,7 @@ function DiscussionFeed(props: {
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  onRetry: () => void;
 }) {
   const {
     comments, currentUserId, loading, error, draft, category, posting, sort,
@@ -73,7 +74,7 @@ function DiscussionFeed(props: {
     onEdit, onDelete, onReport, onShowReplies, expandedReplies, replies,
     replyDrafts, replyPosting, replyTarget, onReplyDraftChange, onSubmitReply,
     editingId, editDraft, onEditDraftChange, onSaveEdit, onCancelEdit,
-    hasMore, loadingMore, onLoadMore,
+    hasMore, loadingMore, onLoadMore, onRetry,
   } = props;
 
   return (
@@ -81,7 +82,7 @@ function DiscussionFeed(props: {
       <div className="rounded-xl border border-[#e7e4f4] bg-[#faf9ff] p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-gray-800">Share your understanding</span>
-          <select value={category} onChange={(event) => onCategoryChange(event.target.value)} className="max-w-[48%] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">
+          <select disabled={Boolean(error)} value={category} onChange={(event) => onCategoryChange(event.target.value)} className="max-w-[48%] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">
             <option value="discussion">Discussion</option>
             <option value="question">Question</option>
             <option value="explanation">Explanation</option>
@@ -91,6 +92,7 @@ function DiscussionFeed(props: {
         </div>
         <textarea
           value={draft}
+          disabled={Boolean(error) || loading}
           onChange={(event) => onDraftChange(event.target.value)}
           maxLength={3000}
           rows={3}
@@ -99,7 +101,7 @@ function DiscussionFeed(props: {
         />
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-xs text-gray-400">{draft.length}/3000</span>
-          <button type="button" onClick={onPost} disabled={posting || draft.trim().length < 2} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#49409c] disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={onPost} disabled={posting || loading || Boolean(error) || draft.trim().length < 2} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#49409c] disabled:cursor-not-allowed disabled:opacity-50">
             <Send className="h-4 w-4" /> {posting ? 'Posting...' : 'Post'}
           </button>
         </div>
@@ -115,7 +117,7 @@ function DiscussionFeed(props: {
       </div>
 
       {loading && <div className="py-6 text-center text-sm text-gray-500">Loading discussions...</div>}
-      {!loading && error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{error}</div>}
+      {!loading && error && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"><p>{error}</p><button type="button" onClick={onRetry} className="mt-2 text-xs font-semibold underline">Try again</button></div>}
       {!loading && !error && comments.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center">
           <MessagesSquare className="mx-auto mb-2 h-8 w-8 text-gray-300" />
@@ -385,6 +387,7 @@ export default function QuestionDiscussion({ questionId }: QuestionDiscussionPro
     onSaveEdit: saveEdit, onCancelEdit: () => setEditingId(null),
     hasMore: currentPage < lastPage, loadingMore,
     onLoadMore: () => void loadDiscussions(currentPage + 1, true),
+    onRetry: () => void loadDiscussions(1, false),
   };
 
   return (
