@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { getNextPage } from '@shared/lib/sitemapPagination';
 import { BACKEND_URL } from '@shared/lib/config';
 import { SITE_URL } from '@shared/lib/seo';
 import { SEO_GUIDES } from '@shared/lib/seoGuides';
@@ -157,7 +158,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 2. Fetch public exams (paginate to get all exams)
     let examPage = 1;
     let hasMoreExams = true;
-    while (hasMoreExams && examPage <= 100) { // Safety ceiling; follow API pagination metadata when available
+    while (hasMoreExams && examPage <= 100) { // Safety ceiling; require explicit pagination metadata
       const examsData = await safeFetch(`${BACKEND_URL}/api/v1/allexams?page=${examPage}`);
       const exams = examsData?.data || (Array.isArray(examsData) ? examsData : []);
       if (Array.isArray(exams) && exams.length > 0) {
@@ -174,9 +175,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             typeof exam.updated_at === 'string' && !Number.isNaN(Date.parse(exam.updated_at)) ? exam.updated_at : null,
           );
         }
-        const lastPage = Number(examsData?.meta?.last_page ?? examsData?.last_page ?? 0);
-        examPage++;
-        hasMoreExams = lastPage > 0 ? examPage <= lastPage : exams.length > 0;
+        const rawLastPage = examsData?.meta?.last_page ?? examsData?.last_page;
+        const lastPage = rawLastPage == null ? null : Number(rawLastPage);
+        const nextPage = getNextPage(examPage, lastPage, exams.length, 100);
+        hasMoreExams = nextPage !== null;
+        if (nextPage !== null) examPage = nextPage;
       } else {
         hasMoreExams = false;
       }
@@ -264,8 +267,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // backend keeps the page listed, matching the page's own robots rule.
     try {
       const ids = [...examCandidates.keys()];
-      for (let i = 0; i < ids.length; i += 8) {
-        const batch = ids.slice(i, i + 8);
+      for (let i = 0; i < ids.length; i += 16) {
+        const batch = ids.slice(i, i + 16);
         const lookups = await Promise.all(batch.map((id) => getExamSampleServer(id)));
         lookups.forEach((lookup, j) => {
           if (lookup.status === 'none') return;
