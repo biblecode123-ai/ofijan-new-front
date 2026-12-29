@@ -22,26 +22,31 @@ export default function PremiumQuestions({
   const [state, setState] = useState<'idle' | 'checking' | 'guest' | 'locked'>('idle');
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
-      setState('guest');
-      return;
-    }
+    let cancelled = false;
     setState('checking');
+    // Authentication is carried by the HttpOnly ofijan_token cookie. The
+    // same-origin API proxy forwards it as a Bearer token to Laravel.
     fetch(`/api/v1/past-papers/${encodeURIComponent(slug)}`, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin',
       cache: 'no-store',
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
+        if (cancelled) return;
         const data = json?.data;
         if (data?.access?.premium) {
           setUnlocked((data.questions as PremiumQuestion[]).filter((q) => !q.is_free && q.images?.length));
         } else {
-          setState('locked');
+          setState(data?.access?.reason === 'LOGIN_REQUIRED' ? 'guest' : 'locked');
         }
       })
-      .catch(() => setState('locked'));
+      .catch(() => {
+        if (!cancelled) setState('locked');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   if (unlocked) {
