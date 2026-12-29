@@ -9,6 +9,7 @@ export interface QuestionDiscussionAuthor {
 export interface QuestionDiscussionItem {
   id: number;
   question_id: number;
+  question_number?: number | null;
   parent_id: number | null;
   body: string | null;
   is_deleted: boolean;
@@ -39,6 +40,9 @@ export interface QuestionDiscussionPage {
 export const questionDiscussionAPI = {
   list: (questionId: number, sort: 'helpful' | 'newest' | 'popular' = 'helpful', page = 1) =>
     fetchAPI<QuestionDiscussionPage>(`/questions/${questionId}/discussions?sort=${sort}&page=${page}`),
+
+  listExam: (examId: number, sort: 'helpful' | 'newest' | 'popular' = 'helpful', page = 1) =>
+    fetchAPI<QuestionDiscussionPage>(`/exams/${examId}/discussions?sort=${sort}&page=${page}`),
 
   replies: (discussionId: number) =>
     fetchAPI<QuestionDiscussionPage>(`/question-discussions/${discussionId}/replies`),
