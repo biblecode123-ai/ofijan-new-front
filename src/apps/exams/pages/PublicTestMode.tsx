@@ -43,6 +43,8 @@ interface PublicTestModeProps {
   examId?: string;
   /** Shown until the exam and the student's account have loaded. */
   loading?: ReactNode;
+  /** Public exam metadata already fetched and cached by the server page. */
+  initialExam?: { id: string; title: string; departmentId: string | null; departmentName: string | null; durationMinutes: number | null; isPremium: boolean; hasPassword: boolean };
 }
 
 /** Remounts when ?mode= changes, so "Study" from the start card gets a clean
@@ -65,7 +67,19 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
   const isStudent = pathname.startsWith("/student") || user?.role === 'student';
   const basePath = isStudent ? "/student/exam" : "/exams";
   
-  const [exam, setExam] = useState<any>(null);
+  const [exam, setExam] = useState<any>(() => initialExam ? {
+    id: Number(initialExam.id),
+    name: initialExam.title,
+    exam_title: initialExam.title,
+    duration: initialExam.durationMinutes ?? undefined,
+    total_time: initialExam.durationMinutes ?? undefined,
+    departmentId: initialExam.departmentId,
+    department_name: initialExam.departmentName,
+    isPremium: initialExam.isPremium,
+    is_premium: initialExam.isPremium,
+    audience: initialExam.isPremium ? "premium" : "public",
+    has_password: initialExam.hasPassword,
+  } : null);
   /** Exactly what the API sent; render from `questions` below, which is capped. */
   const [loadedQuestions, setQuestions] = useState<any[]>([]);
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
