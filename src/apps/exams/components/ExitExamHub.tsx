@@ -137,13 +137,9 @@ export default function ExitExamHub({ initialDepartments }: { initialDepartments
     apiClient.auth.getProfile()
       .then((response) => {
         if (cancelled) return;
-        const profile = (response?.user ?? response ?? {}) as Record<string, unknown>;
-        const department = profile.department;
-        const id = profile.department_id ?? (
-          department && typeof department === "object"
-            ? (department as Record<string, unknown>).id
-            : null
-        );
+        // getProfile() returns the typed User shape; department_id is the
+        // canonical profile key used by the backend for department scoping.
+        const id = response?.user?.department_id;
         if (id !== null && id !== undefined) setMyDepartmentId(String(id));
       })
       .catch(() => {
