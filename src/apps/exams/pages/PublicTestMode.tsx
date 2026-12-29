@@ -18,6 +18,7 @@ import { resolveQuestionMediaUrl } from '@shared/lib/questionContent';
 import { QuizChart } from '@shared/components/quiz/QuizChart';
 import { QuizTable } from '@shared/components/quiz/QuizTable';
 import QuestionFeedbackButton from '@shared/components/QuestionFeedbackButton';
+import QuestionDiscussion from '@shared/components/QuestionDiscussion';
 import { parseCorrectAnswerIndex, extractQuestionsArray } from '@shared/lib/answerKey';
 import { ACCESS_MESSAGES, premiumUnavailableMessage, type AccessDenial } from '@shared/lib/accessRules';
 import { usePremiumAvailability } from '@shared/hooks/usePremiumAvailability';
@@ -1864,6 +1865,9 @@ function PublicTestSession({ examId = "", loading }: PublicTestModeProps) {
                     })}
                   </div>
                 </div>
+              )}
+              {isStudyMode && isStudent && currentQuestion?.id && (
+                <QuestionDiscussion questionId={Number(currentQuestion.id)} />
               )}
             </div>
           ) : (
