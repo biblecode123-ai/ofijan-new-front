@@ -20,6 +20,7 @@ interface StudyPanelProps {
 
 export default function StudyPanel({
   studyAnalytics, studyPeriod, setStudyPeriod, studyAnalyticsLoading, heatmapData,
+  studyAnalyticsError, heatmapError, onRetryStudy, onRetryHeatmap,
 }: StudyPanelProps) {
   if (!studyAnalytics) {
     return <PanelLoading>Loading your study time…</PanelLoading>;
