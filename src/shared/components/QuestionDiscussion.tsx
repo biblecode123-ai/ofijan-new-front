@@ -35,6 +35,7 @@ function DiscussionAvatar({ comment }: { comment: QuestionDiscussionItem }) {
 }
 
 function DiscussionFeed(props: {
+  examId?: number;
   comments: QuestionDiscussionItem[];
   currentUserId?: number;
   loading: boolean;
@@ -72,7 +73,7 @@ function DiscussionFeed(props: {
   canParticipate?: boolean;
 }) {
   const {
-    comments, currentUserId, loading, error, draft, posting, sort, composerOpen, onComposerOpenChange,
+    examId, comments, currentUserId, loading, error, draft, posting, sort, composerOpen, onComposerOpenChange,
     onDraftChange, onSortChange, onPost, onLike, onReply,
     onEdit, onDelete, onReport, onShowReplies, expandedReplies, replies,
     replyDrafts, replyPosting, replyTarget, onReplyDraftChange, onSubmitReply,
@@ -406,7 +407,7 @@ export default function QuestionDiscussion({ questionId, examId, canParticipate 
   };
 
   const feedProps = {
-    comments, currentUserId, loading, error, draft, posting, sort, composerOpen,
+    examId, comments, currentUserId, loading, error, draft, posting, sort, composerOpen,
     onDraftChange: setDraft, onComposerOpenChange: setComposerOpen, onSortChange: setSort,
     onPost: postComment, onLike: toggleLike, onReply: startReply, onEdit: editComment,
     onDelete: deleteComment, onReport: reportComment, onShowReplies: showReplies,
