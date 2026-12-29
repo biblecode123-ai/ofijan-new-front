@@ -97,7 +97,7 @@ export default async function PublicExamPage({ params }: ExamPageProps) {
   return (
     <>
       <Suspense fallback={placeholder ?? <Loader />}>
-        <ExamContent id={id} summary={summary} />
+        <ExamContent id={id} summary={summary} initialExam={found.status === 'ok' ? found.exam : undefined} />
       </Suspense>
       {samples}
     </>
