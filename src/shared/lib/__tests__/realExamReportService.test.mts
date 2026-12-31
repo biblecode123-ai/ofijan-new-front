@@ -518,3 +518,29 @@ test('normalizeAttempt treats blank autosaves as skipped and uses correct over t
   assert.equal(row.original_question_count, 100);
   assert.equal(row.result, 'Passed');
 });
+
+
+test('normalizeAttempt consumes compact answer aggregates without answer row payloads', () => {
+  const row = normalizeAttempt({
+    id: 904,
+    exam_id: 79,
+    total_questions: 5,
+    score: 40,
+    passed: false,
+    status: 'completed',
+    answer_summary: {
+      answer_data_available: true,
+      correct: 2,
+      incorrect: 1,
+      answered: 3,
+    },
+  });
+
+  assert.equal(row.correct_answers, 2);
+  assert.equal(row.incorrect_answers, 1);
+  assert.equal(row.answered_questions, 3);
+  assert.equal(row.unanswered_questions, 2);
+  assert.equal(row.percentage, 40);
+  assert.equal(row.answer_data_available, true);
+  assert.equal(row.result, 'Failed');
+});
