@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import Loader from '@shared/components/Loader';
+import AttemptAnalyticsReport from './AttemptAnalyticsReport';
 import {
   formatDuration,
   type AttemptRow,
@@ -563,13 +564,13 @@ export default function CompleteHistorySection() {
                     {detailedReport?.exam_title || 'Attempt Result Report'}
                   </h3>
                   <p className="text-xs text-white/80">
-                    Attempt #{selectedAttemptId} • {detailedReport ? typeLabel(detailedReport.attempt_type) : 'Loading...'}
+                    Attempt #{selectedAttemptId} • {detailedReport ? typeLabel(detailedReport.attempt_type || (detailedReport as any).attempt?.type) : 'Loading...'}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                {detailedReport && (
+                {detailedReport && (detailedReport as any).summary?.total === undefined && (
                   <button
                     onClick={handleDownloadPdf}
                     disabled={isDownloading}
@@ -602,6 +603,8 @@ export default function CompleteHistorySection() {
                   <AlertTriangle className="w-10 h-10 mx-auto text-red-500" />
                   <p className="text-sm font-semibold">{reportError}</p>
                 </div>
+              ) : detailedReport && (detailedReport as any).summary?.total !== undefined ? (
+                <AttemptAnalyticsReport report={detailedReport as any} />
               ) : detailedReport ? (
                 <>
                   {/* SECTION A: EXAM INFORMATION */}
