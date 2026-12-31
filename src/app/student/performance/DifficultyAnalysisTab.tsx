@@ -17,7 +17,9 @@ const LEVELS = [
   { id: 'difficult', label: 'Difficult', description: 'Work through challenging concepts and practise multi-step questions.', tone: 'text-rose-700' },
 ] as const;
 
-function canonicalLevel(raw: string): string | null {
+type DifficultyLevel = (typeof LEVELS)[number]['id'];
+
+function canonicalLevel(raw: string): DifficultyLevel | null {
   const value = raw.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
   if (/^(easy|basic|low|beginner)( difficulty)?$/.test(value)) return 'easy';
   if (/^(medium|moderate|intermediate)( difficulty)?$/.test(value)) return 'medium';
@@ -27,14 +29,30 @@ function canonicalLevel(raw: string): string | null {
 
 export default function DifficultyAnalysisTab({ data }: { data: DifficultyData }) {
   const summary = useMemo(() => {
-    const totals = { easy: { total: 0, correct: 0 }, medium: { total: 0, correct: 0 }, difficult: { total: 0, correct: 0 } };
+    const totals: Record<string, { total: number; correct: number }> = {
+      easy: { total: 0, correct: 0 },
+      medium: { total: 0, correct: 0 },
+      difficult: { total: 0, correct: 0 },
+    };
     Object.entries(data || {}).forEach(([rawLevel, stats]) => {
       const level = canonicalLevel(rawLevel);
       if (!level || !stats) return;
       const total = Math.max(0, Number(stats.total) || 0);
       const correct = Math.min(total, Math.max(0, Number(stats.correct) || 0));
-      totals[level].total += total;
-      totals[level].correct += correct;
+      switch (level) {
+        case 'easy':
+          totals.easy.total += total;
+          totals.easy.correct += correct;
+          break;
+        case 'medium':
+          totals.medium.total += total;
+          totals.medium.correct += correct;
+          break;
+        case 'difficult':
+          totals.difficult.total += total;
+          totals.difficult.correct += correct;
+          break;
+      }
     });
     return LEVELS.map((level) => {
       const item = totals[level.id];
