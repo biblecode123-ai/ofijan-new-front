@@ -17,7 +17,10 @@ const LEVELS = [
   { id: 'difficult', label: 'Difficult', description: 'Work through challenging concepts and practise multi-step questions.', tone: 'text-rose-700' },
 ] as const;
 
-function canonicalLevel(raw: string): string | null {
+type DifficultyLevel = (typeof LEVELS)[number]['id'];
+type DifficultyTotals = Record<DifficultyLevel, { total: number; correct: number }>;
+
+function canonicalLevel(raw: string): DifficultyLevel | null {
   const value = raw.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
   if (/^(easy|basic|low|beginner)( difficulty)?$/.test(value)) return 'easy';
   if (/^(medium|moderate|intermediate)( difficulty)?$/.test(value)) return 'medium';
