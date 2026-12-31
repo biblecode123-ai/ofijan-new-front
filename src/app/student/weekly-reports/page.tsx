@@ -206,7 +206,7 @@ export default function WeeklyReportsPage() {
               <div className="mt-2 space-y-3">
                 {recommendations.filter((item) => Number(item.weekly_report_id) === Number(selected.id)).map((item) => {
                   const action = item.numbers_used?.action || {};
-                  const message = item.rule?.message_templates?.en || item.rule?.message_templates?.am || item.rule?.message_templates?.om || item.rule?.name || "Review this area.";
+                  const message = item.numbers_used?.message || item.rule?.message_templates?.en || item.rule?.message_templates?.am || item.rule?.message_templates?.om || item.rule?.name || "Review this area.";
                   return (
                     <article key={item.id} className="rounded-lg border border-slate-200 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
