@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, FileText, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
+import { Download, FileText, RefreshCw } from "lucide-react";
 import StudentLayout from "@shared/components/StudentLayout";
 import Loader from "@shared/components/Loader";
 import { apiClient } from "@shared/lib/apiClient";
