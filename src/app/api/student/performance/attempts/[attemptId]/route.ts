@@ -20,6 +20,39 @@ export async function GET(
     );
   }
 
+  // Prefer the backend's attempt-scoped analytics endpoint. It uses the
+  // frozen question set and answer records, rather than today's exam questions.
+  try {
+    const analyticsRes = await fetch(
+      `${BACKEND_URL}/api/v1/student/exams/attempts/${attemptId}/performance-detail`,
+      {
+        headers: { Authorization: authHeader, Accept: 'application/json' },
+        cache: 'no-store',
+      }
+    );
+    if (analyticsRes.ok) {
+      return NextResponse.json(await analyticsRes.json());
+    }
+    if (analyticsRes.status === 401 || analyticsRes.status === 403) {
+      return NextResponse.json(
+        { success: false, message: 'Unauthorized or attempt not found.' },
+        { status: analyticsRes.status }
+      );
+    }
+    if (analyticsRes.status !== 404 && analyticsRes.status !== 405) {
+      return NextResponse.json(
+        { success: false, message: 'Attempt analytics are temporarily unavailable.' },
+        { status: 502 }
+      );
+    }
+  } catch (err) {
+    console.error('Attempt analytics request failed:', err);
+    return NextResponse.json(
+      { success: false, message: 'Attempt analytics are temporarily unavailable.' },
+      { status: 502 }
+    );
+  }
+
   let rawAttempt: Record<string, unknown> | null = null;
   let rawQuestions: Record<string, unknown>[] = [];
 
