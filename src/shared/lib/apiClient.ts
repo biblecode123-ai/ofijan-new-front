@@ -2574,6 +2574,21 @@ export const apiClient = {
       });
     },
 
+    getWeeklyRecommendations: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/insights/weekly-recommendations');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    updateWeeklyRecommendationStatus: async (id: number, status: 'opened' | 'completed'): Promise<any> => {
+      return fetchAPI(`/insights/weekly-recommendations/${id}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      });
+    },
+
     getWeeklyReports: async (): Promise<any> => {
       try {
         return await fetchAPI('/insights/weekly-reports');
