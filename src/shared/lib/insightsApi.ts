@@ -1,3 +1,4 @@
+// Student insights API client.
 import { API_BASE_URL_WITH_VERSION } from './config';
 
 const base = () => `${API_BASE_URL_WITH_VERSION}/insights`;
