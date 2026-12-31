@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, BookOpen, Target, CheckCircle2, XCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, Target, CheckCircle2, XCircle } from 'lucide-react';
 import {
   LEDGER, LEDGER_ROW, PanelHeading, EmptyNote, ProgressBar, MasteryTag,
   accuracyText, formatCount, formatTime,
@@ -58,7 +58,6 @@ export default function CoursePerformanceTab({ courses, topics }: Props) {
         {courses.map(([course, stats]) => {
           const isOpen = expanded.includes(course);
           const courseTopics = topicsByCourse.get(courseKey(course)) || [];
-          const incorrect = Math.max(0, stats.total - stats.correct);
           return (
             <li key={course} className={LEDGER_ROW}>
               <button
