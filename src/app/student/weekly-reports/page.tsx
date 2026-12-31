@@ -188,6 +188,9 @@ export default function WeeklyReportsPage() {
                         {action.available && action.type === "short_note" && action.url && (
                           <Link href={action.url} onClick={() => void markRecommendation(item.id, "opened")} className="rounded-lg bg-[#594fb6] px-3 py-2 text-sm font-semibold text-white">Read {action.title || "short note"}</Link>
                         )}
+                        {action.available && action.type === "practice_set" && action.url && (
+                          <Link href={action.url} onClick={() => void markRecommendation(item.id, "opened")} className="rounded-lg bg-[#594fb6] px-3 py-2 text-sm font-semibold text-white">Start 15-question practice</Link>
+                        )}
                         {item.status !== "completed" && <button onClick={() => void markRecommendation(item.id, "completed")} className="rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700">Mark completed</button>}
                         {!action.available && <span className="self-center text-xs text-slate-500">{action.reason || "No action content is currently available."}</span>}
                       </div>
