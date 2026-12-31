@@ -457,9 +457,14 @@ export function normalizeAttempt(raw: any): AttemptRow {
     raw.pass_mark || raw.exam?.pass_mark || raw.exam?.passing_percentage || raw.exam?.passing_score || 50
   );
   const status = (raw.status || 'completed').toLowerCase() as AttemptRow['status'];
+  const backendScore = Number(raw.score ?? percentage);
+  const backendMaxScore = Number(raw.max_score ?? 100);
+  const officialPercentage = backendMaxScore > 0 && backendMaxScore !== 100 && backendScore <= backendMaxScore
+    ? (backendScore / backendMaxScore) * 100
+    : backendScore;
   const result = typeof raw.passed === 'boolean'
     ? (raw.passed ? 'Passed' : 'Failed')
-    : evaluatePassFail(Number(raw.score ?? percentage), passMark, status);
+    : evaluatePassFail(officialPercentage, passMark, status);
 
   return {
     id,
