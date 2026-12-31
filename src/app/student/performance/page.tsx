@@ -6,14 +6,13 @@ import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
-import RealExamPerformanceSection from '@apps/exams/components/RealExamPerformanceSection';
 import CompleteHistorySection from '@apps/exams/components/CompleteHistorySection';
 import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
 import {
   PERFORMANCE_TABS, LEDGER, LEDGER_ROW, accuracyText, formatTime, formatCount,
-  PanelHeading, EmptyNote, ProgressBar, MasteryTag,
+  PanelHeading, EmptyNote, ProgressBar, MasteryTag, BloomAnalysisTab,
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
@@ -312,7 +311,6 @@ const PerformancePage = () => {
             {/* The complete attempt analytics live in Overview so students do not need a separate history tab. */}
             {activeTab === 'overview' && <CompleteHistorySection />}
 
-            {activeTab === 'real_exams' && <RealExamPerformanceSection />}
             {activeTab === 'study' && (
               <StudyPanel
                 studyAnalytics={studyAnalytics}
@@ -357,6 +355,8 @@ const PerformancePage = () => {
                 )}
               </div>
             )}
+
+            {activeTab === 'bloom' && <BloomAnalysisTab data={perfData.by_bloom_level} />}
 
             {/* Difficulty analysis: attempted questions only, grouped by question difficulty. */}
             {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
