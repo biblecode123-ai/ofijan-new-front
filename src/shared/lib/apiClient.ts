@@ -2637,7 +2637,7 @@ export const apiClient = {
       return { ready: true };
     },
 
-    getPerformanceOverview: async (category?: string): Promise<any> => {
+    getDepartmentQuestionBank: async (): Promise<any> => {\n      try {\n        return await fetchAPI('/student/performance/question-bank');\n      } catch (e) {\n        return { success: false, error: e instanceof Error ? e.message : String(e) };\n      }\n    },\n\n    getPerformanceOverview: async (category?: string): Promise<any> => {
       try {
         const res = await fetchAPI(
           category
