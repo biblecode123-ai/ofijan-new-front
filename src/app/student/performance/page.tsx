@@ -13,11 +13,12 @@ import {
 } from '@shared/lib/performanceSummary';
 import {
   PERFORMANCE_TABS, LEDGER, LEDGER_ROW, accuracyText, formatTime, formatCount,
-  PanelHeading, EmptyNote, ProgressBar, AccuracyRow, MasteryTag,
+  PanelHeading, EmptyNote, ProgressBar, MasteryTag,
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
 import CoursePerformanceTab from './CoursePerformanceTab';
+import DifficultyAnalysisTab from './DifficultyAnalysisTab';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 
 interface HeatmapDay { date: string; active_seconds: number }
@@ -171,11 +172,6 @@ const PerformancePage = () => {
   const { strongest, weakest } = courseExtremes(perfData.by_course);
   const sortedCourses = Object.entries(perfData.by_course).sort(([, a], [, b]) => b.accuracy - a.accuracy);
   const sortedTopics = [...perfData.by_topic].sort((a, b) => a.accuracy - b.accuracy).slice(0, 30);
-  const bloomEntries = Object.entries(perfData.by_bloom_level)
-    .filter(([level]) => level !== 'Unknown' && level !== 'Unspecified')
-    .sort(([, a], [, b]) => b.accuracy - a.accuracy);
-  const difficultyEntries = Object.entries(perfData.by_difficulty)
-    .filter(([level]) => level !== 'Unknown' && level !== 'Unspecified');
 
   const stageFigures: Array<{ label: string; value: React.ReactNode }> = [
     { label: 'Practice exams taken', value: formatCount(overviewStats.total_attempts) },
@@ -432,39 +428,8 @@ const PerformancePage = () => {
               </div>
             )}
 
-            {/* Cognitive Tab */}
-            {activeTab === 'cognitive' && (
-              <div className="grid gap-10 md:grid-cols-2">
-                <div>
-                  <PanelHeading title="Thinking skills" hint="Bloom's levels" />
-                  {bloomEntries.length > 0 ? (
-                    <ul className={LEDGER}>
-                      {bloomEntries.map(([level, stats]) => (
-                        <li key={level} className={`${LEDGER_ROW} px-4 py-4 sm:px-5`}>
-                          <AccuracyRow label={level} accuracy={stats.accuracy} detail={`${stats.correct} of ${stats.total} correct`} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <EmptyNote>No thinking-skill results yet.</EmptyNote>
-                  )}
-                </div>
-                <div>
-                  <PanelHeading title="Question difficulty" />
-                  {difficultyEntries.length > 0 ? (
-                    <ul className={LEDGER}>
-                      {difficultyEntries.map(([level, stats]) => (
-                        <li key={level} className={`${LEDGER_ROW} px-4 py-4 sm:px-5`}>
-                          <AccuracyRow label={level.charAt(0).toUpperCase() + level.slice(1)} accuracy={stats.accuracy} detail={`${stats.correct} of ${stats.total} correct`} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <EmptyNote>No difficulty results yet.</EmptyNote>
-                  )}
-                </div>
-              </div>
-            )}
+            {/* Difficulty analysis: attempted questions only, grouped by question difficulty. */}
+            {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
             {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
