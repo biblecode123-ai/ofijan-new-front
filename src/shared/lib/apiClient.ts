@@ -2566,6 +2566,14 @@ export const apiClient = {
      * Optional category scope (slug) — e.g. 'quiz' counts only quiz attempts
      * (includes legacy time-limited quiz slugs, mirroring the backend).
      */
+    recordAttemptQuestionTime: async (attemptId: string | number, questionId: string | number, active: boolean, keepalive = false): Promise<any> => {
+      return fetchAPI(`/insights/attempts/${attemptId}/questions/${questionId}/time`, {
+        method: 'POST',
+        body: JSON.stringify({ active }),
+        keepalive,
+      });
+    },
+
     getWeeklyReports: async (): Promise<any> => {
       try {
         return await fetchAPI('/insights/weekly-reports');
