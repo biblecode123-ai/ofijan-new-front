@@ -348,6 +348,12 @@ const TestMode: React.FC = () => {
   };
 
   const resultsHref = attempt ? `/exam/${attempt.id}/results` : '/student/exam';
+  const activeQuestionForTiming = questions[currentQuestionIndex];
+  useQuestionActiveTimeTracking({
+    attemptId: attempt?.id,
+    questionId: activeQuestionForTiming?.id,
+    enabled: examStarted && !completed && !submitting && !!attempt,
+  });
 
   if (loading) return <StudentLayout><div className="flex justify-center items-center min-h-96"><Loader /></div></StudentLayout>;
   if (denial) return (
@@ -422,11 +428,6 @@ const TestMode: React.FC = () => {
   if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
 
   const currentQuestion = questions[currentQuestionIndex];
-  useQuestionActiveTimeTracking({
-    attemptId: attempt?.id,
-    questionId: currentQuestion?.id,
-    enabled: examStarted && !completed && !submitting && !!attempt,
-  });
   const realTotalQuestions = Number(limitInfo?.total_questions) > 0 ? Number(limitInfo?.total_questions) : questions.length;
   const guestQuestionLimit = Number(limitInfo?.question_limit) > 0 ? Number(limitInfo?.question_limit) : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
