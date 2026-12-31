@@ -2,7 +2,7 @@
 
 import React from 'react';
 import {
-  BarChart3, TrendingUp, Target, BookOpen, Award, AlertCircle, Activity, History
+  BarChart3, TrendingUp, Target, BookOpen, Award, AlertCircle, Activity
 } from 'lucide-react';
 import { masteryLabel } from '@shared/lib/performanceSummary';
 
