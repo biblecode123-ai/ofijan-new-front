@@ -309,80 +309,10 @@ const PerformancePage = () => {
             aria-labelledby={`performance-tab-${activeTab}`}
             tabIndex={0}
           >
-            {/* Overview Tab */}
-            {activeTab === 'overview' && (
-              !hasAttempts ? (
-                <div className="border border-dashed border-line bg-white p-6 sm:p-8">
-                  <h2 className="font-display text-2xl font-bold tracking-tight text-ink">No practice exam results yet</h2>
-                  <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-soft">
-                    Take a practice exam and this page fills in with your accuracy, courses, topics and trends. Results from the real exam are on their own tab.
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <button
-                      onClick={() => router.push('/student/exam')}
-                      className="inline-flex items-center gap-2 bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    >
-                      Browse practice exams
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('real_exams')}
-                      className="border border-line bg-white px-5 py-2.5 text-sm font-semibold text-ink hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    >
-                      Real exam results
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('complete_history')}
-                      className="border border-line bg-white px-5 py-2.5 text-sm font-semibold text-ink hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    >
-                      Complete history
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <PanelHeading
-                    title="Recent practice exams"
-                    hint={`${perfData.recent_activity.length} recent ${perfData.recent_activity.length === 1 ? 'attempt' : 'attempts'}`}
-                  />
-                  {perfData.recent_activity.length > 0 ? (
-                    <ul className={LEDGER} data-testid="recent-activity">
-                      {perfData.recent_activity.map((activity, idx) => (
-                        <li key={idx} className={`${LEDGER_ROW} flex items-center justify-between gap-4 px-4 py-4 sm:px-6`}>
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-ink">{activity.exam_title}</p>
-                            <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-ink-soft">
-                              <span className="truncate">{activity.category}</span>
-                              <span>{activity.date}</span>
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 items-baseline gap-5">
-                            <span className="hidden text-sm text-ink-soft sm:inline">
-                              <span className="tabular-nums font-semibold text-ink">{activity.correct}</span> of {activity.total} correct
-                            </span>
-                            <span className={`font-display w-16 text-right text-2xl font-bold tabular-nums ${accuracyText(activity.score)}`}>
-                              {activity.score}%
-                            </span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <EmptyNote>No recent practice exams.</EmptyNote>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('complete_history')}
-                    className="mt-5 inline-flex items-center gap-2 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    See your complete history
-                  </button>
-                </div>
-              )
-            )}
+            {/* The complete attempt analytics live in Overview so students do not need a separate history tab. */}
+            {activeTab === 'overview' && <CompleteHistorySection />}
 
             {activeTab === 'real_exams' && <RealExamPerformanceSection />}
-            {activeTab === 'complete_history' && <CompleteHistorySection />}
-
             {activeTab === 'study' && (
               <StudyPanel
                 studyAnalytics={studyAnalytics}

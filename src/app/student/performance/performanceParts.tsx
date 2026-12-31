@@ -2,7 +2,7 @@
 
 import React from 'react';
 import {
-  BarChart3, TrendingUp, Target, BookOpen, Award, AlertCircle, Activity, History
+  BarChart3, TrendingUp, Target, BookOpen, Award, AlertCircle, Activity
 } from 'lucide-react';
 import { masteryLabel } from '@shared/lib/performanceSummary';
 
@@ -26,7 +26,7 @@ export interface PerformanceData {
   recommendations: Array<{ type: string; priority: string; message: string; metric: number; target: string; target_name: string }>;
 }
 
-export type PerformanceTabId = 'overview' | 'real_exams' | 'complete_history' | 'courses' | 'topics' | 'difficulty' | 'insights' | 'trends' | 'study';
+export type PerformanceTabId = 'overview' | 'real_exams' | 'courses' | 'topics' | 'difficulty' | 'insights' | 'trends' | 'study';
 export type StudyPeriod = '7d' | '30d' | '90d';
 
 export const STUDY_PERIODS: Array<{ value: StudyPeriod; label: string }> = [
@@ -38,7 +38,6 @@ export const STUDY_PERIOD_LABELS: Record<StudyPeriod, string> = {
 
 export const PERFORMANCE_TABS: { id: PerformanceTabId; label: string; icon: typeof BarChart3 }[] = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
-  { id: 'complete_history', label: 'Complete history', icon: History },
   { id: 'real_exams', label: 'Real exam results', icon: Award },
   { id: 'courses', label: 'By course', icon: BookOpen },
   { id: 'topics', label: 'By topic', icon: Target },

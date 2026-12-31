@@ -63,6 +63,14 @@ function CurriculumBranch({ node, depth = 0 }: { node: CurriculumNode; depth?: n
 export default function AttemptAnalyticsReport({ report }: { report: Report }) {
   const s = report.summary;
   const comparison = report.comparison;
+  const summaryCards: Array<{ label: string; value: number; className: string }> = [
+    { label: "Total", value: s.total, className: "bg-mist text-ink" },
+    { label: "Answered", value: s.answered, className: "bg-blue-50 text-blue-800" },
+    { label: "Correct", value: s.correct, className: "bg-emerald-50 text-emerald-800" },
+    { label: "Incorrect", value: s.incorrect, className: "bg-rose-50 text-rose-800" },
+    { label: "Skipped", value: s.skipped, className: "bg-amber-50 text-amber-800" },
+    { label: "Missed", value: s.missed, className: "bg-orange-50 text-orange-800" },
+  ];
   return (
     <div className="space-y-6">
       <section className="border border-line bg-mist p-4 sm:p-5">
@@ -92,17 +100,10 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
       <section>
         <h4 className="mb-3 text-sm font-bold text-ink">Attempt result</h4>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {[
-            ["Total", s.total, "bg-mist text-ink"],
-            ["Answered", s.answered, "bg-blue-50 text-blue-800"],
-            ["Correct", s.correct, "bg-emerald-50 text-emerald-800"],
-            ["Incorrect", s.incorrect, "bg-rose-50 text-rose-800"],
-            ["Skipped", s.skipped, "bg-amber-50 text-amber-800"],
-            ["Missed", s.missed, "bg-orange-50 text-orange-800"],
-          ].map(([label, value, style]) => (
-            <div key={String(label)} className={`border border-line p-3 ${style}`}>
-              <p className="text-[11px] font-semibold uppercase tracking-wide opacity-75">{label}</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+          {summaryCards.map((card) => (
+            <div key={card.label} className={`border border-line p-3 ${card.className}`}>
+              <p className="text-[11px] font-semibold uppercase tracking-wide opacity-75">{card.label}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{card.value}</p>
             </div>
           ))}
         </div>

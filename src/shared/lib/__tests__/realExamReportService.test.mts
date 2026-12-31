@@ -490,3 +490,57 @@ test('buildReviewQuestions does not expose correct answers for in-progress attem
   assert.equal(questions[0].correct_answer, null);
   assert.equal(questions[0].options[0].is_correct, undefined);
 });
+
+
+test('normalizeAttempt treats blank autosaves as skipped and uses correct over total', () => {
+  const row = normalizeAttempt({
+    id: 903,
+    exam_id: 78,
+    total_questions: 4,
+    original_question_count: 100,
+    score: 50,
+    passed: true,
+    pass_mark: 50,
+    status: 'completed',
+    student_answers: [
+      { question_id: 1, selected_option_id: 11, is_correct: true },
+      { question_id: 2, selected_option_id: null, answer_text: '[]', is_correct: false },
+      { question_id: 3, selected_option_id: 33, is_correct: false },
+      { question_id: 4, selected_option_id: null, answer_text: null, is_correct: false },
+    ],
+  });
+
+  assert.equal(row.correct_answers, 1);
+  assert.equal(row.incorrect_answers, 1);
+  assert.equal(row.answered_questions, 2);
+  assert.equal(row.unanswered_questions, 2);
+  assert.equal(row.percentage, 25);
+  assert.equal(row.original_question_count, 100);
+  assert.equal(row.result, 'Passed');
+});
+
+
+test('normalizeAttempt consumes compact answer aggregates without answer row payloads', () => {
+  const row = normalizeAttempt({
+    id: 904,
+    exam_id: 79,
+    total_questions: 5,
+    score: 40,
+    passed: false,
+    status: 'completed',
+    answer_summary: {
+      answer_data_available: true,
+      correct: 2,
+      incorrect: 1,
+      answered: 3,
+    },
+  });
+
+  assert.equal(row.correct_answers, 2);
+  assert.equal(row.incorrect_answers, 1);
+  assert.equal(row.answered_questions, 3);
+  assert.equal(row.unanswered_questions, 2);
+  assert.equal(row.percentage, 40);
+  assert.equal(row.answer_data_available, true);
+  assert.equal(row.result, 'Failed');
+});
