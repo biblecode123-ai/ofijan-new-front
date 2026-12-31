@@ -2574,6 +2574,19 @@ export const apiClient = {
       });
     },
 
+    generateWeeklyRecommendationQuiz: async (recommendationId: number): Promise<any> => {
+      const response = await fetchAPI<any>(`/weekly-recommendations/${recommendationId}/generate-quiz`, { method: 'POST' });
+      return response?.data ?? response;
+    },
+
+    submitWeeklyRecommendationQuiz: async (quizId: number, answers: { question_id: number; selected_option_id: number | null }[]): Promise<any> => {
+      const response = await fetchAPI<any>(`/study-quizzes/${quizId}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ answers }),
+      });
+      return response?.data ?? response;
+    },
+
     getWeeklyRecommendations: async (): Promise<any> => {
       try {
         return await fetchAPI('/insights/weekly-recommendations');
