@@ -229,7 +229,6 @@ export function computeRealExamOverview(
     totalCorrect += a.correct_answers;
     totalIncorrect += a.incorrect_answers;
     totalUnanswered += a.unanswered_questions;
-    if (a.answer_data_available) answerDataAttempts += 1;
   }
 
   const avgScore = totalCompleted > 0 ? Number((sumScore / totalCompleted).toFixed(1)) : 0;
@@ -542,6 +541,7 @@ export function computeAttemptOverview(
     totalCorrect += a.correct_answers;
     totalIncorrect += a.incorrect_answers;
     totalUnanswered += a.unanswered_questions;
+    if (a.answer_data_available) answerDataAttempts += 1;
   }
 
   const avgScore = totalCompleted > 0
