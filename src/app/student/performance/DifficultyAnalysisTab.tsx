@@ -18,7 +18,6 @@ const LEVELS = [
 ] as const;
 
 type DifficultyLevel = (typeof LEVELS)[number]['id'];
-type DifficultyTotals = Record<DifficultyLevel, { total: number; correct: number }>;
 
 function canonicalLevel(raw: string): DifficultyLevel | null {
   const value = raw.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
