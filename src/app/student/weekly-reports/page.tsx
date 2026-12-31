@@ -166,6 +166,16 @@ export default function WeeklyReportsPage() {
               ].map(([label, value]) => <div key={String(label)} className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-lg font-bold text-slate-900">{value ?? "—"}</p></div>)}
             </div>
 
+            <div>
+              <h3 className="font-semibold text-slate-900">Practice activity (separate from exam scores)</h3>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Practice answers</p><p className="mt-1 text-lg font-bold">{number(performance?.practice_activity?.questions_answered)}</p></div>
+                <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Correct</p><p className="mt-1 text-lg font-bold">{number(performance?.practice_activity?.correct)}</p></div>
+                <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Accuracy</p><p className="mt-1 text-lg font-bold">{percent(performance?.practice_activity?.accuracy)}</p></div>
+                <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Recorded practice time</p><p className="mt-1 text-lg font-bold">{duration(performance?.practice_activity?.recorded_answer_seconds)}</p></div>
+              </div>
+            </div>
+
             <div><h3 className="font-semibold text-slate-900">Exam results</h3><div className="mt-2 overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-slate-500"><th className="py-2">Exam</th><th>Date</th><th>Questions</th><th>Correct</th><th>Incorrect</th><th>Not answered</th><th>Score</th></tr></thead><tbody>{(performance?.exams || []).map((exam: any) => <tr key={exam.attempt_id} className="border-b last:border-0"><td className="py-2 font-medium">{exam.name}</td><td>{exam.date}</td><td>{exam.questions}</td><td>{exam.correct}</td><td>{exam.incorrect}</td><td>{exam.unanswered}</td><td>{percent(exam.score)}</td></tr>)}</tbody></table></div></div>
 
             <div><h3 className="font-semibold text-slate-900">Three weakest chapters</h3>{(performance?.weakest_chapters || []).length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{performance.weakest_chapters.map((chapter: any) => <li key={chapter.id}>{chapter.label}: {percent(chapter.score)} ({chapter.total} questions)</li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No chapter has at least five recorded questions this week.</p>}</div>
