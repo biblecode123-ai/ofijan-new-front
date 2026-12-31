@@ -280,6 +280,7 @@ export function useQuestionActiveTimeTracking(opts: {
     if (!enabled || attemptId === null || attemptId === undefined || questionId === null || questionId === undefined) return;
 
     let lastInteraction = Date.now();
+    let lastInteractionEvent = 0;
     let active = false;
     let busy = false;
     let disposed = false;
@@ -299,7 +300,10 @@ export function useQuestionActiveTimeTracking(opts: {
 
     const interact = () => {
       const now = Date.now();
-      if (now - lastInteraction > 2000) lastInteraction = now;
+      if (now - lastInteractionEvent >= 1000) {
+        lastInteractionEvent = now;
+        lastInteraction = now;
+      }
       if (document.visibilityState === 'visible' && !active) void send(true);
     };
 
