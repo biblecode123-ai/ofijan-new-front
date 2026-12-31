@@ -28,7 +28,8 @@ async function req(path: string, options?: RequestInit) {
   return res.json();
 }
 
-export const insightsApi = {\n  learningInsights: () => studentReq('/student/learning-insights'),
+export const insightsApi = {
+  learningInsights: () => studentReq('/student/learning-insights'),
   overview: () => req('/overview'),
   mastery: (params?: Record<string, any>) => req(`/mastery?${new URLSearchParams(params as any).toString()}`),
   coverage: (params?: Record<string, any>) => req(`/coverage?${new URLSearchParams(params as any).toString()}`),
