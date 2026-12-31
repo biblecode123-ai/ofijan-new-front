@@ -2,6 +2,18 @@ import { API_BASE_URL_WITH_VERSION } from './config';
 
 const base = () => `${API_BASE_URL_WITH_VERSION}/insights`;
 
+async function studentReq(path: string) {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  const res = await fetch(`${API_BASE_URL_WITH_VERSION}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
 async function req(path: string, options?: RequestInit) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const res = await fetch(`${base()}${path}`, {
@@ -16,7 +28,7 @@ async function req(path: string, options?: RequestInit) {
   return res.json();
 }
 
-export const insightsApi = {
+export const insightsApi = {\n  learningInsights: () => studentReq('/student/learning-insights'),
   overview: () => req('/overview'),
   mastery: (params?: Record<string, any>) => req(`/mastery?${new URLSearchParams(params as any).toString()}`),
   coverage: (params?: Record<string, any>) => req(`/coverage?${new URLSearchParams(params as any).toString()}`),
