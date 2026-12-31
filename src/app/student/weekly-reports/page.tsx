@@ -24,6 +24,7 @@ const dateLabel = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString(un
 
 export default function WeeklyReportsPage() {
   const [reports, setReports] = useState<WeeklyReport[]>([]);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
   const [selected, setSelected] = useState<WeeklyReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -34,10 +35,15 @@ export default function WeeklyReportsPage() {
     setLoading(true);
     setError(null);
     try {
-      const response: any = await apiClient.student.getWeeklyReports();
+      const [response, recommendationResponse]: any[] = await Promise.all([
+        apiClient.student.getWeeklyReports(),
+        apiClient.student.getWeeklyRecommendations(),
+      ]);
       const root = response?.data ?? response;
       const rows = Array.isArray(root?.data) ? root.data : Array.isArray(root) ? root : [];
+      const recommendationRoot = recommendationResponse?.data ?? recommendationResponse;
       setReports(rows);
+      setRecommendations(Array.isArray(recommendationRoot?.data) ? recommendationRoot.data : Array.isArray(recommendationRoot) ? recommendationRoot : []);
     } catch (e: any) {
       setError(e?.message || "Your weekly reports could not be loaded.");
     } finally {
@@ -57,6 +63,16 @@ export default function WeeklyReportsPage() {
       setError(e?.message || "Could not open this report.");
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const markRecommendation = async (id: number, status: "opened" | "completed") => {
+    try {
+      const response: any = await apiClient.student.updateWeeklyRecommendationStatus(id, status);
+      const updated = response?.data ?? response;
+      setRecommendations((current) => current.map((item) => item.id === id ? { ...item, ...updated } : item));
+    } catch (e: any) {
+      setError(e?.message || "Could not update recommendation status.");
     }
   };
 
@@ -151,6 +167,36 @@ export default function WeeklyReportsPage() {
             <div><h3 className="font-semibold text-slate-900">Exam results</h3><div className="mt-2 overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-slate-500"><th className="py-2">Exam</th><th>Date</th><th>Questions</th><th>Correct</th><th>Incorrect</th><th>Not answered</th><th>Score</th></tr></thead><tbody>{(performance?.exams || []).map((exam: any) => <tr key={exam.attempt_id} className="border-b last:border-0"><td className="py-2 font-medium">{exam.name}</td><td>{exam.date}</td><td>{exam.questions}</td><td>{exam.correct}</td><td>{exam.incorrect}</td><td>{exam.unanswered}</td><td>{percent(exam.score)}</td></tr>)}</tbody></table></div></div>
 
             <div><h3 className="font-semibold text-slate-900">Three weakest chapters</h3>{(performance?.weakest_chapters || []).length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{performance.weakest_chapters.map((chapter: any) => <li key={chapter.id}>{chapter.label}: {percent(chapter.score)} ({chapter.total} questions)</li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No chapter has at least five recorded questions this week.</p>}</div>
+
+            <div>
+              <h3 className="font-semibold text-slate-900">Your recommendations</h3>
+              <div className="mt-2 space-y-3">
+                {recommendations.filter((item) => Number(item.weekly_report_id) === Number(selected.id)).map((item) => {
+                  const action = item.numbers_used?.action || {};
+                  const message = item.rule?.message_templates?.en || item.rule?.message_templates?.am || item.rule?.message_templates?.om || item.rule?.name || "Review this area.";
+                  return (
+                    <article key={item.id} className="rounded-lg border border-slate-200 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-slate-900">{item.numbers_used?.area_label || item.area_type}</p>
+                          <p className="mt-1 text-sm text-slate-600">{message}</p>
+                          <p className="mt-1 text-xs text-slate-500">{item.numbers_used?.observed_score ?? "—"}% accuracy · {item.numbers_used?.questions ?? 0} questions · {item.numbers_used?.missed_questions ?? 0} missed</p>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{item.status}</span>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {action.available && action.type === "short_note" && action.url && (
+                          <Link href={action.url} onClick={() => void markRecommendation(item.id, "opened")} className="rounded-lg bg-[#594fb6] px-3 py-2 text-sm font-semibold text-white">Read {action.title || "short note"}</Link>
+                        )}
+                        {item.status !== "completed" && <button onClick={() => void markRecommendation(item.id, "completed")} className="rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700">Mark completed</button>}
+                        {!action.available && <span className="self-center text-xs text-slate-500">{action.reason || "No action content is currently available."}</span>}
+                      </div>
+                    </article>
+                  );
+                })}
+                {recommendations.filter((item) => Number(item.weekly_report_id) === Number(selected.id)).length === 0 && <p className="text-sm text-slate-500">No recommendation rules matched this week's activity.</p>}
+              </div>
+            </div>
 
             <div><h3 className="font-semibold text-slate-900">Breakdown by Bloom level</h3><div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(performance?.breakdown?.bloom || {}).map(([level, row]: [string, any]) => <div key={level} className="rounded-lg border p-3"><p className="font-medium">{row.label}</p><p className="mt-1 text-sm text-slate-600">{row.correct}/{row.total} correct · {percent(row.score)}</p></div>)}</div></div>
 
