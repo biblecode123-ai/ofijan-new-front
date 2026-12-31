@@ -129,7 +129,6 @@ export default function InsightsPage() {
     return <StudentLayout><div className="flex min-h-[60vh] items-center justify-center"><Loader /></div></StudentLayout>;
   }
 
-  const hasEvidence = Boolean(number(mastery?.answered) && Number(mastery.answered) > 0);
   const masteryValue = number(mastery?.mastery);
   const coverageValue = number(coverage?.coverage);
   const readinessValue = readiness?.available ? number(readiness?.readiness) : null;
