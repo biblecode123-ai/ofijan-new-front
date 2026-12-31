@@ -29,7 +29,7 @@ function canonicalLevel(raw: string): DifficultyLevel | null {
 
 export default function DifficultyAnalysisTab({ data }: { data: DifficultyData }) {
   const summary = useMemo(() => {
-    const totals: Record<DifficultyLevel, { total: number; correct: number }> = {
+    const totals: Record<string, { total: number; correct: number }> = {
       easy: { total: 0, correct: 0 },
       medium: { total: 0, correct: 0 },
       difficult: { total: 0, correct: 0 },
