@@ -178,7 +178,9 @@ export function normalizeRealExamAttempt(raw: any): RealExamAttemptRow {
   );
 
   const status = (raw.status || 'completed').toLowerCase() as RealExamAttemptRow['status'];
-  const result = evaluatePassFail(percentage, passMark, status);
+  const result = typeof raw.passed === 'boolean'
+    ? (raw.passed ? 'Passed' : 'Failed')
+    : evaluatePassFail(Number(raw.score ?? percentage), passMark, status);
 
   return {
     id,
@@ -274,6 +276,7 @@ export interface AttemptRow extends Omit<RealExamAttemptRow, 'category'> {
   quiz_type?: string | null;
   /** True when the API included the persisted answer relation for this attempt. */
   answer_data_available?: boolean;
+  original_question_count?: number | null;
 }
 
 /**
@@ -411,15 +414,18 @@ export function normalizeAttempt(raw: any): AttemptRow {
   const answerDataAvailable = rawAnswers !== null;
 
   const totalQuestions = Math.max(0, Number(raw.total_questions || raw.questions_count || 0));
-  const correctFromAnswers = rawAnswers?.filter((answer) => answer?.is_correct === true).length ?? 0;
-  const incorrectFromAnswers = rawAnswers?.filter((answer) => answer?.is_correct === false).length ?? 0;
-  const answeredFromAnswers = rawAnswers?.filter((answer) =>
-    answer?.is_correct === true ||
-    answer?.is_correct === false ||
-    answer?.selected_option_id != null ||
-    answer?.selected_option != null ||
-    (typeof answer?.answer_text === 'string' && answer.answer_text.trim() !== '')
-  ).length ?? 0;
+  const hasMeaningfulAnswer = (answer: any) => {
+    if (answer?.selected_option_id != null) return true;
+    if (answer?.selected_option != null && String(answer.selected_option).trim() !== '') return true;
+    if (typeof answer?.answer_text === 'string') {
+      const text = answer.answer_text.trim();
+      return text !== '' && !['[]', '{}', 'null'].includes(text);
+    }
+    return false;
+  };
+  const correctFromAnswers = rawAnswers?.filter((answer) => hasMeaningfulAnswer(answer) && answer?.is_correct === true).length ?? 0;
+  const incorrectFromAnswers = rawAnswers?.filter((answer) => hasMeaningfulAnswer(answer) && answer?.is_correct === false).length ?? 0;
+  const answeredFromAnswers = rawAnswers?.filter(hasMeaningfulAnswer).length ?? 0;
 
   // Prefer the actual saved answer rows whenever the API provides them.
   // Older attempts may have stale or empty denormalized counters.
@@ -434,25 +440,13 @@ export function normalizeAttempt(raw: any): AttemptRow {
     : Math.max(0, Number(raw.answered_questions ?? correct + wrong));
   const unanswered = Math.max(0, totalQuestions - answered);
 
-  const answerPointsAvailable = Boolean(
-    rawAnswers && rawAnswers.length > 0 && rawAnswers.every((answer) => answer?.points != null)
-  );
-  const pointsFromAnswers = answerPointsAvailable
-    ? rawAnswers!.reduce((sum, answer) => sum + Math.max(0, Number(answer?.points) || 0), 0)
-    : null;
-  const maxScore = Math.max(0, Number(raw.max_score || raw.exam?.total_points || totalQuestions || 0));
-  const rawScore = answerDataAvailable
-    ? (pointsFromAnswers ?? correct)
-    : Number(raw.score != null ? raw.score : correct);
-  const percentage = answerDataAvailable
-    ? (maxScore > 0 ? Number(((rawScore / maxScore) * 100).toFixed(1)) : 0)
-    : Number(
-        raw.percentage != null
-          ? raw.percentage
-          : maxScore > 0
-            ? ((rawScore / maxScore) * 100).toFixed(1)
-            : 0
-      );
+  // The performance-page percentage is question accuracy, not marks earned.
+  // Official pass/fail remains based on the backend's authoritative result.
+  const percentage = totalQuestions > 0
+    ? Number(((correct / totalQuestions) * 100).toFixed(1))
+    : 0;
+  const rawScore = correct;
+  const maxScore = totalQuestions;
 
   const passMark = Number(
     raw.pass_mark || raw.exam?.pass_mark || raw.exam?.passing_percentage || raw.exam?.passing_score || 50
@@ -486,6 +480,11 @@ export function normalizeAttempt(raw: any): AttemptRow {
     mode: raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam?.mode || undefined,
     quiz_type: raw.quiz_type || raw.exam?.quiz_type || null,
     answer_data_available: answerDataAvailable,
+    original_question_count: raw.original_question_count != null
+      ? Number(raw.original_question_count)
+      : raw.exam?.original_question_count != null
+        ? Number(raw.exam.original_question_count)
+        : null,
   };
 }
 
