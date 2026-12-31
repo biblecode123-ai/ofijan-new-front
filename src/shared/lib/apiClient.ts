@@ -2566,6 +2566,77 @@ export const apiClient = {
      * Optional category scope (slug) — e.g. 'quiz' counts only quiz attempts
      * (includes legacy time-limited quiz slugs, mirroring the backend).
      */
+    recordAttemptQuestionTime: async (attemptId: string | number, questionId: string | number, active: boolean, keepalive = false): Promise<any> => {
+      return fetchAPI(`/insights/attempts/${attemptId}/questions/${questionId}/time`, {
+        method: 'POST',
+        body: JSON.stringify({ active }),
+        keepalive,
+      });
+    },
+
+    generateWeeklyRecommendationQuiz: async (recommendationId: number): Promise<any> => {
+      const response = await fetchAPI<any>(`/weekly-recommendations/${recommendationId}/generate-quiz`, { method: 'POST' });
+      return response?.data ?? response;
+    },
+
+    submitWeeklyRecommendationQuiz: async (quizId: number, answers: { question_id: number; selected_option_id: number | null }[]): Promise<any> => {
+      const response = await fetchAPI<any>(`/study-quizzes/${quizId}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ answers }),
+      });
+      return response?.data ?? response;
+    },
+
+    getWeeklyRecommendations: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/insights/weekly-recommendations');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    updateWeeklyRecommendationStatus: async (id: number, status: 'opened' | 'completed'): Promise<any> => {
+      return fetchAPI(`/insights/weekly-recommendations/${id}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      });
+    },
+
+    getWeeklyReports: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/insights/weekly-reports');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    getWeeklyReport: async (id: number | string): Promise<any> => {
+      try {
+        return await fetchAPI(`/insights/weekly-reports/${id}`);
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    downloadWeeklyReportPdf: async (id: number | string): Promise<{ ready: boolean }> => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const response = await fetch(`${BASE_URL}/insights/weekly-reports/${id}/pdf`, {
+        headers: { Accept: 'application/pdf, application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      if (response.status === 202) return { ready: false };
+      if (!response.ok) throw new Error(`Could not download report PDF (HTTP ${response.status})`);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Ofijan-Weekly-Report-${id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      return { ready: true };
+    },
+
     getPerformanceOverview: async (category?: string): Promise<any> => {
       try {
         const res = await fetchAPI(

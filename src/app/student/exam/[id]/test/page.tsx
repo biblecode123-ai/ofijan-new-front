@@ -25,7 +25,7 @@ import {
   resolveExamDeadline,
   restoreAnswers,
 } from '@shared/lib/examAutosave';
-import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync, useQuestionActiveTimeTracking } from '@apps/exams/hooks/useExamSession';
 import { toSyncAnswers } from '@shared/lib/answerSync';
 import AnswerSyncStatus from '@apps/exams/components/AnswerSyncStatus';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
@@ -348,6 +348,12 @@ const TestMode: React.FC = () => {
   };
 
   const resultsHref = attempt ? `/exam/${attempt.id}/results` : '/student/exam';
+  const activeQuestionForTiming = questions[currentQuestionIndex];
+  useQuestionActiveTimeTracking({
+    attemptId: attempt?.id,
+    questionId: activeQuestionForTiming?.id,
+    enabled: examStarted && !completed && !submitting && !!attempt,
+  });
 
   if (loading) return <StudentLayout><div className="flex justify-center items-center min-h-96"><Loader /></div></StudentLayout>;
   if (denial) return (

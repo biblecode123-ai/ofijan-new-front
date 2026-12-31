@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
@@ -208,6 +209,8 @@ const PerformancePage = () => {
                   {performanceSubline(hasAttempts ? overviewStats : null)}
                   {hasAttempts && <> Overall level: <span className="font-semibold text-white">{masteryLabel(overviewStats.mastery)}</span>.</>}
                 </p>
+
+                <Link href="/student/weekly-reports" className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">View weekly reports <ArrowRight size={15} /></Link>
 
                 {hasAttempts && overviewStats.total_questions_attempted > 0 && (
                   <figure className="mt-8 max-w-xl" data-testid="answer-split">

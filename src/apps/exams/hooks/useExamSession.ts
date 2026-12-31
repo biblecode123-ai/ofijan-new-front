@@ -261,3 +261,93 @@ export function useServerAnswerSync(opts: {
   if (status === 'idle') return 'idle';
   return unsavedCount(opts.answers, ledger) > 0 ? 'partial' : 'saved';
 }
+
+
+/**
+ * Track active time on the currently displayed exam question.
+ * A heartbeat is sent every 15 seconds while the page is visible and the
+ * student has interacted within the last five minutes. Hidden tabs and idle
+ * periods stop the server-side timer; changing question closes the old one.
+ */
+export function useQuestionActiveTimeTracking(opts: {
+  attemptId: string | number | null | undefined;
+  questionId: string | number | null | undefined;
+  enabled: boolean;
+}): void {
+  const { attemptId, questionId, enabled } = opts;
+
+  useEffect(() => {
+    if (!enabled || attemptId === null || attemptId === undefined || questionId === null || questionId === undefined) return;
+
+    let lastInteraction = Date.now();
+    let lastInteractionEvent = 0;
+    let active = false;
+    let busy = false;
+    let disposed = false;
+
+    const send = async (nextActive: boolean, keepalive = false) => {
+      if (disposed || busy || (active === nextActive && !nextActive)) return;
+      busy = true;
+      try {
+        await apiClient.student.recordAttemptQuestionTime(attemptId, questionId, nextActive, keepalive);
+        active = nextActive;
+      } catch {
+        // Tracking is best-effort and must never interrupt the exam or answer sync.
+      } finally {
+        busy = false;
+      }
+    };
+
+    const interact = () => {
+      const now = Date.now();
+      if (now - lastInteractionEvent >= 1000) {
+        lastInteractionEvent = now;
+        lastInteraction = now;
+      }
+      if (document.visibilityState === 'visible' && !active) void send(true);
+    };
+
+    const heartbeat = () => {
+      if (document.visibilityState !== 'visible') {
+        void send(false);
+        return;
+      }
+      if (Date.now() - lastInteraction >= 5 * 60 * 1000) {
+        void send(false);
+        return;
+      }
+      void send(true);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        void send(false, true);
+      } else {
+        lastInteraction = Date.now();
+        void send(true);
+      }
+    };
+    const onPageHide = () => void send(false, true);
+
+    void send(true);
+    const timer = window.setInterval(heartbeat, 15000);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pointerdown', interact, { passive: true });
+    window.addEventListener('keydown', interact);
+    window.addEventListener('touchstart', interact, { passive: true });
+    window.addEventListener('scroll', interact, { passive: true });
+
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pointerdown', interact);
+      window.removeEventListener('keydown', interact);
+      window.removeEventListener('touchstart', interact);
+      window.removeEventListener('scroll', interact);
+      void apiClient.student.recordAttemptQuestionTime(attemptId, questionId, false, true).catch(() => {});
+    };
+  }, [attemptId, questionId, enabled]);
+}
