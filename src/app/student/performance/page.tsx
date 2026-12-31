@@ -18,7 +18,8 @@ import {
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
 import CoursePerformanceTab from './CoursePerformanceTab';
-import DifficultyAnalysisTab from './DifficultyAnalysisTab';\nimport QuestionBankTabs from './QuestionBankTabs';
+import DifficultyAnalysisTab from './DifficultyAnalysisTab';
+import QuestionBankTabs from './QuestionBankTabs';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 
 interface HeatmapDay { date: string; active_seconds: number }
@@ -31,7 +32,10 @@ const PerformancePage = () => {
     ? requestedTab as PerformanceTabId
     : 'overview';
   const [data, setData] = useState<PerformanceData | null>(null);
-  const [trendsData, setTrendsData] = useState<any>(null);\n  const [questionBankData, setQuestionBankData] = useState<any>(null);\n  const [questionBankLoading, setQuestionBankLoading] = useState(true);\n  const [questionBankError, setQuestionBankError] = useState<string | null>(null);
+  const [trendsData, setTrendsData] = useState<any>(null);
+  const [questionBankData, setQuestionBankData] = useState<any>(null);
+  const [questionBankLoading, setQuestionBankLoading] = useState(true);
+  const [questionBankError, setQuestionBankError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<PerformanceTabId>(initialTab);
@@ -75,7 +79,25 @@ const PerformancePage = () => {
     }
   };
 
-  const fetchQuestionBank = async () => {\n    try {\n      setQuestionBankLoading(true);\n      setQuestionBankError(null);\n      const res = await apiClient.student.getDepartmentQuestionBank();\n      if (res?.success && res?.data) {\n        setQuestionBankData(res.data);\n      } else {\n        setQuestionBankError(res?.message || res?.error || 'Department question counts could not be loaded.');\n      }\n    } catch (e) {\n      console.error('Department question bank fetch error:', e);\n      setQuestionBankError('Department question counts could not be loaded. Check your connection and try again.');\n    } finally {\n      setQuestionBankLoading(false);\n    }\n  };\n\n  const fetchStudyAnalytics = async (period: StudyPeriod) => {
+  const fetchQuestionBank = async () => {
+    try {
+      setQuestionBankLoading(true);
+      setQuestionBankError(null);
+      const res = await apiClient.student.getDepartmentQuestionBank();
+      if (res?.success && res?.data) {
+        setQuestionBankData(res.data);
+      } else {
+        setQuestionBankError(res?.message || res?.error || 'Department question counts could not be loaded.');
+      }
+    } catch (e) {
+      console.error('Department question bank fetch error:', e);
+      setQuestionBankError('Department question counts could not be loaded. Check your connection and try again.');
+    } finally {
+      setQuestionBankLoading(false);
+    }
+  };
+
+  const fetchStudyAnalytics = async (period: StudyPeriod) => {
     const requestId = ++studyRequestId.current;
     try {
       setStudyAnalyticsLoading(true);
@@ -276,7 +298,9 @@ const PerformancePage = () => {
         )}
 
         <div className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
-          <QuestionBankTabs data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={fetchQuestionBank} />\n\n          {/* Tabs: underlined like the Quiz Hub's leaderboard periods; they scroll sideways on phones. */}
+          <QuestionBankTabs data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={fetchQuestionBank} />
+
+          {/* Tabs: underlined like the Quiz Hub's leaderboard periods; they scroll sideways on phones. */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <div className="flex min-w-max gap-6 border-b border-line" role="tablist" aria-label="Performance sections">
               {PERFORMANCE_TABS.map((tab, index) => {
