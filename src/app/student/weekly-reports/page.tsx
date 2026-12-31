@@ -20,6 +20,7 @@ type WeeklyReport = {
 
 const number = (v: unknown) => Number(v || 0).toLocaleString();
 const percent = (v: unknown) => v === null || v === undefined ? "—" : `${Number(v).toFixed(1)}%`;
+const duration = (seconds: unknown) => { const value = Math.max(0, Number(seconds || 0)); const hours = Math.floor(value / 3600); const minutes = Math.floor((value % 3600) / 60); return hours ? `${hours}h ${minutes}m` : `${minutes}m`; };
 const dateLabel = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 export default function WeeklyReportsPage() {
@@ -160,7 +161,7 @@ export default function WeeklyReportsPage() {
                 ["Exams", summary?.exams_attempted], ["Questions shown", summary?.questions_shown],
                 ["Answered", summary?.answered], ["Score", percent(summary?.score)],
                 ["Correct", summary?.correct], ["Incorrect", summary?.incorrect],
-                ["Not answered", summary?.unanswered], ["Retakes excluded", summary?.retakes_excluded],
+                ["Not answered", summary?.unanswered], ["Retakes excluded", summary?.retakes_excluded], ["Study time", duration(summary?.total_study_seconds)],
               ].map(([label, value]) => <div key={String(label)} className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-lg font-bold text-slate-900">{value ?? "—"}</p></div>)}
             </div>
 
