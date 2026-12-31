@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ElementType, ReactNode } from "react";
 import Link from "next/link";
 import {
-  Activity, AlertCircle, ArrowRight, BookOpen, Brain, CheckCircle2,
-  CircleHelp, Clock3, RefreshCw, Target, TrendingUp, Trophy,
+  Activity, AlertCircle, ArrowRight, BookOpen, Brain, RefreshCw,
+  Target, TrendingUp, Trophy,
 } from "lucide-react";
 import StudentLayout from "@shared/components/StudentLayout";
 import Loader from "@shared/components/Loader";
@@ -29,7 +30,7 @@ function count(value: unknown): string {
 }
 
 function Panel({ title, description, icon: Icon, children }: {
-  title: string; description?: string; icon: React.ElementType; children: React.ReactNode;
+  title: string; description?: string; icon: ElementType; children: ReactNode;
 }) {
   return (
     <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
