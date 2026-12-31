@@ -17,6 +17,7 @@ import {
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
+import CoursePerformanceTab from './CoursePerformanceTab';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 
 interface HeatmapDay { date: string; active_seconds: number }
@@ -402,33 +403,7 @@ const PerformancePage = () => {
 
             {/* Courses Tab */}
             {activeTab === 'courses' && (
-              <div>
-                <PanelHeading title="Accuracy by course" hint={sortedCourses.length > 0 ? 'Highest first' : undefined} />
-                {sortedCourses.length > 0 ? (
-                  <ul className={LEDGER} data-testid="course-list">
-                    {sortedCourses.map(([course, stats]) => (
-                      <li key={course} className={`${LEDGER_ROW} grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_14rem_7rem] sm:items-center sm:gap-6 sm:px-6`}>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-ink">{course}</p>
-                          <MasteryTag mastery={stats.mastery} className="mt-1" />
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <ProgressBar value={stats.accuracy} />
-                          <span className={`font-display w-12 shrink-0 text-right text-lg font-bold tabular-nums ${accuracyText(stats.accuracy)}`}>{stats.accuracy}%</span>
-                        </div>
-                        <div className="text-sm text-ink-soft sm:text-right">
-                          <span className="tabular-nums font-semibold text-ink">{stats.correct}</span> of {stats.total}
-                          {typeof stats.avg_time_seconds === 'number' && (
-                            <span className="block text-xs">{formatTime(Math.round(stats.avg_time_seconds))} a question</span>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <EmptyNote>No course results yet. Take a practice exam to see how each course is going.</EmptyNote>
-                )}
-              </div>
+              <CoursePerformanceTab courses={sortedCourses} topics={perfData.by_topic} />
             )}
 
             {/* Topics Tab */}
