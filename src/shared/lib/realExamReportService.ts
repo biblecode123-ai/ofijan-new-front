@@ -178,9 +178,7 @@ export function normalizeRealExamAttempt(raw: any): RealExamAttemptRow {
   );
 
   const status = (raw.status || 'completed').toLowerCase() as RealExamAttemptRow['status'];
-  const result = typeof raw.passed === 'boolean'
-    ? (raw.passed ? 'Passed' : 'Failed')
-    : evaluatePassFail(Number(raw.score ?? percentage), passMark, status);
+  const result = evaluatePassFail(percentage, passMark, status);
 
   return {
     id,
