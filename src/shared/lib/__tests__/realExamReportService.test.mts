@@ -223,6 +223,36 @@ test('normalizeAttempt produces a valid AttemptRow for practice exams', () => {
   assert.equal(row.status, 'completed');
 });
 
+test('normalizeAttempt derives answer counts and score from saved answer records', () => {
+  const row = normalizeAttempt({
+    id: 902,
+    exam_id: 77,
+    exam_title: 'Saved answer data check',
+    total_questions: 4,
+    correct_answers: 0,
+    wrong_answers: 0,
+    score: 0,
+    status: 'completed',
+    start_time: '2026-10-10T10:00:00Z',
+    end_time: '2026-10-10T10:20:00Z',
+    exam: { total_points: 4, pass_mark: 50 },
+    student_answers: [
+      { question_id: 1, selected_option_id: 11, is_correct: true, points: 1 },
+      { question_id: 2, selected_option_id: 22, is_correct: true, points: 1 },
+      { question_id: 3, selected_option_id: 33, is_correct: false, points: 0 },
+    ],
+  });
+
+  assert.equal(row.correct_answers, 2);
+  assert.equal(row.incorrect_answers, 1);
+  assert.equal(row.answered_questions, 3);
+  assert.equal(row.unanswered_questions, 1);
+  assert.equal(row.score, 2);
+  assert.equal(row.percentage, 50);
+  assert.equal(row.duration_seconds, 1200);
+  assert.equal(row.answer_data_available, true);
+});
+
 test('normalizeAttempt produces a valid AttemptRow for Real Exams', () => {
   const raw = {
     id: 301,

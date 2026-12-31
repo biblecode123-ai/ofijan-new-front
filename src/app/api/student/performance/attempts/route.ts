@@ -38,16 +38,21 @@ export async function GET(req: NextRequest) {
   let rawAttempts: Record<string, unknown>[] = [];
 
   try {
-    const requestAttempts = async (endpoint: string) => fetch(`${BACKEND_URL}${endpoint}?per_page=100`, {
-      headers: { Authorization: authHeader!, Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    });
+    const requestAttempts = async (endpoint: string, requestedPage = 1) => fetch(
+      `${BACKEND_URL}${endpoint}?per_page=100&page=${requestedPage}`,
+      {
+        headers: { Authorization: authHeader!, Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(12000),
+      }
+    );
 
-    let backendRes = await requestAttempts('/api/v1/student/exam-attempts');
+    let endpoint = '/api/v1/student/exam-attempts';
+    let backendRes = await requestAttempts(endpoint);
     // The legacy endpoint is a compatibility fallback only when the versioned route is absent.
     if (backendRes.status === 404) {
-      backendRes = await requestAttempts('/api/student/exam-attempts');
+      endpoint = '/api/student/exam-attempts';
+      backendRes = await requestAttempts(endpoint);
     }
 
     if (!backendRes.ok) {
@@ -58,16 +63,49 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const json = await backendRes.json();
-    const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : null;
-    if (!rows) {
+    const firstJson = await backendRes.json();
+    const extractPage = (json: any) => {
+      const payload = json?.data;
+      const rows = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(json)
+            ? json
+            : null;
+      const meta = payload?.meta || json?.meta || {};
+      return {
+        rows,
+        lastPage: Math.max(1, Number(meta.last_page || meta.lastPage || 1)),
+      };
+    };
+
+    const firstPage = extractPage(firstJson);
+    if (!firstPage.rows) {
       console.error('Unexpected student exam-attempts response shape.');
       return NextResponse.json(
         { success: false, message: 'The exam history response was invalid. Please try again later.' },
         { status: 502 }
       );
     }
-    rawAttempts = rows;
+
+    rawAttempts = firstPage.rows;
+    // Load every backend page before calculating totals. Otherwise the KPI cards
+    // silently describe only the first 10/100 attempts while claiming to be complete.
+    if (firstPage.lastPage > 1) {
+      const remainingPages = await Promise.all(
+        Array.from({ length: firstPage.lastPage - 1 }, (_, index) =>
+          requestAttempts(endpoint, index + 2).then(async (response) => {
+            if (!response.ok) throw new Error(`Unable to load attempt-history page ${index + 2}`);
+            return extractPage(await response.json());
+          })
+        )
+      );
+      for (const pageResult of remainingPages) {
+        if (!pageResult.rows) throw new Error('Invalid paginated attempt-history response.');
+        rawAttempts.push(...pageResult.rows);
+      }
+    }
   } catch (err) {
     console.error('Error fetching student attempts from backend:', err);
     return NextResponse.json(

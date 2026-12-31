@@ -97,12 +97,14 @@ export interface DetailedRealExamReport {
 /** Check if an attempt belongs to Real Exam mode */
 export function isRealExamAttempt(raw: any): boolean {
   if (!raw) return false;
-  const modeStr = String(raw.mode || raw.exam_mode || '').toLowerCase();
-  const catStr = String(raw.category || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
+  const modeStr = String(raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam_mode || '').toLowerCase();
+  const sourceStr = String(raw.source || '').toLowerCase();
+  const catStr = String(raw.category || raw.exam_category?.name || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
   const titleStr = String(raw.exam_title || raw.exam?.exam_title || raw.exam?.title || raw.exam?.name || '').toLowerCase();
 
   return (
     modeStr.includes('real') ||
+    sourceStr.includes('real') ||
     catStr.includes('real') ||
     titleStr.includes('real exam') ||
     Boolean(raw.is_real_exam) ||
@@ -270,6 +272,8 @@ export interface AttemptRow extends Omit<RealExamAttemptRow, 'category'> {
   category: string;
   mode?: string;
   quiz_type?: string | null;
+  /** True when the API included the persisted answer relation for this attempt. */
+  answer_data_available?: boolean;
 }
 
 /**
@@ -284,6 +288,7 @@ export interface UnifiedAttemptOverview {
   total_correct: number;
   total_incorrect: number;
   total_unanswered: number;
+  answer_data_attempts: number;
   by_type: Record<
     string,
     {
@@ -343,8 +348,8 @@ export function getAttemptType(raw: any): AttemptType {
   if (!raw) return 'practice';
   if (isRealExamAttempt(raw)) return 'real_exam';
 
-  const modeStr = String(raw.mode || raw.exam_mode || '').toLowerCase();
-  const catStr = String(raw.category || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
+  const modeStr = String(raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam_mode || '').toLowerCase();
+  const catStr = String(raw.category || raw.exam_category?.name || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
   const titleStr = String(raw.exam_title || raw.exam?.title || raw.exam?.name || '').toLowerCase();
 
   if (modeStr.includes('quiz') || catStr.includes('quiz') || titleStr.includes('quiz')) {
@@ -369,13 +374,10 @@ export function normalizeAttempt(raw: any): AttemptRow {
     'Untitled Exam';
 
   const attemptType = getAttemptType(raw);
-
-  // For Real Exams the category is always "Real Exam"; otherwise use the
-  // exam's category name (e.g. "Biology", "Quiz").
   const category =
     attemptType === 'real_exam'
       ? 'Real Exam'
-      : String(raw.exam?.category?.name || raw.exam?.category || raw.category_name || raw.category || 'Practice');
+      : String(raw.exam_category?.name || raw.exam?.category?.name || raw.exam?.category || raw.category_name || raw.category || 'Practice');
 
   const department =
     raw.department ||
@@ -383,7 +385,6 @@ export function normalizeAttempt(raw: any): AttemptRow {
     raw.exam?.department ||
     raw.student?.department?.name ||
     null;
-
   const university =
     raw.university ||
     raw.exam?.university?.name ||
@@ -393,30 +394,69 @@ export function normalizeAttempt(raw: any): AttemptRow {
 
   const startTime = raw.start_time || raw.created_at || new Date().toISOString();
   const endTime = raw.end_time || raw.completed_at || raw.submitted_at || null;
-
   const allowedMinutes = Number(raw.exam?.duration || raw.exam?.total_time || raw.duration_minutes || 60);
-  const timeTaken = Number(raw.time_taken || raw.duration_seconds || 0);
+  const parsedDuration = Number(raw.time_taken || raw.duration_seconds || 0);
+  const derivedDuration = endTime
+    ? Math.max(0, Math.round((new Date(endTime).getTime() - new Date(startTime).getTime()) / 1000))
+    : 0;
+  const timeTaken = parsedDuration > 0 ? parsedDuration : derivedDuration;
 
-  const totalQuestions = Math.max(1, Number(raw.total_questions || raw.questions_count || 0));
-  const correct = Number(raw.correct_answers || raw.correct || 0);
-  const wrong = Number(raw.wrong_answers || raw.incorrect || 0);
-  const answered = Number(raw.answered_questions || correct + wrong);
-  const unanswered = Math.max(0, totalQuestions - (correct + wrong));
+  const rawAnswers: any[] | null = Array.isArray(raw.student_answers)
+    ? raw.student_answers
+    : Array.isArray(raw.studentAnswers)
+      ? raw.studentAnswers
+      : Array.isArray(raw.answers)
+        ? raw.answers
+        : null;
+  const answerDataAvailable = rawAnswers !== null;
 
-  const maxScore = Number(raw.max_score || totalQuestions);
-  const rawScore = Number(raw.score != null ? raw.score : correct);
-  const percentage = Number(
-    raw.percentage != null
-      ? raw.percentage
-      : maxScore > 0
-      ? Number(((rawScore / maxScore) * 100).toFixed(1))
-      : 0
+  const totalQuestions = Math.max(0, Number(raw.total_questions || raw.questions_count || 0));
+  const correctFromAnswers = rawAnswers?.filter((answer) => answer?.is_correct === true).length ?? 0;
+  const incorrectFromAnswers = rawAnswers?.filter((answer) => answer?.is_correct === false).length ?? 0;
+  const answeredFromAnswers = rawAnswers?.filter((answer) =>
+    answer?.is_correct === true ||
+    answer?.is_correct === false ||
+    answer?.selected_option_id != null ||
+    answer?.selected_option != null ||
+    (typeof answer?.answer_text === 'string' && answer.answer_text.trim() !== '')
+  ).length ?? 0;
+
+  // Prefer the actual saved answer rows whenever the API provides them.
+  // Older attempts may have stale or empty denormalized counters.
+  const correct = answerDataAvailable
+    ? correctFromAnswers
+    : Math.max(0, Number(raw.correct_answers ?? raw.correct ?? 0));
+  const wrong = answerDataAvailable
+    ? incorrectFromAnswers
+    : Math.max(0, Number(raw.wrong_answers ?? raw.incorrect ?? raw.incorrect_answers ?? 0));
+  const answered = answerDataAvailable
+    ? answeredFromAnswers
+    : Math.max(0, Number(raw.answered_questions ?? correct + wrong));
+  const unanswered = Math.max(0, totalQuestions - answered);
+
+  const answerPointsAvailable = Boolean(
+    rawAnswers && rawAnswers.length > 0 && rawAnswers.every((answer) => answer?.points != null)
   );
+  const pointsFromAnswers = answerPointsAvailable
+    ? rawAnswers!.reduce((sum, answer) => sum + Math.max(0, Number(answer?.points) || 0), 0)
+    : null;
+  const maxScore = Math.max(0, Number(raw.max_score || raw.exam?.total_points || totalQuestions || 0));
+  const rawScore = answerDataAvailable
+    ? (pointsFromAnswers ?? correct)
+    : Number(raw.score != null ? raw.score : correct);
+  const percentage = answerDataAvailable
+    ? (maxScore > 0 ? Number(((rawScore / maxScore) * 100).toFixed(1)) : 0)
+    : Number(
+        raw.percentage != null
+          ? raw.percentage
+          : maxScore > 0
+            ? ((rawScore / maxScore) * 100).toFixed(1)
+            : 0
+      );
 
   const passMark = Number(
-    raw.pass_mark || raw.exam?.pass_mark || raw.exam?.passing_score || 50
+    raw.pass_mark || raw.exam?.pass_mark || raw.exam?.passing_percentage || raw.exam?.passing_score || 50
   );
-
   const status = (raw.status || 'completed').toLowerCase() as AttemptRow['status'];
   const result = evaluatePassFail(percentage, passMark, status);
 
@@ -443,8 +483,9 @@ export function normalizeAttempt(raw: any): AttemptRow {
     pass_mark: passMark,
     result,
     status,
-    mode: raw.mode || raw.exam?.mode || undefined,
+    mode: raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam?.mode || undefined,
     quiz_type: raw.quiz_type || raw.exam?.quiz_type || null,
+    answer_data_available: answerDataAvailable,
   };
 }
 
@@ -462,6 +503,7 @@ export function computeAttemptOverview(
   let totalCorrect = 0;
   let totalIncorrect = 0;
   let totalUnanswered = 0;
+  let answerDataAttempts = 0;
 
   const byType: Record<string, {
     total_attempted: number;
@@ -501,6 +543,7 @@ export function computeAttemptOverview(
     totalCorrect += a.correct_answers;
     totalIncorrect += a.incorrect_answers;
     totalUnanswered += a.unanswered_questions;
+    if (a.answer_data_available) answerDataAttempts += 1;
   }
 
   const avgScore = totalCompleted > 0
@@ -529,6 +572,7 @@ export function computeAttemptOverview(
     total_correct: totalCorrect,
     total_incorrect: totalIncorrect,
     total_unanswered: totalUnanswered,
+    answer_data_attempts: answerDataAttempts,
     by_type: resolvedByType,
   };
 }

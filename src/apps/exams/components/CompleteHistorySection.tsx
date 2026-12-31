@@ -63,6 +63,7 @@ export default function CompleteHistorySection() {
     total_correct: 0,
     total_incorrect: 0,
     total_unanswered: 0,
+    answer_data_attempts: 0,
     by_type: {},
   });
 
@@ -86,6 +87,17 @@ export default function CompleteHistorySection() {
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+
+  const totalQuestions = overview.total_correct + overview.total_incorrect + overview.total_unanswered;
+  const answeredQuestions = overview.total_correct + overview.total_incorrect;
+  const answerAccuracy = answeredQuestions > 0
+    ? Math.round((overview.total_correct / answeredQuestions) * 100)
+    : null;
+  const answerCoverage = totalQuestions > 0
+    ? Math.round((answeredQuestions / totalQuestions) * 100)
+    : null;
+  const questionsToReview = overview.total_incorrect + overview.total_unanswered;
+  const hasAnswerData = overview.answer_data_attempts > 0;
 
   const typeLabel = (type: string) => {
     return ATTEMPT_TYPE_LABELS[type]?.label || 'Practice';
@@ -227,7 +239,7 @@ export default function CompleteHistorySection() {
               </span>
             </div>
             <span className="text-xs text-ink-soft mt-0.5 block">
-              Correct / Wrong / Missed
+              Correct / Incorrect / Unanswered
             </span>
           </div>
         </div>
@@ -258,6 +270,60 @@ export default function CompleteHistorySection() {
           </div>
         )}
       </div>
+
+      {/* Actionable insights from the saved answer records, not just attempt totals. */}
+      {overview.total_attempted > 0 && (
+        <section className="border border-line bg-white p-5 sm:p-6 space-y-4" aria-labelledby="attempt-insights-heading">
+          <div>
+            <h3 id="attempt-insights-heading" className="text-lg font-bold text-ink">What your results tell you</h3>
+            <p className="mt-1 text-sm text-ink-soft">A summary of your answers across all recorded attempts.</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="border border-line bg-mist/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Accuracy on answered questions</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
+                {answerAccuracy == null ? '—' : `${answerAccuracy}%`}
+              </p>
+              <p className="mt-1 text-xs text-ink-soft">{overview.total_correct.toLocaleString()} correct of {answeredQuestions.toLocaleString()} answered</p>
+            </div>
+            <div className="border border-line bg-mist/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Answer coverage</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
+                {answerCoverage == null ? '—' : `${answerCoverage}%`}
+              </p>
+              <p className="mt-1 text-xs text-ink-soft">{answeredQuestions.toLocaleString()} answered of {totalQuestions.toLocaleString()} questions</p>
+            </div>
+            <div className="border border-line bg-mist/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Questions to review</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{questionsToReview.toLocaleString()}</p>
+              <p className="mt-1 text-xs text-ink-soft">{overview.total_incorrect.toLocaleString()} incorrect • {overview.total_unanswered.toLocaleString()} unanswered</p>
+            </div>
+          </div>
+
+          {hasAnswerData && answeredQuestions === 0 ? (
+            <div className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3" role="status">
+              <p className="text-sm font-semibold text-amber-900">No saved answers were found in these attempts.</p>
+              <p className="mt-1 text-sm text-amber-800">The attempts are recorded, but none of the questions have a saved answer. If you selected answers during these exams, this may indicate an answer-saving or synchronization problem. Open an attempt’s details to verify before treating the 0% average as a learning result.</p>
+            </div>
+          ) : overview.total_unanswered > 0 ? (
+            <div className="border-l-4 border-amber-500 bg-amber-50 px-4 py-3">
+              <p className="text-sm font-semibold text-amber-900">Your biggest opportunity is answering every question.</p>
+              <p className="mt-1 text-sm text-amber-800">You have {overview.total_unanswered.toLocaleString()} unanswered questions. Try to complete each question before submitting, then review the explanations for the ones you get wrong.</p>
+            </div>
+          ) : overview.total_incorrect > 0 ? (
+            <div className="border-l-4 border-primary bg-primary/5 px-4 py-3">
+              <p className="text-sm font-semibold text-ink">Focus your next revision on incorrect answers.</p>
+              <p className="mt-1 text-sm text-ink-soft">Review the explanations for {overview.total_incorrect.toLocaleString()} incorrect answers, then retake practice questions on those topics.</p>
+            </div>
+          ) : (
+            <div className="border-l-4 border-emerald-600 bg-emerald-50 px-4 py-3">
+              <p className="text-sm font-semibold text-emerald-900">Excellent answer completion.</p>
+              <p className="mt-1 text-sm text-emerald-800">You have answered every recorded question. Keep practising and focus on maintaining your accuracy.</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ── 2. HISTORY & FILTERS ──────────────────────────────────────────── */}
       <div className="bg-white border border-line overflow-hidden">
@@ -406,6 +472,9 @@ export default function CompleteHistorySection() {
                             {row.unanswered_questions}—
                           </span>
                         </div>
+                        {row.answered_questions === 0 && (row.status === 'completed' || row.status === 'expired') && (
+                          <p className="mt-1 text-[10px] font-medium text-amber-700">No saved answers</p>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-3">
