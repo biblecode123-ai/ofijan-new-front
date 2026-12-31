@@ -28,6 +28,7 @@ async function req(path: string, options?: RequestInit) {
   return res.json();
 }
 
+// Keep this object formatted as normal TypeScript source (not escaped newline text).
 export const insightsApi = {
   learningInsights: () => studentReq('/student/learning-insights'),
   overview: () => req('/overview'),
