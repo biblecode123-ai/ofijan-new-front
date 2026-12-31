@@ -97,12 +97,14 @@ export interface DetailedRealExamReport {
 /** Check if an attempt belongs to Real Exam mode */
 export function isRealExamAttempt(raw: any): boolean {
   if (!raw) return false;
-  const modeStr = String(raw.mode || raw.exam_mode || '').toLowerCase();
-  const catStr = String(raw.category || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
+  const modeStr = String(raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam_mode || '').toLowerCase();
+  const sourceStr = String(raw.source || '').toLowerCase();
+  const catStr = String(raw.category || raw.exam_category?.name || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
   const titleStr = String(raw.exam_title || raw.exam?.exam_title || raw.exam?.title || raw.exam?.name || '').toLowerCase();
 
   return (
     modeStr.includes('real') ||
+    sourceStr.includes('real') ||
     catStr.includes('real') ||
     titleStr.includes('real exam') ||
     Boolean(raw.is_real_exam) ||
@@ -346,8 +348,8 @@ export function getAttemptType(raw: any): AttemptType {
   if (!raw) return 'practice';
   if (isRealExamAttempt(raw)) return 'real_exam';
 
-  const modeStr = String(raw.mode || raw.exam_mode || '').toLowerCase();
-  const catStr = String(raw.category || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
+  const modeStr = String(raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam_mode || '').toLowerCase();
+  const catStr = String(raw.category || raw.exam_category?.name || raw.exam?.category?.name || raw.exam?.category || '').toLowerCase();
   const titleStr = String(raw.exam_title || raw.exam?.title || raw.exam?.name || '').toLowerCase();
 
   if (modeStr.includes('quiz') || catStr.includes('quiz') || titleStr.includes('quiz')) {
@@ -375,7 +377,7 @@ export function normalizeAttempt(raw: any): AttemptRow {
   const category =
     attemptType === 'real_exam'
       ? 'Real Exam'
-      : String(raw.exam?.category?.name || raw.exam?.category || raw.category_name || raw.category || 'Practice');
+      : String(raw.exam_category?.name || raw.exam?.category?.name || raw.exam?.category || raw.category_name || raw.category || 'Practice');
 
   const department =
     raw.department ||
@@ -481,7 +483,7 @@ export function normalizeAttempt(raw: any): AttemptRow {
     pass_mark: passMark,
     result,
     status,
-    mode: raw.mode || raw.exam?.mode || undefined,
+    mode: raw.mode || raw.exam_mode?.name || raw.examMode?.name || raw.exam?.mode || undefined,
     quiz_type: raw.quiz_type || raw.exam?.quiz_type || null,
     answer_data_available: answerDataAvailable,
   };
