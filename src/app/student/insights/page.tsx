@@ -71,7 +71,7 @@ export default function InsightsPage() {
   const [data, setData] = useState<{
     overview: AnyRecord | null; mastery: AnyRecord | null; coverage: AnyRecord | null;
     readiness: AnyRecord | null; difficulty: AnyRecord | null; bloom: AnyRecord | null;
-    recommendations: AnyRecord[]; mistakes: AnyRecord | null;
+    recommendations: AnyRecord[]; mistakes: AnyRecord | null; learningGaps: AnyRecord | null;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,11 +79,11 @@ export default function InsightsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [overview, mastery, coverage, readiness, difficulty, bloom, recommendations, mistakes] =
+    const [overview, mastery, coverage, readiness, difficulty, bloom, recommendations, mistakes, learningInsights] =
       await Promise.allSettled([
         insightsApi.overview(), insightsApi.mastery(), insightsApi.coverage(),
         insightsApi.readiness(), insightsApi.difficulty(), insightsApi.bloom(),
-        insightsApi.recommendations(), insightsApi.mistakes(),
+        insightsApi.recommendations(), insightsApi.mistakes(), insightsApi.learningInsights(),
       ]);
     const value = (result: PromiseSettledResult<any>) => result.status === "fulfilled" ? unwrap(result.value) : null;
     const next = {
@@ -91,15 +91,16 @@ export default function InsightsPage() {
       readiness: value(readiness), difficulty: value(difficulty), bloom: value(bloom),
       recommendations: Array.isArray(value(recommendations)) ? value(recommendations) : [],
       mistakes: value(mistakes),
+      learningGaps: value(learningInsights)?.learning_gaps ?? null,
     };
-    const succeeded = [overview, mastery, coverage, readiness, difficulty, bloom, recommendations, mistakes]
+    const succeeded = [overview, mastery, coverage, readiness, difficulty, bloom, recommendations, mistakes, learningInsights]
       .some((result) => result.status === "fulfilled");
     if (!succeeded) {
       setError("Your learning insights could not be loaded. Check your connection and try again.");
       setData(null);
     } else {
       setData(next);
-      if ([overview, mastery, coverage, readiness, difficulty, bloom, recommendations, mistakes]
+      if ([overview, mastery, coverage, readiness, difficulty, bloom, recommendations, mistakes, learningInsights]
         .some((result) => result.status === "rejected")) {
         setError("Some insight sections are temporarily unavailable. The sections that loaded are shown below.");
       }
@@ -252,6 +253,35 @@ export default function InsightsPage() {
               )}
             </Panel>
           </div>
+
+          <Panel title="Learning gaps" description="Topics that need attention, based on your graded answers. A gap is only marked fixed after new-question practice and a later confirmation." icon={Brain}>
+            {!data?.learningGaps || data.learningGaps.gaps?.length === 0 ? (
+              <div className="rounded-xl bg-mist p-4">
+                <p className="font-semibold text-ink">No confirmed learning gaps yet.</p>
+                <p className="mt-1 text-sm text-ink-soft">More graded answers across tagged topics will help us identify where you need focused practice.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {(data.learningGaps.gaps as AnyRecord[]).map((gap, index) => (
+                  <div key={`${gap.objective_type}-${gap.objective_id}-${index}`} className="rounded-xl border border-line p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold text-ink">{gap.objective_name}</h3>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${gap.status === "fixed" ? "bg-emerald-50 text-emerald-700" : gap.status === "practising" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-800"}`}>{gap.status}</span>
+                    </div>
+                    <p className="mt-2 text-sm text-ink-soft">
+                      Initial evidence: {gap.evidence?.detection_correct ?? 0} correct out of {gap.evidence?.detection_questions ?? 0} new questions ({percent(gap.evidence?.detection_accuracy_percentage)}).
+                    </p>
+                    <p className="mt-1 text-sm text-ink-soft">
+                      Practice: {count(gap.practice?.new_questions_answered)} new questions answered; {count(gap.recommended_question_ids?.length ?? 0)} unused questions available.
+                    </p>
+                    {gap.practice?.confirmation_due_at && gap.status !== "fixed" && (
+                      <p className="mt-1 text-xs text-ink-soft">Confirmation can begin after {new Date(gap.practice.confirmation_due_at).toLocaleDateString()}.</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
 
           <Panel title="Your next best actions" description="A short list of priorities based on your study activity—not generic study advice." icon={TrendingUp}>
             {recommendations.length === 0 ? (
