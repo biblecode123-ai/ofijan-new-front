@@ -16,6 +16,7 @@ type WeeklyReport = {
   pdf_status?: string;
   payload?: any;
   questions?: any[];
+  question_count?: number;
 };
 
 const number = (v: unknown) => Number(v || 0).toLocaleString();
@@ -204,7 +205,7 @@ export default function WeeklyReportsPage() {
 
             <div><h3 className="font-semibold text-slate-900">Breakdown by Bloom level</h3><div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(performance?.breakdown?.bloom || {}).map(([level, row]: [string, any]) => <div key={level} className="rounded-lg border p-3"><p className="font-medium">{row.label}</p><p className="mt-1 text-sm text-slate-600">{row.correct}/{row.total} correct · {percent(row.score)}</p></div>)}</div></div>
 
-            <div><h3 className="font-semibold text-slate-900">Question appendix</h3><p className="mt-1 text-xs text-slate-500">{selected.questions?.length || 0} question records preserved for this report.</p><div className="mt-2 space-y-2">{(selected.questions || []).slice(0, 30).map((question: any) => <details key={question.id} className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">{question.exam_name} · Question {question.question_order} · <span className={question.result === "correct" ? "text-emerald-700" : question.result === "incorrect" ? "text-red-700" : "text-slate-500"}>{question.result}</span></summary><p className="mt-2 text-sm text-slate-700">{question.question_snapshot?.question_text || "Historical question text unavailable."}</p><p className="mt-1 text-xs text-slate-500">Time: {question.time_spent_seconds || 0}s · Bloom: {question.tags?.bloom_level || "Unclassified"}</p></details>)}</div>{(selected.questions?.length || 0) > 30 && <p className="mt-2 text-xs text-slate-500">The PDF appendix contains all questions; the on-screen preview shows the first 30.</p>}</div>
+            <div><h3 className="font-semibold text-slate-900">Question appendix</h3><p className="mt-1 text-xs text-slate-500">{selected.question_count ?? selected.questions?.length ?? 0} question records preserved for this report.</p><div className="mt-2 space-y-2">{(selected.questions || []).slice(0, 30).map((question: any) => <details key={question.id} className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">{question.exam_name} · Question {question.question_order} · <span className={question.result === "correct" ? "text-emerald-700" : question.result === "incorrect" ? "text-red-700" : "text-slate-500"}>{question.result}</span></summary><p className="mt-2 text-sm text-slate-700">{question.question_snapshot?.question_text || "Historical question text unavailable."}</p><p className="mt-1 text-xs text-slate-500">Time: {question.time_spent_seconds || 0}s · Bloom: {question.tags?.bloom_level || "Unclassified"}</p></details>)}</div>{(selected.questions?.length || 0) > 30 && <p className="mt-2 text-xs text-slate-500">The PDF appendix contains all questions; the on-screen preview shows the first 30.</p>}</div>
 
             <div className="flex flex-wrap justify-end gap-2"><button onClick={() => void download(selected.id)} className="inline-flex items-center gap-2 rounded-lg bg-[#594fb6] px-4 py-2 text-sm font-semibold text-white"><Download size={15}/> Download complete PDF</button></div>
           </section>
