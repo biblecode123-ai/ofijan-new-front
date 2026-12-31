@@ -418,6 +418,7 @@ export default function CompleteHistorySection() {
               <thead className="bg-mist/70 border-b border-line text-ink-soft uppercase tracking-wider text-[11px] font-semibold">
                 <tr>
                   <th className="py-3 px-4">Exam Name</th>
+                  <th className="py-3 px-3">Date</th>
                   <th className="py-3 px-3">Type</th>
                   <th className="py-3 px-3">Score / Time</th>
                   <th className="py-3 px-3">Questions</th>
@@ -439,6 +440,10 @@ export default function CompleteHistorySection() {
                         <div className="text-[11px] text-ink-soft mt-0.5">
                           {formatDuration(row.duration_seconds)}
                         </div>
+                      </td>
+
+                      <td className="py-3.5 px-3 whitespace-nowrap text-xs text-ink-soft">
+                        {row.start_time ? new Date(row.start_time).toLocaleDateString() : '—'}
                       </td>
 
                       <td className="py-3.5 px-3">
@@ -473,6 +478,11 @@ export default function CompleteHistorySection() {
                             {row.unanswered_questions}—
                           </span>
                         </div>
+                        {row.original_question_count != null && row.original_question_count > row.total_questions && (
+                          <p className="mt-1 text-[10px] text-amber-700">
+                            {row.total_questions} of {row.original_question_count} exam questions available
+                          </p>
+                        )}
                         {row.answered_questions === 0 && (row.status === 'completed' || row.status === 'expired') && (
                           <p className="mt-1 text-[10px] font-medium text-amber-700">No saved answers</p>
                         )}
