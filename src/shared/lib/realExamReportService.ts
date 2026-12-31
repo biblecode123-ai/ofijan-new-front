@@ -409,7 +409,8 @@ export function normalizeAttempt(raw: any): AttemptRow {
       : Array.isArray(raw.answers)
         ? raw.answers
         : null;
-  const answerDataAvailable = rawAnswers !== null;
+  const answerSummaryAvailable = raw.answer_summary?.answer_data_available === true;
+  const answerDataAvailable = answerSummaryAvailable || rawAnswers !== null;
 
   const totalQuestions = Math.max(0, Number(raw.total_questions || raw.questions_count || 0));
   const hasMeaningfulAnswer = (answer: any) => {
@@ -427,15 +428,21 @@ export function normalizeAttempt(raw: any): AttemptRow {
 
   // Prefer the actual saved answer rows whenever the API provides them.
   // Older attempts may have stale or empty denormalized counters.
-  const correct = answerDataAvailable
-    ? correctFromAnswers
-    : Math.max(0, Number(raw.correct_answers ?? raw.correct ?? 0));
-  const wrong = answerDataAvailable
-    ? incorrectFromAnswers
-    : Math.max(0, Number(raw.wrong_answers ?? raw.incorrect ?? raw.incorrect_answers ?? 0));
-  const answered = answerDataAvailable
-    ? answeredFromAnswers
-    : Math.max(0, Number(raw.answered_questions ?? correct + wrong));
+  const correct = answerSummaryAvailable
+    ? Math.max(0, Number(raw.answer_summary.correct ?? 0))
+    : answerDataAvailable
+      ? correctFromAnswers
+      : Math.max(0, Number(raw.correct_answers ?? raw.correct ?? 0));
+  const wrong = answerSummaryAvailable
+    ? Math.max(0, Number(raw.answer_summary.incorrect ?? 0))
+    : answerDataAvailable
+      ? incorrectFromAnswers
+      : Math.max(0, Number(raw.wrong_answers ?? raw.incorrect ?? raw.incorrect_answers ?? 0));
+  const answered = answerSummaryAvailable
+    ? Math.max(0, Number(raw.answer_summary.answered ?? correct + wrong))
+    : answerDataAvailable
+      ? answeredFromAnswers
+      : Math.max(0, Number(raw.answered_questions ?? correct + wrong));
   const unanswered = Math.max(0, totalQuestions - answered);
 
   // The performance-page percentage is question accuracy, not marks earned.
