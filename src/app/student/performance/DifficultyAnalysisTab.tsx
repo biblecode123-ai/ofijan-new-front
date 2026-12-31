@@ -29,14 +29,30 @@ function canonicalLevel(raw: string): DifficultyLevel | null {
 
 export default function DifficultyAnalysisTab({ data }: { data: DifficultyData }) {
   const summary = useMemo(() => {
-    const totals = { easy: { total: 0, correct: 0 }, medium: { total: 0, correct: 0 }, difficult: { total: 0, correct: 0 } };
+    const totals: Record<DifficultyLevel, { total: number; correct: number }> = {
+      easy: { total: 0, correct: 0 },
+      medium: { total: 0, correct: 0 },
+      difficult: { total: 0, correct: 0 },
+    };
     Object.entries(data || {}).forEach(([rawLevel, stats]) => {
       const level = canonicalLevel(rawLevel);
       if (!level || !stats) return;
       const total = Math.max(0, Number(stats.total) || 0);
       const correct = Math.min(total, Math.max(0, Number(stats.correct) || 0));
-      totals[level].total += total;
-      totals[level].correct += correct;
+      switch (level) {
+        case 'easy':
+          totals.easy.total += total;
+          totals.easy.correct += correct;
+          break;
+        case 'medium':
+          totals.medium.total += total;
+          totals.medium.correct += correct;
+          break;
+        case 'difficult':
+          totals.difficult.total += total;
+          totals.difficult.correct += correct;
+          break;
+      }
     });
     return LEVELS.map((level) => {
       const item = totals[level.id];
