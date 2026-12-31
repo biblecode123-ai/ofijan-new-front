@@ -166,10 +166,10 @@ export function InsightsPanel({
 
       <button
         type="button"
-        onClick={() => setActiveTab('complete_history')}
+        onClick={() => setActiveTab('overview')}
         className="inline-flex items-center gap-2 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        See your complete history
+        View your attempt history in Overview
       </button>
     </div>
   );
