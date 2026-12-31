@@ -166,6 +166,16 @@ export default function WeeklyReportsPage() {
               ].map(([label, value]) => <div key={String(label)} className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-lg font-bold text-slate-900">{value ?? "—"}</p></div>)}
             </div>
 
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-semibold text-slate-900">Compared with last week</h3>
+              {summary?.change?.label === "New" ? <p className="mt-1 text-sm text-slate-600">New report — there is no previous weekly report to compare.</p> : (
+                <p className="mt-1 text-sm text-slate-600">
+                  {summary?.change?.questions_shown > 0 ? "+" : ""}{summary?.change?.questions_shown ?? 0} questions shown ·
+                  {" "}{summary?.change?.score_points > 0 ? "+" : ""}{summary?.change?.score_points ?? "—"} percentage points in score.
+                </p>
+              )}
+            </div>
+
             <div>
               <h3 className="font-semibold text-slate-900">Practice activity (separate from exam scores)</h3>
               <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
