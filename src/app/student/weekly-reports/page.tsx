@@ -188,6 +188,17 @@ export default function WeeklyReportsPage() {
 
             <div><h3 className="font-semibold text-slate-900">Exam results</h3><div className="mt-2 overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-slate-500"><th className="py-2">Exam</th><th>Date</th><th>Questions</th><th>Correct</th><th>Incorrect</th><th>Not answered</th><th>Score</th></tr></thead><tbody>{(performance?.exams || []).map((exam: any) => <tr key={exam.attempt_id} className="border-b last:border-0"><td className="py-2 font-medium">{exam.name}</td><td>{exam.date}</td><td>{exam.questions}</td><td>{exam.correct}</td><td>{exam.incorrect}</td><td>{exam.unanswered}</td><td>{percent(exam.score)}</td></tr>)}</tbody></table></div></div>
 
+            {(performance?.retakes || []).length > 0 && (
+              <div>
+                <h3 className="font-semibold text-slate-900">Retakes excluded from primary scores</h3>
+                <div className="mt-2 overflow-x-auto rounded-lg border">
+                  <table className="w-full min-w-[560px] text-sm"><thead><tr className="bg-slate-50 text-left text-slate-500"><th className="p-2">Exam</th><th>Date</th><th>Questions</th><th>Correct</th><th>Score</th></tr></thead><tbody>
+                    {performance.retakes.map((retake: any) => <tr key={retake.attempt_id} className="border-t"><td className="p-2">{retake.name}</td><td>{retake.date}</td><td>{retake.questions}</td><td>{retake.correct}</td><td>{percent(retake.score)}</td></tr>)}
+                  </tbody></table>
+                </div>
+              </div>
+            )}
+
             <div><h3 className="font-semibold text-slate-900">Three weakest chapters</h3>{(performance?.weakest_chapters || []).length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{performance.weakest_chapters.map((chapter: any) => <li key={chapter.id}>{chapter.label}: {percent(chapter.score)} ({chapter.total} questions)</li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No chapter has at least five recorded questions this week.</p>}</div>
 
             <div>
