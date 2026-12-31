@@ -64,7 +64,7 @@ export function useStudySession({
   noteId,
   autoStart = true,
   heartbeatInterval = 30000,
-  inactivityTimeout = 120000,
+  inactivityTimeout = 300000,
   onProgressUpdate,
 }: UseStudySessionOptions) {
   const { user } = useAuth();
