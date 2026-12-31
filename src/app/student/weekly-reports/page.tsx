@@ -187,10 +187,10 @@ export default function WeeklyReportsPage() {
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{item.status}</span>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {action.available && action.type === "short_note" && action.url && (
+                        {item.status !== "completed" && action.available && action.type === "short_note" && action.url && (
                           <Link href={action.url} onClick={() => void markRecommendation(item.id, "opened")} className="rounded-lg bg-[#594fb6] px-3 py-2 text-sm font-semibold text-white">Read {action.title || "short note"}</Link>
                         )}
-                        {action.available && action.type === "practice_set" && action.url && (
+                        {item.status !== "completed" && action.available && action.type === "practice_set" && action.url && (
                           <Link href={action.url} onClick={() => void markRecommendation(item.id, "opened")} className="rounded-lg bg-[#594fb6] px-3 py-2 text-sm font-semibold text-white">Start 15-question practice</Link>
                         )}
                         {item.status !== "completed" && <button onClick={() => void markRecommendation(item.id, "completed")} className="rounded-lg border px-3 py-2 text-sm font-semibold text-slate-700">Mark completed</button>}
