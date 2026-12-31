@@ -25,7 +25,7 @@ import {
   resolveExamDeadline,
   restoreAnswers,
 } from '@shared/lib/examAutosave';
-import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync } from '@apps/exams/hooks/useExamSession';
+import { browserStorage, formatClock, useAutosaveWriter, useDeadlineCountdown, useServerAnswerSync, useQuestionActiveTimeTracking } from '@apps/exams/hooks/useExamSession';
 import { toSyncAnswers } from '@shared/lib/answerSync';
 import AnswerSyncStatus from '@apps/exams/components/AnswerSyncStatus';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
@@ -422,6 +422,11 @@ const TestMode: React.FC = () => {
   if (!exam || !attempt) return <StudentLayout><div className="text-center py-12">Exam not available</div></StudentLayout>;
 
   const currentQuestion = questions[currentQuestionIndex];
+  useQuestionActiveTimeTracking({
+    attemptId: attempt?.id,
+    questionId: currentQuestion?.id,
+    enabled: examStarted && !completed && !submitting && !!attempt,
+  });
   const realTotalQuestions = Number(limitInfo?.total_questions) > 0 ? Number(limitInfo?.total_questions) : questions.length;
   const guestQuestionLimit = Number(limitInfo?.question_limit) > 0 ? Number(limitInfo?.question_limit) : 10;
   const isGuestLimited = realTotalQuestions > questions.length;
