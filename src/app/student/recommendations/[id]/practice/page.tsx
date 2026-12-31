@@ -157,8 +157,8 @@ export default function RecommendationPracticePage() {
           <section className="rounded-2xl border border-emerald-200 bg-white p-7 text-center">
             <CheckCircle2 className="mx-auto text-emerald-600" size={42}/>
             <h2 className="mt-3 text-xl font-bold text-slate-900">Practice completed</h2>
-            <p className="mt-2 text-3xl font-bold text-[#594fb6]">{result.score} / {result.total}</p>
-            <p className="mt-1 text-sm text-slate-600">{Number(result.percentage || 0).toFixed(1)}% accuracy</p>
+            <p className="mt-2 text-3xl font-bold text-[#594fb6]">{result.quiz?.score ?? 0} / {result.quiz?.total ?? 15}</p>
+            <p className="mt-1 text-sm text-slate-600">{Number(result.quiz?.percentage || 0).toFixed(1)}% accuracy</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2"><Link href="/student/weekly-reports" className="rounded-lg bg-[#594fb6] px-4 py-2.5 text-sm font-semibold text-white">Back to weekly reports</Link><button onClick={() => router.push("/student/performance?tab=bloom")} className="rounded-lg border px-4 py-2.5 text-sm font-semibold text-slate-700">View performance insights</button></div>
           </section>
         )}
