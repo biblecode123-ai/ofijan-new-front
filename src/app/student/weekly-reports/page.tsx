@@ -213,7 +213,28 @@ export default function WeeklyReportsPage() {
               </div>
             </div>
 
-            <div><h3 className="font-semibold text-slate-900">Breakdown by Bloom level</h3><div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(performance?.breakdown?.bloom || {}).map(([level, row]: [string, any]) => <div key={level} className="rounded-lg border p-3"><p className="font-medium">{row.label}</p><p className="mt-1 text-sm text-slate-600">{row.correct}/{row.total} correct · {percent(row.score)}</p></div>)}</div></div>
+            <div className="space-y-5">
+              <h3 className="font-semibold text-slate-900">Performance breakdown</h3>
+              {[
+                ["course", "Course"], ["chapter", "Chapter"], ["topic", "Topic"],
+                ["subtopic", "Subtopic"], ["bloom", "Bloom level"], ["difficulty", "Difficulty"],
+              ].map(([key, label]) => {
+                const rows = Object.values(performance?.breakdown?.[key] || {}) as any[];
+                return (
+                  <div key={key}>
+                    <h4 className="mb-2 text-sm font-semibold text-slate-800">{label}</h4>
+                    {rows.length === 0 ? <p className="text-sm text-slate-500">No data available.</p> : (
+                      <div className="overflow-x-auto rounded-lg border">
+                        <table className="w-full min-w-[720px] text-sm">
+                          <thead><tr className="bg-slate-50 text-left text-slate-500"><th className="p-2">Area</th><th>Total</th><th>Answered</th><th>Correct</th><th>Incorrect</th><th>Unanswered</th><th>Score</th><th>Change</th></tr></thead>
+                          <tbody>{rows.map((row: any, index: number) => <tr key={String(row.id ?? row.label ?? index)} className="border-t"><td className="p-2 font-medium text-slate-800">{row.label}</td><td>{row.total}</td><td>{row.answered}</td><td>{row.correct}</td><td>{row.incorrect}</td><td>{row.unanswered}</td><td>{percent(row.score)}</td><td>{row.change_vs_previous ?? "New"}</td></tr>)}</tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
 
             <div><h3 className="font-semibold text-slate-900">Question appendix</h3><p className="mt-1 text-xs text-slate-500">{selected.question_count ?? selected.questions?.length ?? 0} question records preserved for this report.</p><div className="mt-2 space-y-2">{(selected.questions || []).slice(0, 30).map((question: any) => <details key={question.id} className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">{question.exam_name} · Question {question.question_order} · <span className={question.result === "correct" ? "text-emerald-700" : question.result === "incorrect" ? "text-red-700" : "text-slate-500"}>{question.result}</span></summary><p className="mt-2 text-sm text-slate-700">{question.question_snapshot?.question_text || "Historical question text unavailable."}</p><p className="mt-1 text-xs text-slate-500">Time: {question.time_spent_seconds || 0}s · Bloom: {question.tags?.bloom_level || "Unclassified"}</p></details>)}</div>{(selected.questions?.length || 0) > 30 && <p className="mt-2 text-xs text-slate-500">The PDF appendix contains all questions; the on-screen preview shows the first 30.</p>}</div>
 
