@@ -2,7 +2,7 @@
 
 import React from 'react';
 import {
-  BarChart3, TrendingUp, Target, BookOpen, Award, AlertCircle, Activity
+  BarChart3, TrendingUp, Target, BookOpen, Brain, AlertCircle, Activity
 } from 'lucide-react';
 import { masteryLabel } from '@shared/lib/performanceSummary';
 
@@ -26,7 +26,7 @@ export interface PerformanceData {
   recommendations: Array<{ type: string; priority: string; message: string; metric: number; target: string; target_name: string }>;
 }
 
-export type PerformanceTabId = 'overview' | 'real_exams' | 'courses' | 'topics' | 'difficulty' | 'insights' | 'trends' | 'study';
+export type PerformanceTabId = 'overview' | 'bloom' | 'courses' | 'topics' | 'difficulty' | 'insights' | 'trends' | 'study';
 export type StudyPeriod = '7d' | '30d' | '90d';
 
 export const STUDY_PERIODS: Array<{ value: StudyPeriod; label: string }> = [
@@ -38,7 +38,7 @@ export const STUDY_PERIOD_LABELS: Record<StudyPeriod, string> = {
 
 export const PERFORMANCE_TABS: { id: PerformanceTabId; label: string; icon: typeof BarChart3 }[] = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
-  { id: 'real_exams', label: 'Real exam results', icon: Award },
+  { id: 'bloom', label: 'Bloom level', icon: Brain },
   { id: 'courses', label: 'By course', icon: BookOpen },
   { id: 'topics', label: 'By topic', icon: Target },
   { id: 'difficulty', label: 'Difficulty', icon: Target },
@@ -158,5 +158,73 @@ export function PanelLoading({ children }: { children: React.ReactNode }) {
       <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin" />
       {children}
     </div>
+  );
+}
+
+
+const BLOOM_ORDER = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create'];
+
+export function BloomAnalysisTab({ data }: { data: PerformanceData['by_bloom_level'] }) {
+  const rows = Object.entries(data || {}).map(([level, stats]) => ({
+    level,
+    total: Math.max(0, Number(stats.total) || 0),
+    correct: Math.max(0, Number(stats.correct) || 0),
+    accuracy: Math.max(0, Math.min(100, Number(stats.accuracy) || 0)),
+  })).sort((a, b) => {
+    const ai = BLOOM_ORDER.indexOf(a.level);
+    const bi = BLOOM_ORDER.indexOf(b.level);
+    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+  });
+
+  if (!rows.length) {
+    return <EmptyNote>No Bloom-level results are available yet. Complete practice questions with Bloom tags to see your cognitive-skill profile.</EmptyNote>;
+  }
+
+  const eligible = rows.filter((row) => row.total >= 5 && BLOOM_ORDER.includes(row.level));
+  const weakest = eligible.length ? [...eligible].sort((a, b) => a.accuracy - b.accuracy)[0] : null;
+  const strongest = eligible.length ? [...eligible].sort((a, b) => b.accuracy - a.accuracy)[0] : null;
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <PanelHeading title="Performance by Bloom level" hint="Based on your recorded answers" />
+        <p className="mb-5 max-w-3xl text-sm leading-relaxed text-ink-soft">
+          Bloom levels describe the thinking skill tested by a question, from remembering facts to creating new solutions.
+          Compare your accuracy across levels to identify which kinds of thinking need more practice.
+        </p>
+        {strongest && weakest && strongest.level !== weakest.level && (
+          <div className="mb-5 grid gap-3 sm:grid-cols-2">
+            <div className="border border-line bg-white p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Strongest level</p>
+              <p className="mt-1 text-lg font-bold text-ink">{strongest.level}</p>
+              <p className="text-sm text-ink-soft">{strongest.accuracy}% accuracy · {formatCount(strongest.total)} questions</p>
+            </div>
+            <div className="border border-line bg-white p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Needs attention</p>
+              <p className="mt-1 text-lg font-bold text-ink">{weakest.level}</p>
+              <p className="text-sm text-ink-soft">{weakest.accuracy}% accuracy · {formatCount(weakest.total)} questions</p>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="space-y-5 border-y border-line bg-white px-4 py-5 sm:border-x sm:px-5">
+        {rows.map((row) => (
+          <div key={row.level}>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <span className="font-semibold text-ink">{row.level}</span>
+                <span className="ml-2 text-xs text-ink-soft">{formatCount(row.total)} recorded answers</span>
+              </div>
+              <span className={`font-display text-lg font-bold tabular-nums ${accuracyText(row.accuracy)}`}>{row.accuracy}%</span>
+            </div>
+            <ProgressBar value={row.accuracy} />
+            {row.total < 5 && <p className="mt-1 text-xs text-ink-soft">Not enough questions for a reliable insight (minimum 5).</p>}
+          </div>
+        ))}
+      </div>
+      <p className="text-xs leading-relaxed text-ink-soft">
+        Unclassified questions are shown separately when their Bloom tag is missing. Accuracy here reflects recorded answers; unanswered questions are included in the weekly report once its question-level tracking is available.
+      </p>
+    </section>
   );
 }
