@@ -435,7 +435,7 @@ export function normalizeAttempt(raw: any): AttemptRow {
   const unanswered = Math.max(0, totalQuestions - answered);
 
   const answerPointsAvailable = Boolean(
-    rawAnswers?.some((answer) => answer?.points != null)
+    rawAnswers && rawAnswers.length > 0 && rawAnswers.every((answer) => answer?.points != null)
   );
   const pointsFromAnswers = answerPointsAvailable
     ? rawAnswers!.reduce((sum, answer) => sum + Math.max(0, Number(answer?.points) || 0), 0)
