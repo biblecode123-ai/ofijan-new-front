@@ -172,8 +172,6 @@ const PerformancePage = () => {
   const { strongest, weakest } = courseExtremes(perfData.by_course);
   const sortedCourses = Object.entries(perfData.by_course).sort(([, a], [, b]) => b.accuracy - a.accuracy);
   const sortedTopics = [...perfData.by_topic].sort((a, b) => a.accuracy - b.accuracy).slice(0, 30);
-  const difficultyEntries = Object.entries(perfData.by_difficulty)
-    .filter(([level]) => level !== 'Unknown' && level !== 'Unspecified');
 
   const stageFigures: Array<{ label: string; value: React.ReactNode }> = [
     { label: 'Practice exams taken', value: formatCount(overviewStats.total_attempts) },
