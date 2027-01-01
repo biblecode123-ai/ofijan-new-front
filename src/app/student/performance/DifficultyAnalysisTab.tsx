@@ -37,7 +37,9 @@ export default function DifficultyAnalysisTab({ data }: { data: DifficultyData }
     Object.entries(data || {}).forEach(([rawLevel, stats]) => {
       const level = canonicalLevel(rawLevel);
       if (!level || !stats) return;
-      const total = Math.max(0, Number(stats.total) || 0);
+      // Backend insights currently returns answered; tolerate total for
+      // compatibility with any cached/older API payload.
+      const total = Math.max(0, Number(stats.total ?? (stats as any).answered) || 0);
       const correct = Math.min(total, Math.max(0, Number(stats.correct) || 0));
       switch (level) {
         case 'easy':
