@@ -84,7 +84,10 @@ export default function StudyPlanProgress() {
   const pending = tasks.filter((task) => ["pending", "in_progress", "missed"].includes(task.status || "pending")).length;
   const unscheduled = tasks.filter((task) => task.status === "unscheduled").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
-  const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const completionEligibleTasks = tasks.filter((task) => task.status !== "skipped" && task.status !== "unscheduled");
+  const percentage = completionEligibleTasks.length
+    ? Math.round(completed / completionEligibleTasks.length * 100)
+    : 0;
   const plannedMinutes = tasks.reduce((sum, task) => sum + Number(task.duration_minutes ?? task.planned_minutes ?? 0), 0);
   const remainingDays = daysUntil(plan?.exam_date);
   const courses = useMemo(() => {
@@ -211,7 +214,7 @@ export default function StudyPlanProgress() {
             </div>
             <div className="mt-6 flex items-center justify-between gap-3"><span className="text-xs font-extrabold text-slate-700">Session completion</span><span className="text-lg font-black tabular-nums text-[#594fb6]">{percentage}%</span></div>
             <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#594fb6] to-[#988de8] transition-all" style={{ width: `${percentage}%` }} /></div>
-            <p className="mt-2 text-[11px] text-slate-400">{completed} of {tasks.length} scheduled sessions marked complete. This is task completion—not an exam pass prediction.</p>
+            <p className="mt-2 text-[11px] text-slate-400">{completed} of {completionEligibleTasks.length} scheduled sessions marked complete. Skipped and unscheduled tasks are tracked separately. This is task completion—not an exam pass prediction.</p>
           </section>
 
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -576,7 +579,7 @@ export default function StudyPlanProgress() {
 
           <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Activity log</p><h3 className="mt-1 text-lg font-black text-slate-950">Scheduled study sessions</h3></div><Link href="/student/study-plan/today" className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#594fb6] hover:underline">Open daily plan <ArrowRight className="h-3.5 w-3.5" /></Link></div>
-            {recentTasks.length ? <div className="mt-4 divide-y divide-slate-100">{recentTasks.map((task) => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-800">{task.title || "Study session"}</p><p className="mt-1 text-[10px] text-slate-400">{task.scheduled_date ? formatStudyDate(task.scheduled_date, { weekday: "short", day: "numeric", month: "short" }) : "Date not set"} · {groupLabel(task)}</p></div><span className={`rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider ${task.status === "completed" ? "bg-emerald-50 text-emerald-700" : task.status === "skipped" ? "bg-slate-100 text-slate-500" : task.status === "unscheduled" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}>{task.status || "pending"}</span></div>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm font-bold text-slate-700">No scheduled sessions found</p><p className="mt-1 text-xs text-slate-500">This plan has not generated any tasks yet. Check the daily plan or update your schedule.</p></div>}
+            {recentTasks.length ? <div className="mt-4 divide-y divide-slate-100">{recentTasks.map((task) => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-800">{task.title || "Study session"}</p><p className="mt-1 text-[10px] text-slate-400">{task.status === "unscheduled" ? "Needs a time slot" : task.scheduled_date ? formatStudyDate(task.scheduled_date, { weekday: "short", day: "numeric", month: "short" }) : "Date not set"} · {groupLabel(task)}</p></div><span className={`rounded-full px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider ${task.status === "completed" ? "bg-emerald-50 text-emerald-700" : task.status === "skipped" ? "bg-slate-100 text-slate-500" : task.status === "unscheduled" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}>{task.status || "pending"}</span></div>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm font-bold text-slate-700">No scheduled sessions found</p><p className="mt-1 text-xs text-slate-500">This plan has not generated any tasks yet. Check the daily plan or update your schedule.</p></div>}
           </section>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#17143f] px-5 py-4 text-white"><div><p className="text-sm font-extrabold">Keep building momentum.</p><p className="mt-1 text-xs text-white/60">Your next best step is to complete the next scheduled session.</p></div><Link href="/student/study-plan/today" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#30266f]">Go to today&apos;s plan <ArrowRight className="h-3.5 w-3.5" /></Link></div>
         </>
