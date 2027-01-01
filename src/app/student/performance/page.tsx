@@ -12,15 +12,14 @@ import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
 import {
-  PERFORMANCE_TABS, LEDGER, LEDGER_ROW, accuracyText, formatTime, formatCount,
-  PanelHeading, EmptyNote, ProgressBar, MasteryTag, BloomAnalysisTab,
+  PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
+  PanelHeading, EmptyNote,
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
-import CoursePerformanceTab from './CoursePerformanceTab';
-import DifficultyAnalysisTab from './DifficultyAnalysisTab';
 import QuestionBankTabs from './QuestionBankTabs';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
+import DepartmentQuestionCountTab from './DepartmentQuestionCountTab';
 
 interface HeatmapDay { date: string; active_seconds: number }
 
@@ -192,8 +191,6 @@ const PerformancePage = () => {
   const hasAttempts = Boolean(data) && overviewStats.total_attempts > 0;
   const split = answerSplit(overviewStats);
   const { strongest, weakest } = courseExtremes(perfData.by_course);
-  const sortedCourses = Object.entries(perfData.by_course).sort(([, a], [, b]) => b.accuracy - a.accuracy);
-  const sortedTopics = [...perfData.by_topic].sort((a, b) => a.accuracy - b.accuracy).slice(0, 30);
 
   const stageFigures: Array<{ label: string; value: React.ReactNode }> = [
     { label: 'Practice exams taken', value: formatCount(overviewStats.total_attempts) },
@@ -354,39 +351,40 @@ const PerformancePage = () => {
 
             {/* Courses Tab */}
             {activeTab === 'courses' && (
-              <CoursePerformanceTab courses={sortedCourses} topics={perfData.by_topic} />
+              <DepartmentQuestionCountTab
+                title="Course"
+                rows={questionBankData?.by_course?.map((row: any) => ({ name: row.name, count: Number(row.total) || 0 }))}
+                loading={questionBankLoading}
+                error={questionBankError}
+              />
             )}
 
-            {/* Topics Tab */}
             {activeTab === 'topics' && (
-              <div>
-                <PanelHeading title="Accuracy by topic" hint={sortedTopics.length > 0 ? 'Weakest first, up to 30 topics' : undefined} />
-                {sortedTopics.length > 0 ? (
-                  <ul className={`${LEDGER} max-h-[32rem] overflow-y-auto`} data-testid="topic-list">
-                    {sortedTopics.map((topic, idx) => (
-                      <li key={idx} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_12rem_9rem] sm:items-center sm:gap-6 sm:px-6`}>
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-ink">{topic.topic}</p>
-                          <p className="truncate text-sm text-ink-soft">{topic.course}</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <ProgressBar value={topic.accuracy} />
-                          <span className={`w-12 shrink-0 text-right text-sm font-bold tabular-nums ${accuracyText(topic.accuracy)}`}>{topic.accuracy}%</span>
-                        </div>
-                        <MasteryTag mastery={topic.mastery} className="sm:justify-end" />
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <EmptyNote>No topic results yet. Take a practice exam to see which topics need work.</EmptyNote>
-                )}
-              </div>
+              <DepartmentQuestionCountTab
+                title="Topic"
+                rows={questionBankData?.by_topic}
+                loading={questionBankLoading}
+                error={questionBankError}
+              />
             )}
 
-            {activeTab === 'bloom' && <BloomAnalysisTab data={perfData.by_bloom_level} />}
+            {activeTab === 'bloom' && (
+              <DepartmentQuestionCountTab
+                title="Bloom level"
+                rows={questionBankData?.by_bloom_level}
+                loading={questionBankLoading}
+                error={questionBankError}
+              />
+            )}
 
-            {/* Difficulty analysis: attempted questions only, grouped by question difficulty. */}
-            {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
+            {activeTab === 'difficulty' && (
+              <DepartmentQuestionCountTab
+                title="Difficulty"
+                rows={questionBankData?.by_difficulty}
+                loading={questionBankLoading}
+                error={questionBankError}
+              />
+            )}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
             {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
