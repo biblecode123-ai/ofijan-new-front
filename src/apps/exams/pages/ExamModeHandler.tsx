@@ -35,6 +35,7 @@ interface Question {
   optionIds?: number[];
   explanation?: string;
   courseName?: string;
+  topicName?: string;
   difficulty?: string;
   bloomLevel?: string;
   points: number;
@@ -254,7 +255,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       const response: any = await apiClient.student.checkPracticeAnswer(questionId, selectedAnswer);
       const result = response?.data?.data ?? response?.data ?? response;
       const correctAnswer = String(result?.correctAnswer ?? result?.correct_answer ?? result?.answer ?? '').trim();
-      const normalize = (value: unknown) => String(value ?? '').replace(/^\s*[A-D][.)]\s*/i, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+      const normalize = (value: unknown) => String(value ?? '').replace(/^\s*[A-D][.\-) ]\s*/i, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
       const selectedNormalized = normalize(selectedAnswer);
       const correctNormalized = normalize(correctAnswer);
       const optionIndex = typeof answer === 'number' ? answer : -1;
@@ -264,7 +265,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
         normalize(selectedLabel) === correctNormalized ||
         normalize(selectedLabel + '. ' + selectedAnswer) === correctNormalized
       );
-      if (!isCorrect && correctAnswer) {
+      if (!isCorrect && correctAnswer && normalize(correctAnswer) !== 'not specified') {
         const missed: StudyModeMissedQuestion = {
           questionId,
           questionText: question.question,
@@ -272,6 +273,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           correctAnswer,
           explanation: String(result?.explanation ?? ''),
           courseName: question.courseName,
+          learningArea: question.topicName || question.courseName,
           bloomLevel: question.bloomLevel,
           difficulty: question.difficulty,
         };
