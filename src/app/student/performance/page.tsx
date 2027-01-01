@@ -13,7 +13,7 @@ import {
 } from '@shared/lib/performanceSummary';
 import {
   PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
-  PanelHeading, EmptyNote,
+  
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
 import StudyPanel from './StudyPanel';
