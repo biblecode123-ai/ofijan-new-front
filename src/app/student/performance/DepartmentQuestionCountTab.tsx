@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { EmptyNote, PanelHeading, formatCount } from './performanceParts';
 
 type CountRow = { name: string; count: number };
@@ -26,9 +26,6 @@ export default function DepartmentQuestionCountTab({
   const currentPage = Math.min(page, pageCount);
   const visible = items.slice((currentPage - 1) * perPage, currentPage * perPage);
 
-  React.useEffect(() => {
-    setPage(1);
-  }, [title, rows]);
 
   return (
     <section data-testid={`department-question-count-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
