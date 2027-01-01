@@ -151,7 +151,8 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const [showStudyMissDetails, setShowStudyMissDetails] = useState(false);
   const [dontShowStudyMissAgain, setDontShowStudyMissAgain] = useState(false);
   const checkedStudyQuestionIds = useRef<Set<number>>(new Set());
-  const studyMissDialogShown = useRef(false);
+  const missedStudyQuestionsRef = useRef<StudyModeMissedQuestion[]>([]);
+  const lastStudyMissPromptCount = useRef(0);
   const studyAnswerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const GUEST_LIMIT = 10;
@@ -274,17 +275,18 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           bloomLevel: question.bloomLevel,
           difficulty: question.difficulty,
         };
-        setMissedQuestions((previous) => {
-          if (previous.some((item) => item.questionId === questionId)) return previous;
-          const next = [...previous, missed];
-          if (next.length === 3 && !dontShowStudyMissAgain && !studyMissDialogShown.current) {
-            studyMissDialogShown.current = true;
+        if (!missedStudyQuestionsRef.current.some((item) => item.questionId === questionId)) {
+          const next = [...missedStudyQuestionsRef.current, missed];
+          missedStudyQuestionsRef.current = next;
+          setMissedQuestions(next);
+          if (next.length >= 3 && next.length % 3 === 0 &&
+              next.length > lastStudyMissPromptCount.current && !dontShowStudyMissAgain) {
+            lastStudyMissPromptCount.current = next.length;
             shouldPauseForInsight = true;
             setShowStudyMissDialog(true);
             setShowStudyMissDetails(false);
           }
-          return next;
-        });
+        }
       }
     } catch {
       // An unavailable verdict never blocks studying or discards the answer.
