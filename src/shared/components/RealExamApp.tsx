@@ -128,6 +128,8 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   const [generalInstructions, setGeneralInstructions] = useState<string | null>(null);
   const [sections, setSections] = useState<ExamSection[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const questionTimeSecondsRef = useRef<Record<number, number>>({});
+  const activeQuestionTimerRef = useRef<{ questionId: number; startedAt: number | null } | null>(null);
   const [answers, setAnswers] = useState<Record<number, number | null | string>>({});
   const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
 
@@ -148,6 +150,52 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
 
   // Debounce ref for event reporting
   const eventDebounce = useRef<Map<string, NodeJS.Timeout>>(new Map());
+
+  const accumulateQuestionTimer = useCallback((timer: { questionId: number; startedAt: number | null }) => {
+    if (timer.startedAt === null) return;
+    const elapsed = Math.max(0, Math.floor((Date.now() - timer.startedAt) / 1000));
+    if (elapsed > 0) {
+      questionTimeSecondsRef.current[timer.questionId] =
+        (questionTimeSecondsRef.current[timer.questionId] || 0) + elapsed;
+    }
+    timer.startedAt = null;
+  }, []);
+
+  const getQuestionTimeSeconds = useCallback((questionId: number) => {
+    const stored = questionTimeSecondsRef.current[questionId] || 0;
+    const active = activeQuestionTimerRef.current;
+    if (active?.questionId !== questionId || active.startedAt === null) return stored;
+    return stored + Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000));
+  }, []);
+
+  useEffect(() => {
+    const question = questions[currentIndex];
+    if (phase !== "exam" || !attempt || !question?.id) {
+      activeQuestionTimerRef.current = null;
+      return;
+    }
+
+    const timer = {
+      questionId: Number(question.id),
+      startedAt: typeof document !== "undefined" && document.visibilityState === "hidden" ? null : Date.now(),
+    };
+    activeQuestionTimerRef.current = timer;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        accumulateQuestionTimer(timer);
+      } else if (activeQuestionTimerRef.current === timer && timer.startedAt === null) {
+        timer.startedAt = Date.now();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      accumulateQuestionTimer(timer);
+      if (activeQuestionTimerRef.current === timer) activeQuestionTimerRef.current = null;
+    };
+  }, [phase, attempt, currentIndex, questions, accumulateQuestionTimer]);
 
   // ── Event reporter (debounced to avoid flooding) ──────────────────────
   const reportEvent = useCallback(
@@ -272,23 +320,23 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
       if (!attempt) return;
       try {
-        await realExamApi.saveAnswer(attempt.attempt_id, questionId, optionId);
+        await realExamApi.saveAnswer(attempt.attempt_id, questionId, optionId, undefined, getQuestionTimeSeconds(questionId));
       } catch {
         // Answer save is progressive — retries happen on next selection
       }
     },
-    [attempt]
+    [attempt, getQuestionTimeSeconds]
   );
 
   const handleTextAnswer = useCallback(async (questionId: number, answerText: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answerText }));
     if (!attempt) return;
     try {
-      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, answerText);
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, answerText, getQuestionTimeSeconds(questionId));
     } catch {
       // The next edit retries the progressive save.
     }
-  }, [attempt]);
+  }, [attempt, getQuestionTimeSeconds]);
 
   const handleMultipleAnswer = useCallback(async (questionId: number, optionId: number, checked: boolean) => {
     const current = answers[questionId];
@@ -303,11 +351,11 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     setAnswers((prev) => ({ ...prev, [questionId]: serialized }));
     if (!attempt) return;
     try {
-      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized);
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized, getQuestionTimeSeconds(questionId));
     } catch {
       // The next change retries the progressive save.
     }
-  }, [answers, attempt]);
+  }, [answers, attempt, getQuestionTimeSeconds]);
 
   const handleMatchingAnswer = useCallback(async (questionId: number, leftId: number, rightText: string) => {
     const next = { ...(matchingAnswers[questionId] || {}), [leftId]: rightText };
@@ -326,7 +374,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     } catch {
       // The next selection retries the progressive save.
     }
-  }, [attempt, matchingAnswers, questions]);
+  }, [attempt, matchingAnswers, questions, getQuestionTimeSeconds]);
 
   // ── Submission ───────────────────────────────────────────────────────
   const handleSubmit = useCallback(
@@ -334,10 +382,27 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
       if (!attempt) return;
       if (phase === "submitting" || phase === "submitted") return;
 
+      // Flush the latest accumulated question times before final submission.
+      const answerTimeSaves = Object.entries(answers)
+        .filter(([, value]) => value !== null && value !== undefined && value !== "")
+        .map(([rawQuestionId, value]) => {
+          const questionId = Number(rawQuestionId);
+          const optionId = typeof value === "number" ? value : null;
+          const answerText = typeof value === "string" ? value : undefined;
+          return realExamApi.saveAnswer(
+            attempt.attempt_id,
+            questionId,
+            optionId,
+            answerText,
+            getQuestionTimeSeconds(questionId)
+          );
+        });
+
       setPhase("submitting");
       if (timerRef.current) clearInterval(timerRef.current);
 
       try {
+        await Promise.allSettled(answerTimeSaves);
         const res = await realExamApi.submit(attempt.attempt_id);
         setResult(res?.data);
         setPhase("submitted");
@@ -345,7 +410,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
         setPhase("exam");
       }
     },
-    [attempt, phase]
+    [attempt, phase, answers, getQuestionTimeSeconds]
   );
 
   // ── Server-authoritative timer ───────────────────────────────────────
