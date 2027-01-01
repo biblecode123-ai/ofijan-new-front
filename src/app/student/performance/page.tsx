@@ -2,12 +2,19 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
-import CompleteHistorySection from '@apps/exams/components/CompleteHistorySection';
+const CompleteHistorySection = dynamic(() => import('@apps/exams/components/CompleteHistorySection'));
+const StudyPanel = dynamic(() => import('./StudyPanel'));
+const QuestionBankTabs = dynamic(() => import('./QuestionBankTabs'));
+const DepartmentQuestionCountTab = dynamic(() => import('./DepartmentQuestionCountTab'));
+const DepartmentCourseHierarchyTab = dynamic(() => import('./DepartmentCourseHierarchyTab'));
+const TrendsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.TrendsPanel));
+const InsightsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.InsightsPanel));
 import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
@@ -16,11 +23,6 @@ import {
   
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
-import StudyPanel from './StudyPanel';
-import QuestionBankTabs from './QuestionBankTabs';
-import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
-import DepartmentQuestionCountTab from './DepartmentQuestionCountTab';
-import DepartmentCourseHierarchyTab from './DepartmentCourseHierarchyTab';
 
 interface HeatmapDay { date: string; active_seconds: number }
 
