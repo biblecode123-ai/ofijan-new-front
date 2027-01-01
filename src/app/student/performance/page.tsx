@@ -34,7 +34,10 @@ const PerformancePage = () => {
   const [data, setData] = useState<PerformanceData | null>(null);
   const [trendsData, setTrendsData] = useState<any>(null);
   const [questionBankData, setQuestionBankData] = useState<any>(null);
-  const [questionBankLoading, setQuestionBankLoading] = useState(true);
+  const [questionBankLoading, setQuestionBankLoading] = useState(false);
+  const questionBankRequested = React.useRef(false);
+  const trendsRequested = React.useRef(false);
+  const heatmapRequested = React.useRef(false);
   const [questionBankError, setQuestionBankError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -54,15 +57,32 @@ const PerformancePage = () => {
   };
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
-  const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
+  const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(false);
   const studyRequestId = React.useRef(0);
   const [studyAnalyticsError, setStudyAnalyticsError] = useState<string | null>(null);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
   const [trendsError, setTrendsError] = useState<string | null>(null);
 
-  useEffect(() => { fetchPerformance(); fetchTrends(); fetchHeatmap(); fetchQuestionBank(); }, []);
-  useEffect(() => { fetchStudyAnalytics(studyPeriod); }, [studyPeriod]);
+  // Load only the data needed for the visible section. Trends, study analytics,
+  // heatmap and question-bank aggregations can be expensive and are not needed
+  // for the initial Overview render.
+  useEffect(() => { fetchPerformance(); }, []);
+
+  useEffect(() => {
+    if (activeTab === 'study') {
+      if (!studyAnalytics) fetchStudyAnalytics(studyPeriod);
+      if (!heatmapRequested.current) fetchHeatmap();
+    } else if (activeTab === 'trends' && !trendsRequested.current) {
+      fetchTrends();
+    } else if (['courses', 'topics', 'bloom', 'difficulty'].includes(activeTab) && !questionBankRequested.current) {
+      fetchQuestionBank();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab === 'study' && studyAnalytics) fetchStudyAnalytics(studyPeriod);
+  }, [studyPeriod]);
 
   const fetchPerformance = async () => {
     try {
@@ -80,6 +100,8 @@ const PerformancePage = () => {
   };
 
   const fetchQuestionBank = async () => {
+    if (questionBankRequested.current) return;
+    questionBankRequested.current = true;
     try {
       setQuestionBankLoading(true);
       setQuestionBankError(null);
@@ -87,9 +109,11 @@ const PerformancePage = () => {
       if (res?.success && res?.data) {
         setQuestionBankData(res.data);
       } else {
+        questionBankRequested.current = false;
         setQuestionBankError(res?.message || res?.error || 'Department question counts could not be loaded.');
       }
     } catch (e) {
+      questionBankRequested.current = false;
       console.error('Department question bank fetch error:', e);
       setQuestionBankError('Department question counts could not be loaded. Check your connection and try again.');
     } finally {
@@ -120,16 +144,20 @@ const PerformancePage = () => {
 
   // The heatmap always spans the last 12 weeks — fetched once with the 90d period.
   const fetchHeatmap = async () => {
+    if (heatmapRequested.current) return;
+    heatmapRequested.current = true;
     try {
       const res = await apiClient.student.getStudyAnalytics('90d');
       if (res.success && Array.isArray(res.data?.daily)) {
         setHeatmapData(res.data.daily);
         setHeatmapError(null);
       } else {
+        heatmapRequested.current = false;
         setHeatmapData(null);
         setHeatmapError('Your activity heatmap could not be loaded.');
       }
     } catch (e) {
+      heatmapRequested.current = false;
       console.error('Study heatmap fetch error:', e);
       setHeatmapData(null);
       setHeatmapError('Your activity heatmap could not be loaded. Check your connection and try again.');
@@ -137,15 +165,19 @@ const PerformancePage = () => {
   };
 
   const fetchTrends = async () => {
+    if (trendsRequested.current) return;
+    trendsRequested.current = true;
     try {
       const res = await apiClient.student.getPerformanceTrends();
       if (res.success && res.data) {
         setTrendsData(res.data);
         setTrendsError(null);
       } else {
+        trendsRequested.current = false;
         setTrendsError('Performance trends could not be loaded. Please try again.');
       }
     } catch (e) {
+      trendsRequested.current = false;
       console.error('Trends fetch error:', e);
       setTrendsError('Performance trends could not be loaded. Check your connection and try again.');
     }
@@ -306,7 +338,7 @@ const PerformancePage = () => {
         )}
 
         <div className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
-          <QuestionBankTabs data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={fetchQuestionBank} />
+          <QuestionBankTabs data={questionBankData} loading={questionBankLoading} error={questionBankError} onOpen={fetchQuestionBank} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
 
           {/* Tabs: underlined like the Quiz Hub's leaderboard periods; they scroll sideways on phones. */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
