@@ -303,6 +303,7 @@ interface AuthAPI {
     getExamsByCategory: (slug: string, page?: number) => Promise<any>;
     getExam: (id: string) => Promise<any>;
     getExamQuestions: (id: string) => Promise<any>;
+    checkPracticeAnswer: (questionId: string | number, selectedAnswer: string, opts?: { signal?: AbortSignal }) => Promise<unknown>;
     updateProfile: (data: UpdateProfileData) => Promise<any>;
     getProfile: () => Promise<any>;
     submitFeedback: (feedback: FeedbackData) => Promise<any>;
