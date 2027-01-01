@@ -552,6 +552,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
                   key={optionId}
                   type="button"
                   aria-pressed={userAnswer === index}
+                  disabled={mode === 'study' && isAnswered}
                   onClick={() => handleAnswerSelect(question.id, index)}
                   className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
                     userAnswer === index
