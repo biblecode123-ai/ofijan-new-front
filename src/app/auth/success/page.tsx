@@ -19,7 +19,6 @@ function AuthSuccessContent() {
     handledRef.current = true;
 
     const code = searchParams.get('code');
-    const legacyToken = searchParams.get('token');
     const error = searchParams.get('error');
     const authAction = searchParams.get('auth_action') || 'login';
 
@@ -42,7 +41,7 @@ function AuthSuccessContent() {
 
     const completeLogin = async () => {
       try {
-        let token = legacyToken;
+        let token: string | null = null;
 
         if (code) {
           const response = await fetch('/api/v1/auth/google/exchange', {
@@ -65,7 +64,7 @@ function AuthSuccessContent() {
           token = data?.token ?? data?.access_token ?? null;
         }
 
-        if (!token) {
+        if (!code || !token) {
           throw new Error('Google authentication returned no valid session. Please try again.');
         }
 
@@ -93,7 +92,7 @@ function AuthSuccessContent() {
       return;
     }
 
-    if (code || legacyToken) {
+    if (code) {
       void completeLogin();
       return;
     }
