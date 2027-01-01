@@ -18,68 +18,87 @@ function AuthSuccessContent() {
     if (handledRef.current) return;
     handledRef.current = true;
 
-    const token = searchParams.get('token');
+    const code = searchParams.get('code');
+    const legacyToken = searchParams.get('token');
     const error = searchParams.get('error');
-    const authAction = searchParams.get('auth_action');
+    const authAction = searchParams.get('auth_action') || 'login';
 
-    // The sign-in token must not stay in the address bar or browser history:
-    // drop the query as soon as it is read.
+    // Remove one-time credentials from the address bar before making requests.
     if (window.location.search) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
     }
 
-    if (error) {
+    const reportError = (reason: string) => {
       setStatus('error');
-      setMessage(error || 'Authentication failed');
-      
+      setMessage(reason);
       if (window.opener) {
         window.opener.postMessage({
           type: 'GOOGLE_AUTH_ERROR',
-          error: error || 'Authentication failed'
+          error: reason,
         }, window.location.origin);
       }
-      
-      setTimeout(() => {
-        window.close();
-      }, 2000);
+      setTimeout(() => window.close(), 2000);
+    };
+
+    const completeLogin = async () => {
+      try {
+        let token = legacyToken;
+
+        if (code) {
+          const response = await fetch('/api/v1/auth/google/exchange', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            credentials: 'include',
+            cache: 'no-store',
+            body: JSON.stringify({ code }),
+          });
+
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(payload?.message || 'Google sign-in code is invalid or expired. Please try again.');
+          }
+
+          const data = payload?.data ?? payload;
+          token = data?.token ?? data?.access_token ?? null;
+        }
+
+        if (!token) {
+          throw new Error('Google authentication returned no valid session. Please try again.');
+        }
+
+        if (authAction === 'sign_up') trackSignUp('google');
+        else trackLogin('google');
+
+        if (window.opener) {
+          window.opener.postMessage({
+            type: 'GOOGLE_AUTH_SUCCESS',
+            token,
+            auth_action: authAction,
+          }, window.location.origin);
+        }
+
+        setStatus('success');
+        setMessage('Authentication successful!');
+        setTimeout(() => window.close(), 1000);
+      } catch (err) {
+        reportError(err instanceof Error ? err.message : 'Google authentication failed. Please try again.');
+      }
+    };
+
+    if (error) {
+      reportError(error);
       return;
     }
 
-    if (token) {
-      // The backend distinguishes existing-account login from first-time Google signup.
-      if (authAction === 'sign_up') trackSignUp('google');
-      else trackLogin('google');
-
-      // Send token to opener and close
-      if (window.opener) {
-        window.opener.postMessage({
-          type: 'GOOGLE_AUTH_SUCCESS',
-          token: token,
-          auth_action: authAction || 'login'
-        }, window.location.origin);
-      }
-      
-      setStatus('success');
-      setMessage('Authentication successful!');
-      
-      setTimeout(() => {
-        window.close();
-      }, 1000);
-    } else {
-      setStatus('error');
-      setMessage('No token provided');
-      
-      if (window.opener) {
-        window.opener.postMessage({
-          type: 'GOOGLE_AUTH_ERROR',
-          error: 'No token provided'
-        }, window.location.origin);
-      }
-      
-      setTimeout(() => {
-        window.close();
-      }, 2000);
+    if (code || legacyToken) {
+      void completeLogin();
+      return;
     }
+
+    reportError('No Google sign-in code provided. Please try again.');
   }, [searchParams]);
 
   return (
