@@ -7,7 +7,7 @@ import {
 } from './performanceParts';
 import { normalizeCoursePerformance, normalizeTopicPerformance, topicsForCourse, type CoursePerformanceRow, type TopicPerformanceRow } from '@shared/lib/performanceInsights';
 
-"export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; error: string | null; onRetry: () => void }) {
+export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; error: string | null; onRetry: () => void }) {
   if (!trendsData && error) {
     return <div className="border border-line bg-white p-5 text-sm" role="alert"><p className="text-rose-700">{error}</p><button type="button" onClick={onRetry} className="mt-3 font-semibold text-primary underline underline-offset-4">Try again</button></div>;
   }
