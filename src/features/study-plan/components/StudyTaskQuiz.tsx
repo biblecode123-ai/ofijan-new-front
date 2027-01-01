@@ -45,6 +45,7 @@ function resolveQuestionImage(value?: string | null): string | null {
 
 interface StudyTaskQuizProps {
   task: StudyPlanTask;
+  availableQuestionCount?: number | null;
   onCompleted?: () => void;
   onRequestRevision?: () => void;
   revisionLoading?: boolean;
@@ -52,6 +53,7 @@ interface StudyTaskQuizProps {
 
 export default function StudyTaskQuiz({
   task,
+  availableQuestionCount = null,
   onCompleted,
   onRequestRevision,
   revisionLoading = false,
@@ -153,7 +155,7 @@ export default function StudyTaskQuiz({
           </div>
           <div className="min-w-0">
             <p className="text-xs font-extrabold text-slate-900">Step 2 · Practice</p>
-            <p className="mt-0.5 text-[10px] text-slate-500">Check what you learned with approved topic questions.</p>
+            <p className="mt-0.5 text-[10px] text-slate-500">{availableQuestionCount === 0 ? "No approved practice questions are currently available for this topic." : availableQuestionCount != null ? `${availableQuestionCount} approved topic question(s) available for practice.` : "Check what you learned with approved topic questions."}</p>
           </div>
         </div>
         <button
@@ -169,11 +171,11 @@ export default function StudyTaskQuiz({
             }
             void startQuiz();
           }}
-          disabled={loading || submitting}
+          disabled={loading || submitting || (availableQuestionCount === 0 && !result)}
           className="inline-flex items-center gap-2 rounded-xl bg-[#594fb6] px-3.5 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-[#483e9d] disabled:cursor-wait disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : score ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-          {loading ? "Preparing…" : score ? "Review result" : quiz ? "Continue quiz" : "Start topic check"}
+          {loading ? "Preparing…" : score ? "Review result" : quiz ? "Continue quiz" : availableQuestionCount === 0 ? "Practice unavailable" : "Start topic check"}
           {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
       </div>
