@@ -21,8 +21,8 @@ export interface ModulePerformance {
   incorrectAnswers: number;
   unansweredQuestions: number;
   scorePercentage: number;
-  status: 'Mastered' | 'Proficient' | 'Revision Required';
-  tone: 'mastered' | 'proficient' | 'revision';
+  status: 'Mastered' | 'Proficient' | 'Revision Required' | 'Early signal';
+  tone: 'mastered' | 'proficient' | 'revision' | 'limited';
 }
 
 export interface DiagnosticQuestionReview {
@@ -212,7 +212,11 @@ export function groupPerformanceByModule(
         stats.possibleMarks > 0
           ? Math.round((stats.earnedMarks / stats.possibleMarks) * 1000) / 10
           : Math.round((stats.correct / stats.total) * 1000) / 10;
-      const { status, tone } = getDiagnosticStatus(pct);
+      // A single diagnostic item is a signal, not enough evidence to claim
+      // that a course is mastered or weak. Require at least three answers.
+      const { status, tone } = stats.total < 3
+        ? { status: 'Early signal' as const, tone: 'limited' as const }
+        : getDiagnosticStatus(pct);
 
       result.push({
         name,
@@ -246,7 +250,9 @@ export function groupPerformanceByModule(
           ? Math.round((correct / total) * 1000) / 10
           : 0
       );
-      const { status, tone } = getDiagnosticStatus(accuracy);
+      const { status, tone } = total < 3
+        ? { status: 'Early signal' as const, tone: 'limited' as const }
+        : getDiagnosticStatus(accuracy);
 
       result.push({
         name,
@@ -275,11 +281,11 @@ export function getRevisionRecommendations(modules: ModulePerformance[]): {
   recommendationText: string;
   weakModules: string[];
 } {
-  const scorableModules = modules.filter((m) => m.totalQuestions > 0);
+  const scorableModules = modules.filter((m) => m.totalQuestions >= 3);
 
   if (scorableModules.length === 0) {
     return {
-      recommendationText: 'Recommended revision: Review core concepts to improve your performance.',
+      recommendationText: 'This is an initial signal, not a mastery judgement. Answer more questions in each course so your performance profile can confirm strengths and learning gaps.',
       weakModules: [],
     };
   }
