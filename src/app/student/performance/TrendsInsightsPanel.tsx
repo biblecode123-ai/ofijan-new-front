@@ -7,38 +7,62 @@ import {
 } from './performanceParts';
 import { normalizeCoursePerformance, normalizeTopicPerformance, topicsForCourse, type CoursePerformanceRow, type TopicPerformanceRow } from '@shared/lib/performanceInsights';
 
-export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; error: string | null; onRetry: () => void }) {
+"export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; error: string | null; onRetry: () => void }) {
   if (!trendsData && error) {
     return <div className="border border-line bg-white p-5 text-sm" role="alert"><p className="text-rose-700">{error}</p><button type="button" onClick={onRetry} className="mt-3 font-semibold text-primary underline underline-offset-4">Try again</button></div>;
   }
   if (!trendsData) return <PanelLoading>Loading your trends…</PanelLoading>;
 
-  const hasTrendHistory = Array.isArray(trendsData.trends) && trendsData.trends.length > 0;
-  if (!hasTrendHistory && !(Array.isArray(trendsData.weekly_trends) && trendsData.weekly_trends.length > 0)) {
-    return <EmptyNote>There is not enough practice history to calculate trends yet. Complete more practice exams and your progress will appear here.</EmptyNote>;
+  const monthly = Array.isArray(trendsData.trends) ? trendsData.trends : [];
+  const weekly = Array.isArray(trendsData.weekly_trends) ? trendsData.weekly_trends : [];
+  const hasTrendHistory = monthly.length > 0 || weekly.length > 0;
+  if (!hasTrendHistory) {
+    return <EmptyNote>There is not enough practice history to calculate trends yet. Complete and submit practice exams to build a useful progress history.</EmptyNote>;
   }
-  const change = Number(trendsData.summary?.overall_change) || 0;
+
+  const summary = trendsData.summary ?? {};
+  const change = Number(summary.overall_change);
+  const hasChange = Number.isFinite(change);
+  const activeWeeks = weekly.filter((week: any) => Number(week.total_attempts) > 0).length;
   const figures = [
-    { value: trendsData.summary?.total_months || 0, label: 'Months with practice' },
-    { value: trendsData.summary?.current_streak || 0, label: 'Months in a row' },
-    { value: trendsData.weekly_trends?.length || 0, label: 'Weeks tracked' },
+    { value: Number(summary.total_months) || 0, label: 'Months with practice' },
+    { value: Number(summary.current_streak) || 0, label: 'Current monthly streak' },
+    { value: activeWeeks, label: 'Weeks with exams' },
   ];
 
+  const subjectEntries = Object.entries(trendsData.subject_trends ?? {})
+    .map(([subject, raw]: [string, any]) => ({ subject, data: raw ?? {} }))
+    .filter(({ subject }) => !/^(unknown|unmapped|unclassified)( subject)?$/i.test(subject.trim()))
+    .sort((a, b) => Number(b.data.accuracy ?? 0) - Number(a.data.accuracy ?? 0));
+  const unclassifiedEntries = Object.entries(trendsData.subject_trends ?? {})
+    .filter(([subject]) => /^(unknown|unmapped|unclassified)( subject)?$/i.test(subject.trim()))
+    .map(([, raw]: [string, any]) => raw ?? {});
+  const unclassifiedTotal = unclassifiedEntries.reduce((sum: number, item: any) => sum + (Number(item.total) || 0), 0);
+  const unclassifiedCorrect = unclassifiedEntries.reduce((sum: number, item: any) => sum + (Number(item.correct) || 0), 0);
+  const unclassifiedAccuracy = unclassifiedTotal > 0 ? Math.round((unclassifiedCorrect / unclassifiedTotal) * 1000) / 10 : null;
+
   return (
-    <div className="space-y-12">
-      <section className="grid border border-line bg-white md:grid-cols-[1.2fr_2fr]" aria-label="Overall change in accuracy">
+    <div className="space-y-10">
+      <section className="grid border border-line bg-white md:grid-cols-[1.2fr_2fr]" aria-label="Accuracy change compared with the previous period">
         <div className="border-b border-line p-5 sm:p-6 md:border-b-0 md:border-r">
-          <p className="text-sm text-ink-soft">Change in accuracy</p>
-          <p className={`font-display mt-1 text-5xl font-bold leading-none tabular-nums ${change > 0 ? 'text-emerald-700' : change < 0 ? 'text-rose-600' : 'text-ink'}`}>
-            {change > 0 ? '+' : ''}{change}%
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-            {trendsData.summary?.improving ? "You're getting more answers right than when you started." : 'Keep practising to raise your accuracy.'}
-          </p>
+          <p className="text-sm text-ink-soft">Accuracy change vs previous period</p>
+          {hasChange ? (
+            <>
+              <p className={`font-display mt-1 text-4xl font-bold leading-none tabular-nums ${change > 0 ? 'text-emerald-700' : change < 0 ? 'text-rose-600' : 'text-ink'}`}>
+                {change > 0 ? '+' : ''}{change.toFixed(2)} <span className="text-lg font-semibold">pp</span>
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                {change > 0 ? 'Your accuracy increased compared with the previous period.' : change < 0 ? 'Your accuracy decreased compared with the previous period. Review recent mistakes and practise those topics.' : 'Your accuracy is unchanged compared with the previous period.'}
+              </p>
+              <p className="mt-2 text-xs text-ink-soft">pp = percentage points, not percent growth.</p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-ink-soft">Not enough comparable results to calculate a change yet.</p>
+          )}
         </div>
         <dl className="grid grid-cols-3">
           {figures.map((f) => (
-            <div key={f.label} className="border-l border-line p-5 first:border-l-0 sm:p-6">
+            <div key={f.label} className="border-l border-line p-4 first:border-l-0 sm:p-6">
               <dt className="text-xs leading-snug text-ink-soft">{f.label}</dt>
               <dd className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{f.value}</dd>
             </div>
@@ -47,58 +71,87 @@ export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; e
       </section>
 
       <section>
-        <PanelHeading title="Accuracy by month" />
-        {trendsData.trends?.length > 0 ? (
+        <PanelHeading title="Accuracy by month" hint="Based on submitted exams" />
+        {monthly.length > 0 ? (
           <ul className={LEDGER}>
-            {trendsData.trends.map((trend: any, idx: number) => (
-              <li key={idx} className={`${LEDGER_ROW} flex items-center gap-4 px-4 py-3.5 sm:px-6`}>
+            {monthly.map((trend: any, idx: number) => (
+              <li key={idx} className={`${LEDGER_ROW} flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-6`}>
                 <span className="w-20 shrink-0 text-sm text-ink-soft">{trend.month_label}</span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-                  <span className={`block h-full rounded-full ${accuracyBar(trend.accuracy)}`} style={{ width: `${Math.min(trend.accuracy, 100)}%` }} />
+                  <span className={`block h-full rounded-full ${accuracyBar(Number(trend.accuracy) || 0)}`} style={{ width: `${Math.min(100, Math.max(0, Number(trend.accuracy) || 0))}%` }} />
                 </span>
-                <span className={`font-display w-14 shrink-0 text-right text-lg font-bold tabular-nums ${accuracyText(trend.accuracy)}`}>{trend.accuracy}%</span>
-                <span className="hidden w-20 shrink-0 text-right text-sm text-ink-soft sm:block">
-                  {trend.total_attempts} {trend.total_attempts === 1 ? 'exam' : 'exams'}
+                <span className={`font-display w-16 shrink-0 text-right text-lg font-bold tabular-nums ${accuracyText(Number(trend.accuracy) || 0)}`}>{Number(trend.accuracy || 0).toFixed(1)}%</span>
+                <span className="w-20 shrink-0 text-right text-xs text-ink-soft">
+                  {Number(trend.total_attempts) || 0} {Number(trend.total_attempts) === 1 ? 'exam' : 'exams'}
                 </span>
               </li>
             ))}
           </ul>
-        ) : (
-          <EmptyNote>No monthly results yet.</EmptyNote>
-        )}
+        ) : <EmptyNote>No monthly results yet.</EmptyNote>}
       </section>
 
-      {trendsData.weekly_trends && trendsData.weekly_trends.length > 0 && (
+      {weekly.length > 0 && (
         <section>
-          <PanelHeading title="Accuracy by week" />
+          <PanelHeading title="Weekly practice" hint="Weeks without an exam are not scored as 0%" />
           <ul className="grid grid-cols-2 border-l border-t border-line bg-white sm:grid-cols-3 lg:grid-cols-4">
-            {trendsData.weekly_trends.map((week: any, idx: number) => (
-              <li key={idx} className="border-b border-r border-line p-4 sm:p-5">
-                <p className="text-xs text-ink-soft">{week.week}</p>
-                <p className={`font-display mt-1 text-2xl font-bold tabular-nums ${accuracyText(week.accuracy)}`}>{week.accuracy}%</p>
-                <p className="mt-0.5 text-xs text-ink-soft">{week.total_attempts} {week.total_attempts === 1 ? 'exam' : 'exams'}</p>
-              </li>
-            ))}
+            {weekly.map((week: any, idx: number) => {
+              const attempts = Number(week.total_attempts) || 0;
+              return (
+                <li key={idx} className="border-b border-r border-line p-4 sm:p-5">
+                  <p className="text-xs text-ink-soft">{week.week}</p>
+                  {attempts > 0 ? (
+                    <>
+                      <p className={`font-display mt-1 text-2xl font-bold tabular-nums ${accuracyText(Number(week.accuracy) || 0)}`}>{Number(week.accuracy || 0).toFixed(1)}%</p>
+                      <p className="mt-0.5 text-xs text-ink-soft">{attempts} {attempts === 1 ? 'exam' : 'exams'} completed</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-2 text-sm font-semibold text-ink">No exams</p>
+                      <p className="mt-0.5 text-xs text-ink-soft">No accuracy score for this week</p>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
-      {trendsData.subject_trends && Object.keys(trendsData.subject_trends).length > 0 && (
+      {(subjectEntries.length > 0 || unclassifiedTotal > 0 || unclassifiedEntries.length > 0) && (
         <section>
-          <PanelHeading title="Subjects, last 3 months" hint="Highest first" />
-          <ul className={LEDGER}>
-            {Object.entries(trendsData.subject_trends)
-              .sort(([, a]: [string, any], [, b]: [string, any]) => b.accuracy - a.accuracy)
-              .map(([subject, subjectData]: [string, any]) => (
-                <li key={subject} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center sm:gap-6 sm:px-6`}>
-                  <span className="font-semibold text-ink">{subject}</span>
-                  <span className="flex items-center gap-3">
-                    <ProgressBar value={subjectData.accuracy} />
-                    <span className={`w-12 shrink-0 text-right text-sm font-bold tabular-nums ${accuracyText(subjectData.accuracy)}`}>{subjectData.accuracy}%</span>
-                  </span>
-                </li>
-              ))}
-          </ul>
+          <PanelHeading title="Subject performance" hint="Last 3 months · highest accuracy first" />
+          {subjectEntries.length > 0 ? (
+            <ul className={LEDGER}>
+              {subjectEntries.map(({ subject, data }: { subject: string; data: any }) => {
+                const total = Number(data.total) || 0;
+                const correct = Number(data.correct) || 0;
+                const accuracy = Number(data.accuracy) || 0;
+                return (
+                  <li key={subject} className={`${LEDGER_ROW} grid gap-2 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center sm:gap-6 sm:px-6`}>
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-ink">{subject}</span>
+                      {total > 0 && <span className="mt-0.5 block text-xs text-ink-soft">{correct} correct out of {total} answered</span>}
+                      {total > 0 && total < 5 && <span className="mt-1 inline-block text-[11px] font-medium text-amber-700">Early signal · small sample</span>}
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <ProgressBar value={accuracy} />
+                      <span className={`w-14 shrink-0 text-right text-sm font-bold tabular-nums ${accuracyText(accuracy)}`}>{accuracy.toFixed(1)}%</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <EmptyNote>Subject names are not available for these results yet.</EmptyNote>}
+          {unclassifiedEntries.length > 0 && (
+            <div className="mt-3 border border-line bg-white p-4">
+              <p className="text-sm font-semibold text-ink">Unclassified subject results</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                {unclassifiedTotal > 0
+                  ? `${unclassifiedCorrect} of ${unclassifiedTotal} questions were correct (${unclassifiedAccuracy}%). These questions do not have a reliable subject label, so they are kept separate from the subject ranking.`
+                  : 'Some questions could not be matched to a subject. They are excluded from the named subject ranking.'}
+              </p>
+            </div>
+          )}
         </section>
       )}
     </div>
