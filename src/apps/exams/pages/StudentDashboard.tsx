@@ -33,6 +33,7 @@ import { useAuth } from '@shared/contexts/AuthContext';
 import PersonalizedDashboard from './student/PersonalizedDashboard';
 import { RealExamModal } from '@shared/components/RealExamModal';
 import ProfileSetupBanner from '@shared/components/ProfileSetupBanner';
+import BlueprintDiagnosticCard from '@apps/exams/components/BlueprintDiagnosticCard';
 import PremiumSubscriptionModal from '@shared/components/PremiumSubscriptionModal';
 
 const CATS_PER_PAGE = 9;
@@ -224,6 +225,7 @@ export default function StudentDashboard() {
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 max-w-7xl mx-auto">
           {/* Nudge if profile incomplete */}
           <ProfileSetupBanner />
+          {user && <BlueprintDiagnosticCard />}
 
           {user && diagnosticStatus && diagnosticStatus !== 'completed' && (
             <section className="mb-6 flex flex-col gap-4 rounded-2xl border border-primary/20 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
