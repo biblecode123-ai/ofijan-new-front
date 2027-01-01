@@ -235,28 +235,9 @@ export const studyPlanApi = {
     return response.data;
   },
 
-  /** Read canonical curriculum, Bloom, revision and learning-gap evidence for the signed-in student. */
-  getStudentLearningInsights: async (): Promise<StudentLearningInsights> => {
-    const response = await fetchAPI<{ success: boolean; data: StudentLearningInsights }>("/student/learning-insights");
-    if (!response?.data) throw new Error("Learning insights are not available.");
-    return response.data;
-  },
-
-  /** Read learning evidence scoped to this student's Exit Exam plan and department. */
-  getStudyPlanLearningEvidence: async (planId: number | string): Promise<StudentLearningInsights> => {
-    const response = await fetchAPI<{ success: boolean; data: StudentLearningInsights }>(
-      `/study-plans/${planId}/learning-evidence`,
-    );
-    if (!response?.data || response.data.available === false) {
-      throw new Error(response?.data?.reason || "Study plan learning evidence is not available.");
-    }
-    return response.data;
-  },
-
-
   /** Load evidence-based topic mastery for the selected study plan. */
-  getAdaptiveSummary: async (planId: number | string): Promise<StudyPlanAdaptiveSummary> =>
-    apiClient.studyPlan.getAdaptiveSummary(planId) as Promise<StudyPlanAdaptiveSummary>,
+  getAdaptiveSummary: async (planId: number | string): Promise<StudyPlanAdaptiveSummary & { learning_evidence?: StudentLearningInsights }> =>
+    apiClient.studyPlan.getAdaptiveSummary(planId) as Promise<StudyPlanAdaptiveSummary & { learning_evidence?: StudentLearningInsights }>,
 
   /** Reorganize unfinished sessions around availability and weak topics. */
   replanStudyPlan: async (planId: number | string) =>
