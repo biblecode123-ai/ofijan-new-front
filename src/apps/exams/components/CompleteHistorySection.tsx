@@ -420,7 +420,7 @@ export default function CompleteHistorySection() {
                   <th className="py-3 px-4">Exam Name</th>
                   <th className="py-3 px-3">Date</th>
                   <th className="py-3 px-3">Type</th>
-                  <th className="py-3 px-3">Score / Time</th>
+                  <th className="py-3 px-3">Accuracy</th>
                   <th className="py-3 px-3">Question breakdown</th>
                   <th className="py-3 px-3">Time budget / question</th>
                   <th className="py-3 px-3">Result</th>
