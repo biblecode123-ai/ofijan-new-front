@@ -2187,11 +2187,22 @@ export const studyPlanAPI = {
     const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/skip`, { method: 'POST' });
     return { data: normalizeTask(res.data || res.task || res) };
   },
-  /** Study materials attached to a task (deep learning). */
-  getTaskMaterials: async (taskId: number | string): Promise<{ data: unknown[] }> => {
+  /** Study materials and usable practice availability for one task. */
+  getTaskMaterials: async (taskId: number | string): Promise<{
+    data: unknown[];
+    content_availability?: {
+      usable_materials_count: number;
+      approved_practice_questions_count: number;
+      learn_available: boolean;
+      practice_available: boolean;
+    };
+  }> => {
     const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/materials`);
     const list = res.data?.materials || res.materials || (Array.isArray(res.data) ? res.data : []);
-    return { data: Array.isArray(list) ? list : [] };
+    return {
+      data: Array.isArray(list) ? list : [],
+      content_availability: res.content_availability || res.data?.content_availability,
+    };
   },
   /** Generate a topic-scoped quiz for one scheduled study task. */
   generateQuiz: async (taskId: number | string, size: 5 | 10 | 20 = 5): Promise<{
