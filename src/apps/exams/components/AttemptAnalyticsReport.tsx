@@ -20,7 +20,6 @@ type Report = {
     available: boolean;
     correct: { timed_questions: number; average_seconds: number | null };
     incorrect: { timed_questions: number; average_seconds: number | null };
-    skipped: { timed_questions: number; average_seconds: number | null };
     allocated_seconds_per_question: number | null;
     allocated_duration_minutes: number | null;
     notice: string | null;
@@ -43,7 +42,6 @@ type Report = {
     accuracy_change_points: number | null;
     average_correct_answer_seconds: number | null;
     average_incorrect_answer_seconds: number | null;
-    average_skipped_question_seconds: number | null;
     timed_questions: number;
     recurring_weak_areas: Array<{
       dimension: string;
@@ -181,11 +179,6 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
                   <p className="mt-1 text-xl font-bold text-rose-900">{formatSeconds(report.time_analysis.incorrect.average_seconds)}</p>
                   <p className="text-[11px] text-rose-800">{report.time_analysis.incorrect.timed_questions} timed</p>
                 </div>
-                <div className="bg-amber-50 p-3">
-                  <p className="text-[11px] font-semibold uppercase text-amber-800">Skipped</p>
-                  <p className="mt-1 text-xl font-bold text-amber-900">{formatSeconds(report.time_analysis.skipped.average_seconds)}</p>
-                  <p className="text-[11px] text-amber-800">{report.time_analysis.skipped.timed_questions} timed</p>
-                </div>
               </div>
               <p className="mt-2 text-[11px] text-ink-soft">A difference in answering time is a signal to review, not proof that time pressure caused an incorrect answer.</p>
             </>
@@ -234,10 +227,6 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
                 <div className="border border-line p-3">
                   <p className="text-[11px] text-ink-soft">Previous incorrect time</p>
                   <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_incorrect_answer_seconds)}</p>
-                </div>
-                <div className="border border-line p-3">
-                  <p className="text-[11px] text-ink-soft">Previous skipped time</p>
-                  <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_skipped_question_seconds)}</p>
                 </div>
               </div>
               <p className="mt-2 text-[11px] text-ink-soft">Compared with up to 30 previous completed attempts ({report.historical_patterns.attempts_with_snapshot_data ?? 0} with saved question snapshots; {report.historical_patterns.timed_questions} questions had recorded timing).</p>
