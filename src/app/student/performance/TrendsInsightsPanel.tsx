@@ -188,7 +188,7 @@ function CourseInsightList({
   return (
     <ul className={LEDGER}>
       {courses.map((course) => {
-        const key = `${tone}:${course.course_name}`;
+        const key = `${tone}:${course.course_id ?? course.course_name}`;
         const open = expandedCourse === key;
         const relatedTopics = topicsForCourse(course.course_id, course.course_name, topics).slice(0, 5);
         return (
@@ -218,7 +218,7 @@ function CourseInsightList({
                   {relatedTopics.length ? (
                     <ul className="space-y-3">
                       {relatedTopics.map((topic) => (
-                        <li key={topic.topic_name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                        <li key={topic.topic_id ?? topic.topic_name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                           <div className="min-w-0">
                             <p className="break-words text-sm font-medium text-ink">{topic.topic_name}</p>
                             <p className="text-[11px] text-ink-soft">{topic.correct}/{topic.total} recorded questions correct</p>
@@ -249,7 +249,7 @@ export function CoursePerformancePanel({ perfData }: { perfData: PerformanceData
   return <section>
     <PanelHeading title="Your course performance" hint="Completed practice answers · minimum 5 per course" />
     <ul className={LEDGER}>
-      {courses.map((course) => <li key={course.course_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+      {courses.map((course) => <li key={course.course_id ?? course.course_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0"><p className="font-semibold text-ink">{course.course_name}</p><p className="mt-1 text-xs text-ink-soft">{course.correct} correct out of {course.total} recorded answers</p></div>
           <span className={'font-display text-xl font-bold tabular-nums ' + accuracyText(course.accuracy)}>{course.accuracy}%</span>
@@ -268,7 +268,7 @@ export function TopicPerformancePanel({ perfData }: { perfData: PerformanceData 
   return <section>
     <PanelHeading title="Your topic performance" hint="Lowest accuracy first · minimum 5 recorded answers" />
     <ul className={LEDGER}>
-      {topics.map((topic) => <li key={topic.course_name + ':' + topic.topic_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+      {topics.map((topic) => <li key={`${topic.course_id ?? topic.course_name}:${topic.topic_id ?? topic.topic_name}`} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0"><p className="font-semibold text-ink">{topic.topic_name}</p><p className="mt-1 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} correct</p></div>
           <span className={'font-display text-lg font-bold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span>
@@ -371,7 +371,7 @@ export function InsightsPanel({
         {priorityTopics.length ? (
           <ol className="divide-y divide-line border-y border-line">
             {priorityTopics.map((topic, index) => (
-              <li key={`${topic.course_name}:${topic.topic_name}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <li key={`${topic.course_id ?? topic.course_name}:${topic.topic_id ?? topic.topic_name}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">{index + 1}. {topic.topic_name}</p>
                   <p className="mt-0.5 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} recorded questions correct</p>
