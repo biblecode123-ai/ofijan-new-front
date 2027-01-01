@@ -71,7 +71,7 @@ export default function CompleteHistorySection() {
   const [history, setHistory] = useState<AttemptRow[]>([]);
   const [pagination, setPagination] = useState({
     current_page: 1,
-    per_page: 10,
+    per_page: 5,
     total: 0,
     total_pages: 1,
   });
@@ -421,7 +421,8 @@ export default function CompleteHistorySection() {
                   <th className="py-3 px-3">Date</th>
                   <th className="py-3 px-3">Type</th>
                   <th className="py-3 px-3">Score / Time</th>
-                  <th className="py-3 px-3">Questions</th>
+                  <th className="py-3 px-3">Question breakdown</th>
+                  <th className="py-3 px-3">Time budget / question</th>
                   <th className="py-3 px-3">Result</th>
                   <th className="py-3 px-3">Status</th>
                   <th className="py-3 px-4 text-right">Action</th>
@@ -438,7 +439,11 @@ export default function CompleteHistorySection() {
                           {row.exam_title}
                         </div>
                         <div className="text-[11px] text-ink-soft mt-0.5">
-                          {formatDuration(row.duration_seconds)}
+                          {row.duration_seconds > 0
+                            ? `Time used: ${formatDuration(row.duration_seconds)}`
+                            : row.status === 'started' || row.status === 'in_progress'
+                              ? 'Attempt not yet submitted'
+                              : 'Time used unavailable'}
                         </div>
                       </td>
 
@@ -467,24 +472,40 @@ export default function CompleteHistorySection() {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3">
-                        <div className="font-semibold text-ink">
-                          {row.answered_questions} / {row.total_questions}
+                      <td className="py-3.5 px-3 min-w-[190px]">
+                        <div className="text-xs font-semibold text-ink">
+                          Total questions: {row.total_questions}
                         </div>
-                        <div className="text-[11px] text-ink-soft">
-                          <span className="text-green-600 font-medium">{row.correct_answers}✓</span>{' '}
-                          <span className="text-red-500 font-medium">{row.incorrect_answers}✗</span>{' '}
-                          <span className="text-amber-500 font-medium">
-                            {row.unanswered_questions}—
-                          </span>
+                        <div className="mt-1 text-[11px] text-ink-soft">
+                          Attempted: <strong className="text-ink">{row.answered_questions}</strong>
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[11px]">
+                          <span className="font-semibold text-green-700">Correct {row.correct_answers}</span>
+                          <span className="font-semibold text-red-600">Incorrect {row.incorrect_answers}</span>
+                          <span className="font-semibold text-amber-700">Not attempted {row.unanswered_questions}</span>
                         </div>
                         {row.original_question_count != null && row.original_question_count > row.total_questions && (
                           <p className="mt-1 text-[10px] text-amber-700">
-                            {row.total_questions} of {row.original_question_count} exam questions available
+                            {row.total_questions} of {row.original_question_count} exam questions available in this attempt
                           </p>
                         )}
                         {row.answered_questions === 0 && (row.status === 'completed' || row.status === 'expired') && (
-                          <p className="mt-1 text-[10px] font-medium text-amber-700">No saved answers</p>
+                          <p className="mt-1 text-[10px] font-medium text-amber-700">No saved answers recorded</p>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        {row.allowed_duration_minutes > 0 && row.total_questions > 0 ? (
+                          <>
+                            <div className="font-semibold text-ink">
+                              {formatDuration(Math.round((row.allowed_duration_minutes * 60) / row.total_questions))}
+                            </div>
+                            <div className="text-[10px] text-ink-soft">
+                              {row.allowed_duration_minutes} min ÷ {row.total_questions} questions
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-xs text-ink-soft">Time limit unavailable</span>
                         )}
                       </td>
 
