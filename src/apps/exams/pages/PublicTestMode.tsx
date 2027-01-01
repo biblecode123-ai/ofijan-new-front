@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -204,7 +204,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
 
   // Measure time while a question is visible. Hidden tabs pause the timer;
   // revisiting a question accumulates its displayed time across visits.
-  const accumulateQuestionTimer = (timer: { questionId: number; startedAt: number | null }) => {
+  const accumulateQuestionTimer = useCallback((timer: { questionId: number; startedAt: number | null }) => {
     if (timer.startedAt === null) return;
     const elapsed = Math.max(0, Math.floor((Date.now() - timer.startedAt) / 1000));
     if (elapsed > 0) {
@@ -212,7 +212,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
         (questionTimeSecondsRef.current[timer.questionId] || 0) + elapsed;
     }
     timer.startedAt = null;
-  };
+  }, []);
 
   useEffect(() => {
     const question = questions[currentQuestionIndex];
@@ -241,7 +241,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
       accumulateQuestionTimer(timer);
       if (activeQuestionTimerRef.current === timer) activeQuestionTimerRef.current = null;
     };
-  }, [currentQuestionIndex, examState, questions]);
+  }, [currentQuestionIndex, examState, questions, accumulateQuestionTimer]);
 
   const snapshotQuestionTimes = () => {
     const totals = { ...questionTimeSecondsRef.current };
