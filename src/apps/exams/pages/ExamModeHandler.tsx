@@ -255,7 +255,7 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       const response: any = await apiClient.student.checkPracticeAnswer(questionId, selectedAnswer);
       const result = response?.data?.data ?? response?.data ?? response;
       const correctAnswer = String(result?.correctAnswer ?? result?.correct_answer ?? result?.answer ?? '').trim();
-      const normalize = (value: unknown) => String(value ?? '').replace(/^\s*[A-D][.\-) ]\s*/i, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+      const normalize = (value: unknown) => String(value ?? '').replace(/^\s*[A-D]\s*[-.)]\s*/i, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
       const selectedNormalized = normalize(selectedAnswer);
       const correctNormalized = normalize(correctAnswer);
       const optionIndex = typeof answer === 'number' ? answer : -1;
