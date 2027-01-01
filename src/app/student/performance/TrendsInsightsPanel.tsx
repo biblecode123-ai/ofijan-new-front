@@ -1,10 +1,11 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   LEDGER, LEDGER_ROW, PanelHeading, PanelLoading, EmptyNote, ProgressBar, accuracyText, accuracyBar,
   type PerformanceData, type PerformanceTabId
 } from './performanceParts';
+import { normalizeCoursePerformance, normalizeTopicPerformance, topicsForCourse, type CoursePerformanceRow, type TopicPerformanceRow } from '@shared/lib/performanceInsights';
 
 export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; error: string | null; onRetry: () => void }) {
   if (!trendsData && error) {
@@ -104,77 +105,182 @@ export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; e
   );
 }
 
+function CourseInsightList({
+  courses,
+  topics,
+  tone,
+  expandedCourse,
+  setExpandedCourse,
+  hasCourseEvidence,
+}: {
+  courses: CoursePerformanceRow[];
+  topics: TopicPerformanceRow[];
+  tone: 'strong' | 'focus' | 'developing';
+  expandedCourse: string | null;
+  setExpandedCourse: (value: string | null) => void;
+  hasCourseEvidence: boolean;
+}) {
+  if (!courses.length) {
+    if (!hasCourseEvidence) {
+      return <EmptyNote>Course insights will appear after you have at least five recorded questions in a course.</EmptyNote>;
+    }
+    const message = tone === 'strong'
+      ? 'No course has reached 80% yet.'
+      : tone === 'focus'
+        ? 'No course is below 60%.'
+        : 'No course currently falls in the developing range.';
+    return <EmptyNote>{message}</EmptyNote>;
+  }
+
+  return (
+    <ul className={LEDGER}>
+      {courses.map((course) => {
+        const key = `${tone}:${course.course_name}`;
+        const open = expandedCourse === key;
+        const relatedTopics = topicsForCourse(course.course_name, topics).slice(0, 5);
+        return (
+          <li key={key} className={LEDGER_ROW}>
+            <div className="px-4 py-4 sm:px-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-ink">{course.course_name}</p>
+                  <p className="mt-1 text-xs text-ink-soft">{course.correct} of {course.total} recorded questions correct</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={`font-display text-xl font-bold tabular-nums ${accuracyText(course.accuracy)}`}>{course.accuracy}%</p>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setExpandedCourse(open ? null : key)}
+                    className="mt-1 text-xs font-semibold text-primary underline underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {open ? 'Hide topics' : 'View topics'}
+                  </button>
+                </div>
+              </div>
+              <div className="mt-3"><ProgressBar value={course.accuracy} /></div>
+              {open && (
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Topic performance in this course</p>
+                  {relatedTopics.length ? (
+                    <ul className="space-y-3">
+                      {relatedTopics.map((topic) => (
+                        <li key={topic.topic_name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-medium text-ink">{topic.topic_name}</p>
+                            <p className="text-[11px] text-ink-soft">{topic.correct}/{topic.total} recorded questions correct</p>
+                            <div className="mt-1.5"><ProgressBar value={topic.accuracy} size="h-1" /></div>
+                          </div>
+                          <span className={`text-sm font-bold tabular-nums ${accuracyText(topic.accuracy)}`}>{topic.accuracy}%</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-ink-soft">Topic-level results are not available yet for this course.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function InsightsPanel({
   perfData, setActiveTab,
 }: {
   perfData: PerformanceData;
   setActiveTab: (tab: PerformanceTabId) => void;
 }) {
-  return (
-    <div className="space-y-12">
-      {perfData.recommendations.length > 0 && (
-        <section>
-          <PanelHeading title="What to study next" hint="Most urgent first" />
-          <ul className={LEDGER}>
-            {[...perfData.recommendations]
-              .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
-              .map((rec, idx) => (
-                <li key={idx} className={`${LEDGER_ROW} border-l-4 px-4 py-4 sm:px-6 ${priorityBorder(rec.priority)}`}>
-                  <p className="leading-relaxed text-ink">{rec.message}</p>
-                  <p className="mt-1.5 text-sm text-ink-soft">
-                    You&apos;re at <span className="font-semibold tabular-nums text-ink">{rec.metric}%</span>, and the goal is{' '}
-                    <span className="font-semibold tabular-nums text-ink">70%</span>.
-                  </p>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
+  const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
+  const courses = normalizeCoursePerformance(perfData.by_course);
+  const strongCourses = courses.filter((course) => course.accuracy >= 80).sort((a, b) => b.accuracy - a.accuracy);
+  const weakCourses = courses.filter((course) => course.accuracy < 60);
+  const developingCourses = courses.filter((course) => course.accuracy >= 60 && course.accuracy < 80).sort((a, b) => a.accuracy - b.accuracy);
+  const topics = normalizeTopicPerformance(perfData.by_topic);
+  const priorityTopics = topics.filter((topic) => topic.accuracy < 60).slice(0, 4);
 
-      <div className="grid gap-10 md:grid-cols-2">
+  return (
+    <div className="space-y-8">
+      <section className="border border-line bg-white p-4 sm:p-5">
+        <PanelHeading title="What to work on first" hint="Your lowest-scoring topics first" />
+        <p className="mb-4 max-w-3xl text-sm leading-relaxed text-ink-soft">
+          These priorities come from your recorded practice answers across exams. Course results need at least five recorded questions; topic priorities need at least three. They describe your practice performance, not a permanent measure of ability.
+        </p>
+        {priorityTopics.length ? (
+          <ol className="divide-y divide-line border-y border-line">
+            {priorityTopics.map((topic, index) => (
+              <li key={`${topic.course_name}:${topic.topic_name}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">{index + 1}. {topic.topic_name}</p>
+                  <p className="mt-0.5 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} recorded questions correct</p>
+                </div>
+                <span className={`font-display text-lg font-bold tabular-nums ${accuracyText(topic.accuracy)}`}>{topic.accuracy}%</span>
+              </li>
+            ))}
+          </ol>
+        ) : weakCourses.length ? (
+          <p className="text-sm text-ink">Start by reviewing <strong>{weakCourses[0].course_name}</strong> ({weakCourses[0].accuracy}% across {weakCourses[0].total} recorded questions). Topic-level evidence is not yet sufficient to identify a narrower focus.</p>
+        ) : courses.length ? (
+          <EmptyNote>No topic currently meets the attention threshold. Keep practising; new results will update these priorities.</EmptyNote>
+        ) : (
+          <EmptyNote>Complete at least five questions in a course to start receiving reliable course guidance here.</EmptyNote>
+        )}
+      </section>
+
+      <div className="grid gap-8 md:grid-cols-2">
         <section>
-          <PanelHeading title="Strong courses" />
-          {perfData.insights.strong_courses.length > 0 ? (
-            <ul className={LEDGER}>
-              {perfData.insights.strong_courses.map((course, idx) => (
-                <li key={idx} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
-                  <span className="font-semibold text-ink">{course.course_name || 'Course'}</span>
-                  <span className="font-display shrink-0 text-lg font-bold tabular-nums text-emerald-700">{course.accuracy}%</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyNote>Courses where you score well will show here.</EmptyNote>
-          )}
+          <PanelHeading title="Strong courses" hint="80% or higher" />
+          <CourseInsightList
+            courses={strongCourses}
+            topics={topics}
+            tone="strong"
+            expandedCourse={expandedCourse}
+            setExpandedCourse={setExpandedCourse}
+            hasCourseEvidence={courses.length > 0}
+          />
         </section>
         <section>
-          <PanelHeading title="Courses to improve" />
-          {perfData.insights.weak_courses.length > 0 ? (
-            <ul className={LEDGER}>
-              {perfData.insights.weak_courses.map((course, idx) => (
-                <li key={idx} className={`${LEDGER_ROW} flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5`}>
-                  <span className="font-semibold text-ink">{course.course_name || 'Course'}</span>
-                  <span className={`font-display shrink-0 text-lg font-bold tabular-nums ${accuracyText(Number(course.accuracy) || 0)}`}>{course.accuracy}%</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyNote>No weak courses right now.</EmptyNote>
-          )}
+          <PanelHeading title="Courses to improve" hint="Below 60%" />
+          <CourseInsightList
+            courses={weakCourses}
+            topics={topics}
+            tone="focus"
+            expandedCourse={expandedCourse}
+            setExpandedCourse={setExpandedCourse}
+            hasCourseEvidence={courses.length > 0}
+          />
         </section>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setActiveTab('overview')}
-        className="inline-flex items-center gap-2 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        View your attempt history in Overview
-      </button>
+      {developingCourses.length > 0 && (
+        <section>
+          <PanelHeading title="Courses you're building" hint="60–79.9%" />
+          <CourseInsightList
+            courses={developingCourses}
+            topics={topics}
+            tone="developing"
+            expandedCourse={expandedCourse}
+            setExpandedCourse={setExpandedCourse}
+            hasCourseEvidence={courses.length > 0}
+          />
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+        <p className="max-w-2xl text-xs leading-relaxed text-ink-soft">
+          Course and topic percentages are calculated from recorded questions in your practice history. Areas with too little evidence are left unclassified rather than labelled strong or weak.
+        </p>
+        <button
+          type="button"
+          onClick={() => setActiveTab('overview')}
+          className="inline-flex shrink-0 items-center gap-2 border-b border-primary pb-0.5 text-sm font-semibold text-primary hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          View attempt history
+        </button>
+      </div>
     </div>
   );
 }
-
-const priorityRank = (priority: string) => (priority === 'high' ? 0 : priority === 'medium' ? 1 : 2);
-const priorityBorder = (priority: string) =>
-  priority === 'high' ? 'border-l-rose-500' : priority === 'medium' ? 'border-l-gold' : 'border-l-primary';
