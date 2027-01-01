@@ -32,3 +32,20 @@ test("normalizes and orders topic evidence for a course", () => {
   assert.deepEqual(finance.map((row) => row.topic_name), ["Financial planning", "Capital budgeting"]);
   assert.equal(finance[0].total, 8);
 });
+
+
+test("preserves course and topic IDs when names are duplicated across departments", () => {
+  const courses = normalizeCoursePerformance({
+    "101": { course_id: 101, name: "Shared course", total: 10, correct: 8, accuracy: 80 },
+    "202": { course_id: 202, name: "Shared course", total: 10, correct: 3, accuracy: 30 },
+  });
+  assert.equal(courses.length, 2);
+  assert.deepEqual(courses.map((course) => course.course_id).sort(), [101, 202]);
+
+  const topics = normalizeTopicPerformance([
+    { course_id: 101, topic_id: 1, course: "Shared course", topic: "Introduction", total: 5, correct: 4, accuracy: 80 },
+    { course_id: 202, topic_id: 2, course: "Shared course", topic: "Introduction", total: 5, correct: 1, accuracy: 20 },
+  ]);
+  assert.deepEqual(topicsForCourse(courses.find((course) => course.course_id === 101)!, topics).map((topic) => topic.topic_id), [1]);
+  assert.deepEqual(topicsForCourse(courses.find((course) => course.course_id === 202)!, topics).map((topic) => topic.topic_id), [2]);
+});
