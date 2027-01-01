@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import {
   LEDGER, LEDGER_ROW, PanelHeading, PanelLoading, EmptyNote, ProgressBar, accuracyText, accuracyBar,
-  type PerformanceData, type PerformanceTabId, ProgressBar
+  type PerformanceData, type PerformanceTabId
 } from './performanceParts';
 import { normalizeCoursePerformance, normalizeTopicPerformance, topicsForCourse, type CoursePerformanceRow, type TopicPerformanceRow } from '@shared/lib/performanceInsights';
 
