@@ -7,7 +7,7 @@ import {
   GraduationCap, Layers3, Target, TrendingUp
 } from "lucide-react";
 import type { StudyPlan, StudyPlanTask, StudyPlanAdaptiveSummary, StudyPlanTarget } from "@shared/lib/apiTypes";
-import { studyPlanApi } from "../studyPlanApi";
+import { studyPlanApi, type StudentLearningInsights } from "../studyPlanApi";
 import { daysUntil, formatStudyDate } from "../studyPlanDates";
 
 function groupLabel(task: StudyPlanTask) {
@@ -20,6 +20,8 @@ export default function StudyPlanProgress() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adaptiveSummary, setAdaptiveSummary] = useState<StudyPlanAdaptiveSummary | null>(null);
+  const [learningInsights, setLearningInsights] = useState<StudentLearningInsights | null>(null);
+  const [learningInsightsError, setLearningInsightsError] = useState("");
   const [adaptiveSummaryError, setAdaptiveSummaryError] = useState("");
   const [replanning, setReplanning] = useState(false);
   const [replanMessage, setReplanMessage] = useState("");
@@ -32,16 +34,27 @@ export default function StudyPlanProgress() {
       setPlan(result.plan);
       setTasks(result.tasks);
       setAdaptiveSummaryError("");
+      setLearningInsightsError("");
       if (result.plan) {
-        try {
-          const summary = await studyPlanApi.getAdaptiveSummary(result.plan.id);
-          setAdaptiveSummary(summary);
-        } catch {
+        const [summaryResult, insightsResult] = await Promise.allSettled([
+          studyPlanApi.getAdaptiveSummary(result.plan.id),
+          studyPlanApi.getStudentLearningInsights(),
+        ]);
+        if (summaryResult.status === "fulfilled") {
+          setAdaptiveSummary(summaryResult.value);
+        } else {
           setAdaptiveSummary(null);
           setAdaptiveSummaryError("Topic mastery data is temporarily unavailable. Refresh to try again.");
         }
+        if (insightsResult.status === "fulfilled") {
+          setLearningInsights(insightsResult.value);
+        } else {
+          setLearningInsights(null);
+          setLearningInsightsError("Detailed learning evidence is temporarily unavailable.");
+        }
       } else {
         setAdaptiveSummary(null);
+        setLearningInsights(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your progress could not be loaded.");
@@ -234,6 +247,73 @@ export default function StudyPlanProgress() {
               </div>
             ) : adaptiveSummary ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No topic currently meets the weak-area threshold. Ofijan flags a topic after at least five questions have been attempted and measured mastery is below 65%.</p> : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">Mastery has not been measured for this plan yet.</p>}
             <p className="mt-4 text-[10px] leading-5 text-slate-400">These indicators summarize submitted topic practice. They are not an Exit Exam pass probability; use timed mock exams as a separate check of exam-day performance.</p>
+          </section>
+
+          <section className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Thinking skills</p><h3 className="mt-1 text-lg font-black text-slate-950">Bloom-level practice</h3></div>
+                <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">Diagnostic only</span>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-500">See how you perform on different kinds of thinking. These results explain what to practise; they are not extra points added to your readiness score.</p>
+              {learningInsightsError ? (
+                <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-800">{learningInsightsError}</p>
+              ) : learningInsights?.bloom?.by_level?.length ? (
+                <div className="mt-4 space-y-3">
+                  {learningInsights.bloom.by_level.map((level) => {
+                    const accuracy = level.accuracy_percentage == null ? null : Math.max(0, Math.min(100, Number(level.accuracy_percentage)));
+                    const label = ({ remember: "Remember", understand: "Understand", apply: "Apply", analyze: "Analyze", evaluate: "Evaluate", create: "Create" } as Record<string, string>)[level.level] || level.level;
+                    return (
+                      <div key={level.level}>
+                        <div className="mb-1.5 flex items-center justify-between gap-3">
+                          <span className="text-xs font-bold capitalize text-slate-700">{label}</span>
+                          <span className="text-[10px] font-extrabold tabular-nums text-slate-600">{accuracy === null ? "Not measured" : `${accuracy.toFixed(0)}% · ${level.attempted_questions} questions`}</span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${accuracy ?? 0}%` }} /></div>
+                        {level.sample_status !== "sufficient_data" && <p className="mt-1 text-[9px] text-amber-700">Early evidence — more questions are needed before drawing a firm conclusion.</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5"><p className="text-sm font-bold text-slate-700">Bloom evidence is not available yet</p><p className="mt-1 text-xs leading-5 text-slate-500">Practise approved questions with verified Bloom-level labels. Unclassified questions are not guessed or assigned to a level.</p></div>
+              )}
+              {learningInsights?.bloom?.next_level_to_practice && <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-[10px] leading-5 text-violet-900">Suggested next thinking level: <strong className="capitalize">{learningInsights.bloom.next_level_to_practice}</strong>.</p>}
+              {typeof learningInsights?.bloom?.unclassified_questions === "number" && learningInsights.bloom.unclassified_questions > 0 && <p className="mt-2 text-[10px] text-slate-400">{learningInsights.bloom.unclassified_questions} attempted questions do not have a recognized Bloom label.</p>}
+            </div>
+
+            <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Evidence-based priorities</p><h3 className="mt-1 text-lg font-black text-slate-950">What needs attention next</h3></div>
+              <p className="mt-2 text-xs leading-5 text-slate-500">Priorities use distinct graded questions and verified curriculum links. A topic with too little evidence is not labelled weak.</p>
+              {learningInsightsError ? (
+                <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-800">{learningInsightsError}</p>
+              ) : learningInsights?.next_actions?.length ? (
+                <div className="mt-4 space-y-2">
+                  {learningInsights.next_actions.slice(0, 4).map((action, index) => {
+                    const label = action.course_name || action.topic_name || "Curriculum area";
+                    const accuracy = action.mastery_percentage;
+                    return <div key={`${action.course_id ?? action.topic_id ?? index}`} className="rounded-xl border border-amber-100 bg-amber-50/60 px-3.5 py-3">
+                      <div className="flex items-start justify-between gap-3"><p className="text-xs font-extrabold text-slate-900">{label}</p>{accuracy == null ? <span className="text-[10px] font-bold text-slate-500">Evidence building</span> : <span className="shrink-0 rounded-lg bg-white px-2 py-1 text-[10px] font-black tabular-nums text-amber-800">{Number(accuracy).toFixed(0)}% mastery</span>}</div>
+                      <p className="mt-1 text-[10px] leading-4 text-slate-600">{action.reason || "Prioritized from your measured curriculum evidence."}</p>
+                      {action.weight_percentage != null && <p className="mt-1 text-[9px] font-semibold text-slate-500">Blueprint weight: {Number(action.weight_percentage).toFixed(1)}%</p>}
+                    </div>;
+                  })}
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5"><p className="text-sm font-bold text-slate-700">No priority can be confirmed yet</p><p className="mt-1 text-xs leading-5 text-slate-500">Continue practising across your department. Ofijan will show a priority when there is enough reliable evidence to support it.</p></div>
+              )}
+              {learningInsights?.learning_gaps?.gaps?.filter((gap) => gap.status !== "fixed").length ? (
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700">Learning gaps being worked on</p>
+                  <div className="mt-2 space-y-2">
+                    {learningInsights.learning_gaps.gaps.filter((gap) => gap.status !== "fixed").slice(0, 3).map((gap) => <div key={`${gap.objective_type}-${gap.objective_id}`} className="rounded-lg bg-rose-50/70 px-3 py-2">
+                      <p className="text-xs font-bold text-slate-800">{gap.objective_name}</p>
+                      <p className="mt-1 text-[10px] text-slate-600">{gap.status === "found" ? "Newly identified gap" : "Practice is underway"} · {gap.evidence?.detection_questions ?? 0} detection questions</p>
+                    </div>)}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </section>
 
           <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
