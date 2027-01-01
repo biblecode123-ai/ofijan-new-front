@@ -61,9 +61,10 @@ export interface StudentLearningInsights {
   mastery?: {
     by_course?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
     by_chapter?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
-    by_topic?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
+    by_topic?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string; sample_status?: string }>;
     by_subtopic?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
-    weakest_topics?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
+    weakest_topics?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string; sample_status?: string }>;
+    hidden_weak_subtopics?: Array<{ id: number; name: string; topic_id: number | null; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
   };
   bloom?: {
     by_level?: Array<{ level: string; attempted_questions: number; correct: number; accuracy_percentage: number | null; sample_status: string }>;
