@@ -36,20 +36,19 @@ export default function StudyPlanProgress() {
       setAdaptiveSummaryError("");
       setLearningInsightsError("");
       if (result.plan) {
-        const [summaryResult, insightsResult] = await Promise.allSettled([
-          studyPlanApi.getAdaptiveSummary(result.plan.id),
-          studyPlanApi.getStudyPlanLearningEvidence(result.plan.id),
-        ]);
-        if (summaryResult.status === "fulfilled") {
-          setAdaptiveSummary(summaryResult.value);
-        } else {
+        try {
+          const summary = await studyPlanApi.getAdaptiveSummary(result.plan.id);
+          setAdaptiveSummary(summary);
+          if (summary.learning_evidence?.available) {
+            setLearningInsights(summary.learning_evidence);
+          } else {
+            setLearningInsights(null);
+            setLearningInsightsError(summary.learning_evidence?.reason || "Detailed learning evidence is not available for this plan yet.");
+          }
+        } catch {
           setAdaptiveSummary(null);
-          setAdaptiveSummaryError("Topic mastery data is temporarily unavailable. Refresh to try again.");
-        }
-        if (insightsResult.status === "fulfilled") {
-          setLearningInsights(insightsResult.value);
-        } else {
           setLearningInsights(null);
+          setAdaptiveSummaryError("Topic mastery data is temporarily unavailable. Refresh to try again.");
           setLearningInsightsError("Detailed learning evidence is temporarily unavailable.");
         }
       } else {
