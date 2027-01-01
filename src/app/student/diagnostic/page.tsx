@@ -19,7 +19,7 @@ type DiagnosticQuestion = {
   difficulty: string | null;
   bloom_level: string | null;
   options: DiagnosticOption[];
-  student_answer?: { selected_option_id?: number | null } | null;
+  student_answer?: { selected_option_id?: number | null; version?: number } | null;
 };
 type DiagnosticPayload = {
   success: boolean;
@@ -34,6 +34,7 @@ export default function DiagnosticPage() {
   const [questions, setQuestions] = useState<DiagnosticQuestion[]>([]);
   const [coverage, setCoverage] = useState<any>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [answerVersions, setAnswerVersions] = useState<Record<number, number>>({});
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,14 +51,17 @@ export default function DiagnosticPage() {
         const data = await fetchAPI<DiagnosticPayload>(`/student/diagnostic/attempts/${id}/questions`);
         if (!active) return;
         const saved: Record<number, number> = {};
+        const versions: Record<number, number> = {};
         for (const q of data.questions || []) {
           const selected = Number(q.student_answer?.selected_option_id);
           if (selected > 0) saved[q.question_id] = selected;
+          if (q.student_answer?.version) versions[q.question_id] = Number(q.student_answer.version);
         }
         setAttemptId(id);
         setQuestions(data.questions || []);
         setCoverage(data.coverage || data.attempt?.coverage || null);
         setAnswers(saved);
+        setAnswerVersions(versions);
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "Unable to load your diagnostic.");
       } finally {
@@ -75,12 +79,20 @@ export default function DiagnosticPage() {
     setAnswers(next);
     setSaving(true);
     try {
-      await fetchAPI(`/student/exams/attempts/${attemptId}/answers/batch`, {
+      const saved = await fetchAPI<any>(`/student/exams/attempts/${attemptId}/answers/batch`, {
         method: "POST",
         body: JSON.stringify({
-          answers: [{ question_id: current.question_id, selected_option_id: optionId }],
+          answers: [{
+            question_id: current.question_id,
+            selected_option_id: optionId,
+            version: answerVersions[current.question_id] ?? 1,
+          }],
         }),
       });
+      const savedVersion = Number(saved?.saved_answers?.find((item: any) => Number(item.question_id) === current.question_id)?.version);
+      if (savedVersion > 0) {
+        setAnswerVersions((previous) => ({ ...previous, [current.question_id]: savedVersion }));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Your answer could not be saved. Please retry.");
     } finally {
