@@ -3191,9 +3191,9 @@ export const realExamApi = {
     fetchAPI<any>(`/real-exam-attempts/${attemptId}`),
   getQuestions: (attemptId: number | string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/questions`),
-  saveAnswer: (attemptId: number | string, questionId: number, optionId: number | null, answerText?: string) =>
+  saveAnswer: (attemptId: number | string, questionId: number, optionId: number | null, answerText?: string, timeTakenSeconds?: number) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/answers`, {
-      method: 'POST', body: JSON.stringify({ question_id: questionId, option_id: optionId, answer_text: answerText }),
+      method: 'POST', body: JSON.stringify({ question_id: questionId, option_id: optionId, answer_text: answerText, time_taken_seconds: timeTakenSeconds }),
     }),
   heartbeat: (attemptId: number | string) =>
     fetchAPI<any>(`/real-exam-attempts/${attemptId}/heartbeat`, { method: 'POST' }),
