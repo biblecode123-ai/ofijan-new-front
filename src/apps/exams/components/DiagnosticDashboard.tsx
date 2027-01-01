@@ -107,6 +107,15 @@ export default function DiagnosticDashboard({
     String(category).toLowerCase().includes('real')
   );
 
+  const isDiagnostic = rawAttempt.source === 'diagnostic';
+  const diagnosticCoverage = rawAttempt.coverage || attemptData?.coverage || attemptData?.data?.coverage || null;
+  const untestedCourses = Array.isArray(diagnosticCoverage?.courses)
+    ? diagnosticCoverage.courses.filter((course: any) => course.status === 'not_tested')
+    : [];
+  const difficultyDistribution = diagnosticCoverage?.difficulty_distribution || {};
+  const bloomDistribution = diagnosticCoverage?.bloom_distribution || {};
+  const displayCategory = isDiagnostic ? 'Initial diagnostic' : category;
+
   const attemptStatus = String(rawAttempt.status || 'completed').toLowerCase();
 
   // 2. Authoritative Score & Benchmark
@@ -417,7 +426,11 @@ export default function DiagnosticDashboard({
                   Ofijan Exams
                 </span>
                 <span className="text-xs text-slate-400 font-medium">Your Exam Companion</span>
-                {isRealExam ? (
+                {isDiagnostic ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-xs font-bold">
+                    First diagnostic
+                  </span>
+                ) : isRealExam ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold inline-flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" /> Restricted Real Exam
                   </span>
@@ -428,10 +441,10 @@ export default function DiagnosticDashboard({
                 )}
               </div>
               <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {examTitle}
+                {isDiagnostic ? 'Your Exit Exam diagnostic' : examTitle}
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs md:text-sm text-slate-500">
-                <span><strong>Category:</strong> {category}</span>
+                <span><strong>Category:</strong> {displayCategory}</span>
                 {department && <span><strong>Department:</strong> {department}</span>}
                 {studentName && <span><strong>Student:</strong> {studentName}</span>}
                 <span><strong>Submitted:</strong> {formattedDate}</span>
@@ -448,7 +461,7 @@ export default function DiagnosticDashboard({
                   <circle cx="50" cy="50" r="42" fill="none" stroke="#e2e8f0" strokeWidth="8" />
                   <circle
                     cx="50" cy="50" r="42" fill="none"
-                    stroke={outcome.passed ? "#10b981" : "#ef4444"}
+                    stroke={isDiagnostic ? "#594fb6" : outcome.passed ? "#10b981" : "#ef4444"}
                     strokeWidth="8" strokeLinecap="round"
                     strokeDasharray={`${(Math.min(100, Math.max(0, finalPercentage)) / 100) * 263.9} 263.9`}
                   />
@@ -468,52 +481,115 @@ export default function DiagnosticDashboard({
                   {earnedMarks} <span className="text-xs font-semibold text-slate-400">/ {totalPossibleMarks}</span>
                 </div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Pass Mark: <strong>{passMarkText}</strong>
+                  {isDiagnostic ? "Initial baseline · not a pass/fail exam" : <>Pass Mark: <strong>{passMarkText}</strong></>}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Outcome Benchmark Banner */}
-          <div className={`mt-6 p-4 rounded-2xl border flex items-center justify-between gap-4 ${
-            outcome.passed
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-950"
-              : "bg-rose-50/90 border-rose-200 text-rose-950"
-          }`}>
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                outcome.passed ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
-              }`}>
-                {outcome.passed ? <CheckCircle2 className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
-              </div>
-              <div>
-                <div className="font-extrabold text-sm md:text-base tracking-tight">
-                  {outcome.label}
+          {/* A diagnostic is a baseline, not an official pass/fail result. */}
+          {isDiagnostic ? (
+            <div className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/70 p-4 text-violet-950">
+              <div className="font-extrabold text-sm md:text-base">Your learning baseline is ready</div>
+              <p className="mt-1 text-xs leading-5 text-violet-900/80">
+                This short assessment identifies where your preparation begins. It is not a pass/fail exam, and one question alone is not enough to label a course as mastered or weak.
+              </p>
+            </div>
+          ) : (
+            <div className={`mt-6 p-4 rounded-2xl border flex items-center justify-between gap-4 ${
+              outcome.passed
+                ? "bg-emerald-50/90 border-emerald-200 text-emerald-950"
+                : "bg-rose-50/90 border-rose-200 text-rose-950"
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                  outcome.passed ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
+                }`}>
+                  {outcome.passed ? <CheckCircle2 className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  {outcome.passed
-                    ? `Your score of ${finalPercentage}% meets or exceeds the required benchmark of ${passMarkText}.`
-                    : `Your score of ${finalPercentage}% is below the passing benchmark of ${passMarkText}. Targeted revision recommended.`}
-                </p>
+                <div>
+                  <div className="font-extrabold text-sm md:text-base tracking-tight">{outcome.label}</div>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {outcome.passed
+                      ? `Your score of ${finalPercentage}% meets or exceeds the required benchmark of ${passMarkText}.`
+                      : `Your score of ${finalPercentage}% is below the passing benchmark of ${passMarkText}. Targeted revision recommended.`}
+                  </p>
+                </div>
+              </div>
+              <div className="hidden sm:block text-right">
+                <span className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full ${
+                  outcome.passed ? "bg-emerald-200/70 text-emerald-800" : "bg-rose-200/70 text-rose-800"
+                }`}>
+                  {outcome.passed ? "Benchmark Met" : "Revision Needed"}
+                </span>
               </div>
             </div>
+          )}
+        </header>
 
-            <div className="hidden sm:block text-right">
-              <span className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full ${
-                outcome.passed ? "bg-emerald-200/70 text-emerald-800" : "bg-rose-200/70 text-rose-800"
-              }`}>
-                {outcome.passed ? "Benchmark Met" : "Revision Needed"}
+        {isDiagnostic && diagnosticCoverage && (
+          <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#594fb6]">Official blueprint coverage</p>
+                <h2 className="mt-1 text-xl font-extrabold text-slate-900">
+                  {Number(diagnosticCoverage.tested_courses || 0)} of {Number(diagnosticCoverage.total_courses || 0)} courses tested
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">One question is selected per course where eligible approved questions are available.</p>
+              </div>
+              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
+                {diagnosticCoverage.selection_mode === "manual" ? "CMS manual selection" : "Random selection"}
               </span>
             </div>
-          </div>
-        </header>
+
+            {(Object.keys(difficultyDistribution).length > 0 || Object.keys(bloomDistribution).length > 0) && (
+              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Question difficulty</h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {Object.entries(difficultyDistribution).filter(([, count]) => Number(count) > 0).map(([level, count]) => (
+                      <span key={level} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
+                        <strong className="capitalize">{level}</strong>: {String(count)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Bloom cognitive levels</h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {Object.entries(bloomDistribution).map(([level, count]) => (
+                      <span key={level} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
+                        <strong>{level}</strong>: {String(count)}
+                      </span>
+                    ))}
+                    {Object.keys(bloomDistribution).length === 0 && <span className="text-sm text-slate-500">No Bloom-level metadata on selected questions.</span>}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {untestedCourses.length > 0 && (
+              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <h3 className="text-sm font-bold text-amber-950">Courses not tested yet</h3>
+                <p className="mt-1 text-xs text-amber-900/80">No eligible approved question was available. These courses were not replaced by questions from other courses.</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {untestedCourses.map((course: any) => (
+                    <li key={course.course_id} className="rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-amber-950">
+                      {course.course_name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Key Performance Metrics Grid */}
         <section className="mb-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
             <div className="bg-white rounded-2xl p-4 md:p-5 border border-slate-200/80 shadow-sm print-card">
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1">
-                Final Score
+                {isDiagnostic ? "Baseline accuracy" : "Final Score"}
               </div>
               <div className="text-xl md:text-2xl font-black text-slate-900 tabular-nums">
                 {earnedMarks} <span className="text-xs font-medium text-slate-400">/ {totalPossibleMarks} marks</span>
