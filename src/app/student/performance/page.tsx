@@ -540,9 +540,9 @@ function ReadinessEvidenceCard({
   error: string | null;
   onRetry: () => void;
 }) {
-  const available = readinessData?.available === true && Number.isFinite(Number(readinessData?.readiness));
+  const available = readinessData?.available === true && readinessData?.readiness !== null && readinessData?.readiness !== undefined && Number.isFinite(Number(readinessData.readiness));
   const score = available ? Number(readinessData.readiness) : null;
-  const coverage = Number.isFinite(Number(readinessData?.coverage)) ? Number(readinessData.coverage) : null;
+  const coverage = readinessData?.coverage !== null && readinessData?.coverage !== undefined && Number.isFinite(Number(readinessData.coverage)) ? Number(readinessData.coverage) : null;
   const insufficient = Array.isArray(readinessData?.insufficient_evidence_courses) ? readinessData.insufficient_evidence_courses.length : 0;
   return (
     <section className="mb-8 border border-line bg-white p-5 sm:p-6" aria-labelledby="readiness-evidence-title" data-testid="readiness-evidence">
