@@ -20,6 +20,7 @@ import StudyPanel from './StudyPanel';
 import QuestionBankTabs from './QuestionBankTabs';
 import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
 import DepartmentQuestionCountTab from './DepartmentQuestionCountTab';
+import DepartmentCourseHierarchyTab from './DepartmentCourseHierarchyTab';
 
 interface HeatmapDay { date: string; active_seconds: number }
 
@@ -351,9 +352,8 @@ const PerformancePage = () => {
 
             {/* Courses Tab */}
             {activeTab === 'courses' && (
-              <DepartmentQuestionCountTab
-                title="Course"
-                rows={questionBankData?.by_course?.map((row: any) => ({ name: row.name, count: Number(row.total) || 0 }))}
+              <DepartmentCourseHierarchyTab
+                rows={questionBankData?.by_course}
                 loading={questionBankLoading}
                 error={questionBankError}
               />
