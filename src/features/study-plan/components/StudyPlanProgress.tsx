@@ -137,6 +137,13 @@ export default function StudyPlanProgress() {
   const readinessHasScore = readiness?.score !== null && readiness?.score !== undefined && Number.isFinite(Number(readiness.score));
   const readinessScore = readinessHasScore ? Math.max(0, Math.min(100, Number(readiness.score))) : null;
   const revisionInsights = adaptiveSummary?.revision_insights;
+  const canonicalTopicRows = learningInsights?.mastery?.by_topic || [];
+  const canonicalAssessedTopics = canonicalTopicRows.filter((topic) => Number(topic.attempted_questions) >= 10).length;
+  const canonicalWeakTopics = canonicalTopicRows
+    .filter((topic) => Number(topic.attempted_questions) >= 10 && topic.accuracy_percentage != null && Number(topic.accuracy_percentage) < 80)
+    .sort((a, b) => Number(a.accuracy_percentage) - Number(b.accuracy_percentage))
+    .slice(0, 8);
+  const hiddenWeakSubtopics = learningInsights?.mastery?.hidden_weak_subtopics || [];
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-200 border-t-[#594fb6]" /></div>;
 
@@ -229,15 +236,39 @@ export default function StudyPlanProgress() {
           <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div><p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Adaptive learning</p><h3 className="mt-1 text-lg font-black text-slate-950">What your practice is telling us</h3></div>
-              <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">Based on submitted quizzes</span>
+              <span className="rounded-full bg-violet-50 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-violet-700">Exam answers + completed Study Coach quizzes</span>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary ? adaptiveSummary.questions_attempted : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Questions attempted</p></div>
-              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary ? adaptiveSummary.assessed_topics : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics assessed</p></div>
-              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{adaptiveSummary ? adaptiveSummary.weak_topic_count : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics to revisit</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{learningInsights ? Number(learningInsights.data_quality?.distinct_questions_attempted ?? 0).toLocaleString() : adaptiveSummary ? adaptiveSummary.questions_attempted : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Distinct questions attempted</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{learningInsights ? canonicalAssessedTopics : adaptiveSummary ? adaptiveSummary.assessed_topics : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics with sufficient evidence</p></div>
+              <div className="rounded-xl bg-slate-50 p-4"><p className="text-2xl font-black tabular-nums text-slate-950">{learningInsights ? canonicalWeakTopics.length : adaptiveSummary ? adaptiveSummary.weak_topic_count : "—"}</p><p className="mt-1 text-[10px] font-semibold text-slate-500">Topics to revisit</p></div>
             </div>
-            {adaptiveSummaryError ? (
-              <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">{adaptiveSummaryError}</p>
+            {learningInsightsError && !learningInsights ? (
+              adaptiveSummary?.weak_topics?.length ? (
+                <div className="mt-4 space-y-2">
+                  {adaptiveSummary.weak_topics.slice(0, 8).map((topic) => (
+                    <div key={topic.topic_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/50 px-3.5 py-3">
+                      <div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-900">{topic.topic_name}</p><p className="mt-1 truncate text-[10px] text-slate-500">{topic.course_name || topic.chapter_name || "Curriculum topic"} · {topic.questions_attempted} questions attempted</p></div>
+                      <span className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-black tabular-nums text-rose-700">{topic.accuracy}% accuracy</span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">{learningInsightsError}</p>
+            ) : learningInsights ? (
+              canonicalWeakTopics.length ? (
+                <div className="mt-4 space-y-2">
+                  {canonicalWeakTopics.map((topic) => (
+                    <div key={topic.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/50 px-3.5 py-3">
+                      <div className="min-w-0"><p className="truncate text-xs font-extrabold text-slate-900">{topic.name}</p><p className="mt-1 text-[10px] text-slate-500">{topic.attempted_questions} distinct questions · sufficient evidence for assessment</p></div>
+                      <span className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-black tabular-nums text-rose-700">{Number(topic.accuracy_percentage).toFixed(0)}% accuracy</span>
+                    </div>
+                  ))}
+                </div>
+              ) : canonicalAssessedTopics > 0 ? (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No assessed topic is currently below 80% accuracy. Keep practising and use spaced revision to maintain these areas.</p>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">More evidence is needed. Ofijan requires at least 10 distinct graded question versions in a topic before classifying it as a measured improvement priority. Unpractised topics remain unassessed, not weak.</p>
+              )
             ) : adaptiveSummary?.weak_topics?.length ? (
               <div className="mt-4 space-y-2">
                 {adaptiveSummary.weak_topics.slice(0, 8).map((topic) => (
@@ -247,8 +278,21 @@ export default function StudyPlanProgress() {
                   </div>
                 ))}
               </div>
-            ) : adaptiveSummary ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">No topic currently meets the weak-area threshold. Ofijan flags a topic after at least five questions have been attempted and measured mastery is below 65%.</p> : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">Mastery has not been measured for this plan yet.</p>}
-            <p className="mt-4 text-[10px] leading-5 text-slate-400">These indicators summarize submitted topic practice. They are not an Exit Exam pass probability; use timed mock exams as a separate check of exam-day performance.</p>
+            ) : <p className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-xs leading-5 text-slate-500">Mastery has not been measured for this plan yet.</p>}
+            {hiddenWeakSubtopics.length > 0 && (
+              <div className="mt-4 border-t border-slate-100 pt-4">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700">Specific subtopics to check</p>
+                <div className="mt-2 space-y-2">
+                  {hiddenWeakSubtopics.slice(0, 4).map((subtopic) => (
+                    <div key={subtopic.id} className="flex items-center justify-between gap-3 rounded-lg bg-rose-50/60 px-3 py-2">
+                      <div><p className="text-xs font-bold text-slate-800">{subtopic.name}</p><p className="mt-0.5 text-[10px] text-slate-500">{subtopic.attempted_questions} questions · inside a stronger parent topic</p></div>
+                      <span className="text-xs font-black tabular-nums text-rose-700">{Number(subtopic.accuracy_percentage).toFixed(0)}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="mt-4 text-[10px] leading-5 text-slate-400">These indicators combine eligible graded exam answers and completed Study Coach quizzes, counting the latest evidence per question. They are not an Exit Exam pass probability.</p>
           </section>
 
           <section className="grid gap-5 lg:grid-cols-2">
