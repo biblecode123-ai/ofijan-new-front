@@ -109,6 +109,39 @@ export default function DiagnosticPage() {
     }
   };
 
+  const markUnknown = async () => {
+    if (!current || !attemptId || submitting || saving) return;
+    setAnswers((previous) => {
+      const next = { ...previous };
+      delete next[current.question_id];
+      return next;
+    });
+    setSaving(true);
+    try {
+      const saved = await fetchAPI<{ saved_answers?: { question_id: number; version: number }[] }>(
+        `/student/exams/attempts/${attemptId}/answers/batch`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            answers: [{
+              question_id: current.question_id,
+              selected_option_id: null,
+              answer_text: "",
+              version: answerVersions[current.question_id] ?? 1,
+            }],
+          }),
+        },
+      );
+      const version = saved.saved_answers?.find((item) => item.question_id === current.question_id)?.version;
+      if (!version) throw new Error("Your response could not be saved. Please try again.");
+      setAnswerVersions((previous) => ({ ...previous, [current.question_id]: version }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Your response could not be saved. Please retry.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submit = async () => {
     if (!attemptId || submitting) return;
     setSubmitting(true);
@@ -202,7 +235,8 @@ export default function DiagnosticPage() {
               </div>
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-ink-soft">{saving ? "Saving answer…" : "Your answers are saved as you go. You can leave a question unanswered."}</span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={markUnknown} disabled={saving || submitting} className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink-soft disabled:opacity-40">I don't know</button>
                   <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0 || saving || submitting} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40">Previous</button>
                   {index < questions.length - 1 ? (
                     <button type="button" onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))} disabled={saving || submitting} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Next <ArrowRight className="h-4 w-4" /></button>
