@@ -2025,6 +2025,8 @@ function normalizePlan(raw: any): StudyPlan | null {
     completed_tasks: Number(raw.completed_tasks ?? raw.completed_tasks_count ?? 0),
     skipped_tasks: Number(raw.skipped_tasks ?? raw.skipped_tasks_count ?? 0),
     pending_tasks: Number(raw.pending_tasks ?? raw.pending_tasks_count ?? 0),
+    missed_tasks: Number(raw.missed_tasks ?? raw.missed_tasks_count ?? 0),
+    unscheduled_tasks: Number(raw.unscheduled_tasks ?? raw.unscheduled_tasks_count ?? 0),
     remaining_tasks: raw.remaining_tasks == null ? undefined : Number(raw.remaining_tasks),
     selected_courses: selectedCourses,
     selected_courses_text: raw.selected_courses_text,
@@ -2087,6 +2089,7 @@ export const studyPlanAPI = {
       data: {
         active_study_plans: Number(raw.active_study_plans ?? 0),
         today_tasks: Number(raw.today_tasks ?? 0),
+        unscheduled_tasks: Number(raw.unscheduled_tasks ?? 0),
         upcoming_tasks: upcoming,
         unread_notifications: Number(raw.unread_notifications ?? 0),
         plan: normalizePlan(raw.plan || raw.active_plan || raw.study_plan || null),
