@@ -335,6 +335,12 @@ const PerformancePage = () => {
                   </div>
                 ))}
               </dl>
+              {overviewStats.average_time_per_question_source === 'estimated' && (
+                <p className="mt-2 text-xs leading-relaxed text-white/55">Average time is estimated from total exam duration because individual question timing was not recorded.</p>
+              )}
+              {overviewStats.average_time_per_question_source === 'measured' && (
+                <p className="mt-2 text-xs leading-relaxed text-white/55">Based on recorded question response times.</p>
+              )}
             </div>
           </div>
         </section>
