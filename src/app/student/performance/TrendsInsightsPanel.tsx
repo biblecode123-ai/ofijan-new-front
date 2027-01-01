@@ -111,18 +111,23 @@ function CourseInsightList({
   tone,
   expandedCourse,
   setExpandedCourse,
+  hasCourseEvidence,
 }: {
   courses: CoursePerformanceRow[];
   topics: TopicPerformanceRow[];
   tone: 'strong' | 'focus' | 'developing';
   expandedCourse: string | null;
   setExpandedCourse: (value: string | null) => void;
+  hasCourseEvidence: boolean;
 }) {
   if (!courses.length) {
+    if (!hasCourseEvidence) {
+      return <EmptyNote>Course insights will appear after you have at least five recorded questions in a course.</EmptyNote>;
+    }
     const message = tone === 'strong'
-      ? 'No course has reached 80% yet based on at least five recorded questions.'
+      ? 'No course has reached 80% yet.'
       : tone === 'focus'
-        ? 'No course is below 60% based on at least five recorded questions.'
+        ? 'No course is below 60%.'
         : 'No course currently falls in the developing range.';
     return <EmptyNote>{message}</EmptyNote>;
   }
@@ -234,6 +239,7 @@ export function InsightsPanel({
             tone="strong"
             expandedCourse={expandedCourse}
             setExpandedCourse={setExpandedCourse}
+            hasCourseEvidence={courses.length > 0}
           />
         </section>
         <section>
