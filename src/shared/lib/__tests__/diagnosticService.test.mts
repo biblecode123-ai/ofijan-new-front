@@ -146,7 +146,7 @@ test('groupPerformanceByModule accurately groups by course and calculates stats'
   assert.equal(algo.incorrectAnswers, 1);
   assert.equal(algo.unansweredQuestions, 0);
   assert.equal(algo.scorePercentage, 50); // 2 out of 4 points
-  assert.equal(algo.status, 'Proficient');
+  assert.equal(algo.status, 'Early signal');
 
   const db = modules.find((m) => m.name === 'Database Systems')!;
   assert.ok(db);
@@ -155,7 +155,7 @@ test('groupPerformanceByModule accurately groups by course and calculates stats'
   assert.equal(db.incorrectAnswers, 0);
   assert.equal(db.unansweredQuestions, 1);
   assert.equal(db.scorePercentage, 50);
-  assert.equal(db.status, 'Proficient');
+  assert.equal(db.status, 'Early signal');
 });
 
 test('groupPerformanceByModule handles missing module metadata safely', () => {
