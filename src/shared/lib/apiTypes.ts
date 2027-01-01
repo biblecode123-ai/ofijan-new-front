@@ -1003,6 +1003,14 @@ export interface StudyPlanAdaptiveSummary {
     evidence_sufficient?: boolean;
     minimum_questions_required?: number;
     minimum_assessed_topics_required?: number;
+    readiness_percentage?: number | null;
+    measured_portion_mastery?: number | null;
+    assessed_blueprint_weight_percentage?: number;
+    assessed_courses?: number;
+    total_courses?: number;
+    minimum_questions_per_course?: number;
+    unassessed_courses?: string[];
+    coverage?: { coverage_percentage?: number | null };
     reason: string;
   };
   learning_pace?: {

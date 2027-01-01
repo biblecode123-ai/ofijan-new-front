@@ -103,7 +103,8 @@ export default function StudyPlanProgress() {
 
   const blueprintCourses = useMemo(() => {
     const canonicalRows = learningInsights?.readiness?.course_breakdown || [];
-    if (canonicalRows.length) {
+    if (learningInsights) {
+      if (!canonicalRows.length) return [];
       return canonicalRows.map((course) => ({
         id: String(course.course_id),
         name: course.course_name,
@@ -152,7 +153,10 @@ export default function StudyPlanProgress() {
   const recentTasks = useMemo(() => [...tasks]
     .sort((a, b) => String(b.scheduled_date || "").localeCompare(String(a.scheduled_date || "")))
     .slice(0, 8), [tasks]);
-  const readiness = learningInsights?.readiness ?? adaptiveSummary?.readiness;
+  const hasCanonicalEvidencePayload = Boolean(
+    adaptiveSummary && Object.prototype.hasOwnProperty.call(adaptiveSummary, "learning_evidence")
+  );
+  const readiness = learningInsights?.readiness ?? (hasCanonicalEvidencePayload ? null : adaptiveSummary?.readiness);
   const readinessRawScore = readiness?.score ?? readiness?.readiness_percentage;
   const readinessHasScore = readinessRawScore !== null && readinessRawScore !== undefined && Number.isFinite(Number(readinessRawScore));
   const readinessScore = readinessHasScore ? Math.max(0, Math.min(100, Number(readinessRawScore))) : null;
