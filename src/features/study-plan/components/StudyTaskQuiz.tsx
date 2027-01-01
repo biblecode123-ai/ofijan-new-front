@@ -260,7 +260,7 @@ export default function StudyTaskQuiz({
               </div>
 
               <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[10px] leading-5 text-slate-500">Take your time. Your result will update your measured topic mastery.</p>
+                <p className="text-[10px] leading-5 text-slate-500">Take your time. Your answers add to your learning evidence; Ofijan only labels mastery when enough distinct questions have been answered.</p>
                 <button type="button" onClick={() => void submitQuiz()} disabled={submitting || answered !== questions.length} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#594fb6] px-5 py-3 text-xs font-extrabold text-white transition hover:bg-[#483e9d] disabled:cursor-not-allowed disabled:opacity-45">
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                   {submitting ? "Scoring your answers…" : "Submit answers"}
