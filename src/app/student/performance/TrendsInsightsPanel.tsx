@@ -280,33 +280,69 @@ export function TopicPerformancePanel({ perfData }: { perfData: PerformanceData 
   </section>;
 }
 
-export function PracticeCoveragePanel({ perfData, departmentData }: { perfData: PerformanceData; departmentData: any }) {
-  const bankCourses = Array.isArray(departmentData?.by_course) ? departmentData.by_course : [];
-  const bankTopics = bankCourses.flatMap((course: any) => (course.chapters ?? []).flatMap((chapter: any) => (chapter.topics ?? []).map((topic: any) => ({
-    course: String(course.name ?? '').trim().toLowerCase(), topic: String(topic.name ?? '').trim().toLowerCase(),
-    label: String(topic.name ?? 'Unnamed topic'), courseLabel: String(course.name ?? 'Unassigned course'), available: Number(topic.count) || 0
-  })))).filter((topic: any) => topic.available > 0);
-  const attempted = normalizeTopicPerformance(perfData.by_topic);
-  const keys = new Set(attempted.filter((topic) => topic.total > 0).map((topic) => topic.course_name.trim().toLowerCase() + '|' + topic.topic_name.trim().toLowerCase()));
-  const covered = bankTopics.filter((topic: any) => keys.has(topic.course + '|' + topic.topic));
-  const missing = bankTopics.filter((topic: any) => !keys.has(topic.course + '|' + topic.topic));
-  if (!departmentData) return <EmptyNote>Department question-bank coverage is not loaded yet.</EmptyNote>;
-  if (!bankTopics.length) return <EmptyNote>There is not enough mapped department topic data to calculate practice coverage.</EmptyNote>;
-  return <section className="space-y-5">
-    <div><PanelHeading title="Practice coverage across your department question bank" hint="Not an official Exit Exam readiness score." />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Mapped topics available</p><p className="font-display mt-1 text-3xl font-bold text-ink">{bankTopics.length}</p></div>
-        <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Topics with practice answers</p><p className="font-display mt-1 text-3xl font-bold text-ink">{covered.length}</p></div>
-        <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">No recorded answers</p><p className="font-display mt-1 text-3xl font-bold text-ink">{missing.length}</p></div>
+export function PracticeCoveragePanel({
+  data, loading, error, onRetry,
+}: {
+  data: any;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  if (loading) return <PanelLoading>Calculating question-bank practice coverage…</PanelLoading>;
+  if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
+  if (!data || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
+    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions and mapped answer history to calculate this measure.</EmptyNote>;
+  }
+  const attempted = Number(data.attempted) || 0;
+  const available = Number(data.available) || 0;
+  const coverage = Number(data.coverage);
+  return (
+    <section className="space-y-5">
+      <div>
+        <PanelHeading title="Question-bank practice coverage" hint="Distinct questions answered at least once ÷ eligible published questions" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Practice coverage</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{coverage.toFixed(1)}%</p></div>
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Distinct questions attempted</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{attempted.toLocaleString()}</p></div>
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Eligible published questions</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{available.toLocaleString()}</p></div>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: Math.max(0, Math.min(100, coverage)) + '%' }} /></div>
       </div>
-    </div>
-    <div className="border border-line bg-white p-4 sm:p-5"><h4 className="font-semibold text-ink">Topics with no recorded practice</h4>
-      <p className="mt-1 text-sm text-ink-soft">These topics have questions in the department bank, but no matching course/topic answer record was found.</p>
-      {missing.length ? <ul className="mt-3 divide-y divide-line border-y border-line">{missing.slice(0, 20).map((topic: any, index: number) => <li key={topic.course + ':' + topic.topic + ':' + index} className="flex items-center justify-between gap-3 py-3 text-sm"><span><span className="block font-medium text-ink">{topic.label}</span><span className="text-xs text-ink-soft">{topic.courseLabel}</span></span><span className="shrink-0 text-xs text-ink-soft">{topic.available} questions</span></li>)}</ul> : <p className="mt-3 text-sm text-ink-soft">Every mapped topic currently has at least one recorded practice answer.</p>}
-    </div>
-    <p className="text-xs leading-relaxed text-ink-soft">Matching uses course and topic names. Unmapped or differently named topics may not match. Coverage does not prove mastery or official blueprint coverage.</p>
-  </section>;
+      <p className="text-xs leading-relaxed text-ink-soft">This measures question-bank exposure, not topic mastery or official Exit Exam blueprint coverage. A question counts as attempted once even if you answer it multiple times. It includes the eligible published bank available to this endpoint, which may include material beyond one specific exam.</p>
+    </section>
+  );
 }
+
+export function RecommendationsPanel({
+  data, loading, error, onRetry,
+}: {
+  data: any[] | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  if (loading) return <PanelLoading>Finding your highest-priority study actions…</PanelLoading>;
+  if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
+  if (!data?.length) return <EmptyNote>No priority actions are available from your current recorded evidence. Keep practising and check this section again after more completed work.</EmptyNote>;
+  return (
+    <section>
+      <PanelHeading title="Your next study actions" hint="Ranked from your recorded mistakes and study-plan evidence" />
+      <ol className={LEDGER}>
+        {data.map((item, index) => (
+          <li key={item.type + ':' + index} className={LEDGER_ROW + ' flex gap-4 px-4 py-4 sm:px-6'}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-sm font-semibold text-ink">{index + 1}</span>
+            <div className="min-w-0">
+              <p className="font-semibold text-ink">{item.action || 'Review this area'}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">{item.reason || 'Based on your recorded study activity.'}</p>
+              {item.evidence?.count ? <p className="mt-1 text-xs text-ink-soft">{Number(item.evidence.count).toLocaleString()} repeated-mistake questions identified</p> : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-xs text-ink-soft">Recommendations use the currently available backend rules. They are study prompts, not predictions of your exam result.</p>
+    </section>
+  );
+}
+
 
 export function InsightsPanel({
   perfData, setActiveTab,
