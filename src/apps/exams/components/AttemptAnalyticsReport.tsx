@@ -5,7 +5,17 @@ import Link from "next/link";
 import { ChevronDown, ChevronRight, BookOpen, Target, Trophy, AlertCircle } from "lucide-react";
 
 type Counts = { total: number; correct: number; incorrect: number; skipped: number; answered?: number; missed?: number; percent?: number };
-type CurriculumNode = Counts & { id: number | null; name: string; children: CurriculumNode[] };
+type CurriculumReadiness = {
+  status: "strong" | "developing" | "needs_focus" | "insufficient_data";
+  label: string;
+  accuracy: number | null;
+  answered: number;
+  total: number;
+  skipped: number;
+  message: string;
+  scope: string;
+};
+type CurriculumNode = Counts & { id: number | null; name: string; children: CurriculumNode[]; readiness?: CurriculumReadiness };
 type Bucket = Counts & { name: string };
 type Report = {
   attempt: { id: number; exam_title: string; type: string; completed_at: string | null; original_exam_question_count: number; attempt_question_count: number };
@@ -92,16 +102,32 @@ function CountBar({ item }: { item: Bucket }) {
 function CurriculumBranch({ node, depth = 0 }: { node: CurriculumNode; depth?: number }) {
   const [open, setOpen] = useState(depth === 0);
   const hasChildren = node.children?.length > 0;
+  const readiness = node.readiness;
+  const readinessClass = readiness?.status === "strong"
+    ? "bg-emerald-50 text-emerald-800"
+    : readiness?.status === "developing"
+    ? "bg-blue-50 text-blue-800"
+    : readiness?.status === "needs_focus"
+    ? "bg-rose-50 text-rose-800"
+    : "bg-mist text-ink-soft";
   return (
     <div className={depth ? "ml-3 border-l border-line pl-3" : ""}>
       <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center gap-2 py-2 text-left hover:bg-mist/70">
         {hasChildren ? (open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />) : <span className="w-4" />}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{node.name}</span>
-          <span className="text-[11px] text-ink-soft">{node.correct} correct · {node.incorrect} incorrect · {node.skipped} skipped</span>
+          <span className="text-[11px] text-ink-soft">{node.correct} correct · {node.incorrect} incorrect · {node.skipped} skipped · {node.total} questions</span>
         </span>
-        <span className="shrink-0 text-xs tabular-nums font-semibold text-ink">{node.total}</span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className="text-xs tabular-nums font-semibold text-ink">{readiness?.accuracy == null ? "—" : `${readiness.accuracy}%`}</span>
+          {readiness && <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${readinessClass}`}>{readiness.label}</span>}
+        </span>
       </button>
+      {readiness && (
+        <p className="pb-2 pl-6 text-[11px] text-ink-soft">
+          {readiness.message} {readiness.answered}/{readiness.total} answered or included; {readiness.skipped} skipped. {readiness.scope}
+        </p>
+      )}
       {open && hasChildren && <div>{node.children.map((child, index) => <CurriculumBranch key={`${child.id ?? "none"}-${child.name}-${index}`} node={child} depth={depth + 1} />)}</div>}
     </div>
   );
