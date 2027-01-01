@@ -9,6 +9,7 @@ type CurriculumReadiness = {
   status: "strong" | "developing" | "needs_focus" | "insufficient_data";
   label: string;
   accuracy: number | null;
+  answered_accuracy?: number | null;
   answered: number;
   total: number;
   skipped: number;
@@ -125,7 +126,7 @@ function CurriculumBranch({ node, depth = 0 }: { node: CurriculumNode; depth?: n
       </button>
       {readiness && (
         <p className="pb-2 pl-6 text-[11px] text-ink-soft">
-          {readiness.message} {readiness.answered}/{readiness.total} answered or included; {readiness.skipped} skipped. {readiness.scope}
+          {readiness.message} {readiness.answered} answered · {readiness.skipped} skipped. Score rate uses all questions in this exam area, including skipped questions. {readiness.scope}
         </p>
       )}
       {open && hasChildren && <div>{node.children.map((child, index) => <CurriculumBranch key={`${child.id ?? "none"}-${child.name}-${index}`} node={child} depth={depth + 1} />)}</div>}
