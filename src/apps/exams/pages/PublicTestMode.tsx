@@ -160,6 +160,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
       : 'details'
   );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const questionTimeSecondsRef = useRef<Record<number, number>>({});
+  const activeQuestionTimerRef = useRef<{ questionId: number; startedAt: number | null } | null>(null);
   const [answers, setAnswers] = useState<{ [key: number]: number | string }>({});
   const [matchingAnswers, setMatchingAnswers] = useState<Record<number, Record<number, string>>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<{ [key: number]: boolean }>({});
@@ -199,6 +201,57 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
   /** Local autosave restored (or nothing to restore) — writing may start. */
   const [autosaveReady, setAutosaveReady] = useState(false);
   const [restoredCount, setRestoredCount] = useState(0);
+
+  // Measure time while a question is visible. Hidden tabs pause the timer;
+  // revisiting a question accumulates its displayed time across visits.
+  const accumulateQuestionTimer = (timer: { questionId: number; startedAt: number | null }) => {
+    if (timer.startedAt === null) return;
+    const elapsed = Math.max(0, Math.floor((Date.now() - timer.startedAt) / 1000));
+    if (elapsed > 0) {
+      questionTimeSecondsRef.current[timer.questionId] =
+        (questionTimeSecondsRef.current[timer.questionId] || 0) + elapsed;
+    }
+    timer.startedAt = null;
+  };
+
+  useEffect(() => {
+    const question = questions[currentQuestionIndex];
+    if (examState !== 'testing' || !question?.id) {
+      activeQuestionTimerRef.current = null;
+      return;
+    }
+
+    const timer = {
+      questionId: Number(question.id),
+      startedAt: typeof document !== 'undefined' && document.visibilityState === 'hidden' ? null : Date.now(),
+    };
+    activeQuestionTimerRef.current = timer;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        accumulateQuestionTimer(timer);
+      } else if (activeQuestionTimerRef.current === timer && timer.startedAt === null) {
+        timer.startedAt = Date.now();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      accumulateQuestionTimer(timer);
+      if (activeQuestionTimerRef.current === timer) activeQuestionTimerRef.current = null;
+    };
+  }, [currentQuestionIndex, examState, questions]);
+
+  const snapshotQuestionTimes = () => {
+    const totals = { ...questionTimeSecondsRef.current };
+    const active = activeQuestionTimerRef.current;
+    if (active?.startedAt !== null && active?.startedAt !== undefined) {
+      const elapsed = Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000));
+      totals[active.questionId] = (totals[active.questionId] || 0) + elapsed;
+    }
+    return totals;
+  };
 
   const QUESTION_LIMIT = 10;
   const LOGGED_IN_QUESTION_LIMIT = 100;
@@ -911,6 +964,7 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
     if (isStudent && exam?.id) {
       setIsSubmittingResult(true);
       try {
+        const questionTimes = snapshotQuestionTimes();
         const formattedAnswers = Object.entries(answers)
           .filter(([, value]) => value !== undefined && value !== null)
           .map(([index, value]) => {
@@ -926,7 +980,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
           return {
             question_id: question.id,
             selected_option_id: selectedOptionId,
-            answer_text: typeof value === 'string' ? value : undefined
+            answer_text: typeof value === 'string' ? value : undefined,
+            time_taken_seconds: questionTimes[Number(question.id)] ?? 0
           };
         });
 
