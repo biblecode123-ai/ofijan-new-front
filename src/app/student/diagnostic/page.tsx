@@ -93,9 +93,10 @@ export default function DiagnosticPage() {
     setSubmitting(true);
     setError("");
     try {
-      const payload = Object.entries(answers).map(([question_id, selected_option_id]) => ({
-        question_id: Number(question_id),
-        selected_option_id,
+      const payload = questions.map((question) => ({
+        question_id: question.question_id,
+        selected_option_id: answers[question.question_id] ?? null,
+        answer_text: answers[question.question_id] ? undefined : '',
       }));
       await fetchAPI(`/student/exams/attempts/${attemptId}/complete`, {
         method: "POST",
