@@ -47,7 +47,7 @@ export default function StudyPlanMainPage() {
   const today = localDateKey();
   const completed = tasks.filter((task) => task.status === "completed").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
-  const pending = tasks.filter((task) => task.status !== "completed" && task.status !== "skipped");
+  const pending = tasks.filter((task) => ["pending", "in_progress", "missed"].includes(task.status || ""));
   const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
   const daysLeft = daysUntil(plan?.exam_date);
   const todayCount = tasks.filter((task) => task.scheduled_date === today).length;

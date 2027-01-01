@@ -219,7 +219,7 @@ export const studyPlanApi = {
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const source = tasks ?? (await studyPlanApi.getCurrentStudyPlan()).tasks;
-    return source.filter((task) => task.scheduled_date === today);
+    return source.filter((task) => task.status !== "unscheduled" && task.scheduled_date === today);
   },
 
   /** Mark complete only after the backend confirms success. */

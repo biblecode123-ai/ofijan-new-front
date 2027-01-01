@@ -108,7 +108,7 @@ export default function StudyPlanToday() {
   }, [weekOffset]);
 
   const tasksForDate = useMemo(() => tasks
-    .filter((task) => task.scheduled_date === selectedDate)
+    .filter((task) => task.status !== "unscheduled" && task.scheduled_date === selectedDate)
     .sort((a, b) => String(a.start_time || a.scheduled_time || "").localeCompare(String(b.start_time || b.scheduled_time || ""))),
   [tasks, selectedDate]);
 
