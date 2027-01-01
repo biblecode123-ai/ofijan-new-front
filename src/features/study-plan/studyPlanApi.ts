@@ -176,9 +176,10 @@ export const studyPlanApi = {
       plan.tasks = tasks;
       plan.total_tasks = tasks.length;
       const completedCount = tasks.filter((t) => t.status === "completed").length;
+      const completionEligibleTasks = tasks.filter((t) => t.status !== "skipped" && t.status !== "unscheduled");
       plan.completed_tasks = completedCount;
-      plan.progress_percentage = tasks.length
-        ? Math.round((completedCount / tasks.length) * 100)
+      plan.progress_percentage = completionEligibleTasks.length
+        ? Math.round((completedCount / completionEligibleTasks.length) * 100)
         : 0;
     }
     return { plan, plans, tasks, dashboard };
@@ -209,8 +210,11 @@ export const studyPlanApi = {
     plan.tasks = tasks;
     plan.total_tasks = tasks.length;
     const completedCount = tasks.filter((t) => t.status === "completed").length;
+    const completionEligibleTasks = tasks.filter((t) => t.status !== "skipped" && t.status !== "unscheduled");
     plan.completed_tasks = completedCount;
-    plan.progress_percentage = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
+    plan.progress_percentage = completionEligibleTasks.length
+      ? Math.round((completedCount / completionEligibleTasks.length) * 100)
+      : 0;
     return { plan, tasks };
   },
 
