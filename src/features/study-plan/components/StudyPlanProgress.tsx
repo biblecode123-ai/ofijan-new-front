@@ -173,6 +173,18 @@ export default function StudyPlanProgress() {
     .sort((a, b) => Number(a.accuracy_percentage) - Number(b.accuracy_percentage))
     .slice(0, 8);
   const hiddenWeakSubtopics = learningInsights?.mastery?.hidden_weak_subtopics || [];
+  const bloomCourseGaps = useMemo(() => (learningInsights?.bloom?.by_course || [])
+    .map((course) => {
+      const measuredLevels = course.levels
+        .filter((level) => Number(level.attempted_questions) >= 10 && level.accuracy_percentage != null)
+        .sort((a, b) => Number(a.accuracy_percentage) - Number(b.accuracy_percentage));
+      return measuredLevels.length
+        ? { courseId: course.course_id, courseName: course.course_name, weakest: measuredLevels[0] }
+        : null;
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null)
+    .sort((a, b) => Number(a.weakest.accuracy_percentage) - Number(b.weakest.accuracy_percentage))
+    .slice(0, 3), [learningInsights]);
 
   if (loading) return <div className="flex min-h-[50vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-200 border-t-[#594fb6]" /></div>;
 
@@ -356,6 +368,22 @@ export default function StudyPlanProgress() {
               )}
               {learningInsights?.bloom?.next_level_to_practice && <p className="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-[10px] leading-5 text-violet-900">Suggested next thinking level: <strong className="capitalize">{learningInsights.bloom.next_level_to_practice}</strong>.</p>}
               {typeof learningInsights?.bloom?.unclassified_questions === "number" && learningInsights.bloom.unclassified_questions > 0 && <p className="mt-2 text-[10px] text-slate-400">{learningInsights.bloom.unclassified_questions} attempted questions do not have a recognized Bloom label.</p>}
+              {bloomCourseGaps.length > 0 && (
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Thinking skills by course</p>
+                  <div className="mt-2 space-y-2">
+                    {bloomCourseGaps.map((row) => (
+                      <div key={row.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-800">{row.courseName}</p>
+                          <p className="mt-0.5 text-[10px] text-slate-500">Lowest measured level: <span className="font-semibold capitalize">{row.weakest.level}</span></p>
+                        </div>
+                        <span className="shrink-0 text-xs font-extrabold tabular-nums text-violet-800">{Number(row.weakest.accuracy_percentage).toFixed(0)}% · {row.weakest.attempted_questions} questions</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
