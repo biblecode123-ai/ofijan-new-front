@@ -57,13 +57,16 @@ export interface AdaptiveRevisionItem {
 
 
 export interface StudentLearningInsights {
+  available?: boolean;
+  reason?: string;
   data_quality?: { graded_answer_events?: number; distinct_questions_attempted?: number; published_questions_available?: number; curriculum_tag_coverage_percentage?: number | null; scope?: string; suppressed_metrics?: Record<string, string> };
   mastery?: {
     by_course?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
     by_chapter?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
-    by_topic?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
+    by_topic?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string; sample_status?: string }>;
     by_subtopic?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
-    weakest_topics?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
+    weakest_topics?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string; sample_status?: string }>;
+    hidden_weak_subtopics?: Array<{ id: number; name: string; topic_id: number | null; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
   };
   bloom?: {
     by_level?: Array<{ level: string; attempted_questions: number; correct: number; accuracy_percentage: number | null; sample_status: string }>;
@@ -76,7 +79,38 @@ export interface StudentLearningInsights {
     status?: string; gap_count?: number; found_count?: number; practising_count?: number; fixed_count?: number;
     gaps?: Array<{ objective_type: string; objective_id: number; objective_name: string; status: string; evidence?: { detection_questions?: number; detection_accuracy_percentage?: number }; practice?: { new_questions_answered?: number; questions_required?: number; qualification_accuracy_percentage?: number | null } }>;
   };
-  readiness?: { status?: string; score?: number | null; reason?: string };
+  readiness?: {
+    status?: string;
+    label?: string;
+    score?: number | null;
+    readiness_percentage?: number | null;
+    measured_portion_mastery?: number | null;
+    assessed_blueprint_weight_percentage?: number;
+    evidence_sufficient?: boolean;
+    minimum_questions_per_course?: number;
+    unassessed_courses?: string[];
+    coverage_percentage?: number | null;
+    questions_attempted?: number;
+    assessed_courses?: number;
+    total_courses?: number;
+    assessed_topics?: number;
+    total_topics?: number;
+    minimum_questions_required?: number;
+    minimum_assessed_topics_required?: number;
+    coverage?: { coverage_percentage?: number | null };
+    course_breakdown?: Array<{
+      course_id: number;
+      course_name: string;
+      weight_percentage: number;
+      mastery_percentage: number | null;
+      coverage_percentage: number | null;
+      attempted_questions: number;
+      available_questions: number;
+      sample_status: string;
+      evidence_status: string;
+    }>;
+    reason?: string;
+  };
   next_actions?: Array<{ course_id?: number; course_name?: string; topic_id?: number; topic_name?: string; mastery_percentage?: number | null; coverage_percentage?: number | null; weight_percentage?: number | null; potential_gain_points?: number | null; reason?: string }>;
 }
 
@@ -232,16 +266,9 @@ export const studyPlanApi = {
     return response.data;
   },
 
-  /** Read canonical curriculum, Bloom, revision and learning-gap evidence for the signed-in student. */
-  getStudentLearningInsights: async (): Promise<StudentLearningInsights> => {
-    const response = await fetchAPI<{ success: boolean; data: StudentLearningInsights }>("/student/learning-insights");
-    if (!response?.data) throw new Error("Learning insights are not available.");
-    return response.data;
-  },
-
   /** Load evidence-based topic mastery for the selected study plan. */
-  getAdaptiveSummary: async (planId: number | string): Promise<StudyPlanAdaptiveSummary> =>
-    apiClient.studyPlan.getAdaptiveSummary(planId) as Promise<StudyPlanAdaptiveSummary>,
+  getAdaptiveSummary: async (planId: number | string): Promise<StudyPlanAdaptiveSummary & { learning_evidence?: StudentLearningInsights }> =>
+    apiClient.studyPlan.getAdaptiveSummary(planId) as Promise<StudyPlanAdaptiveSummary & { learning_evidence?: StudentLearningInsights }>,
 
   /** Reorganize unfinished sessions around availability and weak topics. */
   replanStudyPlan: async (planId: number | string) =>
