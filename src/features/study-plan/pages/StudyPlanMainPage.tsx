@@ -142,7 +142,7 @@ export default function StudyPlanMainPage() {
                       <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{pending.length}</p><p className="mt-1 text-[10px] font-bold text-white/45">Remaining</p></div>
                       <div className="rounded-xl bg-white/[0.06] px-2 py-3"><p className="text-xl font-black tabular-nums">{skipped}</p><p className="mt-1 text-[10px] font-bold text-white/45">Skipped</p></div>
                     </div>
-                    <p className="mt-4 text-[11px] leading-5 text-white/45">{tasks.length ? "Progress is calculated from the sessions returned by your study plan." : "Your timetable has not returned any sessions yet. Refresh after the plan is generated."}</p>
+                    <p className="mt-4 text-[11px] leading-5 text-white/45">{completionEligibleTasks.length ? `${completed} of ${completionEligibleTasks.length} scheduled sessions completed. Skipped and unscheduled work is tracked separately.` : "No scheduled sessions are currently available to measure. Check for tasks that still need a time slot."}</p>
                   </div>
                 </div>
               </section>
