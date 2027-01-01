@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpen, Brain, CheckCircle2, X } from "lucide-react";
+import { Brain, X } from "lucide-react";
 
 export interface StudyModeMissedQuestion {
   questionId: number;
@@ -10,6 +10,7 @@ export interface StudyModeMissedQuestion {
   correctAnswer: string;
   explanation?: string;
   courseName?: string;
+  learningArea?: string;
   bloomLevel?: string;
   difficulty?: string;
 }
@@ -50,7 +51,7 @@ export default function StudyModeMissedQuestionDialog({
 
   const courseCounts = new Map<string, number>();
   missedQuestions.forEach((item) => {
-    const value = label(item.courseName);
+    const value = label(item.learningArea || item.courseName);
     courseCounts.set(value, (courseCounts.get(value) ?? 0) + 1);
   });
   const mainArea = Array.from(courseCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Not classified";
@@ -123,7 +124,7 @@ export default function StudyModeMissedQuestionDialog({
             <div className="space-y-3">
               {missedQuestions.map((item, index) => (
                 <article key={item.questionId} className="rounded-xl border border-slate-200 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Question {index + 1} · {label(item.courseName)}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Question {index + 1} · {label(item.learningArea || item.courseName)}</p>
                   <p className="mt-2 text-sm font-semibold leading-6 text-slate-900">{item.questionText}</p>
                   <p className="mt-3 text-sm text-rose-700"><strong>Your answer:</strong> {item.selectedAnswer || "No answer"}</p>
                   <p className="mt-1 text-sm text-emerald-700"><strong>Correct answer:</strong> {item.correctAnswer || "Unavailable"}</p>
