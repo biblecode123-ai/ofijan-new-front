@@ -177,7 +177,32 @@ test('groupPerformanceByModule handles missing module metadata safely', () => {
   const modules = groupPerformanceByModule(mockQuestions);
   assert.equal(modules.length, 1);
   assert.equal(modules[0].name, 'General');
-  assert.equal(modules[0].status, 'Mastered');
+  assert.equal(modules[0].status, 'Early signal');
+  assert.equal(modules[0].tone, 'limited');
+});
+
+
+test('single-question course results are early signals, never mastery or weakness labels', () => {
+  const questions: DiagnosticQuestionReview[] = [
+    {
+      questionId: 1, questionNumber: 1, questionText: 'Course A', points: 1,
+      studentAnswer: 'A', correctAnswer: 'A', status: 'correct',
+      courseName: 'Course A', options: [],
+    },
+    {
+      questionId: 2, questionNumber: 2, questionText: 'Course B', points: 1,
+      studentAnswer: 'B', correctAnswer: 'A', status: 'incorrect',
+      courseName: 'Course B', options: [],
+    },
+  ];
+
+  const modules = groupPerformanceByModule(questions);
+  assert.deepEqual(modules.map((module) => module.status), ['Early signal', 'Early signal']);
+  assert.deepEqual(modules.map((module) => module.tone), ['limited', 'limited']);
+
+  const recommendations = getRevisionRecommendations(modules);
+  assert.deepEqual(recommendations.weakModules, []);
+  assert.match(recommendations.recommendationText, /initial signal/i);
 });
 
 test('getRevisionRecommendations identifies two lowest modules and resolves ties deterministically', () => {
