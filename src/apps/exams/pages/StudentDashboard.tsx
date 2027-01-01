@@ -19,7 +19,7 @@ import {
   Lock,
 } from 'lucide-react';
 import StudentLayout from '@shared/components/StudentLayout';
-import { apiClient } from '@shared/lib/apiClient';
+import { apiClient, fetchAPI } from '@shared/lib/apiClient';
 import {
   examCategoryIconForSlug,
   isStudentFacingCategory,
@@ -50,6 +50,7 @@ export default function StudentDashboard() {
   // Holds the pills on a shimmer until the performance overviews land, so
   // authed users never see the zeros that precede the real numbers.
   const [statsLoaded, setStatsLoaded] = useState(false);
+  const [diagnosticStatus, setDiagnosticStatus] = useState<string | null>(null);
 
   const { user } = useAuth();
 
@@ -78,15 +79,19 @@ export default function StudentDashboard() {
       }
 
       if (user) {
-        const [overviewRes, quizRes, personalRes, attemptsRes] = await Promise.allSettled([
+        const [overviewRes, quizRes, personalRes, attemptsRes, diagnosticRes] = await Promise.allSettled([
           apiClient.student.getPerformanceOverview(),
           apiClient.student.getPerformanceOverview('quiz'),
           apiClient.student.getFullDashboard(),
           apiClient.student.getExamAttempts(),
+          fetchAPI<any>('/student/diagnostic/status'),
         ]);
 
         if (attemptsRes.status === 'fulfilled') {
           setAttempts(attemptsRes.value.data || []);
+        }
+        if (diagnosticRes.status === 'fulfilled') {
+          setDiagnosticStatus(String(diagnosticRes.value?.status || 'not_started'));
         }
 
         if (personalRes.status === 'fulfilled') {
@@ -219,6 +224,25 @@ export default function StudentDashboard() {
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-10 max-w-7xl mx-auto">
           {/* Nudge if profile incomplete */}
           <ProfileSetupBanner />
+
+          {user && diagnosticStatus && diagnosticStatus !== 'completed' && (
+            <section className="mb-6 flex flex-col gap-4 rounded-2xl border border-primary/20 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Target className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="font-semibold text-ink">Start with your Exit Exam diagnostic</h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-soft">
+                    Answer one randomly selected question from each course in your official department blueprint. Your results help build your existing performance insights and study plan. Free for every student.
+                  </p>
+                </div>
+              </div>
+              <Link href="/student/diagnostic" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                {diagnosticStatus === 'in_progress' ? 'Continue diagnostic' : 'Start diagnostic'}
+              </Link>
+            </section>
+          )}
 
           {/* Personalized Section */}
           {user && personalizedData && (
