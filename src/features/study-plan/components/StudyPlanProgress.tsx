@@ -102,6 +102,20 @@ export default function StudyPlanProgress() {
   }, [plan, tasks]);
 
   const blueprintCourses = useMemo(() => {
+    const canonicalRows = learningInsights?.readiness?.course_breakdown || [];
+    if (canonicalRows.length) {
+      return canonicalRows.map((course) => ({
+        id: String(course.course_id),
+        name: course.course_name,
+        weight: Number(course.weight_percentage ?? 0),
+        averageMastery: course.mastery_percentage == null ? null : Number(course.mastery_percentage),
+        attemptedQuestions: Number(course.attempted_questions ?? 0),
+        availableQuestions: Number(course.available_questions ?? 0),
+        evidenceStatus: course.evidence_status,
+        canonical: true,
+      })).sort((a, b) => b.weight - a.weight);
+    }
+
     const weights = adaptiveSummary?.blueprint_course_weights || {};
     const courseReadiness = adaptiveSummary?.course_readiness || {};
     const targets = [
@@ -123,18 +137,25 @@ export default function StudyPlanProgress() {
         averageMastery: measured?.average_mastery == null ? null : Number(measured.average_mastery),
         assessedTopics: Number(measured?.assessed_topics ?? 0),
         totalTopics: Number(measured?.total_topics ?? 0),
+        canonical: false,
       };
     })
       .filter((course) => course.weight > 0)
       .sort((a, b) => b.weight - a.weight);
-  }, [adaptiveSummary, plan, tasks]);
+  }, [adaptiveSummary, learningInsights, plan, tasks]);
 
   const recentTasks = useMemo(() => [...tasks]
     .sort((a, b) => String(b.scheduled_date || "").localeCompare(String(a.scheduled_date || "")))
     .slice(0, 8), [tasks]);
-  const readiness = adaptiveSummary?.readiness;
-  const readinessHasScore = readiness?.score !== null && readiness?.score !== undefined && Number.isFinite(Number(readiness.score));
-  const readinessScore = readinessHasScore ? Math.max(0, Math.min(100, Number(readiness.score))) : null;
+  const readiness = learningInsights?.readiness ?? adaptiveSummary?.readiness;
+  const readinessRawScore = readiness?.score ?? readiness?.readiness_percentage;
+  const readinessHasScore = readinessRawScore !== null && readinessRawScore !== undefined && Number.isFinite(Number(readinessRawScore));
+  const readinessScore = readinessHasScore ? Math.max(0, Math.min(100, Number(readinessRawScore))) : null;
+  const readinessCoverage = readiness?.coverage_percentage ?? readiness?.coverage?.coverage_percentage ?? null;
+  const readinessAssessed = readiness?.assessed_courses ?? readiness?.assessed_topics;
+  const readinessTotal = readiness?.total_courses ?? readiness?.total_topics;
+  const readinessMinimumQuestions = readiness?.minimum_questions_per_course ?? readiness?.minimum_questions_required ?? 10;
+  const readinessAssessedWeight = readiness?.assessed_blueprint_weight_percentage;
   const revisionInsights = adaptiveSummary?.revision_insights;
   const canonicalTopicRows = learningInsights?.mastery?.by_topic || [];
   const canonicalAssessedTopics = canonicalTopicRows.filter((topic) => Number(topic.attempted_questions) >= 10).length;
@@ -192,7 +213,7 @@ export default function StudyPlanProgress() {
                           <span className="shrink-0 font-black tabular-nums text-violet-800">{course.weight.toFixed(1)}% blueprint</span>
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-violet-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${Math.min(100, course.weight)}%` }} /></div>
-                        <p className="mt-1 text-[9px] text-slate-500">{course.averageMastery === null ? "No measured practice yet" : `Practice mastery ${course.averageMastery.toFixed(0)}% · ${course.assessedTopics}/${course.totalTopics} topics assessed`}</p>
+                        <p className="mt-1 text-[9px] text-slate-500">{course.averageMastery === null ? (course.canonical && course.evidenceStatus === "not_practised" ? "Not practised yet · unassessed" : "Insufficient evidence to measure mastery") : course.canonical ? `Measured mastery ${course.averageMastery.toFixed(0)}% · ${course.attemptedQuestions}/${course.availableQuestions} distinct questions` : `Practice mastery ${course.averageMastery.toFixed(0)}% · ${course.assessedTopics}/${course.totalTopics} topics assessed`}</p>
                         {course.averageMastery !== null && <div className="mt-1 h-1 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, course.averageMastery))}%` }} /></div>}
                       </div>
                     ))}
@@ -209,7 +230,7 @@ export default function StudyPlanProgress() {
                 <>
                   <div className="mt-4 flex items-end justify-between gap-3">
                     <div>
-                      <p className="text-sm font-extrabold text-violet-950">{readiness.label || "Practice evidence"}</p>
+                      <p className="text-sm font-extrabold text-violet-950">{readiness.label || (readiness.status === "available" ? "Evidence sufficient" : readiness.status === "insufficient_evidence" ? "Building evidence" : "Practice evidence")}</p>
                       <p className="mt-1 text-[11px] leading-5 text-slate-600">{readiness.reason}</p>
                     </div>
                     <div className="shrink-0 text-right">
@@ -219,11 +240,12 @@ export default function StudyPlanProgress() {
                   </div>
                   {readinessScore !== null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-violet-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${readinessScore}%` }} /></div>}
                   <div className="mt-4 grid grid-cols-3 gap-2">
-                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{Number(readiness.coverage_percentage ?? 0).toFixed(0)}%</p><p className="text-[9px] font-semibold text-slate-500">Topic coverage</p></div>
-                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{readiness.assessed_topics ?? 0}/{readiness.total_topics ?? 0}</p><p className="text-[9px] font-semibold text-slate-500">Topics assessed</p></div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{readinessCoverage == null ? "—" : `${Number(readinessCoverage).toFixed(0)}%`}</p><p className="text-[9px] font-semibold text-slate-500">{learningInsights?.readiness ? "Question coverage" : "Topic coverage"}</p></div>
+                    <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{readinessAssessed ?? 0}/{readinessTotal ?? 0}</p><p className="text-[9px] font-semibold text-slate-500">{learningInsights?.readiness ? "Blueprint courses assessed" : "Topics assessed"}</p></div>
                     <div className="rounded-xl border border-violet-100 bg-white/80 p-3"><p className="text-lg font-black tabular-nums text-slate-900">{Number(readiness.questions_attempted ?? 0).toLocaleString()}</p><p className="text-[9px] font-semibold text-slate-500">Questions tried</p></div>
                   </div>
-                  {readinessScore === null && <p className="mt-3 rounded-lg border border-violet-100 bg-white/80 px-3 py-2 text-[10px] leading-5 text-slate-600">To unlock this signal, complete at least {readiness.minimum_questions_required ?? 30} questions and have assessments in at least {readiness.minimum_assessed_topics_required ?? "the required number of"} curriculum topics.</p>}
+                  {readinessScore === null && <p className="mt-3 rounded-lg border border-violet-100 bg-white/80 px-3 py-2 text-[10px] leading-5 text-slate-600">{readiness.status === "insufficient_evidence" ? `Ofijan withholds the readiness score until each blueprint-weighted course has at least ${readinessMinimumQuestions} distinct answered questions. ${readinessAssessedWeight == null ? "" : `${Number(readinessAssessedWeight).toFixed(0)}% of blueprint weight currently has sufficient evidence.`}` : `To unlock this signal, complete at least ${readiness.minimum_questions_required ?? 30} questions and have assessments in at least ${readiness.minimum_assessed_topics_required ?? "the required number of"} curriculum topics.`}</p>}
+                  {readinessScore === null && readiness.measured_portion_mastery != null && readinessAssessedWeight != null && <p className="mt-2 text-[10px] font-semibold text-violet-800">Measured portion only: {Number(readiness.measured_portion_mastery).toFixed(0)}% across {Number(readinessAssessedWeight).toFixed(0)}% of blueprint weight. This is not the full readiness score.</p>}
                 </>
               ) : (
                 <p className="mt-3 rounded-xl border border-violet-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-violet-800">Your practice evidence is still being collected. Complete blueprint-aligned topic quizzes to unlock a meaningful practice-readiness signal.</p>
