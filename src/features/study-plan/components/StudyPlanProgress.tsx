@@ -182,7 +182,7 @@ export default function StudyPlanProgress() {
         ? { courseId: course.course_id, courseName: course.course_name, weakest: measuredLevels[0] }
         : null;
     })
-    .filter((row): row is NonNullable<typeof row> => row !== null)
+    .filter((row): row is { courseId: number; courseName: string; weakest: { level: string; attempted_questions: number; accuracy_percentage: number | null } } => row !== null)
     .sort((a, b) => Number(a.weakest.accuracy_percentage) - Number(b.weakest.accuracy_percentage))
     .slice(0, 3), [learningInsights]);
 
