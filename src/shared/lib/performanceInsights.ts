@@ -47,7 +47,7 @@ export function normalizeCoursePerformance(source: unknown): CoursePerformanceRo
   return entries
     .map(([key, row]) => {
       const name = String(row.course_name ?? row.name ?? row.courseName ?? key).replace(/\s+/g, " ").trim();
-      const keyId = /^\\d+$/.test(key) ? Number(key) : null;
+      const keyId = /^\d+$/.test(key) ? Number(key) : null;
       const rawId = row.course_id ?? keyId;
       const courseId = rawId !== null && rawId !== undefined && Number.isFinite(Number(rawId)) && Number(rawId) > 0
         ? Number(rawId)
