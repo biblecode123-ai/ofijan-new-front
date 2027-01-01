@@ -2,25 +2,29 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
-import CompleteHistorySection from '@apps/exams/components/CompleteHistorySection';
 import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
+import DifficultyAnalysisTab from './DifficultyAnalysisTab';
+import { BloomAnalysisTab } from './performanceParts';
+import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
 import {
   PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
   
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
-import StudyPanel from './StudyPanel';
-import QuestionBankTabs from './QuestionBankTabs';
-import { TrendsPanel, InsightsPanel } from './TrendsInsightsPanel';
-import DepartmentQuestionCountTab from './DepartmentQuestionCountTab';
-import DepartmentCourseHierarchyTab from './DepartmentCourseHierarchyTab';
+
+const CompleteHistorySection = dynamic(() => import('@apps/exams/components/CompleteHistorySection'));
+const StudyPanel = dynamic(() => import('./StudyPanel'));
+const QuestionBankTabs = dynamic(() => import('./QuestionBankTabs'));
+const TrendsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.TrendsPanel));
+const InsightsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.InsightsPanel));
 
 interface HeatmapDay { date: string; active_seconds: number }
 
@@ -34,11 +38,16 @@ const PerformancePage = () => {
   const [data, setData] = useState<PerformanceData | null>(null);
   const [trendsData, setTrendsData] = useState<any>(null);
   const [questionBankData, setQuestionBankData] = useState<any>(null);
-  const [questionBankLoading, setQuestionBankLoading] = useState(true);
+  const [questionBankLoading, setQuestionBankLoading] = useState(false);
+  const questionBankRequested = React.useRef(false);
+  const trendsRequested = React.useRef(false);
+  const heatmapRequested = React.useRef(false);
   const [questionBankError, setQuestionBankError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<PerformanceTabId>(initialTab);
+  const [shouldLoadHistory, setShouldLoadHistory] = useState(false);
+  const historyContainerRef = React.useRef<HTMLDivElement | null>(null);
   const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PERFORMANCE_TABS.length - 1;
@@ -54,15 +63,65 @@ const PerformancePage = () => {
   };
   const [studyAnalytics, setStudyAnalytics] = useState<any>(null);
   const [studyPeriod, setStudyPeriod] = useState<StudyPeriod>('30d');
-  const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(true);
+  const [studyAnalyticsLoading, setStudyAnalyticsLoading] = useState(false);
   const studyRequestId = React.useRef(0);
   const [studyAnalyticsError, setStudyAnalyticsError] = useState<string | null>(null);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
   const [trendsError, setTrendsError] = useState<string | null>(null);
+  const [readinessData, setReadinessData] = useState<any>(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
+  const [readinessError, setReadinessError] = useState<string | null>(null);
+  const readinessRequested = React.useRef(false);
+  const [coverageData, setCoverageData] = useState<any>(null);
+  const [coverageLoading, setCoverageLoading] = useState(false);
+  const [coverageError, setCoverageError] = useState<string | null>(null);
+  const coverageRequested = React.useRef(false);
+  const [recommendationsData, setRecommendationsData] = useState<any>(null);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
+  const recommendationsRequested = React.useRef(false);
 
-  useEffect(() => { fetchPerformance(); fetchTrends(); fetchHeatmap(); fetchQuestionBank(); }, []);
-  useEffect(() => { fetchStudyAnalytics(studyPeriod); }, [studyPeriod]);
+  // Load only the data needed for the visible section. Trends, study analytics,
+  // heatmap and question-bank aggregations can be expensive and are not needed
+  // for the initial Overview render.
+  useEffect(() => {
+    if (loading || error || activeTab !== 'overview' || shouldLoadHistory) return;
+    const target = historyContainerRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadHistory(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setShouldLoadHistory(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '400px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeTab, shouldLoadHistory, loading, error]);
+
+  useEffect(() => { fetchPerformance(); }, []);
+
+  useEffect(() => {
+    if (activeTab === 'study') {
+      if (!studyAnalytics) fetchStudyAnalytics(studyPeriod);
+      if (!heatmapRequested.current) fetchHeatmap();
+    } else if (activeTab === 'trends' && !trendsRequested.current) {
+      fetchTrends();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (data && activeTab === 'overview' && !readinessRequested.current) fetchReadiness();
+    if (activeTab === 'coverage' && !coverageRequested.current) fetchPracticeCoverage();
+    if (activeTab === 'insights' && !recommendationsRequested.current) fetchRecommendations();
+  }, [data, activeTab]);
+
+  useEffect(() => {
+    if (activeTab === 'study' && studyAnalytics) fetchStudyAnalytics(studyPeriod);
+  }, [studyPeriod]);
 
   const fetchPerformance = async () => {
     try {
@@ -79,7 +138,69 @@ const PerformancePage = () => {
     }
   };
 
+  const fetchReadiness = async () => {
+    if (readinessRequested.current) return;
+    readinessRequested.current = true;
+    setReadinessLoading(true);
+    setReadinessError(null);
+    try {
+      const res = await apiClient.student.getStudentReadiness();
+      if (res?.success && res?.data) setReadinessData(res.data);
+      else {
+        readinessRequested.current = false;
+        setReadinessError(res?.message || res?.error || 'Blueprint readiness could not be calculated.');
+      }
+    } catch {
+      readinessRequested.current = false;
+      setReadinessError('Blueprint readiness could not be loaded. Check your connection and try again.');
+    } finally {
+      setReadinessLoading(false);
+    }
+  };
+
+  const fetchPracticeCoverage = async () => {
+    if (coverageRequested.current) return;
+    coverageRequested.current = true;
+    setCoverageLoading(true);
+    setCoverageError(null);
+    try {
+      const res = await apiClient.student.getStudentPracticeCoverage();
+      if (res?.success && res?.data) setCoverageData(res.data);
+      else {
+        coverageRequested.current = false;
+        setCoverageError(res?.message || res?.error || 'Practice coverage could not be calculated.');
+      }
+    } catch {
+      coverageRequested.current = false;
+      setCoverageError('Practice coverage could not be loaded. Check your connection and try again.');
+    } finally {
+      setCoverageLoading(false);
+    }
+  };
+
+  const fetchRecommendations = async () => {
+    if (recommendationsRequested.current) return;
+    recommendationsRequested.current = true;
+    setRecommendationsLoading(true);
+    setRecommendationsError(null);
+    try {
+      const res = await apiClient.student.getStudentRecommendations();
+      if (res?.success && Array.isArray(res?.data)) setRecommendationsData(res.data);
+      else {
+        recommendationsRequested.current = false;
+        setRecommendationsError(res?.message || res?.error || 'Study recommendations could not be loaded.');
+      }
+    } catch {
+      recommendationsRequested.current = false;
+      setRecommendationsError('Study recommendations could not be loaded. Check your connection and try again.');
+    } finally {
+      setRecommendationsLoading(false);
+    }
+  };
+
   const fetchQuestionBank = async () => {
+    if (questionBankRequested.current) return;
+    questionBankRequested.current = true;
     try {
       setQuestionBankLoading(true);
       setQuestionBankError(null);
@@ -87,9 +208,11 @@ const PerformancePage = () => {
       if (res?.success && res?.data) {
         setQuestionBankData(res.data);
       } else {
+        questionBankRequested.current = false;
         setQuestionBankError(res?.message || res?.error || 'Department question counts could not be loaded.');
       }
     } catch (e) {
+      questionBankRequested.current = false;
       console.error('Department question bank fetch error:', e);
       setQuestionBankError('Department question counts could not be loaded. Check your connection and try again.');
     } finally {
@@ -120,16 +243,20 @@ const PerformancePage = () => {
 
   // The heatmap always spans the last 12 weeks — fetched once with the 90d period.
   const fetchHeatmap = async () => {
+    if (heatmapRequested.current) return;
+    heatmapRequested.current = true;
     try {
       const res = await apiClient.student.getStudyAnalytics('90d');
       if (res.success && Array.isArray(res.data?.daily)) {
         setHeatmapData(res.data.daily);
         setHeatmapError(null);
       } else {
+        heatmapRequested.current = false;
         setHeatmapData(null);
         setHeatmapError('Your activity heatmap could not be loaded.');
       }
     } catch (e) {
+      heatmapRequested.current = false;
       console.error('Study heatmap fetch error:', e);
       setHeatmapData(null);
       setHeatmapError('Your activity heatmap could not be loaded. Check your connection and try again.');
@@ -137,15 +264,19 @@ const PerformancePage = () => {
   };
 
   const fetchTrends = async () => {
+    if (trendsRequested.current) return;
+    trendsRequested.current = true;
     try {
       const res = await apiClient.student.getPerformanceTrends();
       if (res.success && res.data) {
         setTrendsData(res.data);
         setTrendsError(null);
       } else {
+        trendsRequested.current = false;
         setTrendsError('Performance trends could not be loaded. Please try again.');
       }
     } catch (e) {
+      trendsRequested.current = false;
       console.error('Trends fetch error:', e);
       setTrendsError('Performance trends could not be loaded. Check your connection and try again.');
     }
@@ -280,6 +411,12 @@ const PerformancePage = () => {
                   </div>
                 ))}
               </dl>
+              {overviewStats.average_time_per_question_source === 'estimated' && (
+                <p className="mt-2 text-xs leading-relaxed text-white/55">Average time is estimated from total exam duration because individual question timing was not recorded.</p>
+              )}
+              {overviewStats.average_time_per_question_source === 'measured' && (
+                <p className="mt-2 text-xs leading-relaxed text-white/55">Based on recorded question response times.</p>
+              )}
             </div>
           </div>
         </section>
@@ -306,7 +443,7 @@ const PerformancePage = () => {
         )}
 
         <div className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
-          <QuestionBankTabs data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={fetchQuestionBank} />
+          <QuestionBankTabs data={questionBankData} loading={questionBankLoading} error={questionBankError} onOpen={fetchQuestionBank} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
 
           {/* Tabs: underlined like the Quiz Hub's leaderboard periods; they scroll sideways on phones. */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -343,8 +480,20 @@ const PerformancePage = () => {
             aria-labelledby={`performance-tab-${activeTab}`}
             tabIndex={0}
           >
+            {activeTab === 'overview' && <ReadinessEvidenceCard perfData={perfData} hasAttempts={hasAttempts} readinessData={readinessData} loading={readinessLoading} error={readinessError} onRetry={() => { readinessRequested.current = false; fetchReadiness(); }} />}
+
             {/* The complete attempt analytics live in Overview so students do not need a separate history tab. */}
-            {activeTab === 'overview' && <CompleteHistorySection />}
+            {activeTab === 'overview' && (
+              <div ref={historyContainerRef}>
+                {shouldLoadHistory ? (
+                  <CompleteHistorySection />
+                ) : (
+                  <div className="border border-line bg-white px-5 py-6 text-sm text-ink-soft" role="status">
+                    Attempt history will load as you reach this section.
+                  </div>
+                )}
+              </div>
+            )}
 
             {activeTab === 'study' && (
               <StudyPanel
@@ -361,49 +510,80 @@ const PerformancePage = () => {
             )}
 
             {/* Courses Tab */}
-            {activeTab === 'courses' && (
-              <DepartmentCourseHierarchyTab
-                rows={questionBankData?.by_course}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
-
-            {activeTab === 'topics' && (
-              <DepartmentQuestionCountTab
-                title="Topic"
-                rows={questionBankData?.by_topic}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
-
-            {activeTab === 'bloom' && (
-              <DepartmentQuestionCountTab
-                title="Bloom level"
-                rows={questionBankData?.by_bloom_level}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
-
-            {activeTab === 'difficulty' && (
-              <DepartmentQuestionCountTab
-                title="Difficulty"
-                rows={questionBankData?.by_difficulty}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
+            {activeTab === 'courses' && <CoursePerformancePanel perfData={perfData} />}
+            {activeTab === 'topics' && <TopicPerformancePanel perfData={perfData} />}
+            {activeTab === 'bloom' && <BloomAnalysisTab data={perfData.by_bloom_level} />}
+            {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
+            {activeTab === 'coverage' && <PracticeCoveragePanel data={coverageData} loading={coverageLoading} error={coverageError} onRetry={() => { coverageRequested.current = false; fetchPracticeCoverage(); }} />}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
-            {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
+            {activeTab === 'insights' && (
+              <div className="space-y-8">
+                <RecommendationsPanel data={recommendationsData} loading={recommendationsLoading} error={recommendationsError} onRetry={() => { recommendationsRequested.current = false; fetchRecommendations(); }} />
+                <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />
+              </div>
+            )}
           </div>
         </div>
       </div>
     </StudentLayout>
   );
 };
+
+function ReadinessEvidenceCard({
+  perfData, hasAttempts, readinessData, loading, error, onRetry,
+}: {
+  perfData: PerformanceData;
+  hasAttempts: boolean;
+  readinessData: any;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  const available = readinessData?.available === true && readinessData?.readiness !== null && readinessData?.readiness !== undefined && Number.isFinite(Number(readinessData.readiness));
+  const score = available ? Number(readinessData.readiness) : null;
+  const coverage = readinessData?.coverage !== null && readinessData?.coverage !== undefined && Number.isFinite(Number(readinessData.coverage)) ? Number(readinessData.coverage) : null;
+  const insufficient = Array.isArray(readinessData?.insufficient_evidence_courses) ? readinessData.insufficient_evidence_courses.length : 0;
+  return (
+    <section className="mb-8 border border-line bg-white p-5 sm:p-6" aria-labelledby="readiness-evidence-title" data-testid="readiness-evidence">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Exit Exam preparation</p>
+          <h2 id="readiness-evidence-title" className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">Blueprint-weighted practice indicator</h2>
+        </div>
+        <span className="border border-line bg-mist px-3 py-1 text-xs font-semibold text-ink-soft">
+          {loading ? 'Calculating' : available ? 'Available' : 'Insufficient evidence'}
+        </span>
+      </div>
+      {loading ? (
+        <p className="mt-3 text-sm text-ink-soft" role="status">Checking your department blueprint and practice evidence…</p>
+      ) : error ? (
+        <div className="mt-3 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>
+      ) : available ? (
+        <>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="border border-line p-4"><p className="text-xs text-ink-soft">Weighted practice indicator</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{score?.toFixed(1)}%</p></div>
+            <div className="border border-line p-4"><p className="text-xs text-ink-soft">Question coverage</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{coverage === null ? '—' : coverage.toFixed(1) + '%'}</p></div>
+            <div className="border border-line p-4"><p className="text-xs text-ink-soft">Courses needing more evidence</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{formatCount(insufficient)}</p></div>
+          </div>
+          <p className="mt-4 text-sm text-ink-soft">{readinessData.reason || 'Calculated from the active department blueprint and measured course mastery.'}</p>
+        </>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+          {readinessData?.reason || (hasAttempts
+            ? 'Your practice results are available, but Ofijan cannot calculate a blueprint-weighted indicator until your department blueprint and evidence are sufficient.'
+            : 'Complete practice questions to build evidence for a department-specific assessment.')}
+          {readinessData?.available === false && readinessData?.coverage !== null && readinessData?.coverage !== undefined
+            ? ' Current question coverage: ' + Number(readinessData.coverage).toFixed(1) + '%.'
+            : ''}
+        </p>
+      )}
+      <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+        This is a practice indicator based on blueprint course weights and available mastery evidence. It is not a pass probability, a guaranteed result, or a substitute for a representative timed mock exam.
+      </p>
+    </section>
+  );
+}
 
 /** One half of the strongest / weakest course panel. */
 function CourseCallout({

@@ -14,6 +14,7 @@ export interface PerformanceData {
     total_incorrect: number;
     overall_accuracy: number;
     average_time_per_question: number;
+    average_time_per_question_source?: 'measured' | 'estimated' | 'unavailable';
     total_study_time_seconds: number;
     mastery: string;
   };
@@ -26,7 +27,7 @@ export interface PerformanceData {
   recommendations: Array<{ type: string; priority: string; message: string; metric: number; target: string; target_name: string }>;
 }
 
-export type PerformanceTabId = 'overview' | 'bloom' | 'courses' | 'topics' | 'difficulty' | 'insights' | 'trends' | 'study';
+export type PerformanceTabId = 'overview' | 'courses' | 'topics' | 'difficulty' | 'bloom' | 'coverage' | 'insights' | 'trends' | 'study';
 export type StudyPeriod = '7d' | '30d' | '90d';
 
 export const STUDY_PERIODS: Array<{ value: StudyPeriod; label: string }> = [
@@ -38,10 +39,11 @@ export const STUDY_PERIOD_LABELS: Record<StudyPeriod, string> = {
 
 export const PERFORMANCE_TABS: { id: PerformanceTabId; label: string; icon: typeof BarChart3 }[] = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
-  { id: 'bloom', label: 'Bloom level', icon: Brain },
-  { id: 'courses', label: 'By course', icon: BookOpen },
-  { id: 'topics', label: 'By topic', icon: Target },
+  { id: 'courses', label: 'Course performance', icon: BookOpen },
+  { id: 'topics', label: 'Topic performance', icon: Target },
   { id: 'difficulty', label: 'Difficulty', icon: Target },
+  { id: 'bloom', label: 'Bloom skills', icon: Brain },
+  { id: 'coverage', label: 'Practice coverage', icon: Target },
   { id: 'trends', label: 'Trends', icon: TrendingUp },
   { id: 'study', label: 'Study time', icon: Activity },
   { id: 'insights', label: 'What to work on', icon: AlertCircle },

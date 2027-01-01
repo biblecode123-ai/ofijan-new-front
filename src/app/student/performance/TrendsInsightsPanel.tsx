@@ -241,6 +241,109 @@ function CourseInsightList({
   );
 }
 
+
+export function CoursePerformancePanel({ perfData }: { perfData: PerformanceData }) {
+  const courses = normalizeCoursePerformance(perfData.by_course).filter((course) => course.total >= 5).sort((a, b) => a.accuracy - b.accuracy);
+  const topics = normalizeTopicPerformance(perfData.by_topic);
+  if (!courses.length) return <EmptyNote>Course performance will appear after at least five recorded answers in a course. Smaller samples are not ranked.</EmptyNote>;
+  return <section>
+    <PanelHeading title="Your course performance" hint="Completed practice answers · minimum 5 per course" />
+    <ul className={LEDGER}>
+      {courses.map((course) => <li key={course.course_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0"><p className="font-semibold text-ink">{course.course_name}</p><p className="mt-1 text-xs text-ink-soft">{course.correct} correct out of {course.total} recorded answers</p></div>
+          <span className={'font-display text-xl font-bold tabular-nums ' + accuracyText(course.accuracy)}>{course.accuracy}%</span>
+        </div>
+        <div className="mt-3"><ProgressBar value={course.accuracy} /></div>
+        <p className="mt-2 text-xs text-ink-soft">{course.accuracy < 60 ? 'Priority: review this course, then practise a fresh question set.' : course.accuracy < 80 ? 'Keep building accuracy with regular mixed practice.' : 'Maintain this strength with spaced revision.'}</p>
+        {topicsForCourse(course.course_name, topics).filter((topic) => topic.total >= 5).slice(0, 3).map((topic) => <div key={topic.topic_name} className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-sm"><span className="text-ink-soft">{topic.topic_name}</span><span className={'font-semibold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span></div>)}
+      </li>)}
+    </ul>
+  </section>;
+}
+
+export function TopicPerformancePanel({ perfData }: { perfData: PerformanceData }) {
+  const topics = normalizeTopicPerformance(perfData.by_topic).filter((topic) => topic.total >= 5).sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
+  if (!topics.length) return <EmptyNote>Topic performance will appear after at least five recorded answers in a topic. Smaller samples are not ranked as weaknesses.</EmptyNote>;
+  return <section>
+    <PanelHeading title="Your topic performance" hint="Lowest accuracy first · minimum 5 recorded answers" />
+    <ul className={LEDGER}>
+      {topics.map((topic) => <li key={topic.course_name + ':' + topic.topic_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0"><p className="font-semibold text-ink">{topic.topic_name}</p><p className="mt-1 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} correct</p></div>
+          <span className={'font-display text-lg font-bold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span>
+        </div>
+        <div className="mt-3"><ProgressBar value={topic.accuracy} /></div>
+        <p className="mt-2 text-xs text-ink-soft">{topic.accuracy < 60 ? 'Review the explanations for missed questions, then practise this topic again.' : topic.accuracy < 80 ? 'Strengthen this topic with another practice set.' : 'Revisit later to retain this knowledge.'}</p>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+export function PracticeCoveragePanel({
+  data, loading, error, onRetry,
+}: {
+  data: any;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  if (loading) return <PanelLoading>Calculating question-bank practice coverage…</PanelLoading>;
+  if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
+  if (!data || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
+    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions and mapped answer history to calculate this measure.</EmptyNote>;
+  }
+  const attempted = Number(data.attempted) || 0;
+  const available = Number(data.available) || 0;
+  const coverage = Number(data.coverage);
+  return (
+    <section className="space-y-5">
+      <div>
+        <PanelHeading title="Question-bank practice coverage" hint="Distinct questions answered at least once ÷ eligible published questions" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Practice coverage</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{coverage.toFixed(1)}%</p></div>
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Distinct questions attempted</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{attempted.toLocaleString()}</p></div>
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Eligible published questions</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{available.toLocaleString()}</p></div>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: Math.max(0, Math.min(100, coverage)) + '%' }} /></div>
+      </div>
+      <p className="text-xs leading-relaxed text-ink-soft">This measures question-bank exposure, not topic mastery or official Exit Exam blueprint coverage. A question counts as attempted once even if you answer it multiple times. It includes the eligible published bank available to this endpoint, which may include material beyond one specific exam.</p>
+    </section>
+  );
+}
+
+export function RecommendationsPanel({
+  data, loading, error, onRetry,
+}: {
+  data: any[] | null;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  if (loading) return <PanelLoading>Finding your highest-priority study actions…</PanelLoading>;
+  if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
+  if (!data?.length) return <EmptyNote>No priority actions are available from your current recorded evidence. Keep practising and check this section again after more completed work.</EmptyNote>;
+  return (
+    <section>
+      <PanelHeading title="Your next study actions" hint="Ranked from your recorded mistakes and study-plan evidence" />
+      <ol className={LEDGER}>
+        {data.map((item, index) => (
+          <li key={item.type + ':' + index} className={LEDGER_ROW + ' flex gap-4 px-4 py-4 sm:px-6'}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-sm font-semibold text-ink">{index + 1}</span>
+            <div className="min-w-0">
+              <p className="font-semibold text-ink">{item.action || 'Review this area'}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">{item.reason || 'Based on your recorded study activity.'}</p>
+              {item.evidence?.count ? <p className="mt-1 text-xs text-ink-soft">{Number(item.evidence.count).toLocaleString()} repeated-mistake questions identified</p> : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-xs text-ink-soft">Recommendations use the currently available backend rules. They are study prompts, not predictions of your exam result.</p>
+    </section>
+  );
+}
+
+
 export function InsightsPanel({
   perfData, setActiveTab,
 }: {
@@ -249,11 +352,11 @@ export function InsightsPanel({
 }) {
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
   const courses = normalizeCoursePerformance(perfData.by_course);
-  const strongCourses = courses.filter((course) => course.accuracy >= 80).sort((a, b) => b.accuracy - a.accuracy);
-  const weakCourses = courses.filter((course) => course.accuracy < 60);
-  const developingCourses = courses.filter((course) => course.accuracy >= 60 && course.accuracy < 80).sort((a, b) => a.accuracy - b.accuracy);
+  const strongCourses = courses.filter((course) => course.total >= 5 && course.accuracy >= 80).sort((a, b) => b.accuracy - a.accuracy);
+  const weakCourses = courses.filter((course) => course.total >= 5 && course.accuracy < 60);
+  const developingCourses = courses.filter((course) => course.total >= 5 && course.accuracy >= 60 && course.accuracy < 80).sort((a, b) => a.accuracy - b.accuracy);
   const topics = normalizeTopicPerformance(perfData.by_topic);
-  const priorityTopics = topics.filter((topic) => topic.accuracy < 60).slice(0, 4);
+  const priorityTopics = topics.filter((topic) => topic.total >= 5 && topic.accuracy < 60).slice(0, 4);
 
   return (
     <div className="space-y-8">

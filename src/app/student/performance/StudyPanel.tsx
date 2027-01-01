@@ -22,9 +22,10 @@ export default function StudyPanel({
   studyAnalytics, studyPeriod, setStudyPeriod, studyAnalyticsLoading, heatmapData,
   studyAnalyticsError, heatmapError, onRetryStudy, onRetryHeatmap,
 }: StudyPanelProps) {
-  if (!studyAnalytics) {
-    return <PanelLoading>Loading your study time…</PanelLoading>;
+  if (!studyAnalytics && studyAnalyticsError) {
+    return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{studyAnalyticsError} <button type="button" onClick={onRetryStudy} className="ml-2 font-semibold underline underline-offset-4">Retry</button></div>;
   }
+  if (!studyAnalytics) return <PanelLoading>Loading your study time…</PanelLoading>;
 
   const daily: StudyDay[] = studyAnalytics.daily ?? [];
   const maxSeconds = Math.max(1, ...daily.map((d) => d.active_seconds ?? 0));
@@ -32,7 +33,7 @@ export default function StudyPanel({
   const figures = [
     { label: 'Time spent reading', value: formatTime(summary.total_active_seconds ?? 0) },
     { label: 'Reading sessions', value: formatCount(summary.total_sessions ?? 0) },
-    { label: 'Notes finished', value: formatCount(summary.total_notes_completed ?? 0) },
+    { label: 'Days with recorded activity', value: formatCount(daily.filter((day) => Number(day.active_seconds) > 0).length) },
     { label: 'Average session', value: formatTime(Math.round(summary.average_session_duration ?? 0)) },
   ];
 

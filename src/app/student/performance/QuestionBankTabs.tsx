@@ -27,11 +27,13 @@ export default function QuestionBankTabs({
   data,
   loading,
   error,
+  onOpen,
   onRetry,
 }: {
   data: QuestionBankData | null;
   loading: boolean;
   error: string | null;
+  onOpen: () => void;
   onRetry: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -71,7 +73,10 @@ export default function QuestionBankTabs({
     };
   }, [isOpen]);
 
-  const openModal = () => setIsOpen(true);
+  const openModal = () => {
+    onOpen();
+    setIsOpen(true);
+  };
 
   return (
     <section className="mb-10" aria-label="Department question bank" data-testid="department-question-bank">
