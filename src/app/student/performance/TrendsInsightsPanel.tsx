@@ -250,6 +250,7 @@ export function InsightsPanel({
             tone="focus"
             expandedCourse={expandedCourse}
             setExpandedCourse={setExpandedCourse}
+            hasCourseEvidence={courses.length > 0}
           />
         </section>
       </div>
@@ -263,6 +264,7 @@ export function InsightsPanel({
             tone="developing"
             expandedCourse={expandedCourse}
             setExpandedCourse={setExpandedCourse}
+            hasCourseEvidence={courses.length > 0}
           />
         </section>
       )}
