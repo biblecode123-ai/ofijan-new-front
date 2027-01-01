@@ -2645,6 +2645,31 @@ export const apiClient = {
       }
     },
 
+    // Student insights use blueprint/curriculum-aware backend calculations.
+    getStudentReadiness: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/insights/readiness');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    getStudentRecommendations: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/insights/recommendations');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
+    getStudentPracticeCoverage: async (): Promise<any> => {
+      try {
+        return await fetchAPI('/insights/coverage');
+      } catch (e) {
+        return { success: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+
     getPerformanceOverview: async (category?: string): Promise<any> => {
       try {
         const res = await fetchAPI(
