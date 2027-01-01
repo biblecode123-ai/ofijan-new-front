@@ -8,7 +8,7 @@ import {
   ChevronLeft, ChevronRight, Clock3, ExternalLink, FileText, Loader2,
   Sparkles, Target, TimerReset
 } from "lucide-react";
-import type { StudyPlan, StudyPlanTask } from "@shared/lib/apiTypes";
+import type { StudyPlan, StudyPlanFeasibility, StudyPlanTask } from "@shared/lib/apiTypes";
 import { studyPlanApi } from "../studyPlanApi";
 import { findWeakTopicForTarget } from "../adaptiveRevision";
 import StudyTaskQuiz from "./StudyTaskQuiz";
@@ -69,6 +69,7 @@ function materialHref(material: StudyTaskMaterial) {
 export default function StudyPlanToday() {
   const [plan, setPlan] = useState<StudyPlan | null>(null);
   const [tasks, setTasks] = useState<StudyPlanTask[]>([]);
+  const [feasibility, setFeasibility] = useState<StudyPlanFeasibility | null>(null);
   const [selectedDate, setSelectedDate] = useState(localDateKey());
   const [weekOffset, setWeekOffset] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -90,6 +91,16 @@ export default function StudyPlanToday() {
       const result = await studyPlanApi.getCurrentStudyPlan();
       setPlan(result.plan);
       setTasks(result.tasks);
+      if (result.plan) {
+        try {
+          setFeasibility(await studyPlanApi.getFeasibility(result.plan.id));
+        } catch {
+          // Content readiness is supplemental; a failed check must not block today's plan.
+          setFeasibility(null);
+        }
+      } else {
+        setFeasibility(null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Your daily plan could not be loaded.");
     } finally {
@@ -276,6 +287,40 @@ export default function StudyPlanToday() {
 
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span>{error}</span><button type="button" onClick={() => void load()} className="font-bold underline">Reload</button></div>}
       {replanMessage && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">{replanMessage}</div>}
+      {feasibility?.content_readiness && feasibility.content_readiness.status !== "not_assessed" && (
+        <section aria-labelledby="study-content-readiness" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#594fb6]">Before you study</p>
+              <h2 id="study-content-readiness" className="mt-1 text-base font-black text-slate-900">Learning content readiness</h2>
+              <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">{feasibility.content_readiness.message}</p>
+            </div>
+            <span className={`rounded-full px-3 py-1 text-[10px] font-extrabold ${feasibility.content_readiness.status === "ready" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+              {feasibility.content_readiness.status === "ready" ? "Content ready" : "Content gaps found"}
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-lg font-black text-slate-900">{feasibility.content_readiness.targets_assessed}</p><p className="text-[10px] text-slate-500">Targets checked</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-lg font-black text-slate-900">{feasibility.content_readiness.both_ready_count}</p><p className="text-[10px] text-slate-500">Materials + practice</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-lg font-black text-slate-900">{feasibility.content_readiness.no_materials_count}</p><p className="text-[10px] text-slate-500">Without materials</p></div>
+            <div className="rounded-xl bg-slate-50 p-3"><p className="text-lg font-black text-slate-900">{feasibility.content_readiness.no_questions_count}</p><p className="text-[10px] text-slate-500">Without practice</p></div>
+          </div>
+          {feasibility.content_readiness.gaps.length > 0 && (
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <p className="text-[11px] font-extrabold text-slate-700">Topics needing content</p>
+              <ul className="mt-2 space-y-2">
+                {feasibility.content_readiness.gaps.slice(0, 5).map((gap) => (
+                  <li key={gap.target_id} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-slate-700">{gap.name}</span>
+                    <span className="text-slate-500">{gap.learn_available ? "Lesson ready" : "No lesson"} · {gap.approved_practice_questions_count} approved questions</span>
+                  </li>
+                ))}
+              </ul>
+              {feasibility.content_readiness.gaps.length > 5 && <p className="mt-2 text-[10px] text-slate-500">Showing 5 of {feasibility.content_readiness.gaps.length} targets with content gaps. All remain in your curriculum plan.</p>}
+            </div>
+          )}
+        </section>
+      )}
       {plan && (unscheduledTasks.length > 0 || tasks.some((task) => task.status === "missed" || ((task.status === "pending" || task.status === "in_progress") && task.scheduled_date && task.scheduled_date < localDateKey()))) && (
         <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div><p className="text-sm font-extrabold text-amber-950">{unscheduledTasks.length > 0 ? "Some tasks need a time slot." : "Some sessions were missed."}</p><p className="mt-1 text-xs leading-5 text-amber-800">{unscheduledTasks.length > 0 ? `${unscheduledTasks.length} task(s) could not fit into your saved availability. Add more study time or extend your exam date, then try scheduling again.` : "Reorganize unfinished work around your available times and add revision for topics where your results show difficulty."}</p></div>
