@@ -32,7 +32,7 @@ interface Question {
   type: string;
   options?: string[];
   /** Real question_option ids, aligned by index with `options`. */
-  optionIds?: number[];
+  optionIds?: Array<number | undefined>;
   explanation?: string;
   courseName?: string;
   topicName?: string;
