@@ -13,6 +13,7 @@ import MathText from '@shared/components/MathText';
 import Loader from '@shared/components/Loader';
 import DiagnosticDashboard from '@apps/exams/components/DiagnosticDashboard';
 import FinishExamDialog from '@apps/exams/components/FinishExamDialog';
+import StudyModeMissedQuestionDialog, { type StudyModeMissedQuestion } from '@apps/exams/components/StudyModeMissedQuestionDialog';
 import TimerAnnouncer from '@apps/exams/components/TimerAnnouncer';
 import { formatClock, useDeadlineCountdown } from '@apps/exams/hooks/useExamSession';
 import { countUnanswered, hasTimeLimit, resolveExamDeadline } from '@shared/lib/examAutosave';
@@ -31,8 +32,12 @@ interface Question {
   type: string;
   options?: string[];
   /** Real question_option ids, aligned by index with `options`. */
-  optionIds?: number[];
+  optionIds?: Array<number | undefined>;
   explanation?: string;
+  courseName?: string;
+  topicName?: string;
+  difficulty?: string;
+  bloomLevel?: string;
   points: number;
   /** Question-scoped instructions (optional). */
   instructions?: InstructionItem[];
@@ -141,6 +146,15 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   // Passage collapse state (undefined = expanded by default)
   const [expandedPassages, setExpandedPassages] = useState<{ [key: number]: boolean }>({});
+  // Count distinct incorrect questions in this Study Mode attempt.
+  const [missedQuestions, setMissedQuestions] = useState<StudyModeMissedQuestion[]>([]);
+  const [showStudyMissDialog, setShowStudyMissDialog] = useState(false);
+  const [showStudyMissDetails, setShowStudyMissDetails] = useState(false);
+  const [dontShowStudyMissAgain, setDontShowStudyMissAgain] = useState(false);
+  const checkedStudyQuestionIds = useRef<Set<number>>(new Set());
+  const missedStudyQuestionsRef = useRef<StudyModeMissedQuestion[]>([]);
+  const lastStudyMissPromptCount = useRef(0);
+  const studyAnswerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const GUEST_LIMIT = 10;
   const isGuest = !user;
@@ -228,19 +242,73 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
     setExamState('active');
   };
 
-  const handleAnswerSelect = (questionId: number, answer: number | string) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: answer
-    }));
-
-    // For study mode, move to next question immediately
-    if (mode === 'study') {
-      setTimeout(() => {
-        if (currentQuestionIndex < questions.length - 1) {
-          setCurrentQuestionIndex(prev => prev + 1);
+  const handleAnswerSelect = async (questionId: number, answer: number | string) => {
+    setAnswers(prev => ({ ...prev, [questionId]: answer }));
+    if (mode !== 'study' || checkedStudyQuestionIds.current.has(questionId)) return;
+    checkedStudyQuestionIds.current.add(questionId);
+    const question = questions.find((item) => item.id === questionId);
+    if (!question) return;
+    const selectedAnswer = typeof answer === 'number' ? String(question.options?.[answer] ?? '') : String(answer);
+    let shouldPauseForInsight = false;
+    try {
+      // Existing practice-answer endpoint reveals the key only after the student's answer.
+      const response: any = await apiClient.student.checkPracticeAnswer(questionId, selectedAnswer);
+      const result = response?.data?.data ?? response?.data ?? response;
+      const correctAnswer = String(result?.correctAnswer ?? result?.correct_answer ?? result?.answer ?? '').trim();
+      const normalize = (value: unknown) => String(value ?? '').replace(/^\s*[A-D][.\-) ]\s*/i, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+      const selectedNormalized = normalize(selectedAnswer);
+      const correctNormalized = normalize(correctAnswer);
+      const optionIndex = typeof answer === 'number' ? answer : -1;
+      const selectedLabel = optionIndex >= 0 ? String.fromCharCode(65 + optionIndex) : '';
+      const isCorrect = Boolean(correctNormalized) && (
+        selectedNormalized === correctNormalized ||
+        normalize(selectedLabel) === correctNormalized ||
+        normalize(selectedLabel + '. ' + selectedAnswer) === correctNormalized
+      );
+      if (!isCorrect && correctAnswer && normalize(correctAnswer) !== 'not specified') {
+        const missed: StudyModeMissedQuestion = {
+          questionId,
+          questionText: question.question,
+          selectedAnswer,
+          correctAnswer,
+          explanation: String(result?.explanation ?? ''),
+          courseName: question.courseName,
+          learningArea: question.topicName || question.courseName,
+          bloomLevel: question.bloomLevel,
+          difficulty: question.difficulty,
+        };
+        if (!missedStudyQuestionsRef.current.some((item) => item.questionId === questionId)) {
+          const next = [...missedStudyQuestionsRef.current, missed];
+          missedStudyQuestionsRef.current = next;
+          setMissedQuestions(next);
+          if (next.length >= 3 && next.length % 3 === 0 &&
+              next.length > lastStudyMissPromptCount.current && !dontShowStudyMissAgain) {
+            lastStudyMissPromptCount.current = next.length;
+            shouldPauseForInsight = true;
+            setShowStudyMissDialog(true);
+            setShowStudyMissDetails(false);
+          }
         }
-      }, 2000); // Show feedback for 2 seconds
+      }
+    } catch {
+      // An unavailable verdict never blocks studying or discards the answer.
+    }
+    if (studyAnswerTimer.current) clearTimeout(studyAnswerTimer.current);
+    if (!shouldPauseForInsight) {
+      studyAnswerTimer.current = setTimeout(() => {
+        if (!showStudyMissDialog && currentQuestionIndex < questions.length - 1) {
+          setCurrentQuestionIndex((previous) => Math.min(previous + 1, questions.length - 1));
+        }
+      }, 2000);
+    }
+  };
+
+  const handleContinueAfterStudyInsight = () => {
+    setShowStudyMissDialog(false);
+    setShowStudyMissDetails(false);
+    if (studyAnswerTimer.current) clearTimeout(studyAnswerTimer.current);
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex((previous) => Math.min(previous + 1, questions.length - 1));
     }
   };
 
@@ -563,6 +631,19 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
           </div>
         </div>
 
+        {mode === 'study' && (
+          <StudyModeMissedQuestionDialog
+            open={showStudyMissDialog}
+            missedQuestions={missedQuestions}
+            showDetails={showStudyMissDetails}
+            onShowDetails={() => setShowStudyMissDetails(true)}
+            onCloseDetails={() => setShowStudyMissDetails(false)}
+            onContinue={handleContinueAfterStudyInsight}
+            dontShowAgain={dontShowStudyMissAgain}
+            onDontShowAgainChange={setDontShowStudyMissAgain}
+          />
+        )}
+
         <FinishExamDialog
           open={showFinishDialog}
           totalQuestions={questions.length}
@@ -574,6 +655,10 @@ const ExamModeHandler: React.FC<ExamModeHandlerProps> = ({ examId, mode }) => {
       </div>
     );
   };
+
+  useEffect(() => () => {
+    if (studyAnswerTimer.current) clearTimeout(studyAnswerTimer.current);
+  }, []);
 
   // SECURITY: Results are fetched from the server after submission.
   // Client-side scoring and answer key display are REMOVED.

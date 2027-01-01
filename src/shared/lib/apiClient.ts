@@ -303,6 +303,7 @@ interface AuthAPI {
     getExamsByCategory: (slug: string, page?: number) => Promise<any>;
     getExam: (id: string) => Promise<any>;
     getExamQuestions: (id: string) => Promise<any>;
+    checkPracticeAnswer: (questionId: string | number, selectedAnswer: string, opts?: { signal?: AbortSignal }) => Promise<unknown>;
     updateProfile: (data: UpdateProfileData) => Promise<any>;
     getProfile: () => Promise<any>;
     submitFeedback: (feedback: FeedbackData) => Promise<any>;
@@ -550,16 +551,19 @@ export const authAPI: AuthAPI = {
             // The backend strips is_correct, answer, and explanation for non-admin users.
             // We ONLY expose question text, options (text only), and metadata.
               return {
-                id: String(qItem.id || q.id || index),
+                id: Number(q.id || qItem.question_id || qItem.id || index),
                 examId: String(id),
                 type: q.question_type || 'multiple-choice',
-                stem_text: q.question_text || 'No question text provided',
+                question: q.question_text || q.question || q.stem_text || 'No question text provided',
+                stem_text: q.question_text || q.question || q.stem_text || 'No question text provided',
                 instructions: Array.isArray(q.instructions) ? q.instructions : [],
                 passage: q.passage ?? null,
-                options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => ({
-                  id: opt.id,
-                  text: opt.option_text || opt,
-                })) : [],
+                options: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => opt.option_text || opt.text || opt) : [],
+                optionIds: Array.isArray(rawOptions) ? rawOptions.map((opt: any) => opt?.id ? Number(opt.id) : undefined) : [],
+                courseName: q.course?.name || q.course_name || q.course?.course_name || q.course_title || (q.course_id ? `Course ${q.course_id}` : undefined),
+                topicName: q.topic?.topic_name || q.topic_name || undefined,
+                difficulty: q.difficulty_level || q.difficulty || q.difficulty_name || undefined,
+                bloomLevel: q.bloom_level?.name || q.bloom_level_name || q.bloom_level || q.cognitive_level || undefined,
                 points: Number(qItem.points || q.points) || 1,
               };
           });
