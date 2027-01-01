@@ -70,6 +70,11 @@ export interface StudentLearningInsights {
   };
   bloom?: {
     by_level?: Array<{ level: string; attempted_questions: number; correct: number; accuracy_percentage: number | null; sample_status: string }>;
+    by_course?: Array<{
+      course_id: number;
+      course_name: string;
+      levels: Array<{ level: string; attempted_questions: number; correct: number; accuracy_percentage: number | null; sample_status: string }>;
+    }>;
     unclassified_questions?: number;
     weakest_level?: { level: string; accuracy_percentage: number | null; attempted_questions: number } | null;
     strongest_level?: { level: string; accuracy_percentage: number | null; attempted_questions: number } | null;
