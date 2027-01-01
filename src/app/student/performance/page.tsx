@@ -73,7 +73,7 @@ const PerformancePage = () => {
   // heatmap and question-bank aggregations can be expensive and are not needed
   // for the initial Overview render.
   useEffect(() => {
-    if (activeTab !== 'overview' || shouldLoadHistory) return;
+    if (loading || error || activeTab !== 'overview' || shouldLoadHistory) return;
     const target = historyContainerRef.current;
     if (!target || typeof IntersectionObserver === 'undefined') {
       setShouldLoadHistory(true);
@@ -87,7 +87,7 @@ const PerformancePage = () => {
     }, { rootMargin: '400px 0px' });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [activeTab, shouldLoadHistory]);
+  }, [activeTab, shouldLoadHistory, loading, error]);
 
   useEffect(() => { fetchPerformance(); }, []);
 
