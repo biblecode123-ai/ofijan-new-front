@@ -168,7 +168,7 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
           <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink"><Target className="h-4 w-4 text-primary" /> Time management</h4>
           {report.time_analysis?.available ? (
             <>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="bg-emerald-50 p-3">
                   <p className="text-[11px] font-semibold uppercase text-emerald-800">Correct answers</p>
                   <p className="mt-1 text-xl font-bold text-emerald-900">{formatSeconds(report.time_analysis.correct.average_seconds)}</p>
@@ -219,7 +219,7 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
                   </p>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-3">
                 <div className="border border-line p-3">
                   <p className="text-[11px] text-ink-soft">Previous correct time</p>
                   <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_correct_answer_seconds)}</p>
