@@ -194,9 +194,19 @@ const PerformancePage = () => {
   const { strongest, weakest } = courseExtremes(perfData.by_course);
 
   const stageFigures: Array<{ label: string; value: React.ReactNode }> = [
-    { label: 'Practice exams taken', value: formatCount(overviewStats.total_attempts) },
-    { label: 'Time per question', value: <>{overviewStats.average_time_per_question}<span className="ml-0.5 text-lg font-semibold text-white/60">s</span></> },
-    { label: 'Time in exams', value: formatTime(overviewStats.total_study_time_seconds) },
+    { label: 'Practice exams completed', value: formatCount(overviewStats.total_attempts) },
+    {
+      label: 'Time per question',
+      value: overviewStats.average_time_per_question > 0
+        ? <>{formatCount(overviewStats.average_time_per_question)}<span className="ml-0.5 text-lg font-semibold text-white/60">s</span></>
+        : 'Not recorded',
+    },
+    {
+      label: 'Time in exams',
+      value: overviewStats.total_study_time_seconds > 0
+        ? formatTime(overviewStats.total_study_time_seconds)
+        : 'Not recorded',
+    },
   ];
 
   return (
