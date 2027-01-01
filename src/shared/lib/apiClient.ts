@@ -2087,6 +2087,7 @@ export const studyPlanAPI = {
       data: {
         active_study_plans: Number(raw.active_study_plans ?? 0),
         today_tasks: Number(raw.today_tasks ?? 0),
+        unscheduled_tasks: Number(raw.unscheduled_tasks ?? 0),
         upcoming_tasks: upcoming,
         unread_notifications: Number(raw.unread_notifications ?? 0),
         plan: normalizePlan(raw.plan || raw.active_plan || raw.study_plan || null),
