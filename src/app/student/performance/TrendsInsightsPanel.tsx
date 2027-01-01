@@ -290,8 +290,11 @@ export function PracticeCoveragePanel({
 }) {
   if (loading) return <PanelLoading>Calculating question-bank practice coverage…</PanelLoading>;
   if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
+  if (data?.reason) {
+    return <EmptyNote>{String(data.reason)}</EmptyNote>;
+  }
   if (!data || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
-    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions and mapped answer history to calculate this measure.</EmptyNote>;
+    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions in your department and valid answer history to calculate this measure.</EmptyNote>;
   }
   const attempted = Number(data.attempted) || 0;
   const available = Number(data.available) || 0;
@@ -307,7 +310,7 @@ export function PracticeCoveragePanel({
         </div>
         <div className="mt-4 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: Math.max(0, Math.min(100, coverage)) + '%' }} /></div>
       </div>
-      <p className="text-xs leading-relaxed text-ink-soft">This measures question-bank exposure, not topic mastery or official Exit Exam blueprint coverage. A question counts as attempted once even if you answer it multiple times. It includes the eligible published bank available to this endpoint, which may include material beyond one specific exam.</p>
+      <p className="text-xs leading-relaxed text-ink-soft">This measures your exposure to eligible published questions in your assigned department, not topic mastery or official Exit Exam blueprint coverage. A question counts once even if you answer it multiple times. Questions from other departments are excluded.</p>
     </section>
   );
 }
