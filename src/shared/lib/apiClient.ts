@@ -303,6 +303,7 @@ interface AuthAPI {
     getExamsByCategory: (slug: string, page?: number) => Promise<any>;
     getExam: (id: string) => Promise<any>;
     getExamQuestions: (id: string) => Promise<any>;
+    checkPracticeAnswer: (questionId: string | number, selectedAnswer: string, opts?: { signal?: AbortSignal }) => Promise<unknown>;
     updateProfile: (data: UpdateProfileData) => Promise<any>;
     getProfile: () => Promise<any>;
     submitFeedback: (feedback: FeedbackData) => Promise<any>;
@@ -538,6 +539,16 @@ export const authAPI: AuthAPI = {
         return { data: null, error: e.message, require_premium: e.require_premium };
       }
     },
+    checkPracticeAnswer: async (
+      questionId: string | number,
+      selectedAnswer: string,
+      opts: { signal?: AbortSignal } = {},
+    ): Promise<unknown> =>
+      fetchAPI(`/questions/${questionId}/submit-answer`, {
+        method: 'POST',
+        body: JSON.stringify({ selectedAnswer: String(selectedAnswer).slice(0, 500) }),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      }),
     getExamQuestions: async (id: string) => {
       try {
         const res = await fetchAPI<any>(`/exams/${id}/questions`);
