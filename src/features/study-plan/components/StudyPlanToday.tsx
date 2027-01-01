@@ -121,7 +121,6 @@ export default function StudyPlanToday() {
   const pendingToday = tasksForDate.filter((task) => task.status === "pending").length;
   const completion = tasksForDate.length ? Math.round(completedToday / tasksForDate.length * 100) : 0;
   const totalCompleted = tasks.filter((task) => task.status === "completed").length;
-  const totalPending = tasks.filter((task) => ["pending", "in_progress", "missed", "unscheduled"].includes(task.status || "pending")).length;
   const unscheduledTasks = tasks.filter((task) => task.status === "unscheduled");
 
   const isScheduledStudyDay = (date: Date) => {
