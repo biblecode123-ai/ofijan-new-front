@@ -84,7 +84,10 @@ export default function StudyPlanProgress() {
   const pending = tasks.filter((task) => ["pending", "in_progress", "missed"].includes(task.status || "pending")).length;
   const unscheduled = tasks.filter((task) => task.status === "unscheduled").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
-  const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const completionEligibleTasks = tasks.filter((task) => task.status !== "skipped" && task.status !== "unscheduled");
+  const percentage = completionEligibleTasks.length
+    ? Math.round(completed / completionEligibleTasks.length * 100)
+    : 0;
   const plannedMinutes = tasks.reduce((sum, task) => sum + Number(task.duration_minutes ?? task.planned_minutes ?? 0), 0);
   const remainingDays = daysUntil(plan?.exam_date);
   const courses = useMemo(() => {
@@ -206,7 +209,7 @@ export default function StudyPlanProgress() {
             </div>
             <div className="mt-6 flex items-center justify-between gap-3"><span className="text-xs font-extrabold text-slate-700">Session completion</span><span className="text-lg font-black tabular-nums text-[#594fb6]">{percentage}%</span></div>
             <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[#594fb6] to-[#988de8] transition-all" style={{ width: `${percentage}%` }} /></div>
-            <p className="mt-2 text-[11px] text-slate-400">{completed} of {tasks.length} scheduled sessions marked complete. This is task completion—not an exam pass prediction.</p>
+            <p className="mt-2 text-[11px] text-slate-400">{completed} of {completionEligibleTasks.length} scheduled sessions marked complete. Skipped and unscheduled tasks are tracked separately. This is task completion—not an exam pass prediction.</p>
           </section>
 
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
