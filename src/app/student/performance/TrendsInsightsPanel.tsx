@@ -241,6 +241,73 @@ function CourseInsightList({
   );
 }
 
+
+export function CoursePerformancePanel({ perfData }: { perfData: PerformanceData }) {
+  const courses = normalizeCoursePerformance(perfData.by_course).filter((course) => course.total >= 5).sort((a, b) => a.accuracy - b.accuracy);
+  const topics = normalizeTopicPerformance(perfData.by_topic);
+  if (!courses.length) return <EmptyNote>Course performance will appear after at least five recorded answers in a course. Smaller samples are not ranked.</EmptyNote>;
+  return <section>
+    <PanelHeading title="Your course performance" hint="Completed practice answers · minimum 5 per course" />
+    <ul className={LEDGER}>
+      {courses.map((course) => <li key={course.course_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0"><p className="font-semibold text-ink">{course.course_name}</p><p className="mt-1 text-xs text-ink-soft">{course.correct} correct out of {course.total} recorded answers</p></div>
+          <span className={'font-display text-xl font-bold tabular-nums ' + accuracyText(course.accuracy)}>{course.accuracy}%</span>
+        </div>
+        <div className="mt-3"><ProgressBar value={course.accuracy} /></div>
+        <p className="mt-2 text-xs text-ink-soft">{course.accuracy < 60 ? 'Priority: review this course, then practise a fresh question set.' : course.accuracy < 80 ? 'Keep building accuracy with regular mixed practice.' : 'Maintain this strength with spaced revision.'}</p>
+        {topicsForCourse(course.course_name, topics).filter((topic) => topic.total >= 5).slice(0, 3).map((topic) => <div key={topic.topic_name} className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-sm"><span className="text-ink-soft">{topic.topic_name}</span><span className={'font-semibold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span></div>)}
+      </li>)}
+    </ul>
+  </section>;
+}
+
+export function TopicPerformancePanel({ perfData }: { perfData: PerformanceData }) {
+  const topics = normalizeTopicPerformance(perfData.by_topic).filter((topic) => topic.total >= 5).sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
+  if (!topics.length) return <EmptyNote>Topic performance will appear after at least five recorded answers in a topic. Smaller samples are not ranked as weaknesses.</EmptyNote>;
+  return <section>
+    <PanelHeading title="Your topic performance" hint="Lowest accuracy first · minimum 5 recorded answers" />
+    <ul className={LEDGER}>
+      {topics.map((topic) => <li key={topic.course_name + ':' + topic.topic_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0"><p className="font-semibold text-ink">{topic.topic_name}</p><p className="mt-1 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} correct</p></div>
+          <span className={'font-display text-lg font-bold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span>
+        </div>
+        <div className="mt-3"><ProgressBar value={topic.accuracy} /></div>
+        <p className="mt-2 text-xs text-ink-soft">{topic.accuracy < 60 ? 'Review the explanations for missed questions, then practise this topic again.' : topic.accuracy < 80 ? 'Strengthen this topic with another practice set.' : 'Revisit later to retain this knowledge.'}</p>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+export function PracticeCoveragePanel({ perfData, departmentData }: { perfData: PerformanceData; departmentData: any }) {
+  const bankCourses = Array.isArray(departmentData?.by_course) ? departmentData.by_course : [];
+  const bankTopics = bankCourses.flatMap((course: any) => (course.chapters ?? []).flatMap((chapter: any) => (chapter.topics ?? []).map((topic: any) => ({
+    course: String(course.name ?? '').trim().toLowerCase(), topic: String(topic.name ?? '').trim().toLowerCase(),
+    label: String(topic.name ?? 'Unnamed topic'), courseLabel: String(course.name ?? 'Unassigned course'), available: Number(topic.count) || 0
+  })))).filter((topic: any) => topic.available > 0);
+  const attempted = normalizeTopicPerformance(perfData.by_topic);
+  const keys = new Set(attempted.filter((topic) => topic.total > 0).map((topic) => topic.course_name.trim().toLowerCase() + '|' + topic.topic_name.trim().toLowerCase()));
+  const covered = bankTopics.filter((topic: any) => keys.has(topic.course + '|' + topic.topic));
+  const missing = bankTopics.filter((topic: any) => !keys.has(topic.course + '|' + topic.topic));
+  if (!departmentData) return <EmptyNote>Department question-bank coverage is not loaded yet.</EmptyNote>;
+  if (!bankTopics.length) return <EmptyNote>There is not enough mapped department topic data to calculate practice coverage.</EmptyNote>;
+  return <section className="space-y-5">
+    <div><PanelHeading title="Practice coverage across your department question bank" hint="Not an official Exit Exam readiness score." />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Mapped topics available</p><p className="font-display mt-1 text-3xl font-bold text-ink">{bankTopics.length}</p></div>
+        <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Topics with practice answers</p><p className="font-display mt-1 text-3xl font-bold text-ink">{covered.length}</p></div>
+        <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">No recorded answers</p><p className="font-display mt-1 text-3xl font-bold text-ink">{missing.length}</p></div>
+      </div>
+    </div>
+    <div className="border border-line bg-white p-4 sm:p-5"><h4 className="font-semibold text-ink">Topics with no recorded practice</h4>
+      <p className="mt-1 text-sm text-ink-soft">These topics have questions in the department bank, but no matching course/topic answer record was found.</p>
+      {missing.length ? <ul className="mt-3 divide-y divide-line border-y border-line">{missing.slice(0, 20).map((topic: any, index: number) => <li key={topic.course + ':' + topic.topic + ':' + index} className="flex items-center justify-between gap-3 py-3 text-sm"><span><span className="block font-medium text-ink">{topic.label}</span><span className="text-xs text-ink-soft">{topic.courseLabel}</span></span><span className="shrink-0 text-xs text-ink-soft">{topic.available} questions</span></li>)}</ul> : <p className="mt-3 text-sm text-ink-soft">Every mapped topic currently has at least one recorded practice answer.</p>}
+    </div>
+    <p className="text-xs leading-relaxed text-ink-soft">Matching uses course and topic names. Unmapped or differently named topics may not match. Coverage does not prove mastery or official blueprint coverage.</p>
+  </section>;
+}
+
 export function InsightsPanel({
   perfData, setActiveTab,
 }: {
@@ -249,11 +316,11 @@ export function InsightsPanel({
 }) {
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
   const courses = normalizeCoursePerformance(perfData.by_course);
-  const strongCourses = courses.filter((course) => course.accuracy >= 80).sort((a, b) => b.accuracy - a.accuracy);
-  const weakCourses = courses.filter((course) => course.accuracy < 60);
-  const developingCourses = courses.filter((course) => course.accuracy >= 60 && course.accuracy < 80).sort((a, b) => a.accuracy - b.accuracy);
+  const strongCourses = courses.filter((course) => course.total >= 5 && course.accuracy >= 80).sort((a, b) => b.accuracy - a.accuracy);
+  const weakCourses = courses.filter((course) => course.total >= 5 && course.accuracy < 60);
+  const developingCourses = courses.filter((course) => course.total >= 5 && course.accuracy >= 60 && course.accuracy < 80).sort((a, b) => a.accuracy - b.accuracy);
   const topics = normalizeTopicPerformance(perfData.by_topic);
-  const priorityTopics = topics.filter((topic) => topic.accuracy < 60).slice(0, 4);
+  const priorityTopics = topics.filter((topic) => topic.total >= 5 && topic.accuracy < 60).slice(0, 4);
 
   return (
     <div className="space-y-8">
