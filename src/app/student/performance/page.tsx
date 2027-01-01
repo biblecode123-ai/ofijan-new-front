@@ -13,7 +13,7 @@ import {
 } from '@shared/lib/performanceSummary';
 import DifficultyAnalysisTab from './DifficultyAnalysisTab';
 import { BloomAnalysisTab } from './performanceParts';
-import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel } from './TrendsInsightsPanel';
+import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
 import {
   PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
   
@@ -69,6 +69,18 @@ const PerformancePage = () => {
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[] | null>(null);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
   const [trendsError, setTrendsError] = useState<string | null>(null);
+  const [readinessData, setReadinessData] = useState<any>(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
+  const [readinessError, setReadinessError] = useState<string | null>(null);
+  const readinessRequested = React.useRef(false);
+  const [coverageData, setCoverageData] = useState<any>(null);
+  const [coverageLoading, setCoverageLoading] = useState(false);
+  const [coverageError, setCoverageError] = useState<string | null>(null);
+  const coverageRequested = React.useRef(false);
+  const [recommendationsData, setRecommendationsData] = useState<any>(null);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
+  const recommendationsRequested = React.useRef(false);
 
   // Load only the data needed for the visible section. Trends, study analytics,
   // heatmap and question-bank aggregations can be expensive and are not needed
@@ -98,10 +110,14 @@ const PerformancePage = () => {
       if (!heatmapRequested.current) fetchHeatmap();
     } else if (activeTab === 'trends' && !trendsRequested.current) {
       fetchTrends();
-    } else if (activeTab === 'coverage' && !questionBankRequested.current) {
-      fetchQuestionBank();
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    if (data && activeTab === 'overview' && !readinessRequested.current) fetchReadiness();
+    if (activeTab === 'coverage' && !coverageRequested.current) fetchPracticeCoverage();
+    if (activeTab === 'insights' && !recommendationsRequested.current) fetchRecommendations();
+  }, [data, activeTab]);
 
   useEffect(() => {
     if (activeTab === 'study' && studyAnalytics) fetchStudyAnalytics(studyPeriod);
@@ -119,6 +135,66 @@ const PerformancePage = () => {
       setError('Your results could not be loaded.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchReadiness = async () => {
+    if (readinessRequested.current) return;
+    readinessRequested.current = true;
+    setReadinessLoading(true);
+    setReadinessError(null);
+    try {
+      const res = await apiClient.student.getStudentReadiness();
+      if (res?.success && res?.data) setReadinessData(res.data);
+      else {
+        readinessRequested.current = false;
+        setReadinessError(res?.message || res?.error || 'Blueprint readiness could not be calculated.');
+      }
+    } catch {
+      readinessRequested.current = false;
+      setReadinessError('Blueprint readiness could not be loaded. Check your connection and try again.');
+    } finally {
+      setReadinessLoading(false);
+    }
+  };
+
+  const fetchPracticeCoverage = async () => {
+    if (coverageRequested.current) return;
+    coverageRequested.current = true;
+    setCoverageLoading(true);
+    setCoverageError(null);
+    try {
+      const res = await apiClient.student.getStudentPracticeCoverage();
+      if (res?.success && res?.data) setCoverageData(res.data);
+      else {
+        coverageRequested.current = false;
+        setCoverageError(res?.message || res?.error || 'Practice coverage could not be calculated.');
+      }
+    } catch {
+      coverageRequested.current = false;
+      setCoverageError('Practice coverage could not be loaded. Check your connection and try again.');
+    } finally {
+      setCoverageLoading(false);
+    }
+  };
+
+  const fetchRecommendations = async () => {
+    if (recommendationsRequested.current) return;
+    recommendationsRequested.current = true;
+    setRecommendationsLoading(true);
+    setRecommendationsError(null);
+    try {
+      const res = await apiClient.student.getStudentRecommendations();
+      if (res?.success && Array.isArray(res?.data)) setRecommendationsData(res.data);
+      else {
+        recommendationsRequested.current = false;
+        setRecommendationsError(res?.message || res?.error || 'Study recommendations could not be loaded.');
+      }
+    } catch {
+      recommendationsRequested.current = false;
+      setRecommendationsError('Study recommendations could not be loaded. Check your connection and try again.');
+    } finally {
+      setRecommendationsLoading(false);
     }
   };
 
@@ -404,7 +480,7 @@ const PerformancePage = () => {
             aria-labelledby={`performance-tab-${activeTab}`}
             tabIndex={0}
           >
-            {activeTab === 'overview' && <ReadinessEvidenceCard perfData={perfData} hasAttempts={hasAttempts} />}
+            {activeTab === 'overview' && <ReadinessEvidenceCard perfData={perfData} hasAttempts={hasAttempts} readinessData={readinessData} loading={readinessLoading} error={readinessError} onRetry={() => { readinessRequested.current = false; fetchReadiness(); }} />}
 
             {/* The complete attempt analytics live in Overview so students do not need a separate history tab. */}
             {activeTab === 'overview' && (
@@ -438,16 +514,15 @@ const PerformancePage = () => {
             {activeTab === 'topics' && <TopicPerformancePanel perfData={perfData} />}
             {activeTab === 'bloom' && <BloomAnalysisTab data={perfData.by_bloom_level} />}
             {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
-            {activeTab === 'coverage' && (
-              questionBankLoading
-                ? <div className="py-10 text-sm text-ink-soft" role="status">Loading department curriculum coverage…</div>
-                : questionBankError
-                  ? <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{questionBankError}<button type="button" onClick={() => { questionBankRequested.current = false; fetchQuestionBank(); }} className="ml-2 font-semibold underline">Retry</button></div>
-                  : <PracticeCoveragePanel perfData={perfData} departmentData={questionBankData} />
-            )}
+            {activeTab === 'coverage' && <PracticeCoveragePanel data={coverageData} loading={coverageLoading} error={coverageError} onRetry={() => { coverageRequested.current = false; fetchPracticeCoverage(); }} />}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
-            {activeTab === 'insights' && <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />}
+            {activeTab === 'insights' && (
+              <div className="space-y-8">
+                <RecommendationsPanel data={recommendationsData} loading={recommendationsLoading} error={recommendationsError} onRetry={() => { recommendationsRequested.current = false; fetchRecommendations(); }} />
+                <InsightsPanel perfData={perfData} setActiveTab={setActiveTab} />
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -455,26 +530,57 @@ const PerformancePage = () => {
   );
 };
 
-function ReadinessEvidenceCard({ perfData, hasAttempts }: { perfData: PerformanceData; hasAttempts: boolean }) {
-  const courseCount = Object.keys(perfData.by_course ?? {}).length;
-  const topicCount = Array.isArray(perfData.by_topic) ? perfData.by_topic.length : 0;
+function ReadinessEvidenceCard({
+  perfData, hasAttempts, readinessData, loading, error, onRetry,
+}: {
+  perfData: PerformanceData;
+  hasAttempts: boolean;
+  readinessData: any;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  const available = readinessData?.available === true && Number.isFinite(Number(readinessData?.readiness));
+  const score = available ? Number(readinessData.readiness) : null;
+  const coverage = Number.isFinite(Number(readinessData?.coverage)) ? Number(readinessData.coverage) : null;
+  const insufficient = Array.isArray(readinessData?.insufficient_evidence_courses) ? readinessData.insufficient_evidence_courses.length : 0;
   return (
     <section className="mb-8 border border-line bg-white p-5 sm:p-6" aria-labelledby="readiness-evidence-title" data-testid="readiness-evidence">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Exit Exam preparation</p><h2 id="readiness-evidence-title" className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">Readiness assessment</h2></div>
-        <span className="border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Not yet scored</span>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Exit Exam preparation</p>
+          <h2 id="readiness-evidence-title" className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">Blueprint-weighted practice indicator</h2>
+        </div>
+        <span className="border border-line bg-mist px-3 py-1 text-xs font-semibold text-ink-soft">
+          {loading ? 'Calculating' : available ? 'Available' : 'Insufficient evidence'}
+        </span>
       </div>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-soft">
-        {hasAttempts
-          ? 'You have completed ' + formatCount(perfData.overview.total_attempts) + ' practice exams and recorded ' + formatCount(perfData.overview.total_questions_attempted) + ' answered questions. These results show your practice performance, but they are not yet a validated prediction of Exit Exam readiness.'
-          : 'Complete practice exams to start building your performance evidence. A readiness score will only be shown when it is supported by reliable blueprint coverage and validated scoring.'}
+      {loading ? (
+        <p className="mt-3 text-sm text-ink-soft" role="status">Checking your department blueprint and practice evidence…</p>
+      ) : error ? (
+        <div className="mt-3 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>
+      ) : available ? (
+        <>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="border border-line p-4"><p className="text-xs text-ink-soft">Weighted practice indicator</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{score?.toFixed(1)}%</p></div>
+            <div className="border border-line p-4"><p className="text-xs text-ink-soft">Question coverage</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{coverage === null ? '—' : coverage.toFixed(1) + '%'}</p></div>
+            <div className="border border-line p-4"><p className="text-xs text-ink-soft">Courses needing more evidence</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{formatCount(insufficient)}</p></div>
+          </div>
+          <p className="mt-4 text-sm text-ink-soft">{readinessData.reason || 'Calculated from the active department blueprint and measured course mastery.'}</p>
+        </>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+          {readinessData?.reason || (hasAttempts
+            ? 'Your practice results are available, but Ofijan cannot calculate a blueprint-weighted indicator until your department blueprint and evidence are sufficient.'
+            : 'Complete practice questions to build evidence for a department-specific assessment.')}
+          {readinessData?.available === false && readinessData?.coverage !== null && readinessData?.coverage !== undefined
+            ? ' Current question coverage: ' + Number(readinessData.coverage).toFixed(1) + '%.'
+            : ''}
+        </p>
+      )}
+      <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+        This is a practice indicator based on blueprint course weights and available mastery evidence. It is not a pass probability, a guaranteed result, or a substitute for a representative timed mock exam.
       </p>
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="border border-line p-3"><p className="text-xs text-ink-soft">Completed exams</p><p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{formatCount(perfData.overview.total_attempts)}</p></div>
-        <div className="border border-line p-3"><p className="text-xs text-ink-soft">Answered questions</p><p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{formatCount(perfData.overview.total_questions_attempted)}</p></div>
-        <div className="col-span-2 border border-line p-3 sm:col-span-1"><p className="text-xs text-ink-soft">Courses with recorded answers</p><p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{formatCount(courseCount)}</p><p className="mt-1 text-xs text-ink-soft">{formatCount(topicCount)} topic records</p></div>
-      </div>
-      <p className="mt-4 text-xs leading-relaxed text-ink-soft">Why no percentage? Ofijan must first verify the official department-specific Exit Exam blueprint, question weighting and representative mock-exam scoring against real outcomes. Until then, a readiness percentage would be misleading.</p>
     </section>
   );
 }
