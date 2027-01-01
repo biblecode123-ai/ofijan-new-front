@@ -64,6 +64,12 @@ export default function DiagnosticPage() {
         setAnswers(saved);
         setAnswerVersions(savedVersions);
       } catch (e) {
+        const apiError = e as { code?: string; data?: { attempt_id?: number } };
+        const completedAttemptId = Number(apiError?.data?.attempt_id);
+        if (apiError?.code === "DIAGNOSTIC_ALREADY_COMPLETED" && completedAttemptId > 0) {
+          router.replace(`/student/diagnostic/result/${completedAttemptId}`);
+          return;
+        }
         if (active) setError(e instanceof Error ? e.message : "Unable to load your diagnostic.");
       } finally {
         if (active) setLoading(false);
