@@ -589,7 +589,7 @@ export default function DiagnosticDashboard({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
             <div className="bg-white rounded-2xl p-4 md:p-5 border border-slate-200/80 shadow-sm print-card">
               <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-1">
-                Final Score
+                {isDiagnostic ? "Baseline accuracy" : "Final Score"}
               </div>
               <div className="text-xl md:text-2xl font-black text-slate-900 tabular-nums">
                 {earnedMarks} <span className="text-xs font-medium text-slate-400">/ {totalPossibleMarks} marks</span>
