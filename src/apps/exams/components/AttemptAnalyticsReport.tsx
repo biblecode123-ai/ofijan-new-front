@@ -23,7 +23,16 @@ type Report = {
     allocated_seconds_per_question: number | null;
     allocated_duration_minutes: number | null;
     notice: string | null;
+    insights: Array<{ type: string; title: string; message: string; evidence: string }>;
   };
+  classification_insights?: Array<{
+    dimension: string;
+    name: string;
+    answered: number;
+    correct: number;
+    incorrect: number;
+    accuracy: number;
+  }>;
   historical_patterns?: {
     available: boolean;
     previous_attempts: number;
@@ -171,15 +180,26 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
                   <p className="text-[11px] text-rose-800">{report.time_analysis.incorrect.timed_questions} timed questions</p>
                 </div>
               </div>
-              <div className="mt-3 rounded bg-mist p-3">
-                <p className="text-xs text-ink-soft">Allocated average time per question</p>
-                <p className="mt-1 text-lg font-bold text-ink">{formatSeconds(report.time_analysis.allocated_seconds_per_question)}</p>
-                {report.time_analysis.allocated_duration_minutes != null && <p className="text-[11px] text-ink-soft">{report.time_analysis.allocated_duration_minutes} minutes for the full exam</p>}
-              </div>
               <p className="mt-2 text-[11px] text-ink-soft">A difference in answering time is a signal to review, not proof that time pressure caused an incorrect answer.</p>
             </>
           ) : (
             <p className="text-sm text-ink-soft">{report.time_analysis?.notice || "Question-level timing is not available for this attempt."}</p>
+          )}
+          <div className="mt-3 rounded bg-mist p-3">
+            <p className="text-xs text-ink-soft">Allocated average time per question</p>
+            <p className="mt-1 text-lg font-bold text-ink">{formatSeconds(report.time_analysis?.allocated_seconds_per_question)}</p>
+            {report.time_analysis?.allocated_duration_minutes != null && <p className="text-[11px] text-ink-soft">{report.time_analysis.allocated_duration_minutes} minutes for the full exam</p>}
+          </div>
+          {!!report.time_analysis?.insights?.length && (
+            <div className="mt-3 space-y-2">
+              {report.time_analysis.insights.map((insight) => (
+                <div key={insight.type} className="rounded border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-sm font-semibold text-amber-900">{insight.title}</p>
+                  <p className="mt-1 text-sm text-amber-900">{insight.message}</p>
+                  <p className="mt-1 text-[11px] text-amber-800">{insight.evidence}</p>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
@@ -230,6 +250,24 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
           )}
         </div>
       </section>
+
+      {!!report.classification_insights?.length && (
+        <section className="border border-line bg-white p-4">
+          <h4 className="mb-3 text-sm font-bold text-ink">Areas that need attention</h4>
+          <p className="mb-3 text-xs text-ink-soft">These patterns are shown only when at least three answered questions support the signal.</p>
+          <div className="space-y-2">
+            {report.classification_insights.map((item, index) => (
+              <div key={`${item.dimension}-${item.name}-${index}`} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">{item.name}</p>
+                  <p className="text-[11px] text-ink-soft">{item.dimension.replace("_", " ")} · {item.incorrect} incorrect of {item.answered} answered</p>
+                </div>
+                <span className="shrink-0 text-xs font-semibold text-rose-700">{item.accuracy}% accuracy</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="grid gap-5 md:grid-cols-2">
         <div className="border border-line bg-white p-4">
