@@ -312,8 +312,9 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
       </section>
 
       <section className="border border-line bg-white p-4">
-        <h4 className="mb-2 text-sm font-bold text-ink">Curriculum performance</h4>
-        <p className="mb-3 text-xs text-ink-soft">Expand a course to inspect chapter, topic and subtopic results. Every question is counted once.</p>
+        <h4 className="mb-2 text-sm font-bold text-ink">Course and curriculum readiness</h4>
+        <p className="mb-2 text-xs text-ink-soft">Readiness is specific to this exam and is calculated from the questions mapped to each course, chapter, topic and subtopic. Skipped questions count in the score rate; at least 3 answered questions are required for a readiness label.</p>
+        <p className="mb-3 text-[11px] text-ink-soft">Strong in this exam: 80% or higher · Developing: 60–79.9% · Needs attention: below 60% · Not enough evidence: fewer than 3 answered questions.</p>
         {report.curriculum_tree.length ? <div className="divide-y divide-line">{report.curriculum_tree.map((node, index) => <CurriculumBranch key={`${node.id ?? "none"}-${node.name}-${index}`} node={node} />)}</div> : <p className="text-sm text-ink-soft">No curriculum data is available for this attempt.</p>}
       </section>
 
