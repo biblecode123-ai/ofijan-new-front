@@ -16,6 +16,35 @@ type Report = {
   chapter_short_notes: Array<{ chapter_id: number; chapter_name: string; missed_questions: number; short_notes: Array<{ id: number; title: string }>; note_message: string | null }>;
   historical_metadata_available: boolean;
   metadata_notice: string | null;
+  time_analysis?: {
+    available: boolean;
+    correct: { timed_questions: number; average_seconds: number | null };
+    incorrect: { timed_questions: number; average_seconds: number | null };
+    allocated_seconds_per_question: number | null;
+    allocated_duration_minutes: number | null;
+    notice: string | null;
+  };
+  historical_patterns?: {
+    available: boolean;
+    previous_attempts: number;
+    attempts_with_snapshot_data?: number;
+    previous_average_accuracy: number | null;
+    latest_previous_accuracy: number | null;
+    accuracy_change_points: number | null;
+    average_correct_answer_seconds: number | null;
+    average_incorrect_answer_seconds: number | null;
+    timed_questions: number;
+    recurring_weak_areas: Array<{
+      dimension: string;
+      name: string;
+      attempts: number;
+      answered: number;
+      correct: number;
+      incorrect: number;
+      accuracy: number;
+    }>;
+    notice: string | null;
+  };
   comparison: {
     is_retake: boolean;
     score_band: string;
@@ -23,6 +52,15 @@ type Report = {
     university: { available?: boolean; students_count?: number; other_students?: number; average_percent?: number; message?: string };
   };
 };
+
+function formatSeconds(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value) || value <= 0) return "Unavailable";
+  const seconds = Math.round(value);
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  if (minutes === 0) return `${remainder}s`;
+  return remainder ? `${minutes}m ${remainder}s` : `${minutes}m`;
+}
 
 function CountBar({ item }: { item: Bucket }) {
   const percent = item.total > 0 ? (item.correct / item.total) * 100 : 0;
@@ -113,6 +151,73 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
             <span className="bg-rose-400" style={{ width: `${s.total ? (s.incorrect / s.total) * 100 : 0}%` }} />
             <span className="bg-amber-400" style={{ width: `${s.total ? (s.skipped / s.total) * 100 : 0}%` }} />
           </div>
+        </div>
+      </section>
+
+      <section className="grid gap-5 md:grid-cols-2">
+        <div className="border border-line bg-white p-4">
+          <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink"><Target className="h-4 w-4 text-primary" /> Time management</h4>
+          {report.time_analysis?.available ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-emerald-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-emerald-800">Correct answers</p>
+                  <p className="mt-1 text-xl font-bold text-emerald-900">{formatSeconds(report.time_analysis.correct.average_seconds)}</p>
+                  <p className="text-[11px] text-emerald-800">{report.time_analysis.correct.timed_questions} timed questions</p>
+                </div>
+                <div className="bg-rose-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-rose-800">Incorrect answers</p>
+                  <p className="mt-1 text-xl font-bold text-rose-900">{formatSeconds(report.time_analysis.incorrect.average_seconds)}</p>
+                  <p className="text-[11px] text-rose-800">{report.time_analysis.incorrect.timed_questions} timed questions</p>
+                </div>
+              </div>
+              <div className="mt-3 rounded bg-mist p-3">
+                <p className="text-xs text-ink-soft">Allocated average time per question</p>
+                <p className="mt-1 text-lg font-bold text-ink">{formatSeconds(report.time_analysis.allocated_seconds_per_question)}</p>
+                {report.time_analysis.allocated_duration_minutes != null && <p className="text-[11px] text-ink-soft">{report.time_analysis.allocated_duration_minutes} minutes for the full exam</p>}
+              </div>
+              <p className="mt-2 text-[11px] text-ink-soft">A difference in answering time is a signal to review, not proof that time pressure caused an incorrect answer.</p>
+            </>
+          ) : (
+            <p className="text-sm text-ink-soft">{report.time_analysis?.notice || "Question-level timing is not available for this attempt."}</p>
+          )}
+        </div>
+
+        <div className="border border-line bg-white p-4">
+          <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink"><Trophy className="h-4 w-4 text-primary" /> Across your exams</h4>
+          {report.historical_patterns?.available ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-mist p-3">
+                  <p className="text-[11px] font-semibold uppercase text-ink-soft">Previous average</p>
+                  <p className="mt-1 text-xl font-bold text-ink">{report.historical_patterns.previous_average_accuracy?.toFixed(1) ?? "—"}%</p>
+                </div>
+                <div className="bg-mist p-3">
+                  <p className="text-[11px] font-semibold uppercase text-ink-soft">This attempt change</p>
+                  <p className={`mt-1 text-xl font-bold ${(report.historical_patterns.accuracy_change_points ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                    {report.historical_patterns.accuracy_change_points == null ? "—" : `${report.historical_patterns.accuracy_change_points > 0 ? "+" : ""}${report.historical_patterns.accuracy_change_points.toFixed(1)} pts`}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-2 text-[11px] text-ink-soft">Compared with up to 30 previous completed attempts ({report.historical_patterns.attempts_with_snapshot_data ?? 0} with saved question snapshots).</p>
+              {report.historical_patterns.recurring_weak_areas.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs font-semibold text-ink">Repeated weak areas</p>
+                  {report.historical_patterns.recurring_weak_areas.map((area, index) => (
+                    <div key={`${area.dimension}-${area.name}-${index}`} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">{area.name}</p>
+                        <p className="text-[11px] text-ink-soft">{area.dimension.replace("_", " ")} · {area.attempts} exams · {area.answered} answered</p>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-rose-700">{area.accuracy}% accuracy</span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="mt-3 text-sm text-ink-soft">No repeated weak area met the minimum evidence threshold across previous exams.</p>}
+            </>
+          ) : (
+            <p className="text-sm text-ink-soft">{report.historical_patterns?.notice || "Cross-exam comparisons are not available yet."}</p>
+          )}
         </div>
       </section>
 
