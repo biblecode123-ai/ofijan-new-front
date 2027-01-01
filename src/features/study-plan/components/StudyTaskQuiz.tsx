@@ -81,7 +81,7 @@ export default function StudyTaskQuiz({
         setError("No approved practice questions are available for this topic yet.");
         return;
       }
-      setQuiz(response.quiz);
+      setQuiz({ ...response.quiz, selection: response.selection });
       setQuestions(response.questions);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The topic quiz could not be prepared.");
