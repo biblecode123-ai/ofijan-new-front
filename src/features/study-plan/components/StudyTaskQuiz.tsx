@@ -60,7 +60,7 @@ export default function StudyTaskQuiz({
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [quiz, setQuiz] = useState<{ id: number | string; size: number } | null>(null);
+  const [quiz, setQuiz] = useState<{ id: number | string; size: number; selection?: { bloom_focus?: string | null; bloom_focus_accuracy?: number | null; bloom_focus_questions?: number; note?: string } } | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<number, number | null>>({});
   const [result, setResult] = useState<{ quiz: { id: number; score: number; total: number; percentage: number }; details: QuizResultDetail[] } | null>(null);
@@ -81,7 +81,7 @@ export default function StudyTaskQuiz({
         setError("No approved practice questions are available for this topic yet.");
         return;
       }
-      setQuiz(response.quiz);
+      setQuiz({ ...response.quiz, selection: response.selection });
       setQuestions(response.questions);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The topic quiz could not be prepared.");
@@ -195,6 +195,18 @@ export default function StudyTaskQuiz({
 
           {quiz && !result && !loading && (
             <>
+              {quiz.selection?.bloom_focus && (
+                <div className="mb-4 rounded-xl border border-violet-100 bg-violet-50 px-3.5 py-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-800">Targeted thinking practice</p>
+                  <p className="mt-1 text-xs font-bold text-slate-900">
+                    Ofijan prioritized {quiz.selection.bloom_focus} questions
+                    {quiz.selection.bloom_focus_accuracy != null ? ` · ${Number(quiz.selection.bloom_focus_accuracy).toFixed(0)}% recent accuracy` : ""}.
+                  </p>
+                  <p className="mt-1 text-[10px] leading-4 text-slate-600">
+                    {quiz.selection.bloom_focus_questions ?? 0} of {quiz.size} questions target this thinking level. This is based on your course evidence, not a new readiness score.
+                  </p>
+                </div>
+              )}
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-black text-slate-900">Check what you remember</p>
