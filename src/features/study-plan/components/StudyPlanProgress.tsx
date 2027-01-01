@@ -38,7 +38,7 @@ export default function StudyPlanProgress() {
       if (result.plan) {
         const [summaryResult, insightsResult] = await Promise.allSettled([
           studyPlanApi.getAdaptiveSummary(result.plan.id),
-          studyPlanApi.getStudentLearningInsights(),
+          studyPlanApi.getStudyPlanLearningEvidence(result.plan.id),
         ]);
         if (summaryResult.status === "fulfilled") {
           setAdaptiveSummary(summaryResult.value);
