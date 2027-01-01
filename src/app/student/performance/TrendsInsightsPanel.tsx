@@ -256,7 +256,7 @@ export function CoursePerformancePanel({ perfData }: { perfData: PerformanceData
         </div>
         <div className="mt-3"><ProgressBar value={course.accuracy} /></div>
         <p className="mt-2 text-xs text-ink-soft">{course.accuracy < 60 ? 'Priority: review this course, then practise a fresh question set.' : course.accuracy < 80 ? 'Keep building accuracy with regular mixed practice.' : 'Maintain this strength with spaced revision.'}</p>
-        {topicsForCourse(course.course_name, topics).filter((topic) => topic.total >= 5).slice(0, 3).map((topic) => <div key={topic.topic_name} className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-sm"><span className="text-ink-soft">{topic.topic_name}</span><span className={'font-semibold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span></div>)}
+        {topicsForCourse(course, topics).filter((topic) => topic.total >= 5).slice(0, 3).map((topic) => <div key={`${topic.course_id ?? course.course_id ?? course.course_name}:${topic.topic_id ?? topic.topic_name}`} className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-sm"><span className="text-ink-soft">{topic.topic_name}</span><span className={'font-semibold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span></div>)}
       </li>)}
     </ul>
   </section>;
