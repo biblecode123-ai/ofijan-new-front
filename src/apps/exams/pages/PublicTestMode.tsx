@@ -1142,6 +1142,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
               onClick={async () => {
                 // The countdown starts now, so the saved deadline does too.
                 if (timeLimited) setDeadlineAt(Date.now() + timeLeft * 1000);
+                questionTimeSecondsRef.current = {};
+                activeQuestionTimerRef.current = null;
                 setExamState('testing');
                 if (isStudent && exam?.id) {
                   try {
@@ -1278,6 +1280,8 @@ function PublicTestSession({ examId = "", loading, initialExam }: PublicTestMode
                 }
                 examStartTrackedRef.current = false;
                 examCompleteTrackedRef.current = false;
+                questionTimeSecondsRef.current = {};
+                activeQuestionTimerRef.current = null;
                 setExamState('testing'); setCurrentQuestionIndex(0); setAnswers({}); setRestoredCount(0);
               }} className="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
                 Try Again
