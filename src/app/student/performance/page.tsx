@@ -11,6 +11,9 @@ import Loader from '@shared/components/Loader';
 import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
+import DifficultyAnalysisTab from './DifficultyAnalysisTab';
+import { BloomAnalysisTab } from './performanceParts';
+import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel } from './TrendsInsightsPanel';
 import {
   PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
   
@@ -20,8 +23,6 @@ import {
 const CompleteHistorySection = dynamic(() => import('@apps/exams/components/CompleteHistorySection'));
 const StudyPanel = dynamic(() => import('./StudyPanel'));
 const QuestionBankTabs = dynamic(() => import('./QuestionBankTabs'));
-const DepartmentQuestionCountTab = dynamic(() => import('./DepartmentQuestionCountTab'));
-const DepartmentCourseHierarchyTab = dynamic(() => import('./DepartmentCourseHierarchyTab'));
 const TrendsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.TrendsPanel));
 const InsightsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.InsightsPanel));
 
@@ -97,7 +98,7 @@ const PerformancePage = () => {
       if (!heatmapRequested.current) fetchHeatmap();
     } else if (activeTab === 'trends' && !trendsRequested.current) {
       fetchTrends();
-    } else if (['courses', 'topics', 'bloom', 'difficulty'].includes(activeTab) && !questionBankRequested.current) {
+    } else if (activeTab === 'coverage' && !questionBankRequested.current) {
       fetchQuestionBank();
     }
   }, [activeTab]);
@@ -397,6 +398,8 @@ const PerformancePage = () => {
             aria-labelledby={`performance-tab-${activeTab}`}
             tabIndex={0}
           >
+            {activeTab === 'overview' && <ReadinessEvidenceCard perfData={perfData} hasAttempts={hasAttempts} />}
+
             {/* The complete attempt analytics live in Overview so students do not need a separate history tab. */}
             {activeTab === 'overview' && (
               <div ref={historyContainerRef}>
@@ -425,39 +428,16 @@ const PerformancePage = () => {
             )}
 
             {/* Courses Tab */}
-            {activeTab === 'courses' && (
-              <DepartmentCourseHierarchyTab
-                rows={questionBankData?.by_course}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
-
-            {activeTab === 'topics' && (
-              <DepartmentQuestionCountTab
-                title="Topic"
-                rows={questionBankData?.by_topic}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
-
-            {activeTab === 'bloom' && (
-              <DepartmentQuestionCountTab
-                title="Bloom level"
-                rows={questionBankData?.by_bloom_level}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
-            )}
-
-            {activeTab === 'difficulty' && (
-              <DepartmentQuestionCountTab
-                title="Difficulty"
-                rows={questionBankData?.by_difficulty}
-                loading={questionBankLoading}
-                error={questionBankError}
-              />
+            {activeTab === 'courses' && <CoursePerformancePanel perfData={perfData} />}
+            {activeTab === 'topics' && <TopicPerformancePanel perfData={perfData} />}
+            {activeTab === 'bloom' && <BloomAnalysisTab data={perfData.by_bloom_level} />}
+            {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
+            {activeTab === 'coverage' && (
+              questionBankLoading
+                ? <div className="py-10 text-sm text-ink-soft" role="status">Loading department curriculum coverage…</div>
+                : questionBankError
+                  ? <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{questionBankError}<button type="button" onClick={() => { questionBankRequested.current = false; fetchQuestionBank(); }} className="ml-2 font-semibold underline">Retry</button></div>
+                  : <PracticeCoveragePanel perfData={perfData} departmentData={questionBankData} />
             )}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
@@ -468,6 +448,30 @@ const PerformancePage = () => {
     </StudentLayout>
   );
 };
+
+function ReadinessEvidenceCard({ perfData, hasAttempts }: { perfData: PerformanceData; hasAttempts: boolean }) {
+  const courseCount = Object.keys(perfData.by_course ?? {}).length;
+  const topicCount = Array.isArray(perfData.by_topic) ? perfData.by_topic.length : 0;
+  return (
+    <section className="mb-8 border border-line bg-white p-5 sm:p-6" aria-labelledby="readiness-evidence-title" data-testid="readiness-evidence">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Exit Exam preparation</p><h2 id="readiness-evidence-title" className="font-display mt-1 text-2xl font-bold tracking-tight text-ink">Readiness assessment</h2></div>
+        <span className="border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Not yet scored</span>
+      </div>
+      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-soft">
+        {hasAttempts
+          ? 'You have completed ' + formatCount(perfData.overview.total_attempts) + ' practice exams and recorded ' + formatCount(perfData.overview.total_questions_attempted) + ' answered questions. These results show your practice performance, but they are not yet a validated prediction of Exit Exam readiness.'
+          : 'Complete practice exams to start building your performance evidence. A readiness score will only be shown when it is supported by reliable blueprint coverage and validated scoring.'}
+      </p>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="border border-line p-3"><p className="text-xs text-ink-soft">Completed exams</p><p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{formatCount(perfData.overview.total_attempts)}</p></div>
+        <div className="border border-line p-3"><p className="text-xs text-ink-soft">Answered questions</p><p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{formatCount(perfData.overview.total_questions_attempted)}</p></div>
+        <div className="col-span-2 border border-line p-3 sm:col-span-1"><p className="text-xs text-ink-soft">Courses with recorded answers</p><p className="font-display mt-1 text-2xl font-bold tabular-nums text-ink">{formatCount(courseCount)}</p><p className="mt-1 text-xs text-ink-soft">{formatCount(topicCount)} topic records</p></div>
+      </div>
+      <p className="mt-4 text-xs leading-relaxed text-ink-soft">Why no percentage? Ofijan must first verify the official department-specific Exit Exam blueprint, question weighting and representative mock-exam scoring against real outcomes. Until then, a readiness percentage would be misleading.</p>
+    </section>
+  );
+}
 
 /** One half of the strongest / weakest course panel. */
 function CourseCallout({
