@@ -1022,6 +1022,8 @@ export interface StudyPlanAdaptiveSummary {
     confidence: "higher" | "limited" | "not_enough_data" | string;
     reason: string;
   };
+  /** Plan-scoped canonical mastery, Bloom and learning-gap evidence. */
+  learning_evidence?: Record<string, any> | null;
   revision_insights?: {
     status: "insufficient_evidence" | "building_evidence" | "measured" | string;
     label: string;
