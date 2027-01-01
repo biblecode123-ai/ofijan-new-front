@@ -121,7 +121,8 @@ export default function StudyPlanToday() {
   const pendingToday = tasksForDate.filter((task) => task.status === "pending").length;
   const completion = tasksForDate.length ? Math.round(completedToday / tasksForDate.length * 100) : 0;
   const totalCompleted = tasks.filter((task) => task.status === "completed").length;
-  const totalPending = tasks.filter((task) => task.status !== "completed" && task.status !== "skipped").length;
+  const totalPending = tasks.filter((task) => ["pending", "in_progress", "missed", "unscheduled"].includes(task.status || "pending")).length;
+  const unscheduledTasks = tasks.filter((task) => task.status === "unscheduled");
 
   const isScheduledStudyDay = (date: Date) => {
     const day = date.getDay();
@@ -257,11 +258,18 @@ export default function StudyPlanToday() {
 
       {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span>{error}</span><button type="button" onClick={() => void load()} className="font-bold underline">Reload</button></div>}
       {replanMessage && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">{replanMessage}</div>}
-      {plan && tasks.some((task) => task.status === "missed" || ((task.status === "pending" || task.status === "in_progress") && task.scheduled_date && task.scheduled_date < localDateKey())) && (
+      {plan && (unscheduledTasks.length > 0 || tasks.some((task) => task.status === "missed" || ((task.status === "pending" || task.status === "in_progress") && task.scheduled_date && task.scheduled_date < localDateKey()))) && (
         <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><p className="text-sm font-extrabold text-amber-950">Some sessions were missed.</p><p className="mt-1 text-xs leading-5 text-amber-800">Reorganize unfinished work around your available times and add revision for topics where your results show difficulty.</p></div>
-          <button type="button" onClick={() => void replanSchedule()} disabled={replanning} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-700 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-amber-800 disabled:opacity-50">{replanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarDays className="h-4 w-4" />}{replanning ? "Reorganizing…" : "Replan my remaining sessions"}</button>
+          <div><p className="text-sm font-extrabold text-amber-950">{unscheduledTasks.length > 0 ? "Some tasks need a time slot." : "Some sessions were missed."}</p><p className="mt-1 text-xs leading-5 text-amber-800">{unscheduledTasks.length > 0 ? `${unscheduledTasks.length} task(s) could not fit into your saved availability. Add more study time or extend your exam date, then try scheduling again.` : "Reorganize unfinished work around your available times and add revision for topics where your results show difficulty."}</p></div>
+          <button type="button" onClick={() => void replanSchedule()} disabled={replanning} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-700 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-amber-800 disabled:opacity-50">{replanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarDays className="h-4 w-4" />}{replanning ? "Reorganizing…" : unscheduledTasks.length > 0 ? "Try scheduling again" : "Replan my remaining sessions"}</button>
         </div>
+      )}
+      {plan && unscheduledTasks.length > 0 && (
+        <section className="rounded-2xl border border-amber-200 bg-white p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Needs a time slot</p><h2 className="mt-1 text-base font-black text-slate-900">Unscheduled study tasks</h2></div><span className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-800">{unscheduledTasks.length}</span></div>
+          <div className="mt-3 divide-y divide-slate-100">{unscheduledTasks.map((task) => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="text-xs font-extrabold text-slate-800">{task.title || "Study task"}</p>{task.description && <p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">{task.description}</p>}</div><span className="shrink-0 text-[11px] font-bold text-slate-500">{task.planned_minutes ? `${task.planned_minutes} min` : "Duration not set"}</span></div>)}</div>
+          <p className="mt-2 text-[11px] leading-5 text-slate-500">These tasks were not marked as missed. They are waiting for a realistic time slot in your schedule.</p>
+        </section>
       )}
 
       {!plan ? (
@@ -335,7 +343,7 @@ export default function StudyPlanToday() {
                       </div>
                     </div>
                     {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold text-slate-800">Step 1 · Learn this topic</p><p className="mt-1 text-[10px] text-slate-500">Read a linked lesson or open a recommended resource before practice.</p></div><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material.id ?? materialIndex)} className="rounded-lg bg-white px-3 py-3"><div className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a> : <span className="shrink-0 text-[10px] font-semibold text-slate-400">No viewer link</span>}</div>{material.description && <p className="mt-1.5 pl-6 text-[11px] leading-5 text-slate-500">{material.description}</p>}{material.material_type && <p className="mt-1.5 pl-6 text-[9px] font-bold uppercase tracking-wider text-slate-400">{material.material_type.replaceAll("_", " ")}</p>}</div>; })}</div> : <div className="mt-3 rounded-lg border border-dashed border-violet-200 bg-white/80 px-3 py-3"><p className="text-xs font-bold text-slate-700">No linked lesson is available for this topic yet.</p><p className="mt-1 text-[11px] leading-5 text-slate-500">You can still continue to Step 2 and test your understanding with approved topic questions.</p></div>}</div>}
-                    {!isSkipped && task.status !== "missed" && (task.target?.topic_id || task.target?.sub_topic_id || task.target?.chapter_id) && (
+                    {!isSkipped && task.status !== "missed" && task.status !== "unscheduled" && (task.target?.topic_id || task.target?.sub_topic_id || task.target?.chapter_id) && (
                       <div className="sm:ml-14">
                         <StudyTaskQuiz
                           task={task}
