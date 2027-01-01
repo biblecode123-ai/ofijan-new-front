@@ -113,7 +113,7 @@ export default function CompleteHistorySection() {
         status: statusFilter !== 'all' ? statusFilter : undefined,
         type: typeFilter !== 'all' ? typeFilter : undefined,
         page: currentPage,
-        per_page: 10,
+        per_page: 5,
       });
 
       if (res?.success && res?.data) {
