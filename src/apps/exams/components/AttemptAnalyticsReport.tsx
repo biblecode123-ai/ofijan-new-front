@@ -207,28 +207,32 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
           <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink"><Trophy className="h-4 w-4 text-primary" /> Across your exams</h4>
           {report.historical_patterns?.available ? (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-mist p-3">
-                  <p className="text-[11px] font-semibold uppercase text-ink-soft">Previous average</p>
-                  <p className="mt-1 text-xl font-bold text-ink">{report.historical_patterns.previous_average_accuracy?.toFixed(1) ?? "—"}%</p>
+              {report.historical_patterns.previous_average_accuracy != null && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-mist p-3">
+                    <p className="text-[11px] font-semibold uppercase text-ink-soft">Previous average</p>
+                    <p className="mt-1 text-xl font-bold text-ink">{report.historical_patterns.previous_average_accuracy.toFixed(1)}%</p>
+                  </div>
+                  <div className="bg-mist p-3">
+                    <p className="text-[11px] font-semibold uppercase text-ink-soft">This attempt change</p>
+                    <p className={`mt-1 text-xl font-bold ${(report.historical_patterns.accuracy_change_points ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                      {report.historical_patterns.accuracy_change_points == null ? "—" : `${report.historical_patterns.accuracy_change_points > 0 ? "+" : ""}${report.historical_patterns.accuracy_change_points.toFixed(1)} pts`}
+                    </p>
+                  </div>
                 </div>
-                <div className="bg-mist p-3">
-                  <p className="text-[11px] font-semibold uppercase text-ink-soft">This attempt change</p>
-                  <p className={`mt-1 text-xl font-bold ${(report.historical_patterns.accuracy_change_points ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
-                    {report.historical_patterns.accuracy_change_points == null ? "—" : `${report.historical_patterns.accuracy_change_points > 0 ? "+" : ""}${report.historical_patterns.accuracy_change_points.toFixed(1)} pts`}
-                  </p>
+              )}
+              {report.historical_patterns.timed_questions > 0 && (
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="border border-line p-3">
+                    <p className="text-[11px] text-ink-soft">Previous correct time</p>
+                    <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_correct_answer_seconds)}</p>
+                  </div>
+                  <div className="border border-line p-3">
+                    <p className="text-[11px] text-ink-soft">Previous incorrect time</p>
+                    <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_incorrect_answer_seconds)}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="border border-line p-3">
-                  <p className="text-[11px] text-ink-soft">Previous correct time</p>
-                  <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_correct_answer_seconds)}</p>
-                </div>
-                <div className="border border-line p-3">
-                  <p className="text-[11px] text-ink-soft">Previous incorrect time</p>
-                  <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_incorrect_answer_seconds)}</p>
-                </div>
-              </div>
+              )}
               <p className="mt-2 text-[11px] text-ink-soft">Compared with up to 30 previous completed attempts ({report.historical_patterns.attempts_with_snapshot_data ?? 0} with saved question snapshots; {report.historical_patterns.timed_questions} questions had recorded timing). Different exams may vary in difficulty and length, so treat this as a broad trend.</p>
               {report.historical_patterns.recurring_weak_areas.length > 0 ? (
                 <div className="mt-3 space-y-2">
