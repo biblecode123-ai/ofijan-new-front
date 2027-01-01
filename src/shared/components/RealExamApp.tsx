@@ -370,7 +370,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
     setAnswers((prev) => ({ ...prev, [questionId]: serialized }));
     if (!attempt) return;
     try {
-      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized);
+      await realExamApi.saveAnswer(attempt.attempt_id, questionId, null, serialized, getQuestionTimeSeconds(questionId));
     } catch {
       // The next selection retries the progressive save.
     }
