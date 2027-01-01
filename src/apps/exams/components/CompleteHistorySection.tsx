@@ -436,9 +436,13 @@ export default function CompleteHistorySection() {
                   return (
                     <tr key={row.id} className="hover:bg-mist/50 transition">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-ink leading-tight">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReport(row.id)}
+                          className="text-left font-bold text-ink leading-tight hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
                           {row.exam_title}
-                        </div>
+                        </button>
                         <div className="text-[11px] text-ink-soft mt-0.5">
                           {row.duration_seconds > 0
                             ? `Time used: ${formatDuration(row.duration_seconds)}`
