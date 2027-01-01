@@ -916,6 +916,8 @@ export interface StudyPlan {
   completed_tasks?: number;
   skipped_tasks?: number;
   pending_tasks?: number;
+  missed_tasks?: number;
+  unscheduled_tasks?: number;
   remaining_tasks?: number;
   topics_completed?: number;
   topics_remaining?: number;
@@ -1134,6 +1136,7 @@ export interface StudyPlanDashboard {
   today_tasks?: number;
   upcoming_tasks?: StudyPlanTask[];
   unread_notifications?: number;
+  unscheduled_tasks?: number;
 
   // Legacy plan/task embeds (kept for older consumers).
   plan?: StudyPlan | null;
