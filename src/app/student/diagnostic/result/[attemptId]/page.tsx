@@ -23,5 +23,22 @@ export default function DiagnosticResultPage() {
 
   if (error) return <StudentLayout><div className="mx-auto max-w-3xl px-4 py-16 text-center"><p className="text-red-600">{error}</p><Link href="/student/performance" className="mt-4 inline-block text-primary">Open performance</Link></div></StudentLayout>;
   if (!data) return <StudentLayout><div className="flex items-center justify-center gap-3 py-24 text-ink-soft"><Loader2 className="h-5 w-5 animate-spin" /> Loading your diagnostic result…</div></StudentLayout>;
-  return <StudentLayout><DiagnosticDashboard attemptData={data} backHref="/student/performance" /></StudentLayout>;
+  return (
+    <StudentLayout>
+      <div>
+        <DiagnosticDashboard attemptData={data} backHref="/student/performance" />
+        <section className="mx-auto mb-10 mt-6 flex max-w-5xl flex-col gap-3 rounded-2xl border border-primary/20 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-bold text-ink">Use these insights in your study plan</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Your diagnostic answers now contribute to your existing performance profile. Open Study Coach to review your current plan and next learning tasks.
+            </p>
+          </div>
+          <Link href="/student/study-plan" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white">
+            Open my study plan
+          </Link>
+        </section>
+      </div>
+    </StudentLayout>
+  );
 }
