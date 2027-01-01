@@ -8,13 +8,6 @@ import { AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { apiClient } from '@shared/lib/apiClient';
 import StudentLayout from '@shared/components/StudentLayout';
 import Loader from '@shared/components/Loader';
-const CompleteHistorySection = dynamic(() => import('@apps/exams/components/CompleteHistorySection'));
-const StudyPanel = dynamic(() => import('./StudyPanel'));
-const QuestionBankTabs = dynamic(() => import('./QuestionBankTabs'));
-const DepartmentQuestionCountTab = dynamic(() => import('./DepartmentQuestionCountTab'));
-const DepartmentCourseHierarchyTab = dynamic(() => import('./DepartmentCourseHierarchyTab'));
-const TrendsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.TrendsPanel));
-const InsightsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.InsightsPanel));
 import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
@@ -23,6 +16,14 @@ import {
   
   type PerformanceData, type PerformanceTabId, type StudyPeriod
 } from './performanceParts';
+
+const CompleteHistorySection = dynamic(() => import('@apps/exams/components/CompleteHistorySection'));
+const StudyPanel = dynamic(() => import('./StudyPanel'));
+const QuestionBankTabs = dynamic(() => import('./QuestionBankTabs'));
+const DepartmentQuestionCountTab = dynamic(() => import('./DepartmentQuestionCountTab'));
+const DepartmentCourseHierarchyTab = dynamic(() => import('./DepartmentCourseHierarchyTab'));
+const TrendsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.TrendsPanel));
+const InsightsPanel = dynamic(() => import('./TrendsInsightsPanel').then((module) => module.InsightsPanel));
 
 interface HeatmapDay { date: string; active_seconds: number }
 
