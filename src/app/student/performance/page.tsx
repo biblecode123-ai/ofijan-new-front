@@ -42,6 +42,8 @@ const PerformancePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<PerformanceTabId>(initialTab);
+  const [shouldLoadHistory, setShouldLoadHistory] = useState(false);
+  const historyContainerRef = React.useRef<HTMLDivElement | null>(null);
   const tabRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = PERFORMANCE_TABS.length - 1;
@@ -67,6 +69,23 @@ const PerformancePage = () => {
   // Load only the data needed for the visible section. Trends, study analytics,
   // heatmap and question-bank aggregations can be expensive and are not needed
   // for the initial Overview render.
+  useEffect(() => {
+    if (activeTab !== 'overview' || shouldLoadHistory) return;
+    const target = historyContainerRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadHistory(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setShouldLoadHistory(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '400px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeTab, shouldLoadHistory]);
+
   useEffect(() => { fetchPerformance(); }, []);
 
   useEffect(() => {
@@ -376,7 +395,17 @@ const PerformancePage = () => {
             tabIndex={0}
           >
             {/* The complete attempt analytics live in Overview so students do not need a separate history tab. */}
-            {activeTab === 'overview' && <CompleteHistorySection />}
+            {activeTab === 'overview' && (
+              <div ref={historyContainerRef}>
+                {shouldLoadHistory ? (
+                  <CompleteHistorySection />
+                ) : (
+                  <div className="border border-line bg-white px-5 py-6 text-sm text-ink-soft" role="status">
+                    Attempt history will load as you reach this section.
+                  </div>
+                )}
+              </div>
+            )}
 
             {activeTab === 'study' && (
               <StudyPanel
