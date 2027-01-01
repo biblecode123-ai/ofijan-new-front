@@ -290,8 +290,14 @@ export function PracticeCoveragePanel({
 }) {
   if (loading) return <PanelLoading>Calculating question-bank practice coverage…</PanelLoading>;
   if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
-  if (!data || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
-    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions and mapped answer history to calculate this measure.</EmptyNote>;
+  if (!data) {
+    return <EmptyNote>Coverage is not available yet. Try again after the question-bank data has loaded.</EmptyNote>;
+  }
+  if (data.status === 'department_unavailable') {
+    return <EmptyNote>Your department is not set on your student profile, so Ofijan cannot calculate department-specific practice coverage. Set your department in your profile and try again.</EmptyNote>;
+  }
+  if (data.status === 'no_eligible_questions' || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
+    return <EmptyNote>No eligible published questions are currently assigned to your department for this scope. This is different from having zero practice attempts.</EmptyNote>;
   }
   const attempted = Number(data.attempted) || 0;
   const available = Number(data.available) || 0;
@@ -299,15 +305,15 @@ export function PracticeCoveragePanel({
   return (
     <section className="space-y-5">
       <div>
-        <PanelHeading title="Question-bank practice coverage" hint="Distinct questions answered at least once ÷ eligible published questions" />
+        <PanelHeading title="Question-bank practice coverage" hint="Distinct questions you have answered at least once ÷ eligible published questions in your department" />
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Practice coverage</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{coverage.toFixed(1)}%</p></div>
           <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Distinct questions attempted</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{attempted.toLocaleString()}</p></div>
-          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Eligible published questions</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{available.toLocaleString()}</p></div>
+          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Eligible questions in your department</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{available.toLocaleString()}</p></div>
         </div>
         <div className="mt-4 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: Math.max(0, Math.min(100, coverage)) + '%' }} /></div>
       </div>
-      <p className="text-xs leading-relaxed text-ink-soft">This measures question-bank exposure, not topic mastery or official Exit Exam blueprint coverage. A question counts as attempted once even if you answer it multiple times. It includes the eligible published bank available to this endpoint, which may include material beyond one specific exam.</p>
+      <p className="text-xs leading-relaxed text-ink-soft">This measures exposure to your department's eligible question bank, not topic mastery or official Exit Exam blueprint coverage. A question counts once even if you answer it multiple times. The denominator includes distinct approved, usable questions assigned to your department through curriculum mappings, department course links, or department exams.</p>
     </section>
   );
 }
