@@ -164,7 +164,7 @@ export default function RealExamApp({ examId, examTitle }: RealExamAppProps) {
   const getQuestionTimeSeconds = useCallback((questionId: number) => {
     const stored = questionTimeSecondsRef.current[questionId] || 0;
     const active = activeQuestionTimerRef.current;
-    if (active?.questionId !== questionId || active.startedAt === null) return stored;
+    if (!active || active.questionId !== questionId || active.startedAt === null) return stored;
     return stored + Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000));
   }, []);
 
