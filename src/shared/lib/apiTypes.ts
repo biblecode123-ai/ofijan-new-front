@@ -1105,6 +1105,26 @@ export interface StudyPlanFeasibility {
   exam_date?: string | null;
   last_study_date?: string | null;
   recommendation?: string;
+  content_readiness?: {
+    status: "ready" | "partial" | "needs_attention" | "not_assessed" | string;
+    message: string;
+    targets_assessed: number;
+    learn_ready_count: number;
+    practice_ready_count: number;
+    both_ready_count: number;
+    no_materials_count: number;
+    no_questions_count: number;
+    no_content_count: number;
+    gaps: Array<{
+      target_id: number;
+      target_type: string;
+      name: string;
+      usable_materials_count: number;
+      approved_practice_questions_count: number;
+      learn_available: boolean;
+      practice_available: boolean;
+    }>;
+  };
 }
 
 export interface StudyPlanTask {
