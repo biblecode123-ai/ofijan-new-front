@@ -79,7 +79,32 @@ export interface StudentLearningInsights {
     status?: string; gap_count?: number; found_count?: number; practising_count?: number; fixed_count?: number;
     gaps?: Array<{ objective_type: string; objective_id: number; objective_name: string; status: string; evidence?: { detection_questions?: number; detection_accuracy_percentage?: number }; practice?: { new_questions_answered?: number; questions_required?: number; qualification_accuracy_percentage?: number | null } }>;
   };
-  readiness?: { status?: string; score?: number | null; reason?: string };
+  readiness?: {
+    status?: string;
+    score?: number | null;
+    readiness_percentage?: number | null;
+    measured_portion_mastery?: number | null;
+    assessed_blueprint_weight_percentage?: number;
+    evidence_sufficient?: boolean;
+    minimum_questions_per_course?: number;
+    unassessed_courses?: string[];
+    coverage_percentage?: number | null;
+    questions_attempted?: number;
+    assessed_courses?: number;
+    total_courses?: number;
+    course_breakdown?: Array<{
+      course_id: number;
+      course_name: string;
+      weight_percentage: number;
+      mastery_percentage: number | null;
+      coverage_percentage: number | null;
+      attempted_questions: number;
+      available_questions: number;
+      sample_status: string;
+      evidence_status: string;
+    }>;
+    reason?: string;
+  };
   next_actions?: Array<{ course_id?: number; course_name?: string; topic_id?: number; topic_name?: string; mastery_percentage?: number | null; coverage_percentage?: number | null; weight_percentage?: number | null; potential_gain_points?: number | null; reason?: string }>;
 }
 
