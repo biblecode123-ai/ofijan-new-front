@@ -126,7 +126,7 @@ export default function DiagnosticPage() {
             answers: [{
               question_id: current.question_id,
               selected_option_id: null,
-              answer_text: "",
+              is_skipped: true,
               version: answerVersions[current.question_id] ?? 1,
             }],
           }),
