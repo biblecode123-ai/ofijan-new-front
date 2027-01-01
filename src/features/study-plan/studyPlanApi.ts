@@ -57,6 +57,8 @@ export interface AdaptiveRevisionItem {
 
 
 export interface StudentLearningInsights {
+  available?: boolean;
+  reason?: string;
   data_quality?: { graded_answer_events?: number; distinct_questions_attempted?: number; published_questions_available?: number; curriculum_tag_coverage_percentage?: number | null; scope?: string; suppressed_metrics?: Record<string, string> };
   mastery?: {
     by_course?: Array<{ id: number; name: string; attempted_questions: number; accuracy_percentage: number | null; mastery_status: string }>;
@@ -245,7 +247,9 @@ export const studyPlanApi = {
     const response = await fetchAPI<{ success: boolean; data: StudentLearningInsights }>(
       `/study-plans/${planId}/learning-evidence`,
     );
-    if (!response?.data) throw new Error("Study plan learning evidence is not available.");
+    if (!response?.data || response.data.available === false) {
+      throw new Error(response?.data?.reason || "Study plan learning evidence is not available.");
+    }
     return response.data;
   },
 
