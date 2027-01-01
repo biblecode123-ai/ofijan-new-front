@@ -240,6 +240,16 @@ export const studyPlanApi = {
     return response.data;
   },
 
+  /** Read learning evidence scoped to this student's Exit Exam plan and department. */
+  getStudyPlanLearningEvidence: async (planId: number | string): Promise<StudentLearningInsights> => {
+    const response = await fetchAPI<{ success: boolean; data: StudentLearningInsights }>(
+      `/study-plans/${planId}/learning-evidence`,
+    );
+    if (!response?.data) throw new Error("Study plan learning evidence is not available.");
+    return response.data;
+  },
+
+
   /** Load evidence-based topic mastery for the selected study plan. */
   getAdaptiveSummary: async (planId: number | string): Promise<StudyPlanAdaptiveSummary> =>
     apiClient.studyPlan.getAdaptiveSummary(planId) as Promise<StudyPlanAdaptiveSummary>,
