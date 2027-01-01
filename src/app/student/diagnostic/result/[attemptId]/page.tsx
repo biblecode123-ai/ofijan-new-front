@@ -32,6 +32,11 @@ export default function DiagnosticResultPage() {
     return () => { active = false; };
   }, [params.attemptId]);
 
+  const coverage = data?.data?.attempt?.diagnostic_course_coverage ?? data?.attempt?.diagnostic_course_coverage;
+  const notTestedCourses = Array.isArray(coverage?.courses)
+    ? coverage.courses.filter((course: any) => course.status === "not_tested")
+    : [];
+
   if (error) return <StudentLayout><div className="mx-auto max-w-3xl px-4 py-16 text-center"><p className="text-red-600">{error}</p><Link href="/student/performance" className="mt-4 inline-block text-primary">Open performance</Link></div></StudentLayout>;
   if (!data) return <StudentLayout><div className="flex items-center justify-center gap-3 py-24 text-ink-soft"><Loader2 className="h-5 w-5 animate-spin" /> Loading your diagnostic result…</div></StudentLayout>;
   const updateExistingPlan = async () => {
