@@ -395,7 +395,7 @@ export function normalizeAttempt(raw: any): AttemptRow {
 
   const startTime = raw.start_time || raw.created_at || new Date().toISOString();
   const endTime = raw.end_time || raw.completed_at || raw.submitted_at || null;
-  const allowedMinutes = Number(raw.exam?.duration || raw.exam?.total_time || raw.duration_minutes || 60);
+  const allowedMinutes = Math.max(0, Number(raw.exam?.duration || raw.exam?.total_time || raw.duration_minutes || 0));
   const parsedDuration = Number(raw.time_taken || raw.duration_seconds || 0);
   const derivedDuration = endTime
     ? Math.max(0, Math.round((new Date(endTime).getTime() - new Date(startTime).getTime()) / 1000))
