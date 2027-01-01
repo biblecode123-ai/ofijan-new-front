@@ -199,7 +199,17 @@ export default function AttemptAnalyticsReport({ report }: { report: Report }) {
                   </p>
                 </div>
               </div>
-              <p className="mt-2 text-[11px] text-ink-soft">Compared with up to 30 previous completed attempts ({report.historical_patterns.attempts_with_snapshot_data ?? 0} with saved question snapshots).</p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="border border-line p-3">
+                  <p className="text-[11px] text-ink-soft">Previous correct-answer time</p>
+                  <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_correct_answer_seconds)}</p>
+                </div>
+                <div className="border border-line p-3">
+                  <p className="text-[11px] text-ink-soft">Previous incorrect-answer time</p>
+                  <p className="mt-1 font-semibold text-ink">{formatSeconds(report.historical_patterns.average_incorrect_answer_seconds)}</p>
+                </div>
+              </div>
+              <p className="mt-2 text-[11px] text-ink-soft">Compared with up to 30 previous completed attempts ({report.historical_patterns.attempts_with_snapshot_data ?? 0} with saved question snapshots; {report.historical_patterns.timed_questions} questions had recorded timing).</p>
               {report.historical_patterns.recurring_weak_areas.length > 0 ? (
                 <div className="mt-3 space-y-2">
                   <p className="text-xs font-semibold text-ink">Repeated weak areas</p>
