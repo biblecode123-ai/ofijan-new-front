@@ -84,6 +84,15 @@ export default function StudyPlanMainPage() {
           </nav>
 
           {error && <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><span>{error}</span><button type="button" onClick={() => void load()} className="font-extrabold underline">Try again</button></div>}
+          {plan && unscheduled > 0 && (
+            <div role="status" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <div>
+                <p className="text-sm font-extrabold text-amber-950">{unscheduled} study task{unscheduled === 1 ? "" : "s"} need a time slot.</p>
+                <p className="mt-1 text-xs leading-5 text-amber-800">These tasks are not counted as scheduled sessions. Add availability or extend your study timeline, then reorganize your plan.</p>
+              </div>
+              <Link href="/student/study-plan/today" className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-amber-800">Review tasks <ArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          )}
 
           {!plan ? (
             <section className="relative mt-6 overflow-hidden rounded-[2rem] bg-[#17143f] px-6 py-10 text-white sm:px-10 sm:py-14">
