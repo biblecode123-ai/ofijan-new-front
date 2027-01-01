@@ -173,6 +173,11 @@ export default function StudyPlanProgress() {
     .sort((a, b) => Number(a.accuracy_percentage) - Number(b.accuracy_percentage))
     .slice(0, 8);
   const hiddenWeakSubtopics = learningInsights?.mastery?.hidden_weak_subtopics || [];
+  const mockExamInsights = adaptiveSummary?.mock_exam_insights;
+  const mockCoursePerformance = Object.entries(mockExamInsights?.course_performance || {})
+    .map(([courseId, course]) => ({ courseId, ...course }))
+    .sort((a, b) => Number(b.blueprint_weight || 0) - Number(a.blueprint_weight || 0));
+
   const bloomCourseGaps = useMemo(() => (learningInsights?.bloom?.by_course || [])
     .map((course) => {
       const measuredLevels = course.levels
@@ -335,6 +340,80 @@ export default function StudyPlanProgress() {
               </div>
             )}
             <p className="mt-4 text-[10px] leading-5 text-slate-400">These indicators combine eligible graded exam answers and completed Study Coach quizzes, counting the latest evidence per question. They are not an Exit Exam pass probability.</p>
+          </section>
+
+          <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#594fb6]">Exam-condition evidence</p>
+                <h3 className="mt-1 text-lg font-black text-slate-950">Timed mock exam performance</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Completed Exit Exam Test-mode attempts only. This is practice evidence, not a pass prediction.</p>
+              </div>
+              {mockExamInsights?.score_trend && mockExamInsights.score_trend !== "not_available" && (
+                <span className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold ${mockExamInsights.score_trend === "improving" ? "bg-emerald-50 text-emerald-700" : mockExamInsights.score_trend === "declining" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>
+                  {mockExamInsights.score_trend === "improving" ? "Improving" : mockExamInsights.score_trend === "declining" ? "Declining" : "Stable"}
+                  {mockExamInsights.score_change != null ? ` · ${mockExamInsights.score_change > 0 ? "+" : ""}${mockExamInsights.score_change} pts` : ""}
+                </span>
+              )}
+            </div>
+            {!mockExamInsights || mockExamInsights.attempt_count === 0 ? (
+              <div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-5">
+                <p className="text-sm font-bold text-slate-700">No completed timed mock exam yet</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{mockExamInsights?.reason || "Complete a department Exit Exam practice test in Test mode. Ofijan will then compare your scores and timing across attempts."}</p>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    { label: "Average score", value: mockExamInsights.average_score == null ? "—" : `${mockExamInsights.average_score}%` },
+                    { label: "Latest score", value: mockExamInsights.latest_score == null ? "—" : `${mockExamInsights.latest_score}%` },
+                    { label: "Completed mocks", value: mockExamInsights.attempt_count },
+                    { label: "Within time limit", value: mockExamInsights.time_limit_adherence_percentage == null ? "Not measured" : `${mockExamInsights.time_limit_adherence_percentage}%` },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl bg-slate-50 px-3.5 py-3">
+                      <p className="text-lg font-black tabular-nums text-slate-950">{item.value}</p>
+                      <p className="mt-1 text-[10px] font-semibold text-slate-500">{item.label}</p>
+                    </div>
+                  ))}
+                </div>
+                {mockCoursePerformance.length > 0 && (
+                  <div className="mt-5">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-violet-700">Course performance in timed tests</p>
+                    <div className="mt-3 space-y-3">
+                      {mockCoursePerformance.map((course) => (
+                        <div key={course.courseId}>
+                          <div className="mb-1 flex items-center justify-between gap-3 text-[11px]">
+                            <span className="truncate font-semibold text-slate-700">{course.course_name}</span>
+                            <span className="shrink-0 font-black tabular-nums text-slate-900">{course.average_score}% <span className="font-medium text-slate-400">· {course.attempt_count} test(s)</span></span>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#594fb6]" style={{ width: `${Math.max(0, Math.min(100, Number(course.average_score)))}%` }} /></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {mockExamInsights.recent_attempts.length > 0 && (
+                  <div className="mt-5 border-t border-slate-100 pt-4">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Recent completed attempts</p>
+                    <div className="mt-2 divide-y divide-slate-100">
+                      {mockExamInsights.recent_attempts.slice(0, 5).map((attempt) => (
+                        <div key={attempt.attempt_id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-slate-800">{attempt.exam_title}</p>
+                            <p className="mt-1 text-[10px] text-slate-400">{attempt.course_name || "Department mock"}{attempt.completed_at ? ` · ${formatStudyDate(attempt.completed_at, { day: "numeric", month: "short", year: "numeric" })}` : ""}</p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-sm font-black tabular-nums text-slate-900">{attempt.score}%</p>
+                            <p className="text-[9px] text-slate-500">{attempt.within_time_limit == null ? "Timing not recorded" : attempt.within_time_limit ? "Within time" : "Over time"}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <p className="mt-3 text-[10px] leading-5 text-slate-400">{mockExamInsights.reason}</p>
+              </>
+            )}
           </section>
 
           <section className="grid gap-5 lg:grid-cols-2">
