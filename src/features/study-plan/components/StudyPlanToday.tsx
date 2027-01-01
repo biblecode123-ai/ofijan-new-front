@@ -32,6 +32,13 @@ interface StudyTaskMaterial {
   link?: string | null;
 }
 
+interface TaskContentAvailability {
+  usable_materials_count: number;
+  approved_practice_questions_count: number;
+  learn_available: boolean;
+  practice_available: boolean;
+}
+
 function formatTime(task: StudyPlanTask) {
   if (task.scheduled_time) return task.scheduled_time;
   if (task.start_time && task.end_time) return `${task.start_time.slice(0, 5)} – ${task.end_time.slice(0, 5)}`;
@@ -69,6 +76,7 @@ export default function StudyPlanToday() {
   const [busyTask, setBusyTask] = useState<string | null>(null);
   const [materialsFor, setMaterialsFor] = useState<string | null>(null);
   const [materials, setMaterials] = useState<Record<string, StudyTaskMaterial[]>>({});
+  const [contentAvailability, setContentAvailability] = useState<Record<string, TaskContentAvailability>>({});
   const [materialsError, setMaterialsError] = useState<Record<string, string>>({});
   const [materialsLoading, setMaterialsLoading] = useState<string | null>(null);
   const [replanning, setReplanning] = useState(false);
@@ -231,6 +239,9 @@ export default function StudyPlanToday() {
       const result = await apiClient.studyPlan.getTaskMaterials(task.id);
       const items = Array.isArray(result.data) ? result.data as StudyTaskMaterial[] : [];
       setMaterials((current) => ({ ...current, [id]: items }));
+      if (result.content_availability) {
+        setContentAvailability((current) => ({ ...current, [id]: result.content_availability as TaskContentAvailability }));
+      }
     } catch {
       // A network/API failure is not evidence that the topic has no study resources.
       setMaterialsError((current) => ({ ...current, [id]: "We couldn't load this topic's study resources. Check your connection and try again." }));
@@ -330,6 +341,7 @@ export default function StudyPlanToday() {
                   const taskId = String(task.id);
                   const expanded = materialsFor === taskId;
                   const taskMaterials = materials[taskId] || [];
+                  const availability = contentAvailability[taskId];
                   const targetName = taskContext(task);
                   return <article key={task.id} className="py-5 first:pt-5 last:pb-0">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -350,11 +362,12 @@ export default function StudyPlanToday() {
                         {isMissed && <span className="text-xs font-extrabold text-amber-700">Missed · replan to continue</span>}
                       </div>
                     </div>
-                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold text-slate-800">Step 1 · Learn this topic</p><p className="mt-1 text-[10px] text-slate-500">Read a linked lesson or open a recommended resource before practice.</p></div><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : materialsError[taskId] ? <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3"><p className="text-xs font-bold text-amber-900">Study resources could not be loaded.</p><p className="mt-1 text-[11px] leading-5 text-amber-800">{materialsError[taskId]}</p><button type="button" onClick={() => void fetchMaterials(task)} className="mt-2 text-[11px] font-extrabold text-amber-900 underline">Try again</button></div> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material.id ?? materialIndex)} className="rounded-lg bg-white px-3 py-3"><div className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a> : <span className="shrink-0 text-[10px] font-semibold text-slate-400">No viewer link</span>}</div>{material.description && <p className="mt-1.5 pl-6 text-[11px] leading-5 text-slate-500">{material.description}</p>}{material.material_type && <p className="mt-1.5 pl-6 text-[9px] font-bold uppercase tracking-wider text-slate-400">{material.material_type.replaceAll("_", " ")}</p>}</div>; })}</div> : <div className="mt-3 rounded-lg border border-dashed border-violet-200 bg-white/80 px-3 py-3"><p className="text-xs font-bold text-slate-700">No linked lesson is available for this topic yet.</p><p className="mt-1 text-[11px] leading-5 text-slate-500">You can still continue to Step 2 and test your understanding with approved topic questions.</p></div>}</div>}
+                    {expanded && <div className="ml-0 mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-4 sm:ml-14"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold text-slate-800">Step 1 · Learn this topic</p><p className="mt-1 text-[10px] text-slate-500">Read a linked lesson or open a recommended resource before practice.</p></div><button type="button" onClick={() => setMaterialsFor(null)} className="text-[10px] font-bold text-slate-500 hover:text-slate-800">Close</button></div>{materialsLoading === taskId ? <p className="mt-3 inline-flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Finding linked resources…</p> : materialsError[taskId] ? <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3"><p className="text-xs font-bold text-amber-900">Study resources could not be loaded.</p><p className="mt-1 text-[11px] leading-5 text-amber-800">{materialsError[taskId]}</p><button type="button" onClick={() => void fetchMaterials(task)} className="mt-2 text-[11px] font-extrabold text-amber-900 underline">Try again</button></div> : taskMaterials.length ? <div className="mt-3 space-y-2">{taskMaterials.map((material, materialIndex) => { const href = materialHref(material); return <div key={String(material.id ?? materialIndex)} className="rounded-lg bg-white px-3 py-3"><div className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-700"><FileText className="h-4 w-4 shrink-0 text-[#594fb6]" /><span className="truncate">{materialTitle(material)}</span></span>{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-extrabold text-[#594fb6] hover:underline">Open <ExternalLink className="h-3 w-3" /></a> : <span className="shrink-0 text-[10px] font-semibold text-slate-400">No viewer link</span>}</div>{material.description && <p className="mt-1.5 pl-6 text-[11px] leading-5 text-slate-500">{material.description}</p>}{material.material_type && <p className="mt-1.5 pl-6 text-[9px] font-bold uppercase tracking-wider text-slate-400">{material.material_type.replaceAll("_", " ")}</p>}</div>; })}</div> : <div className="mt-3 rounded-lg border border-dashed border-violet-200 bg-white/80 px-3 py-3"><p className="text-xs font-bold text-slate-700">{availability?.approved_practice_questions_count === 0 ? "No usable lesson or approved practice questions are available yet." : "No usable lesson is available for this topic yet."}</p><p className="mt-1 text-[11px] leading-5 text-slate-500">{availability?.approved_practice_questions_count === 0 ? "This curriculum topic remains in your plan, but Ofijan cannot generate a topic quiz until approved questions are added. You can review related course materials while this content gap is addressed." : availability ? `${availability.approved_practice_questions_count} approved practice question(s) are available for Step 2.` : "You can still continue to Step 2 and test your understanding with approved topic questions."}</p></div>}</div>}
                     {!isSkipped && task.status !== "missed" && task.status !== "unscheduled" && (task.target?.topic_id || task.target?.sub_topic_id || task.target?.chapter_id) && (
                       <div className="sm:ml-14">
                         <StudyTaskQuiz
                           task={task}
+                          availableQuestionCount={availability?.approved_practice_questions_count ?? null}
                           onCompleted={() => setTasks((current) => current.map((item) =>
                             String(item.id) === taskId
                               ? { ...item, status: "completed", completed_at: new Date().toISOString() }
