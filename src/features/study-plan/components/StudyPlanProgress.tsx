@@ -112,7 +112,9 @@ export default function StudyPlanProgress() {
         attemptedQuestions: Number(course.attempted_questions ?? 0),
         availableQuestions: Number(course.available_questions ?? 0),
         evidenceStatus: course.evidence_status,
-        canonical: true,
+        assessedTopics: 0,
+        totalTopics: 0,
+        canonical: true as const,
       })).sort((a, b) => b.weight - a.weight);
     }
 
@@ -137,7 +139,10 @@ export default function StudyPlanProgress() {
         averageMastery: measured?.average_mastery == null ? null : Number(measured.average_mastery),
         assessedTopics: Number(measured?.assessed_topics ?? 0),
         totalTopics: Number(measured?.total_topics ?? 0),
-        canonical: false,
+        attemptedQuestions: 0,
+        availableQuestions: 0,
+        evidenceStatus: measured?.average_mastery == null ? "not_practised" : "measured",
+        canonical: false as const,
       };
     })
       .filter((course) => course.weight > 0)
