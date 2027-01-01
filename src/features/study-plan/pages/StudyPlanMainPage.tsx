@@ -47,10 +47,12 @@ export default function StudyPlanMainPage() {
   const today = localDateKey();
   const completed = tasks.filter((task) => task.status === "completed").length;
   const skipped = tasks.filter((task) => task.status === "skipped").length;
+  const unscheduled = tasks.filter((task) => task.status === "unscheduled").length;
   const pending = tasks.filter((task) => ["pending", "in_progress", "missed"].includes(task.status || ""));
-  const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const completionEligibleTasks = tasks.filter((task) => task.status !== "skipped" && task.status !== "unscheduled");
+  const progress = completionEligibleTasks.length ? Math.round(completed / completionEligibleTasks.length * 100) : 0;
   const daysLeft = daysUntil(plan?.exam_date);
-  const todayCount = tasks.filter((task) => task.scheduled_date === today).length;
+  const todayCount = tasks.filter((task) => task.status !== "unscheduled" && task.scheduled_date === today).length;
   const nextTasks = useMemo(() => pending
     .filter((task) => task.scheduled_date && task.scheduled_date >= today)
     .sort((a, b) => String(a.scheduled_date).localeCompare(String(b.scheduled_date)) ||
