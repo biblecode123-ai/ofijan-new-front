@@ -22,9 +22,10 @@ export default function StudyPanel({
   studyAnalytics, studyPeriod, setStudyPeriod, studyAnalyticsLoading, heatmapData,
   studyAnalyticsError, heatmapError, onRetryStudy, onRetryHeatmap,
 }: StudyPanelProps) {
-  if (!studyAnalytics) {
-    return <PanelLoading>Loading your study time…</PanelLoading>;
+  if (!studyAnalytics && studyAnalyticsError) {
+    return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{studyAnalyticsError} <button type="button" onClick={onRetryStudy} className="ml-2 font-semibold underline underline-offset-4">Retry</button></div>;
   }
+  if (!studyAnalytics) return <PanelLoading>Loading your study time…</PanelLoading>;
 
   const daily: StudyDay[] = studyAnalytics.daily ?? [];
   const maxSeconds = Math.max(1, ...daily.map((d) => d.active_seconds ?? 0));
@@ -32,6 +33,7 @@ export default function StudyPanel({
   const figures = [
     { label: 'Time spent reading', value: formatTime(summary.total_active_seconds ?? 0) },
     { label: 'Reading sessions', value: formatCount(summary.total_sessions ?? 0) },
+    { label: 'Days with recorded activity', value: formatCount(daily.filter((day) => Number(day.active_seconds) > 0).length) },
     { label: 'Notes finished', value: formatCount(summary.total_notes_completed ?? 0) },
     { label: 'Average session', value: formatTime(Math.round(summary.average_session_duration ?? 0)) },
   ];
@@ -58,7 +60,7 @@ export default function StudyPanel({
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 border-y border-line bg-white sm:border-x lg:grid-cols-4">
+        <dl className="grid grid-cols-2 border-y border-line bg-white sm:border-x lg:grid-cols-5">
           {figures.map(({ label, value }, i) => (
             <div key={label} className={`px-4 py-4 sm:px-6 ${i % 2 === 1 ? 'border-l border-line' : ''} ${i >= 2 ? 'border-t border-line lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''}`}>
               <dt className="text-xs text-ink-soft">{label}</dt>
