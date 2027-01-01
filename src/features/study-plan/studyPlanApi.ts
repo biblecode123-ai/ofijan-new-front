@@ -81,6 +81,7 @@ export interface StudentLearningInsights {
   };
   readiness?: {
     status?: string;
+    label?: string;
     score?: number | null;
     readiness_percentage?: number | null;
     measured_portion_mastery?: number | null;
@@ -92,6 +93,11 @@ export interface StudentLearningInsights {
     questions_attempted?: number;
     assessed_courses?: number;
     total_courses?: number;
+    assessed_topics?: number;
+    total_topics?: number;
+    minimum_questions_required?: number;
+    minimum_assessed_topics_required?: number;
+    coverage?: { coverage_percentage?: number | null };
     course_breakdown?: Array<{
       course_id: number;
       course_name: string;
