@@ -14,6 +14,7 @@ export interface PerformanceData {
     total_incorrect: number;
     overall_accuracy: number;
     average_time_per_question: number;
+    average_time_per_question_source?: 'measured' | 'estimated' | 'unavailable';
     total_study_time_seconds: number;
     mastery: string;
   };
