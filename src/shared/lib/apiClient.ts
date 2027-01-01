@@ -2196,6 +2196,7 @@ export const studyPlanAPI = {
   /** Generate a topic-scoped quiz for one scheduled study task. */
   generateQuiz: async (taskId: number | string, size: 5 | 10 | 20 = 5): Promise<{
     quiz: { id: number | string; size: number; status: string; task_id: number | string };
+    selection?: { bloom_focus?: string | null; bloom_focus_accuracy?: number | null; bloom_focus_questions?: number; note?: string };
     questions: { id: number; question_text: string; question_image?: string | null; question_type?: string; options: { id: number; option_text: string }[] }[];
   }> => {
     const res = await fetchAPI<any>(`/study-plan-tasks/${taskId}/generate-quiz`, {
@@ -2203,7 +2204,7 @@ export const studyPlanAPI = {
       body: JSON.stringify({ size }),
     });
     const payload = res.data || res;
-    return { quiz: payload.quiz, questions: Array.isArray(payload.questions) ? payload.questions : [] };
+    return { quiz: payload.quiz, selection: payload.selection, questions: Array.isArray(payload.questions) ? payload.questions : [] };
   },
   /** Submit exactly one answer for each question delivered in the quiz. */
   submitQuiz: async (quizId: number | string, answers: { question_id: number; selected_option_id: number | null }[]): Promise<{
