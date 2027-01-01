@@ -432,6 +432,7 @@ export default function CompleteHistorySection() {
                 {history.map((row) => {
                   const cfg = ATTEMPT_TYPE_LABELS[row.attempt_type] || ATTEMPT_TYPE_LABELS.practice;
                   const Icon = cfg.icon;
+                  const timeBudgetQuestionCount = row.original_question_count ?? row.total_questions;
                   return (
                     <tr key={row.id} className="hover:bg-mist/50 transition">
                       <td className="py-3.5 px-4">
@@ -474,7 +475,7 @@ export default function CompleteHistorySection() {
 
                       <td className="py-3.5 px-3 min-w-[190px]">
                         <div className="text-xs font-semibold text-ink">
-                          Total questions: {row.total_questions}
+                          Questions in this attempt: {row.total_questions}
                         </div>
                         <div className="mt-1 text-[11px] text-ink-soft">
                           Attempted: <strong className="text-ink">{row.answered_questions}</strong>
@@ -495,13 +496,13 @@ export default function CompleteHistorySection() {
                       </td>
 
                       <td className="py-3.5 px-3 whitespace-nowrap">
-                        {row.allowed_duration_minutes > 0 && row.total_questions > 0 ? (
+                        {row.allowed_duration_minutes > 0 && timeBudgetQuestionCount > 0 ? (
                           <>
                             <div className="font-semibold text-ink">
-                              {formatDuration(Math.round((row.allowed_duration_minutes * 60) / row.total_questions))}
+                              {formatDuration(Math.round((row.allowed_duration_minutes * 60) / timeBudgetQuestionCount))}
                             </div>
                             <div className="text-[10px] text-ink-soft">
-                              {row.allowed_duration_minutes} min ÷ {row.total_questions} questions
+                              {row.allowed_duration_minutes} min ÷ {timeBudgetQuestionCount} exam questions
                             </div>
                           </>
                         ) : (
