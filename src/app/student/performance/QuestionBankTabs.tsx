@@ -36,6 +36,18 @@ export default function QuestionBankTabs({
 }) {
   const [tab, setTab] = useState<Tab>('courses');
   const [expandedCourse, setExpandedCourse] = useState<number | null>(null);
+  const [coursePage, setCoursePage] = useState(1);
+  const COURSES_PER_PAGE = 3;
+  const coursePageCount = Math.max(1, Math.ceil((data?.by_course.length ?? 0) / COURSES_PER_PAGE));
+  const visibleCourses = (data?.by_course ?? []).slice(
+    (coursePage - 1) * COURSES_PER_PAGE,
+    coursePage * COURSES_PER_PAGE,
+  );
+
+  React.useEffect(() => {
+    setCoursePage(1);
+    setExpandedCourse(null);
+  }, [data?.department?.id, data?.by_course.length]);
 
   return (
     <section className="mb-10" aria-labelledby="question-bank-heading" data-testid="department-question-bank">
@@ -99,11 +111,11 @@ export default function QuestionBankTabs({
             {tab === 'courses' && (
               data.by_course.length ? (
                 <ul className="divide-y divide-line">
-                  {data.by_course.map((course, index) => {
+                  {visibleCourses.map((course, index) => {
                     const key = course.id ?? -1;
                     const isExpanded = expandedCourse === key;
                     return (
-                      <li key={`${course.id ?? 'unassigned'}-${index}`}>
+                      <li key={`${course.id ?? 'unassigned'}-${(coursePage - 1) * COURSES_PER_PAGE + index}`}>
                         <button
                           type="button"
                           aria-expanded={isExpanded}
@@ -126,7 +138,37 @@ export default function QuestionBankTabs({
                     );
                   })}
                 </ul>
-              ) : <EmptyNote>No approved questions are available in this department yet.</EmptyNote>
+              ) : <EmptyNote>No questions are available in this department yet.</EmptyNote>
+            )}
+            {tab === 'courses' && data.by_course.length > COURSES_PER_PAGE && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
+                <p className="text-xs text-ink-soft" aria-live="polite">
+                  Showing {(coursePage - 1) * COURSES_PER_PAGE + 1}–{Math.min(coursePage * COURSES_PER_PAGE, data.by_course.length)} of {formatCount(data.by_course.length)} courses
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCoursePage((page) => Math.max(1, page - 1))}
+                    disabled={coursePage === 1}
+                    className="border border-line px-3 py-1.5 text-sm font-semibold text-ink transition hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label="Previous course page"
+                  >
+                    Previous
+                  </button>
+                  <span className="min-w-16 text-center text-xs tabular-nums text-ink-soft" aria-label={`Page ${coursePage} of ${coursePageCount}`}>
+                    {coursePage} / {coursePageCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCoursePage((page) => Math.min(coursePageCount, page + 1))}
+                    disabled={coursePage >= coursePageCount}
+                    className="border border-line px-3 py-1.5 text-sm font-semibold text-ink transition hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-label="Next course page"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
             )}
 
             {tab === 'difficulty' && <CountList rows={data.by_difficulty} empty="No difficulty counts are available yet." />}
