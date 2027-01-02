@@ -2717,7 +2717,13 @@ export const apiClient = {
         );
         return res;
       } catch (e) {
-        return { success: false, error: e instanceof Error ? e.message : String(e) };
+        return {
+          success: false,
+          error: e instanceof Error ? e.message : String(e),
+          status: typeof e === 'object' && e !== null && 'status' in e
+            ? Number((e as { status?: unknown }).status) || undefined
+            : undefined,
+        };
       }
     },
 
