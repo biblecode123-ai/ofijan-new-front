@@ -40,6 +40,20 @@ export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; e
   const unclassifiedTotal = unclassifiedEntries.reduce((sum: number, item: any) => sum + (Number(item.total) || 0), 0);
   const unclassifiedCorrect = unclassifiedEntries.reduce((sum: number, item: any) => sum + (Number(item.correct) || 0), 0);
   const unclassifiedAccuracy = unclassifiedTotal > 0 ? Math.round((unclassifiedCorrect / unclassifiedTotal) * 1000) / 10 : null;
+  const subjectsWithEvidence = subjectEntries.filter(({ data }: { data: any }) => Number(data.total) >= 5);
+  const strongestSubject = [...subjectsWithEvidence].sort((a, b) => Number(b.data.accuracy ?? 0) - Number(a.data.accuracy ?? 0))[0];
+  const focusSubject = [...subjectsWithEvidence].sort((a, b) => Number(a.data.accuracy ?? 0) - Number(b.data.accuracy ?? 0))[0];
+  const latestActiveWeek = [...weekly].reverse().find((week: any) => Number(week.total_attempts) > 0);
+  const insightItems: string[] = [];
+  if (hasChange) insightItems.push(change > 0
+    ? `Your overall accuracy improved by ${change.toFixed(1)} percentage points compared with the previous period.`
+    : change < 0
+      ? `Your overall accuracy fell by ${Math.abs(change).toFixed(1)} percentage points. Review recent incorrect answers and revisit the topics you missed.`
+      : 'Your overall accuracy stayed the same as the previous period.');
+  if (strongestSubject) insightItems.push(`${strongestSubject.subject} is your strongest subject in this trend period, with ${Number(strongestSubject.data.accuracy).toFixed(1)}% accuracy across ${Number(strongestSubject.data.total)} answered questions.`);
+  if (focusSubject && focusSubject.subject !== strongestSubject?.subject) insightItems.push(`${focusSubject.subject} is the subject to focus on next, with ${Number(focusSubject.data.accuracy).toFixed(1)}% accuracy across ${Number(focusSubject.data.total)} answered questions.`);
+  if (latestActiveWeek) insightItems.push(`Your latest active week recorded ${Number(latestActiveWeek.total_attempts)} completed ${Number(latestActiveWeek.total_attempts) === 1 ? 'exam' : 'exams'} at ${Number(latestActiveWeek.accuracy || 0).toFixed(1)}% accuracy.`);
+  if (!insightItems.length) insightItems.push('Complete more practice exams to build enough history for meaningful overall insights. Subject rankings require at least five answered questions.');
 
   return (
     <div className="space-y-10">
@@ -68,6 +82,21 @@ export function TrendsPanel({ trendsData, error, onRetry }: { trendsData: any; e
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="border border-line bg-white p-5 sm:p-6" aria-labelledby="overall-trend-insights">
+        <PanelHeading title="Overall insights" hint="A summary of your recorded practice trends" />
+        <ul id="overall-trend-insights" className="space-y-3">
+          {insightItems.map((item, index) => (
+            <li key={index} className="flex gap-3 text-sm leading-relaxed text-ink">
+              <span aria-hidden="true" className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mist text-xs font-bold text-primary">{index + 1}</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-ink-soft">
+          Insights use submitted practice results only. Subject rankings require at least five answered questions; smaller samples are not labelled as strengths or weaknesses.
+        </p>
       </section>
 
       <section>
