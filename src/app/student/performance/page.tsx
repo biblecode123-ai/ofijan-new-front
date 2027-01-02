@@ -12,6 +12,7 @@ import {
   answerSplit, courseExtremes, performanceHeadline, performanceSubline, masteryLabel,
 } from '@shared/lib/performanceSummary';
 import DifficultyAnalysisTab from './DifficultyAnalysisTab';
+import DepartmentQuestionDistribution from './DepartmentQuestionDistribution';
 import { BloomAnalysisTab } from './performanceParts';
 import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
 import {
@@ -110,6 +111,12 @@ const PerformancePage = () => {
       if (!heatmapRequested.current) fetchHeatmap();
     } else if (activeTab === 'trends' && !trendsRequested.current) {
       fetchTrends();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (['courses', 'topics', 'difficulty', 'bloom'].includes(activeTab) && !questionBankRequested.current) {
+      fetchQuestionBank();
     }
   }, [activeTab]);
 
@@ -523,11 +530,32 @@ const PerformancePage = () => {
               />
             )}
 
-            {/* Courses Tab */}
-            {activeTab === 'courses' && <CoursePerformancePanel perfData={perfData} />}
-            {activeTab === 'topics' && <TopicPerformancePanel perfData={perfData} />}
-            {activeTab === 'bloom' && <BloomAnalysisTab data={perfData.by_bloom_level} />}
-            {activeTab === 'difficulty' && <DifficultyAnalysisTab data={perfData.by_difficulty} />}
+            {/* Department question-bank inventory is separate from answer history.
+                These counts include every eligible question, including unassigned tags. */}
+            {activeTab === 'courses' && (
+              <div className="space-y-8">
+                <DepartmentQuestionDistribution dimension="courses" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
+                <CoursePerformancePanel perfData={perfData} />
+              </div>
+            )}
+            {activeTab === 'topics' && (
+              <div className="space-y-8">
+                <DepartmentQuestionDistribution dimension="topics" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
+                <TopicPerformancePanel perfData={perfData} />
+              </div>
+            )}
+            {activeTab === 'bloom' && (
+              <div className="space-y-8">
+                <DepartmentQuestionDistribution dimension="bloom" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
+                <BloomAnalysisTab data={perfData.by_bloom_level} />
+              </div>
+            )}
+            {activeTab === 'difficulty' && (
+              <div className="space-y-8">
+                <DepartmentQuestionDistribution dimension="difficulty" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
+                <DifficultyAnalysisTab data={perfData.by_difficulty} />
+              </div>
+            )}
             {activeTab === 'coverage' && <PracticeCoveragePanel data={coverageData} loading={coverageLoading} error={coverageError} onRetry={() => { coverageRequested.current = false; fetchPracticeCoverage(); }} />}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}
