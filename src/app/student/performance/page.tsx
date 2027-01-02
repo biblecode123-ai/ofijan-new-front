@@ -121,7 +121,7 @@ const PerformancePage = () => {
   }, [data]);
 
   useEffect(() => {
-    if (['courses', 'topics', 'difficulty', 'bloom'].includes(activeTab) && !questionBankRequested.current) {
+    if (['courses', 'topics', 'bloom'].includes(activeTab) && !questionBankRequested.current) {
       fetchQuestionBank();
     }
   }, [activeTab]);
@@ -556,12 +556,7 @@ const PerformancePage = () => {
                 <BloomAnalysisTab data={perfData.by_bloom_level} />
               </div>
             )}
-            {activeTab === 'difficulty' && (
-              <div className="space-y-8">
-                <DepartmentQuestionDistribution dimension="difficulty" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
-                <DifficultyAnalysisTab data={perfData.by_difficulty} />
-              </div>
-            )}
+            {activeTab === 'difficulty' && <DifficultyAnalysisTab />}
             {activeTab === 'coverage' && <PracticeCoveragePanel data={coverageData} loading={coverageLoading} error={coverageError} onRetry={() => { coverageRequested.current = false; fetchPracticeCoverage(); }} />}
 
             {activeTab === 'trends' && <TrendsPanel trendsData={trendsData} error={trendsError} onRetry={fetchTrends} />}

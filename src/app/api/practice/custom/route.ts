@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash } from 'crypto';
 import { BACKEND_URL } from '@shared/lib/config';
 import { identifyMissedQuestionIds } from '@shared/lib/diagnosticService';
 
@@ -13,6 +14,7 @@ interface PracticeSession {
   isRealExam: false;
   isPractice: true;
   createdAt: number;
+  ownerTokenHash: string;
   questions: Array<{
     id: number | string;
     question_text: string;
@@ -27,6 +29,10 @@ interface PracticeSession {
 }
 
 const practiceSessions = new Map<string, PracticeSession>();
+
+function tokenHash(authorization: string) {
+  return createHash('sha256').update(authorization).digest('hex');
+}
 
 // Cleanup expired sessions older than 2 hours
 function cleanupSessions() {
@@ -71,7 +77,67 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { attemptId } = body || {};
+  const { attemptId, questionIds, level } = body || {};
+
+  // Difficulty retries are verified by the backend against this student's
+  // latest answers and empirical question classifications before question
+  // content or answer keys are returned.
+  if (Array.isArray(questionIds) && ['Easy', 'Medium', 'Difficult'].includes(level)) {
+    try {
+      const practiceRes = await fetch(`${BACKEND_URL}/api/v1/insights/difficulty/practice-questions`, {
+        method: 'POST',
+        headers: {
+          Authorization: authHeader,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ level, question_ids: questionIds }),
+        cache: 'no-store',
+      });
+
+      if (!practiceRes.ok) {
+        const error = await practiceRes.json().catch(() => ({}));
+        return NextResponse.json(
+          { success: false, message: error.message || 'Could not prepare this practice set.' },
+          { status: practiceRes.status }
+        );
+      }
+
+      const response = await practiceRes.json();
+      const data = response.data || response;
+      const questions = Array.isArray(data.questions) ? data.questions : [];
+      if (!questions.length) {
+        return NextResponse.json({ success: false, message: 'There are no eligible questions in this practice set.' }, { status: 404 });
+      }
+
+      const sessionId = `psess_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      const sessionRecord: PracticeSession = {
+        sessionId,
+        sourceAttemptId: 0,
+        examId: 0,
+        examTitle: `${level} question practice`,
+        isRealExam: false,
+        isPractice: true,
+        createdAt: Date.now(),
+        ownerTokenHash: tokenHash(authHeader),
+        questions,
+      };
+      practiceSessions.set(sessionId, sessionRecord);
+
+      return NextResponse.json({
+        success: true,
+        sessionId,
+        totalQuestions: questions.length,
+        examTitle: sessionRecord.examTitle,
+        source: 'difficulty',
+        message: `Practice session created with ${questions.length} ${level.toLowerCase()} question(s).`,
+      });
+    } catch (err) {
+      console.error('Failed to create difficulty practice session:', err);
+      return NextResponse.json({ success: false, message: 'Could not prepare this practice set. Please try again.' }, { status: 500 });
+    }
+  }
+
   if (!attemptId) {
     return NextResponse.json(
       { success: false, message: 'Attempt ID is required.' },
@@ -200,6 +266,7 @@ export async function POST(req: NextRequest) {
       isRealExam: false,
       isPractice: true,
       createdAt: Date.now(),
+      ownerTokenHash: tokenHash(authHeader),
       questions: missedQuestions,
     };
 
@@ -247,6 +314,9 @@ export async function GET(req: NextRequest) {
   }
 
   const session = practiceSessions.get(sessionId)!;
+  if (session.ownerTokenHash !== tokenHash(authHeader)) {
+    return NextResponse.json({ success: false, message: 'You do not have access to this practice session.' }, { status: 403 });
+  }
   return NextResponse.json({
     success: true,
     data: session,

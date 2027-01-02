@@ -1,156 +1,189 @@
 "use client";
 
-import React, { useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, Target } from 'lucide-react';
-import { EmptyNote, PanelHeading, ProgressBar, formatCount, accuracyText } from './performanceParts';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, RefreshCw, Target, Loader2 } from 'lucide-react';
+import { insightsApi } from '@shared/lib/insightsApi';
+import { PanelHeading, formatCount } from './performanceParts';
 
-interface DifficultyStats {
-  total: number;
-  correct: number;
-  accuracy?: number;
+type Level = 'Easy' | 'Medium' | 'Difficult';
+type Stats = { answered: number; correct: number; accuracy: number | null; practice_balance_percentage?: number | null };
+type Report = {
+  summary: Record<Level, Stats>;
+  practice_balance: Array<{ level: Level; answered: number; percentage: number | null }>;
+  by_course: Array<{ course_id: number; course_name: string; levels: Record<Level, Stats> }>;
+  monthly_trend: Array<{ month: string; levels: Record<Level, Stats> }>;
+  easy_missed: { count: number; question_ids: number[] };
+  difficult_solved: { count: number; question_ids: number[] };
+  not_rated_answered: number;
+  rated_answered: number;
+  next_step: { level: Level; reason: string; question_ids: number[] };
+  minimum_answers_for_accuracy: number;
+};
+
+const LEVELS: Level[] = ['Easy', 'Medium', 'Difficult'];
+
+function accuracyText(stats?: Stats) {
+  if (!stats) return '0 of 0 correct';
+  return stats.accuracy === null || stats.accuracy === undefined
+    ? `${formatCount(stats.correct)} of ${formatCount(stats.answered)} correct`
+    : `${stats.accuracy}%`;
 }
-type DifficultyData = Record<string, DifficultyStats>;
 
-const LEVELS = [
-  { id: 'easy', label: 'Easy', description: 'Build accuracy and avoid losing marks on foundational questions.', tone: 'text-emerald-700' },
-  { id: 'medium', label: 'Medium', description: 'Strengthen understanding and practise applying concepts.', tone: 'text-amber-700' },
-  { id: 'difficult', label: 'Difficult', description: 'Work through challenging concepts and practise multi-step questions.', tone: 'text-rose-700' },
-] as const;
-
-type DifficultyLevel = (typeof LEVELS)[number]['id'];
-
-function canonicalLevel(raw: string): DifficultyLevel | null {
-  const value = raw.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
-  if (/^(easy|basic|low|beginner)( difficulty)?$/.test(value)) return 'easy';
-  if (/^(medium|moderate|intermediate)( difficulty)?$/.test(value)) return 'medium';
-  if (/^(hard|difficult|advanced|high)( difficulty)?$/.test(value)) return 'difficult';
-  return null;
+function percent(value: number | null | undefined) {
+  return value === null || value === undefined ? 0 : Math.max(0, Math.min(100, value));
 }
 
-export default function DifficultyAnalysisTab({ data }: { data: DifficultyData }) {
-  const summary = useMemo(() => {
-    const totals: Record<string, { total: number; correct: number }> = {
-      easy: { total: 0, correct: 0 },
-      medium: { total: 0, correct: 0 },
-      difficult: { total: 0, correct: 0 },
-    };
-    Object.entries(data || {}).forEach(([rawLevel, stats]) => {
-      const level = canonicalLevel(rawLevel);
-      if (!level || !stats) return;
-      // Backend insights currently returns answered; tolerate total for
-      // compatibility with any cached/older API payload.
-      const total = Math.max(0, Number(stats.total ?? (stats as any).answered) || 0);
-      const correct = Math.min(total, Math.max(0, Number(stats.correct) || 0));
-      switch (level) {
-        case 'easy':
-          totals.easy.total += total;
-          totals.easy.correct += correct;
-          break;
-        case 'medium':
-          totals.medium.total += total;
-          totals.medium.correct += correct;
-          break;
-        case 'difficult':
-          totals.difficult.total += total;
-          totals.difficult.correct += correct;
-          break;
+export default function DifficultyAnalysisTab() {
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [courseId, setCourseId] = useState('all');
+  const [startingPractice, setStartingPractice] = useState(false);
+  const [practiceError, setPracticeError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response: any = await insightsApi.difficulty();
+      const payload = response?.data?.student ?? response?.student ?? response?.data;
+      if (!payload?.summary) throw new Error(response?.message || 'Difficulty insights are unavailable.');
+      setReport(payload as Report);
+    } catch (err: any) {
+      setError(err?.message || 'Difficulty insights could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  const selectedCourse = useMemo(
+    () => courseId === 'all' ? null : report?.by_course.find((course) => String(course.course_id) === courseId) ?? null,
+    [courseId, report]
+  );
+
+  const startPractice = async (level: Level, questionIds: number[]) => {
+    if (startingPractice || questionIds.length === 0) return;
+    setStartingPractice(true);
+    setPracticeError(null);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) throw new Error('Please sign in again to start practice.');
+      const response = await fetch('/api/practice/custom', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ level, questionIds }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload?.success || !payload?.sessionId) {
+        throw new Error(payload?.message || 'Could not prepare your practice set.');
       }
-    });
-    return LEVELS.map((level) => {
-      const item = totals[level.id];
-      const missed = Math.max(0, item.total - item.correct);
-      return { ...level, ...item, missed, accuracy: item.total ? Math.round((item.correct / item.total) * 100) : 0 };
-    });
-  }, [data]);
+      router.push(`/practice/custom?session=${encodeURIComponent(payload.sessionId)}`);
+    } catch (err: any) {
+      setPracticeError(err?.message || 'Could not start practice. Please try again.');
+    } finally {
+      setStartingPractice(false);
+    }
+  };
 
-  const attempted = summary.reduce((sum, level) => sum + level.total, 0);
-  const missed = summary.reduce((sum, level) => sum + level.missed, 0);
-  const hasData = attempted > 0;
-  const focus = [...summary].filter((level) => level.total > 0).sort((a, b) => {
-    if (b.missed !== a.missed) return b.missed - a.missed;
-    return a.accuracy - b.accuracy;
-  })[0];
-
-  if (!hasData) {
-    return (
-      <div>
-        <PanelHeading title="Question difficulty" hint="Based on questions you have attempted" />
-        <EmptyNote>No question-difficulty results are available yet. Attempt questions with difficulty labels to see how you perform on easy, medium and difficult questions.</EmptyNote>
-      </div>
-    );
+  if (loading) {
+    return <section className="border border-line bg-white p-5 sm:p-6" aria-busy="true"><PanelHeading title="Question difficulty" hint="Calculating from your answered questions" /><p className="text-sm text-ink-soft" role="status">Loading your difficulty insights…</p><div className="mt-4 h-2 animate-pulse bg-mist" /></section>;
   }
 
+  if (error || !report) {
+    return <section className="border border-line bg-white p-5 sm:p-6"><PanelHeading title="Question difficulty" hint="Your personal results" /><div className="flex flex-wrap items-center gap-3 text-sm text-rose-700" role="alert"><AlertCircle size={17}/>{error || 'No difficulty data available.'}<button type="button" onClick={() => void load()} className="inline-flex items-center gap-1 font-semibold underline"><RefreshCw size={14}/> Try again</button></div></section>;
+  }
+
+  const ratedAnswered = report.rated_answered || 0;
+  const hasAnswers = ratedAnswered + (report.not_rated_answered || 0) > 0;
+
   return (
-    <div className="space-y-6" data-testid="difficulty-analysis">
-      <div>
-        <PanelHeading title="Question difficulty" hint="Based on questions you have attempted" />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="border border-line bg-white p-4">
-            <p className="text-xs font-medium text-ink-soft">Questions attempted</p>
-            <p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{formatCount(attempted)}</p>
-          </div>
-          <div className="border border-line bg-white p-4">
-            <p className="text-xs font-medium text-ink-soft">Questions missed</p>
-            <p className="font-display mt-1 text-3xl font-bold tabular-nums text-rose-600">{formatCount(missed)}</p>
-          </div>
-          <div className="border border-line bg-white p-4">
-            <p className="text-xs font-medium text-ink-soft">Overall accuracy</p>
-            <p className={`font-display mt-1 text-3xl font-bold tabular-nums ${accuracyText(((attempted - missed) / attempted) * 100)}`}>{Math.round(((attempted - missed) / attempted) * 100)}%</p>
-          </div>
+    <div className="space-y-7" data-testid="empirical-difficulty-analysis">
+      <section>
+        <PanelHeading title="Your question difficulty" hint="Question levels are calculated from students' first attempts. Your results use your latest answer to each question." />
+        {!hasAnswers ? (
+          <div className="border border-line bg-white p-5 text-sm text-ink-soft">You have not answered any questions with a rated difficulty yet. Keep practising and your results will appear here.</div>
+        ) : (
+          <>
+            <div className="overflow-x-auto border border-line bg-white">
+              <table className="w-full min-w-[540px] text-left text-sm">
+                <thead className="bg-mist text-xs uppercase tracking-wide text-ink-soft"><tr><th className="px-4 py-3">Difficulty</th><th className="px-4 py-3">Answered (unique)</th><th className="px-4 py-3">Correct</th><th className="px-4 py-3">Accuracy</th></tr></thead>
+                <tbody>
+                  {LEVELS.map((level) => {
+                    const stats = report.summary[level];
+                    return <tr key={level} className="border-t border-line"><th className="px-4 py-3 font-semibold text-ink">{level}</th><td className="px-4 py-3 tabular-nums">{formatCount(stats.answered)}</td><td className="px-4 py-3 tabular-nums">{formatCount(stats.correct)} of {formatCount(stats.answered)}</td><td className="px-4 py-3 font-semibold tabular-nums">{accuracyText(stats)}</td></tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-ink-soft">{formatCount(report.not_rated_answered)} answered question{report.not_rated_answered === 1 ? '' : 's'} left out because fewer than 30 students have a first attempt.</p>
+          </>
+        )}
+      </section>
+
+      <section className="border border-line bg-white p-4 sm:p-5">
+        <PanelHeading title="Practice balance" hint="Share of your rated answered questions at each difficulty." />
+        <div className="space-y-4">
+          {report.practice_balance.map((item) => (
+            <div key={item.level}>
+              <div className="mb-1 flex justify-between gap-3 text-sm"><span className="font-semibold text-ink">{item.level}</span><span className="tabular-nums text-ink-soft">{item.percentage === null ? '—' : `${item.percentage}%`} · {formatCount(item.answered)} questions</span></div>
+              <div className="h-2.5 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: `${percent(item.percentage)}%` }}/></div>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2">
+        <article className="border border-line bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Easy questions missed</p><p className="mt-2 font-display text-3xl font-bold tabular-nums text-ink">{formatCount(report.easy_missed.count)}</p><p className="mt-1 text-sm text-ink-soft">Questions you can revisit to secure easy marks.</p>{report.easy_missed.question_ids.length > 0 && <button type="button" disabled={startingPractice} onClick={() => void startPractice('Easy', report.easy_missed.question_ids)} className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60">{startingPractice && <Loader2 size={15} className="animate-spin"/>}Retry easy questions</button>}</article>
+        <article className="border border-line bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Difficult questions solved</p><p className="mt-2 font-display text-3xl font-bold tabular-nums text-ink">{formatCount(report.difficult_solved.count)}</p><p className="mt-1 text-sm text-ink-soft">Difficult questions you answered correctly. Keep it up.</p></article>
+      </section>
 
       <section>
-        <PanelHeading title="Where you are losing marks" hint="Missed questions by difficulty" />
-        <div className="space-y-3">
-          {summary.map((level) => (
-            <article key={level.id} className="border border-line bg-white p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h4 className="font-semibold text-ink">{level.label} questions</h4>
-                  <p className="mt-1 text-sm text-ink-soft">{formatCount(level.missed)} missed out of {formatCount(level.total)} attempted</p>
-                </div>
-                <div className="text-right">
-                  <p className={`font-display text-2xl font-bold tabular-nums ${accuracyText(level.accuracy)}`}>{level.accuracy}%</p>
-                  <p className="text-xs text-ink-soft">accuracy</p>
-                </div>
-              </div>
-              <div className="mt-3">
-                <ProgressBar value={level.accuracy} />
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-soft">
-                <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {formatCount(level.correct)} correct</span>
-                <span className="inline-flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5 text-rose-600" /> {formatCount(level.missed)} missed</span>
-              </div>
-            </article>
-          ))}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><PanelHeading title="Accuracy by course" hint="Accuracy appears after at least 10 answered questions at that level." /></div>
+          <label className="flex items-center gap-2 text-sm text-ink-soft">Course
+            <select value={courseId} onChange={(event) => setCourseId(event.target.value)} className="max-w-[220px] rounded border border-line bg-white px-3 py-2 text-sm text-ink">
+              <option value="all">All courses</option>
+              {report.by_course.map((course) => <option key={course.course_id} value={course.course_id}>{course.course_name}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="overflow-x-auto border border-line bg-white">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-mist text-xs uppercase tracking-wide text-ink-soft"><tr><th className="px-4 py-3">Course</th>{LEVELS.map((level) => <th key={level} className="px-4 py-3">{level}</th>)}</tr></thead>
+            <tbody>
+              {(selectedCourse ? [selectedCourse] : report.by_course).map((course) => <tr key={course.course_id} className="border-t border-line"><th className="max-w-[220px] px-4 py-3 font-semibold text-ink">{course.course_name}</th>{LEVELS.map((level) => <td key={level} className="px-4 py-3 tabular-nums">{accuracyText(course.levels[level])}</td>)}</tr>)}
+              {report.by_course.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-ink-soft">No course-level answers are available yet.</td></tr>}
+            </tbody>
+          </table>
         </div>
       </section>
 
       <section className="border border-line bg-white p-4 sm:p-5">
-        <h3 className="flex items-center gap-2 font-semibold text-ink"><Target className="h-4 w-4 text-primary" aria-hidden="true" /> What you should improve</h3>
-        <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-soft">
-          {summary.filter((level) => level.total > 0).map((level) => (
-            <p key={level.id}>
-              {level.missed > 0 ? (
-                <>
-                  You missed <strong className="text-ink">{formatCount(level.missed)} {level.label.toLowerCase()}</strong> {level.missed === 1 ? 'question' : 'questions'} out of {formatCount(level.total)} attempted ({level.accuracy}% accuracy). {level.description}
-                </>
-              ) : (
-                <>You answered all {formatCount(level.total)} attempted {level.label.toLowerCase()} {level.total === 1 ? 'question' : 'questions'} correctly. Keep this level consistent.</>
-              )}
-            </p>
-          ))}
-        </div>
-        {focus && focus.missed > 0 && (
-          <div className="mt-4 border-l-4 border-gold bg-mist px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Recommended priority</p>
-            <p className="mt-1 text-sm font-semibold text-ink">Start by reviewing {focus.label.toLowerCase()} questions.</p>
-            <p className="mt-1 text-sm text-ink-soft">This is the difficulty level where you missed the most questions. Review the explanations for those mistakes, then practise another set at the same level.</p>
+        <PanelHeading title="Monthly accuracy trend" hint="Your latest answer for each question is grouped by the month it was answered." />
+        {report.monthly_trend.length === 0 ? <p className="text-sm text-ink-soft">Monthly trends will appear after you answer rated questions.</p> : (
+          <div className="space-y-5">
+            {report.monthly_trend.map((month) => <div key={month.month}>
+              <h3 className="mb-2 text-sm font-semibold text-ink">{month.month}</h3>
+              <div className="grid gap-3 sm:grid-cols-3">{LEVELS.map((level) => <div key={level} className="min-w-0"><div className="flex justify-between gap-2 text-xs"><span className="text-ink-soft">{level}</span><span className="font-semibold tabular-nums text-ink">{accuracyText(month.levels[level])}</span></div><div className="mt-1 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: `${percent(month.levels[level].accuracy)}%` }}/></div></div>)}</div>
+            </div>)}
           </div>
         )}
       </section>
-      <p className="text-xs leading-relaxed text-ink-soft">This analysis counts recorded correct and incorrect outcomes for attempted questions with a recognised difficulty label. Questions without a recognised difficulty label are not included.</p>
+
+      <section className="border border-line bg-mist p-4 sm:p-5" data-testid="difficulty-next-step">
+        <h3 className="flex items-center gap-2 font-semibold text-ink"><Target size={17}/> Your next step</h3>
+        <p className="mt-2 text-sm text-ink-soft">{report.next_step.reason}</p>
+        <p className="mt-1 text-sm font-semibold text-ink">Focus: {report.next_step.level} questions</p>
+        {report.next_step.question_ids.length > 0 ? <button type="button" disabled={startingPractice} onClick={() => void startPractice(report.next_step.level, report.next_step.question_ids)} className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60">{startingPractice && <Loader2 size={15} className="animate-spin"/>}Practice {report.next_step.level.toLowerCase()} questions</button> : <p className="mt-3 text-xs text-ink-soft">Answer more {report.next_step.level.toLowerCase()} questions to build a targeted practice set.</p>}
+        {practiceError && <p className="text-sm text-rose-700" role="alert">{practiceError}</p>}
+      </section>
     </div>
   );
 }
