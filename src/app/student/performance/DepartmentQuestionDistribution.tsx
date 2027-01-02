@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmptyNote, PanelHeading, formatCount } from './performanceParts';
 import type { QuestionBankData } from './QuestionBankTabs';
 
@@ -68,10 +68,14 @@ export default function DepartmentQuestionDistribution({
   error: string | null;
   onRetry: () => void;
 }) {
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 5;
   const title = dimension === 'courses' ? 'Available questions by course'
     : dimension === 'topics' ? 'Available questions by topic'
     : dimension === 'difficulty' ? 'Available questions by difficulty'
     : 'Available questions by Bloom level';
+
+  useEffect(() => { setPage(1); }, [dimension, data?.department?.id, data?.by_course.length, data?.by_topic.length, data?.by_difficulty.length, data?.by_bloom_level.length]);
 
   if (loading && !data) {
     return <section><PanelHeading title={title} hint="Your assigned department's eligible question bank" /><p className="py-6 text-sm text-ink-soft" role="status">Loading department question counts…</p></section>;
@@ -106,7 +110,7 @@ export default function DepartmentQuestionDistribution({
       </div>
       {rows.length ? (
         <ul className="divide-y divide-line">
-          {rows.map((row) => (
+          {visibleRows.map((row) => (
             <li key={row.name} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
               <span className="min-w-0 truncate text-sm font-medium text-ink">{row.name}</span>
               <span className="shrink-0 font-display text-lg font-bold tabular-nums text-ink">{formatCount(row.count)}</span>
@@ -115,6 +119,16 @@ export default function DepartmentQuestionDistribution({
         </ul>
       ) : (
         <div className="p-4"><EmptyNote>No question-bank entries are available for this category yet.</EmptyNote></div>
+      )}
+      {rows.length > PAGE_SIZE && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+          <p className="text-xs text-ink-soft" aria-live="polite">Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, rows.length)} of {formatCount(rows.length)} {dimension === 'courses' ? 'courses' : dimension === 'topics' ? 'topics' : dimension === 'difficulty' ? 'difficulty levels' : 'Bloom levels'}</p>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1} className="border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page">Previous</button>
+            <span className="min-w-16 text-center text-xs tabular-nums text-ink-soft" aria-label={`Page ${page} of ${pageCount}`}>{page} / {pageCount}</span>
+            <button type="button" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={page >= pageCount} className="border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">Next</button>
+          </div>
+        </div>
       )}
       <p className="border-t border-line px-4 py-3 text-xs text-ink-soft sm:px-5">
         {dimension === 'courses' || dimension === 'topics'
