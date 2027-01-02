@@ -121,7 +121,7 @@ const PerformancePage = () => {
   }, [data]);
 
   useEffect(() => {
-    if (['courses', 'topics', 'difficulty', 'bloom'].includes(activeTab) && !questionBankRequested.current) {
+    if (['courses', 'topics', 'bloom'].includes(activeTab) && !questionBankRequested.current) {
       fetchQuestionBank();
     }
   }, [activeTab]);
