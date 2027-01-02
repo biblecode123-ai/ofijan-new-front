@@ -36,6 +36,7 @@ export const insightsApi = {
   mastery: (params?: Record<string, any>) => req(`/mastery?${new URLSearchParams(params as any).toString()}`),
   coverage: (params?: Record<string, any>) => req(`/coverage?${new URLSearchParams(params as any).toString()}`),
   bloom: () => req('/bloom'),
+  bloomPractice: (level: string, questionIds: number[]) => req('/bloom/practice-questions', { method: 'POST', body: JSON.stringify({ level, question_ids: questionIds }) }),
   difficulty: () => req('/difficulty'),
   mistakes: () => req('/mistakes'),
   readiness: (params?: Record<string, any>) => req(`/readiness?${new URLSearchParams(params as any).toString()}`),
