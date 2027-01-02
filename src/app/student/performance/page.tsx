@@ -13,6 +13,7 @@ import {
 } from '@shared/lib/performanceSummary';
 import DifficultyAnalysisTab from './DifficultyAnalysisTab';
 import DepartmentQuestionDistribution from './DepartmentQuestionDistribution';
+import MyCoursesPerformanceTab from './MyCoursesPerformanceTab';
 import BloomAnalysisTab from './BloomAnalysisTab';
 import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
 import {
@@ -539,10 +540,13 @@ const PerformancePage = () => {
             {/* Department question-bank inventory is separate from answer history.
                 These counts include every eligible question, including unassigned tags. */}
             {activeTab === 'courses' && (
-              <div className="space-y-8">
-                <DepartmentQuestionDistribution dimension="courses" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
-                <CoursePerformancePanel perfData={perfData} />
-              </div>
+              <MyCoursesPerformanceTab
+                data={questionBankData}
+                perfData={perfData}
+                loading={questionBankLoading || loading}
+                error={questionBankError || error}
+                onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }}
+              />
             )}
             {activeTab === 'topics' && (
               <div className="space-y-8">
