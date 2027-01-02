@@ -3,12 +3,14 @@ import { API_BASE_URL_WITH_VERSION } from './config';
 
 const base = () => `${API_BASE_URL_WITH_VERSION}/insights`;
 
-async function studentReq(path: string) {
+async function studentReq(path: string, options?: RequestInit) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const res = await fetch(`${API_BASE_URL_WITH_VERSION}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options?.headers || {}),
     },
   });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -47,6 +49,7 @@ export const insightsApi = {
   standaloneAttempts: (page = 1) => req(`/standalone-attempts?page=${page}`),
   peerComparison: () => req('/peer-comparison'),
   courseInventory: (courseId?: number) => req(`/course-inventory${courseId ? `?course_id=${courseId}` : ''}`),
+  startNewCoursePractice: (courseId: number) => studentReq(`/practice/course/${courseId}/new/start`, { method: 'POST', body: JSON.stringify({}) }),
   studyPlanProgress: (planId?: number) => req(`/study-plan/progress${planId ? `?plan_id=${planId}` : ''}`),
   studyPlanReorder: (planId?: number) => req(`/study-plan/reorder${planId ? `?plan_id=${planId}` : ''}`),
   studyPlanExamDate: (planId?: number) => req(`/study-plan/exam-date${planId ? `?plan_id=${planId}` : ''}`),

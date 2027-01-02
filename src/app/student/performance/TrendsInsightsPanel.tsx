@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { insightsApi } from '@shared/lib/insightsApi';
+import { calculateCoverage } from './practiceCoverageCalculations';
 import {
   LEDGER, LEDGER_ROW, PanelHeading, PanelLoading, EmptyNote, ProgressBar, accuracyText, accuracyBar,
   type PerformanceData, type PerformanceTabId
@@ -317,29 +320,131 @@ export function PracticeCoveragePanel({
   error: string | null;
   onRetry: () => void;
 }) {
-  if (loading) return <PanelLoading>Calculating question-bank practice coverage…</PanelLoading>;
+  const router = useRouter();
+  const [startingCourse, setStartingCourse] = useState<number | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  const startNewQuestions = async (courseId: number) => {
+    if (startingCourse !== null) return;
+    setStartingCourse(courseId);
+    setStartError(null);
+    try {
+      const response: any = await insightsApi.startNewCoursePractice(courseId);
+      const payload = response?.data ?? response;
+      if (response?.success === false || !payload?.url) {
+        setStartError(payload?.message || response?.message || 'No new questions are available for this course right now.');
+        return;
+      }
+      router.push(payload.url);
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : 'Could not start practice. Please try again.');
+    } finally {
+      setStartingCourse(null);
+    }
+  };
+
+  if (loading) return <PanelLoading>Calculating your question-bank practice coverage…</PanelLoading>;
   if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
-  if (data?.reason) {
-    return <EmptyNote>{String(data.reason)}</EmptyNote>;
+  if (data?.reason) return <EmptyNote>{String(data.reason)}</EmptyNote>;
+  if (!data || Number(data.available) <= 0) {
+    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions in your department to calculate this measure.</EmptyNote>;
   }
-  if (!data || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
-    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions in your department and valid answer history to calculate this measure.</EmptyNote>;
-  }
-  const attempted = Number(data.attempted) || 0;
-  const available = Number(data.available) || 0;
-  const coverage = Number(data.coverage);
+
+  const overall = calculateCoverage(Number(data.attempted) || 0, Number(data.available) || 0);
+  const courses = Array.isArray(data.by_course) ? data.by_course : [];
+  const latest = data.latest_attempt ?? null;
+  const diagnostics = data.diagnostics ?? {};
+  const zeroAttempts = !diagnostics.has_any_attempts && overall.answered === 0;
+  const firstCourse = courses.find((course: any) => Number(course.unanswered) > 0 && Number(course.course_id) > 0);
+  const milestoneProgress = overall.nextMilestone > 0
+    ? Math.min(100, (overall.answered / overall.nextMilestone) * 100) : 100;
+
   return (
-    <section className="space-y-5">
-      <div>
-        <PanelHeading title="Question-bank practice coverage" hint="Distinct questions answered at least once ÷ eligible published questions" />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Practice coverage</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{coverage.toFixed(1)}%</p></div>
-          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Distinct questions attempted</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{attempted.toLocaleString()}</p></div>
-          <div className="border border-line bg-white p-4"><p className="text-xs text-ink-soft">Eligible published questions</p><p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{available.toLocaleString()}</p></div>
+    <section className="space-y-6" aria-label="Practice coverage" data-testid="practice-coverage">
+      <section className="border border-line bg-white p-5 sm:p-6">
+        <PanelHeading title="Your practice coverage" hint="Unique eligible questions you have answered at least once" />
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
+          <p className="font-display text-3xl font-bold tabular-nums text-ink sm:text-4xl">
+            {overall.answered.toLocaleString()} <span className="text-ink-soft">/</span> {overall.eligible.toLocaleString()} <span className="text-base font-semibold text-ink-soft">questions covered</span>
+          </p>
+          <p className="text-lg font-semibold text-primary">{overall.percentageLabel}</p>
         </div>
-        <div className="mt-4 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: Math.max(0, Math.min(100, coverage)) + '%' }} /></div>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-mist" role="progressbar" aria-label="Overall question coverage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overall.percentage ?? 0}>
+          <div className="h-full rounded-full bg-primary" style={{ width: Math.max(0, Math.min(100, overall.percentage ?? 0)) + '%' }} />
+        </div>
+        <div className="mt-5 rounded-xl bg-mist/70 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold text-ink">Next milestone: {overall.nextMilestone.toLocaleString()} questions</p>
+            <p className="text-sm text-ink-soft">{overall.remainingToMilestone.toLocaleString()} more to go</p>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+            <div className="h-full rounded-full bg-primary" style={{ width: milestoneProgress + '%' }} />
+          </div>
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-ink-soft">Each eligible question counts once, even if you answer it more than once. Only approved, active questions assigned to your department are included.</p>
+      </section>
+
+      {zeroAttempts && firstCourse && (
+        <section className="border border-primary/20 bg-accent/40 p-5 sm:p-6">
+          <p className="text-sm font-semibold text-primary">Ready to begin?</p>
+          <h3 className="mt-1 text-xl font-bold text-ink">Start with 10 new questions</h3>
+          <p className="mt-1 text-sm text-ink-soft">Begin with {firstCourse.course_name}; your practice coverage will update as you answer questions.</p>
+          <button type="button" disabled={startingCourse !== null} onClick={() => startNewQuestions(Number(firstCourse.course_id))} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60 sm:w-auto">
+            {startingCourse === Number(firstCourse.course_id) ? 'Preparing questions…' : 'Start 10 questions'}
+          </button>
+        </section>
+      )}
+
+      {startError && <p className="border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">{startError}</p>}
+
+      {data.status === 'attempts_without_eligible_answers' && (
+        <div className="border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+          You have completed attempts, but none of their valid answers match the currently eligible questions in your department. The coverage calculation now exposes this mismatch instead of silently treating it as ordinary zero practice. Please retry after refreshing; if it remains, the question-to-department mapping needs review.
+          {Number(diagnostics.answered_outside_eligible) > 0 ? <span className="mt-1 block">{Number(diagnostics.answered_outside_eligible).toLocaleString()} answered questions are outside the current eligible department bank.</span> : null}
+        </div>
+      )}
+
+      <section>
+        <PanelHeading title="Coverage by course" hint="Practise only questions you have not answered before" />
+        {courses.length ? (
+          <ul className="divide-y divide-line border-y border-line bg-white">
+            {courses.map((course: any) => {
+              const stats = calculateCoverage(Number(course.answered) || 0, Number(course.eligible) || 0);
+              const courseId = Number(course.course_id);
+              return (
+                <li key={courseId} className="space-y-3 px-4 py-4 sm:px-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h4 className="font-semibold text-ink">{course.course_name}</h4>
+                    <span className="text-sm font-semibold text-primary">{stats.percentageLabel}</span>
+                  </div>
+                  <p className="text-sm text-ink-soft">{stats.answered.toLocaleString()} / {stats.eligible.toLocaleString()} questions covered <span aria-hidden="true">·</span> {Number(course.unanswered || 0).toLocaleString()} new questions left</p>
+                  <div className="h-2 overflow-hidden rounded-full bg-mist"><div className="h-full rounded-full bg-primary" style={{ width: Math.max(0, Math.min(100, stats.percentage ?? 0)) + '%' }} /></div>
+                  <button type="button" disabled={!Number(course.unanswered) || startingCourse !== null} onClick={() => startNewQuestions(courseId)} className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-primary px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-accent disabled:cursor-not-allowed disabled:border-line disabled:text-ink-soft sm:w-auto">
+                    {startingCourse === courseId ? 'Preparing questions…' : Number(course.unanswered) > 0 ? 'Practice new questions' : 'All questions answered'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <EmptyNote>No course-level eligible questions were found for your department.</EmptyNote>}
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="border border-line bg-white p-4 sm:p-5">
+          <p className="text-sm text-ink-soft">New questions covered this week</p>
+          <p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{Number(data.new_questions_this_week || 0).toLocaleString()}</p>
+          <p className="mt-1 text-xs text-ink-soft">Questions you answered for the first time since the start of this week.</p>
+        </section>
+        <section className="border border-line bg-white p-4 sm:p-5">
+          <p className="text-sm text-ink-soft">Latest completed attempt</p>
+          {latest ? (
+            <>
+              <p className="font-display mt-1 text-3xl font-bold tabular-nums text-ink">{Number(latest.answered || 0)} <span className="text-base font-medium text-ink-soft">answered</span></p>
+              <p className="mt-1 text-sm text-ink-soft">{Number(latest.correct || 0)} correct</p>
+            </>
+          ) : <p className="mt-2 text-sm text-ink-soft">No completed attempt yet.</p>}
+        </section>
       </div>
-      <p className="text-xs leading-relaxed text-ink-soft">This measures your exposure to eligible published questions in your assigned department, not topic mastery or official Exit Exam blueprint coverage. A question counts once even if you answer it multiple times. Questions from other departments are excluded.</p>
     </section>
   );
 }
