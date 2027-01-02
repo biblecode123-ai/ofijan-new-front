@@ -1,4 +1,4 @@
-name: Deploy Targeted Backend SEO Fixes
+name: Deploy Targeted Backend Hotfixes
 
 on:
   push:
@@ -14,6 +14,69 @@ concurrency:
   group: deploy-targeted-backend-seo-fixes
   cancel-in-progress: false
 
+jobs:
+  test-performance:
+    name: Test the exact backend performance hotfix commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: ofijan_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      APP_DEBUG: "true"
+      APP_URL: http://localhost
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: ofijan_testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_DRIVER: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BROADCAST_DRIVER: log
+      FILESYSTEM_DISK: local
+    steps:
+      - name: Check out the exact backend commit being deployed
+        uses: actions/checkout@v4
+        with:
+          repository: biblecode123-ai/ofijan-backend
+          ref: ed198437bdaec4dadcaa4cf039e2cbb55c11e3ad
+          path: backend
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, mbstring, pdo, pdo_mysql, tokenizer, xml, zip
+          coverage: none
+          tools: composer:v2
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader
+      - name: Run migrations against MariaDB 10.11
+        working-directory: backend
+        run: php artisan migrate --force --no-interaction
+      - name: Run focused performance and coverage regression tests
+        working-directory: backend
+        run: php artisan test tests/Feature/ValidAnswersTest.php --filter='practice_coverage|performance_overview|blueprint_question_coverage'
+
+  deploy:
+    needs: test-performance
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -56,20 +119,22 @@ jobs:
           ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null
           echo "Verified cPanel SSH access."
 
-      - name: Back up and deploy only the three reviewed backend files
+      - name: Back up and deploy the reviewed backend hotfix files
         id: deploy
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ofijancom' }}
           RELEASE_ID: ${{ github.sha }}
+          BACKEND_SHA: ed198437bdaec4dadcaa4cf039e2cbb55c11e3ad
         run: |
           set -euo pipefail
           OUTPUT="$(ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
             -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$RELEASE_ID'" <<'REMOTE'
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$RELEASE_ID' '$BACKEND_SHA'" <<'REMOTE'
           set -euo pipefail
           RELEASE_ID="$1"
+          BACKEND_SHA="$2"
           BACKEND_DIR="/home/ofijancom/2019api.ofijan.com"
           cd "$BACKEND_DIR"
 
@@ -77,6 +142,7 @@ jobs:
             "app/Services/PlatformStatsService.php"
             "app/Services/HomepageService.php"
             "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php"
+            "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php"
           )
 
           if [ -n "$(git status --porcelain -- "${TARGETS[@]}")" ]; then
@@ -85,8 +151,8 @@ jobs:
             exit 2
           fi
 
-          git fetch origin main
-          BACKEND_SHA="$(git rev-parse origin/main)"
+          git fetch origin "$BACKEND_SHA"
+          git cat-file -e "$BACKEND_SHA^{commit}"
           BACKUP_DIR="/home/ofijancom/backups/ofijan-backend-seo-${BACKEND_SHA:0:12}-${RELEASE_ID:0:8}"
           TEMP_DIR="/tmp/ofijan-backend-seo-${RELEASE_ID:0:8}"
           mkdir -p "$BACKUP_DIR" "$TEMP_DIR"
@@ -166,6 +232,13 @@ jobs:
           echo "Exit Exam departments in platform stats: $STATS_COUNT"
           echo "Visible Exit Exam departments in homepage directory: $DIRECTORY_COUNT"
           echo "Count consistency: PASS"
+          # This protected endpoint must reject anonymous access, not crash.
+          PERFORMANCE_STATUS="$(curl -sS --max-time 20 -o /tmp/ofijan-performance-overview.json -w '%{http_code}' \
+            -H "Cache-Control: no-cache" "$BASE/student/performance/overview?release=$GITHUB_SHA" || true)"
+          case "$PERFORMANCE_STATUS" in
+            401|403) echo "Performance overview route: reachable (HTTP $PERFORMANCE_STATUS without credentials)" ;;
+            *) echo "::error::Performance overview route returned unexpected HTTP $PERFORMANCE_STATUS without credentials"; exit 1 ;;
+          esac
 
       - name: Roll back backend files if live verification fails
         if: failure() && steps.deploy.outputs.backup_dir != ''
@@ -186,7 +259,8 @@ jobs:
           for file in \
             "app/Services/PlatformStatsService.php" \
             "app/Services/HomepageService.php" \
-            "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php"; do
+            "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php" \
+            "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php"; do
             name="$(basename "$file")"
             cp -p "$BACKUP_DIR/$name.before" "$file"
             php -l "$file"
