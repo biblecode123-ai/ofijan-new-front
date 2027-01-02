@@ -101,9 +101,9 @@ export default function MyCoursesPerformanceTab({ data, perfData, loading, error
             {nextCourse.practiced >= 10 ? nextCourse.name + " is your weakest course" : "Start practising " + nextCourse.name}
           </h3>
           <Link href="/student/exam" className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-center text-lg font-bold text-primary transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary">
-            {nextCourse.practiced === 0 ? "Start practising" : "Practice 20 questions"} <ArrowRight className="h-5 w-5" />
+            {nextCourse.practiced === 0 ? "Browse practice exams" : "Choose a practice exam"} <ArrowRight className="h-5 w-5" />
           </Link>
-          <p className="mt-2 text-xs text-white/75">Opens your department's practice exams.</p>
+          <p className="mt-2 text-xs text-white/75">Opens the department practice exams. Select a matching course there.</p>
         </section>
       )}
       <div className="space-y-4">
@@ -126,7 +126,7 @@ export default function MyCoursesPerformanceTab({ data, perfData, loading, error
                 <div className={"h-full rounded-full " + (status === "Needs work" ? "bg-red-700" : status === "Good" ? "bg-emerald-700" : "bg-slate-500")} style={{ width: coverage + "%" }} />
               </div>
               <Link href="/student/exam" className="mt-4 flex min-h-14 w-full items-center justify-center rounded-2xl border-2 border-primary px-4 py-3 text-lg font-bold text-primary transition hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                {course.practiced === 0 ? "Start" : "Practice"}
+                {course.practiced === 0 ? "Browse practice exams" : "Practice"}
               </Link>
               <button type="button" onClick={() => setExpandedCourse(expanded ? null : course.id)} aria-expanded={expanded} className="mt-3 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-ink-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 {expanded ? "Hide course details" : "View course details"} {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
