@@ -240,6 +240,12 @@ jobs:
             *) echo "::error::Performance overview route returned unexpected HTTP $PERFORMANCE_STATUS without credentials"; exit 1 ;;
           esac
 
+          BANK_STATUS="$(curl -sS --max-time 20 -o /tmp/ofijan-question-bank.json -w '%{http_code}' -H "Cache-Control: no-cache" "$BASE/student/performance/question-bank?release=$GITHUB_SHA" || true)"
+          case "$BANK_STATUS" in
+            401|403) echo "Department question-bank route: reachable (HTTP $BANK_STATUS without credentials)" ;;
+            *) echo "::error::Department question-bank route returned unexpected HTTP $BANK_STATUS without credentials"; exit 1 ;;
+          esac
+
       - name: Roll back backend files if live verification fails
         if: failure() && steps.deploy.outputs.backup_dir != ''
         env:
