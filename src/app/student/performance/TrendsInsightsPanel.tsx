@@ -354,7 +354,7 @@ export function PracticeCoveragePanel({
   const courses = Array.isArray(data.by_course) ? data.by_course : [];
   const latest = data.latest_attempt ?? null;
   const diagnostics = data.diagnostics ?? {};
-  const zeroAttempts = !diagnostics.has_completed_attempts && overall.answered === 0;
+  const zeroAttempts = !diagnostics.has_any_attempts && overall.answered === 0;
   const firstCourse = courses.find((course: any) => Number(course.unanswered) > 0 && Number(course.course_id) > 0);
   const milestoneProgress = overall.nextMilestone > 0
     ? Math.min(100, (overall.answered / overall.nextMilestone) * 100) : 100;
