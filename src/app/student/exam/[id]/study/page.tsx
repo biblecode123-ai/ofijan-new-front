@@ -160,6 +160,22 @@ const StudyMode: React.FC = () => {
         if (attemptRes?.attempt) {
           setAttempt(attemptRes.attempt as ExamAttempt);
           const questionsRes = await apiClient.student.getExamQuestions(examId);
+          if (questionsRes?.error) {
+            const code = String((questionsRes as any).code || '');
+            const status = Number((questionsRes as any).status || 0);
+            if (code === 'DEPARTMENT_REQUIRED' || code === 'DEPARTMENT_MISMATCH') {
+              setDenial(code);
+            } else if (code === 'INSUFFICIENT_ENTITLEMENT') {
+              setPremiumLocked(true);
+            } else {
+              // Do not turn an HTTP 403/500 into an empty question list. Keep
+              // the backend's actual message visible so the student knows
+              // whether access was denied or the server failed.
+              const prefix = status === 403 ? 'Access to these questions was denied.' : 'Questions could not be loaded.';
+              setError(`${prefix} ${questionsRes.error}`.trim());
+            }
+            return;
+          }
           const loaded = (Array.isArray(questionsRes.data) ? questionsRes.data : []) as Question[];
           // Student question delivery is keyless. Correctness and explanations
           // are supplied by the server only after each answer is submitted.
@@ -359,7 +375,7 @@ const StudyMode: React.FC = () => {
     <StudentLayout>
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <AlertCircle className="mx-auto h-10 w-10 text-amber-500" />
-        <h2 className="mt-3 text-xl font-bold text-gray-900">This exam could not be started</h2>
+        <h2 className="mt-3 text-xl font-bold text-gray-900">Study mode could not load</h2>
         <p className="mt-2 text-gray-600">{error}</p>
         <div className="mt-6 flex flex-col gap-3">
           <button

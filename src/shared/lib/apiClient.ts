@@ -581,7 +581,16 @@ export const authAPI: AuthAPI = {
         }
         return { data: [] };
       } catch (e: any) {
-        return { data: [], error: e.message };
+        // Preserve the backend's access code/status so Study Mode can show the
+        // real reason (department, entitlement, or temporary server failure)
+        // instead of silently treating a denied request as an empty exam.
+        return {
+          data: [],
+          error: e?.message || 'Could not load exam questions.',
+          status: e?.status,
+          code: e?.code || e?.data?.error_code || e?.data?.code,
+          details: e?.data,
+        };
       }
     },
     updateProfile: async (data: UpdateProfileData) => {
@@ -1199,7 +1208,7 @@ export const attemptAPI: AttemptAPI = {
     // the SPA HTML fallback, silently killing short-note recommendations.)
     return fetchAPI(`/exam-attempts/${attemptId}`);
   },
-  submitAnswer: async (data: SubmitAnswerRequest): Promise<SubmitAnswerResponse> => fetchAPI('/student/answers/submit', { method: 'POST', body: JSON.stringify(data) }),
+  submitAnswer: async (data: SubmitAnswerRequest): Promise<SubmitAnswerResponse> => fetchAPI(`/student/exams/attempts/${data.attempt_id}/answer`, { method: 'POST', body: JSON.stringify(data) }),
   submitExam: async (attemptId: number | string, data: SubmitExamRequest): Promise<SubmitExamResponse> => fetchAPI(`/exams/public/attempt/${attemptId}/submit`, { method: 'POST', body: JSON.stringify(data) }),
   getMyAttempts: async (): Promise<{ data: ExamAttempt[] }> => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
