@@ -13,7 +13,7 @@ import {
 } from '@shared/lib/performanceSummary';
 import DifficultyAnalysisTab from './DifficultyAnalysisTab';
 import DepartmentQuestionDistribution from './DepartmentQuestionDistribution';
-import { BloomAnalysisTab } from './performanceParts';
+import BloomAnalysisTab from './BloomAnalysisTab';
 import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
 import {
   PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
@@ -550,12 +550,7 @@ const PerformancePage = () => {
                 <TopicPerformancePanel perfData={perfData} />
               </div>
             )}
-            {activeTab === 'bloom' && (
-              <div className="space-y-8">
-                <DepartmentQuestionDistribution dimension="bloom" data={questionBankData} loading={questionBankLoading} error={questionBankError} onRetry={() => { questionBankRequested.current = false; fetchQuestionBank(); }} />
-                <BloomAnalysisTab data={perfData.by_bloom_level} />
-              </div>
-            )}
+            {activeTab === 'bloom' && <BloomAnalysisTab />}
             {activeTab === 'difficulty' && <DifficultyAnalysisTab />}
             {activeTab === 'coverage' && <PracticeCoveragePanel data={coverageData} loading={coverageLoading} error={coverageError} onRetry={() => { coverageRequested.current = false; fetchPracticeCoverage(); }} />}
 
