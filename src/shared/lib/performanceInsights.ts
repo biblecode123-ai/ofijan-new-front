@@ -4,6 +4,7 @@
  * "name" in insight rows; the UI must not assume "course_name".
  */
 export type CoursePerformanceRow = {
+  course_id: number | null;
   course_name: string;
   total: number;
   correct: number;
@@ -11,6 +12,8 @@ export type CoursePerformanceRow = {
 };
 
 export type TopicPerformanceRow = {
+  course_id: number | null;
+  topic_id: number | null;
   course_name: string;
   topic_name: string;
   total: number;
@@ -44,9 +47,11 @@ export function normalizeCoursePerformance(source: unknown): CoursePerformanceRo
   return entries
     .map(([key, row]) => {
       const name = String(row.course_name ?? row.name ?? row.courseName ?? key).replace(/\s+/g, " ").trim();
+      const rawCourseId = row.course_id ?? (/^\d+$/.test(key) ? key : null);
+      const courseId = rawCourseId === null || rawCourseId === undefined ? null : Number(rawCourseId);
       const total = count(row.total ?? row.questions ?? row.answers);
       const correct = Math.min(total, count(row.correct));
-      return { course_name: name, total, correct, accuracy: rate(row.accuracy, correct, total) };
+      return { course_id: Number.isFinite(courseId) ? courseId : null, course_name: name, total, correct, accuracy: rate(row.accuracy, correct, total) };
     })
     .filter((row) => isMappedName(row.course_name) && row.total >= 5)
     .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total || a.course_name.localeCompare(b.course_name));
@@ -59,18 +64,32 @@ export function normalizeTopicPerformance(source: unknown, minimumQuestions = 3)
       const row = (raw ?? {}) as Record<string, unknown>;
       const course = String(row.course_name ?? row.course ?? "").replace(/\s+/g, " ").trim();
       const topic = String(row.topic_name ?? row.topic ?? "").replace(/\s+/g, " ").trim();
+      const courseId = row.course_id === null || row.course_id === undefined ? null : Number(row.course_id);
+      const topicId = row.topic_id === null || row.topic_id === undefined ? null : Number(row.topic_id);
       const total = count(row.total ?? row.questions ?? row.answers);
       const correct = Math.min(total, count(row.correct));
-      return { course_name: course, topic_name: topic, total, correct, accuracy: rate(row.accuracy, correct, total) };
+      return {
+        course_id: Number.isFinite(courseId) ? courseId : null,
+        topic_id: Number.isFinite(topicId) ? topicId : null,
+        course_name: course,
+        topic_name: topic,
+        total,
+        correct,
+        accuracy: rate(row.accuracy, correct, total),
+      };
     })
     .filter((row) => isMappedName(row.course_name) && isMappedName(row.topic_name) && row.total >= minimumQuestions)
     .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total || a.topic_name.localeCompare(b.topic_name));
 }
 
 export function topicsForCourse(
+  courseId: number | null,
   courseName: string,
   topics: TopicPerformanceRow[],
 ): TopicPerformanceRow[] {
+  if (courseId !== null) {
+    return topics.filter((topic) => topic.course_id === courseId);
+  }
   const key = courseName.trim().toLocaleLowerCase();
-  return topics.filter((topic) => topic.course_name.trim().toLocaleLowerCase() === key);
+  return topics.filter((topic) => topic.course_id === null && topic.course_name.trim().toLocaleLowerCase() === key);
 }

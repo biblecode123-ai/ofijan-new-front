@@ -12,6 +12,7 @@ export interface PerformanceData {
     total_questions_attempted: number;
     total_correct: number;
     total_incorrect: number;
+    total_skipped?: number;
     overall_accuracy: number;
     average_time_per_question: number;
     average_time_per_question_source?: 'measured' | 'estimated' | 'unavailable';

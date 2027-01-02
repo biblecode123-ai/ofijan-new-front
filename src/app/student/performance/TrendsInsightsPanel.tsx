@@ -188,9 +188,9 @@ function CourseInsightList({
   return (
     <ul className={LEDGER}>
       {courses.map((course) => {
-        const key = `${tone}:${course.course_name}`;
+        const key = `${tone}:${course.course_id ?? course.course_name}`;
         const open = expandedCourse === key;
-        const relatedTopics = topicsForCourse(course.course_name, topics).slice(0, 5);
+        const relatedTopics = topicsForCourse(course.course_id, course.course_name, topics).slice(0, 5);
         return (
           <li key={key} className={LEDGER_ROW}>
             <div className="px-4 py-4 sm:px-5">
@@ -218,7 +218,7 @@ function CourseInsightList({
                   {relatedTopics.length ? (
                     <ul className="space-y-3">
                       {relatedTopics.map((topic) => (
-                        <li key={topic.topic_name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                        <li key={topic.topic_id ?? topic.topic_name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                           <div className="min-w-0">
                             <p className="break-words text-sm font-medium text-ink">{topic.topic_name}</p>
                             <p className="text-[11px] text-ink-soft">{topic.correct}/{topic.total} recorded questions correct</p>
@@ -249,14 +249,14 @@ export function CoursePerformancePanel({ perfData }: { perfData: PerformanceData
   return <section>
     <PanelHeading title="Your course performance" hint="Completed practice answers · minimum 5 per course" />
     <ul className={LEDGER}>
-      {courses.map((course) => <li key={course.course_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+      {courses.map((course) => <li key={course.course_id ?? course.course_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0"><p className="font-semibold text-ink">{course.course_name}</p><p className="mt-1 text-xs text-ink-soft">{course.correct} correct out of {course.total} recorded answers</p></div>
           <span className={'font-display text-xl font-bold tabular-nums ' + accuracyText(course.accuracy)}>{course.accuracy}%</span>
         </div>
         <div className="mt-3"><ProgressBar value={course.accuracy} /></div>
         <p className="mt-2 text-xs text-ink-soft">{course.accuracy < 60 ? 'Priority: review this course, then practise a fresh question set.' : course.accuracy < 80 ? 'Keep building accuracy with regular mixed practice.' : 'Maintain this strength with spaced revision.'}</p>
-        {topicsForCourse(course.course_name, topics).filter((topic) => topic.total >= 5).slice(0, 3).map((topic) => <div key={topic.topic_name} className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-sm"><span className="text-ink-soft">{topic.topic_name}</span><span className={'font-semibold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span></div>)}
+        {topicsForCourse(course.course_id, course.course_name, topics).filter((topic) => topic.total >= 5).slice(0, 3).map((topic) => <div key={topic.topic_name} className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-2 text-sm"><span className="text-ink-soft">{topic.topic_name}</span><span className={'font-semibold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span></div>)}
       </li>)}
     </ul>
   </section>;
@@ -268,7 +268,7 @@ export function TopicPerformancePanel({ perfData }: { perfData: PerformanceData 
   return <section>
     <PanelHeading title="Your topic performance" hint="Lowest accuracy first · minimum 5 recorded answers" />
     <ul className={LEDGER}>
-      {topics.map((topic) => <li key={topic.course_name + ':' + topic.topic_name} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
+      {topics.map((topic) => <li key={`${topic.course_id ?? topic.course_name}:${topic.topic_id ?? topic.topic_name}`} className={LEDGER_ROW + ' px-4 py-4 sm:px-6'}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0"><p className="font-semibold text-ink">{topic.topic_name}</p><p className="mt-1 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} correct</p></div>
           <span className={'font-display text-lg font-bold tabular-nums ' + accuracyText(topic.accuracy)}>{topic.accuracy}%</span>
@@ -290,13 +290,11 @@ export function PracticeCoveragePanel({
 }) {
   if (loading) return <PanelLoading>Calculating question-bank practice coverage…</PanelLoading>;
   if (error) return <div className="border border-line bg-white p-5 text-sm text-rose-700" role="alert">{error} <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button></div>;
+  if (data?.reason) {
+    return <EmptyNote>{String(data.reason)}</EmptyNote>;
+  }
   if (!data || Number(data.available) <= 0 || data.coverage === null || data.coverage === undefined) {
-    const reason = data?.scope === 'department_unavailable'
-      ? 'Add your department to your student profile before question-bank coverage can be calculated.'
-      : data?.scope === 'department_has_no_courses'
-        ? 'No courses are currently linked to your department, so Ofijan cannot calculate a reliable denominator.'
-        : 'Coverage is not available yet. Ofijan needs eligible published questions and mapped answer history to calculate this measure.';
-    return <EmptyNote>{reason}</EmptyNote>;
+    return <EmptyNote>Coverage is not available yet. Ofijan needs eligible published questions in your department and valid answer history to calculate this measure.</EmptyNote>;
   }
   const attempted = Number(data.attempted) || 0;
   const available = Number(data.available) || 0;
@@ -312,7 +310,7 @@ export function PracticeCoveragePanel({
         </div>
         <div className="mt-4 h-2 overflow-hidden bg-mist"><div className="h-full bg-primary" style={{ width: Math.max(0, Math.min(100, coverage)) + '%' }} /></div>
       </div>
-      <p className="text-xs leading-relaxed text-ink-soft">This measures exposure to the eligible published question bank linked to your department, not topic mastery or official Exit Exam blueprint readiness. Each question counts once, even if you answer it multiple times. Only questions mapped to your department's courses are included.</p>
+      <p className="text-xs leading-relaxed text-ink-soft">This measures your exposure to eligible published questions in your assigned department, not topic mastery or official Exit Exam blueprint coverage. A question counts once even if you answer it multiple times. Questions from other departments are excluded.</p>
     </section>
   );
 }
@@ -373,7 +371,7 @@ export function InsightsPanel({
         {priorityTopics.length ? (
           <ol className="divide-y divide-line border-y border-line">
             {priorityTopics.map((topic, index) => (
-              <li key={`${topic.course_name}:${topic.topic_name}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <li key={`${topic.course_id ?? topic.course_name}:${topic.topic_id ?? topic.topic_name}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">{index + 1}. {topic.topic_name}</p>
                   <p className="mt-0.5 text-xs text-ink-soft">{topic.course_name} · {topic.correct} of {topic.total} recorded questions correct</p>

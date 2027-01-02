@@ -28,7 +28,20 @@ test("normalizes and orders topic evidence for a course", () => {
     { course: "Marketing", topic: "Segmentation", total: 8, correct: 6, accuracy: 75 },
     { course: "Finance", topic: "One question", total: 1, correct: 0, accuracy: 0 },
   ]);
-  const finance = topicsForCourse("FINANCE", topics);
+  const finance = topicsForCourse(null, "FINANCE", topics);
   assert.deepEqual(finance.map((row) => row.topic_name), ["Financial planning", "Capital budgeting"]);
   assert.equal(finance[0].total, 8);
+});
+
+test("matches topic performance by course ID when course names collide", () => {
+  const topics = normalizeTopicPerformance([
+    { course_id: 10, topic_id: 100, course: "Shared course", topic: "Topic A", total: 6, correct: 3, accuracy: 50 },
+    { course_id: 20, topic_id: 200, course: "Shared course", topic: "Topic B", total: 6, correct: 5, accuracy: 83.3 },
+  ]);
+
+  const first = topicsForCourse(10, "Shared course", topics);
+  const second = topicsForCourse(20, "Shared course", topics);
+
+  assert.deepEqual(first.map((row) => row.topic_id), [100]);
+  assert.deepEqual(second.map((row) => row.topic_id), [200]);
 });
