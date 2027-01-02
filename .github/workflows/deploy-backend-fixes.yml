@@ -77,8 +77,6 @@ jobs:
 
   deploy:
     needs: test-performance
-jobs:
-  deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Prepare verified cPanel SSH access
