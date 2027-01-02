@@ -100,13 +100,13 @@ export default function QuestionBankTabs({
         <span className="min-w-0">
           <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-primary">Your department</span>
           <span className="mt-1 block truncate text-base font-semibold text-ink">
-            {data?.department?.name || (loading ? 'Loading department…' : 'Available question bank')}
+            {data?.department?.name || (loading ? 'Loading department…' : 'Available practice questions by course')}
           </span>
-          <span className="mt-1 block text-xs text-ink-soft">View question-bank distribution</span>
+          <span className="mt-1 block text-xs text-ink-soft">See how many practice questions are available in each course</span>
         </span>
         <span className="flex shrink-0 items-center gap-3">
           <span className="text-right">
-            <span className="block text-xs text-ink-soft">Available questions</span>
+            <span className="block text-xs text-ink-soft">Questions available in your department</span>
             <span className="font-display block text-2xl font-bold tabular-nums text-ink">
               {loading ? '—' : data?.has_department ? formatCount(data.total) : '—'}
             </span>
@@ -173,8 +173,8 @@ export default function QuestionBankTabs({
               {!loading && !error && data?.has_department && (
                 <>
                   <div className="mb-5 border border-line bg-mist/60 px-4 py-3">
-                    <p className="text-xs text-ink-soft">Total questions</p>
-                    <p className="font-display mt-0.5 text-3xl font-bold tabular-nums text-ink">{formatCount(data.total)}</p>
+                    <p className="text-xs font-semibold text-ink">Total questions available in your department</p>
+                    <p className="font-display mt-0.5 text-3xl font-bold tabular-nums text-ink">{formatCount(data.total)}</p><p className="mt-1 text-xs leading-relaxed text-ink-soft">This is the size of your department’s question bank, not your personal answered-question count.</p>
                   </div>
 
                   <div className="overflow-x-auto border-b border-line">
@@ -219,12 +219,12 @@ export default function QuestionBankTabs({
                                     {isExpanded ? <ChevronDown className="h-4 w-4 shrink-0 text-primary" /> : <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft" />}
                                     <span className="truncate font-semibold text-ink">{course.name}</span>
                                   </span>
-                                  <span className="shrink-0 font-display text-lg font-bold tabular-nums text-ink">{formatCount(course.total)}</span>
+                                  <span className="shrink-0 text-right"><span className="block font-display text-lg font-bold tabular-nums text-ink">{formatCount(course.total)}</span><span className="block text-[11px] leading-tight text-ink-soft">{course.total === 1 ? 'question available' : 'questions available'}</span></span>
                                 </button>
                                 {isExpanded && (
-                                  <div className="grid gap-5 bg-mist/70 px-5 py-4 sm:grid-cols-2 sm:px-8">
-                                    <CountBreakdown title="By difficulty" rows={course.by_difficulty} />
-                                    <CountBreakdown title="By Bloom level" rows={course.by_bloom_level} />
+                                  <div className="grid gap-5 bg-mist/70 px-5 py-4 sm:grid-cols-2 sm:px-8"><p className="text-xs leading-relaxed text-ink-soft sm:col-span-2">{formatCount(course.total)} {course.total === 1 ? "question is" : "questions are"} available in {course.name}. The breakdown below shows how they are categorized.</p>
+                                    <CountBreakdown title="Questions by difficulty" rows={course.by_difficulty} />
+                                    <CountBreakdown title="Questions by Bloom level" rows={course.by_bloom_level} />
                                   </div>
                                 )}
                               </li>
@@ -276,7 +276,7 @@ export default function QuestionBankTabs({
                   </div>
 
                   <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                    Counts include approved, active questions. Missing course, difficulty or Bloom tags are included as Unassigned.
+                    Counts include all non-deleted questions, regardless of approval status. Questions without a course, difficulty or Bloom-level classification are shown as Unassigned. A question assigned to multiple courses may appear in each course total, but is counted only once in the department total.
                   </p>
                 </>
               )}
