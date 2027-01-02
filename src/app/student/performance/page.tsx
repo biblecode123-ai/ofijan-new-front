@@ -128,8 +128,22 @@ const PerformancePage = () => {
       setLoading(true);
       setError(null);
       const res = await apiClient.student.getPerformanceOverview();
-      if (res.success && res.data) setData(res.data);
-      else setError('Your results could not be loaded.');
+      if (res.success && res.data) {
+        setData(res.data);
+      } else {
+        // Do not tell students to check their connection when the API has
+        // explicitly returned a server error. Keep the technical detail in
+        // the console for support while showing a truthful, safe message.
+        if (res.status >= 500) {
+          console.error('Performance overview API returned a server error:', {
+            status: res.status,
+            error: res.error,
+          });
+          setError('The performance service is temporarily unavailable. Your exam results are safe. Please try again shortly.');
+        } else {
+          setError('Your results could not be loaded. Please try again.');
+        }
+      }
     } catch (e) {
       console.error('Performance fetch error:', e);
       setError('Your results could not be loaded.');
