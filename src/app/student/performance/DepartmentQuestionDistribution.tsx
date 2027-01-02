@@ -99,6 +99,9 @@ export default function DepartmentQuestionDistribution({
     rows = bloomRows((data.by_bloom_level ?? []));
   }
 
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const visibleRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   return (
     <section className="border border-line bg-white" aria-label={title} data-testid={`department-question-distribution-${dimension}`}>
       <div className="border-b border-line px-4 py-4 sm:px-5">
