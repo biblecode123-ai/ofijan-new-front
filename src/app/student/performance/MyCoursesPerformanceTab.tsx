@@ -24,18 +24,14 @@ const keyOf = (v: unknown) => clean(v).toLocaleLowerCase();
 
 function courseStats(source: PerformanceData["by_course"] | undefined) {
   const rows = new Map<string, { total: number; correct: number }>();
-  if (Array.isArray(source)) {
-    source.forEach((item: any) => {
-      const name = clean(item?.name ?? item?.course_name);
-      if (name) rows.set(keyOf(name), { total: Math.max(0, Number(item.total) || 0), correct: Math.max(0, Number(item.correct) || 0) });
-    });
-  } else if (source && typeof source === "object") {
-    Object.entries(source).forEach(([name, raw]) => {
-      const item = (raw ?? {}) as any;
-      const label = clean(item.name ?? item.course_name ?? name);
-      if (label) rows.set(keyOf(label), { total: Math.max(0, Number(item.total) || 0), correct: Math.max(0, Number(item.correct) || 0) });
-    });
-  }
+  const add = (rawKey: string, raw: any) => {
+    const item = (raw ?? {}) as any;
+    const id = item.course_id ?? (/^\\d+$/.test(rawKey) ? Number(rawKey) : null);
+    const key = id !== null && id !== undefined ? "id:" + String(id) : "name:" + keyOf(item.name ?? item.course_name ?? rawKey);
+    if (key !== "name:") rows.set(key, { total: Math.max(0, Number(item.total) || 0), correct: Math.max(0, Number(item.correct) || 0) });
+  };
+  if (Array.isArray(source)) source.forEach((item: any, index) => add(String(index), item));
+  else if (source && typeof source === "object") Object.entries(source).forEach(([key, item]) => add(key, item));
   return rows;
 }
 
@@ -61,21 +57,21 @@ export default function MyCoursesPerformanceTab({ data, perfData, loading, error
       const total = Math.max(0, Number(raw.total ?? raw.total_attempted) || 0);
       const correct = Math.min(total, Math.max(0, Number(raw.correct ?? raw.correct_answers) || 0));
       return {
-        course_name: clean(raw.course_name ?? raw.course), topic_name: clean(raw.topic_name ?? raw.topic),
+        course_id: raw.course_id === null || raw.course_id === undefined ? null : Number(raw.course_id), course_name: clean(raw.course_name ?? raw.course), topic_name: clean(raw.topic_name ?? raw.topic),
         total, correct, accuracy: total ? (correct / total) * 100 : 0,
       };
     }).filter((row) => row.course_name && row.topic_name && row.total > 0);
 
     return (data?.by_course ?? [])
-      .filter((course) => course.id !== null && course.id !== undefined && clean(course.name) && Number(course.total) > 0)
+      .filter((course) => course.id !== null && course.id !== undefined && clean(course.name))
       .map((course) => {
-        const result = stats.get(keyOf(course.name));
+        const result = stats.get("id:" + String(course.id));
         const practiced = result?.total ?? 0;
         const correct = Math.min(practiced, result?.correct ?? 0);
         return {
           id: Number(course.id), name: clean(course.name), available: Math.max(0, Number(course.total) || 0),
           practiced, correct, accuracy: practiced ? Math.round((correct / practiced) * 100) : null,
-          topics: topics.filter((t) => keyOf(t.course_name) === keyOf(course.name))
+          topics: topics.filter((t) => t.course_id === Number(course.id))
             .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total).slice(0, 3),
         };
       })
