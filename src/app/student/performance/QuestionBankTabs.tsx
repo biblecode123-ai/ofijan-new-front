@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, RefreshCw, X } from 'lucide-react';
 import { EmptyNote, formatCount } from './performanceParts';
 
-type CountRow = { name: string; total: number };
+type CountRow = { name: string; count: number };
 type CourseRow = {
   id: number | null;
   name: string;
@@ -282,7 +282,7 @@ function CountBreakdown({ title, rows }: { title: string; rows: CountRow[] }) {
           {rows.map((row) => (
             <li key={row.name} className="flex items-center justify-between gap-3 text-sm">
               <span className="min-w-0 truncate text-ink">{row.name}</span>
-              <span className="shrink-0 font-semibold tabular-nums text-ink">{formatCount(row.total)}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-ink">{formatCount(row.count)}</span>
             </li>
           ))}
         </ul>
