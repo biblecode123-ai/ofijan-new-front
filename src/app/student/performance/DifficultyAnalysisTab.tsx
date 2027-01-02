@@ -113,7 +113,7 @@ export default function DifficultyAnalysisTab() {
           <>
             <div className="overflow-x-auto border border-line bg-white">
               <table className="w-full min-w-[540px] text-left text-sm">
-                <thead className="bg-mist text-xs uppercase tracking-wide text-ink-soft"><tr><th className="px-4 py-3">Difficulty</th><th className="px-4 py-3">Answered</th><th className="px-4 py-3">Correct</th><th className="px-4 py-3">Accuracy</th></tr></thead>
+                <thead className="bg-mist text-xs uppercase tracking-wide text-ink-soft"><tr><th className="px-4 py-3">Difficulty</th><th className="px-4 py-3">Answered (unique)</th><th className="px-4 py-3">Correct</th><th className="px-4 py-3">Accuracy</th></tr></thead>
                 <tbody>
                   {LEVELS.map((level) => {
                     const stats = report.summary[level];
