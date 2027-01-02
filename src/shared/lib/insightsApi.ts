@@ -3,12 +3,14 @@ import { API_BASE_URL_WITH_VERSION } from './config';
 
 const base = () => `${API_BASE_URL_WITH_VERSION}/insights`;
 
-async function studentReq(path: string) {
+async function studentReq(path: string, options?: RequestInit) {
   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const res = await fetch(`${API_BASE_URL_WITH_VERSION}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options?.headers || {}),
     },
   });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
