@@ -276,7 +276,7 @@ export default function QuestionBankTabs({
                   </div>
 
                   <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                    Counts include all non-deleted questions, regardless of approval status. Questions without a course, difficulty or Bloom-level classification are shown as Unassigned. A question assigned to multiple courses may appear in each course total, but is counted only once in the department total.
+                    Counts show questions included in your department’s question bank. Questions without a course, difficulty or Bloom-level classification are shown as Unassigned.
                   </p>
                 </>
               )}
