@@ -11,6 +11,7 @@ type CourseRow = {
   total: number;
   by_difficulty: CountRow[];
   by_bloom_level: CountRow[];
+  by_topic: CountRow[];
 };
 export type QuestionBankData = {
   department: { id: number; name: string } | null;
