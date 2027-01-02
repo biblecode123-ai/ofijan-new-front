@@ -177,7 +177,7 @@ function CustomPracticePageContent() {
             Practice Session Completed!
           </h1>
           <p className="text-sm text-gray-600 mb-6">
-            You practiced {practiceMetrics.total} missed questions from <span className="font-semibold">{sessionData.examTitle}</span>.
+            {sessionData.sourceAttemptId ? <>You practised {practiceMetrics.total} missed questions from <span className="font-semibold">{sessionData.examTitle}</span>.</> : <>You practised {practiceMetrics.total} <span className="font-semibold">{sessionData.examTitle}</span> questions.</>}
           </p>
 
           <div className="grid grid-cols-3 gap-4 mb-8">
@@ -209,7 +209,7 @@ function CustomPracticePageContent() {
               <RotateCcw className="w-4 h-4" /> Practice Again
             </button>
             <Link
-              href={`/exam/${sessionData.sourceAttemptId}/results`}
+              href={sessionData.sourceAttemptId ? `/exam/${sessionData.sourceAttemptId}/results` : '/student/performance?tab=difficulty'}
               className="px-6 py-3 bg-[#594fb6] text-white font-bold rounded-xl hover:bg-[#483ea3] transition flex items-center justify-center gap-2"
             >
               <ArrowLeft className="w-4 h-4" /> Return to Results Dashboard
@@ -226,10 +226,10 @@ function CustomPracticePageContent() {
         {/* Header Bar */}
         <div className="flex items-center justify-between mb-6">
           <button
-            onClick={() => router.push(`/exam/${sessionData.sourceAttemptId}/results`)}
+            onClick={() => router.push(sessionData.sourceAttemptId ? `/exam/${sessionData.sourceAttemptId}/results` : '/student/performance?tab=difficulty')}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-[#594fb6] transition"
           >
-            <ChevronLeft className="w-4 h-4" /> Back to Results
+            <ChevronLeft className="w-4 h-4" /> {sessionData.sourceAttemptId ? 'Back to Results' : 'Back to Difficulty Insights'}
           </button>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#594fb6]/10 text-[#594fb6] text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" /> Practice Mode
