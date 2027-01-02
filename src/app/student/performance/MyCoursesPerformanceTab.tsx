@@ -19,7 +19,7 @@ type CourseRow = {
   topics: Array<{ topic_name: string; total: number; correct: number; accuracy: number }>;
 };
 
-const clean = (v: unknown) => String(v ?? "").replace(/\\s+/g, " ").trim();
+const clean = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 const keyOf = (v: unknown) => clean(v).toLocaleLowerCase();
 
 function courseStats(source: PerformanceData["by_course"] | undefined) {
