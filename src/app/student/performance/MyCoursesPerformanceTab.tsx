@@ -26,7 +26,7 @@ function courseStats(source: PerformanceData["by_course"] | undefined) {
   const rows = new Map<string, { total: number; correct: number }>();
   const add = (rawKey: string, raw: any) => {
     const item = (raw ?? {}) as any;
-    const id = item.course_id ?? (/^\\d+$/.test(rawKey) ? Number(rawKey) : null);
+    const id = item.course_id ?? (/^\d+$/.test(rawKey) ? Number(rawKey) : null);
     const key = id !== null && id !== undefined ? "id:" + String(id) : "name:" + keyOf(item.name ?? item.course_name ?? rawKey);
     if (key !== "name:") rows.set(key, { total: Math.max(0, Number(item.total) || 0), correct: Math.max(0, Number(item.correct) || 0) });
   };
