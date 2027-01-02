@@ -163,7 +163,7 @@ export default function BloomAnalysisTab() {
             <thead className="bg-mist text-xs uppercase tracking-wide text-ink-soft"><tr><th className="px-3 py-3">Course</th>{LEVELS.map((level) => <th key={level} className="px-3 py-3">{level}</th>)}</tr></thead>
             <tbody>{courses.filter((course) => !selectedCourse || Number(course.id) === selectedCourse).map((course) => <tr key={course.id} className="border-t border-line"><th className="px-3 py-3 font-semibold text-ink">{course.name}</th>{LEVELS.map((level) => {
               const stats = report.levels[level].by_course.find((item) => String(item.course_id) === course.id);
-              return <td key={level} className="px-3 py-3 tabular-nums">{stats ? `${stats.accuracy}% · ${stats.correct}/${stats.answered}` : '—'}</td>;
+              return <td key={level} className="px-3 py-3 tabular-nums">{!stats ? '—' : stats.answered < 10 ? `${stats.correct} of ${stats.answered} correct · Not enough data` : `${stats.accuracy}% · ${stats.correct}/${stats.answered}`}</td>;
             })}</tr>)}
               {courses.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-soft">Course-level results will appear after you answer Bloom-tagged questions.</td></tr>}
             </tbody>
