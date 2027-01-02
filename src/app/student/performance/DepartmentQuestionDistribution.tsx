@@ -33,6 +33,17 @@ function normalizedRows(rows: Row[], required: string[] = []): Row[] {
     .map(([name, count]) => ({ name, count }));
 }
 
+function bloomRows(rows: Row[]): Row[] {
+  const aliases = Object.fromEntries(BLOOM_LEVELS.map((level) => [level.toLowerCase(), level]));
+  const merged = new Map<string, number>();
+  for (const row of rows ?? []) {
+    const raw = String(row?.name ?? '').trim();
+    const name = raw ? (aliases[raw.toLowerCase()] ?? raw) : 'Unassigned';
+    merged.set(name, (merged.get(name) ?? 0) + Math.max(0, Number(row?.count) || 0));
+  }
+  return normalizedRows([...merged].map(([name, count]) => ({ name, count })), BLOOM_LEVELS);
+}
+
 function difficultyRows(rows: Row[]): Row[] {
   const aliases: Record<string, string> = {
     easy: 'Easy', basic: 'Easy', low: 'Easy', beginner: 'Easy',
@@ -81,7 +92,7 @@ export default function DepartmentQuestionDistribution({
   } else if (dimension === 'difficulty') {
     rows = difficultyRows(data.by_difficulty ?? []);
   } else {
-    rows = normalizedRows(data.by_bloom_level ?? [], BLOOM_LEVELS);
+    rows = bloomRows(data.by_bloom_level ?? []);
   }
 
   return (
