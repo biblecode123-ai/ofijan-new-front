@@ -15,7 +15,7 @@ import DifficultyAnalysisTab from './DifficultyAnalysisTab';
 import DepartmentQuestionDistribution from './DepartmentQuestionDistribution';
 import MyCoursesPerformanceTab from './MyCoursesPerformanceTab';
 import BloomAnalysisTab from './BloomAnalysisTab';
-import { CoursePerformancePanel, TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
+import { TopicPerformancePanel, PracticeCoveragePanel, RecommendationsPanel } from './TrendsInsightsPanel';
 import {
   PERFORMANCE_TABS, accuracyText, formatTime, formatCount,
   
