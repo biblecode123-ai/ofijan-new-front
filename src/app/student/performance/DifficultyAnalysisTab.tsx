@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, RefreshCw, Target } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, RefreshCw, Target, Loader2 } from 'lucide-react';
 import { insightsApi } from '@shared/lib/insightsApi';
 import { PanelHeading, formatCount } from './performanceParts';
 
@@ -38,6 +39,9 @@ export default function DifficultyAnalysisTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [courseId, setCourseId] = useState('all');
+  const [startingPractice, setStartingPractice] = useState(false);
+  const [practiceError, setPracticeError] = useState<string | null>(null);
+  const router = useRouter();
 
   const load = async () => {
     setLoading(true);
@@ -60,6 +64,33 @@ export default function DifficultyAnalysisTab() {
     () => courseId === 'all' ? null : report?.by_course.find((course) => String(course.course_id) === courseId) ?? null,
     [courseId, report]
   );
+
+  const startPractice = async (level: Level, questionIds: number[]) => {
+    if (startingPractice || questionIds.length === 0) return;
+    setStartingPractice(true);
+    setPracticeError(null);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) throw new Error('Please sign in again to start practice.');
+      const response = await fetch('/api/practice/custom', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ level, questionIds }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload?.success || !payload?.sessionId) {
+        throw new Error(payload?.message || 'Could not prepare your practice set.');
+      }
+      router.push(`/practice/custom?session=${encodeURIComponent(payload.sessionId)}`);
+    } catch (err: any) {
+      setPracticeError(err?.message || 'Could not start practice. Please try again.');
+    } finally {
+      setStartingPractice(false);
+    }
+  };
 
   if (loading) {
     return <section className="border border-line bg-white p-5 sm:p-6" aria-busy="true"><PanelHeading title="Question difficulty" hint="Calculating from your answered questions" /><p className="text-sm text-ink-soft" role="status">Loading your difficulty insights…</p><div className="mt-4 h-2 animate-pulse bg-mist" /></section>;
@@ -109,7 +140,7 @@ export default function DifficultyAnalysisTab() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <article className="border border-line bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Easy questions missed</p><p className="mt-2 font-display text-3xl font-bold tabular-nums text-ink">{formatCount(report.easy_missed.count)}</p><p className="mt-1 text-sm text-ink-soft">Questions you can revisit to secure easy marks.</p></article>
+        <article className="border border-line bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Easy questions missed</p><p className="mt-2 font-display text-3xl font-bold tabular-nums text-ink">{formatCount(report.easy_missed.count)}</p><p className="mt-1 text-sm text-ink-soft">Questions you can revisit to secure easy marks.</p>{report.easy_missed.question_ids.length > 0 && <button type="button" disabled={startingPractice} onClick={() => void startPractice('Easy', report.easy_missed.question_ids)} className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60">{startingPractice && <Loader2 size={15} className="animate-spin"/>}Retry easy questions</button>}</article>
         <article className="border border-line bg-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Difficult questions solved</p><p className="mt-2 font-display text-3xl font-bold tabular-nums text-ink">{formatCount(report.difficult_solved.count)}</p><p className="mt-1 text-sm text-ink-soft">Difficult questions you answered correctly. Keep it up.</p></article>
       </section>
 
@@ -150,7 +181,8 @@ export default function DifficultyAnalysisTab() {
         <h3 className="flex items-center gap-2 font-semibold text-ink"><Target size={17}/> Your next step</h3>
         <p className="mt-2 text-sm text-ink-soft">{report.next_step.reason}</p>
         <p className="mt-1 text-sm font-semibold text-ink">Focus: {report.next_step.level} questions</p>
-        <p className="mt-3 text-xs text-ink-soft">Practice-set launch is being connected to the verified question retry flow.</p>
+        {report.next_step.question_ids.length > 0 ? <button type="button" disabled={startingPractice} onClick={() => void startPractice(report.next_step.level, report.next_step.question_ids)} className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60">{startingPractice && <Loader2 size={15} className="animate-spin"/>}Practice {report.next_step.level.toLowerCase()} questions</button> : <p className="mt-3 text-xs text-ink-soft">Answer more {report.next_step.level.toLowerCase()} questions to build a targeted practice set.</p>}
+        {practiceError && <p className="text-sm text-rose-700" role="alert">{practiceError}</p>}
       </section>
     </div>
   );
