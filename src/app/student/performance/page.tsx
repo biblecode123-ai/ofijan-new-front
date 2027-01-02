@@ -114,6 +114,12 @@ const PerformancePage = () => {
     }
   }, [activeTab]);
 
+  // Load the department inventory after the main performance response so
+  // the visible department total is populated without requiring a modal click.
+  useEffect(() => {
+    if (data && !questionBankRequested.current) fetchQuestionBank();
+  }, [data]);
+
   useEffect(() => {
     if (['courses', 'topics', 'difficulty', 'bloom'].includes(activeTab) && !questionBankRequested.current) {
       fetchQuestionBank();
