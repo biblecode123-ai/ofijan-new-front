@@ -84,7 +84,6 @@ export default function DepartmentQuestionDistribution({
     rows = normalizedRows(data.by_bloom_level ?? [], BLOOM_LEVELS);
   }
 
-  const displayedTotal = rows.reduce((sum, row) => sum + row.count, 0);
   return (
     <section className="border border-line bg-white" aria-label={title} data-testid={`department-question-distribution-${dimension}`}>
       <div className="border-b border-line px-4 py-4 sm:px-5">
@@ -107,7 +106,9 @@ export default function DepartmentQuestionDistribution({
         <div className="p-4"><EmptyNote>No question-bank entries are available for this category yet.</EmptyNote></div>
       )}
       <p className="border-t border-line px-4 py-3 text-xs text-ink-soft sm:px-5">
-        {formatCount(displayedTotal)} questions represented in this breakdown. Unassigned questions are included separately.
+        {dimension === 'courses' || dimension === 'topics'
+          ? 'Counts are grouped by curriculum placement. A question linked to more than one course or topic can appear in more than one row.'
+          : 'Each eligible question is counted once. Missing tags are included in Unassigned.'}
       </p>
       {error && <p className="px-4 pb-3 text-xs text-rose-700" role="status">{error}</p>}
     </section>
