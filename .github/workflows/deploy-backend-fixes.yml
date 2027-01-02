@@ -260,7 +260,9 @@ jobs:
             "app/Services/PlatformStatsService.php" \
             "app/Services/HomepageService.php" \
             "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php" \
-            "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php"; do
+            "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php" \
+            "app/Services/StudentDepartmentQuestionBankScope.php" \
+            "app/Http/Controllers/Api/V1/Student/StudentQuestionBankController.php"; do
             name="$(basename "$file")"
             cp -p "$BACKUP_DIR/$name.before" "$file"
             php -l "$file"
