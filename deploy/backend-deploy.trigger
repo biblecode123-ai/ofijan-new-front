@@ -1,1 +1,1 @@
-One-time trigger for the reviewed, backup-protected backend SEO and analytics patch deployment.
+Deploy the tested student performance overview hotfix from backend commit ed198437bdaec4dadcaa4cf039e2cbb55c11e3ad. The workflow first runs focused MariaDB 10.11 performance regression tests, then backs up and deploys only the reviewed backend files and verifies the protected endpoint no longer returns HTTP 500.
