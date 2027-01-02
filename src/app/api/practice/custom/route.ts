@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash } from 'crypto';
 import { BACKEND_URL } from '@shared/lib/config';
 import { identifyMissedQuestionIds } from '@shared/lib/diagnosticService';
 
@@ -13,6 +14,7 @@ interface PracticeSession {
   isRealExam: false;
   isPractice: true;
   createdAt: number;
+  ownerTokenHash: string;
   questions: Array<{
     id: number | string;
     question_text: string;
@@ -27,6 +29,10 @@ interface PracticeSession {
 }
 
 const practiceSessions = new Map<string, PracticeSession>();
+
+function tokenHash(authorization: string) {
+  return createHash('sha256').update(authorization).digest('hex');
+}
 
 // Cleanup expired sessions older than 2 hours
 function cleanupSessions() {
@@ -113,6 +119,7 @@ export async function POST(req: NextRequest) {
         isRealExam: false,
         isPractice: true,
         createdAt: Date.now(),
+        ownerTokenHash: tokenHash(authHeader),
         questions,
       };
       practiceSessions.set(sessionId, sessionRecord);
@@ -259,6 +266,7 @@ export async function POST(req: NextRequest) {
       isRealExam: false,
       isPractice: true,
       createdAt: Date.now(),
+      ownerTokenHash: tokenHash(authHeader),
       questions: missedQuestions,
     };
 
@@ -306,6 +314,9 @@ export async function GET(req: NextRequest) {
   }
 
   const session = practiceSessions.get(sessionId)!;
+  if (session.ownerTokenHash !== tokenHash(authHeader)) {
+    return NextResponse.json({ success: false, message: 'You do not have access to this practice session.' }, { status: 403 });
+  }
   return NextResponse.json({
     success: true,
     data: session,
