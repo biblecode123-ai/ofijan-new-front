@@ -70,7 +70,7 @@ export default function MyCoursesPerformanceTab({ data, perfData, loading, error
         const correct = Math.min(practiced, result?.correct ?? 0);
         return {
           id: Number(course.id), name: clean(course.name), available: Math.max(0, Number(course.total) || 0),
-          practiced, correct, accuracy: practiced ? Math.round((correct / practiced) * 100) : null,
+          practiced, correct, accuracy: practiced ? Number(((correct / practiced) * 100).toFixed(1)) : null,
           topics: topics.filter((t) => t.course_id === Number(course.id))
             .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total).slice(0, 3),
         };
