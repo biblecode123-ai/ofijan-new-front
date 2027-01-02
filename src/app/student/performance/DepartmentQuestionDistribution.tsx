@@ -88,11 +88,11 @@ export default function DepartmentQuestionDistribution({
     rows = (data.by_course ?? []).map((course) => ({ name: course.name || 'Unassigned', count: Math.max(0, Number(course.total) || 0) }));
     rows = normalizedRows(rows);
   } else if (dimension === 'topics') {
-    rows = normalizedRows(data.by_topic ?? []);
+    rows = normalizedRows((data.by_topic ?? []));
   } else if (dimension === 'difficulty') {
-    rows = difficultyRows(data.by_difficulty ?? []);
+    rows = difficultyRows((data.by_difficulty ?? []));
   } else {
-    rows = bloomRows(data.by_bloom_level ?? []);
+    rows = bloomRows((data.by_bloom_level ?? []));
   }
 
   return (

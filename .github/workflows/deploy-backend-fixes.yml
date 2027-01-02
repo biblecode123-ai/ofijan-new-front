@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: biblecode123-ai/ofijan-backend
-          ref: ed198437bdaec4dadcaa4cf039e2cbb55c11e3ad
+          ref: c83d47540abf1d9af4d80ee220064e4b40cb2fa6
           path: backend
       - name: Set up PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -124,7 +124,7 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ofijancom' }}
           RELEASE_ID: ${{ github.sha }}
-          BACKEND_SHA: ed198437bdaec4dadcaa4cf039e2cbb55c11e3ad
+          BACKEND_SHA: c83d47540abf1d9af4d80ee220064e4b40cb2fa6
         run: |
           set -euo pipefail
           OUTPUT="$(ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
@@ -141,6 +141,8 @@ jobs:
             "app/Services/HomepageService.php"
             "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php"
             "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php"
+            "app/Services/StudentDepartmentQuestionBankScope.php"
+            "app/Http/Controllers/Api/V1/Student/StudentQuestionBankController.php"
           )
 
           if [ -n "$(git status --porcelain -- "${TARGETS[@]}")" ]; then
@@ -238,6 +240,12 @@ jobs:
             *) echo "::error::Performance overview route returned unexpected HTTP $PERFORMANCE_STATUS without credentials"; exit 1 ;;
           esac
 
+          BANK_STATUS="$(curl -sS --max-time 20 -o /tmp/ofijan-question-bank.json -w '%{http_code}' -H "Cache-Control: no-cache" "$BASE/student/performance/question-bank?release=$GITHUB_SHA" || true)"
+          case "$BANK_STATUS" in
+            401|403) echo "Department question-bank route: reachable (HTTP $BANK_STATUS without credentials)" ;;
+            *) echo "::error::Department question-bank route returned unexpected HTTP $BANK_STATUS without credentials"; exit 1 ;;
+          esac
+
       - name: Roll back backend files if live verification fails
         if: failure() && steps.deploy.outputs.backup_dir != ''
         env:
@@ -258,7 +266,9 @@ jobs:
             "app/Services/PlatformStatsService.php" \
             "app/Services/HomepageService.php" \
             "app/Http/Controllers/Api/V1/Auth/GoogleAuthController.php" \
-            "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php"; do
+            "app/Http/Controllers/Api/V1/Student/StudentPerformanceController.php" \
+            "app/Services/StudentDepartmentQuestionBankScope.php" \
+            "app/Http/Controllers/Api/V1/Student/StudentQuestionBankController.php"; do
             name="$(basename "$file")"
             cp -p "$BACKUP_DIR/$name.before" "$file"
             php -l "$file"
