@@ -47,6 +47,7 @@ export const insightsApi = {
   standaloneAttempts: (page = 1) => req(`/standalone-attempts?page=${page}`),
   peerComparison: () => req('/peer-comparison'),
   courseInventory: (courseId?: number) => req(`/course-inventory${courseId ? `?course_id=${courseId}` : ''}`),
+  startNewCoursePractice: (courseId: number) => req(`/../practice/course/${courseId}/new/start`, { method: 'POST', body: JSON.stringify({}) }),
   studyPlanProgress: (planId?: number) => req(`/study-plan/progress${planId ? `?plan_id=${planId}` : ''}`),
   studyPlanReorder: (planId?: number) => req(`/study-plan/reorder${planId ? `?plan_id=${planId}` : ''}`),
   studyPlanExamDate: (planId?: number) => req(`/study-plan/exam-date${planId ? `?plan_id=${planId}` : ''}`),
