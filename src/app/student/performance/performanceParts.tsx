@@ -170,9 +170,11 @@ const BLOOM_ORDER = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', '
 export function BloomAnalysisTab({ data }: { data: PerformanceData['by_bloom_level'] }) {
   const rows = Object.entries(data || {}).map(([level, stats]) => ({
     level,
-    total: Math.max(0, Number(stats.total) || 0),
+    // The insights API's canonical fields are answered/mastery. Accept the
+    // older total/accuracy aliases too while older cached responses expire.
+    total: Math.max(0, Number(stats.total ?? (stats as any).answered) || 0),
     correct: Math.max(0, Number(stats.correct) || 0),
-    accuracy: Math.max(0, Math.min(100, Number(stats.accuracy) || 0)),
+    accuracy: Math.max(0, Math.min(100, Number(stats.accuracy ?? (stats as any).mastery) || 0)),
   })).sort((a, b) => {
     const ai = BLOOM_ORDER.indexOf(a.level);
     const bi = BLOOM_ORDER.indexOf(b.level);
