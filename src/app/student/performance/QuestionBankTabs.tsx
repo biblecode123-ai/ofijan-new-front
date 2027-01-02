@@ -41,8 +41,15 @@ export default function QuestionBankTabs({
   const [tab, setTab] = useState<Tab>('courses');
   const [expandedCourse, setExpandedCourse] = useState<number | null>(null);
   const [coursePage, setCoursePage] = useState(1);
+  const [difficultyPage, setDifficultyPage] = useState(1);
+  const [bloomPage, setBloomPage] = useState(1);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const COURSES_PER_PAGE = 3;
+  const COURSES_PER_PAGE = 5;
+  const COUNTS_PER_PAGE = 5;
+  const difficultyPageCount = Math.max(1, Math.ceil((data?.by_difficulty.length ?? 0) / COUNTS_PER_PAGE));
+  const bloomPageCount = Math.max(1, Math.ceil((data?.by_bloom_level.length ?? 0) / COUNTS_PER_PAGE));
+  const visibleDifficulty = (data?.by_difficulty ?? []).slice((difficultyPage - 1) * COUNTS_PER_PAGE, difficultyPage * COUNTS_PER_PAGE);
+  const visibleBloom = (data?.by_bloom_level ?? []).slice((bloomPage - 1) * COUNTS_PER_PAGE, bloomPage * COUNTS_PER_PAGE);
   const coursePageCount = Math.max(1, Math.ceil((data?.by_course.length ?? 0) / COURSES_PER_PAGE));
   const visibleCourses = (data?.by_course ?? []).slice(
     (coursePage - 1) * COURSES_PER_PAGE,
@@ -51,6 +58,8 @@ export default function QuestionBankTabs({
 
   useEffect(() => {
     setCoursePage(1);
+    setDifficultyPage(1);
+    setBloomPage(1);
     setExpandedCourse(null);
   }, [data?.department?.id, data?.by_course.length]);
 
@@ -182,7 +191,7 @@ export default function QuestionBankTabs({
                           id={`question-bank-tab-${id}`}
                           aria-controls="question-bank-tab-panel"
                           aria-selected={tab === id}
-                          onClick={() => setTab(id)}
+                          onClick={() => { setTab(id); setCoursePage(1); setDifficultyPage(1); setBloomPage(1); }}
                           className={`-mb-px border-b-2 px-1 pb-3 pt-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tab === id ? 'border-gold text-ink' : 'border-transparent text-ink-soft hover:text-ink'}`}
                         >
                           {label}
@@ -256,8 +265,14 @@ export default function QuestionBankTabs({
                       </div>
                     )}
 
-                    {tab === 'difficulty' && <CountList rows={data.by_difficulty} empty="No difficulty counts are available yet." />}
-                    {tab === 'bloom' && <CountList rows={data.by_bloom_level} empty="No Bloom-level counts are available yet." />}
+                    {tab === 'difficulty' && <>
+                      <CountList rows={visibleDifficulty} empty="No difficulty counts are available yet." />
+                      <Pagination page={difficultyPage} pageCount={difficultyPageCount} total={data.by_difficulty.length} pageSize={COUNTS_PER_PAGE} label="difficulty levels" onChange={setDifficultyPage} />
+                    </>}
+                    {tab === 'bloom' && <>
+                      <CountList rows={visibleBloom} empty="No Bloom-level counts are available yet." />
+                      <Pagination page={bloomPage} pageCount={bloomPageCount} total={data.by_bloom_level.length} pageSize={COUNTS_PER_PAGE} label="Bloom levels" onChange={setBloomPage} />
+                    </>}
                   </div>
 
                   <p className="mt-3 text-xs leading-relaxed text-ink-soft">
@@ -302,4 +317,22 @@ function CountList({ rows, empty }: { rows: CountRow[]; empty: string }) {
       ))}
     </ul>
   ) : <EmptyNote>{empty}</EmptyNote>;
+}
+
+function Pagination({ page, pageCount, total, pageSize, label, onChange }: {
+  page: number; pageCount: number; total: number; pageSize: number; label: string; onChange: (page: number) => void;
+}) {
+  if (total <= pageSize) return null;
+  const start = (page - 1) * pageSize + 1;
+  const end = Math.min(page * pageSize, total);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+      <p className="text-xs text-ink-soft" aria-live="polite">Showing {start}–{end} of {formatCount(total)} {label}</p>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => onChange(Math.max(1, page - 1))} disabled={page <= 1} className="border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40" aria-label={`Previous ${label} page`}>Previous</button>
+        <span className="min-w-16 text-center text-xs tabular-nums text-ink-soft" aria-label={`Page ${page} of ${pageCount}`}>{page} / {pageCount}</span>
+        <button type="button" onClick={() => onChange(Math.min(pageCount, page + 1))} disabled={page >= pageCount} className="border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40" aria-label={`Next ${label} page`}>Next</button>
+      </div>
+    </div>
+  );
 }

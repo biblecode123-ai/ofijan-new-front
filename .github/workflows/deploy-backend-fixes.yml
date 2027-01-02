@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: biblecode123-ai/ofijan-backend
-          ref: 99545473c3795c135822b9b88048f4ee7e68e869
+          ref: d1d74f514d96769be7fff5a07d4d52f35b81cccd
           path: backend
       - name: Set up PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -124,7 +124,7 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'ofijancom' }}
           RELEASE_ID: ${{ github.sha }}
-          BACKEND_SHA: 99545473c3795c135822b9b88048f4ee7e68e869
+          BACKEND_SHA: d1d74f514d96769be7fff5a07d4d52f35b81cccd
         run: |
           set -euo pipefail
           OUTPUT="$(ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
